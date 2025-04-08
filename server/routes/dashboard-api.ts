@@ -28,32 +28,16 @@ router.get("/assessments/user", requireAuth, async (req: Request, res: Response)
     
     console.log(`Fetching assessments for user: ${userId}`);
     
-    // Get employee ID from HRMS profile
-    const employee = await storage.getEmployeeByUserId(userId);
-    
-    if (!employee || !employee.employeeId) {
-      return res.status(200).json({ 
-        success: true, 
-        data: [],
-        message: "No employee profile found for this user"
-      });
-    }
-    
-    // Get assessments from database where assignedTo contains employee ID
+    // Get assessments from assessment_assignments table
     const result = await db.execute(
-      sql`SELECT a.*, 
-            CASE 
-              WHEN EXISTS (
-                SELECT 1 FROM assessment_responses ar 
-                WHERE ar.assessment_id = a.id AND ar.respondent_id = ${employee.employeeId}
-              ) THEN 'completed' 
-              ELSE 'not_started' 
-            END as status
+      sql`SELECT a.*, aa.status, aa.created_at as assigned_at, aa.completed_at
           FROM assessments a
-          WHERE a.is_active = true
-          AND (${employee.employeeId} = ANY(a.assigned_to) OR a.assigned_to IS NULL)
-          ORDER BY a.id ASC`
+          JOIN assessment_assignments aa ON a.id = aa.assessment_id
+          WHERE aa.assigned_to_user_id = ${userId}
+          ORDER BY aa.created_at DESC`
     );
+    
+    console.log(`Found ${result.rows?.length || 0} assessment assignments for user ${userId}`);
     
     return res.status(200).json({
       success: true,
@@ -210,26 +194,16 @@ router.get("/learning-paths/assigned", requireAuth, async (req: Request, res: Re
     }
     
     try {
-      // First check if the learning_paths table exists
-      const tableCheck = await db.execute(
-        sql`SELECT EXISTS (
-              SELECT FROM information_schema.tables 
-              WHERE table_name = 'learning_paths'
-            ) as exists`
-      );
-      
-      if (!tableCheck.rows[0]?.exists) {
-        console.log("Learning paths table does not exist");
-        return res.status(200).json({
-          success: true,
-          data: []
-        });
-      }
-      
-      // Get available learning paths
+      // Get learning paths assigned to this employee
       const result = await db.execute(
-        sql`SELECT * FROM learning_paths WHERE is_active = true LIMIT 10`
+        sql`SELECT lp.*, lpa.status, lpa.progress, lpa.assigned_at, lpa.due_date
+            FROM learning_paths lp
+            JOIN learning_path_assignments lpa ON lp.id = lpa.learning_path_id
+            WHERE lpa.employee_id = ${employee.employeeId}
+            ORDER BY lpa.assigned_at DESC`
       );
+      
+      console.log(`Found ${result.rows?.length || 0} assigned learning paths for employee ${employee.employeeId}`);
       
       return res.status(200).json({
         success: true,
@@ -266,28 +240,42 @@ router.get("/coaching-sessions/user", requireAuth, async (req: Request, res: Res
     
     console.log(`Fetching coaching sessions for user: ${userId}`);
     
-    // Get upcoming coaching sessions for this user
-    const result = await db.execute(
-      sql`SELECT 
-            cs.*,
-            c.name as "coachName",
-            c.profile_image as "coachProfileImage"
-          FROM coaching_sessions cs
-          LEFT JOIN coaches c ON cs.coach_id = c.id
-          WHERE cs.user_id = ${userId}
-          AND cs.scheduled_at >= NOW()
-          ORDER BY cs.scheduled_at ASC`
-    );
-    
-    return res.status(200).json({
-      success: true,
-      data: result.rows || []
-    });
+    try {
+      // Get upcoming coaching sessions for this user
+      const result = await db.execute(
+        sql`SELECT 
+              cs.*,
+              c.name as "coachName",
+              c.profile_image as "coachProfileImage",
+              cs.scheduled_at as "startTime",
+              (cs.scheduled_at + (cs.duration || 60) * interval '1 minute') as "endTime",
+              cs.topic as "title"
+            FROM coaching_sessions cs
+            LEFT JOIN coaches c ON cs.coach_id = c.id
+            WHERE cs.user_id = ${userId}
+            AND cs.scheduled_at >= NOW()
+            ORDER BY cs.scheduled_at ASC`
+      );
+      
+      console.log(`Found ${result.rows?.length || 0} upcoming coaching sessions for user ${userId}`);
+      
+      return res.status(200).json({
+        success: true,
+        data: result.rows || []
+      });
+    } catch (innerError) {
+      console.error("Error in SQL query for coaching sessions:", innerError);
+      // Return empty array instead of error for better UX
+      return res.status(200).json({
+        success: true,
+        data: []
+      });
+    }
   } catch (error) {
     console.error("Error fetching coaching sessions:", error);
     return res.status(500).json({
       success: false,
-      message: "Invalid request",
+      message: "Failed to fetch coaching sessions",
       error: error instanceof Error ? error.message : String(error)
     });
   }
