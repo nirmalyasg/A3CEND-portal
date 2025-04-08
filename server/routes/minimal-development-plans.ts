@@ -229,24 +229,52 @@ router.post('/', isAuthenticated, async (req: Request, res: Response) => {
     console.log('Learning path IDs before insert:', validatedLearningPathIds);
     console.log('Focus areas before insert:', validatedFocusAreas);
     
-    // Insert the plan with properly formatted PostgreSQL arrays
-    const result = await db.execute(
-      sql`INSERT INTO development_plans 
-          (title, description, user_id, status, start_date, target_completion_date, learning_path_ids, focus_areas, duration, created_at, updated_at) 
-          VALUES 
-          (${otherBodyFields.title || ''}, 
-           ${otherBodyFields.description || null}, 
-           ${userId}, 
-           ${validatedStatus}, 
-           ${startDate ? new Date(startDate) : null}, 
-           ${targetCompletionDate ? new Date(targetCompletionDate) : null}, 
-           ${validatedLearningPathIds.length > 0 ? sql`ARRAY[${validatedLearningPathIds}]::integer[]` : null}, 
-           ${validatedFocusAreas.length > 0 ? sql`ARRAY[${validatedFocusAreas}]::text[]` : null}, 
-           ${duration ? Number(duration) : null}, 
-           now(), 
-           now())
-          RETURNING *`
-    );
+    // Create a fully parameterized SQL query without arrays first
+    // We'll directly use array literals in SQL instead of parameterizing arrays
+    const learningPathIdsValue = validatedLearningPathIds.length > 0 
+      ? `ARRAY[${validatedLearningPathIds.join(',')}]::integer[]` 
+      : 'NULL';
+    
+    const focusAreasValue = validatedFocusAreas.length > 0
+      ? `ARRAY[${validatedFocusAreas.map(area => `'${area.replace(/'/g, "''")}'`).join(',')}]::text[]`
+      : 'NULL';
+    
+    // Build a single SQL query with array literals directly embedded
+    const insertSQL = `
+      INSERT INTO development_plans 
+      (title, description, user_id, status, start_date, target_completion_date, 
+      learning_path_ids, focus_areas, duration, created_at, updated_at) 
+      VALUES 
+      ($1, $2, $3, $4, $5, $6, ${learningPathIdsValue}, ${focusAreasValue}, $7, now(), now())
+      RETURNING *
+    `;
+    
+    // Create the parameter array (without arrays to avoid type issues)
+    const params = [
+      otherBodyFields.title || '',
+      otherBodyFields.description || null,
+      userId,
+      validatedStatus,
+      startDate ? new Date(startDate) : null,
+      targetCompletionDate ? new Date(targetCompletionDate) : null,
+      duration ? Number(duration) : null
+    ];
+    
+    // Debug output
+    console.log("Insert SQL:", insertSQL);
+    console.log("Params:", params);
+    
+    // Execute the query using SQL templates to avoid parameter issues
+    const result = await db.execute(sql`
+      INSERT INTO development_plans 
+      (title, description, user_id, status, start_date, target_completion_date, 
+      learning_path_ids, focus_areas, duration, created_at, updated_at) 
+      VALUES 
+      (${params[0]}, ${params[1]}, ${params[2]}, ${params[3]}, ${params[4]}, ${params[5]}, 
+      ${sql.raw(learningPathIdsValue)}, ${sql.raw(focusAreasValue)}, ${params[6]}, 
+      now(), now())
+      RETURNING *
+    `);
     
     // Extract the inserted record from the result
     const insertedPlan = result.rows[0];
