@@ -89,47 +89,47 @@ export function LearnerOnboardingGuide() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [currentStep, setCurrentStep] = useState<string>("profile");
-  
+
   // Fetch user profile data
   const { data: profileResponse } = useQuery<{ success: boolean; data: UserProfile }>({
     queryKey: ["/api/profiles", user?.id],
     enabled: !!user?.id,
   });
-  
+
   const profile = profileResponse?.success ? profileResponse.data : null;
-  
+
   // Fetch user assessments
   const { data: assessmentsResponse } = useQuery<{ success: boolean; data: Assessment[] }>({
     queryKey: ["/api/assessments/user", user?.id],
     enabled: !!user?.id,
   });
-  
+
   const assessments = assessmentsResponse?.success ? assessmentsResponse.data : [];
-  
+
   // Fetch development plan
   const { data: developmentPlanResponse } = useQuery<{ success: boolean; data: DevelopmentPlan }>({
     queryKey: ["/api/development-plans", user?.id],
     enabled: !!user?.id,
   });
-  
+
   const developmentPlan = developmentPlanResponse?.success ? developmentPlanResponse.data : null;
-  
+
   // Fetch assigned learning paths
   const { data: learningPathsResponse } = useQuery<{ success: boolean; data: LearningPath[] }>({
     queryKey: ["/api/learning-paths/assigned", user?.id],
     enabled: !!user?.id,
   });
-  
+
   const learningPaths = learningPathsResponse?.success ? learningPathsResponse.data : [];
-  
+
   // Fetch coaching sessions
   const { data: coachingSessionsResponse } = useQuery<{ success: boolean; data: CoachingSession[] }>({
     queryKey: ["/api/coaching-sessions/user", user?.id],
     enabled: !!user?.id,
   });
-  
+
   const coachingSessions = coachingSessionsResponse?.success ? coachingSessionsResponse.data : [];
-  
+
   // Define onboarding steps
   const onboardingSteps: OnboardingStep[] = [
     {
@@ -191,11 +191,11 @@ export function LearnerOnboardingGuide() {
       }
     }
   ];
-  
+
   // Calculate progress
   const completedSteps = onboardingSteps.filter(step => step.completionCheck()).length;
   const progress = Math.round((completedSteps / onboardingSteps.length) * 100);
-  
+
   // Determine current step based on which step is not completed yet
   useEffect(() => {
     const notCompletedStep = onboardingSteps.find(step => !step.completionCheck());
@@ -203,7 +203,7 @@ export function LearnerOnboardingGuide() {
       setCurrentStep(notCompletedStep.id);
     }
   }, [profile, assessments, developmentPlan, learningPaths, coachingSessions]);
-  
+
   return (
     <Card className="border-primary/20">
       <CardHeader className="bg-primary/5 rounded-t-lg">
@@ -223,19 +223,20 @@ export function LearnerOnboardingGuide() {
         <div className="mb-4">
           <Progress value={progress} className="h-2" />
         </div>
-        
+
         <div className="space-y-4 mt-6">
           {onboardingSteps.map((step, index) => {
             const isCompleted = step.completionCheck();
             const isActive = currentStep === step.id;
-            
+            const isNext = !isCompleted && !onboardingSteps.slice(0, index).some(s => !s.completionCheck());
+
             return (
               <div key={step.id} className={`relative ${index !== onboardingSteps.length - 1 ? 'pb-4' : ''}`}>
                 {/* Connecting line between steps */}
                 {index !== onboardingSteps.length - 1 && (
                   <div className="absolute left-3.5 top-7 bottom-0 w-0.5 bg-muted-foreground/20" />
                 )}
-                
+
                 <div className={`flex items-start gap-4 ${isActive ? 'opacity-100' : 'opacity-80'}`}>
                   <div className={`rounded-full p-1.5 ${isCompleted ? 'bg-green-100 text-green-700' : isActive ? 'bg-primary/20 text-primary' : 'bg-muted text-muted-foreground'}`}>
                     {isCompleted ? (
@@ -244,7 +245,7 @@ export function LearnerOnboardingGuide() {
                       <step.icon className="h-5 w-5" />
                     )}
                   </div>
-                  
+
                   <div className="flex-1">
                     <div className="flex justify-between items-start">
                       <div>
@@ -255,7 +256,7 @@ export function LearnerOnboardingGuide() {
                           {step.description}
                         </p>
                       </div>
-                      
+
                       <Button 
                         variant={isCompleted ? "outline" : "default"} 
                         size="sm"
@@ -264,15 +265,17 @@ export function LearnerOnboardingGuide() {
                       >
                         {isCompleted ? (
                           "Review"
+                        ) : isNext ? (
+                          "Start"
                         ) : (
                           <>
-                            {isActive ? "Start" : "View"}
+                            Continue
                             <ChevronRight className="h-4 w-4 ml-1" />
                           </>
                         )}
                       </Button>
                     </div>
-                    
+
                     {isActive && !isCompleted && (
                       <Alert className="mt-3 bg-primary/5 border-primary/20">
                         <step.icon className="h-4 w-4" />
