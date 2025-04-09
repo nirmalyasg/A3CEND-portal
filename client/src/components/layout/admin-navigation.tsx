@@ -33,6 +33,7 @@ export interface NavSection {
   adminOnly?: boolean;
   coach?: boolean;
   items: NavItem[];
+  to?: string; // Add optional direct URL for the section header
 }
 
 // Create a function that returns dashboard items for user
@@ -71,6 +72,7 @@ export const getAdminNavigationSections = (): NavSection[] => {
         { to: "/admin/dashboard", label: "Overview", icon: BarChart },
         { to: "/admin/analytics", label: "Analytics", icon: BarChart },
       ],
+      to: "/admin/dashboard",
     },
     {
       id: "learning",
@@ -81,6 +83,7 @@ export const getAdminNavigationSections = (): NavSection[] => {
         { to: "/webinars", label: "Manage Webinars", icon: Video },
         { to: "/learning-paths", label: "Learning Paths", icon: BookText },
       ],
+      to: "/courses",
     },
     {
       id: "assessments",
@@ -90,6 +93,7 @@ export const getAdminNavigationSections = (): NavSection[] => {
         { to: "/assessments", label: "Assessments", icon: Award },
         { to: "/development-plan", label: "Development Plan", icon: Target },
       ],
+      to: "/assessments",
     },
     {
       id: "coaching",
@@ -99,6 +103,8 @@ export const getAdminNavigationSections = (): NavSection[] => {
         { to: "/coaching/sessions", label: "Sessions", icon: Calendar },
         { to: "/coaching/admin", label: "Coaches", icon: Users },
       ],
+      // Set default URL for when the Coaching main item is clicked
+      to: "/coaching/sessions",
     },
     {
       id: "content-management",
@@ -110,6 +116,7 @@ export const getAdminNavigationSections = (): NavSection[] => {
         { to: "/course-enrollments", label: "Course Enrollments", icon: Users },
         { to: "/webinar-enrollments", label: "Webinar Enrollments", icon: Users },
       ],
+      to: "/courses",
     },
     {
       id: "people",
@@ -118,7 +125,9 @@ export const getAdminNavigationSections = (): NavSection[] => {
       items: [
         { to: "/admin/employees", label: "Employees", icon: Users },
         { to: "/employee-cohorts", label: "Cohorts", icon: Users },
+        { to: "/coaching/admin", label: "Coaches", icon: Headphones },
       ],
+      to: "/admin/employees",
     },
     {
       id: "configuration",
@@ -130,6 +139,7 @@ export const getAdminNavigationSections = (): NavSection[] => {
         { to: "/skill-framework", label: "Skill Framework", icon: Network },
         { to: "/skill-management", label: "Skill Management", icon: Settings },
       ],
+      to: "/skill-framework",
     },
   ];
 };
