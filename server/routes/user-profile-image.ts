@@ -1,34 +1,29 @@
 import express, { Router, Request, Response } from "express";
-import multer from "multer";
 import { uploadFileToS3, generateSignedUrl } from "../utils/s3";
 import { v4 as uuidv4 } from "uuid";
 import { storage } from "../storage";
+import fileUpload from "express-fileupload";
 
-// Configure multer with memory storage for direct handling
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: {
-    fileSize: 5 * 1024 * 1024, // 5MB limit for profile images
-  },
-  fileFilter: (req, file, cb) => {
-    // Accept only image files
-    if (file.mimetype.startsWith('image/')) {
-      cb(null, true);
-    } else {
-      cb(new Error('Only image files are allowed'));
-    }
-  }
-});
+// Extend the Request type to include user and files properties
+interface ExtendedRequest extends Request {
+  user?: {
+    id: number;
+    isAdmin?: boolean;
+  };
+  files?: {
+    [fieldname: string]: fileUpload.UploadedFile | fileUpload.UploadedFile[];
+  };
+}
 
 const router: Router = express.Router();
 
 // POST endpoint for user profile image upload
-router.post("/:id/profile-image", upload.single("file"), async (req: Request, res: Response) => {
+router.post("/:id/profile-image", async (req: ExtendedRequest, res: Response) => {
   try {
     console.log("[User Profile] Starting profile image upload");
     
     // Check if file exists in the request
-    if (!req.file) {
+    if (!req.files || Object.keys(req.files).length === 0) {
       console.log("[User Profile] No file uploaded");
       return res.status(400).json({ 
         success: false, 
@@ -54,15 +49,34 @@ router.post("/:id/profile-image", upload.single("file"), async (req: Request, re
       });
     }
     
+    // Access uploaded file (assuming field name is 'file')
+    const uploadedFile = req.files.file;
+    
+    // Handle case where 'file' might be an array (multiple files)
+    if (Array.isArray(uploadedFile)) {
+      return res.status(400).json({
+        success: false,
+        message: "Multiple files detected. Please upload only one profile image."
+      });
+    }
+    
     console.log(`[User Profile] Uploading profile image for user ID: ${userId}`);
     console.log("[User Profile] File details:", {
-      originalname: req.file.originalname,
-      mimetype: req.file.mimetype,
-      size: req.file.size,
+      originalname: uploadedFile.name,
+      mimetype: uploadedFile.mimetype,
+      size: uploadedFile.size,
     });
     
+    // Validate file type
+    if (!uploadedFile.mimetype.startsWith('image/')) {
+      return res.status(400).json({
+        success: false,
+        message: "Only image files are allowed"
+      });
+    }
+    
     // Generate a unique filename
-    const uniqueFilename = `${Date.now()}-${uuidv4()}-${req.file.originalname}`;
+    const uniqueFilename = `${Date.now()}-${uuidv4()}-${uploadedFile.name}`;
     const folderPath = `user-profiles/${userId}`;
     const s3Key = `${folderPath}/${uniqueFilename}`;
     
@@ -70,9 +84,9 @@ router.post("/:id/profile-image", upload.single("file"), async (req: Request, re
     
     // Upload directly from memory to S3
     const result = await uploadFileToS3(
-      req.file.buffer, 
+      uploadedFile.data, 
       s3Key, 
-      req.file.mimetype
+      uploadedFile.mimetype
     );
     
     if (!result) {
@@ -109,9 +123,9 @@ router.post("/:id/profile-image", upload.single("file"), async (req: Request, re
       success: true,
       message: "Profile image uploaded successfully",
       file: {
-        originalName: req.file.originalname,
-        size: req.file.size,
-        mimetype: req.file.mimetype,
+        originalName: uploadedFile.name,
+        size: uploadedFile.size,
+        mimetype: uploadedFile.mimetype,
         s3Key: s3Key,
         s3Url: result.url,
       },
@@ -128,7 +142,7 @@ router.post("/:id/profile-image", upload.single("file"), async (req: Request, re
 });
 
 // GET endpoint to retrieve the user's profile image URL
-router.get("/:id/profile-image", async (req: Request, res: Response) => {
+router.get("/:id/profile-image", async (req: ExtendedRequest, res: Response) => {
   try {
     const userId = parseInt(req.params.id, 10);
     if (isNaN(userId)) {
