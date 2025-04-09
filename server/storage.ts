@@ -583,13 +583,41 @@ export class DatabaseStorage implements IStorage {
   
   async deleteCourse(id: number): Promise<void> {
     try {
-      console.log(`Deleting course with ID: ${id}`);
-      await db
-        .delete(courses)
-        .where(eq(courses.id, id));
-      console.log(`Successfully deleted course with ID: ${id}`);
+      console.log(`[Storage] Deleting course with ID: ${id}`);
+      
+      // Use transaction to ensure all related records are deleted or none at all
+      await db.transaction(async (tx) => {
+        // 1. First, delete any learning path component progress entries referencing this course
+        await tx
+          .delete(learningPathComponentProgress)
+          .where(and(
+            eq(learningPathComponentProgress.componentType, 'course'),
+            eq(learningPathComponentProgress.componentId, id)
+          ));
+        console.log(`[Storage] Deleted learning path component progress entries for course ${id}`);
+        
+        // 2. Delete course enrollments
+        await tx
+          .delete(courseEnrollments)
+          .where(eq(courseEnrollments.courseId, id));
+        console.log(`[Storage] Deleted course enrollments for course ${id}`);
+        
+        // 3. Delete course content
+        await tx
+          .delete(courseContent)
+          .where(eq(courseContent.courseId, id));
+        console.log(`[Storage] Deleted course content for course ${id}`);
+        
+        // 4. Finally, delete the course itself
+        await tx
+          .delete(courses)
+          .where(eq(courses.id, id));
+        console.log(`[Storage] Deleted course ${id}`);
+      });
+      
+      console.log(`[Storage] Successfully deleted course with ID: ${id} and all related records`);
     } catch (error) {
-      console.error(`Error deleting course with ID: ${id}:`, error);
+      console.error(`[Storage] Error deleting course with ID: ${id}:`, error);
       throw error;
     }
   }
@@ -1746,13 +1774,65 @@ export class DatabaseStorage implements IStorage {
   
   async deleteAssessment(id: number): Promise<void> {
     try {
-      console.log(`Deleting assessment with ID: ${id}`);
-      await db
-        .delete(assessments)
-        .where(eq(assessments.id, id));
-      console.log(`Successfully deleted assessment with ID: ${id}`);
+      console.log(`[Storage] Deleting assessment with ID: ${id}`);
+      
+      // Use transaction to ensure all related records are deleted or none at all
+      await db.transaction(async (tx) => {
+        // 1. First, delete any learning path component progress entries referencing this assessment
+        await tx
+          .delete(learningPathComponentProgress)
+          .where(and(
+            eq(learningPathComponentProgress.componentType, 'assessment'),
+            eq(learningPathComponentProgress.componentId, id)
+          ));
+        console.log(`[Storage] Deleted learning path component progress entries for assessment ${id}`);
+        
+        // 2. Find assessment assignments for this assessment
+        const assignmentResults = await tx
+          .select({ id: assessmentAssignments.id })
+          .from(assessmentAssignments)
+          .where(eq(assessmentAssignments.assessmentId, id));
+        
+        // Process each assignment to delete its dependent records
+        for (const assignment of assignmentResults) {
+          const assignmentId = assignment.id;
+          console.log(`[Storage] Processing assignment ${assignmentId} for deletion`);
+          
+          // 2.1 Delete assessment respondents
+          await tx
+            .delete(assessmentRespondents)
+            .where(eq(assessmentRespondents.assessmentAssignmentId, assignmentId));
+          console.log(`[Storage] Deleted respondents for assignment ${assignmentId}`);
+          
+          // 2.2 Delete assessment responses
+          await tx
+            .delete(assessmentResponses)
+            .where(eq(assessmentResponses.assessmentAssignmentId, assignmentId));
+          console.log(`[Storage] Deleted responses for assignment ${assignmentId}`);
+          
+          // 2.3 Delete assessment reports
+          await tx
+            .delete(assessmentReports)
+            .where(eq(assessmentReports.assessmentAssignmentId, assignmentId));
+          console.log(`[Storage] Deleted reports for assignment ${assignmentId}`);
+        }
+        
+        // 3. Delete all assessment assignments for this assessment
+        await tx
+          .delete(assessmentAssignments)
+          .where(eq(assessmentAssignments.assessmentId, id));
+        console.log(`[Storage] Deleted all assignments for assessment ${id}`);
+        
+        // 4. Finally, delete the assessment itself
+        await tx
+          .delete(assessments)
+          .where(eq(assessments.id, id));
+        console.log(`[Storage] Deleted assessment ${id}`);
+      });
+      
+      console.log(`[Storage] Successfully deleted assessment with ID: ${id} and all related records`);
     } catch (error) {
-      console.error(`Error deleting assessment with ID: ${id}:`, error);
+      console.error(`[Storage] Error deleting assessment with ID: ${id}:`, error);
       throw error;
     }
   }
@@ -3583,13 +3663,35 @@ Format your response as a structured JSON with the following fields:
   
   async deleteWebinar(id: number): Promise<void> {
     try {
-      console.log(`Deleting webinar with ID: ${id}`);
-      await db
-        .delete(webinars)
-        .where(eq(webinars.id, id));
-      console.log(`Successfully deleted webinar with ID: ${id}`);
+      console.log(`[Storage] Deleting webinar with ID: ${id}`);
+      
+      // Use transaction to ensure all related records are deleted or none at all
+      await db.transaction(async (tx) => {
+        // 1. First, delete any learning path component progress entries referencing this webinar
+        await tx
+          .delete(learningPathComponentProgress)
+          .where(and(
+            eq(learningPathComponentProgress.componentType, 'webinar'),
+            eq(learningPathComponentProgress.componentId, id)
+          ));
+        console.log(`[Storage] Deleted learning path component progress entries for webinar ${id}`);
+        
+        // 2. Delete webinar enrollments
+        await tx
+          .delete(webinarEnrollments)
+          .where(eq(webinarEnrollments.webinarId, id));
+        console.log(`[Storage] Deleted webinar enrollments for webinar ${id}`);
+        
+        // 3. Finally, delete the webinar itself
+        await tx
+          .delete(webinars)
+          .where(eq(webinars.id, id));
+        console.log(`[Storage] Deleted webinar ${id}`);
+      });
+      
+      console.log(`[Storage] Successfully deleted webinar with ID: ${id} and all related records`);
     } catch (error) {
-      console.error(`Error deleting webinar with ID: ${id}:`, error);
+      console.error(`[Storage] Error deleting webinar with ID: ${id}:`, error);
       throw error;
     }
   }

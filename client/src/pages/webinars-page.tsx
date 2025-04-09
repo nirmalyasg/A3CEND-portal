@@ -8,14 +8,14 @@ import { useToast } from "@/hooks/use-toast";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Loader2, Plus, Calendar, Clock, Users, Lightbulb, Filter } from "lucide-react";
+import { Loader2, Plus, Calendar, Clock, Users, Lightbulb, Filter, Trash2, Edit } from "lucide-react";
 import { format } from "date-fns";
 import { z } from "zod";
 import { useNavigate } from "react-router-dom";
@@ -23,6 +23,16 @@ import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { MultiSelect, type Option } from "@/components/ui/multi-select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const WEBINAR_FORMATS = ["live", "recorded", "hybrid"] as const;
 const MEETING_TYPES = ["teams", "zoom", "other"] as const;
@@ -78,6 +88,8 @@ export default function WebinarsPage() {
   const [open, setOpen] = useState(false);
   const [filters, setFilters] = useState<FilterState>({});
   const [activeTab, setActiveTab] = useState<'all' | 'upcoming' | 'completed'>('all');
+  const [deletingWebinarId, setDeletingWebinarId] = useState<number | null>(null);
+  const [isAlertDialogOpen, setIsAlertDialogOpen] = useState(false);
 
   // Query for all webinars (admin only)
   const { data: allWebinars, isLoading: isLoadingAllWebinars } = useQuery<Webinar[]>({
@@ -414,6 +426,47 @@ export default function WebinarsPage() {
       createMutation.mutate(data);
     } else {
       console.log("User is not admin, cannot create webinar");
+    }
+  };
+
+  // Handle clicking the delete button
+  const handleDeleteClick = (e: React.MouseEvent, webinarId: number) => {
+    e.stopPropagation(); // Prevent navigation to webinar details
+    setDeletingWebinarId(webinarId);
+    setIsAlertDialogOpen(true);
+  };
+
+  // Delete webinar mutation
+  const deleteMutation = useMutation({
+    mutationFn: async (webinarId: number) => {
+      const response = await fetch(`/api/webinars/${webinarId}`, {
+        method: "DELETE",
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to delete webinar");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/webinars"] });
+      toast({ title: "Webinar deleted successfully" });
+      setIsAlertDialogOpen(false);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to delete webinar",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Confirm deletion
+  const confirmDelete = () => {
+    if (deletingWebinarId) {
+      deleteMutation.mutate(deletingWebinarId);
     }
   };
 
@@ -826,23 +879,35 @@ export default function WebinarsPage() {
                   <CardHeader>
                     <div className="flex justify-between items-start">
                       <CardTitle>{webinar.title}</CardTitle>
-                      {webinar.status && (
-                        <div 
-                          className={`px-2 py-1 rounded-full text-xs font-medium ${
-                            webinar.status === 'completed' 
-                              ? 'bg-green-100 text-green-800' 
+                      <div className="flex items-center gap-2">
+                        {webinar.status && (
+                          <div 
+                            className={`px-2 py-1 rounded-full text-xs font-medium ${
+                              webinar.status === 'completed' 
+                                ? 'bg-green-100 text-green-800' 
+                                : webinar.status === 'in-progress' 
+                                  ? 'bg-amber-100 text-amber-800' 
+                                  : 'bg-blue-100 text-blue-800'
+                            }`}
+                          >
+                            {webinar.status === 'completed' 
+                              ? 'Completed' 
                               : webinar.status === 'in-progress' 
-                                ? 'bg-amber-100 text-amber-800' 
-                                : 'bg-blue-100 text-blue-800'
-                          }`}
-                        >
-                          {webinar.status === 'completed' 
-                            ? 'Completed' 
-                            : webinar.status === 'in-progress' 
-                              ? 'In Progress' 
-                              : 'Upcoming'}
-                        </div>
-                      )}
+                                ? 'In Progress' 
+                                : 'Upcoming'}
+                          </div>
+                        )}
+                        {user?.isAdmin && (
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-8 w-8" 
+                            onClick={(e) => handleDeleteClick(e, webinar.id)}
+                          >
+                            <Trash2 className="h-4 w-4 text-red-500" />
+                          </Button>
+                        )}
+                      </div>
                     </div>
                     <CardDescription>{webinar.description}</CardDescription>
                   </CardHeader>
@@ -899,6 +964,23 @@ export default function WebinarsPage() {
           </div>
         )}
       </div>
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={isAlertDialogOpen} onOpenChange={setIsAlertDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Webinar</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this webinar? This action cannot be undone and will remove all enrollments and associated data.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={confirmDelete}>
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </DashboardLayout>
   );
 }
