@@ -585,37 +585,62 @@ export default function UserProfilePage() {
                   <>
                     <div className="flex flex-col items-center mb-6">
                       <div className="relative group cursor-pointer" onClick={handleProfileImageClick}>
-                        {/* Debug info below avatar */}
-                        <div className="text-xs text-gray-500 absolute -bottom-14 left-0 right-0 text-center" style={{width: "200px", wordBreak: "break-all"}}>
+                        {/* Enhanced debug info below avatar */}
+                        <div className="text-xs text-gray-500 absolute -bottom-24 left-0 right-0 text-center" style={{width: "300px", wordBreak: "break-all", whiteSpace: "pre-line"}}>
                           {profileImageUrl 
-                            ? `URL: ${profileImageUrl.substring(0, 30)}...` 
+                            ? `URL set at: ${new Date().toISOString()}\n${profileImageUrl}\n\nDirect URL:\nhttps://a3cendkb.s3.eu-north-1.amazonaws.com/${user?.profileImage || 'none'}` 
                             : 'No URL'}
                         </div>
                         
-                        {/* Use direct image instead of Avatar component */}
+                        {/* Use direct image with fallback to direct S3 URL */}
                         {profileImageUrl ? (
                           <div className="relative w-24 h-24 rounded-full overflow-hidden border-2 border-primary/20">
-                            <img 
-                              src={profileImageUrl}
-                              alt={user?.displayName || 'User'}
-                              className="w-full h-full object-cover"
-                              onError={(e) => {
-                                console.error("Error loading profile image:", e);
-                                console.error("Failed URL:", profileImageUrl);
-                                const imgElement = e.target as HTMLImageElement;
-                                // Show error info but don't hide the image
-                                const parentDiv = imgElement.parentElement;
-                                if (parentDiv) {
-                                  parentDiv.innerHTML = `<div class="flex items-center justify-center w-full h-full bg-gray-100 text-gray-500"><span>${user?.displayName?.charAt(0) || 'U'}</span></div>`;
-                                }
-                              }}
-                              onLoad={(e) => {
-                                console.log("Profile image loaded successfully:", profileImageUrl);
-                                // Force display in case it was hidden
-                                const imgElement = e.target as HTMLImageElement;
-                                imgElement.style.display = 'block';
-                              }}
-                            />
+                            {/* Create a direct URL to S3 as fallback if signed URL doesn't work */}
+                            {user?.profileImage ? (
+                              <picture>
+                                {/* First try signed URL */}
+                                <source srcSet={profileImageUrl} />
+                                {/* Fallback to direct S3 URL if needed */}
+                                <source srcSet={`https://a3cendkb.s3.eu-north-1.amazonaws.com/${user.profileImage}`} />
+                                <img 
+                                  src={profileImageUrl} 
+                                  alt={user?.displayName || 'User'}
+                                  className="w-full h-full object-cover"
+                                  onError={(e) => {
+                                    console.error("Error loading profile image:", e);
+                                    console.error("Trying direct S3 URL for:", user?.profileImage);
+                                    
+                                    // Try direct S3 URL if signed URL fails
+                                    const imgElement = e.target as HTMLImageElement;
+                                    if (user?.profileImage) {
+                                      imgElement.src = `https://a3cendkb.s3.eu-north-1.amazonaws.com/${user.profileImage}`;
+                                    } else {
+                                      // Show fallback if both URLs fail
+                                      const parentDiv = imgElement.parentElement;
+                                      if (parentDiv) {
+                                        parentDiv.innerHTML = `<div class="flex items-center justify-center w-full h-full bg-gray-100 text-gray-500"><span>${user?.displayName?.charAt(0) || 'U'}</span></div>`;
+                                      }
+                                    }
+                                  }}
+                                  onLoad={(e) => {
+                                    console.log("Profile image loaded successfully:", (e.target as HTMLImageElement).src);
+                                  }}
+                                />
+                              </picture>
+                            ) : (
+                              <img 
+                                src={profileImageUrl}
+                                alt={user?.displayName || 'User'}
+                                className="w-full h-full object-cover"
+                                onError={(e) => {
+                                  console.error("Error loading profile image and no direct path available");
+                                  const parentDiv = (e.target as HTMLImageElement).parentElement;
+                                  if (parentDiv) {
+                                    parentDiv.innerHTML = `<div class="flex items-center justify-center w-full h-full bg-gray-100 text-gray-500"><span>${user?.displayName?.charAt(0) || 'U'}</span></div>`;
+                                  }
+                                }}
+                              />
+                            )}
                           </div>
                         ) : (
                           <div className="w-24 h-24 rounded-full border-2 border-primary/20 flex items-center justify-center bg-gray-100 text-gray-700 text-xl font-medium">

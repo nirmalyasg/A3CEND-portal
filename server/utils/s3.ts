@@ -191,10 +191,15 @@ export async function generateSignedUrl(key: string, contentType?: string): Prom
     const command = new GetObjectCommand({
       Bucket: BUCKET_NAME,
       Key: cleanKey,
-      ResponseContentType: contentType,
-      ResponseContentDisposition: contentType?.toLowerCase().includes('pdf')
-        ? `inline; filename="${cleanKey.split('/').pop()}"`
-        : `attachment; filename="${cleanKey.split('/').pop()}"`
+      // For images, we want to display inline rather than force a download
+      ...(contentType?.toLowerCase().startsWith('image/') 
+        ? { ResponseContentType: contentType }
+        : {
+            ResponseContentType: contentType,
+            ResponseContentDisposition: contentType?.toLowerCase().includes('pdf')
+              ? `inline; filename="${cleanKey.split('/').pop()}"`
+              : `attachment; filename="${cleanKey.split('/').pop()}"`
+          })
     });
 
     console.log('[S3 URL] GetObjectCommand created:', JSON.stringify(command.input, null, 2));
