@@ -592,26 +592,22 @@ export default function UserProfilePage() {
                             : 'No URL'}
                         </div>
                         
-                        {/* Direct S3 public access approach */}
+                        {/* Always use the signed URL from API for better CORS handling */}
                         <div className="relative w-24 h-24 rounded-full overflow-hidden border-2 border-primary/20">
-                          {user?.profileImage ? (
+                          {(profileImageUrl || user?.profileImage) ? (
                             <img 
                               key={new Date().getTime()} // Force refresh on each render
-                              src={user.profileImage.includes('http') 
-                                ? user.profileImage 
-                                : `https://a3cendkb.s3.eu-north-1.amazonaws.com/${user.profileImage}`}
+                              src={profileImageUrl || (
+                                user?.profileImage?.includes('http') 
+                                  ? user.profileImage 
+                                  : `https://a3cendkb.s3.eu-north-1.amazonaws.com/${user.profileImage}`
+                              )}
                               alt={user?.displayName || 'User'}
                               className="w-full h-full object-cover"
                               onError={(e) => {
-                                console.error("Failed to load image from direct URL");
-                                // Use fallback if direct URL fails
-                                if (profileImageUrl) {
-                                  (e.target as HTMLImageElement).src = profileImageUrl;
-                                  (e.target as HTMLImageElement).onerror = () => {
-                                    console.error("Fallback URL also failed");
-                                    (e.target as HTMLImageElement).style.display = 'none';
-                                  };
-                                }
+                                console.error("Image failed to load, using fallback initial");
+                                (e.target as HTMLImageElement).style.display = 'none';
+                                // Don't try fallbacks, just hide and show initial
                               }}
                             />
                           ) : (
