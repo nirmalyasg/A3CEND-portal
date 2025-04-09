@@ -1525,6 +1525,9 @@ export function registerRoutes(app: Express): Server {
   // Coaching endpoints
   app.get("/api/coaches", async (req, res) => {
     try {
+      // Import the generateSignedUrl function from s3.ts
+      const { generateSignedUrl } = await import('./utils/s3');
+      
       console.log("[API] /api/coaches: Getting all coaches");
       const coaches = await storage.getAllCoaches();
       
@@ -1563,10 +1566,22 @@ export function registerRoutes(app: Express): Server {
             console.log(`[API] /api/coaches: Found ${result.rows.length} coaches via direct SQL`);
             
             // Process each coach to ensure complex data types are properly handled
-            const processedCoaches = result.rows.map(coach => {
+            const processedCoaches = await Promise.all(result.rows.map(async coach => {
               try {
+                // Generate signed URL for profile image if it exists
+                let profileImageUrl = coach.profileImage;
+                if (coach.profileImage) {
+                  try {
+                    profileImageUrl = await generateSignedUrl(coach.profileImage);
+                    console.log(`[API] Generated signed URL for coach ${coach.id}'s profile image`);
+                  } catch (urlError) {
+                    console.error(`[API] Error generating signed URL for coach ${coach.id}'s profile image:`, urlError);
+                  }
+                }
+                
                 return {
                   ...coach,
+                  profileImage: profileImageUrl, // Use the signed URL
                   availability: (() => {
                     // Parse the availability if it's a string
                     const parsedAvailability = typeof coach.availability === 'string' 
@@ -1641,7 +1656,7 @@ export function registerRoutes(app: Express): Server {
                   languages: []
                 };
               }
-            });
+            }));
             
             return res.json(processedCoaches);
           }
@@ -1650,8 +1665,24 @@ export function registerRoutes(app: Express): Server {
         }
       }
       
-      console.log(`[API] /api/coaches: Returning ${coaches.length} coaches from storage`);
-      res.json(coaches);
+      // Process coaches from storage to add signed URLs for profile images
+      const processedCoaches = await Promise.all(coaches.map(async coach => {
+        if (coach.profileImage) {
+          try {
+            const signedUrl = await generateSignedUrl(coach.profileImage);
+            return {
+              ...coach,
+              profileImage: signedUrl
+            };
+          } catch (urlError) {
+            console.error(`[API] Error generating signed URL for coach ${coach.id}'s profile image:`, urlError);
+          }
+        }
+        return coach;
+      }));
+      
+      console.log(`[API] /api/coaches: Returning ${processedCoaches.length} coaches from storage with signed URLs`);
+      res.json(processedCoaches);
     } catch (error) {
       console.error("[API] Error fetching coaches:", error);
       res.status(500).json({
@@ -1663,6 +1694,9 @@ export function registerRoutes(app: Express): Server {
 
   app.get("/api/coaches/:id", async (req, res) => {
     try {
+      // Import the generateSignedUrl function from s3.ts
+      const { generateSignedUrl } = await import('./utils/s3');
+      
       console.log(`[API] /api/coaches/${req.params.id}: Getting coach by ID`);
       const coachId = parseInt(req.params.id);
       
@@ -1767,6 +1801,17 @@ export function registerRoutes(app: Express): Server {
       // If coach still not found, return 404
       if (!coach) {
         return res.status(404).json({ message: "Coach not found" });
+      }
+      
+      // Generate signed URL for profile image if it exists
+      if (coach.profileImage) {
+        try {
+          const signedUrl = await generateSignedUrl(coach.profileImage);
+          console.log(`[API] Generated signed URL for coach ${coachId}'s profile image: ${signedUrl}`);
+          coach.profileImage = signedUrl;
+        } catch (urlError) {
+          console.error(`[API] Error generating signed URL for coach ${coachId}'s profile image:`, urlError);
+        }
       }
       
       res.json(coach);
