@@ -50,7 +50,17 @@ interface CoachingSession {
     name: string;
     profileImage?: string;
     expertiseAreas?: string[];
+    email?: string;
+    bio?: string;
+    userId?: number;
   };
+  user?: { // This is the learner information
+    id: number;
+    displayName: string;
+    profileImage?: string;
+    email?: string;
+  };
+  // Keep learner for backward compatibility
   learner?: {
     id: number;
     displayName: string;
@@ -71,12 +81,7 @@ export default function CoachingSessionDetailsPage() {
     isLoading, 
     isError 
   } = useQuery<{ success: boolean, data: CoachingSession }>({
-    queryKey: [`/api/coaching-sessions/${sessionId}`],
-    onSuccess: (data) => {
-      console.log('Session data received:', data);
-      console.log('Learner info:', data?.data?.learner);
-      console.log('User info:', data?.data?.user);
-    }
+    queryKey: [`/api/coaching-sessions/${sessionId}`]
   });
   
   // Helper function to check if the meeting link should be active
@@ -325,14 +330,14 @@ export default function CoachingSessionDetailsPage() {
               <CardContent>
                 <div className="flex items-center gap-4">
                   <Avatar className="h-16 w-16">
-                    <AvatarImage src={sessionData.learner?.profileImage} />
+                    <AvatarImage src={sessionData.user?.profileImage} />
                     <AvatarFallback>
                       <User className="h-8 w-8" />
                     </AvatarFallback>
                   </Avatar>
                   <div>
                     <p className="font-medium text-lg">
-                      {sessionData.learner?.displayName}
+                      {sessionData.user?.displayName}
                     </p>
                   </div>
                 </div>
