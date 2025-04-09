@@ -3624,10 +3624,19 @@ export function registerRoutes(app: Express): Server {
       }
 
       let sessions = [];
-      // Admin users can see all coaching sessions
+      const queryUserId = req.query.userId ? parseInt(req.query.userId as string) : null;
+      
+      // Admin users can see all coaching sessions or a specific user's sessions
       if (req.user.isAdmin) {
-        console.log("[Coaching] Admin user fetching all coaching sessions");
-        sessions = await storage.getAllCoachingSessions();
+        if (queryUserId) {
+          // Admin is requesting sessions for a specific user
+          console.log(`[Coaching] Admin user fetching coaching sessions for user ${queryUserId}`);
+          sessions = await storage.getUserCoachingSessions(queryUserId);
+        } else {
+          // Admin is requesting all sessions
+          console.log("[Coaching] Admin user fetching all coaching sessions");
+          sessions = await storage.getAllCoachingSessions();
+        }
       } else {
         // Regular users only see their own sessions
         const userId = req.user.id;
@@ -3658,8 +3667,17 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      const userId = req.user.id;
-      const { coachId, scheduledAt, duration, topic, meetingType } = req.body;
+      // Use userId from the request body if provided (for admin scheduling),
+      // otherwise use the authenticated user's ID
+      let sessionUserId = req.user.id;
+      const { coachId, scheduledAt, duration, topic, meetingType, userId } = req.body;
+      
+      // Check if user is admin and a userId was provided
+      const isAdmin = req.user.userType === 'admin';
+      if (isAdmin && userId) {
+        sessionUserId = userId;
+        console.log(`Admin ${req.user.id} scheduling on behalf of user ${userId}`);
+      }
 
       if (!coachId || !scheduledAt || !duration || !topic || !meetingType) {
         return res.status(400).json({
@@ -3671,7 +3689,7 @@ export function registerRoutes(app: Express): Server {
       // Create a new coaching session
       const newSession = await storage.scheduleCoachingSession({
         coachId, 
-        userId, 
+        userId: sessionUserId, 
         scheduledAt: new Date(scheduledAt),
         duration,
         status: 'scheduled',

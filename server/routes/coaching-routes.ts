@@ -235,15 +235,25 @@ coachingRouter.get('/:id', requireAuth, async (req: Request, res: Response) => {
 // Create a new coaching session
 coachingRouter.post('/', requireAuth, async (req: Request, res: Response) => {
   try {
-    const userId = req.user?.id;
-    if (!userId) {
+    // Ensure we have a valid user
+    if (!req.user?.id) {
       return res.status(401).json({
         success: false,
         message: 'Authentication required'
       });
     }
     
-    const { coachId, scheduledAt, duration, topic, meetingType } = req.body;
+    // Use userId from the request body if provided (for admin scheduling),
+    // otherwise use the authenticated user's ID
+    let sessionUserId = req.user.id;
+    const { coachId, scheduledAt, duration, topic, meetingType, userId } = req.body;
+    
+    // Check if user is admin and a userId was provided
+    const isAdmin = req.user.userType === 'admin';
+    if (isAdmin && userId) {
+      sessionUserId = parseInt(userId);
+      console.log(`[Coaching Router] Admin ${req.user.id} scheduling on behalf of user ${userId}`);
+    }
 
     if (!coachId || !scheduledAt || !duration || !topic || !meetingType) {
       return res.status(400).json({
@@ -255,7 +265,7 @@ coachingRouter.post('/', requireAuth, async (req: Request, res: Response) => {
     // Create a new coaching session
     const newSession = await db.insert(coachingSessions).values({
       coachId: parseInt(coachId), 
-      userId, 
+      userId: sessionUserId, 
       scheduledAt: new Date(scheduledAt),
       duration: parseInt(duration),
       status: 'scheduled',
