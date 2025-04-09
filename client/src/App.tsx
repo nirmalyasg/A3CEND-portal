@@ -180,6 +180,7 @@ function AppRoutes() {
 
       {/* Coaching Admin Routes */}
       <Route path="/coaching-admin" element={<ProtectedRoute><CoachingAdmin /></ProtectedRoute>} />
+      <Route path="/coaching/admin" element={<ProtectedRoute><CoachingAdmin /></ProtectedRoute>} />
       <Route path="/coaching/cohorts" element={<ProtectedRoute><CoachCohortsPage /></ProtectedRoute>} />
       <Route path="/coaching/cohorts/:id" element={<ProtectedRoute>{withRouteParams(CoachCohortDetailsPage)()}</ProtectedRoute>} />
       <Route path="/coaching/cohorts/edit/:id" element={<ProtectedRoute>{withRouteParams(EditCoachCohortPage)()}</ProtectedRoute>} />
