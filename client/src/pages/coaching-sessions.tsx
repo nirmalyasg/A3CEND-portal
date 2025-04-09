@@ -1142,37 +1142,73 @@ export default function CoachingSessionsPage() {
   const { toast } = useToast();
   const [openScheduleDialog, setOpenScheduleDialog] = useState(false);
   const [selectedSession, setSelectedSession] = useState<CoachingSession | null>(null);
+  const [coachFilter, setCoachFilter] = useState<string>("all");
+  const [learnerFilter, setLearnerFilter] = useState<string>("all");
 
   // Fetch user's coaching sessions
   const { data: sessionsResponse, isLoading: loadingSessions } = useQuery<{ success: boolean, data: CoachingSession[] }>({
     queryKey: ["/api/coaching-sessions"],
   });
   
-  // Extract the sessions from the API response
+  // Fetch coaches for filtering
+  const { data: coachesResponse } = useQuery<{ success: boolean, data: SchemaCoach[] }>({
+    queryKey: ["/api/coaches"],
+  });
+  
+  // Fetch learners (users with userType=learner) for filtering
+  const { data: learnersResponse } = useQuery<{ success: boolean, data: any[] }>({
+    queryKey: ["/api/users?userType=learner"],
+  });
+  
+  // Extract the sessions, coaches and learners from the API responses
   const sessions = sessionsResponse?.success ? sessionsResponse.data : [];
+  const coaches = coachesResponse?.success ? coachesResponse.data : [];
+  const learners = learnersResponse?.success ? learnersResponse.data : [];
 
   // Handle edit session click
   const handleEditSession = (session: CoachingSession) => {
     setSelectedSession(session);
   };
+  
+  // Apply filters to sessions
+  const applyFilters = (sessionsList: any[]) => {
+    let filtered = [...sessionsList];
+    
+    // Apply coach filter
+    if (coachFilter !== "all") {
+      const coachId = parseInt(coachFilter);
+      filtered = filtered.filter(session => session.coachId === coachId);
+    }
+    
+    // Apply learner filter
+    if (learnerFilter !== "all") {
+      const learnerId = parseInt(learnerFilter);
+      filtered = filtered.filter(session => session.userId === learnerId);
+    }
+    
+    return filtered;
+  };
 
   // Group sessions by status and date
-  const upcomingSessions = sessions
-    ?.filter(s => isFuture(new Date(s.scheduledAt)) && s.status !== 'cancelled')
-    .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
+  const upcomingSessions = applyFilters(
+    sessions?.filter(s => isFuture(new Date(s.scheduledAt)) && s.status !== 'cancelled')
+      .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime()) || []
+  );
   
   // Mark past sessions as completed for display purposes
-  const pastSessions = sessions
-    ?.filter(s => isPast(new Date(s.scheduledAt)) && s.status !== 'cancelled')
-    .map(session => ({
-      ...session,
-      status: 'completed' // Override status for past sessions
-    }))
-    .sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime());
+  const pastSessions = applyFilters(
+    sessions?.filter(s => isPast(new Date(s.scheduledAt)) && s.status !== 'cancelled')
+      .map(session => ({
+        ...session,
+        status: 'completed' // Override status for past sessions
+      }))
+      .sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime()) || []
+  );
   
-  const cancelledSessions = sessions
-    ?.filter(s => s.status === 'cancelled')
-    .sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime());
+  const cancelledSessions = applyFilters(
+    sessions?.filter(s => s.status === 'cancelled')
+      .sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime()) || []
+  );
 
   // Loading state
   // We don't need custom navigation since the DashboardLayout already has
@@ -1214,6 +1250,54 @@ export default function CoachingSessionsPage() {
             </DialogContent>
           </Dialog>
         </div>
+        
+        {/* Filter section for admin users */}
+        {user?.isAdmin && (
+          <div className="bg-slate-50 p-4 rounded-lg mb-6">
+            <h3 className="text-md font-medium mb-3">Filter Sessions</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Coach filter */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Filter by Coach
+                </label>
+                <Select value={coachFilter} onValueChange={setCoachFilter}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select a coach" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Coaches</SelectItem>
+                    {coaches?.map((coach) => (
+                      <SelectItem key={coach.id} value={coach.id.toString()}>
+                        {coach.name || `Coach ID: ${coach.id}`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              {/* Learner filter */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Filter by Learner
+                </label>
+                <Select value={learnerFilter} onValueChange={setLearnerFilter}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select a learner" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Learners</SelectItem>
+                    {learners?.map((learner) => (
+                      <SelectItem key={learner.id} value={learner.id.toString()}>
+                        {learner.displayName || learner.username || `User ID: ${learner.id}`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Edit session dialog */}
         <Dialog 

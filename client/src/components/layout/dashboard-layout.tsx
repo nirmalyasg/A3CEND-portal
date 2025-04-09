@@ -574,15 +574,46 @@ export default function DashboardLayout({
   };
   
   // Create a default dashboard section that's always available
+  // Create dashboard items based on user role
+  const getDashboardItems = () => {
+    const baseItems = [
+      { to: "/", label: "My Dashboard", icon: Home },
+      { to: "/user-profile", label: "My Profile", icon: User },
+    ];
+    
+    // Add Development Plan only for non-admin users
+    if (!user?.isAdmin) {
+      baseItems.push({ to: "/development-plan", label: "My Development Plan", icon: Target });
+    }
+    
+    return baseItems;
+  };
+  
+  // Function to get the coaching session section for admins and coaches
+  const getCoachingSessions = () => {
+    if (user?.isAdmin) {
+      return [
+        { to: "/coaching/sessions", label: "All Sessions", icon: Calendar },
+        { to: "/coaching/sessions/by-coach", label: "Sessions by Coach", icon: Users },
+        { to: "/coaching/sessions/by-learner", label: "Sessions by Learner", icon: User }
+      ];
+    } else if (user?.userType === 'coach') {
+      return [
+        { to: "/coaching/sessions", label: "My Sessions", icon: Calendar },
+        { to: "/coaching/coachees", label: "My Coachees", icon: Users }
+      ];
+    } else {
+      return [
+        { to: "/coaching/sessions", label: "My Sessions", icon: Calendar }
+      ];
+    }
+  };
+
   const defaultDashboardSection = {
     id: "dashboard",
     label: "Dashboard",
     icon: Home,
-    items: [
-      { to: "/", label: "My Dashboard", icon: Home },
-      { to: "/user-profile", label: "My Profile", icon: User },
-      { to: "/development-plan", label: "My Development Plan", icon: Target }
-    ]
+    items: getDashboardItems()
   };
   
   // Get current active section
@@ -638,11 +669,7 @@ export default function DashboardLayout({
                   id: "dashboard",
                   label: "Dashboard",
                   icon: Home,
-                  items: [
-                    { to: "/", label: "My Dashboard", icon: Home },
-                    { to: "/user-profile", label: "My Profile", icon: User },
-                    { to: "/development-plan", label: "My Development Plan", icon: Target }
-                  ]
+                  items: getDashboardItems()
                 }}
                 isActive={activeSection === "dashboard"}
                 onClick={() => {

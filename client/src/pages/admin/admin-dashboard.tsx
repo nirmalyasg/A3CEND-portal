@@ -162,7 +162,7 @@ function RecentActivity({ activities }: RecentActivityProps) {
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useState("overview"); // Default to overview tab
   
   // Fetch dashboard metrics from the API with enhanced debugging
   console.log("About to fetch dashboard metrics from /api/admin/metrics/dashboard");
@@ -413,10 +413,6 @@ export default function AdminDashboard() {
             <TabsTrigger value="overview">
               <LayoutDashboard className="h-4 w-4 mr-2" />
               Overview
-            </TabsTrigger>
-            <TabsTrigger value="management">
-              <Wrench className="h-4 w-4 mr-2" />
-              Management
             </TabsTrigger>
             <TabsTrigger value="analytics">
               <BarChart4 className="h-4 w-4 mr-2" />
