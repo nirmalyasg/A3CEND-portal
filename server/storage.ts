@@ -64,6 +64,7 @@ export interface IStorage {
   getCourse(id: number): Promise<Course | undefined>;
   getAllCourses(): Promise<Course[]>;
   updateCourse(id: number, data: Partial<Course>): Promise<Course>;
+  deleteCourse(id: number): Promise<void>;
   createCourseModule(module: Omit<CourseModule, "id">): Promise<CourseModule>;
   getCourseModule(id: number): Promise<CourseModule | undefined>;
   getCourseModules(courseId: number): Promise<CourseModule[]>;
@@ -73,6 +74,7 @@ export interface IStorage {
   getLearningPath(id: number): Promise<LearningPath | undefined>;
   getAllLearningPaths(): Promise<LearningPath[]>;
   updateLearningPath(id: number, data: Partial<LearningPath>): Promise<LearningPath>;
+  deleteLearningPath(id: number): Promise<void>;
   getAssignedLearningPaths(userId: number): Promise<LearningPath[]>;
 
   // Skills
@@ -135,6 +137,7 @@ export interface IStorage {
   getAllCoaches(): Promise<Coach[]>;
   updateCoach(id: number, data: Partial<Coach>): Promise<Coach>;
   updateCoachProfileImage(id: number, imageUrl: string): Promise<Coach>;
+  deleteCoach(id: number): Promise<void>;
   scheduleCoachingSession(session: Omit<CoachingSession, "id">): Promise<CoachingSession>;
   getCoachingSessions(coachId: number): Promise<CoachingSession[]>;
   getUserCoachingSessions(userId: number): Promise<CoachingSession[]>;
@@ -155,6 +158,7 @@ export interface IStorage {
   getAssessment(id: number): Promise<Assessment | undefined>;
   getAllAssessments(): Promise<Assessment[]>;
   updateAssessment(id: number, data: Partial<Assessment>): Promise<Assessment>;
+  deleteAssessment(id: number): Promise<void>;
   
   // 360 Assessment Management
   create360Assessment(assessment: Omit<Assessment, "id">): Promise<Assessment>;
@@ -212,6 +216,7 @@ export interface IStorage {
   getWebinar(id: number): Promise<Webinar | undefined>;
   getAllWebinars(): Promise<Webinar[]>;
   updateWebinar(id: number, data: Partial<Webinar>): Promise<Webinar>;
+  deleteWebinar(id: number): Promise<void>;
   getUpcomingWebinars(): Promise<Webinar[]>;
 
   // Coaching Topics Management
@@ -574,6 +579,19 @@ export class DatabaseStorage implements IStorage {
       .returning();
     return updated;
   }
+  
+  async deleteCourse(id: number): Promise<void> {
+    try {
+      console.log(`Deleting course with ID: ${id}`);
+      await db
+        .delete(courses)
+        .where(eq(courses.id, id));
+      console.log(`Successfully deleted course with ID: ${id}`);
+    } catch (error) {
+      console.error(`Error deleting course with ID: ${id}:`, error);
+      throw error;
+    }
+  }
 
   async createCourseModule(module: Omit<CourseModule, "id">): Promise<CourseModule> {
     const [created] = await db.insert(courseModules).values(module).returning();
@@ -660,6 +678,37 @@ export class DatabaseStorage implements IStorage {
       return updated;
     } catch (error) {
       console.error("Error updating learning path:", error);
+      throw error;
+    }
+  }
+  
+  async deleteLearningPath(id: number): Promise<void> {
+    try {
+      console.log(`[Storage] Deleting learning path with ID: ${id}`);
+      
+      // First, delete all component progress entries
+      await db
+        .delete(learningPathComponentProgress)
+        .where(eq(learningPathComponentProgress.learningPathId, id));
+      
+      // Delete all employee-specific assignments
+      await db
+        .delete(learningPathAssignments)
+        .where(eq(learningPathAssignments.learningPathId, id));
+      
+      // Delete all cohort assignments
+      await db
+        .delete(cohortLearningPathAssignments)
+        .where(eq(cohortLearningPathAssignments.learningPathId, id));
+      
+      // Finally, delete the learning path itself
+      await db
+        .delete(learningPaths)
+        .where(eq(learningPaths.id, id));
+      
+      console.log(`[Storage] Successfully deleted learning path with ID: ${id}`);
+    } catch (error) {
+      console.error(`[Storage] Error deleting learning path with ID: ${id}:`, error);
       throw error;
     }
   }
@@ -1467,6 +1516,23 @@ export class DatabaseStorage implements IStorage {
     }
   }
   
+  async deleteCoach(id: number): Promise<void> {
+    try {
+      console.log(`[Storage] Deleting coach with ID: ${id}`);
+      
+      // Use direct pool query for maximum control
+      const result = await pool.query(`
+        DELETE FROM coaches
+        WHERE id = $1
+      `, [id]);
+      
+      console.log(`[Storage] Successfully deleted coach with ID: ${id}`);
+    } catch (error) {
+      console.error(`[Storage] Error deleting coach with ID: ${id}:`, error);
+      throw error;
+    }
+  }
+  
   async updateCoachProfileImage(id: number, imageUrl: string): Promise<Coach> {
     try {
       console.log(`[Storage] Updating coach profile image with ID: ${id}`);
@@ -1662,6 +1728,19 @@ export class DatabaseStorage implements IStorage {
       .where(eq(assessments.id, id))
       .returning();
     return updated;
+  }
+  
+  async deleteAssessment(id: number): Promise<void> {
+    try {
+      console.log(`Deleting assessment with ID: ${id}`);
+      await db
+        .delete(assessments)
+        .where(eq(assessments.id, id));
+      console.log(`Successfully deleted assessment with ID: ${id}`);
+    } catch (error) {
+      console.error(`Error deleting assessment with ID: ${id}:`, error);
+      throw error;
+    }
   }
 
   // 360 Assessment Management
@@ -3486,6 +3565,19 @@ Format your response as a structured JSON with the following fields:
       .where(eq(webinars.id, id))
       .returning();
     return updated;
+  }
+  
+  async deleteWebinar(id: number): Promise<void> {
+    try {
+      console.log(`Deleting webinar with ID: ${id}`);
+      await db
+        .delete(webinars)
+        .where(eq(webinars.id, id));
+      console.log(`Successfully deleted webinar with ID: ${id}`);
+    } catch (error) {
+      console.error(`Error deleting webinar with ID: ${id}:`, error);
+      throw error;
+    }
   }
 
   async getUpcomingWebinars(): Promise<Webinar[]> {
