@@ -208,6 +208,7 @@ interface ProfileTabProps {
   handleUpdateCoachProfile: () => void;
   handleUploadClick: () => void;
   fileInputRef: React.RefObject<HTMLInputElement>;
+  uploadProfileImage: (formData: FormData) => void;
 }
 
 // Tab Components
@@ -218,7 +219,8 @@ const ProfileTab: React.FC<ProfileTabProps> = ({
   setShowEditProfile, 
   handleUpdateCoachProfile,
   handleUploadClick,
-  fileInputRef
+  fileInputRef,
+  uploadProfileImage
 }) => {
   // Handle file change for profile image
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -230,26 +232,8 @@ const ProfileTab: React.FC<ProfileTabProps> = ({
     
     console.log("Uploading profile image:", file.name, "size:", file.size);
     
-    // Submit to API
-    fetch(`/api/coaches/${coachProfile?.id}/upload-profile-image`, {
-      method: 'POST',
-      body: formData,
-    })
-    .then(response => {
-      if (!response.ok) {
-        throw new Error('Failed to upload profile image');
-      }
-      return response.json();
-    })
-    .then(() => {
-      // Show success message and refresh profile data
-      alert('Profile image uploaded successfully');
-      window.location.reload();
-    })
-    .catch(error => {
-      console.error("Error uploading profile image:", error);
-      alert(`Failed to upload image: ${error.message}`);
-    });
+    // Use the mutation to handle the upload
+    uploadProfileImage(formData);
   };
   
   return (
@@ -552,7 +536,7 @@ export default function CoachDashboard() {
   // Set up mutation for uploading profile image
   const uploadProfileImageMutation = useMutation({
     mutationFn: async (formData: FormData) => {
-      const response = await fetch(`/api/coaches/${coachProfile?.id}/upload-profile-image`, {
+      const response = await fetch(`/api/coaches/${coachProfile?.id}/profile-image`, {
         method: 'POST',
         body: formData,
         // Don't set Content-Type here, it will be set automatically with FormData
@@ -2466,6 +2450,7 @@ export default function CoachDashboard() {
               handleUpdateCoachProfile={handleUpdateCoachProfile}
               handleUploadClick={() => fileInputRef.current?.click()}
               fileInputRef={fileInputRef}
+              uploadProfileImage={uploadProfileImageMutation.mutate}
             />
           </>
         )}

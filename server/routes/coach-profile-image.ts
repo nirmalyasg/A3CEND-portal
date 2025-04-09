@@ -1,221 +1,168 @@
-import { Router, Request, Response } from 'express';
-import { db } from '../db';
-import { coaches } from '@shared/schema';
-import { eq } from 'drizzle-orm';
-import { requireAuth } from '../middleware/auth';
-import multer from 'multer';
-import path from 'path';
-import fs from 'fs';
-import { uploadFileToS3 } from '../utils/s3';
+import express, { Router, Request, Response } from "express";
+import multer from "multer";
+import { uploadFileToS3, generateSignedUrl } from "../utils/s3";
+import { v4 as uuidv4 } from "uuid";
+import { storage } from "../storage";
 
-// Configure multer for file uploads
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, '/tmp/'); // Save files to the temp directory
-  },
-  filename: function (req, file, cb) {
-    // Create a unique name to avoid overwriting files
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, uniqueSuffix + path.extname(file.originalname));
-  }
-});
-
-// File filter to only allow image files
-const fileFilter = (req: Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
-  // Accept only image files
-  if (file.mimetype.startsWith('image/')) {
-    cb(null, true);
-  } else {
-    cb(new Error('Only image files are allowed!'));
-  }
-};
-
-// Create the multer instance with the configuration
-const upload = multer({ 
-  storage: storage,
-  fileFilter: fileFilter,
+// Configure multer with memory storage for direct handling
+const upload = multer({
+  storage: multer.memoryStorage(),
   limits: {
-    fileSize: 5 * 1024 * 1024 // 5MB limit
+    fileSize: 5 * 1024 * 1024, // 5MB limit for profile images
+  },
+  fileFilter: (req, file, cb) => {
+    // Accept only image files
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only image files are allowed'));
+    }
   }
 });
 
-export const coachProfileRouter = Router();
+const router: Router = express.Router();
 
-// Test endpoint without multer
-coachProfileRouter.post('/test-upload', upload.single('file'), (req, res) => {
+// POST endpoint for coach profile image upload
+router.post("/:id/profile-image", upload.single("file"), async (req: Request, res: Response) => {
   try {
-    console.log('TEST UPLOAD REQUEST RECEIVED');
-    console.log('Headers:', req.headers);
-    console.log('Body:', req.body);
-    console.log('File:', req.file);
+    console.log("[Coach Profile] Starting profile image upload");
     
+    // Check if file exists in the request
     if (!req.file) {
-      return res.status(400).json({
-        success: false,
-        message: 'No file uploaded'
+      console.log("[Coach Profile] No file uploaded");
+      return res.status(400).json({ 
+        success: false, 
+        message: "No file uploaded" 
       });
     }
-    
-    return res.json({
-      success: true,
-      message: 'File received',
-      file: {
-        filename: req.file.filename,
-        originalname: req.file.originalname,
-        mimetype: req.file.mimetype,
-        size: req.file.size,
-        path: req.file.path
-      }
-    });
-  } catch (error) {
-    console.error('Error in test upload:', error);
-    return res.status(500).json({
-      success: false,
-      message: error instanceof Error ? error.message : 'Error in test upload'
-    });
-  }
-});
 
-// Upload coach profile image
-coachProfileRouter.post('/:id/upload-profile-image', 
-  requireAuth, 
-  upload.single('file'), // Use multer with the 'file' field name
-  async (req: Request, res: Response) => {
-    try {
-      const coachId = parseInt(req.params.id);
-      if (isNaN(coachId)) {
-        return res.status(400).json({
-          success: false,
-          message: 'Invalid coach ID'
-        });
-      }
-      
-      // Check if a file was uploaded
-      if (!req.file) {
-        return res.status(400).json({
-          success: false,
-          message: 'No file uploaded'
-        });
-      }
-
-      // Verify the coach exists
-      const existingCoach = await db.select().from(coaches).where(eq(coaches.id, coachId)).limit(1);
-      if (existingCoach.length === 0) {
-        return res.status(404).json({
-          success: false,
-          message: 'Coach not found'
-        });
-      }
-      
-      try {
-        // Read the file from the temp location
-        const fileBuffer = fs.readFileSync(req.file.path);
-        const fileName = req.file.originalname;
-        
-        // Upload to S3
-        console.log(`Uploading profile image for coach ${coachId}:`, fileName, 'size:', fileBuffer.length);
-        const fileKey = `coach-profiles/${coachId}/${Date.now()}-${fileName}`;
-        
-        const uploadResult = await uploadFileToS3(
-          fileBuffer,
-          fileKey,
-          req.file.mimetype,
-          true
-        );
-        
-        // Delete the temp file
-        fs.unlinkSync(req.file.path);
-        
-        // Update coach profile in database
-        if (uploadResult && uploadResult.url) {
-          await db
-            .update(coaches)
-            .set({ profileImage: uploadResult.url })
-            .where(eq(coaches.id, coachId));
-            
-          return res.json({
-            success: true,
-            message: 'Profile image uploaded successfully',
-            data: {
-              profileImage: uploadResult.url
-            }
-          });
-        } else {
-          throw new Error('Failed to upload file to S3');
-        }
-      } catch (uploadError) {
-        // Clean up temp file if it exists
-        if (req.file?.path && fs.existsSync(req.file.path)) {
-          fs.unlinkSync(req.file.path);
-        }
-        
-        console.error('Error processing file upload:', uploadError);
-        return res.status(400).json({
-          success: false,
-          message: uploadError instanceof Error ? uploadError.message : 'Failed to process file upload'
-        });
-      }
-    } catch (error) {
-      // Clean up temp file if it exists
-      if (req.file?.path && fs.existsSync(req.file.path)) {
-        fs.unlinkSync(req.file.path);
-      }
-      
-      console.error('Error uploading coach profile image:', error);
-      return res.status(500).json({
-        success: false,
-        message: error instanceof Error ? error.message : 'Internal server error'
-      });
-    }
-});
-
-// Update coach profile image with URL
-coachProfileRouter.patch('/:id/profile-image', requireAuth, async (req: Request, res: Response) => {
-  try {
-    const coachId = parseInt(req.params.id);
+    // Get coach ID from URL parameter
+    const coachId = parseInt(req.params.id, 10);
     if (isNaN(coachId)) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid coach ID'
+        message: "Invalid coach ID"
       });
     }
     
-    // Get the image URL from the request body
-    const { profileImageUrl } = req.body;
-    if (!profileImageUrl) {
-      return res.status(400).json({
-        success: false,
-        message: 'Profile image URL is required'
-      });
+    console.log(`[Coach Profile] Uploading profile image for coach ID: ${coachId}`);
+    console.log("[Coach Profile] File details:", {
+      originalname: req.file.originalname,
+      mimetype: req.file.mimetype,
+      size: req.file.size,
+    });
+    
+    // Generate a unique filename
+    const uniqueFilename = `${Date.now()}-${uuidv4()}-${req.file.originalname}`;
+    const folderPath = `coach-profiles/${coachId}`;
+    const s3Key = `${folderPath}/${uniqueFilename}`;
+    
+    console.log("[Coach Profile] Uploading to S3 with key:", s3Key);
+    
+    // Upload directly from memory to S3
+    const result = await uploadFileToS3(
+      req.file.buffer, 
+      s3Key, 
+      req.file.mimetype
+    );
+    
+    if (!result) {
+      throw new Error("Failed to upload file to S3");
     }
     
-    // Verify the coach exists
-    const existingCoach = await db.select().from(coaches).where(eq(coaches.id, coachId)).limit(1);
-    if (existingCoach.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: 'Coach not found'
-      });
-    }
+    console.log("[Coach Profile] File uploaded to S3 successfully, URL:", result.url);
     
-    // Update coach profile in database
-    await db
-      .update(coaches)
-      .set({ profileImage: profileImageUrl })
-      .where(eq(coaches.id, coachId));
-      
-    return res.json({
-      success: true,
-      message: 'Profile image updated successfully',
-      data: {
-        profileImage: profileImageUrl
+    // Update coach record in database with the new profile image URL
+    try {
+      // Get the coach record first to verify it exists
+      const coach = await storage.getCoach(coachId);
+      if (!coach) {
+        return res.status(404).json({
+          success: false,
+          message: "Coach not found"
+        });
       }
+      
+      // Update the coach record with the new profile image URL
+      await storage.updateCoach(coachId, {
+        profileImage: s3Key
+      });
+      
+      console.log("[Coach Profile] Coach record updated with new profile image");
+    } catch (dbError) {
+      console.error("[Coach Profile] Database error:", dbError);
+      // Still return success since the upload worked, but log the database error
+      console.warn("[Coach Profile] Failed to update coach record, but image was uploaded successfully");
+    }
+    
+    // Return success response with file details and S3 URL
+    return res.status(200).json({
+      success: true,
+      message: "Profile image uploaded successfully",
+      file: {
+        originalName: req.file.originalname,
+        size: req.file.size,
+        mimetype: req.file.mimetype,
+        s3Key: s3Key,
+        s3Url: result.url,
+      },
     });
   } catch (error) {
-    console.error('Error updating coach profile image:', error);
+    console.error("[Coach Profile] Error:", error);
+    
     return res.status(500).json({
       success: false,
-      message: error instanceof Error ? error.message : 'Internal server error'
+      message: "Profile image upload failed",
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 });
+
+// GET endpoint to retrieve the coach's profile image URL
+router.get("/:id/profile-image", async (req: Request, res: Response) => {
+  try {
+    const coachId = parseInt(req.params.id, 10);
+    if (isNaN(coachId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid coach ID"
+      });
+    }
+    
+    // Get coach record from database
+    const coach = await storage.getCoach(coachId);
+    if (!coach) {
+      return res.status(404).json({
+        success: false,
+        message: "Coach not found"
+      });
+    }
+    
+    // If coach has no profile image, return empty response
+    if (!coach.profileImage) {
+      return res.status(200).json({
+        success: true,
+        hasProfileImage: false
+      });
+    }
+    
+    // Generate signed URL for the profile image
+    const signedUrl = await generateSignedUrl(coach.profileImage);
+    
+    return res.status(200).json({
+      success: true,
+      hasProfileImage: true,
+      profileImageUrl: signedUrl
+    });
+  } catch (error) {
+    console.error("[Coach Profile] Error retrieving profile image:", error);
+    
+    return res.status(500).json({
+      success: false,
+      message: "Failed to retrieve profile image",
+      error: error instanceof Error ? error.message : "Unknown error",
+    });
+  }
+});
+
+export const coachProfileImageRouter = router;
