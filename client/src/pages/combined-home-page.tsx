@@ -110,34 +110,7 @@ export default function HomePage() {
     return null;
   }
   
-  // Add a debugging effect to log API responses
-  useEffect(() => {
-    // Function to fetch and log API data directly
-    const fetchAndLogData = async () => {
-      try {
-        console.log('Fetching enrollments and courses data for debugging...');
-        const enrollmentsResponse = await fetch('/api/enrollments');
-        const enrollmentsData = await enrollmentsResponse.json();
-        console.log('Direct API call to /api/enrollments returned:', enrollmentsData);
-        
-        const coursesResponse = await fetch('/api/courses');
-        const coursesData = await coursesResponse.json();
-        console.log('Direct API call to /api/courses returned:', coursesData);
-        
-        if (user?.id) {
-          const componentsResponse = await fetch(`/api/learning-paths/components/${user.id}`);
-          const componentsData = await componentsResponse.json();
-          console.log('Direct API call to learning-paths/components returned:', componentsData);
-        }
-      } catch (error) {
-        console.error('Error in debug API calls:', error);
-      }
-    };
-    
-    if (user && !user.isAdmin) {
-      fetchAndLogData();
-    }
-  }, [user]);
+  // Removed debugging effect for API responses
 
   // Regular user queries
   const { data: enrollments, isLoading: loadingEnrollments } = useQuery<

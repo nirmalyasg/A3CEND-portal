@@ -138,13 +138,7 @@ export default function CreateGoalDialog({
   // Log the plan's date constraints
   useEffect(() => {
     if (planStartDate && planEndDate) {
-      console.log('🗓️ Plan date constraints loaded:', { 
-        planId,
-        startDate: planStartDate.toISOString(), 
-        endDate: planEndDate.toISOString(),
-        displayStartDate: planStartDate.toLocaleDateString(),
-        displayEndDate: planEndDate.toLocaleDateString()
-      });
+      // Plan date constraints loaded
     }
   }, [planStartDate, planEndDate, planId]);
   
@@ -162,18 +156,7 @@ export default function CreateGoalDialog({
     gcTime: 0, // Don't keep the cache (React Query v5 uses gcTime instead of cacheTime)
   });
   
-  // Log focus areas data in a useEffect to avoid TypeScript errors with direct callbacks
-  useEffect(() => {
-    if (focusAreasResponse) {
-      console.log('🎯 Focus areas fetch SUCCESS:', focusAreasResponse);
-    }
-  }, [focusAreasResponse]);
-  
-  useEffect(() => {
-    if (isFocusAreasError) {
-      console.error('🎯 Focus areas fetch ERROR:', focusAreasError);
-    }
-  }, [isFocusAreasError, focusAreasError]);
+  // Removed debug logging for focus areas response
   
   // No longer need to fetch learning paths as we'll use the plan's learning path
   // All learning path references have been removed to prevent unused variable errors
@@ -182,50 +165,21 @@ export default function CreateGoalDialog({
   const focusAreas = focusAreasResponse?.focusAreas || [];
 
   // Transform focus areas into skill options for the dropdown
-  console.log('🔍 FOCUS AREAS RESPONSE:', focusAreasResponse);
-  console.log('🔍 Raw focus areas:', focusAreas);
-  console.log('🔍 Focus areas type:', typeof focusAreas);
-  console.log('🔍 Is array?', Array.isArray(focusAreas));
-  console.log('🔍 Length:', focusAreas?.length);
-  
   // Ensure focusAreas is an array
   const safeSkillsArray = Array.isArray(focusAreas) ? focusAreas : [];
-  console.log('🔍 Safe skills array:', safeSkillsArray);
-  console.log('🔍 Safe array length:', safeSkillsArray.length);
   
   const skillOptions = safeSkillsArray.map((skill: string, index: number) => {
-    console.log('🔍 Processing skill:', skill, 'index:', index);
     return {
       id: index + 1, // Generate temporary IDs for the dropdown
       name: skill
     };
   });
   
-  console.log('🔍 Final skill options:', skillOptions);
-  
   // Check if plan has an assigned learning path
   const hasAssignedLearningPath = planData?.learningPathIds && planData.learningPathIds.length > 0;
   const assignedLearningPathId = hasAssignedLearningPath && planData?.learningPathIds ? planData.learningPathIds[0] : null;
   
-  // Debug data in console
-  useEffect(() => {
-    if (open) {
-      console.log('🔍 Plan Data:', planData);
-      console.log('🔍 Plan ID:', planId);
-      console.log('🔍 Focus Areas Response:', focusAreasResponse);
-      console.log('🔍 Focus Areas Array:', focusAreas);
-      console.log('🔍 Focus Areas Length:', focusAreas.length);
-      console.log('🔍 Skill Options:', skillOptions);
-      console.log('🔍 Is Loading Focus Areas:', isLoadingFocusAreas);
-      console.log('🔍 Focus Areas Error:', isFocusAreasError, focusAreasError);
-      console.log('🔍 Query Key:', `/api/minimal-development-plans/plan-focus-areas/${planId}`);
-      
-      // Check for assigned learning path
-      console.log('🔍 Has assigned learning path:', hasAssignedLearningPath);
-      console.log('🔍 Assigned learning path ID:', assignedLearningPathId);
-    }
-  }, [open, planId, planData, focusAreasResponse, focusAreas, skillOptions, isLoadingFocusAreas, 
-      isFocusAreasError, focusAreasError, hasAssignedLearningPath, assignedLearningPathId]);
+  // Removed debug logging effect
   
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -259,12 +213,7 @@ export default function CreateGoalDialog({
       const startDate = focusAreaStartDate || planStartDate || null;
       const targetDate = focusAreaEndDate || planEndDate || null;
       
-      console.log('Setting dates from focusAreasResponse:', {
-        startDate: focusAreaStartDate,
-        endDate: focusAreaEndDate,
-        fallbackStartDate: planStartDate,
-        fallbackEndDate: planEndDate
-      });
+      // Set dates using focusAreasResponse or plan dates
       
       // If user has an assigned learning path, pre-select it in the form
       form.reset({

@@ -23,7 +23,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { UserGoals } from "@/components/user-goals";
+
 import { AssessmentInsightsCard } from "@/components/assessment-insights";
 import { apiRequest } from "@/lib/queryClient";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
@@ -180,10 +180,10 @@ export default function UserProfilePage() {
     queryKey: [`/api/users/${profileId}/profile-image`],
     enabled: !!profileId,
     onSuccess: (data) => {
-      console.log("Profile image data fetched:", data);
+      // Profile image data fetched successfully
     },
     onError: (error) => {
-      console.error("Error fetching profile image:", error);
+      // Error handled in UI through fallback
     },
     retry: 2,
     staleTime: 10000 // Consider data fresh for 10 seconds
@@ -191,23 +191,17 @@ export default function UserProfilePage() {
 
   // Initialize profile image URL when user data or profile changes
   useEffect(() => {
-    console.log("User:", user);
-    console.log("Profile Image Data:", profileImageData);
-    
     // Use base64 image data if available (avoids CORS issues entirely)
     if (profileImageData?.hasProfileImage && profileImageData?.imageBase64) {
-      console.log("Setting profile image from base64 data");
       setProfileImageUrl(profileImageData.imageBase64);
     }
     // Fallback to signed URL if base64 isn't available
     else if (profileImageData?.hasProfileImage && profileImageData?.profileImageUrl) {
-      console.log("Setting profile image URL from API:", profileImageData.profileImageUrl);
       // Add cache buster to ensure the browser doesn't use cached image
       const cacheBuster = `?t=${Date.now()}`;
       setProfileImageUrl(`${profileImageData.profileImageUrl}${cacheBuster}`);
     } else if (user?.profileImage) {
       // Fallback to user.profileImage if available (though this might be just the S3 key, not a URL)
-      console.log("Setting profile image URL from user object:", user.profileImage);
       const cacheBuster = `?t=${Date.now()}`;
       setProfileImageUrl(`${user.profileImage}${cacheBuster}`);
     }
@@ -223,8 +217,6 @@ export default function UserProfilePage() {
       });
     },
     onSuccess: (data) => {
-      console.log("Profile image upload response:", data);
-      
       // Invalidate queries to refresh profile data first
       queryClient.invalidateQueries({ queryKey: [`/api/enhanced-profile/${profileId}`] });
       queryClient.invalidateQueries({ queryKey: [`/api/users/${profileId}/profile-image`] });
@@ -232,16 +224,13 @@ export default function UserProfilePage() {
       // Immediately refetch the profile image to get the base64 data
       refetchProfileImage()
         .then(result => {
-          console.log("Refetched profile image data:", result);
           // If we got base64 data back, use it right away
           if (result?.imageBase64) {
-            console.log("Setting profile image from base64 data after upload");
             setProfileImageUrl(result.imageBase64);
           } 
           // Otherwise fallback to the S3 URL if available
           else if (data?.file?.s3Url) {
             const cacheBuster = `?t=${Date.now()}`;
-            console.log("Setting profile image URL from upload:", data.file.s3Url + cacheBuster);
             setProfileImageUrl(data.file.s3Url + cacheBuster);
           }
         });
@@ -253,8 +242,6 @@ export default function UserProfilePage() {
       });
     },
     onError: (error: any) => {
-      console.error("Error uploading profile image:", error);
-      
       // Try to extract detailed error message from the response
       let errorMessage = "There was an error uploading your profile image. Please try again.";
       
@@ -354,7 +341,6 @@ export default function UserProfilePage() {
       });
     },
     onError: (error) => {
-      console.error("Error updating profile:", error);
       toast({
         title: "Error updating profile",
         description: "There was an error updating your profile. Please try again.",
@@ -621,12 +607,7 @@ export default function UserProfilePage() {
                   <>
                     <div className="flex flex-col items-center mb-6">
                       <div className="relative group cursor-pointer" onClick={handleProfileImageClick}>
-                        {/* Enhanced debug info below avatar */}
-                        <div className="text-xs text-gray-500 absolute -bottom-24 left-0 right-0 text-center" style={{width: "300px", wordBreak: "break-all", whiteSpace: "pre-line"}}>
-                          {profileImageUrl 
-                            ? `URL set at: ${new Date().toISOString()}\n${profileImageUrl}\n\nDirect URL:\nhttps://a3cendkb.s3.eu-north-1.amazonaws.com/${user?.profileImage || 'none'}` 
-                            : 'No URL'}
-                        </div>
+                        {/* Hover overlay for profile image upload */}
                         
                         {/* Always use the signed URL from API for better CORS handling */}
                         <div className="relative w-24 h-24 rounded-full overflow-hidden border-2 border-primary/20">
@@ -641,13 +622,7 @@ export default function UserProfilePage() {
                               alt={user?.displayName || 'User'}
                               className="w-full h-full object-cover"
                               onError={(e) => {
-                                // Even with base64, log the error for debugging
-                                console.error("Image failed to load, using fallback initial");
-                                if (profileImageUrl?.startsWith('data:image')) {
-                                  console.log("Base64 image failed to load - error may be in the data");
-                                } else {
-                                  console.log("URL image failed to load - possible CORS issue");
-                                }
+                                // Hide the image and show the fallback initial
                                 (e.target as HTMLImageElement).style.display = 'none';
                               }}
                             />
@@ -1019,19 +994,6 @@ export default function UserProfilePage() {
                     </div>
                   )}
                 </div>
-              </CardContent>
-            </Card>
-            
-            {/* Section 3: Goals and Development */}
-            <Card className="shadow-md">
-              <CardHeader>
-                <CardTitle>Goals and Objectives</CardTitle>
-                <CardDescription>
-                  Track your development goals and progress
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <UserGoals />
               </CardContent>
             </Card>
           </div>

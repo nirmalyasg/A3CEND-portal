@@ -84,7 +84,7 @@ import MulterTestPage from "@/pages/multer-test-page";
 import StandaloneUploadPage from "@/pages/standalone-upload-page";
 
 function AppRoutes() {
-  console.log("AppRoutes rendering"); // Debug log
+  // Removed debug log
 
   return (
     <Routes>
@@ -208,7 +208,7 @@ function AppRoutes() {
 }
 
 function App() {
-  console.log("App component rendering"); // Debug log
+  // Removed debug log
 
   return (
     <StrictMode>
