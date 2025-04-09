@@ -12,7 +12,7 @@ import {
   CheckCircle, Save, FileSearch, Check, AlertCircle,
   AlertTriangle, ChevronDown, Info as InfoIcon, Trophy,
   Target, BarChart3, ArrowUpRight, ExternalLink, Star,
-  ThumbsUp, Lightbulb, Pencil, X
+  ThumbsUp, Lightbulb, Pencil, X, User
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -26,6 +26,7 @@ import { useToast } from "@/hooks/use-toast";
 import { UserGoals } from "@/components/user-goals";
 import { AssessmentInsightsCard } from "@/components/assessment-insights";
 import { apiRequest } from "@/lib/queryClient";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
 // Define combined profile interface
 interface CombinedProfile {
@@ -108,6 +109,8 @@ export default function UserProfilePage() {
   const [isSkillsDropdownOpen, setIsSkillsDropdownOpen] = useState(false);
   const [filteredSkills, setFilteredSkills] = useState<Array<{id: number, name: string, description: string}>>([]);
   const skillsDropdownRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);
   
   // Click outside handler for skills dropdown
   useEffect(() => {
@@ -164,6 +167,92 @@ export default function UserProfilePage() {
       });
     }
   }, [profile]);
+  
+  // Initialize profile image URL when user data or profile changes
+  useEffect(() => {
+    if (user?.profileImage) {
+      setProfileImageUrl(user.profileImage);
+    }
+  }, [user]);
+  
+  // Upload profile image mutation
+  const uploadProfileImageMutation = useMutation({
+    mutationFn: async (formData: FormData) => {
+      return apiRequest(`/api/users/${profileId}/profile-image`, {
+        method: 'POST',
+        body: formData,
+        // Don't set Content-Type here, it will be set automatically with boundary for FormData
+      });
+    },
+    onSuccess: (data) => {
+      // Update profile image URL with the response
+      if (data?.url) {
+        setProfileImageUrl(data.url);
+      }
+      
+      // Invalidate queries to refresh profile data
+      queryClient.invalidateQueries({ queryKey: [`/api/enhanced-profile/${profileId}`] });
+      
+      toast({
+        title: "Profile image updated",
+        description: "Your profile picture has been updated successfully.",
+        variant: "default",
+      });
+    },
+    onError: (error) => {
+      console.error("Error uploading profile image:", error);
+      toast({
+        title: "Error uploading image",
+        description: "There was an error uploading your profile image. Please try again.",
+        variant: "destructive",
+      });
+    }
+  });
+  
+  // Handler for profile image upload
+  const handleProfileImageClick = () => {
+    if (profileId !== user?.id) return; // Only allow the user to upload their own profile image
+    
+    // Trigger the hidden file input
+    if (fileInputRef.current) {
+      fileInputRef.current.click();
+    }
+  };
+  
+  // Handler for file selection
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    // Validate file type and size
+    const validImageTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+    if (!validImageTypes.includes(file.type)) {
+      toast({
+        title: "Invalid file type",
+        description: "Please select a valid image file (JPEG, PNG, GIF, or WebP).",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // Maximum file size: 2MB
+    const maxSize = 2 * 1024 * 1024;
+    if (file.size > maxSize) {
+      toast({
+        title: "File too large",
+        description: "Profile image must be less than 2MB in size.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // Create FormData and append the file
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    // Upload the image
+    uploadProfileImageMutation.mutate(formData);
+  };
   
   // Mutation for updating user profile
   const updateProfileMutation = useMutation({
@@ -440,9 +529,49 @@ export default function UserProfilePage() {
                 )}
               </CardHeader>
               <CardContent>
+                {/* Hidden file input for profile image upload */}
+                <input 
+                  type="file"
+                  ref={fileInputRef}
+                  className="hidden"
+                  accept="image/jpeg,image/png,image/gif,image/webp"
+                  onChange={handleFileChange}
+                />
+
                 {/* Display mode */}
                 {!isEditing && (
                   <>
+                    <div className="flex flex-col items-center mb-6">
+                      <div className="relative group cursor-pointer" onClick={handleProfileImageClick}>
+                        <Avatar className="h-24 w-24 border-2 border-primary/20">
+                          <AvatarImage 
+                            src={profileImageUrl || user?.profileImage || undefined} 
+                            alt={user?.displayName || 'User'} 
+                            className="object-cover"
+                          />
+                          <AvatarFallback className="text-lg">
+                            {user?.displayName?.charAt(0) || <User className="h-8 w-8" />}
+                          </AvatarFallback>
+                        </Avatar>
+                        
+                        {/* Upload overlay - only show for own profile */}
+                        {profileId === user?.id && (
+                          <div className="absolute inset-0 bg-black/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <Upload className="h-6 w-6 text-white" />
+                          </div>
+                        )}
+                        
+                        {/* Loading indicator */}
+                        {uploadProfileImageMutation.isPending && (
+                          <div className="absolute inset-0 bg-black/60 rounded-full flex items-center justify-center">
+                            <Loader2 className="h-6 w-6 text-white animate-spin" />
+                          </div>
+                        )}
+                      </div>
+                      <h2 className="text-lg font-semibold mt-2">{user?.displayName}</h2>
+                      <p className="text-sm text-gray-500">{profile?.hrms?.email}</p>
+                    </div>
+                    
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div>
                         <div className="space-y-4">

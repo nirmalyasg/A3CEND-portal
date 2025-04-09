@@ -24,6 +24,7 @@ import { sendCalendarInvite } from "./utils/calendar";
 import { emailTestRouter } from "./routes/email-test"; // New email testing routes
 import { lomingerRouter } from "./routes/lominger-competencies"; // Lominger competencies import
 import { coachProfileImageRouter } from "./routes/coach-profile-image"; // Coach profile image upload routes
+import { userProfileImageRouter } from "./routes/user-profile-image"; // User profile image upload routes
 import { assessment360Router } from "./routes/assessment-360"; // 360 assessment routes
 import { assessmentInsightsRouter } from "./routes/assessment-insights"; // Assessment insights for profiles
 import { assessmentReportRouter } from "./routes/assessment-report"; // Assessment report routes 
@@ -434,6 +435,7 @@ export function registerRoutes(app: Express): Server {
   
   // Register coach profile image upload routes
   app.use("/api/coaches", coachProfileImageRouter);
+  app.use("/api/users", userProfileImageRouter);
   
   // Register test upload router for file upload testing
   app.use("/api/coaches", testUploadRouter);
