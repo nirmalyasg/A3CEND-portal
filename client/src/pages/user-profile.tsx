@@ -194,7 +194,13 @@ export default function UserProfilePage() {
     console.log("User:", user);
     console.log("Profile Image Data:", profileImageData);
     
-    if (profileImageData?.hasProfileImage && profileImageData?.profileImageUrl) {
+    // Use base64 image data if available (avoids CORS issues entirely)
+    if (profileImageData?.hasProfileImage && profileImageData?.imageBase64) {
+      console.log("Setting profile image from base64 data");
+      setProfileImageUrl(profileImageData.imageBase64);
+    }
+    // Fallback to signed URL if base64 isn't available
+    else if (profileImageData?.hasProfileImage && profileImageData?.profileImageUrl) {
       console.log("Setting profile image URL from API:", profileImageData.profileImageUrl);
       // Add cache buster to ensure the browser doesn't use cached image
       const cacheBuster = `?t=${Date.now()}`;

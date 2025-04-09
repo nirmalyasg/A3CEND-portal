@@ -1,5 +1,5 @@
 import express, { Router, Request, Response } from "express";
-import { uploadFileToS3, generateSignedUrl } from "../utils/s3";
+import { uploadFileToS3, generateSignedUrl, getFileAsBase64 } from "../utils/s3";
 import { v4 as uuidv4 } from "uuid";
 import { storage } from "../storage";
 import fileUpload from "express-fileupload";
@@ -177,15 +177,21 @@ router.get("/:id/profile-image", async (req: ExtendedRequest, res: Response) => 
       });
     }
     
-    // Generate signed URL for the profile image
+    // Generate signed URL for the profile image AND base64 for direct embedding
     console.log("[User Profile] Generating signed URL for:", user.profileImage);
     const signedUrl = await generateSignedUrl(user.profileImage);
     console.log("[User Profile] Signed URL generated:", signedUrl ? "Yes (length: " + signedUrl.length + ")" : "No");
     
+    // Also get the file as base64 for direct embedding in the browser (avoids CORS issues)
+    console.log("[User Profile] Getting file as base64 for:", user.profileImage);
+    const imageBase64 = await getFileAsBase64(user.profileImage);
+    console.log("[User Profile] Base64 image generated:", imageBase64 ? "Yes (length: " + imageBase64.length + ")" : "No");
+    
     const response = {
       success: true,
       hasProfileImage: true,
-      profileImageUrl: signedUrl
+      profileImageUrl: signedUrl,
+      imageBase64: imageBase64
     };
     console.log("[User Profile] Sending response:", JSON.stringify(response).substring(0, 100) + "...");
     

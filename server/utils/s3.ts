@@ -222,6 +222,65 @@ export async function generateSignedUrl(key: string, contentType?: string): Prom
   }
 }
 
+// Function to get file content as base64 from S3
+export async function getFileAsBase64(fileKey: string | null | undefined): Promise<string | null> {
+  try {
+    if (!fileKey || !BUCKET_NAME) {
+      console.error('[S3 Base64] Missing file key or bucket name');
+      return null;
+    }
+
+    // Clean the file key to ensure it's properly formatted
+    const cleanKey = fileKey.startsWith('/') ? fileKey.substring(1) : fileKey;
+    
+    console.log('[S3 Base64] Getting file as base64:', {
+      bucket: BUCKET_NAME,
+      key: cleanKey,
+    });
+
+    const command = new GetObjectCommand({
+      Bucket: BUCKET_NAME,
+      Key: cleanKey
+    });
+
+    try {
+      const response = await s3Client.send(command);
+      if (!response.Body) {
+        console.error('[S3 Base64] No body in response');
+        return null;
+      }
+
+      // Convert the readable stream to a buffer
+      const chunks: Uint8Array[] = [];
+      for await (const chunk of response.Body as unknown as Readable) {
+        chunks.push(chunk instanceof Buffer ? chunk : Buffer.from(chunk));
+      }
+      
+      const buffer = Buffer.concat(chunks);
+      const base64 = buffer.toString('base64');
+      
+      // Determine mime type from file extension
+      const extension = cleanKey.split('.').pop()?.toLowerCase() || '';
+      let mimeType = 'application/octet-stream';
+      
+      if (extension === 'png') mimeType = 'image/png';
+      else if (extension === 'jpg' || extension === 'jpeg') mimeType = 'image/jpeg';
+      else if (extension === 'gif') mimeType = 'image/gif';
+      else if (extension === 'webp') mimeType = 'image/webp';
+      
+      console.log(`[S3 Base64] Successfully retrieved file (${buffer.length} bytes, mime: ${mimeType})`);
+      
+      return `data:${mimeType};base64,${base64}`;
+    } catch (err) {
+      console.error('[S3 Base64] Error getting file:', err);
+      return null;
+    }
+  } catch (error) {
+    console.error('[S3 Base64] Error in getFileAsBase64:', error);
+    return null;
+  }
+}
+
 // Update uploadFileToS3 function with better error handling and deduplication
 // Generic file upload function that supports direct buffer uploads
 export async function uploadFileToS3(
