@@ -36,11 +36,12 @@ router.get("/metrics/dashboard", requireAuth, requireAdmin, async (req: Request,
     twoMonthsAgo.setMonth(twoMonthsAgo.getMonth() - 2);
     
     // --- Coaches Count ---
-    // Count all coaches in the system
+    // Count all users with userType = 'coach'
     const coachesQuery = await db.execute(sql`
       SELECT COUNT(*) as count 
-      FROM coaches 
-      WHERE id IS NOT NULL
+      FROM users 
+      WHERE user_type = 'coach'
+        AND is_active = true
     `);
     let coachesCount = 0;
     if (coachesQuery.rows.length > 0) {
@@ -51,9 +52,10 @@ router.get("/metrics/dashboard", requireAuth, requireAdmin, async (req: Request,
     // For previous month comparison
     const prevMonthCoachesQuery = await db.execute(sql`
       SELECT COUNT(DISTINCT id) as count 
-      FROM coaches 
-      WHERE created_at < ${oneMonthAgo.toISOString()}
-        AND id IS NOT NULL
+      FROM users 
+      WHERE user_type = 'coach'
+        AND is_active = true
+        AND created_at < ${oneMonthAgo.toISOString()}
     `);
     let prevMonthCoachesCount = 0;
     if (prevMonthCoachesQuery.rows.length > 0) {
@@ -71,6 +73,7 @@ router.get("/metrics/dashboard", requireAuth, requireAdmin, async (req: Request,
       SELECT COUNT(*) as count 
       FROM users 
       WHERE user_type = 'learner'
+        AND is_active = true
     `);
     let learnersCount = 0;
     if (learnersQuery.rows.length > 0) {
@@ -83,6 +86,7 @@ router.get("/metrics/dashboard", requireAuth, requireAdmin, async (req: Request,
       SELECT COUNT(DISTINCT id) as count 
       FROM users 
       WHERE user_type = 'learner'
+        AND is_active = true
         AND created_at < ${oneMonthAgo.toISOString()}
     `);
     let prevMonthLearnersCount = 0;
