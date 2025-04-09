@@ -48,8 +48,8 @@ export default function LearningPathsPage() {
       return apiRequest(`/api/learning-paths/${pathId}`, { method: 'DELETE' });
     },
     onSuccess: () => {
-      // Invalidate queries to refresh the data
-      queryClient.invalidateQueries({ queryKey: ['/api/learning-paths'] });
+      // Invalidate queries to refresh the data - match the exact query key structure
+      queryClient.invalidateQueries({ queryKey: ['/api/learning-paths', user?.id, user?.isAdmin] });
       
       toast({
         title: "Learning path deleted",
