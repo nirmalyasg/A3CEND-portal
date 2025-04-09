@@ -131,30 +131,62 @@ async function checkDocumentExists(userId: number, title: string, documentType: 
 // Update generateSignedUrl function with better error handling
 export async function generateSignedUrl(key: string, contentType?: string): Promise<string> {
   try {
+    console.log('[S3 URL] Starting generateSignedUrl for key:', key);
+    
+    if (!key) {
+      console.error('[S3 URL] Empty key provided to generateSignedUrl');
+      throw new Error('Empty key provided to generateSignedUrl');
+    }
+    
     if (!BUCKET_NAME) {
-      console.warn('S3_BUCKET_NAME environment variable is not properly configured. Using fallback URL.');
+      console.warn('[S3 URL] S3_BUCKET_NAME environment variable is not properly configured. Using fallback URL.');
       
       // For coach profile images, return a placeholder image
       if (key.includes('coach-profiles')) {
-        return `https://placehold.co/400x400/png?text=${encodeURIComponent('Coach Image')}`;
+        const placeholder = `https://placehold.co/400x400/png?text=${encodeURIComponent('Coach Image')}`;
+        console.log('[S3 URL] Returning placeholder coach image:', placeholder);
+        return placeholder;
+      }
+      
+      // For user profile images, return a placeholder image
+      if (key.includes('user-profiles')) {
+        const placeholder = `https://placehold.co/400x400/png?text=${encodeURIComponent('User Image')}`;
+        console.log('[S3 URL] Returning placeholder user image:', placeholder);
+        return placeholder;
       }
       
       // For other content, return a generic placeholder
-      return `https://placehold.co/800x400/png?text=${encodeURIComponent('Content')}`;
+      const placeholder = `https://placehold.co/800x400/png?text=${encodeURIComponent('Content')}`;
+      console.log('[S3 URL] Returning generic placeholder:', placeholder);
+      return placeholder;
     }
     
     // Remove bucket name from key if it's accidentally included
     let cleanKey = key;
     if (BUCKET_NAME && cleanKey.startsWith(BUCKET_NAME + '/')) {
       cleanKey = cleanKey.substring(BUCKET_NAME.length + 1);
-      console.log('Removed bucket name from key for URL generation:', cleanKey);
+      console.log('[S3 URL] Removed bucket name from key for URL generation:', cleanKey);
     }
 
-    console.log('Generating signed URL for:', {
+    console.log('[S3 URL] Generating signed URL for:', {
       bucket: BUCKET_NAME,
       key: cleanKey,
       contentType
     });
+
+    // Try to check if the file exists first
+    try {
+      const headCommand = new HeadObjectCommand({
+        Bucket: BUCKET_NAME,
+        Key: cleanKey,
+      });
+      
+      await s3Client.send(headCommand);
+      console.log('[S3 URL] File exists in S3, generating URL');
+    } catch (headError) {
+      console.error('[S3 URL] Error checking if file exists:', headError);
+      console.log('[S3 URL] Will still try to generate URL, but file may not exist');
+    }
 
     const command = new GetObjectCommand({
       Bucket: BUCKET_NAME,
@@ -165,16 +197,22 @@ export async function generateSignedUrl(key: string, contentType?: string): Prom
         : `attachment; filename="${cleanKey.split('/').pop()}"`
     });
 
+    console.log('[S3 URL] GetObjectCommand created:', JSON.stringify(command.input, null, 2));
+
     try {
       const url = await getSignedUrl(s3Client, command, { expiresIn: 3600 });
-      console.log('Successfully generated signed URL');
+      console.log('[S3 URL] Successfully generated signed URL:', url.substring(0, 100) + '...');
+      
+      // Don't try to execute the command - this is just for URL generation
+      // and would actually download the file which we don't need
+      
       return url;
     } catch (signError) {
-      console.error('Error generating signed URL:', signError);
+      console.error('[S3 URL] Error generating signed URL:', signError);
       throw new Error(`Failed to generate signed URL: ${signError instanceof Error ? signError.message : 'Unknown error'}`);
     }
   } catch (error) {
-    console.error('Error in generateSignedUrl:', error);
+    console.error('[S3 URL] Error in generateSignedUrl:', error);
     throw error;
   }
 }

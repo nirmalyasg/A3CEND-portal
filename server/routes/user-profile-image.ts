@@ -144,8 +144,11 @@ router.post("/:id/profile-image", async (req: ExtendedRequest, res: Response) =>
 // GET endpoint to retrieve the user's profile image URL
 router.get("/:id/profile-image", async (req: ExtendedRequest, res: Response) => {
   try {
+    console.log("[User Profile] Retrieving profile image for user ID:", req.params.id);
+    
     const userId = parseInt(req.params.id, 10);
     if (isNaN(userId)) {
+      console.log("[User Profile] Invalid user ID:", req.params.id);
       return res.status(400).json({
         success: false,
         message: "Invalid user ID"
@@ -153,7 +156,10 @@ router.get("/:id/profile-image", async (req: ExtendedRequest, res: Response) => 
     }
     
     // Get user record from database
+    console.log("[User Profile] Getting user with ID:", userId);
     const user = await storage.getUser(userId);
+    console.log("[User Profile] User retrieved:", user ? "Yes" : "No", "Profile image:", user?.profileImage);
+    
     if (!user) {
       return res.status(404).json({
         success: false,
@@ -163,6 +169,7 @@ router.get("/:id/profile-image", async (req: ExtendedRequest, res: Response) => 
     
     // If user has no profile image, return empty response
     if (!user.profileImage) {
+      console.log("[User Profile] No profile image for user", userId);
       return res.status(200).json({
         success: true,
         hasProfileImage: false
@@ -170,13 +177,18 @@ router.get("/:id/profile-image", async (req: ExtendedRequest, res: Response) => 
     }
     
     // Generate signed URL for the profile image
+    console.log("[User Profile] Generating signed URL for:", user.profileImage);
     const signedUrl = await generateSignedUrl(user.profileImage);
+    console.log("[User Profile] Signed URL generated:", signedUrl ? "Yes (length: " + signedUrl.length + ")" : "No");
     
-    return res.status(200).json({
+    const response = {
       success: true,
       hasProfileImage: true,
       profileImageUrl: signedUrl
-    });
+    };
+    console.log("[User Profile] Sending response:", JSON.stringify(response).substring(0, 100) + "...");
+    
+    return res.status(200).json(response);
   } catch (error) {
     console.error("[User Profile] Error retrieving profile image:", error);
     
