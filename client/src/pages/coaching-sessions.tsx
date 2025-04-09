@@ -206,73 +206,73 @@ function SessionCard({ session, onEditSession }: {
   return (
     <Card key={session.id} className={`flex flex-col ${isUpcoming ? 'border-l-4 border-primary' : isCompleted ? 'border-l-4 border-green-500' : isCancelled ? 'border-l-4 border-red-500' : 'border-l-4 border-muted'}`}>
       <CardHeader className="pb-2">
+        {/* TITLE - First row */}
         <div className="flex justify-between items-start">
-          <CardTitle>Session with {getCoachName(session.coachId)}</CardTitle>
-          {session.meetingNeedsUpdate && (
-            <div className="group relative cursor-help">
-              <AlertCircle className="h-5 w-5 text-red-500" />
-              <span className="absolute hidden group-hover:inline-block bg-black text-white text-xs rounded px-2 py-1 -mt-1 ml-5 z-10">
-                Calendar invite needs to be updated
-              </span>
-            </div>
-          )}
-        </div>
-        <div className="flex items-center space-x-2 mt-1">
-          <span className={`text-xs px-2 py-1 rounded-full font-medium ${getStatusColor(session.status)}`}>
-            {session.status.charAt(0).toUpperCase() + session.status.slice(1)}
-          </span>
-          {session.topic && (
-            <span className="text-xs px-2 py-1 rounded-full bg-gray-100 text-gray-800">
-              {session.topic}
+          <CardTitle>{session.topic || `Session with ${getCoachName(session.coachId)}`}</CardTitle>
+          <div className="flex items-center space-x-2">
+            <span className={`text-xs px-2 py-1 rounded-full font-medium ${getStatusColor(session.status)}`}>
+              {session.status.charAt(0).toUpperCase() + session.status.slice(1)}
             </span>
-          )}
-          {session.meetingNeedsUpdate && (
-            <span className="text-xs px-2 py-1 rounded-full bg-red-100 text-red-800">
-              Calendar Update Needed
-            </span>
-          )}
+            {session.meetingNeedsUpdate && (
+              <div className="group relative cursor-help">
+                <AlertCircle className="h-5 w-5 text-red-500" />
+                <span className="absolute hidden group-hover:inline-block bg-black text-white text-xs rounded px-2 py-1 -mt-1 ml-5 z-10">
+                  Calendar invite needs to be updated
+                </span>
+              </div>
+            )}
+          </div>
         </div>
-      </CardHeader>
-      <CardContent className="flex-1">
-        <div className="space-y-3">
-          <div className="flex items-center gap-4">
-            <div className="flex items-center text-sm">
-              <Calendar className="h-4 w-4 mr-2 text-muted-foreground" />
-              {format(new Date(session.scheduledAt), "PPP p")}
+        
+        {/* PARTICIPANTS - Second row */}
+        <div className="mt-2 flex items-center gap-4">
+          {/* Coach information */}
+          <div className="flex items-center bg-slate-50 px-3 py-1.5 rounded-md">
+            <div className="h-6 w-6 rounded-full bg-primary/10 text-primary flex items-center justify-center mr-2">
+              <span className="font-medium">C</span>
             </div>
-            <div className="flex items-center text-sm">
-              <Clock className="h-4 w-4 mr-2 text-muted-foreground" />
-              {session.duration} minutes
+            <div className="text-sm font-medium">
+              {getCoachName(session.coachId)}
             </div>
           </div>
           
-          {/* Enhanced learner information with improved styling */}
+          {/* Learner information */}
           {learner && (
-            <div className="flex items-center mt-2 mb-2 bg-slate-50 p-2.5 rounded-md">
+            <div className="flex items-center bg-slate-50 px-3 py-1.5 rounded-md">
               {learner.profileImage ? (
                 <img 
                   src={learner.profileImage} 
                   alt={learner.displayName || 'Learner'} 
-                  className="h-8 w-8 rounded-full mr-2 object-cover"
+                  className="h-6 w-6 rounded-full mr-2 object-cover"
                 />
               ) : (
-                <div className="h-8 w-8 rounded-full bg-primary/10 text-primary flex items-center justify-center mr-2">
+                <div className="h-6 w-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mr-2">
                   <span className="font-medium">{(learner.displayName || 'U').charAt(0)}</span>
                 </div>
               )}
-              <div>
-                <div className="text-sm font-medium">
-                  {learner.displayName || 'Unknown Learner'}
-                </div>
-                {learner.email && (
-                  <div className="text-xs text-muted-foreground">
-                    {learner.email}
-                  </div>
-                )}
+              <div className="text-sm font-medium">
+                {learner.displayName || 'Unknown Learner'}
               </div>
             </div>
           )}
-          
+        </div>
+        
+        {/* DATE AND TIME - Third row */}
+        <div className="mt-2 flex items-center gap-4">
+          <div className="flex items-center text-sm">
+            <Calendar className="h-4 w-4 mr-2 text-muted-foreground" />
+            {format(new Date(session.scheduledAt), "PPP p")}
+          </div>
+          <div className="flex items-center text-sm">
+            <Clock className="h-4 w-4 mr-2 text-muted-foreground" />
+            {session.duration} minutes
+          </div>
+        </div>
+      </CardHeader>
+      
+      <CardContent className="flex-1 pt-0">
+        <div className="space-y-3">
+          {/* Session notes if available */}
           {session.notes && (
             <div className="text-sm mt-2 text-muted-foreground">
               <p>{session.notes}</p>
@@ -316,6 +316,7 @@ function SessionCard({ session, onEditSession }: {
             </div>
           )}
           
+          {/* MEETING INFORMATION - Fourth row */}
           {session.meetingUrl && (
             <div className="mt-2 p-3 bg-blue-50 border border-blue-100 rounded-md">
               <div className="flex items-start justify-between">
@@ -361,6 +362,8 @@ function SessionCard({ session, onEditSession }: {
           )}
         </div>
       </CardContent>
+      
+      {/* ACTIONS - Last row */}
       <CardFooter className="flex flex-col gap-3 pt-4">
         <div className="flex justify-end gap-2 w-full">
           {/* View Notes button for completed or cancelled sessions */}
