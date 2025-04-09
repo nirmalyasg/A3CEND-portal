@@ -10,14 +10,52 @@ export const coachProfileRouter = Router();
 
 // Utility function to process uploaded files
 function handleFileUpload(req: Request) {
+  console.log('Handling file upload request with files:', req.files ? Object.keys(req.files) : 'no files');
+  
   if (!req.files || Object.keys(req.files).length === 0) {
     throw new Error('No files were uploaded');
   }
   
-  const file = req.files.file;
-  if (Array.isArray(file)) {
-    throw new Error('Multiple files are not supported');
+  // Look for the file in common field names
+  let file: fileUpload.UploadedFile | null = null;
+  
+  // Check if the file is in the expected field (named 'file')
+  if (req.files.file) {
+    file = req.files.file as fileUpload.UploadedFile;
+  } else {
+    // Try alternate field names that the client might be using
+    const fieldNames = ['profileImage', 'image', 'avatar'];
+    for (const fieldName of fieldNames) {
+      if (req.files[fieldName]) {
+        console.log(`Found file in alternate field: ${fieldName}`);
+        file = req.files[fieldName] as fileUpload.UploadedFile;
+        break;
+      }
+    }
+    
+    // If still not found, take the first file from any field
+    if (!file) {
+      const fileKey = Object.keys(req.files)[0];
+      console.log(`Using file from unexpected field name: ${fileKey}`);
+      file = req.files[fileKey] as fileUpload.UploadedFile;
+    }
   }
+  
+  if (Array.isArray(file)) {
+    console.log('Multiple files detected, using the first one');
+    file = file[0];
+  }
+  
+  if (!file) {
+    throw new Error('No valid file found in request');
+  }
+  
+  console.log('Successfully retrieved file:', {
+    name: file.name,
+    size: file.size,
+    mimetype: file.mimetype,
+    tempFilePath: file.tempFilePath || 'No temp path'
+  });
   
   return file;
 }
@@ -25,7 +63,13 @@ function handleFileUpload(req: Request) {
 // Upload coach profile image
 coachProfileRouter.post('/:id/upload-profile-image', 
   requireAuth, 
-  fileUpload(),
+  fileUpload({
+    useTempFiles: true,
+    tempFileDir: '/tmp/',
+    safeFileNames: true,
+    preserveExtension: true,
+    debug: true
+  }),
   async (req: Request, res: Response) => {
     try {
       const coachId = parseInt(req.params.id);
