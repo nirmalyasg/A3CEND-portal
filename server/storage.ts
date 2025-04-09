@@ -1414,27 +1414,123 @@ export class DatabaseStorage implements IStorage {
       if (data.briefProfile !== undefined) updateObj.brief_profile = data.briefProfile;
       if (data.linkedinProfile !== undefined) updateObj.linkedin_profile = data.linkedinProfile;
       
-      // Handle complex objects and arrays
+      // Handle complex objects and arrays with proper JSON stringification
       if (data.certifications !== undefined) {
-        updateObj.certifications = Array.isArray(data.certifications) 
-          ? data.certifications 
-          : (data.certifications ? [data.certifications] : []);
+        // Ensure certifications is a valid array of strings
+        try {
+          let certsArray: string[] = [];
+          
+          if (Array.isArray(data.certifications)) {
+            // Filter out any null or undefined values and convert all items to strings
+            certsArray = data.certifications
+              .filter(cert => cert !== null && cert !== undefined)
+              .map(cert => String(cert));
+          } else if (data.certifications) {
+            // If it's a single value, convert to array with one string item
+            certsArray = [String(data.certifications)];
+          }
+          
+          console.log(`[Storage] Processed certifications array:`, JSON.stringify(certsArray));
+          updateObj.certifications = JSON.stringify(certsArray);
+        } catch (error) {
+          console.error(`[Storage] Error processing certifications:`, error);
+          updateObj.certifications = JSON.stringify([]);
+        }
       }
       
       if (data.expertiseAreas !== undefined) {
-        updateObj.expertise_areas = Array.isArray(data.expertiseAreas) 
-          ? data.expertiseAreas 
-          : (data.expertiseAreas ? [data.expertiseAreas] : []);
+        // Ensure expertise areas is a valid array of strings
+        try {
+          let areasArray: string[] = [];
+          
+          if (Array.isArray(data.expertiseAreas)) {
+            // Filter out any null or undefined values and convert all items to strings
+            areasArray = data.expertiseAreas
+              .filter(area => area !== null && area !== undefined)
+              .map(area => String(area));
+          } else if (data.expertiseAreas) {
+            // If it's a single value, convert to array with one string item
+            areasArray = [String(data.expertiseAreas)];
+          }
+          
+          console.log(`[Storage] Processed expertise areas array:`, JSON.stringify(areasArray));
+          updateObj.expertise_areas = JSON.stringify(areasArray);
+        } catch (error) {
+          console.error(`[Storage] Error processing expertise areas:`, error);
+          updateObj.expertise_areas = JSON.stringify([]);
+        }
       }
       
       if (data.languages !== undefined) {
-        updateObj.languages = Array.isArray(data.languages) 
-          ? data.languages 
-          : (data.languages ? [data.languages] : []);
+        // Ensure languages is a valid array of strings
+        try {
+          let langsArray: string[] = [];
+          
+          if (Array.isArray(data.languages)) {
+            // Filter out any null or undefined values and convert all items to strings
+            langsArray = data.languages
+              .filter(lang => lang !== null && lang !== undefined)
+              .map(lang => String(lang));
+          } else if (data.languages) {
+            // If it's a single value, convert to array with one string item
+            langsArray = [String(data.languages)];
+          }
+          
+          console.log(`[Storage] Processed languages array:`, JSON.stringify(langsArray));
+          updateObj.languages = JSON.stringify(langsArray);
+        } catch (error) {
+          console.error(`[Storage] Error processing languages:`, error);
+          updateObj.languages = JSON.stringify([]);
+        }
       }
       
       if (data.availability !== undefined) {
-        updateObj.availability = data.availability;
+        try {
+          // Ensure availability is a valid JSON object
+          if (typeof data.availability === 'object') {
+            // Make sure all required properties exist and are the correct types
+            const availabilityObj = {
+              generalAvailability: typeof data.availability.generalAvailability === 'string' 
+                ? data.availability.generalAvailability 
+                : '',
+              
+              timezone: typeof data.availability.timezone === 'string' 
+                ? data.availability.timezone 
+                : 'UTC',
+              
+              availabilitySlots: Array.isArray(data.availability.availabilitySlots)
+                ? data.availability.availabilitySlots 
+                : [],
+              
+              recurringAvailability: Array.isArray(data.availability.recurringAvailability)
+                ? data.availability.recurringAvailability 
+                : []
+            };
+            
+            console.log(`[Storage] Processed availability object:`, JSON.stringify(availabilityObj));
+            updateObj.availability = JSON.stringify(availabilityObj);
+          } else if (typeof data.availability === 'string') {
+            // If it's already a string, validate it's parseable JSON
+            JSON.parse(data.availability); // This will throw if invalid
+            updateObj.availability = data.availability;
+          } else {
+            // Default empty structure
+            updateObj.availability = JSON.stringify({
+              generalAvailability: '',
+              timezone: 'UTC',
+              availabilitySlots: [],
+              recurringAvailability: []
+            });
+          }
+        } catch (error) {
+          console.error(`[Storage] Error processing availability:`, error);
+          updateObj.availability = JSON.stringify({
+            generalAvailability: '',
+            timezone: 'UTC',
+            availabilitySlots: [],
+            recurringAvailability: []
+          });
+        }
       }
       
       console.log(`[Storage] Update object: ${JSON.stringify(updateObj)}`);
