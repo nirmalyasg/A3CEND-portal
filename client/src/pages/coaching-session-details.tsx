@@ -81,7 +81,14 @@ export default function CoachingSessionDetailsPage() {
     isLoading, 
     isError 
   } = useQuery<{ success: boolean, data: CoachingSession }>({
-    queryKey: [`/api/coaching-sessions/${sessionId}`]
+    queryKey: [`/api/coaching-sessions/${sessionId}`],
+    onSuccess: (data) => {
+      console.log('Coaching session data:', data?.data);
+      // Debug all the different user roles in the data
+      console.log('User (learner):', data?.data?.user);
+      console.log('Coach:', data?.data?.coach);
+      console.log('Creator:', data?.data?.creator);
+    }
   });
   
   // Helper function to check if the meeting link should be active
