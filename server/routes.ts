@@ -540,6 +540,12 @@ export function registerRoutes(app: Express): Server {
   // Register Jitsi token generation routes
   app.use("/api/jitsi", jitsiRouter);
   
+  // Register delete routers for entity management
+  app.use('/api/courses', courseDeleteRouter);
+  app.use('/api/webinars', webinarDeleteRouter);
+  app.use('/api/assessments', assessmentDeleteRouter);
+  app.use('/api/coaches', coachDeleteRouter);
+  
   // Register Jitsi token verification routes
   app.use(jitsiVerificationRouter);
 

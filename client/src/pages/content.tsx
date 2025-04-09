@@ -1,13 +1,42 @@
 import React, { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Plus, Search, Filter, BookOpen } from "lucide-react";
+import { Loader2, Plus, Search, Filter, BookOpen, Trash2, Edit } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { Link, useLocation } from "wouter";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 
 interface Course {
   id: number;
@@ -24,6 +53,11 @@ export default function ContentPage() {
   const { user } = useAuth();
   const [, navigate] = useLocation();
   const [searchTerm, setSearchTerm] = useState("");
+  const [isAlertDialogOpen, setIsAlertDialogOpen] = useState(false);
+  const [courseToDelete, setCourseToDelete] = useState<number | null>(null);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [courseToEdit, setCourseToEdit] = useState<Course | null>(null);
+  const { toast } = useToast();
   
   // Fetch all courses to display as content
   const { data: courses, isLoading } = useQuery<{ data: Course[] }>({
@@ -36,6 +70,90 @@ export default function ContentPage() {
       return { data: [] };
     }
   });
+  
+  // Delete course mutation
+  const deleteCourse = useMutation({
+    mutationFn: async (courseId: number) => {
+      return await apiRequest(`/api/courses/${courseId}`, {
+        method: 'DELETE'
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Course deleted",
+        description: "The course has been successfully deleted.",
+        variant: "default",
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/courses'] });
+      setIsAlertDialogOpen(false);
+      setCourseToDelete(null);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: `Failed to delete course: ${error.message}`,
+        variant: "destructive",
+      });
+    }
+  });
+  
+  // Edit course mutation
+  const updateCourse = useMutation({
+    mutationFn: async (course: Partial<Course> & { id: number }) => {
+      return await apiRequest(`/api/courses/${course.id}`, {
+        method: 'PATCH',
+        data: course
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Course updated",
+        description: "The course has been successfully updated.",
+        variant: "default",
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/courses'] });
+      setIsEditDialogOpen(false);
+      setCourseToEdit(null);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: `Failed to update course: ${error.message}`,
+        variant: "destructive",
+      });
+    }
+  });
+
+  // Function to handle delete button click
+  const handleDeleteClick = (e: React.MouseEvent, courseId: number) => {
+    e.stopPropagation(); // Prevent card click navigation
+    setCourseToDelete(courseId);
+    setIsAlertDialogOpen(true);
+  };
+
+  // Function to handle edit button click
+  const handleEditClick = (e: React.MouseEvent, course: Course) => {
+    e.stopPropagation(); // Prevent card click navigation
+    setCourseToEdit(course);
+    setIsEditDialogOpen(true);
+  };
+
+  // Function to confirm deletion
+  const confirmDelete = () => {
+    if (courseToDelete) {
+      deleteCourse.mutate(courseToDelete);
+    }
+  };
+  
+  // Function to submit edit form
+  const handleUpdateCourse = (updatedCourse: Partial<Course>) => {
+    if (courseToEdit) {
+      updateCourse.mutate({
+        id: courseToEdit.id,
+        ...updatedCourse
+      });
+    }
+  };
 
   // Filter content based on search term
   const filteredContent = !courses?.data ? [] : courses.data.filter((course: Course) => 
@@ -99,10 +217,30 @@ export default function ContentPage() {
             {filteredContent.map((content: Course) => (
               <Card
                 key={content.id}
-                className="cursor-pointer hover:shadow-lg transition-all border border-primary/10 overflow-hidden group bg-white"
+                className="cursor-pointer hover:shadow-lg transition-all border border-primary/10 overflow-hidden group bg-white relative"
                 onClick={() => navigate(`/courses/${content.id}`)}
               >
                 <div className="h-2 bg-gradient-to-r from-primary to-blue-500"></div>
+                {user?.isAdmin && (
+                  <div className="absolute top-2 right-2 flex gap-1 z-10">
+                    <Button 
+                      variant="outline" 
+                      size="icon" 
+                      className="h-7 w-7 bg-white hover:bg-gray-100"
+                      onClick={(e) => handleEditClick(e, content)}
+                    >
+                      <Edit className="h-3.5 w-3.5 text-gray-600" />
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      size="icon" 
+                      className="h-7 w-7 bg-white hover:bg-red-50 hover:text-red-600 hover:border-red-200"
+                      onClick={(e) => handleDeleteClick(e, content.id)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5 text-gray-600 hover:text-red-600" />
+                    </Button>
+                  </div>
+                )}
                 <CardHeader className="pb-2">
                   <CardTitle className="text-xl group-hover:text-primary transition-colors">
                     {content.title}
@@ -179,6 +317,131 @@ export default function ContentPage() {
           </div>
         )}
       </div>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={isAlertDialogOpen} onOpenChange={setIsAlertDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the course and all associated data.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={confirmDelete}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Edit Course Dialog */}
+      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Edit Course</DialogTitle>
+            <DialogDescription>
+              Update the course details. Click save when you're done.
+            </DialogDescription>
+          </DialogHeader>
+          
+          {courseToEdit && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="title">Title</Label>
+                  <Input 
+                    id="title" 
+                    defaultValue={courseToEdit.title} 
+                    onChange={(e) => setCourseToEdit({...courseToEdit, title: e.target.value})}
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="description">Description</Label>
+                  <Textarea 
+                    id="description" 
+                    rows={4}
+                    defaultValue={courseToEdit.description} 
+                    onChange={(e) => setCourseToEdit({...courseToEdit, description: e.target.value})}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="category">Category</Label>
+                    <Input 
+                      id="category" 
+                      defaultValue={courseToEdit.category} 
+                      onChange={(e) => setCourseToEdit({...courseToEdit, category: e.target.value})}
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="format">Format</Label>
+                    <Select 
+                      defaultValue={courseToEdit.format || "self-paced"}
+                      onValueChange={(value) => setCourseToEdit({...courseToEdit, format: value})}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select format" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="self-paced">Self Paced</SelectItem>
+                        <SelectItem value="video">Video</SelectItem>
+                        <SelectItem value="article">Article</SelectItem>
+                        <SelectItem value="interactive">Interactive</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="difficulty">Difficulty</Label>
+                    <Select 
+                      defaultValue={courseToEdit.difficulty || "beginner"}
+                      onValueChange={(value) => setCourseToEdit({...courseToEdit, difficulty: value})}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select difficulty" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="beginner">Beginner</SelectItem>
+                        <SelectItem value="intermediate">Intermediate</SelectItem>
+                        <SelectItem value="advanced">Advanced</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="duration">Estimated Duration (minutes)</Label>
+                    <Input 
+                      id="duration" 
+                      type="number"
+                      defaultValue={courseToEdit.estimatedDuration?.toString() || "60"} 
+                      onChange={(e) => setCourseToEdit({...courseToEdit, estimatedDuration: parseInt(e.target.value)})}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>
+                  Cancel
+                </Button>
+                <Button onClick={() => handleUpdateCourse(courseToEdit)}>
+                  Save Changes
+                </Button>
+              </DialogFooter>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </DashboardLayout>
   );
 }
