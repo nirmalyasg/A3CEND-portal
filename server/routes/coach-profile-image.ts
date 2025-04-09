@@ -3,73 +3,48 @@ import { db } from '../db';
 import { coaches } from '@shared/schema';
 import { eq } from 'drizzle-orm';
 import { requireAuth } from '../middleware/auth';
-import fileUpload from 'express-fileupload';
+import multer from 'multer';
+import path from 'path';
+import fs from 'fs';
 import { uploadFileToS3 } from '../utils/s3';
 
-export const coachProfileRouter = Router();
+// Configure multer for file uploads
+const storage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    cb(null, '/tmp/'); // Save files to the temp directory
+  },
+  filename: function (req, file, cb) {
+    // Create a unique name to avoid overwriting files
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, uniqueSuffix + path.extname(file.originalname));
+  }
+});
 
-// Utility function to process uploaded files
-function handleFileUpload(req: Request) {
-  console.log('Handling file upload request with files:', req.files ? Object.keys(req.files) : 'no files');
-  
-  if (!req.files || Object.keys(req.files).length === 0) {
-    throw new Error('No files were uploaded');
-  }
-  
-  // Look for the file in common field names
-  let file: fileUpload.UploadedFile | null = null;
-  
-  // Check if the file is in the expected field (named 'file')
-  if (req.files.file) {
-    file = req.files.file as fileUpload.UploadedFile;
+// File filter to only allow image files
+const fileFilter = (req: Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
+  // Accept only image files
+  if (file.mimetype.startsWith('image/')) {
+    cb(null, true);
   } else {
-    // Try alternate field names that the client might be using
-    const fieldNames = ['profileImage', 'image', 'avatar'];
-    for (const fieldName of fieldNames) {
-      if (req.files[fieldName]) {
-        console.log(`Found file in alternate field: ${fieldName}`);
-        file = req.files[fieldName] as fileUpload.UploadedFile;
-        break;
-      }
-    }
-    
-    // If still not found, take the first file from any field
-    if (!file) {
-      const fileKey = Object.keys(req.files)[0];
-      console.log(`Using file from unexpected field name: ${fileKey}`);
-      file = req.files[fileKey] as fileUpload.UploadedFile;
-    }
+    cb(new Error('Only image files are allowed!'));
   }
-  
-  if (Array.isArray(file)) {
-    console.log('Multiple files detected, using the first one');
-    file = file[0];
+};
+
+// Create the multer instance with the configuration
+const upload = multer({ 
+  storage: storage,
+  fileFilter: fileFilter,
+  limits: {
+    fileSize: 5 * 1024 * 1024 // 5MB limit
   }
-  
-  if (!file) {
-    throw new Error('No valid file found in request');
-  }
-  
-  console.log('Successfully retrieved file:', {
-    name: file.name,
-    size: file.size,
-    mimetype: file.mimetype,
-    tempFilePath: file.tempFilePath || 'No temp path'
-  });
-  
-  return file;
-}
+});
+
+export const coachProfileRouter = Router();
 
 // Upload coach profile image
 coachProfileRouter.post('/:id/upload-profile-image', 
   requireAuth, 
-  fileUpload({
-    useTempFiles: true,
-    tempFileDir: '/tmp/',
-    safeFileNames: true,
-    preserveExtension: true,
-    debug: true
-  }),
+  upload.single('file'), // Use multer with the 'file' field name
   async (req: Request, res: Response) => {
     try {
       const coachId = parseInt(req.params.id);
@@ -80,6 +55,14 @@ coachProfileRouter.post('/:id/upload-profile-image',
         });
       }
       
+      // Check if a file was uploaded
+      if (!req.file) {
+        return res.status(400).json({
+          success: false,
+          message: 'No file uploaded'
+        });
+      }
+
       // Verify the coach exists
       const existingCoach = await db.select().from(coaches).where(eq(coaches.id, coachId)).limit(1);
       if (existingCoach.length === 0) {
@@ -89,22 +72,24 @@ coachProfileRouter.post('/:id/upload-profile-image',
         });
       }
       
-      // Handle file upload
       try {
-        const file = handleFileUpload(req);
-        const fileBuffer = file.data;
-        const fileName = file.name;
+        // Read the file from the temp location
+        const fileBuffer = fs.readFileSync(req.file.path);
+        const fileName = req.file.originalname;
         
         // Upload to S3
-        console.log(`Uploading profile image for coach ${coachId}:`, fileName);
+        console.log(`Uploading profile image for coach ${coachId}:`, fileName, 'size:', fileBuffer.length);
         const fileKey = `coach-profiles/${coachId}/${Date.now()}-${fileName}`;
         
         const uploadResult = await uploadFileToS3(
           fileBuffer,
           fileKey,
-          file.mimetype,
+          req.file.mimetype,
           true
         );
+        
+        // Delete the temp file
+        fs.unlinkSync(req.file.path);
         
         // Update coach profile in database
         if (uploadResult && uploadResult.url) {
@@ -124,6 +109,11 @@ coachProfileRouter.post('/:id/upload-profile-image',
           throw new Error('Failed to upload file to S3');
         }
       } catch (uploadError) {
+        // Clean up temp file if it exists
+        if (req.file?.path && fs.existsSync(req.file.path)) {
+          fs.unlinkSync(req.file.path);
+        }
+        
         console.error('Error processing file upload:', uploadError);
         return res.status(400).json({
           success: false,
@@ -131,6 +121,11 @@ coachProfileRouter.post('/:id/upload-profile-image',
         });
       }
     } catch (error) {
+      // Clean up temp file if it exists
+      if (req.file?.path && fs.existsSync(req.file.path)) {
+        fs.unlinkSync(req.file.path);
+      }
+      
       console.error('Error uploading coach profile image:', error);
       return res.status(500).json({
         success: false,
