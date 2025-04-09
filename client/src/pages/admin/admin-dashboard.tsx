@@ -164,6 +164,55 @@ export default function AdminDashboard() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("overview");
   
+  // Fetch dashboard metrics from the API
+  const { data: metricsData, isLoading: isLoadingMetrics } = useQuery({
+    queryKey: ['/api/admin/metrics/dashboard'],
+    refetchOnWindowFocus: false
+  });
+  
+  // Add a loading indicator while metrics are loading
+  if (isLoadingMetrics) {
+    return (
+      <DashboardLayout navSections={[]} initialActiveSection="learning">
+        <div className="space-y-6 p-6">
+          <div className="flex justify-between items-center">
+            <h1 className="text-2xl font-bold tracking-tight">Admin Dashboard</h1>
+            <div className="flex space-x-2">
+              <Button variant="outline" disabled>
+                <Settings className="h-4 w-4 mr-2" />
+                Settings
+              </Button>
+              <Button disabled>
+                <LineChart className="h-4 w-4 mr-2" />
+                Reports
+              </Button>
+            </div>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[1, 2, 3, 4].map((i) => (
+              <Card key={i} className="w-full opacity-70">
+                <CardContent className="p-4">
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <p className="text-xs font-medium text-muted-foreground uppercase h-4 w-32 bg-primary/10 animate-pulse rounded"></p>
+                      <h3 className="text-2xl font-bold mt-1 h-8 w-16 bg-muted animate-pulse rounded mt-2"></h3>
+                    </div>
+                    <div className="bg-primary/10 p-2 rounded">
+                      <div className="h-5 w-5 bg-primary/20 animate-pulse rounded"></div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+          
+          <p className="text-center text-muted-foreground">Loading dashboard metrics...</p>
+        </div>
+      </DashboardLayout>
+    );
+  }
+  
   // Define admin dashboard navigation sections
   const adminNavSections = [
     {
@@ -214,12 +263,18 @@ export default function AdminDashboard() {
     }
   ];
   
-  // Sample mock data - in real app these would come from API calls
-  const stats = {
-    activeUsers: 127,
-    activeCourses: 38,
-    completionRate: 72,
-    assessmentsTaken: 215,
+  // Use real metrics data from API if available, otherwise use default/empty values
+  const stats = metricsData && metricsData.success ? metricsData.data : {
+    activeUsers: 0,
+    activeCourses: 0,
+    completionRate: 0,
+    assessmentsTaken: 0,
+    changes: {
+      userChange: 0,
+      courseChange: 0,
+      completionChange: 0,
+      assessmentChange: 0
+    }
   };
   
   // Sample recent activities - in real app this would come from an API call
@@ -295,28 +350,28 @@ export default function AdminDashboard() {
                 icon={Users} 
                 label="Active Users" 
                 value={stats.activeUsers} 
-                change={5}
+                change={stats.changes?.userChange}
                 onClick={() => navigate("/admin/employees")}
               />
               <StatCard 
                 icon={BookOpen} 
                 label="Active Courses" 
                 value={stats.activeCourses} 
-                change={2}
+                change={stats.changes?.courseChange}
                 onClick={() => navigate("/courses")}
               />
               <StatCard 
                 icon={Clipboard} 
                 label="Completion Rate" 
                 value={`${stats.completionRate}%`} 
-                change={-3}
+                change={stats.changes?.completionChange}
                 onClick={() => navigate("/reports")}
               />
               <StatCard 
                 icon={GraduationCap} 
                 label="Assessments Taken" 
                 value={stats.assessmentsTaken} 
-                change={12}
+                change={stats.changes?.assessmentChange}
                 onClick={() => navigate("/assessments")}
               />
             </div>

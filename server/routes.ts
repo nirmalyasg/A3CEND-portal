@@ -47,6 +47,7 @@ import coachRoutes from "./routes/coach"; // Coach-specific routes
 import enrollmentsRouter from "./routes/enrollments"; // Course and webinar enrollments
 import coachLearnerAssignmentsRouter from "./routes/coach-learner-assignments"; // Coach-learner assignments
 import dashboardApiRouter from "./routes/dashboard-api"; // Dashboard API routes for learner onboarding
+import adminDashboardMetricsRouter from "./routes/admin-dashboard-metrics"; // Admin dashboard metrics API
 import testFocusAreasRouter from "./routes/test-focus-areas"; // Test focus areas router
 import testUploadRouter from "./routes/test-upload"; // Test file upload endpoint
 // Direct upload without middleware - Disabled temporarily
@@ -403,6 +404,9 @@ export function registerRoutes(app: Express): Server {
   
   // Mount test focus areas router (no auth required) for debugging
   app.use("/api/test", testFocusAreasRouter);
+  
+  // Mount admin dashboard metrics router for admin dashboard statistics
+  app.use("/api/admin", adminDashboardMetricsRouter);
   
   // Mount user statistics endpoint for profile page
   app.use("/api/user-stats", userStatsRouter);
