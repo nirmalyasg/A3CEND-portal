@@ -6,7 +6,7 @@ import { users, User, courses, Course, learningPaths, LearningPath, skills, Skil
   eventRegistrations, EventRegistration, coachingSessions, CoachingSession, assessments, 
   Assessment, webinars, Webinar, coachingTopics, CoachingTopic, coachTopics, CoachTopic, 
   coachCohorts, CoachCohort, cohortCoaches, CohortCoach, hrmsProfiles, HrmsProfile, 
-  tmsProfiles, TmsProfile, employeeCohorts, learningPathAssignments, 
+  tmsProfiles, TmsProfile, employeeCohorts, learningPathAssignments, developmentGoals,
   cohortLearningPathAssignments, LearningPathAssignment, CohortLearningPathAssignment, courseContent, CourseContent, userDocuments, UserDocument,
   assessmentAssignments, AssessmentAssignment, assessmentRespondents, AssessmentRespondent,
   assessmentResponses, AssessmentResponse, assessmentReports, AssessmentReport,
@@ -687,27 +687,40 @@ export class DatabaseStorage implements IStorage {
     try {
       console.log(`[Storage] Deleting learning path with ID: ${id}`);
       
-      // First, delete all component progress entries
-      await db
-        .delete(learningPathComponentProgress)
-        .where(eq(learningPathComponentProgress.learningPathId, id));
+      // Use transaction to ensure all related records are deleted or none at all
+      await db.transaction(async (tx) => {
+        // 1. First, delete any development goals linked to this learning path
+        await tx
+          .delete(developmentGoals)
+          .where(eq(developmentGoals.learningPathId, id));
+        console.log(`[Storage] Deleted development goals for learning path ${id}`);
+        
+        // 2. Delete all component progress entries
+        await tx
+          .delete(learningPathComponentProgress)
+          .where(eq(learningPathComponentProgress.learningPathId, id));
+        console.log(`[Storage] Deleted component progress for learning path ${id}`);
+        
+        // 3. Delete all employee-specific assignments
+        await tx
+          .delete(learningPathAssignments)
+          .where(eq(learningPathAssignments.learningPathId, id));
+        console.log(`[Storage] Deleted assignments for learning path ${id}`);
+        
+        // 4. Delete all cohort assignments
+        await tx
+          .delete(cohortLearningPathAssignments)
+          .where(eq(cohortLearningPathAssignments.learningPathId, id));
+        console.log(`[Storage] Deleted cohort assignments for learning path ${id}`);
+        
+        // 5. Finally, delete the learning path itself
+        await tx
+          .delete(learningPaths)
+          .where(eq(learningPaths.id, id));
+        console.log(`[Storage] Deleted learning path ${id}`);
+      });
       
-      // Delete all employee-specific assignments
-      await db
-        .delete(learningPathAssignments)
-        .where(eq(learningPathAssignments.learningPathId, id));
-      
-      // Delete all cohort assignments
-      await db
-        .delete(cohortLearningPathAssignments)
-        .where(eq(cohortLearningPathAssignments.learningPathId, id));
-      
-      // Finally, delete the learning path itself
-      await db
-        .delete(learningPaths)
-        .where(eq(learningPaths.id, id));
-      
-      console.log(`[Storage] Successfully deleted learning path with ID: ${id}`);
+      console.log(`[Storage] Successfully deleted learning path with ID: ${id} and all related records`);
     } catch (error) {
       console.error(`[Storage] Error deleting learning path with ID: ${id}:`, error);
       throw error;
