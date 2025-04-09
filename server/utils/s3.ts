@@ -355,7 +355,7 @@ export async function uploadFileToS3(
         Key: fileKey,
         Body: fileBuffer,
         ContentType: contentType,
-        ACL: makePublic ? 'public-read' : 'private' as 'public-read' | 'private',
+        // Removed ACL setting as the bucket doesn't support ACLs
         Metadata: {
           contentHash: fileHash,
           uploadTimestamp: Date.now().toString()
@@ -371,14 +371,9 @@ export async function uploadFileToS3(
       console.log('File uploaded successfully:', fileKey);
     }
     
-    let url;
-    if (makePublic) {
-      // For public files, construct a direct URL
-      url = `https://${BUCKET_NAME}.s3.${s3ClientConfig.region}.amazonaws.com/${fileKey}`;
-    } else {
-      // For private files, generate a signed URL
-      url = await generateSignedUrl(fileKey, contentType);
-    }
+    // Always generate a signed URL since ACLs aren't supported
+    // This ensures we can access all files regardless of bucket policy
+    const url = await generateSignedUrl(fileKey, contentType);
     
     return { fileKey, url };
   } catch (error) {
@@ -441,7 +436,7 @@ export async function uploadFileToS3WithMeta(
         Key: key,
         Body: fileBuffer,
         ContentType: contentType,
-        ACL: 'private' as 'private'
+        // Removed ACL setting as the bucket does not support ACLs
       },
     });
 
@@ -760,7 +755,7 @@ export async function testUpload() {
         Key: key,
         Body: testContent,
         ContentType: 'text/plain',
-        ACL: 'private' as 'private'
+        // Removed ACL setting as the bucket does not support ACLs
       },
     });
 
@@ -812,7 +807,7 @@ export async function testFolderCreation() {
         Key: key,
         Body: testContent,
         ContentType: 'text/plain',
-        ACL: 'private' as 'private'
+        // Removed ACL setting as the bucket does not support ACLs
       },
     });
 
@@ -1266,7 +1261,7 @@ export async function uploadElearningPackage(
         Key: key,
         Body: fileBuffer,
         ContentType: contentType,
-        ACL: 'private' as 'private',
+        // Removed ACL setting as the bucket does not support ACLs
         Metadata: {
           courseType,
           courseId: courseId.toString(),
