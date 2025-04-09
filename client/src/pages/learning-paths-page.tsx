@@ -1,19 +1,34 @@
 import { useState } from "react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { LearningPath } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { useNavigate } from "react-router-dom";
-import { Plus, Users, Award, Clock } from "lucide-react";
+import { Plus, Users, Award, Clock, Trash2, Edit } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Loader2 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export default function LearningPathsPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [deletingPathId, setDeletingPathId] = useState<number | null>(null);
+  const [isAlertDialogOpen, setIsAlertDialogOpen] = useState(false);
 
   // Get learning paths based on user role
   const { data: learningPaths = [], isLoading, error } = useQuery<LearningPath[]>({
@@ -27,9 +42,52 @@ export default function LearningPathsPage() {
     enabled: !!user?.id,
   });
 
+  // Mutation for deleting a learning path
+  const deleteLearningPathMutation = useMutation({
+    mutationFn: async (pathId: number) => {
+      return apiRequest(`/api/learning-paths/${pathId}`, { method: 'DELETE' });
+    },
+    onSuccess: () => {
+      // Invalidate queries to refresh the data
+      queryClient.invalidateQueries({ queryKey: ['/api/learning-paths'] });
+      
+      toast({
+        title: "Learning path deleted",
+        description: "The learning path has been successfully removed.",
+        variant: "default"
+      });
+      
+      // Close the alert dialog
+      setIsAlertDialogOpen(false);
+    },
+    onError: (error) => {
+      console.error("Error deleting learning path:", error);
+      toast({
+        title: "Error",
+        description: "Failed to delete the learning path. Please try again.",
+        variant: "destructive"
+      });
+      
+      // Close the alert dialog
+      setIsAlertDialogOpen(false);
+    }
+  });
+
   const handleCardClick = (id: number) => {
     console.log(`Navigating to learning path details for ID: ${id}`);
     navigate(`/learning-paths/${id}`);
+  };
+  
+  const handleDeleteClick = (e: React.MouseEvent, pathId: number) => {
+    e.stopPropagation(); // Prevent card click from triggering
+    setDeletingPathId(pathId);
+    setIsAlertDialogOpen(true);
+  };
+  
+  const confirmDelete = () => {
+    if (deletingPathId) {
+      deleteLearningPathMutation.mutate(deletingPathId);
+    }
   };
 
   if (isLoading) {
@@ -123,11 +181,63 @@ export default function LearningPathsPage() {
                     )}
                   </div>
                 </CardContent>
+                {user?.isAdmin && (
+                  <CardFooter className="border-t flex justify-end gap-2 pt-3">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="rounded-full h-8 w-8 p-0"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/learning-paths/edit/${path.id}`);
+                      }}
+                    >
+                      <Edit className="h-4 w-4" />
+                      <span className="sr-only">Edit</span>
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="rounded-full h-8 w-8 p-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      onClick={(e) => handleDeleteClick(e, path.id)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      <span className="sr-only">Delete</span>
+                    </Button>
+                  </CardFooter>
+                )}
               </Card>
             ))
           )}
         </div>
       </div>
+
+      {/* Confirmation Dialog */}
+      <AlertDialog open={isAlertDialogOpen} onOpenChange={setIsAlertDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Learning Path</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this learning path? This action cannot be undone.
+              All associated data such as assignments and progress will also be deleted.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={confirmDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleteLearningPathMutation.isPending ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Deleting...
+                </>
+              ) : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </DashboardLayout>
   );
 }
