@@ -98,16 +98,16 @@ export default function AssignedCoacheesList({ coachId }: AssignedCoacheesListPr
 
   return (
     <Card className="h-full">
-      <CardHeader>
-        <CardTitle>Assigned Coachees</CardTitle>
+      <CardHeader className="pb-3">
+        <CardTitle className="text-xl">Assigned Coachees</CardTitle>
         <CardDescription>
           You have {assignments?.length || 0} assigned coachees
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="p-0"> {/* Remove padding from card content for cleaner look */}
         {isLoading ? (
           // Loading skeleton
-          <div className="space-y-4">
+          <div className="p-4 space-y-4">
             {Array(3).fill(0).map((_, i) => (
               <div key={i} className="flex items-center space-x-4">
                 <Skeleton className="h-12 w-12 rounded-full" />
@@ -119,55 +119,57 @@ export default function AssignedCoacheesList({ coachId }: AssignedCoacheesListPr
             ))}
           </div>
         ) : assignments && assignments.length > 0 ? (
-          // Display assigned coachees
-          <div className="space-y-4">
+          // Display assigned coachees - use a table-like layout for better alignment
+          <div className="divide-y divide-border">
             {assignments.map((assignment) => (
               <div 
                 key={assignment.id} 
-                className="flex flex-col sm:flex-row sm:items-center justify-between p-2 rounded-md hover:bg-muted/50 transition-colors gap-2"
+                className="flex flex-col sm:flex-row sm:items-center justify-between px-4 py-3 hover:bg-muted/30 transition-colors"
               >
-                <div className="flex items-center space-x-4">
-                  <Avatar>
+                <div className="flex items-center gap-3 min-w-0 max-w-full sm:max-w-[70%]">
+                  <Avatar className="h-10 w-10 flex-shrink-0">
                     <AvatarImage 
                       src={assignment.learner?.profileImage || ''} 
                       alt={assignment.learner?.displayName || 'Coachee'} 
                     />
-                    <AvatarFallback>
+                    <AvatarFallback className="text-sm">
                       {(assignment.learner?.displayName || 'C').substring(0, 1)}
                     </AvatarFallback>
                   </Avatar>
-                  <div className="min-w-0 max-w-[200px]"> {/* Control width and enable truncation */}
-                    <div className="font-medium truncate">
+                  
+                  <div className="min-w-0 flex-1"> {/* Use flex-1 to take remaining space */}
+                    <div className="font-medium text-sm sm:text-base truncate">
                       {assignment.learner?.displayName || 'Unknown Coachee'}
                     </div>
                     
                     {/* Email with tooltip */}
                     {assignment.learner?.email && (
                       <TooltipProvider>
-                        <Tooltip>
+                        <Tooltip delayDuration={300}>
                           <TooltipTrigger asChild>
-                            <div className="text-sm text-muted-foreground truncate">
+                            <div className="text-xs sm:text-sm text-muted-foreground truncate max-w-full">
                               {assignment.learner.email}
                             </div>
                           </TooltipTrigger>
-                          <TooltipContent>
-                            <p>{assignment.learner.email}</p>
+                          <TooltipContent side="bottom" className="max-w-[300px]">
+                            <p className="text-sm">{assignment.learner.email}</p>
                           </TooltipContent>
                         </Tooltip>
                       </TooltipProvider>
                     )}
                   </div>
                 </div>
+                
                 <Button 
-                  variant="ghost" 
+                  variant="outline" 
                   size="sm"
-                  className="text-primary self-end sm:self-auto"
+                  className="text-primary text-xs sm:text-sm mt-2 sm:mt-0 self-end sm:self-auto whitespace-nowrap"
                   onClick={() => {
                     // Implement navigation to learner details or session creation
                     // window.location.href = `/coaching/sessions/new?learnerId=${assignment.learnerId}`;
                   }}
                 >
-                  Create Session
+                  <span className="hidden sm:inline">Create</span> Session
                 </Button>
               </div>
             ))}
