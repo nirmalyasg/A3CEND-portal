@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
@@ -28,6 +28,7 @@ import {
   Plus,
   Trash2,
   CheckCircle,
+  Upload,
   ClipboardCheck,
   ArrowRight,
   CalendarCheck
@@ -132,6 +133,9 @@ export default function CoachDashboard() {
   const [timezone, setTimezone] = useState("UTC");
   const [showEditProfile, setShowEditProfile] = useState(false);
   
+  // File input reference for profile image upload
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  
   // Determine if user is authenticated based on user object
   const isAuthenticated = !!user;
 
@@ -196,6 +200,37 @@ export default function CoachDashboard() {
       toast({
         title: 'Error',
         description: `Failed to update profile: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        variant: 'destructive',
+      });
+    },
+  });
+
+  // Set up mutation for uploading profile image
+  const uploadProfileImageMutation = useMutation({
+    mutationFn: async (formData: FormData) => {
+      const response = await fetch(`/api/coaches/${coachProfileResponse?.data?.id}/profile-image`, {
+        method: 'POST',
+        body: formData,
+        // Don't set Content-Type here, it will be set automatically with FormData
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to upload profile image');
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Success',
+        description: 'Profile image uploaded successfully',
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/coach/profile'] });
+    },
+    onError: (error) => {
+      toast({
+        title: 'Error',
+        description: `Failed to upload profile image: ${error instanceof Error ? error.message : 'Unknown error'}`,
         variant: 'destructive',
       });
     },
@@ -361,6 +396,23 @@ export default function CoachDashboard() {
   const handleUpdateProfile = (profileData: Partial<CoachProfile>) => {
     updateCoachMutation.mutate(profileData);
   };
+  
+  // Handle profile image upload click
+  const handleUploadClick = () => {
+    fileInputRef.current?.click();
+  };
+  
+  // Handle file change event
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    const formData = new FormData();
+    formData.append("file", file);
+    
+    console.log("Uploading profile image:", file.name, "size:", file.size);
+    uploadProfileImageMutation.mutate(formData);
+  };
 
   // Filter sessions by status
   const upcomingSessions = coachSessions?.filter(
@@ -430,10 +482,27 @@ export default function CoachDashboard() {
             ) : coachProfile ? (
               <Card>
                 <CardHeader className="flex flex-row gap-4 items-start">
-                  <Avatar className="h-20 w-20">
-                    <AvatarImage src={coachProfile.profileImage || ''} alt={coachProfile.name} />
-                    <AvatarFallback className="text-2xl">{coachProfile.name?.charAt(0) || user?.username?.charAt(0)}</AvatarFallback>
-                  </Avatar>
+                  <div className="relative">
+                    <Avatar className="h-20 w-20">
+                      <AvatarImage src={coachProfile.profileImage || ''} alt={coachProfile.name} />
+                      <AvatarFallback className="text-2xl">{coachProfile.name?.charAt(0) || user?.username?.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <Button 
+                      variant="outline" 
+                      size="icon" 
+                      className="absolute -bottom-2 -right-2 rounded-full h-8 w-8" 
+                      onClick={handleUploadClick}
+                    >
+                      <Upload className="h-4 w-4" />
+                    </Button>
+                    <input 
+                      type="file" 
+                      ref={fileInputRef} 
+                      accept="image/*" 
+                      onChange={handleFileChange} 
+                      className="hidden" 
+                    />
+                  </div>
                   <div className="flex-1">
                     <div className="flex justify-between items-start">
                       <div>
