@@ -113,7 +113,7 @@ export default function CoachingSessionDetailsPage() {
               The coaching session you're looking for doesn't exist or you don't have permission to view it.
             </p>
             <Button asChild>
-              <Link to="/coaching-sessions">
+              <Link to="/coaching/sessions">
                 <ChevronLeft className="h-4 w-4 mr-2" />
                 Back to Sessions
               </Link>
@@ -148,7 +148,7 @@ export default function CoachingSessionDetailsPage() {
             asChild 
             className="mb-4"
           >
-            <Link to="/coaching-sessions">
+            <Link to="/coaching/sessions">
               <ChevronLeft className="h-4 w-4 mr-1" />
               Back to All Sessions
             </Link>
@@ -159,9 +159,26 @@ export default function CoachingSessionDetailsPage() {
               <h1 className="text-3xl font-bold tracking-tight">
                 {sessionData.topic || 'Coaching Session'}
               </h1>
-              <p className="text-muted-foreground">
+              <p className="text-muted-foreground mb-2">
                 {isCoach ? 'Session with your learner' : 'Session with your coach'}
               </p>
+              
+              {/* Prominent Meeting Link */}
+              {sessionData.meetingUrl && meetingLinkActive && (
+                <Button asChild size="sm" className="mt-1">
+                  <a href={sessionData.meetingUrl} target="_blank" rel="noopener noreferrer">
+                    <Video className="h-4 w-4 mr-2" />
+                    Join Meeting Now
+                  </a>
+                </Button>
+              )}
+              
+              {sessionData.meetingUrl && !meetingLinkActive && !isPastSession && (
+                <div className="text-sm flex items-center text-muted-foreground mt-1">
+                  <Video className="h-4 w-4 mr-2" />
+                  Meeting link will be available 10 minutes before the session
+                </div>
+              )}
             </div>
             
             <div className="flex items-center gap-2">
@@ -268,27 +285,50 @@ export default function CoachingSessionDetailsPage() {
               </CardContent>
             </Card>
             
+            {/* Coach Card */}
             <Card>
               <CardHeader>
-                <CardTitle>{isCoach ? 'Learner' : 'Coach'}</CardTitle>
+                <CardTitle>Coach</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="flex items-center gap-4">
                   <Avatar className="h-16 w-16">
-                    <AvatarImage src={isCoach ? sessionData.learner?.profileImage : sessionData.coach?.profileImage} />
+                    <AvatarImage src={sessionData.coach?.profileImage} />
                     <AvatarFallback>
                       <User className="h-8 w-8" />
                     </AvatarFallback>
                   </Avatar>
                   <div>
                     <p className="font-medium text-lg">
-                      {isCoach ? sessionData.learner?.displayName : sessionData.coach?.name}
+                      {sessionData.coach?.name}
                     </p>
-                    {!isCoach && sessionData.coach?.expertiseAreas && (
+                    {sessionData.coach?.expertiseAreas && (
                       <p className="text-muted-foreground">
                         {sessionData.coach.expertiseAreas.join(', ')}
                       </p>
                     )}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            
+            {/* Learner Card */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Learner</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center gap-4">
+                  <Avatar className="h-16 w-16">
+                    <AvatarImage src={sessionData.learner?.profileImage} />
+                    <AvatarFallback>
+                      <User className="h-8 w-8" />
+                    </AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <p className="font-medium text-lg">
+                      {sessionData.learner?.displayName}
+                    </p>
                   </div>
                 </div>
               </CardContent>
