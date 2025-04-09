@@ -176,7 +176,7 @@ export default function UserProfilePage() {
   }
 
   // Fetch user profile image URL
-  const { data: profileImageData } = useQuery<ProfileImageResponse>({
+  const { data: profileImageData, refetch: refetchProfileImage } = useQuery<ProfileImageResponse>({
     queryKey: [`/api/users/${profileId}/profile-image`],
     enabled: !!profileId,
     onSuccess: (data) => {
@@ -184,7 +184,9 @@ export default function UserProfilePage() {
     },
     onError: (error) => {
       console.error("Error fetching profile image:", error);
-    }
+    },
+    retry: 2,
+    staleTime: 10000 // Consider data fresh for 10 seconds
   });
 
   // Initialize profile image URL when user data or profile changes
@@ -194,11 +196,14 @@ export default function UserProfilePage() {
     
     if (profileImageData?.hasProfileImage && profileImageData?.profileImageUrl) {
       console.log("Setting profile image URL from API:", profileImageData.profileImageUrl);
-      setProfileImageUrl(profileImageData.profileImageUrl);
+      // Add cache buster to ensure the browser doesn't use cached image
+      const cacheBuster = `?t=${Date.now()}`;
+      setProfileImageUrl(`${profileImageData.profileImageUrl}${cacheBuster}`);
     } else if (user?.profileImage) {
       // Fallback to user.profileImage if available (though this might be just the S3 key, not a URL)
       console.log("Setting profile image URL from user object:", user.profileImage);
-      setProfileImageUrl(user.profileImage);
+      const cacheBuster = `?t=${Date.now()}`;
+      setProfileImageUrl(`${user.profileImage}${cacheBuster}`);
     }
   }, [user, profileImageData]);
   
@@ -216,11 +221,19 @@ export default function UserProfilePage() {
       
       // Update profile image URL with the response
       if (data?.file?.s3Url) {
-        setProfileImageUrl(data.file.s3Url);
+        const cacheBuster = `?t=${Date.now()}`;
+        console.log("Setting profile image URL from upload:", data.file.s3Url + cacheBuster);
+        setProfileImageUrl(data.file.s3Url + cacheBuster);
       }
       
       // Invalidate queries to refresh profile data
       queryClient.invalidateQueries({ queryKey: [`/api/enhanced-profile/${profileId}`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/users/${profileId}/profile-image`] });
+      
+      // Refetch the profile image URL - this is important!
+      setTimeout(() => {
+        refetchProfileImage();
+      }, 500);
       
       toast({
         title: "Profile image updated",
@@ -575,13 +588,19 @@ export default function UserProfilePage() {
                         <Avatar className="h-24 w-24 border-2 border-primary/20">
                           {profileImageUrl && (
                             <AvatarImage 
+                              key={`avatar-${Date.now()}`} // Force re-render with new key when URL updates
                               src={profileImageUrl} 
                               alt={user?.displayName || 'User'} 
                               className="object-cover"
+                              loading="eager"  // Load image eagerly
                               onError={(e) => {
                                 console.error("Error loading profile image:", e);
+                                console.error("Failed URL:", profileImageUrl);
                                 const imgElement = e.target as HTMLImageElement;
                                 imgElement.style.display = 'none'; // Hide the image on error
+                              }}
+                              onLoad={() => {
+                                console.log("Profile image loaded successfully:", profileImageUrl);
                               }}
                             />
                           )}
