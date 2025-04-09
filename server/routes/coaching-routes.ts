@@ -249,7 +249,7 @@ coachingRouter.post('/', requireAuth, async (req: Request, res: Response) => {
     const { coachId, scheduledAt, duration, topic, meetingType, userId } = req.body;
     
     // Check if user is admin and a userId was provided
-    const isAdmin = req.user.userType === 'admin';
+    const isAdmin = req.user.isAdmin || req.user.userType === 'admin';
     if (isAdmin && userId) {
       sessionUserId = parseInt(userId);
       console.log(`[Coaching Router] Admin ${req.user.id} scheduling on behalf of user ${userId}`);
@@ -274,9 +274,38 @@ coachingRouter.post('/', requireAuth, async (req: Request, res: Response) => {
       createdAt: new Date()
     }).returning();
 
+    // If created successfully, automatically trigger calendar invite generation
+    let calendarResult = { success: false, message: "Calendar invite not created" };
+    
+    // Try to generate calendar invite by calling the calendar endpoint
+    if (newSession && newSession.length > 0) {
+      try {
+        // Call the calendar invite endpoint to generate the invite
+        const calendarResponse = await fetch(`${req.protocol}://${req.get('host')}/api/calendar/coaching-session/${newSession[0].id}/calendar-invite`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Cookie': req.headers.cookie || ''
+          }
+        });
+        
+        calendarResult = await calendarResponse.json();
+        
+        console.log(`[Coaching Router] Calendar invite generation result:`, calendarResult);
+      } catch (calendarError) {
+        console.error('[Coaching Router] Error generating calendar invite:', calendarError);
+        calendarResult = { 
+          success: false, 
+          message: "Session created but failed to generate calendar invite",
+          error: calendarError instanceof Error ? calendarError.message : "Unknown error"
+        };
+      }
+    }
+
     return res.json({
       success: true,
-      data: newSession[0]
+      data: newSession[0],
+      calendar: calendarResult
     });
   } catch (error) {
     console.error('[Coaching] Error creating coaching session:', error);

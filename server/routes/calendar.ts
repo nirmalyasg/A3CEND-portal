@@ -261,12 +261,26 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
       SELECT 
         id,
         email,
-        display_name as "displayName"
+        display_name as "displayName",
+        user_type as "userType"
       FROM users
       WHERE id = $1
     `, [(req.session as SessionData).userId || 1]);
     
     const currentUser = currentUserResult?.rows?.[0] || {};
+    
+    // Log details for debugging
+    console.log(`==== CALENDAR INVITE GENERATION DEBUG INFO ====`);
+    console.log(`Session ID: ${sessionId}`);
+    console.log(`Session owner (learner) ID: ${session.userId}`);
+    console.log(`Session owner email: ${user.email}`);
+    console.log(`Coach ID: ${session.coachId}`);
+    console.log(`Coach email: ${coach.email}`);
+    console.log(`Current user (requester) ID: ${currentUser.id}`);
+    console.log(`Current user email: ${currentUser.email}`);
+    console.log(`Current user type: ${currentUser.userType}`);
+    console.log(`Session scheduled at: ${session.scheduledAt}`);
+    console.log(`=============================================`);
     
     // Ensure all relevant people are included in the meeting
     const attendees = [

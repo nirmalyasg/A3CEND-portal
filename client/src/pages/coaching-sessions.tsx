@@ -685,6 +685,7 @@ function ScheduleSessionForm({ onScheduled }: { onScheduled: () => void }) {
             ...data,
             coachId: selectedCoach,
             status: "scheduled",
+            ...(isAdmin && selectedLearner ? { userId: selectedLearner } : {})
           }),
         });
         
@@ -732,14 +733,8 @@ function ScheduleSessionForm({ onScheduled }: { onScheduled: () => void }) {
       return;
     }
     
-    // When admin is scheduling, use the selected learner's ID
-    // Otherwise use the current user's ID
-    const learnerId = isAdmin ? selectedLearner : user?.id;
-    
-    createMutation.mutate({
-      ...data,
-      userId: learnerId
-    });
+    // The userId is now handled in the JSON.stringify of the request body
+    createMutation.mutate(data);
   };
 
   return (

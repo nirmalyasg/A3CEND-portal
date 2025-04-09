@@ -3733,7 +3733,7 @@ export function registerRoutes(app: Express): Server {
         console.log(`Coach User ID: ${coach.userId || coach.user_id}`);
         console.log(`================================`);
 
-        // Get user information
+        // Get user information - use sessionUserId which is the actual learner
         const userResult = await pool.query(`
           SELECT 
             id,
@@ -3741,13 +3741,19 @@ export function registerRoutes(app: Express): Server {
             display_name as "displayName"
           FROM users
           WHERE id = $1
-        `, [userId]);
+        `, [sessionUserId]);
         
         if (!userResult?.rows?.length || !userResult.rows[0].email) {
           throw new Error("User email not found");
         }
         
         const user = userResult.rows[0];
+        
+        console.log(`==== LEARNER DEBUG INFO ====`);
+        console.log(`Learner ID: ${user.id}`);
+        console.log(`Learner Display Name: ${user.displayName}`);
+        console.log(`Learner Email: ${user.email}`);
+        console.log(`=============================`);
         
         // Import calendar utilities
         const { generateICalendarEvent, sendCalendarInvite } = await import('./utils/calendar');
