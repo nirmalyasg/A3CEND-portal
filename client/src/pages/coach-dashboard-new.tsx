@@ -206,10 +206,52 @@ interface ProfileTabProps {
   showEditProfile: boolean;
   setShowEditProfile: (value: boolean) => void;
   handleUpdateCoachProfile: () => void;
+  handleUploadClick: () => void;
+  fileInputRef: React.RefObject<HTMLInputElement>;
 }
 
 // Tab Components
-const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditProfile, setShowEditProfile, handleUpdateCoachProfile }) => {
+const ProfileTab: React.FC<ProfileTabProps> = ({ 
+  coachProfile, 
+  user, 
+  showEditProfile, 
+  setShowEditProfile, 
+  handleUpdateCoachProfile,
+  handleUploadClick,
+  fileInputRef
+}) => {
+  // Handle file change for profile image
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    const formData = new FormData();
+    formData.append("file", file);
+    
+    console.log("Uploading profile image:", file.name, "size:", file.size);
+    
+    // Submit to API
+    fetch(`/api/coaches/${coachProfile?.id}/upload-profile-image`, {
+      method: 'POST',
+      body: formData,
+    })
+    .then(response => {
+      if (!response.ok) {
+        throw new Error('Failed to upload profile image');
+      }
+      return response.json();
+    })
+    .then(() => {
+      // Show success message and refresh profile data
+      alert('Profile image uploaded successfully');
+      window.location.reload();
+    })
+    .catch(error => {
+      console.error("Error uploading profile image:", error);
+      alert(`Failed to upload image: ${error.message}`);
+    });
+  };
+  
   return (
     <Card>
       <CardHeader className="flex flex-row gap-4 items-start">
@@ -664,6 +706,24 @@ export default function CoachDashboard() {
       }
     });
   };
+  
+  // Handle profile image upload button click
+  const handleUploadClick = () => {
+    fileInputRef.current?.click();
+  };
+  
+  // Handle file change event
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    const formData = new FormData();
+    formData.append("file", file);
+    
+    console.log("Uploading profile image:", file.name, "size:", file.size);
+    uploadProfileImageMutation.mutate(formData);
+  };
+
 
   // Improved session organization with better categorization
   const now = new Date();
@@ -766,22 +826,7 @@ export default function CoachDashboard() {
     session => session.status === 'cancelled'
   ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime());
 
-  // Handle profile image upload click
-  const handleUploadClick = () => {
-    fileInputRef.current?.click();
-  };
-  
-  // Handle file change event
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    
-    const formData = new FormData();
-    formData.append("file", file);
-    
-    console.log("Uploading profile image:", file.name, "size:", file.size);
-    uploadProfileImageMutation.mutate(formData);
-  };
+
 
   // Handle updating coach profile
   const handleUpdateCoachProfile = () => {
@@ -2419,6 +2464,8 @@ export default function CoachDashboard() {
               showEditProfile={showEditProfile} 
               setShowEditProfile={setShowEditProfile}
               handleUpdateCoachProfile={handleUpdateCoachProfile}
+              handleUploadClick={() => fileInputRef.current?.click()}
+              fileInputRef={fileInputRef}
             />
           </>
         )}
