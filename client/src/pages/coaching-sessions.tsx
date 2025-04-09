@@ -115,6 +115,15 @@ function CalendarInviteButton({ sessionId, needsUpdate = false }: { sessionId: n
   );
 }
 
+interface User {
+  id: number;
+  username: string;
+  email: string;
+  displayName: string;
+  userType: string;
+  profileImage?: string;
+}
+
 function SessionCard({ session, onEditSession }: { 
   session: CoachingSession, 
   onEditSession?: (session: CoachingSession) => void 
@@ -124,12 +133,13 @@ function SessionCard({ session, onEditSession }: {
   });
   
   // Fetch user (learner) data for the session
-  const { data: userData } = useQuery<{success: boolean, data: any}>({
+  const { data: userData } = useQuery<{success: boolean, data: User}>({
     queryKey: [`/api/users/${session.userId}`],
     enabled: !!session.userId,
   });
   
   const learner = userData?.success ? userData.data : null;
+  const isAdminScheduled = learner?.userType !== 'learner';
   const { toast } = useToast();
   
   // Create a mutation for quick cancellation
@@ -225,14 +235,18 @@ function SessionCard({ session, onEditSession }: {
         </div>
         
         {/* PARTICIPANTS - Second row */}
-        <div className="mt-2 flex items-center gap-4">
+        <div className="mt-2 text-xs text-muted-foreground mb-1">Participants</div>
+        <div className="flex flex-wrap items-center gap-2">
           {/* Coach information */}
           <div className="flex items-center bg-slate-50 px-3 py-1.5 rounded-md">
             <div className="h-6 w-6 rounded-full bg-primary/10 text-primary flex items-center justify-center mr-2">
               <span className="font-medium">C</span>
             </div>
-            <div className="text-sm font-medium">
-              {getCoachName(session.coachId)}
+            <div>
+              <div className="text-sm font-medium">
+                {getCoachName(session.coachId)}
+              </div>
+              <div className="text-xs text-muted-foreground">Coach</div>
             </div>
           </div>
           
@@ -250,11 +264,27 @@ function SessionCard({ session, onEditSession }: {
                   <span className="font-medium">{(learner.displayName || 'U').charAt(0)}</span>
                 </div>
               )}
-              <div className="text-sm font-medium">
-                {learner.displayName || 'Unknown Learner'}
+              <div>
+                <div className="text-sm font-medium">
+                  {learner.displayName || 'Unknown Learner'}
+                </div>
+                <div className="text-xs text-muted-foreground">Learner</div>
               </div>
             </div>
           )}
+          
+          {/* Organizer information (currently the session creator - admin user) */}
+          <div className="flex items-center bg-slate-50 px-3 py-1.5 rounded-md">
+            <div className="h-6 w-6 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mr-2">
+              <span className="font-medium">O</span>
+            </div>
+            <div>
+              <div className="text-sm font-medium">
+                {isAdminScheduled ? 'Admin' : (learner ? learner.displayName : 'Self-scheduled')}
+              </div>
+              <div className="text-xs text-muted-foreground">Organizer</div>
+            </div>
+          </div>
         </div>
         
         {/* DATE AND TIME - Third row */}
