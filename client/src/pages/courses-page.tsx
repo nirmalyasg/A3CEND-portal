@@ -133,36 +133,34 @@ export default function CoursesPage() {
                 className="cursor-pointer hover:shadow-lg transition-all relative"
                 onClick={() => navigate(`/courses/${course.id}`)}
               >
-                {isAdmin && (
-                  <div 
-                    className="absolute top-3 right-3 z-10 opacity-80 hover:opacity-100"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <div className="flex border border-gray-100 rounded-md bg-white shadow-sm">
+                <CardContent className="pt-0 pb-2">
+                  {isAdmin && (
+                    <div className="flex justify-end gap-2"
+                         onClick={(e) => e.stopPropagation()}>
                       <Button
-                        variant="ghost"
+                        variant="outline"
                         size="sm"
-                        className="h-7 px-2 rounded-l-md border-r border-gray-100 hover:bg-blue-50"
+                        className="h-8 px-3 text-blue-600 hover:bg-blue-50 hover:text-blue-700 border-blue-100"
                         onClick={(e) => {
                           e.stopPropagation();
                           navigate(`/courses/${course.id}/edit`);
                         }}
-                        title="Edit course"
                       >
-                        <Edit className="h-4 w-4 text-blue-600" />
+                        <Edit className="h-4 w-4 mr-1" />
+                        Edit
                       </Button>
                       <Button
-                        variant="ghost"
+                        variant="outline"
                         size="sm"
-                        className="h-7 px-2 rounded-r-md hover:bg-red-50"
+                        className="h-8 px-3 text-red-600 hover:bg-red-50 hover:text-red-700 border-red-100"
                         onClick={(e) => handleDeleteClick(e, course.id)}
-                        title="Delete course"
                       >
-                        <Trash className="h-4 w-4 text-red-600" />
+                        <Trash className="h-4 w-4 mr-1" />
+                        Delete
                       </Button>
                     </div>
-                  </div>
-                )}
+                  )}
+                </CardContent>
                 <CardHeader>
                   <div className="flex justify-between items-start gap-4">
                     <div>
@@ -178,18 +176,7 @@ export default function CoursesPage() {
                     )}
                   </div>
                 </CardHeader>
-                <CardContent>
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2 text-sm">
-                      <BookOpen className="h-4 w-4 text-muted-foreground" />
-                      <span>Format: {course.format?.replace('-', ' ')}</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-sm">
-                      <GraduationCap className="h-4 w-4 text-muted-foreground" />
-                      <span>Difficulty: {course.difficulty}</span>
-                    </div>
-                  </div>
-                </CardContent>
+
                 <CardFooter className="border-t pt-4 flex justify-between">
                   <span className="text-sm">
                     {course.estimatedDuration} minutes
