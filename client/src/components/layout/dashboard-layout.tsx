@@ -270,14 +270,14 @@ export default function DashboardLayout({
   const { user } = useAuth();
   const logoutMutation = useMutation({
     mutationFn: async () => {
-      const response = await fetch("/api/auth/logout", {
+      const response = await fetch("/api/logout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
       });
       if (!response.ok) {
         throw new Error("Logout failed");
       }
-      return await response.json();
+      return response;
     },
     onSuccess: () => {
       queryClient.clear();

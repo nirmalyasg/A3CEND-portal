@@ -2005,6 +2005,46 @@ export function registerRoutes(app: Express): Server {
   app.put("/api/coaches/:id", handleCoachUpdate);
   app.patch("/api/coaches/:id", handleCoachUpdate);
   
+  // Get a coach's assigned learners
+  app.get("/api/coaches/:id/assigned-learners", async (req, res) => {
+    try {
+      const coachId = parseInt(req.params.id);
+      
+      if (isNaN(coachId)) {
+        return res.status(400).json({ 
+          success: false, 
+          message: "Invalid coach ID" 
+        });
+      }
+      
+      console.log(`[API] Getting assigned learners for coach ID: ${coachId}`);
+      
+      // Check if the coach exists
+      const coach = await storage.getCoach(coachId);
+      if (!coach) {
+        return res.status(404).json({ 
+          success: false, 
+          message: "Coach not found" 
+        });
+      }
+      
+      // Get the assigned learners with user details
+      const assignments = await storage.getAssignedLearnersForCoach(coachId);
+      
+      return res.json({
+        success: true,
+        data: assignments
+      });
+    } catch (error) {
+      console.error(`[API] Error getting assigned learners for coach:`, error);
+      return res.status(500).json({ 
+        success: false, 
+        message: "Failed to fetch assigned learners",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
   // Get a coach's availability (both recurring and specific slots)
   app.get("/api/coaches/:id/availability", async (req, res) => {
     try {

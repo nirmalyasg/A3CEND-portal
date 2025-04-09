@@ -1368,6 +1368,17 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                 {/* Right Column - 1/3 width on large screens */}
                 <div className="space-y-6">
                   {/* Assigned Learners Card (only visible for coach and admin) */}
+                  {/* Debugging info */}
+                  {(() => {
+                    console.log("[CoachingProfile] User:", user, "Coach:", coach);
+                    console.log("[CoachingProfile] Visibility check:", {
+                      isAdmin: user?.isAdmin,
+                      userIdMatch: user?.id && coach?.userId && user.id === coach.userId,
+                      shouldShow: user?.isAdmin || (user?.id && coach?.userId && user.id === coach.userId)
+                    });
+                    return null;
+                  })()}
+                  
                   {(user?.isAdmin || (user?.id && coach?.userId && user.id === coach.userId)) && (
                     <Card className="overflow-hidden">
                       <CardHeader className="bg-muted/30 pb-3">
@@ -1377,6 +1388,12 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                         </CardTitle>
                       </CardHeader>
                       <CardContent className="pt-4">
+                        {/* Debug coach ID */}
+                        {(() => {
+                          console.log("[CoachingProfile] Coach ID for AssignedCoacheesList:", coach?.id);
+                          return null;
+                        })()}
+                        
                         {coach?.id && (
                           <AssignedCoacheesList coachId={coach.id} />
                         )}

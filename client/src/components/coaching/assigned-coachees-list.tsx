@@ -34,16 +34,28 @@ interface AssignedCoacheesListProps {
 }
 
 export default function AssignedCoacheesList({ coachId }: AssignedCoacheesListProps) {
-  // Fetch the coach's assigned learners
+  // Fetch the coach's assigned learners with user details
+  console.log(`[AssignedCoacheesList] Initializing for coach ID: ${coachId}`);
   const {
     data: assignmentsResponse,
     isLoading,
     error,
     refetch
   } = useQuery<ApiResponse<CoachLearnerAssignment[]>>({
-    queryKey: [`/api/coach-learner-assignments/coach/${coachId}`],
+    // Use the getAssignedLearnersForCoach endpoint which includes learner details
+    queryKey: [`/api/coaches/${coachId}/assigned-learners`],
     enabled: !!coachId
   });
+  
+  // Log data and errors separately after the query initialization
+  React.useEffect(() => {
+    if (assignmentsResponse) {
+      console.log(`[AssignedCoacheesList] Successfully fetched data for coach ${coachId}:`, assignmentsResponse);
+    }
+    if (error) {
+      console.error(`[AssignedCoacheesList] Error fetching data for coach ${coachId}:`, error);
+    }
+  }, [assignmentsResponse, error, coachId]);
 
   // Handle errors gracefully
   if (error) {
