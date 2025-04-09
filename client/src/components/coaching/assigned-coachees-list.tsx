@@ -42,8 +42,8 @@ export default function AssignedCoacheesList({ coachId }: AssignedCoacheesListPr
     error,
     refetch
   } = useQuery<ApiResponse<CoachLearnerAssignment[]>>({
-    // Use the getAssignedLearnersForCoach endpoint which includes learner details
-    queryKey: [`/api/coaches/${coachId}/assigned-learners`],
+    // Use the same endpoint that assign-learners-dialog.tsx uses
+    queryKey: [`/api/coach-learner-assignments/coach/${coachId}`],
     enabled: !!coachId,
     onError: (err) => {
       console.error(`[AssignedCoacheesList] Query error for coach ${coachId}:`, err);
