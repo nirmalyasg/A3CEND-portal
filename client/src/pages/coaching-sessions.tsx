@@ -148,8 +148,14 @@ function SessionCard({ session, onEditSession }: {
   const creator = creatorData?.success ? creatorData.data : null;
   // Determine if this was admin-scheduled by checking if creator exists and is an admin
   const isAdminScheduled = creator?.userType === 'admin';
+  
   // For display purposes, we'll show creator info based on availability
   const creatorDisplayName = creator?.displayName || (isAdminScheduled ? 'Admin' : learner?.displayName || 'Unknown');
+  
+  // Display different text based on whether session was scheduled by admin or learner
+  const organizerLabel = isAdminScheduled 
+    ? `Admin (on behalf of ${learner?.displayName || 'learner'})`
+    : (creator?.displayName || learner?.displayName || 'Unknown');
   const { toast } = useToast();
   
   // Create a mutation for quick cancellation
@@ -260,28 +266,28 @@ function SessionCard({ session, onEditSession }: {
             </div>
           </div>
           
-          {/* Learner information */}
-          {learner && (
-            <div className="flex items-center bg-slate-50 px-3 py-1.5 rounded-md">
-              {learner.profileImage ? (
-                <img 
-                  src={learner.profileImage} 
-                  alt={learner.displayName || 'Learner'} 
-                  className="h-6 w-6 rounded-full mr-2 object-cover"
-                />
-              ) : (
-                <div className="h-6 w-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mr-2">
-                  <span className="font-medium">{(learner.displayName || 'U').charAt(0)}</span>
-                </div>
-              )}
-              <div>
-                <div className="text-sm font-medium">
-                  {learner.displayName || 'Unknown Learner'}
-                </div>
-                <div className="text-xs text-muted-foreground">Learner</div>
+          {/* Learner information - always show, even if we have to display placeholder */}
+          <div className="flex items-center bg-slate-50 px-3 py-1.5 rounded-md">
+            {learner?.profileImage ? (
+              <img 
+                src={learner.profileImage} 
+                alt={learner.displayName || 'Learner'} 
+                className="h-6 w-6 rounded-full mr-2 object-cover"
+              />
+            ) : (
+              <div className="h-6 w-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mr-2">
+                <span className="font-medium">{learner?.displayName ? learner.displayName.charAt(0) : 'L'}</span>
               </div>
+            )}
+            <div>
+              <div className="text-sm font-medium">
+                {learner?.displayName || (
+                  <span className="opacity-70 italic">Unknown Learner</span>
+                )}
+              </div>
+              <div className="text-xs text-muted-foreground">Learner</div>
             </div>
-          )}
+          </div>
           
           {/* Organizer information */}
           <div className="flex items-center bg-slate-50 px-3 py-1.5 rounded-md">
@@ -290,8 +296,14 @@ function SessionCard({ session, onEditSession }: {
             </div>
             <div>
               <div className="text-sm font-medium">
-                {creatorDisplayName}
-                {isAdminScheduled && <span className="ml-1 text-xs text-amber-600">(Admin)</span>}
+                {isAdminScheduled ? (
+                  <>
+                    <span>{creator?.displayName || 'Admin'}</span>
+                    <span className="ml-1 text-xs text-amber-600">(for {learner?.displayName || 'Learner'})</span>
+                  </>
+                ) : (
+                  <>{creator?.displayName || learner?.displayName || 'Unknown'}</>
+                )}
               </div>
               <div className="text-xs text-muted-foreground">Organizer</div>
             </div>
