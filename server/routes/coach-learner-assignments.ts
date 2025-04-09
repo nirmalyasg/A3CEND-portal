@@ -46,7 +46,9 @@ router.get("/coach/:coachId", authenticateCoach, async (req, res) => {
     }
 
     console.log(`[Coach-Learner] Fetching assignments for coach ${coachId}`);
-    const assignments = await storage.getCoachLearnerAssignmentsByCoach(coachId);
+    // Use getAssignedLearnersForCoach instead of getCoachLearnerAssignmentsByCoach
+    // to include learner details in the response
+    const assignments = await storage.getAssignedLearnersForCoach(coachId);
     
     return res.status(200).json({
       success: true,
@@ -77,7 +79,9 @@ router.get("/my-learners", authenticateCoach, async (req, res) => {
     }
 
     console.log(`[Coach-Learner] Fetching assignments for authenticated coach ${coach.id}`);
-    const assignments = await storage.getCoachLearnerAssignmentsByCoach(coach.id);
+    // Use getAssignedLearnersForCoach instead of getCoachLearnerAssignmentsByCoach
+    // to include learner details in the response
+    const assignments = await storage.getAssignedLearnersForCoach(coach.id);
     
     return res.status(200).json({
       success: true,
