@@ -335,31 +335,7 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
           {/* Left Sidebar */}
           <div className="lg:col-span-1 space-y-6">
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-lg">Course Details</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-3 pt-2">
-                  <div>
-                    <h3 className="text-sm font-medium text-gray-900">Format</h3>
-                    <p className="text-sm text-muted-foreground capitalize">{course.format}</p>
-                  </div>
-                  
-                  <div>
-                    <h3 className="text-sm font-medium text-gray-900">Duration</h3>
-                    <p className="text-sm text-muted-foreground">{course.estimatedDuration} minutes</p>
-                  </div>
-                  
-                  <div>
-                    <h3 className="text-sm font-medium text-gray-900">Content</h3>
-                    <p className="text-sm text-muted-foreground">
-                      {Array.isArray(courseContent) ? courseContent.length : 0} items
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+
 
             {/* Skills Section */}
             {courseSkills.length > 0 && (
