@@ -17,7 +17,8 @@ import {
   Table,
   FileX,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  Trash2
 } from 'lucide-react';
 
 interface ContentItemProps {
@@ -41,9 +42,10 @@ interface ContentItemProps {
       [key: string]: any;
     };
   };
+  isAdmin?: boolean;
 }
 
-export const CourseContentItem: React.FC<ContentItemProps> = ({ content }) => {
+export const CourseContentItem: React.FC<ContentItemProps> = ({ content, isAdmin }) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [generating, setGenerating] = useState(false);
@@ -130,6 +132,53 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content }) => {
     };
   }, [content.status, content.id, content.summary, generating, queryClient, content.courseId]);
   
+  // Mutation for deleting content
+  const deleteContentMutation = useMutation({
+    mutationFn: async () => {
+      try {
+        console.log(`Deleting content ID: ${content.id}, title: ${content.title}`);
+        
+        const response = await fetch(`/api/courses/${content.courseId}/content/${content.id}`, {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        });
+        
+        const data = await response.json();
+        console.log(`Delete response:`, data);
+        
+        if (!data.success) {
+          throw new Error(data.message || 'Failed to delete content');
+        }
+        
+        return data;
+      } catch (error) {
+        console.error('Error deleting content:', error);
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Content Deleted',
+        description: 'The content has been removed from the course.',
+        duration: 3000
+      });
+      
+      // Invalidate the query to refresh the course content list
+      queryClient.invalidateQueries({ queryKey: [`/api/courses/${content.courseId}/content`] });
+    },
+    onError: (error) => {
+      console.error('Content deletion error:', error);
+      toast({
+        title: 'Deletion Failed',
+        description: error instanceof Error ? error.message : 'Could not delete content',
+        variant: 'destructive',
+        duration: 5000
+      });
+    }
+  });
+
   // Mutation for generating summary
   const generateSummaryMutation = useMutation({
     mutationFn: async () => {
@@ -493,6 +542,28 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content }) => {
                   </Button>
                 )}
               </>
+            )}
+            
+            {/* Delete button for admin users */}
+            {isAdmin && (
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={() => {
+                  if (window.confirm(`Are you sure you want to delete "${content.title}"? This will permanently remove the file from the system.`)) {
+                    deleteContentMutation.mutate();
+                  }
+                }}
+                className="text-xs ml-auto"
+                disabled={deleteContentMutation.isPending}
+              >
+                {deleteContentMutation.isPending ? (
+                  <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                ) : (
+                  <Trash2 className="h-3 w-3 mr-1" />
+                )}
+                Delete
+              </Button>
             )}
             
             {/* Show error details if there was an error */}

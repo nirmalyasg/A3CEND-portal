@@ -408,6 +408,7 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
                   <div className="space-y-6">
                     <CollapsibleContentSections 
                       courseContent={courseContent} 
+                      isAdmin={user?.isAdmin}
                     />
                   </div>
                 )}
@@ -441,7 +442,13 @@ const StatCard = ({ icon: Icon, title, value }: { icon: any, title: string, valu
 // ContentItem component removed, using CourseContentItem directly
 
 // Collapsible Content Sections Component
-const CollapsibleContentSections = ({ courseContent }: { courseContent: CourseContent[] | undefined }) => {
+const CollapsibleContentSections = ({ 
+  courseContent, 
+  isAdmin 
+}: { 
+  courseContent: CourseContent[] | undefined, 
+  isAdmin?: boolean 
+}) => {
   // Create a Map to track which categories are expanded
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({});
   
@@ -495,7 +502,7 @@ const CollapsibleContentSections = ({ courseContent }: { courseContent: CourseCo
           {expandedCategories[category] && (
             <div className="grid gap-4 pt-2">
               {contents.map(content => (
-                <CourseContentItem key={content.id} content={content} />
+                <CourseContentItem key={content.id} content={content} isAdmin={isAdmin} />
               ))}
             </div>
           )}
