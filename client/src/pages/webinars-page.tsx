@@ -12,13 +12,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Loader2, Plus, Calendar, Clock, Users, Lightbulb, Filter, Trash2, Edit } from "lucide-react";
 import { format } from "date-fns";
 import { z } from "zod";
-import { useNavigate } from "react-router-dom";
+import { useLocation } from "wouter";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { MultiSelect, type Option } from "@/components/ui/multi-select";
@@ -35,7 +35,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 const WEBINAR_FORMATS = ["live", "recorded", "hybrid"] as const;
-const MEETING_TYPES = ["teams", "zoom", "other"] as const;
+const MEETING_TYPES = ["teams", "zoom", "jitsi", "in_person", "other"] as const;
 
 interface LearningPathComponents {
   courses: any[];
@@ -82,7 +82,7 @@ const createWebinarSchema = insertWebinarSchema.extend({
 });
 
 export default function WebinarsPage() {
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const { user } = useAuth();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -90,6 +90,8 @@ export default function WebinarsPage() {
   const [activeTab, setActiveTab] = useState<'all' | 'upcoming' | 'completed'>('all');
   const [deletingWebinarId, setDeletingWebinarId] = useState<number | null>(null);
   const [isAlertDialogOpen, setIsAlertDialogOpen] = useState(false);
+  const [editingWebinar, setEditingWebinar] = useState<Webinar | null>(null);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
 
   // Query for all webinars (admin only)
   const { data: allWebinars, isLoading: isLoadingAllWebinars } = useQuery<Webinar[]>({
@@ -874,7 +876,7 @@ export default function WebinarsPage() {
                 <Card
                   key={webinar.id}
                   className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
-                  onClick={() => navigate(`/webinars/${webinar.id}`)}
+                  onClick={() => setLocation(`/webinars/${webinar.id}`)}
                 >
                   <CardHeader>
                     <div className="flex justify-between items-start">
@@ -905,7 +907,8 @@ export default function WebinarsPage() {
                               className="h-8 w-8" 
                               onClick={(e) => {
                                 e.stopPropagation();
-                                navigate(`/webinars/edit/${webinar.id}`);
+                                setEditingWebinar(webinar);
+                                setEditDialogOpen(true);
                               }}
                             >
                               <Edit className="h-4 w-4 text-blue-500" />
@@ -994,6 +997,432 @@ export default function WebinarsPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Edit Webinar Dialog */}
+      {editingWebinar && (
+        <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>Edit Webinar</DialogTitle>
+            </DialogHeader>
+            <EditWebinarForm 
+              webinar={editingWebinar} 
+              skills={skills || []} 
+              employeeOptions={employeeOptions}
+              cohortOptions={cohortOptions} 
+              onSuccess={() => {
+                setEditDialogOpen(false);
+                queryClient.invalidateQueries({ queryKey: ["/api/webinars"] });
+                toast({ title: "Webinar updated successfully" });
+              }}
+            />
+          </DialogContent>
+        </Dialog>
+      )}
     </DashboardLayout>
+  );
+}
+
+// Edit Webinar Form Component
+function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSuccess }: { 
+  webinar: Webinar; 
+  skills: Skill[]; 
+  employeeOptions: EmployeeOption[];
+  cohortOptions: CohortOption[];
+  onSuccess: () => void;
+}) {
+  const { toast } = useToast();
+  
+  // Create webinar update schema based on create schema
+  const webinarUpdateSchema = createWebinarSchema.extend({
+    prerequisites: z.object({
+      requiredSkills: z.array(z.number()),
+      recommendedSkills: z.array(z.number()),
+      requiredLevel: z.number(),
+    }).optional(),
+  });
+  
+  type WebinarUpdateInput = z.infer<typeof webinarUpdateSchema>;
+
+  // Format scheduled date for the form
+  const scheduledDate = new Date(webinar.scheduledAt);
+  const formattedScheduledDate = scheduledDate.toISOString().slice(0, 16);
+
+  // Format attendees and cohorts for the form
+  const attendeeIds = webinar.attendees?.map(attendee => attendee.toString()) || [];
+  const cohortIds = webinar.cohorts?.map(cohort => cohort.toString()) || [];
+
+  const form = useForm<WebinarUpdateInput>({
+    resolver: zodResolver(webinarUpdateSchema),
+    defaultValues: {
+      title: webinar.title,
+      description: webinar.description,
+      format: webinar.format as "live" | "recorded" | "hybrid",
+      meetingType: webinar.meetingType as "teams" | "zoom" | "jitsi" | "in_person",
+      presenterId: webinar.presenterId,
+      skillIds: webinar.skillIds || [9],
+      duration: webinar.duration,
+      maxParticipants: webinar.maxParticipants,
+      scheduledAt: formattedScheduledDate,
+      attendees: attendeeIds,
+      cohorts: cohortIds,
+      sendCalendarInvites: true,
+      prerequisites: webinar.prerequisites || {
+        requiredSkills: [],
+        recommendedSkills: [],
+        requiredLevel: 1,
+      },
+      materials: webinar.materials || [],
+      isActive: webinar.isActive !== false, // default to true if not set
+    },
+  });
+
+  // Update mutation
+  const updateMutation = useMutation({
+    mutationFn: async (data: WebinarUpdateInput) => {
+      // Convert string IDs to numbers for the API
+      const attendeeIds = data.attendees.map(id => parseInt(id));
+      const cohortIds = data.cohorts.map(id => parseInt(id));
+      
+      const response = await fetch(`/api/webinars/${webinar.id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          ...data,
+          attendees: attendeeIds,
+          cohorts: cohortIds,
+          scheduledAt: new Date(data.scheduledAt).toISOString(),
+        })
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to update webinar");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      onSuccess();
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to update webinar",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onSubmit = (data: WebinarUpdateInput) => {
+    updateMutation.mutate(data);
+  };
+  
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        <div className="grid grid-cols-2 gap-4">
+          <div className="col-span-2">
+            <FormField
+              control={form.control}
+              name="title"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Title</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Webinar title" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          <div className="col-span-2">
+            <FormField
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Description</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Describe what this webinar covers"
+                      className="min-h-[100px]"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          <FormField
+            control={form.control}
+            name="format"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Format</FormLabel>
+                <Select
+                  onValueChange={field.onChange}
+                  defaultValue={field.value}
+                >
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select format" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {WEBINAR_FORMATS.map(format => (
+                      <SelectItem key={format} value={format}>
+                        {format.charAt(0).toUpperCase() + format.slice(1)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="meetingType"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Meeting Type</FormLabel>
+                <Select
+                  onValueChange={field.onChange}
+                  defaultValue={field.value}
+                >
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select meeting type" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {MEETING_TYPES.map(type => (
+                      <SelectItem key={type} value={type}>
+                        {type === "in_person"
+                          ? "In Person"
+                          : type.charAt(0).toUpperCase() + type.slice(1)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="scheduledAt"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Date & Time</FormLabel>
+                <FormControl>
+                  <Input type="datetime-local" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="duration"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Duration (minutes)</FormLabel>
+                <FormControl>
+                  <Input
+                    type="number"
+                    min={15}
+                    step={15}
+                    {...field}
+                    onChange={(e) =>
+                      field.onChange(parseInt(e.target.value))
+                    }
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="maxParticipants"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Max Participants</FormLabel>
+                <FormControl>
+                  <Input
+                    type="number"
+                    min={1}
+                    {...field}
+                    onChange={(e) =>
+                      field.onChange(parseInt(e.target.value))
+                    }
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="presenterId"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Presenter</FormLabel>
+                <Select
+                  onValueChange={(value) => field.onChange(parseInt(value))}
+                  defaultValue={field.value.toString()}
+                >
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select presenter" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {employeeOptions.map(option => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <div className="col-span-2">
+            <FormField
+              control={form.control}
+              name="skillIds"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Skills Covered</FormLabel>
+                  <FormControl>
+                    <MultiSelect
+                      options={skills?.map(skill => ({
+                        value: skill.id.toString(),
+                        label: skill.name
+                      })) || []}
+                      selected={field.value.map(id => id.toString())}
+                      onChange={values => {
+                        field.onChange(values.map(v => parseInt(v)));
+                      }}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          <div className="col-span-2">
+            <FormField
+              control={form.control}
+              name="attendees"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Attendees</FormLabel>
+                  <FormControl>
+                    <MultiSelect
+                      options={employeeOptions}
+                      selected={field.value}
+                      onChange={field.onChange}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          <div className="col-span-2">
+            <FormField
+              control={form.control}
+              name="cohorts"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Cohorts</FormLabel>
+                  <FormControl>
+                    <MultiSelect
+                      options={cohortOptions}
+                      selected={field.value}
+                      onChange={field.onChange}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          <div className="col-span-2">
+            <FormField
+              control={form.control}
+              name="sendCalendarInvites"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
+                  <FormControl>
+                    <Checkbox
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  </FormControl>
+                  <div className="space-y-1 leading-none">
+                    <FormLabel>Send Calendar Invites</FormLabel>
+                    <FormDescription>
+                      Send calendar invites to all attendees
+                    </FormDescription>
+                  </div>
+                </FormItem>
+              )}
+            />
+          </div>
+
+          <div className="col-span-2">
+            <FormField
+              control={form.control}
+              name="isActive"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
+                  <FormControl>
+                    <Checkbox
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  </FormControl>
+                  <div className="space-y-1 leading-none">
+                    <FormLabel>Active</FormLabel>
+                    <FormDescription>
+                      Make this webinar visible to users
+                    </FormDescription>
+                  </div>
+                </FormItem>
+              )}
+            />
+          </div>
+        </div>
+
+        <div className="flex justify-end">
+          <Button type="submit" disabled={updateMutation.isPending}>
+            {updateMutation.isPending && (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            )}
+            Update Webinar
+          </Button>
+        </div>
+      </form>
+    </Form>
   );
 }
