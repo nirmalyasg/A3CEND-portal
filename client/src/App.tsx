@@ -80,6 +80,7 @@ import DevelopmentPage from "@/pages/development";
 import ReportsPage from "@/pages/reports-page";
 import LearnerHomePage from "@/pages/learner-home-page";
 import TestUploadPage from "@/pages/test-upload-page";
+import MulterTestPage from "@/pages/multer-test-page";
 
 function AppRoutes() {
   console.log("AppRoutes rendering"); // Debug log
@@ -194,6 +195,7 @@ function AppRoutes() {
       <Route path="/test-dev-paths" element={<ProtectedRoute><TestDevPaths /></ProtectedRoute>} />
       <Route path="/debug-focus-areas" element={<ProtectedRoute><DebugFocusAreas /></ProtectedRoute>} />
       <Route path="/test-upload" element={<ProtectedRoute><TestUploadPage /></ProtectedRoute>} />
+      <Route path="/multer-test" element={<ProtectedRoute><MulterTestPage /></ProtectedRoute>} />
       
       {/* Assessment Respondent Route (Not Protected) */}
       <Route path="/respond/:token" element={withRouteParams(AssessmentRespondPage)()} />

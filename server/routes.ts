@@ -48,6 +48,7 @@ import coachLearnerAssignmentsRouter from "./routes/coach-learner-assignments"; 
 import dashboardApiRouter from "./routes/dashboard-api"; // Dashboard API routes for learner onboarding
 import testFocusAreasRouter from "./routes/test-focus-areas"; // Test focus areas router
 import testUploadRouter from "./routes/test-upload"; // Test file upload endpoint
+import multerTestRouter from "./routes/multer-test"; // Multer test file upload endpoint
 
 import { createKnowledgeBase, testKnowledgeBase } from "./utils/bedrock";
 import { BUCKET_NAME } from "./config"; 
@@ -434,6 +435,9 @@ export function registerRoutes(app: Express): Server {
   
   // Register test upload router for file upload testing
   app.use("/api/coaches", testUploadRouter);
+  
+  // Register multer test upload router
+  app.use("/api", multerTestRouter);
   
   // Register coach-learner assignment routes
   app.use("/api/coach-learner-assignments", coachLearnerAssignmentsRouter);
