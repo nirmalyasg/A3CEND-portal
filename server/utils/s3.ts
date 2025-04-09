@@ -290,6 +290,14 @@ export async function uploadFileToS3(
   makePublic: boolean = false
 ): Promise<{ fileKey: string; url: string } | null> {
   try {
+    // Check for empty buffer and prevent uploading empty files
+    if (!fileBuffer || fileBuffer.length === 0) {
+      console.error('[S3] Attempted to upload empty file buffer');
+      throw new Error('Cannot upload empty file');
+    }
+    
+    console.log(`[S3] Uploading file: ${fileKey}, size: ${fileBuffer.length} bytes, type: ${contentType}`);
+    
     if (!BUCKET_NAME) {
       console.warn('S3_BUCKET_NAME environment variable is not properly configured. Using fallback URL.');
       

@@ -225,21 +225,26 @@ export default function UserProfilePage() {
     onSuccess: (data) => {
       console.log("Profile image upload response:", data);
       
-      // Update profile image URL with the response
-      if (data?.file?.s3Url) {
-        const cacheBuster = `?t=${Date.now()}`;
-        console.log("Setting profile image URL from upload:", data.file.s3Url + cacheBuster);
-        setProfileImageUrl(data.file.s3Url + cacheBuster);
-      }
-      
-      // Invalidate queries to refresh profile data
+      // Invalidate queries to refresh profile data first
       queryClient.invalidateQueries({ queryKey: [`/api/enhanced-profile/${profileId}`] });
       queryClient.invalidateQueries({ queryKey: [`/api/users/${profileId}/profile-image`] });
       
-      // Refetch the profile image URL - this is important!
-      setTimeout(() => {
-        refetchProfileImage();
-      }, 500);
+      // Immediately refetch the profile image to get the base64 data
+      refetchProfileImage()
+        .then(result => {
+          console.log("Refetched profile image data:", result);
+          // If we got base64 data back, use it right away
+          if (result?.imageBase64) {
+            console.log("Setting profile image from base64 data after upload");
+            setProfileImageUrl(result.imageBase64);
+          } 
+          // Otherwise fallback to the S3 URL if available
+          else if (data?.file?.s3Url) {
+            const cacheBuster = `?t=${Date.now()}`;
+            console.log("Setting profile image URL from upload:", data.file.s3Url + cacheBuster);
+            setProfileImageUrl(data.file.s3Url + cacheBuster);
+          }
+        });
       
       toast({
         title: "Profile image updated",
@@ -247,11 +252,26 @@ export default function UserProfilePage() {
         variant: "default",
       });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Error uploading profile image:", error);
+      
+      // Try to extract detailed error message from the response
+      let errorMessage = "There was an error uploading your profile image. Please try again.";
+      
+      // Check if we have a server-provided error message
+      if (error?.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error?.response?.data?.error) {
+        errorMessage = error.response.data.error;
+      } else if (error?.message) {
+        errorMessage = error.message;
+      } else if (typeof error === 'string') {
+        errorMessage = error;
+      }
+      
       toast({
         title: "Error uploading image",
-        description: "There was an error uploading your profile image. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
     }
@@ -278,6 +298,16 @@ export default function UserProfilePage() {
       toast({
         title: "Invalid file type",
         description: "Please select a valid image file (JPEG, PNG, GIF, or WebP).",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // Check for empty files (0 bytes)
+    if (file.size === 0) {
+      toast({
+        title: "Invalid file",
+        description: "The selected file is empty (0 bytes). Please select a valid image file.",
         variant: "destructive",
       });
       return;
@@ -611,9 +641,14 @@ export default function UserProfilePage() {
                               alt={user?.displayName || 'User'}
                               className="w-full h-full object-cover"
                               onError={(e) => {
+                                // Even with base64, log the error for debugging
                                 console.error("Image failed to load, using fallback initial");
+                                if (profileImageUrl?.startsWith('data:image')) {
+                                  console.log("Base64 image failed to load - error may be in the data");
+                                } else {
+                                  console.log("URL image failed to load - possible CORS issue");
+                                }
                                 (e.target as HTMLImageElement).style.display = 'none';
-                                // Don't try fallbacks, just hide and show initial
                               }}
                             />
                           ) : (

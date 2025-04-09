@@ -75,6 +75,14 @@ router.post("/:id/profile-image", async (req: ExtendedRequest, res: Response) =>
       });
     }
     
+    // Validate file size (0 byte files are not allowed)
+    if (uploadedFile.size === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Empty files are not allowed. The uploaded file has 0 bytes."
+      });
+    }
+    
     // Generate a unique filename
     const uniqueFilename = `${Date.now()}-${uuidv4()}-${uploadedFile.name}`;
     const folderPath = `user-profiles/${userId}`;
@@ -119,7 +127,10 @@ router.post("/:id/profile-image", async (req: ExtendedRequest, res: Response) =>
       console.warn("[User Profile] Failed to update user record, but image was uploaded successfully");
     }
     
-    // Return success response with file details and S3 URL
+    // Return success response with file details, S3 URL, and base64 data
+    // Get base64 representation right after upload to avoid CORS issues
+    const base64Data = await getFileAsBase64(s3Key);
+    
     return res.status(200).json({
       success: true,
       message: "Profile image uploaded successfully",
@@ -129,6 +140,7 @@ router.post("/:id/profile-image", async (req: ExtendedRequest, res: Response) =>
         mimetype: uploadedFile.mimetype,
         s3Key: s3Key,
         s3Url: result.url,
+        imageBase64: base64Data,
       },
     });
   } catch (error) {
