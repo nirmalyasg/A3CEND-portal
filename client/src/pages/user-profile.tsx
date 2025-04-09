@@ -168,8 +168,15 @@ export default function UserProfilePage() {
     }
   }, [profile]);
   
+  // Define the profile image response type
+  interface ProfileImageResponse {
+    success: boolean;
+    hasProfileImage: boolean;
+    profileImageUrl?: string;
+  }
+
   // Fetch user profile image URL
-  const { data: profileImageData } = useQuery({
+  const { data: profileImageData } = useQuery<ProfileImageResponse>({
     queryKey: [`/api/users/${profileId}/profile-image`],
     enabled: !!profileId,
     onSuccess: (data) => {
@@ -566,11 +573,18 @@ export default function UserProfilePage() {
                     <div className="flex flex-col items-center mb-6">
                       <div className="relative group cursor-pointer" onClick={handleProfileImageClick}>
                         <Avatar className="h-24 w-24 border-2 border-primary/20">
-                          <AvatarImage 
-                            src={profileImageUrl || user?.profileImage || undefined} 
-                            alt={user?.displayName || 'User'} 
-                            className="object-cover"
-                          />
+                          {profileImageUrl && (
+                            <AvatarImage 
+                              src={profileImageUrl} 
+                              alt={user?.displayName || 'User'} 
+                              className="object-cover"
+                              onError={(e) => {
+                                console.error("Error loading profile image:", e);
+                                const imgElement = e.target as HTMLImageElement;
+                                imgElement.style.display = 'none'; // Hide the image on error
+                              }}
+                            />
+                          )}
                           <AvatarFallback className="text-lg">
                             {user?.displayName?.charAt(0) || <User className="h-8 w-8" />}
                           </AvatarFallback>
