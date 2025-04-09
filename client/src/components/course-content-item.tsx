@@ -324,11 +324,77 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content, isAdmin
             <h4 className="text-sm font-medium text-gray-900">{content.title}</h4>
             <div className="flex items-center space-x-2">
               {getStatusBadge()}
-              {content.metadata?.fileSize && (
-                <span className="text-xs text-muted-foreground">
-                  {formatFileSize(content.metadata.fileSize)}
-                </span>
-              )}
+
+              {/* Access content button */}
+              <div className="flex items-center space-x-2">
+                {content.contentType === 'video' && content.url ? (
+                  <Button 
+                    asChild 
+                    variant="outline"
+                    size="sm"
+                    className="h-8 px-3 bg-blue-50 text-blue-600 hover:bg-blue-100"
+                  >
+                    <a
+                      href={content.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <Video className="h-3.5 w-3.5" />
+                    </a>
+                  </Button>
+                ) : content.url ? (
+                  <Button 
+                    asChild 
+                    variant="outline"
+                    size="sm"
+                    className="h-8 px-3 bg-blue-50 text-blue-600 hover:bg-blue-100"
+                  >
+                    <a
+                      href={content.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <LinkIcon className="h-3.5 w-3.5" />
+                    </a>
+                  </Button>
+                ) : content.fileKey && (
+                  <Button 
+                    asChild 
+                    variant="outline"
+                    size="sm"
+                    className="h-8 px-3 bg-blue-50 text-blue-600 hover:bg-blue-100"
+                  >
+                    <a
+                      href={`/api/content/${content.id}/download`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <File className="h-3.5 w-3.5" />
+                    </a>
+                  </Button>
+                )}
+
+                {/* Delete button for admin users */}
+                {isAdmin && (
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={() => {
+                      if (window.confirm(`Are you sure you want to delete "${content.title}"? This will permanently remove the file from the system.`)) {
+                        deleteContentMutation.mutate();
+                      }
+                    }}
+                    className="h-8 w-8 rounded-full hover:bg-red-50 hover:text-red-600 border-none"
+                    disabled={deleteContentMutation.isPending}
+                  >
+                    {deleteContentMutation.isPending ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Trash2 className="h-3.5 w-3.5" />
+                    )}
+                  </Button>
+                )}
+              </div>
             </div>
           </div>
           
@@ -471,73 +537,18 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content, isAdmin
             </div>
           ) : null}
           
+          {/* Show file size at the bottom */}
+          {content.metadata?.fileSize && (
+            <div className="text-xs text-muted-foreground mt-2">
+              File size: {formatFileSize(content.metadata.fileSize)}
+            </div>
+          )}
+          
+          {/* Action buttons for summary generation */}
           <div className="flex flex-wrap items-center gap-4 mt-4">
-            {/* Access buttons based on content type */}
-            {content.contentType === 'video' && content.url ? (
-              <Button 
-                asChild 
-                variant="default" 
-                size="sm" 
-                className="bg-blue-600 hover:bg-blue-700 rounded-md shadow-sm"
-              >
-                <a
-                  href={content.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center"
-                >
-                  <Video className="mr-2 h-4 w-4" />
-                  Watch Original Video
-                </a>
-              </Button>
-            ) : content.url ? (
-              <Button 
-                asChild 
-                variant="default" 
-                size="sm" 
-                className="bg-blue-600 hover:bg-blue-700 rounded-md shadow-sm"
-              >
-                <a
-                  href={content.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center"
-                >
-                  <LinkIcon className="mr-2 h-4 w-4" />
-                  Access Content
-                </a>
-              </Button>
-            ) : content.fileKey && (
-              <Button 
-                asChild 
-                variant="default" 
-                size="sm" 
-                className="bg-blue-600 hover:bg-blue-700 rounded-md shadow-sm"
-              >
-                <a
-                  href={`/api/content/${content.id}/download`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center"
-                >
-                  <File className="mr-2 h-4 w-4" />
-                  Download Content
-                </a>
-              </Button>
-            )}
-            
-            {/* Debug info for file path troubleshooting */}
-            {content.fileKey && (
-              <div className="text-xs text-slate-400 mt-1">
-                File path: {content.fileKey.startsWith('a3cendkb/') ? 'Old format (a3cendkb prefix)' : 'New format (courses/ only)'}
-              </div>
-            )}
-            
-            {/* Display the Generate Summary button with improved visibility/state handling */}
+            {/* Generate Summary button */}
             {content.fileKey && (
               <>
-                {/* Add debug log to see if this section is being rendered */}
-                {console.log(`Content fileKey present: ${content.fileKey}, status: ${content.status || 'not set'}`)}
                 {content.status === 'processing' || generating || generateSummaryMutation.isPending ? (
                   <Button
                     variant="outline"
@@ -560,28 +571,6 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content, isAdmin
                   </Button>
                 )}
               </>
-            )}
-            
-            {/* Delete button for admin users */}
-            {isAdmin && (
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={() => {
-                  if (window.confirm(`Are you sure you want to delete "${content.title}"? This will permanently remove the file from the system.`)) {
-                    deleteContentMutation.mutate();
-                  }
-                }}
-                className="text-xs ml-auto"
-                disabled={deleteContentMutation.isPending}
-              >
-                {deleteContentMutation.isPending ? (
-                  <Loader2 className="h-3 w-3 mr-1 animate-spin" />
-                ) : (
-                  <Trash2 className="h-3 w-3 mr-1" />
-                )}
-                Delete
-              </Button>
             )}
             
             {/* Show error details if there was an error */}

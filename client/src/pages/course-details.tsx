@@ -264,10 +264,6 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
         {/* Quick info bar - status badges */}
         <div className="flex flex-wrap gap-3 mb-6">
           <div className="flex items-center gap-2 px-3 py-2 bg-gray-100 rounded-md">
-            <Users className="h-4 w-4 text-gray-600" />
-            <span className="text-sm">{(course as any).enrolledCount || 0} students</span>
-          </div>
-          <div className="flex items-center gap-2 px-3 py-2 bg-gray-100 rounded-md">
             <Clock className="h-4 w-4 text-gray-600" />
             <span className="text-sm">{course.estimatedDuration} minutes</span>
           </div>
@@ -300,34 +296,29 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
           )}
         </div>
 
-        {/* Simple navigation buttons */}
+        {/* Admin navigation buttons */}
         <div className="flex flex-wrap gap-2 mb-6">
-          <Button variant="outline" size="sm" className="bg-white">
-            <BookOpen className="h-4 w-4 mr-2" />
-            Course Content
-          </Button>
-          
           {user?.isAdmin && (
-            <Button 
-              variant="outline" 
-              size="sm" 
-              className="bg-white"
-              onClick={() => navigate(`/courses/${courseId}/enrollments`)}
-            >
-              <Users className="h-4 w-4 mr-2" />
-              Enrollments
-            </Button>
-          )}
-          
-          {user?.isAdmin && (
-            <UploadContentDialog
-              courseId={course.id}
-              onUploadSuccess={() => {
-                // queryClient.invalidateQueries is handled inside the UploadContentDialog component
-              }}
-              buttonClassName="bg-white"
-              buttonSize="sm"
-            />
+            <>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="bg-white"
+                onClick={() => navigate(`/courses/${courseId}/enrollments`)}
+              >
+                <Users className="h-4 w-4 mr-2" />
+                Enrollments
+              </Button>
+              
+              <UploadContentDialog
+                courseId={course.id}
+                onUploadSuccess={() => {
+                  // queryClient.invalidateQueries is handled inside the UploadContentDialog component
+                }}
+                buttonClassName="bg-white"
+                buttonSize="sm"
+              />
+            </>
           )}
         </div>
 
@@ -385,35 +376,42 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
 
           {/* Main Content Area */}
           <div className="lg:col-span-3 space-y-6">
-            {/* Course Content Section */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Course Content</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {isLoadingContent ? (
-                  <div className="flex justify-center py-8">
-                    <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                  </div>
-                ) : (!courseContent || !Array.isArray(courseContent) || courseContent.length === 0) ? (
-                  <div className="text-center py-8">
-                    <p className="text-muted-foreground">No content available yet</p>
-                    {user?.isAdmin && (
-                      <p className="text-sm text-muted-foreground mt-2">
-                        Start by uploading course materials!
-                      </p>
-                    )}
-                  </div>
-                ) : (
-                  <div className="space-y-6">
-                    <CollapsibleContentSections 
-                      courseContent={courseContent} 
-                      isAdmin={user?.isAdmin}
-                    />
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+            {/* Outer box with Course Content header */}
+            <div className="border rounded-md p-6">
+              <h2 className="text-xl font-semibold mb-4 flex items-center">
+                <BookOpen className="h-5 w-5 mr-2 text-primary" />
+                Course Content
+              </h2>
+            
+              {/* Course Content Section */}
+              <Card>
+                <CardContent className="pt-6">
+                  {isLoadingContent ? (
+                    <div className="flex justify-center py-8">
+                      <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                    </div>
+                  ) : (!courseContent || !Array.isArray(courseContent) || courseContent.length === 0) ? (
+                    <div className="text-center py-8">
+                      <p className="text-muted-foreground">No content available yet</p>
+                      {user?.isAdmin && (
+                        <p className="text-sm text-muted-foreground mt-2">
+                          Start by uploading course materials!
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="space-y-6">
+                      <CollapsibleContentSections 
+                        courseContent={courseContent} 
+                        isAdmin={user?.isAdmin}
+                      />
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+              
+              {/* Removed action buttons as they're now in the top navigation */}
+            </div>
           </div>
         </div>
       </div>
