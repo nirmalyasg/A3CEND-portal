@@ -1151,19 +1151,30 @@ export default function CoachingSessionsPage() {
   });
   
   // Fetch coaches for filtering
-  const { data: coachesResponse } = useQuery<{ success: boolean, data: SchemaCoach[] }>({
+  const { data: coaches = [] } = useQuery<SchemaCoach[]>({
     queryKey: ["/api/coaches"],
+    select: (data) => {
+      if (Array.isArray(data)) return data;
+      // Handle if the API returns a different format
+      const coachesData = data?.data || [];
+      return Array.isArray(coachesData) ? coachesData : [];
+    },
   });
   
   // Fetch learners (users with userType=learner) for filtering
-  const { data: learnersResponse } = useQuery<{ success: boolean, data: any[] }>({
-    queryKey: ["/api/users?userType=learner"],
+  const { data: learners = [] } = useQuery<any[]>({
+    queryKey: ["/api/users"],
+    select: (data) => {
+      if (!data?.success) return [];
+      // Filter users with userType='learner' 
+      const users = data.data || [];
+      return users.filter(user => user.userType === 'learner');
+    },
   });
   
-  // Extract the sessions, coaches and learners from the API responses
+  // Extract the sessions from the API response
+  // For admin users, get ALL sessions, not just their own
   const sessions = sessionsResponse?.success ? sessionsResponse.data : [];
-  const coaches = coachesResponse?.success ? coachesResponse.data : [];
-  const learners = learnersResponse?.success ? learnersResponse.data : [];
 
   // Handle edit session click
   const handleEditSession = (session: CoachingSession) => {

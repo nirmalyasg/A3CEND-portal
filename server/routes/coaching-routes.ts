@@ -21,19 +21,43 @@ coachingRouter.get('/', requireAuth, async (req: Request, res: Response) => {
       });
     }
 
+    // Admin users can see all sessions
+    const isAdmin = req.user?.isAdmin || false;
+    
     // Use a direct SQL query to fetch sessions and join with coaches
     // This avoids any ORM-related complexities that might be causing issues
-    const result = await db.execute(sql`
-      SELECT 
-        cs.*,
-        c.id as coach_id,
-        c.name as coach_name,
-        c.user_id as coach_user_id
-      FROM coaching_sessions cs
-      LEFT JOIN coaches c ON cs.coach_id = c.id
-      WHERE cs.user_id = ${userId}
-      ORDER BY cs.scheduled_at DESC
-    `);
+    let query;
+    if (isAdmin) {
+      console.log("[Coaching Router] Admin user fetching all coaching sessions");
+      query = sql`
+        SELECT 
+          cs.*,
+          c.id as coach_id,
+          c.name as coach_name,
+          c.user_id as coach_user_id,
+          u.display_name as user_display_name,
+          u.email as user_email
+        FROM coaching_sessions cs
+        LEFT JOIN coaches c ON cs.coach_id = c.id
+        LEFT JOIN users u ON cs.user_id = u.id
+        ORDER BY cs.scheduled_at DESC
+      `;
+    } else {
+      console.log(`[Coaching Router] User ${userId} fetching their coaching sessions`);
+      query = sql`
+        SELECT 
+          cs.*,
+          c.id as coach_id,
+          c.name as coach_name,
+          c.user_id as coach_user_id
+        FROM coaching_sessions cs
+        LEFT JOIN coaches c ON cs.coach_id = c.id
+        WHERE cs.user_id = ${userId}
+        ORDER BY cs.scheduled_at DESC
+      `;
+    }
+    
+    const result = await db.execute(query);
 
     // If no sessions found, return an empty array
     if (!result.rows || result.rows.length === 0) {
@@ -46,7 +70,7 @@ coachingRouter.get('/', requireAuth, async (req: Request, res: Response) => {
     // Format the sessions with proper structure
     const formattedSessions = result.rows.map(row => {
       // Map snake_case db fields to camelCase for API consistency
-      return {
+      const session = {
         id: row.id,
         userId: row.user_id,
         coachId: row.coach_id,
@@ -75,6 +99,17 @@ coachingRouter.get('/', requireAuth, async (req: Request, res: Response) => {
           }
         }
       };
+      
+      // For admin users, include learner information
+      if (req.user?.isAdmin && row.user_display_name) {
+        session.user = {
+          id: row.user_id,
+          displayName: row.user_display_name || "Learner",
+          email: row.user_email
+        };
+      }
+      
+      return session;
     });
     
     return res.json({

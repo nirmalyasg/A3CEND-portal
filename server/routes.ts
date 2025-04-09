@@ -2165,6 +2165,7 @@ export function registerRoutes(app: Express): Server {
 
       // Admin gets all coaching sessions
       if (req.user?.isAdmin) {
+        console.log("[Coaching] Admin user fetching all coaching sessions");
         const sessions = await db.query.coachingSessions.findMany({
           with: {
             coach: {
@@ -3622,8 +3623,17 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      const userId = req.user.id;
-      const sessions = await storage.getUserCoachingSessions(userId);
+      let sessions = [];
+      // Admin users can see all coaching sessions
+      if (req.user.isAdmin) {
+        console.log("[Coaching] Admin user fetching all coaching sessions");
+        sessions = await storage.getAllCoachingSessions();
+      } else {
+        // Regular users only see their own sessions
+        const userId = req.user.id;
+        console.log(`[Coaching] User ${userId} fetching their coaching sessions`);
+        sessions = await storage.getUserCoachingSessions(userId);
+      }
       
       return res.json({
         success: true,

@@ -1714,6 +1714,13 @@ export class DatabaseStorage implements IStorage {
       .where(eq(coachingSessions.userId, userId));
   }
 
+  async getAllCoachingSessions(): Promise<CoachingSession[]> {
+    return db
+      .select()
+      .from(coachingSessions)
+      .orderBy(desc(coachingSessions.scheduledAt));
+  }
+
   // Assessment Types
   async createAssessmentType(type: Omit<AssessmentType, "id">): Promise<AssessmentType> {
     const [created] = await db.insert(assessmentTypes).values(type).returning();
