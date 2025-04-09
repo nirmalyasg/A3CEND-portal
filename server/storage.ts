@@ -1708,17 +1708,106 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUserCoachingSessions(userId: number): Promise<CoachingSession[]> {
-    return db
-      .select()
-      .from(coachingSessions)
-      .where(eq(coachingSessions.userId, userId));
+    // Use a similar query as getAllCoachingSessions but filter by userId
+    const results = await db.execute(sql`
+      SELECT 
+        cs.*,
+        c.name AS coach_name,
+        c.profile_image AS coach_profile_image,
+        u.display_name AS user_display_name,
+        u.email AS user_email,
+        u.profile_image AS user_profile_image
+      FROM coaching_sessions cs
+      LEFT JOIN coaches c ON cs.coach_id = c.id
+      LEFT JOIN users u ON cs.user_id = u.id
+      WHERE cs.user_id = ${userId}
+      ORDER BY cs.scheduled_at DESC
+    `);
+    
+    // Map the raw results to properly shaped objects
+    return results.rows.map(row => ({
+      id: row.id,
+      coachId: row.coach_id,
+      userId: row.user_id,
+      scheduledAt: row.scheduled_at,
+      duration: row.duration,
+      status: row.status,
+      topic: row.topic || null,
+      notes: row.notes || null,
+      meetingType: row.meeting_type || 'jitsi',
+      meetingUrl: row.meeting_url || null,
+      meetingId: row.meeting_id || null,
+      meetingPassword: row.meeting_password || null,
+      calendarEventId: row.calendar_event_id || null,
+      calendarInviteSent: row.calendar_invite_sent || false,
+      meetingNeedsUpdate: row.meeting_needs_update || false,
+      embeddedView: row.embedded_view !== false,
+      transcriptionEnabled: row.transcription_enabled !== false,
+      transcriptionMethod: row.transcription_method || 'web_speech',
+      hasTranscript: row.has_transcript || false,
+      createdAt: row.created_at,
+      // Add rich data for coach and learner
+      coach: {
+        name: row.coach_name || 'Unknown Coach',
+        profileImage: row.coach_profile_image || null
+      },
+      learner: {
+        displayName: row.user_display_name || 'Unknown Learner',
+        email: row.user_email || null,
+        profileImage: row.user_profile_image || null
+      }
+    }));
   }
 
   async getAllCoachingSessions(): Promise<CoachingSession[]> {
-    return db
-      .select()
-      .from(coachingSessions)
-      .orderBy(desc(coachingSessions.scheduledAt));
+    // Use a more detailed query to fetch coaching sessions with related coach and user info
+    const results = await db.execute(sql`
+      SELECT 
+        cs.*,
+        c.name AS coach_name,
+        c.profile_image AS coach_profile_image,
+        u.display_name AS user_display_name,
+        u.email AS user_email,
+        u.profile_image AS user_profile_image
+      FROM coaching_sessions cs
+      LEFT JOIN coaches c ON cs.coach_id = c.id
+      LEFT JOIN users u ON cs.user_id = u.id
+      ORDER BY cs.scheduled_at DESC
+    `);
+    
+    // Map the raw results to properly shaped objects
+    return results.rows.map(row => ({
+      id: row.id,
+      coachId: row.coach_id,
+      userId: row.user_id,
+      scheduledAt: row.scheduled_at,
+      duration: row.duration,
+      status: row.status,
+      topic: row.topic || null,
+      notes: row.notes || null,
+      meetingType: row.meeting_type || 'jitsi',
+      meetingUrl: row.meeting_url || null,
+      meetingId: row.meeting_id || null,
+      meetingPassword: row.meeting_password || null,
+      calendarEventId: row.calendar_event_id || null,
+      calendarInviteSent: row.calendar_invite_sent || false,
+      meetingNeedsUpdate: row.meeting_needs_update || false,
+      embeddedView: row.embedded_view !== false,
+      transcriptionEnabled: row.transcription_enabled !== false,
+      transcriptionMethod: row.transcription_method || 'web_speech',
+      hasTranscript: row.has_transcript || false,
+      createdAt: row.created_at,
+      // Add rich data for coach and learner
+      coach: {
+        name: row.coach_name || 'Unknown Coach',
+        profileImage: row.coach_profile_image || null
+      },
+      learner: {
+        displayName: row.user_display_name || 'Unknown Learner',
+        email: row.user_email || null,
+        profileImage: row.user_profile_image || null
+      }
+    }));
   }
 
   // Assessment Types
