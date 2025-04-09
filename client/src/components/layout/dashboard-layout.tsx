@@ -105,14 +105,14 @@ const getNavigationConfig = (user: any): NavSection[] => {
     icon: BookOpen,
     items: [
       { 
-        to: "/courses", 
-        label: "Content", 
-        icon: BookOpen,
-      },
-      { 
         to: "/learning-paths", 
         label: "Learning Paths", 
         icon: RouteIcon
+      },
+      { 
+        to: "/courses", 
+        label: "Content", 
+        icon: BookOpen,
       },
       { 
         to: "/webinars", 
@@ -220,6 +220,7 @@ const getNavigationConfig = (user: any): NavSection[] => {
     icon: FileText,
     adminOnly: true,
     items: [
+      { to: "/learning-paths", label: "Learning Paths", icon: RouteIcon, adminOnly: true },
       { to: "/courses", label: "Manage Courses", icon: BookOpen, adminOnly: true },
       { to: "/webinars", label: "Manage Webinars", icon: Video, adminOnly: true },
       { to: "/course-enrollments", label: "Course Enrollments", icon: Users, adminOnly: true },
