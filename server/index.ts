@@ -16,6 +16,7 @@ import { registerCourseContentRoutes } from "./routes/course-content";
 import { Router } from "express";
 import fileUpload from "express-fileupload";
 import { debugAssessmentImprovedRouter } from "./routes/debug-assessment-improved";
+import standaloneUploadRouter from "./routes/standalone-upload";
 
 const app = express();
 
@@ -82,6 +83,9 @@ registerCourseContentRoutes(app);
 
 // Add debug assessment routes for testing S3 integration and PDF processing
 app.use('/api/debug-assessment-improved', debugAssessmentImprovedRouter);
+
+// Add standalone upload routes for testing file upload
+app.use('/api', standaloneUploadRouter);
 
 
 // Debug middleware to log session and auth state

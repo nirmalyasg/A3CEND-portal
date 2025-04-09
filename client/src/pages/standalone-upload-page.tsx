@@ -31,16 +31,40 @@ const StandaloneUploadPage: React.FC = () => {
     setUploadResult(null);
     
     try {
+      // Enhanced logging for debugging
+      console.log('Creating FormData object');
       const formData = new FormData();
+      console.log('Appending file to FormData:', {
+        fileName: file.name,
+        fileSize: file.size,
+        fileType: file.type
+      });
+      
+      // Use key 'file' to match server-side multer configuration
       formData.append('file', file);
       
+      console.log('Making fetch request to /api/standalone-upload');
       const response = await fetch('/api/standalone-upload', {
         method: 'POST',
         body: formData,
-        // No need to set Content-Type header - browser will set correctly with boundary
+        // Let the browser set the content type with proper boundary
       });
       
-      const data = await response.json();
+      console.log('Response received, status:', response.status);
+      const contentType = response.headers.get('content-type');
+      console.log('Response content type:', contentType);
+      
+      let data;
+      try {
+        data = await response.json();
+        console.log('Parsed response data:', data);
+      } catch (parseError) {
+        console.error('Error parsing response:', parseError);
+        const text = await response.text();
+        console.log('Raw response text:', text);
+        throw new Error('Failed to parse server response: ' + (text?.substring(0, 100) || 'Empty response'));
+      }
+      
       setUploadResult(data);
       
       if (response.ok) {
