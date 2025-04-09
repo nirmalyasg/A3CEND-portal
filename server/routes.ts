@@ -115,21 +115,9 @@ async function checkAllRequiredPermissions() {
 
 
 export function registerRoutes(app: Express): Server {
-  // Configure file upload middleware first with enhanced settings
-  app.use(fileUpload({
-    limits: { fileSize: 100 * 1024 * 1024 }, // 100MB max file size
-    useTempFiles: true, // Use temp files for better reliability with large files
-    tempFileDir: '/tmp/',
-    abortOnLimit: true, // Abort immediately when file size is exceeded and return a 413 error
-    debug: true, // Enable debug mode to diagnose upload issues
-    safeFileNames: true, // Replace unsafe characters in filenames
-    preserveExtension: true,
-    parseNested: true, // Enable parsing of nested objects
-    createParentPath: true, // Create parent path if it doesn't exist
-    uploadTimeout: 300000, // 5 minute timeout (matching client side)
-    // These additional options are important for handling multipart form data correctly
-    uriDecodeFileNames: true, // Decode file names properly
-  }));
+  // IMPORTANT: We're not using global fileUpload middleware anymore
+  // Instead each route that needs file upload will handle it directly
+  // This is to avoid the "Unexpected end of form" errors with multer and express-fileupload conflict
 
   // Then configure other middleware
   app.use(express.json());
