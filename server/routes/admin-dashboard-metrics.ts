@@ -158,27 +158,41 @@ router.get("/metrics/dashboard", requireAuth, requireAdmin, async (req: Request,
       ? completionRateValue - prevMonthCompletionRate
       : 0;
     
-    // --- Assessments Taken ---
-    const assessmentResponsesQuery = await db.select({ count: count() })
-      .from(assessmentResponses);
-    
-    const assessmentsTakenValue = assessmentResponsesQuery[0]?.count || 0;
-    
-    // Get previous month assessment count for comparison
-    const prevMonthAssessmentQuery = await db.execute(sql`
-      SELECT COUNT(*) as count 
-      FROM assessment_responses 
-      WHERE created_at < ${oneMonthAgo.toISOString()}
+    // --- Assessments Taken By Users ---
+    // Count unique users who have taken assessments (submitted responses)
+    const uniqueRespondentsQuery = await db.execute(sql`
+      SELECT COUNT(DISTINCT aa.assigned_to_user_id) as count
+      FROM assessment_assignments aa
+      JOIN assessment_responses ar ON ar.assessment_assignment_id = aa.id
     `);
     
-    let prevMonthAssessmentCount = 0;
-    if (prevMonthAssessmentQuery.rows.length > 0) {
-      prevMonthAssessmentCount = parseInt(prevMonthAssessmentQuery.rows[0].count as string) || 0;
+    let uniqueRespondentsCount = 0;
+    if (uniqueRespondentsQuery.rows.length > 0) {
+      uniqueRespondentsCount = parseInt(uniqueRespondentsQuery.rows[0].count as string) || 0;
     }
+    console.log("[Admin Dashboard] Unique users who have taken assessments:", uniqueRespondentsCount);
     
-    const assessmentChange = prevMonthAssessmentCount > 0
-      ? Math.round(((assessmentsTakenValue - prevMonthAssessmentCount) / prevMonthAssessmentCount) * 100)
+    const assessmentsTakenValue = uniqueRespondentsCount;
+    
+    // Get previous month unique users who completed assessments for comparison
+    const prevMonthRespondentsQuery = await db.execute(sql`
+      SELECT COUNT(DISTINCT aa.assigned_to_user_id) as count
+      FROM assessment_assignments aa
+      JOIN assessment_responses ar ON ar.assessment_assignment_id = aa.id
+      WHERE ar.created_at < ${oneMonthAgo.toISOString()}
+    `);
+    
+    let prevMonthUniqueRespondentsCount = 0;
+    if (prevMonthRespondentsQuery.rows.length > 0) {
+      prevMonthUniqueRespondentsCount = parseInt(prevMonthRespondentsQuery.rows[0].count as string) || 0;
+    }
+    console.log("[Admin Dashboard] Previous month unique users who took assessments:", prevMonthUniqueRespondentsCount);
+    
+    const assessmentChange = prevMonthUniqueRespondentsCount > 0
+      ? Math.round(((assessmentsTakenValue - prevMonthUniqueRespondentsCount) / prevMonthUniqueRespondentsCount) * 100)
       : 0;
+    
+    console.log("[Admin Dashboard] Assessment change calculated:", assessmentChange);
     
     // Use actual database values for metrics (no fallbacks needed as we have real data)
     const finalCoachesCount = coachesCount;     // Actual coaches count from database
