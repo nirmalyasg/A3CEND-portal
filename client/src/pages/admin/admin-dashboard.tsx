@@ -167,7 +167,8 @@ export default function AdminDashboard() {
   // Fetch dashboard metrics from the API
   const { data: metricsData, isLoading: isLoadingMetrics } = useQuery({
     queryKey: ['/api/admin/metrics/dashboard'],
-    refetchOnWindowFocus: false
+    refetchOnWindowFocus: false,
+    retry: 3
   });
   
   // Add a loading indicator while metrics are loading
@@ -264,7 +265,7 @@ export default function AdminDashboard() {
   ];
   
   // Use real metrics data from API if available, otherwise use default/empty values
-  const stats = metricsData && metricsData.success ? metricsData.data : {
+  const stats = (metricsData as any)?.success ? (metricsData as any)?.data : {
     coaches: 0,
     learners: 0,
     activeCourses: 0,
