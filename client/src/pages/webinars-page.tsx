@@ -18,7 +18,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Loader2, Plus, Calendar, Clock, Users, Lightbulb, Filter, Trash2, Edit } from "lucide-react";
 import { format } from "date-fns";
 import { z } from "zod";
-import { useLocation } from "wouter";
+import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { MultiSelect, type Option } from "@/components/ui/multi-select";
@@ -82,7 +82,7 @@ const createWebinarSchema = insertWebinarSchema.extend({
 });
 
 export default function WebinarsPage() {
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -876,7 +876,7 @@ export default function WebinarsPage() {
                 <Card
                   key={webinar.id}
                   className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
-                  onClick={() => setLocation(`/webinars/${webinar.id}`)}
+                  onClick={() => navigate(`/webinars/${webinar.id}`)}
                 >
                   <CardHeader>
                     <div className="flex justify-between items-start">
