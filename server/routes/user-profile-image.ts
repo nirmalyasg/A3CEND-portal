@@ -1,29 +1,45 @@
 import express, { Router, Request, Response } from "express";
+import multer from "multer";
+// Need to add Express types for multer
+import { Express as ExpressTypes } from 'express';
 import { uploadFileToS3, generateSignedUrl, getFileAsBase64 } from "../utils/s3";
 import { v4 as uuidv4 } from "uuid";
 import { storage } from "../storage";
-import fileUpload from "express-fileupload";
 
-// Extend the Request type to include user and files properties
+// Configure multer with memory storage for direct handling
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5MB limit for profile images
+  },
+  fileFilter: (req, file, cb) => {
+    // Accept only image files
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only image files are allowed'));
+    }
+  }
+});
+
+// Extend the Request type to include user property and multer's file property
 interface ExtendedRequest extends Request {
   user?: {
     id: number;
     isAdmin?: boolean;
   };
-  files?: {
-    [fieldname: string]: fileUpload.UploadedFile | fileUpload.UploadedFile[];
-  };
+  file?: Express.Multer.File;
 }
 
 const router: Router = express.Router();
 
 // POST endpoint for user profile image upload
-router.post("/:id/profile-image", async (req: ExtendedRequest, res: Response) => {
+router.post("/:id/profile-image", upload.single("file"), async (req: ExtendedRequest, res: Response) => {
   try {
     console.log("[User Profile] Starting profile image upload");
     
     // Check if file exists in the request
-    if (!req.files || Object.keys(req.files).length === 0) {
+    if (!req.file) {
       console.log("[User Profile] No file uploaded");
       return res.status(400).json({ 
         success: false, 
@@ -49,34 +65,15 @@ router.post("/:id/profile-image", async (req: ExtendedRequest, res: Response) =>
       });
     }
     
-    // Access uploaded file (assuming field name is 'file')
-    const uploadedFile = req.files.file;
-    
-    // Handle case where 'file' might be an array (multiple files)
-    if (Array.isArray(uploadedFile)) {
-      return res.status(400).json({
-        success: false,
-        message: "Multiple files detected. Please upload only one profile image."
-      });
-    }
-    
     console.log(`[User Profile] Uploading profile image for user ID: ${userId}`);
     console.log("[User Profile] File details:", {
-      originalname: uploadedFile.name,
-      mimetype: uploadedFile.mimetype,
-      size: uploadedFile.size,
+      originalname: req.file.originalname,
+      mimetype: req.file.mimetype,
+      size: req.file.size,
     });
     
-    // Validate file type
-    if (!uploadedFile.mimetype.startsWith('image/')) {
-      return res.status(400).json({
-        success: false,
-        message: "Only image files are allowed"
-      });
-    }
-    
     // Validate file size (0 byte files are not allowed)
-    if (uploadedFile.size === 0) {
+    if (req.file.size === 0) {
       return res.status(400).json({
         success: false,
         message: "Empty files are not allowed. The uploaded file has 0 bytes."
@@ -84,18 +81,17 @@ router.post("/:id/profile-image", async (req: ExtendedRequest, res: Response) =>
     }
     
     // Generate a unique filename
-    const uniqueFilename = `${Date.now()}-${uuidv4()}-${uploadedFile.name}`;
+    const uniqueFilename = `${Date.now()}-${uuidv4()}-${req.file.originalname}`;
     const folderPath = `user-profiles/${userId}`;
     const s3Key = `${folderPath}/${uniqueFilename}`;
     
     console.log("[User Profile] Uploading to S3 with key:", s3Key);
     
-    // Upload directly from memory to S3 and make it public
+    // Upload directly from memory to S3
     const result = await uploadFileToS3(
-      uploadedFile.data, 
+      req.file.buffer, 
       s3Key, 
-      uploadedFile.mimetype,
-      true // Make it public, just like coach profile images
+      req.file.mimetype
     );
     
     if (!result) {
@@ -135,9 +131,9 @@ router.post("/:id/profile-image", async (req: ExtendedRequest, res: Response) =>
       success: true,
       message: "Profile image uploaded successfully",
       file: {
-        originalName: uploadedFile.name,
-        size: uploadedFile.size,
-        mimetype: uploadedFile.mimetype,
+        originalName: req.file.originalname,
+        size: req.file.size,
+        mimetype: req.file.mimetype,
         s3Key: s3Key,
         s3Url: result.url,
         imageBase64: base64Data,
