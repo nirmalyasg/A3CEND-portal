@@ -6,15 +6,22 @@ import { Course } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Loader2, BookOpen, GraduationCap, ChevronRight } from "lucide-react";
+import { Loader2, BookOpen, GraduationCap, ChevronRight, Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/hooks/use-auth";
+import { Link } from "wouter";
 
 export default function CoursesPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isAdmin = user?.isAdmin;
+  const isCoach = user?.userType === 'coach';
 
-  // Fetch only enrolled courses
+  // For admin and coaches, fetch all courses, otherwise fetch only enrolled courses
+  const endpoint = (isAdmin || isCoach) ? "/api/courses" : "/api/courses/enrolled";
+  
   const { data: coursesResponse, isLoading } = useQuery<{ success: boolean; data: Course[] }>({
-    queryKey: ["/api/courses/enrolled"],
+    queryKey: [endpoint],
   });
 
   // Get courses from response
@@ -25,11 +32,24 @@ export default function CoursesPage() {
       <div className="p-6">
         <div className="flex justify-between items-center mb-6">
           <div>
-            <h1 className="text-2xl font-bold">My Enrolled Courses</h1>
+            <h1 className="text-2xl font-bold">
+              {isAdmin || isCoach ? "All Courses" : "My Enrolled Courses"}
+            </h1>
             <p className="text-muted-foreground">
-              Access your enrolled courses and track your progress
+              {isAdmin || isCoach 
+                ? "View and manage all available courses in the system" 
+                : "Access your enrolled courses and track your progress"
+              }
             </p>
           </div>
+          {isAdmin && (
+            <Button asChild>
+              <Link href="/courses?create=true">
+                <Plus className="h-4 w-4 mr-2" />
+                Create Course
+              </Link>
+            </Button>
+          )}
         </div>
 
         {isLoading ? (
@@ -39,9 +59,14 @@ export default function CoursesPage() {
         ) : courses.length === 0 ? (
           <Card>
             <CardHeader>
-              <CardTitle>No Enrolled Courses</CardTitle>
+              <CardTitle>
+                {isAdmin || isCoach ? "No Courses Available" : "No Enrolled Courses"}
+              </CardTitle>
               <CardDescription>
-                You don't have any courses enrolled yet
+                {isAdmin || isCoach 
+                  ? "There are no courses in the system yet. Click 'Create Course' to add one."
+                  : "You don't have any courses enrolled yet."
+                }
               </CardDescription>
             </CardHeader>
           </Card>
