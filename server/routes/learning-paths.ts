@@ -524,4 +524,49 @@ router.patch("/progress/:progressId", async (req, res) => {
   }
 });
 
+// Delete a learning path by ID
+router.delete("/:id", async (req, res) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
+    
+    // Check that the user is an admin
+    if (!req.user.isAdmin) {
+      return res.status(403).json({ 
+        success: false, 
+        message: "Administrator access required to delete learning paths" 
+      });
+    }
+    
+    const pathId = parseInt(req.params.id, 10);
+    console.log(`Deleting learning path with ID: ${pathId}`);
+    
+    // First check if the learning path exists
+    const existingPath = await storage.getLearningPath(pathId);
+    
+    if (!existingPath) {
+      return res.status(404).json({ 
+        success: false, 
+        message: "Learning path not found" 
+      });
+    }
+    
+    // Proceed with deletion
+    await storage.deleteLearningPath(pathId);
+    
+    return res.status(200).json({ 
+      success: true, 
+      message: `Learning path "${existingPath.title}" has been successfully deleted`
+    });
+  } catch (error) {
+    console.error("Error deleting learning path:", error);
+    return res.status(500).json({ 
+      success: false, 
+      message: "Error deleting learning path",
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
 export const learningPathsRouter = router;

@@ -52,6 +52,10 @@ import testUploadRouter from "./routes/test-upload"; // Test file upload endpoin
 // Direct upload without middleware - Disabled temporarily
 import multerTestRouter from "./routes/multer-test"; // Multer test file upload endpoint
 import standaloneUploadRouter from "./routes/standalone-upload"; // Standalone upload endpoint
+import { courseDeleteRouter } from "./routes/course-delete"; // Course deletion router
+import { webinarDeleteRouter } from "./routes/webinar-delete"; // Webinar deletion router
+import { assessmentDeleteRouter } from "./routes/assessment-delete"; // Assessment deletion router
+import { coachDeleteRouter } from "./routes/coach-delete"; // Coach deletion router
 
 import { createKnowledgeBase, testKnowledgeBase } from "./utils/bedrock";
 import { BUCKET_NAME } from "./config"; 

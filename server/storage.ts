@@ -312,6 +312,7 @@ export interface IStorage {
   getCourseContentById(id: number): Promise<CourseContent | undefined>;
   updateCourseContent(id: number, data: Partial<CourseContent>): Promise<CourseContent | null>;
   updateCourseContentStatus(id: number, status: 'pending' | 'processing' | 'completed' | 'error', error?: string): Promise<CourseContent>;
+  deleteCourseContent(id: number): Promise<void>;
   
   // Course Enrollments
   createCourseEnrollment(enrollment: Omit<typeof courseEnrollments.$inferInsert, "id" | "createdAt" | "updatedAt">): Promise<typeof courseEnrollments.$inferSelect>;
@@ -5362,6 +5363,43 @@ Format your response as a structured JSON with the following fields:
     } catch (err) {
       console.error('Error updating course content status:', err);
       throw err;
+    }
+  }
+  
+  async deleteCourseContent(id: number): Promise<void> {
+    try {
+      console.log(`[Storage] Deleting course content with ID: ${id}`);
+      
+      // First, get the content to check if it has a fileKey that needs to be deleted
+      const content = await this.getCourseContentById(id);
+      
+      if (!content) {
+        console.log(`[Storage] Content with ID ${id} not found, nothing to delete`);
+        return;
+      }
+      
+      // Delete the content record from the database
+      await db
+        .delete(courseContent)
+        .where(eq(courseContent.id, id));
+      
+      // If the content has a fileKey, delete the file from S3
+      if (content.fileKey) {
+        try {
+          // Import S3 utility to delete the file
+          const { deleteFileFromS3 } = await import('./utils/s3');
+          await deleteFileFromS3(content.fileKey);
+          console.log(`[Storage] Successfully deleted file with key ${content.fileKey} from S3`);
+        } catch (s3Error) {
+          // Log but don't fail if S3 deletion fails (we still deleted the DB record)
+          console.error(`[Storage] Error deleting file from S3:`, s3Error);
+        }
+      }
+      
+      console.log(`[Storage] Successfully deleted course content with ID: ${id}`);
+    } catch (error) {
+      console.error(`[Storage] Error deleting course content with ID: ${id}:`, error);
+      throw error;
     }
   }
   

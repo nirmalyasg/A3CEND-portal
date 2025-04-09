@@ -1346,3 +1346,43 @@ export async function getElearningCourseUrl(courseId: number, isLaunchUrl: boole
     throw error;
   }
 }
+
+/**
+ * Deletes a file from S3 by its key
+ * @param key The S3 key of the file to delete
+ * @returns Promise resolving to true if the delete was successful
+ */
+export async function deleteFileFromS3(key: string): Promise<boolean> {
+  try {
+    if (!key) {
+      console.error('[S3 Delete] No key provided');
+      return false;
+    }
+    
+    // Remove bucket name from key if it's accidentally included
+    let cleanKey = key;
+    
+    if (BUCKET_NAME && cleanKey.startsWith(BUCKET_NAME + '/')) {
+      cleanKey = cleanKey.substring(BUCKET_NAME.length + 1);
+      console.log('[S3 Delete] Removed bucket name from key:', cleanKey);
+    }
+    
+    console.log(`[S3 Delete] Deleting file with key: ${cleanKey}`);
+    
+    const s3Client = getS3Client();
+    
+    // Create delete command
+    const deleteCommand = new DeleteObjectCommand({
+      Bucket: BUCKET_NAME,
+      Key: cleanKey
+    });
+    
+    // Execute the delete operation
+    await s3Client.send(deleteCommand);
+    console.log(`[S3 Delete] Successfully deleted file with key: ${cleanKey}`);
+    return true;
+  } catch (error) {
+    console.error('[S3 Delete] Error deleting file:', error);
+    return false;
+  }
+}
