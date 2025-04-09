@@ -55,12 +55,16 @@ coachingRouter.get('/', requireAuth, async (req: Request, res: Response) => {
           c.id as coach_id,
           c.name as coach_name,
           c.user_id as coach_user_id,
+          u.id as user_id,
+          u.display_name as user_display_name,
+          u.email as user_email,
           cu.id as creator_id,
           cu.display_name as creator_name,
           cu.user_type as creator_type,
           cu.email as creator_email
         FROM coaching_sessions cs
         LEFT JOIN coaches c ON cs.coach_id = c.id
+        LEFT JOIN users u ON cs.user_id = u.id
         LEFT JOIN users cu ON cs.created_by = cu.id
         WHERE cs.user_id = ${userId}
         ORDER BY cs.scheduled_at DESC
@@ -119,14 +123,12 @@ coachingRouter.get('/', requireAuth, async (req: Request, res: Response) => {
         } : null
       };
       
-      // For admin users, include learner information
-      if (req.user?.isAdmin && row.user_display_name) {
-        session.user = {
-          id: row.user_id,
-          displayName: row.user_display_name || "Learner",
-          email: row.user_email
-        };
-      }
+      // Always include learner information for all users - this is critical for displaying session details
+      session.user = {
+        id: row.user_id,
+        displayName: row.user_display_name || "Learner",
+        email: row.user_email
+      };
       
       return session;
     });

@@ -1,6 +1,28 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { CoachingSession, Coach as SchemaCoach } from "@shared/schema";
+import { CoachingSession as BaseCoachingSession, Coach as SchemaCoach } from "@shared/schema";
+
+// Define User interface for client-side operations
+interface User {
+  id: number;
+  displayName: string;
+  email?: string;
+  profileImage?: string;
+  userType?: string;
+  isAdmin?: boolean;
+}
+
+// Extend CoachingSession to include the user-related fields that come from server joins
+interface CoachingSession extends BaseCoachingSession {
+  user?: User;
+  creator?: User;
+  coach?: {
+    id: number;
+    name: string;
+    userId: number;
+    user?: User;
+  };
+}
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -115,14 +137,7 @@ function CalendarInviteButton({ sessionId, needsUpdate = false }: { sessionId: n
   );
 }
 
-interface User {
-  id: number;
-  username: string;
-  email: string;
-  displayName: string;
-  userType: string;
-  profileImage?: string;
-}
+// User interface is already defined above
 
 function SessionCard({ session, onEditSession }: { 
   session: CoachingSession, 
@@ -132,20 +147,20 @@ function SessionCard({ session, onEditSession }: {
     queryKey: ["/api/coaches"],
   });
   
-  // Fetch user (learner) data for the session
-  const { data: userData } = useQuery<{success: boolean, data: User}>({
-    queryKey: [`/api/users/${session.userId}`],
-    enabled: !!session.userId,
-  });
+  // User information from the session directly (coming from server)
+  const learner = session.user;
   
-  // If createdBy exists, fetch the creator
-  const { data: creatorData } = useQuery<{success: boolean, data: User}>({
-    queryKey: [`/api/users/${session.createdBy}`],
-    enabled: !!session.createdBy,
-  });
+  // Creator information from the session directly if it exists
+  const creator = session.creator;
   
-  const learner = userData?.success ? userData.data : null;
-  const creator = creatorData?.success ? creatorData.data : null;
+  // For debugging
+  console.log("Session details:", { 
+    sessionId: session.id, 
+    user: session.user, 
+    creator: session.creator,
+    learner: learner,
+    isDirectCreator: creator?.id === session.userId
+  });
   // Determine if this was admin-scheduled by checking if creator exists and is an admin
   const isAdminScheduled = creator?.userType === 'admin';
   
