@@ -265,14 +265,14 @@ export default function AdminDashboard() {
   
   // Use real metrics data from API if available, otherwise use default/empty values
   const stats = metricsData && metricsData.success ? metricsData.data : {
-    activeUsers: 0,
+    coaches: 0,
+    learners: 0,
     activeCourses: 0,
-    completionRate: 0,
     assessmentsTaken: 0,
     changes: {
-      userChange: 0,
+      coachChange: 0,
+      learnerChange: 0,
       courseChange: 0,
-      completionChange: 0,
       assessmentChange: 0
     }
   };
@@ -348,9 +348,16 @@ export default function AdminDashboard() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               <StatCard 
                 icon={Users} 
-                label="Active Users" 
-                value={stats.activeUsers} 
-                change={stats.changes?.userChange}
+                label="Coaches" 
+                value={stats.coaches} 
+                change={stats.changes?.coachChange}
+                onClick={() => navigate("/coaching-admin")}
+              />
+              <StatCard 
+                icon={Users} 
+                label="Learners" 
+                value={stats.learners} 
+                change={stats.changes?.learnerChange}
                 onClick={() => navigate("/admin/employees")}
               />
               <StatCard 
@@ -359,13 +366,6 @@ export default function AdminDashboard() {
                 value={stats.activeCourses} 
                 change={stats.changes?.courseChange}
                 onClick={() => navigate("/courses")}
-              />
-              <StatCard 
-                icon={Clipboard} 
-                label="Completion Rate" 
-                value={`${stats.completionRate}%`} 
-                change={stats.changes?.completionChange}
-                onClick={() => navigate("/reports")}
               />
               <StatCard 
                 icon={GraduationCap} 

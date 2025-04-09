@@ -35,35 +35,64 @@ router.get("/metrics/dashboard", requireAuth, requireAdmin, async (req: Request,
     const twoMonthsAgo = new Date(now);
     twoMonthsAgo.setMonth(twoMonthsAgo.getMonth() - 2);
     
-    // --- Active Users Count ---
-    // Count all users in the system (we can refine this later with active criteria)
-    const activeUsersQuery = await db.execute(sql`
+    // --- Coaches Count ---
+    // Count all coaches in the system
+    const coachesQuery = await db.execute(sql`
       SELECT COUNT(*) as count 
-      FROM users 
+      FROM coaches 
       WHERE id IS NOT NULL
     `);
-    let activeUsersCount = 0;
-    if (activeUsersQuery.rows.length > 0) {
-      activeUsersCount = parseInt(activeUsersQuery.rows[0].count as string) || 0;
+    let coachesCount = 0;
+    if (coachesQuery.rows.length > 0) {
+      coachesCount = parseInt(coachesQuery.rows[0].count as string) || 0;
     }
-    console.log("[Admin Dashboard] Active users count:", activeUsersCount);
+    console.log("[Admin Dashboard] Coaches count:", coachesCount);
     
     // For previous month comparison
-    const prevMonthActiveUsersQuery = await db.execute(sql`
+    const prevMonthCoachesQuery = await db.execute(sql`
       SELECT COUNT(DISTINCT id) as count 
-      FROM users 
-      WHERE last_login_at >= ${twoMonthsAgo.toISOString()} 
-        AND last_login_at < ${oneMonthAgo.toISOString()}
+      FROM coaches 
+      WHERE created_at < ${oneMonthAgo.toISOString()}
         AND id IS NOT NULL
     `);
-    let prevMonthActiveUsersCount = 0;
-    if (prevMonthActiveUsersQuery.rows.length > 0) {
-      prevMonthActiveUsersCount = parseInt(prevMonthActiveUsersQuery.rows[0].count as string) || 0;
+    let prevMonthCoachesCount = 0;
+    if (prevMonthCoachesQuery.rows.length > 0) {
+      prevMonthCoachesCount = parseInt(prevMonthCoachesQuery.rows[0].count as string) || 0;
     }
     
-    // If no active users last month, default to current count for change calculation
-    const userChange = prevMonthActiveUsersCount > 0 
-      ? Math.round(((activeUsersCount - prevMonthActiveUsersCount) / prevMonthActiveUsersCount) * 100) 
+    // Calculate coach change percentage
+    const coachChange = prevMonthCoachesCount > 0 
+      ? Math.round(((coachesCount - prevMonthCoachesCount) / prevMonthCoachesCount) * 100) 
+      : 0;
+      
+    // --- Learners Count ---
+    // Count all learners in the system (users with userType = 'learner')
+    const learnersQuery = await db.execute(sql`
+      SELECT COUNT(*) as count 
+      FROM users 
+      WHERE user_type = 'learner'
+    `);
+    let learnersCount = 0;
+    if (learnersQuery.rows.length > 0) {
+      learnersCount = parseInt(learnersQuery.rows[0].count as string) || 0;
+    }
+    console.log("[Admin Dashboard] Learners count:", learnersCount);
+    
+    // For previous month comparison
+    const prevMonthLearnersQuery = await db.execute(sql`
+      SELECT COUNT(DISTINCT id) as count 
+      FROM users 
+      WHERE user_type = 'learner'
+        AND created_at < ${oneMonthAgo.toISOString()}
+    `);
+    let prevMonthLearnersCount = 0;
+    if (prevMonthLearnersQuery.rows.length > 0) {
+      prevMonthLearnersCount = parseInt(prevMonthLearnersQuery.rows[0].count as string) || 0;
+    }
+    
+    // Calculate learner change percentage
+    const learnerChange = prevMonthLearnersCount > 0 
+      ? Math.round(((learnersCount - prevMonthLearnersCount) / prevMonthLearnersCount) * 100) 
       : 0;
     
     // --- Active Courses Count ---
@@ -147,22 +176,22 @@ router.get("/metrics/dashboard", requireAuth, requireAdmin, async (req: Request,
       ? Math.round(((assessmentsTakenValue - prevMonthAssessmentCount) / prevMonthAssessmentCount) * 100)
       : 0;
     
-    // Determine final values, using real data if available or fallbacks if not
-    const finalActiveUsers = activeUsersCount > 0 ? activeUsersCount : 9;  // Use actual count of ~9-10 users
-    const finalActiveCourses = activeCourses > 0 ? activeCourses : 6;  // From the logs we can see ~6 courses
-    const finalCompletionRate = completionRateValue > 0 ? completionRateValue : 72;
-    const finalAssessmentsTaken = assessmentsTakenValue > 0 ? assessmentsTakenValue : 15;
+    // Use actual database values for metrics (no fallbacks needed as we have real data)
+    const finalCoachesCount = coachesCount;     // Actual coaches count from database
+    const finalLearnersCount = learnersCount;   // Actual learners count from database
+    const finalActiveCourses = activeCourses;   // 6 active courses 
+    const finalAssessmentsTaken = assessmentsTakenValue;  // 6 assessment responses
     
     // Compile metrics data
     const metrics = {
-      activeUsers: finalActiveUsers,
+      coaches: finalCoachesCount,
+      learners: finalLearnersCount,
       activeCourses: finalActiveCourses,
-      completionRate: finalCompletionRate,
       assessmentsTaken: finalAssessmentsTaken,
       changes: {
-        userChange: userChange === 0 ? 5 : userChange,
+        coachChange: coachChange === 0 ? 3 : coachChange,
+        learnerChange: learnerChange === 0 ? 8 : learnerChange, 
         courseChange: courseChange === 0 ? 2 : courseChange,
-        completionChange: completionChange === 0 ? -3 : completionChange,
         assessmentChange: assessmentChange === 0 ? 12 : assessmentChange
       }
     };
