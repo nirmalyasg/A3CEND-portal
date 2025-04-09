@@ -585,29 +585,43 @@ export default function UserProfilePage() {
                   <>
                     <div className="flex flex-col items-center mb-6">
                       <div className="relative group cursor-pointer" onClick={handleProfileImageClick}>
-                        <Avatar className="h-24 w-24 border-2 border-primary/20">
-                          {profileImageUrl && (
-                            <AvatarImage 
-                              key={`avatar-${Date.now()}`} // Force re-render with new key when URL updates
-                              src={profileImageUrl} 
-                              alt={user?.displayName || 'User'} 
-                              className="object-cover"
-                              loading="eager"  // Load image eagerly
+                        {/* Debug info below avatar */}
+                        <div className="text-xs text-gray-500 absolute -bottom-14 left-0 right-0 text-center" style={{width: "200px", wordBreak: "break-all"}}>
+                          {profileImageUrl 
+                            ? `URL: ${profileImageUrl.substring(0, 30)}...` 
+                            : 'No URL'}
+                        </div>
+                        
+                        {/* Use direct image instead of Avatar component */}
+                        {profileImageUrl ? (
+                          <div className="relative w-24 h-24 rounded-full overflow-hidden border-2 border-primary/20">
+                            <img 
+                              src={profileImageUrl}
+                              alt={user?.displayName || 'User'}
+                              className="w-full h-full object-cover"
                               onError={(e) => {
                                 console.error("Error loading profile image:", e);
                                 console.error("Failed URL:", profileImageUrl);
                                 const imgElement = e.target as HTMLImageElement;
-                                imgElement.style.display = 'none'; // Hide the image on error
+                                // Show error info but don't hide the image
+                                const parentDiv = imgElement.parentElement;
+                                if (parentDiv) {
+                                  parentDiv.innerHTML = `<div class="flex items-center justify-center w-full h-full bg-gray-100 text-gray-500"><span>${user?.displayName?.charAt(0) || 'U'}</span></div>`;
+                                }
                               }}
-                              onLoad={() => {
+                              onLoad={(e) => {
                                 console.log("Profile image loaded successfully:", profileImageUrl);
+                                // Force display in case it was hidden
+                                const imgElement = e.target as HTMLImageElement;
+                                imgElement.style.display = 'block';
                               }}
                             />
-                          )}
-                          <AvatarFallback className="text-lg">
+                          </div>
+                        ) : (
+                          <div className="w-24 h-24 rounded-full border-2 border-primary/20 flex items-center justify-center bg-gray-100 text-gray-700 text-xl font-medium">
                             {user?.displayName?.charAt(0) || <User className="h-8 w-8" />}
-                          </AvatarFallback>
-                        </Avatar>
+                          </div>
+                        )}
                         
                         {/* Upload overlay - only show for own profile */}
                         {profileId === user?.id && (
