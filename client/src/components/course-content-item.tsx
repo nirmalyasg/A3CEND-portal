@@ -324,8 +324,13 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content, isAdmin
             <h4 className="text-sm font-medium text-gray-900">{content.title}</h4>
             <div className="flex items-center space-x-2">
               {getStatusBadge()}
+              {content.isRequired && (
+                <span className="px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">
+                  Required
+                </span>
+              )}
               {content.metadata?.fileSize && (
-                <span className="text-xs text-muted-foreground">
+                <span className="text-xs text-muted-foreground font-medium">
                   {formatFileSize(content.metadata.fileSize)}
                 </span>
               )}
@@ -566,21 +571,21 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content, isAdmin
             {isAdmin && (
               <Button
                 variant="destructive"
-                size="sm"
+                size="icon"
                 onClick={() => {
                   if (window.confirm(`Are you sure you want to delete "${content.title}"? This will permanently remove the file from the system.`)) {
                     deleteContentMutation.mutate();
                   }
                 }}
-                className="text-xs ml-auto"
+                className="ml-auto h-8 w-8"
                 disabled={deleteContentMutation.isPending}
+                title="Delete content"
               >
                 {deleteContentMutation.isPending ? (
-                  <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <Trash2 className="h-3 w-3 mr-1" />
+                  <Trash2 className="h-4 w-4" />
                 )}
-                Delete
               </Button>
             )}
             
@@ -599,11 +604,6 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content, isAdmin
             )}
           </div>
         </div>
-        {content.isRequired && (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">
-            Required
-          </span>
-        )}
       </div>
     </div>
   );
