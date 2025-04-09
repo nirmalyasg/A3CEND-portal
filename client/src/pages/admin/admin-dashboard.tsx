@@ -260,7 +260,7 @@ export default function AdminDashboard() {
         <div className="flex justify-between items-center">
           <h1 className="text-2xl font-bold tracking-tight">Admin Dashboard</h1>
           <div className="flex space-x-2">
-            <Button variant="outline" onClick={() => navigate("/settings")}>
+            <Button variant="outline" onClick={() => navigate("/teams-config")}>
               <Settings className="h-4 w-4 mr-2" />
               Settings
             </Button>
@@ -296,28 +296,28 @@ export default function AdminDashboard() {
                 label="Active Users" 
                 value={stats.activeUsers} 
                 change={5}
-                onClick={() => navigate("/admin/users")}
+                onClick={() => navigate("/admin/employees")}
               />
               <StatCard 
                 icon={BookOpen} 
                 label="Active Courses" 
                 value={stats.activeCourses} 
                 change={2}
-                onClick={() => navigate("/admin/courses")}
+                onClick={() => navigate("/courses")}
               />
               <StatCard 
                 icon={Clipboard} 
                 label="Completion Rate" 
                 value={`${stats.completionRate}%`} 
                 change={-3}
-                onClick={() => navigate("/admin/reports")}
+                onClick={() => navigate("/reports")}
               />
               <StatCard 
                 icon={GraduationCap} 
                 label="Assessments Taken" 
                 value={stats.assessmentsTaken} 
                 change={12}
-                onClick={() => navigate("/admin/assessments")}
+                onClick={() => navigate("/assessments")}
               />
             </div>
             
@@ -330,25 +330,25 @@ export default function AdminDashboard() {
                     icon={PlusCircle} 
                     title="Create New Course" 
                     description="Set up a new course with content and materials"
-                    onClick={() => navigate("/admin/courses/new")}
+                    onClick={() => navigate("/courses")}
                   />
                   <QuickAction 
                     icon={UserPlus} 
                     title="Add New User" 
                     description="Register a new learner or coach in the system"
-                    onClick={() => navigate("/admin/users/new")}
+                    onClick={() => navigate("/admin/employees")}
                   />
                   <QuickAction 
                     icon={Calendar} 
                     title="Schedule Webinar" 
                     description="Create a new live webinar event"
-                    onClick={() => navigate("/admin/webinars/new")}
+                    onClick={() => navigate("/webinars")}
                   />
                   <QuickAction 
                     icon={School} 
                     title="Create Assessment" 
                     description="Design a new skills assessment"
-                    onClick={() => navigate("/admin/assessments/new")}
+                    onClick={() => navigate("/assessments")}
                   />
                 </div>
               </div>
@@ -370,7 +370,7 @@ export default function AdminDashboard() {
                   <Button 
                     variant="outline" 
                     className="w-full justify-start text-left" 
-                    onClick={() => navigate("/admin/courses")}
+                    onClick={() => navigate("/courses")}
                   >
                     <BookOpen className="h-4 w-4 mr-2" />
                     Manage Courses
@@ -378,7 +378,7 @@ export default function AdminDashboard() {
                   <Button 
                     variant="outline" 
                     className="w-full justify-start text-left" 
-                    onClick={() => navigate("/admin/webinars")}
+                    onClick={() => navigate("/webinars")}
                   >
                     <Video className="h-4 w-4 mr-2" />
                     Manage Webinars
@@ -386,7 +386,7 @@ export default function AdminDashboard() {
                   <Button 
                     variant="outline" 
                     className="w-full justify-start text-left" 
-                    onClick={() => navigate("/admin/learning-paths")}
+                    onClick={() => navigate("/learning-paths")}
                   >
                     <BookMarked className="h-4 w-4 mr-2" />
                     Manage Learning Paths
@@ -404,7 +404,7 @@ export default function AdminDashboard() {
                   <Button 
                     variant="outline" 
                     className="w-full justify-start text-left" 
-                    onClick={() => navigate("/admin/assessments")}
+                    onClick={() => navigate("/assessments")}
                   >
                     <GraduationCap className="h-4 w-4 mr-2" />
                     Manage Assessments
@@ -412,7 +412,7 @@ export default function AdminDashboard() {
                   <Button 
                     variant="outline" 
                     className="w-full justify-start text-left" 
-                    onClick={() => navigate("/admin/assessment-templates")}
+                    onClick={() => navigate("/assessments")}
                   >
                     <Clipboard className="h-4 w-4 mr-2" />
                     Assessment Templates
@@ -430,15 +430,15 @@ export default function AdminDashboard() {
                   <Button 
                     variant="outline" 
                     className="w-full justify-start text-left" 
-                    onClick={() => navigate("/admin/users")}
+                    onClick={() => navigate("/admin/employees")}
                   >
                     <Users className="h-4 w-4 mr-2" />
-                    Manage Users
+                    Manage Employees
                   </Button>
                   <Button 
                     variant="outline" 
                     className="w-full justify-start text-left" 
-                    onClick={() => navigate("/admin/coaches")}
+                    onClick={() => navigate("/coaching-admin")}
                   >
                     <UserPlus className="h-4 w-4 mr-2" />
                     Manage Coaches
@@ -456,7 +456,7 @@ export default function AdminDashboard() {
                   <Button 
                     variant="outline" 
                     className="w-full justify-start text-left" 
-                    onClick={() => navigate("/admin/skills")}
+                    onClick={() => navigate("/skills")}
                   >
                     <Database className="h-4 w-4 mr-2" />
                     Skills & Competencies
@@ -464,7 +464,7 @@ export default function AdminDashboard() {
                   <Button 
                     variant="outline" 
                     className="w-full justify-start text-left" 
-                    onClick={() => navigate("/admin/settings")}
+                    onClick={() => navigate("/teams-config")}
                   >
                     <Settings className="h-4 w-4 mr-2" />
                     System Settings
@@ -495,7 +495,7 @@ export default function AdminDashboard() {
               <CardFooter>
                 <Button 
                   className="w-full" 
-                  onClick={() => navigate("/admin/reports")}
+                  onClick={() => navigate("/reports")}
                 >
                   View Detailed Reports
                 </Button>
