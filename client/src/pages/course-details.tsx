@@ -371,9 +371,9 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto pr-2">
                     {courseSkills.map(skill => (
-                      <Badge key={skill.id} variant="secondary">
+                      <Badge key={skill.id} variant="secondary" className="mb-1">
                         {skill.name}
                       </Badge>
                     ))}
