@@ -96,8 +96,8 @@ export const getAdminNavigationSections = (): NavSection[] => {
       label: "Coaching",
       icon: Headphones,
       items: [
-        { to: "/coaching-sessions", label: "Sessions", icon: Calendar },
-        { to: "/coaching-admin", label: "Coaches", icon: Users },
+        { to: "/coaching/sessions", label: "Sessions", icon: Calendar },
+        { to: "/coaching/admin", label: "Coaches", icon: Users },
       ],
     },
     {
