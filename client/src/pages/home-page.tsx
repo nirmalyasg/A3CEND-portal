@@ -2,6 +2,8 @@ import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
+// Import the standardized admin navigation for consistency across all admin pages
+import { getAdminNavigationSections } from '../components/layout/admin-navigation';
 import { 
   Course, 
   LearningPath, 
@@ -299,77 +301,8 @@ export default function HomePage() {
   }
 
   if (user?.isAdmin) {
-    // Harmonized admin dashboard menu sections - matching IDs and labels from dashboard-layout.tsx
-    const adminNavSections = [
-      {
-        id: "dashboard",
-        label: "Dashboard",
-        icon: BarChart,
-        items: [
-          { to: "/admin/dashboard", label: "Overview", icon: BarChart },
-          { to: "/admin/analytics", label: "Analytics", icon: BarChart }
-        ]
-      },
-      {
-        id: "learning",
-        label: "Learning",
-        icon: BookOpen,
-        items: [
-          { to: "/courses", label: "Manage Courses", icon: BookOpen },
-          { to: "/webinars", label: "Manage Webinars", icon: Video },
-          { to: "/learning-paths", label: "Learning Paths", icon: BookText }
-        ]
-      },
-      {
-        id: "assessments", // This matches the ID in dashboard-layout.tsx
-        label: "Assessments", // This matches the label in dashboard-layout.tsx
-        icon: Award,
-        items: [
-          { to: "/assessments", label: "Assessments", icon: Award },
-          { to: "/development-plan", label: "Development Plan", icon: Target }
-        ]
-      },
-      {
-        id: "coaching",
-        label: "Coaching",
-        icon: Headphones,
-        items: [
-          { to: "/coaching-sessions", label: "Coaching Sessions", icon: Calendar },
-          { to: "/coaching-admin", label: "Coaches", icon: Users }
-        ]
-      },
-      {
-        id: "content-management",
-        label: "Content Management",
-        icon: FileText,
-        items: [
-          { to: "/courses", label: "Manage Courses", icon: BookOpen },
-          { to: "/webinars", label: "Manage Webinars", icon: Video },
-          { to: "/course-enrollments", label: "Course Enrollments", icon: Users },
-          { to: "/webinar-enrollments", label: "Webinar Enrollments", icon: Users }
-        ]
-      },
-      {
-        id: "people",
-        label: "People",
-        icon: Users,
-        items: [
-          { to: "/admin/employees", label: "Employees", icon: Users },
-          { to: "/employee-cohorts", label: "Cohorts", icon: Users }
-        ]
-      },
-      {
-        id: "configuration", // This matches the ID in dashboard-layout.tsx
-        label: "Configuration", // This matches the label in dashboard-layout.tsx
-        icon: Settings,
-        items: [
-          { to: "/teams-config", label: "Teams Integration", icon: Settings },
-          { to: "/email-test", label: "Email Configuration", icon: Settings },
-          { to: "/skill-framework", label: "Skill Framework", icon: Network },
-          { to: "/skill-management", label: "Skill Management", icon: Settings }
-        ]
-      }
-    ];
+    // Use the shared admin navigation
+    const adminNavSections = getAdminNavigationSections();
     
     return (
       <DashboardLayout navSections={adminNavSections} initialActiveSection="learning">

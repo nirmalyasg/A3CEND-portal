@@ -1,10 +1,11 @@
 import { ReactNode, useState, useEffect } from "react";
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth } from "../../hooks/use-auth";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import Logo from "@/components/ui/logo";
+import Logo from "../../components/ui/logo";
 import {
   Home,
   BookOpen,
+  BookText,
   GraduationCap,
   Award,
   Video,
@@ -15,52 +16,28 @@ import {
   BarChart2,
   Users2,
   Headphones,
-  RouteIcon,
   Briefcase,
   Brain,
-  LogOut,
-  BookText,
-  Menu,
-  ImageOff,
-  Calendar,
-  CalendarDays,
-  CalendarPlus,
-  ChevronDown,
-  ChevronRight,
-  FileText,
-  Info,
-  LifeBuoy,
-  Trophy,
-  Database,
-  UserCog,
-  PanelRight,
-  User,
-  Mail,
-  Search,
   Target,
-  CheckSquare
+  Calendar,
+  FileText,
+  LogOut,
+  Menu,
+  User
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Separator } from "@/components/ui/separator";
-import { cn } from "@/lib/utils";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "../../components/ui/avatar";
+import { Button } from "../../components/ui/button";
+import { ScrollArea } from "../../components/ui/scroll-area";
+import { Sheet, SheetContent, SheetTrigger } from "../../components/ui/sheet";
+import { useMutation } from "@tanstack/react-query";
+// Import directly from node_modules to avoid import path issues  
+import { QueryClient } from "@tanstack/react-query";
+const queryClient = new QueryClient();
 
-// Define the navigation item interface for better type safety
+// Import the shared admin navigation
+import { getAdminNavigationSections, createDashboardSection } from './admin-navigation';
+
+// Navigation section and item interfaces
 interface NavItem {
   to: string;
   label: string;
@@ -71,7 +48,6 @@ interface NavItem {
   onClick?: () => void;
 }
 
-// Define the navigation section interface
 interface NavSection {
   id: string;
   label: string;
@@ -81,375 +57,64 @@ interface NavSection {
   items: NavItem[];
 }
 
-const getNavigationConfig = (user: any): NavSection[] => {
-  const isAdmin = user?.isAdmin || false;
-  // Define all possible navigation sections
-  
-  // Dashboard section - Combined Home dashboard and Profile
-  const dashboardSection: NavSection = {
-    id: "dashboard",
-    label: "Dashboard",
-    icon: Home,
-    items: [
-      { to: "/", label: "My Dashboard", icon: Home },
-      { to: "/user-profile", label: "My Profile", icon: User },
-      { to: "/development-plan", label: "My Development Plan", icon: Target },
-      { to: "/skill-analytics", label: "Analytics", icon: BarChart2, adminOnly: true }
-    ]
-  };
-  
-  // Learning section - Courses, Learning Paths, and Webinars
-  const learningSection: NavSection = {
-    id: "learning",
-    label: "Learning",
-    icon: BookOpen,
-    items: [
-      { 
-        to: "/learning-paths", 
-        label: "Learning Paths", 
-        icon: RouteIcon
-      },
-      { 
-        to: "/courses", 
-        label: "Content", 
-        icon: BookOpen,
-      },
-      { 
-        to: "/webinars", 
-        label: "Webinars", 
-        icon: Video
-      }
-    ]
-  };
-  
-  // Assessments section - Assessments, Development Plan
-  const assessmentsSection: NavSection = {
-    id: "assessments",
-    label: "Assessments",
-    icon: Trophy,
-    items: [
-      { to: "/assessments", label: "Assessments", icon: Award },
-      { to: "/development-plan", label: "Development Plan", icon: Target },
-      { to: "/assessment-analysis", label: "Assessment Analysis", icon: BarChart2 }
-    ]
-  };
-  
-  // Notes & Actions section
-  // Notes & Actions section - creates the appropriate section based on user type
-  const getNotesAndActionsSection = (user: any): NavSection => ({
-    id: "notes-actions",
-    label: "Notes & Actions", 
-    icon: CheckSquare,
-    items: [
-      { 
-        to: user?.userType === 'coach' ? "/coach-dashboard?tab=notes" : "/coaching/notes-and-actions", 
-        label: "Notes & Actions", 
-        icon: CheckSquare 
-      }
-    ]
-  });
-  
-  // Combined Sessions section for coaches - includes Availability and Notes & Actions
-  const sessionsSection: NavSection = {
-    id: "sessions",
-    label: "Sessions",
-    icon: Calendar,
-    coach: true,
-    items: [
-      { to: "/coach-dashboard?tab=sessions", label: "Upcoming Sessions", icon: Calendar, coach: true },
-      { to: "/coach-dashboard?tab=learners", label: "My Coachees", icon: Users, coach: true },
-      { to: "/coach-dashboard?tab=notes", label: "Notes & Actions", icon: CheckSquare, coach: true },
-      { to: "/coach-dashboard?tab=availability", label: "Manage Availability", icon: CalendarDays, coach: true },
-      { to: "/coaching/clients", label: "My Clients", icon: Users, coach: true }
-    ]
-  };
-
-  // Import the dynamic coaching sidebar items function
-  // Coaching section for all users with different options based on role
-  const coachingSection: NavSection = {
-    id: "coaching",
-    label: "Coaching",
-    icon: Headphones,
-    items: [
-      // Items for all users
-      { to: "/coaching/sessions", label: "My Coaching Sessions", icon: Calendar },
-      { to: "/coaching/notes-and-actions", label: "Notes & Actions", icon: CheckSquare },
-      { to: "/coaching", label: "Find Coaches", icon: Users2 },
-      // Coach-specific items
-      { to: "/coach-dashboard?tab=learners", label: "My Coachees", icon: Users, coach: true },
-      { to: "/coach-dashboard?tab=dashboard", label: "Coach Dashboard", icon: Home, coach: true }
-    ]
-  };
-  
-  // NOTE: Skills framework has been moved to the Configuration section per client request
-  
-  // People management section - User and employee management
-  const peopleSection: NavSection = {
-    id: "people",
-    label: "People",
-    icon: Users2,
-    adminOnly: true,
-    items: [
-      { to: "/admin/employees", label: "Employees", icon: UserCog, adminOnly: true },
-      { to: "/employee-cohorts", label: "Employee Cohorts", icon: Users, adminOnly: true }, 
-      { to: "/admin/roles", label: "Roles", icon: Briefcase, adminOnly: true },
-      { to: "/coaching-admin", label: "Coaches", icon: Headphones, adminOnly: true },
-      { to: "/coaching/cohorts", label: "Coach Cohorts", icon: Users, adminOnly: true }
-    ]
-  };
-  
-  // System configuration section for admins only (includes Skills Framework)
-  const configSection: NavSection = {
-    id: "configuration",
-    label: "Configuration",
-    icon: Settings,
-    adminOnly: true,
-    items: [
-      { to: "/teams-config", label: "Teams Integration", icon: Calendar },
-      { to: "/email-test", label: "Email Configuration", icon: Mail },
-      { to: "/skill-framework", label: "Skill Framework", icon: Network, adminOnly: true },
-      { to: "/skill-management", label: "Skill Management", icon: Settings, adminOnly: true },
-      { to: "/lominger-import", label: "Lominger Import", icon: Database, adminOnly: true }
-    ]
-  };
-  
-  // Content Management section for administrators
-  const contentManagementSection: NavSection = {
-    id: "content-management",
-    label: "Content Management",
-    icon: FileText,
-    adminOnly: true,
-    items: [
-      { to: "/learning-paths", label: "Learning Paths", icon: RouteIcon, adminOnly: true },
-      { to: "/courses", label: "Manage Courses", icon: BookOpen, adminOnly: true },
-      { to: "/webinars", label: "Manage Webinars", icon: Video, adminOnly: true },
-      { to: "/course-enrollments", label: "Course Enrollments", icon: Users, adminOnly: true },
-      { to: "/webinar-enrollments", label: "Webinar Enrollments", icon: Users, adminOnly: true }
-    ]
-  };
-
-  // Create the navigation array based on user role
-  let navSections = [
-    dashboardSection
-  ];
-  
-  // Add the Sessions section for coaches right after Dashboard
-  if (user?.userType === 'coach') {
-    navSections.push(sessionsSection);
-  }
-  
-  // Add other sections
-  navSections.push(
-    learningSection,
-    assessmentsSection
+// Section button component for top navigation
+const SectionButton = ({
+  section,
+  isActive,
+  onClick,
+}: {
+  section: NavSection;
+  isActive: boolean;
+  onClick: () => void;
+}) => {
+  return (
+    <button
+      onClick={onClick}
+      className={`flex items-center px-3 py-2 mx-1 rounded-md ${
+        isActive
+          ? "bg-white text-primary font-semibold shadow-sm"
+          : "text-white hover:bg-white/20"
+      }`}
+    >
+      <section.icon className="h-4 w-4 mr-2" />
+      <span className="text-sm">{section.label}</span>
+    </button>
   );
-  
-  // Notes & Actions is now included in Coaching section for all users
-  // We no longer need to add a separate section
-  
-  // Add coaching section for all users (both learners and coaches)
-  navSections.push(coachingSection);
-  
-  // Add admin sections for admin users
-  if (isAdmin) {
-    navSections.push(contentManagementSection, peopleSection, configSection);
-  }
-  
-  // Ensure dashboard section is always included
-  if (!navSections.some(section => section.id === 'dashboard')) {
-    navSections.unshift(dashboardSection);
-  }
-  
-  // Filter out admin-only items for non-admin users, and filter coach-only items for non-coaches
-  return navSections.map(section => {
-    // Skip admin-only sections for non-admin users
-    if (!isAdmin && section.adminOnly) {
-      return null;
-    }
-    
-    // Skip coach-only sections for non-coach users
-    if (section.coach && user?.userType !== 'coach') {
-      return null;
-    }
-    
-    return {
-      ...section,
-      items: section.items.filter(item => {
-        // Check coach-only items
-        if (item.coach) {
-          return user?.userType === 'coach';
-        }
-        
-        // If item has adminOnly: false, only show for non-admin users
-        if (item.adminOnly === false) {
-          return !isAdmin;
-        }
-        // Otherwise, if it's adminOnly: true, only show for admin users
-        return !item.adminOnly || isAdmin;
-      }).map(item => {
-        if (item.items) {
-          return {
-            ...item,
-            items: item.items.filter(subItem => {
-              // Check coach-only items for nested items
-              if (subItem.coach) {
-                return user?.userType === 'coach';
-              }
-              
-              // Apply the admin logic to nested items
-              if (subItem.adminOnly === false) {
-                return !isAdmin;
-              }
-              return !subItem.adminOnly || isAdmin;
-            })
-          };
-        }
-        return item;
-      })
-    };
-  }).filter(Boolean) as NavSection[];
 };
 
-// Logo component has been replaced with the official A3CEND logo image
-
-// Main navigation menu item component
+// Menu link component for sidebar navigation
 const MenuLink = ({ item, depth = 0 }: { item: NavItem; depth?: number }) => {
   const location = useLocation();
-  
-  // More precise active check to avoid highlighting parent paths for specific children
-  const isActive = location.pathname === item.to || 
-                  (item.to !== '/' && 
-                   // For /coaching and /coaching/sessions, be more strict
-                   (item.to === '/coaching' ? 
-                      location.pathname === '/coaching' : 
-                      location.pathname.startsWith(item.to)));
-  
-  const hasSubItems = item.items && item.items.length > 0;
-  const [isOpen, setIsOpen] = useState(isActive);
-  
-  // Expand the menu if a child item is active
-  useEffect(() => {
-    if (hasSubItems && item.items?.some(subItem => 
-      location.pathname === subItem.to || 
-      (subItem.to !== '/' && location.pathname.startsWith(subItem.to))
-    )) {
-      setIsOpen(true);
-    }
-  }, [location, hasSubItems, item.items]);
-  
-  if (hasSubItems) {
-    return (
-      <Collapsible
-        open={isOpen}
-        onOpenChange={setIsOpen}
-        className={cn(
-          "w-full",
-          depth > 0 && "ml-3"
-        )}
-      >
-        <CollapsibleTrigger asChild>
-          <Button
-            variant="ghost"
-            className={cn(
-              "w-full justify-between px-3 py-2 rounded-md transition-colors",
-              isActive 
-                ? "text-primary bg-white font-medium" 
-                : "text-gray-700 hover:text-primary hover:bg-white"
-            )}
-          >
-            <div className="flex items-center gap-2.5">
-              <item.icon className={cn("h-4 w-4", isActive ? "text-primary" : "text-gray-500")} />
-              <span className="text-sm">{item.label}</span>
-            </div>
-            {isOpen ? 
-              <ChevronDown className={cn("h-4 w-4", isActive ? "text-primary" : "text-gray-400")} /> : 
-              <ChevronRight className={cn("h-4 w-4", isActive ? "text-primary" : "text-gray-400")} />
-            }
-          </Button>
-        </CollapsibleTrigger>
-        <CollapsibleContent className="mt-1 space-y-1 pl-2">
-          {item.items?.map((subItem) => (
-            <MenuLink key={subItem.to} item={subItem} depth={depth + 1} />
-          ))}
-        </CollapsibleContent>
-      </Collapsible>
-    );
-  }
-  
-  // If onClick is provided, use a button instead of a link
-  if (item.onClick) {
-    return (
-      <button
-        onClick={item.onClick}
-        className={cn(
-          "flex items-center gap-2.5 w-full text-left py-2 px-3 rounded-md transition-colors",
-          isActive
-            ? "text-primary bg-white font-medium"
-            : "text-gray-700 hover:text-primary hover:bg-white",
-          depth > 0 && "ml-3"
-        )}
-      >
-        <item.icon className={cn("h-4 w-4", isActive ? "text-primary" : "text-gray-500")} />
-        <span className="text-sm">{item.label}</span>
-      </button>
-    );
-  }
+  const isActive =
+    location.pathname === item.to ||
+    (item.to !== "/" && location.pathname.startsWith(item.to));
 
-  // Otherwise use a regular link
   return (
     <Link
       to={item.to}
-      className={cn(
-        "flex items-center gap-2.5 py-2 px-3 rounded-md transition-colors",
+      onClick={item.onClick}
+      className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-colors ${
         isActive
-            ? "text-primary bg-white font-medium"
-            : "text-gray-700 hover:text-primary hover:bg-white",
-        depth > 0 && "ml-3"
-      )}
+          ? "bg-primary/10 text-primary font-medium"
+          : "text-gray-700 hover:bg-primary/5"
+      }`}
+      style={{
+        paddingLeft: `${depth > 0 ? 16 + depth * 12 : 12}px`,
+      }}
     >
-      <item.icon className={cn("h-4 w-4", isActive ? "text-primary" : "text-gray-500")} />
-      <span className="text-sm">{item.label}</span>
+      {item.icon && <item.icon className="h-4 w-4 flex-shrink-0" />}
+      <span>{item.label}</span>
     </Link>
   );
 };
 
-// Section button for horizontal navigation
-const SectionButton = ({ 
-  section, 
-  isActive, 
-  onClick 
-}: { 
-  section: NavSection; 
-  isActive: boolean; 
-  onClick: () => void; 
-}) => {
-  return (
-    <Button
-      variant="ghost"
-      className={cn(
-        "relative flex items-center gap-2 px-5 py-2 text-sm transition-all duration-200",
-        isActive
-          ? "text-white font-medium"
-          : "text-white/70 hover:text-white"
-      )}
-      onClick={onClick}
-    >
-      <section.icon className={cn("h-4 w-4", isActive ? "text-white" : "text-white/70")} />
-      <span>{section.label}</span>
-      {isActive && (
-        <span className="absolute inset-x-0 -bottom-px h-[2px] bg-white" />
-      )}
-    </Button>
-  );
-};
-
-// Mobile navigation menu component
-const MobileNavigation = ({ 
-  navSections, 
-  onClose 
-}: { 
-  navSections: NavSection[]; 
-  onClose: () => void; 
+// Mobile navigation component
+const MobileNavigation = ({
+  navSections,
+  onClose,
+}: {
+  navSections: NavSection[];
+  onClose: () => void;
 }) => {
   return (
     <div className="py-6">
@@ -487,6 +152,110 @@ const MobileNavigation = ({
   );
 };
 
+// Function to get navigation configuration based on user role
+const getNavigationConfig = (user: any) => {
+  // Create dashboard items based on user role
+  const getDashboardItems = () => {
+    const baseItems = [
+      { to: "/", label: "My Dashboard", icon: Home },
+      { to: "/user-profile", label: "My Profile", icon: User },
+    ];
+    
+    // Add Development Plan only for non-admin users
+    if (!user?.isAdmin) {
+      baseItems.push({ to: "/development-plan", label: "My Development Plan", icon: Target });
+    }
+    
+    return baseItems;
+  };
+  
+  // Default navigation sections for regular users
+  const dashboardSection: NavSection = {
+    id: "dashboard",
+    label: "Dashboard",
+    icon: Home,
+    items: getDashboardItems()
+  };
+  
+  const learningSection: NavSection = {
+    id: "learning",
+    label: "Learning",
+    icon: BookOpen,
+    items: [
+      { to: "/courses", label: "Available Courses", icon: BookOpen },
+      { to: "/webinars", label: "Available Webinars", icon: Video },
+    ],
+  };
+  
+  const assessmentsSection: NavSection = {
+    id: "assessments",
+    label: "Assessments",
+    icon: Award,
+    items: [
+      { to: "/my-assessments", label: "My Assessments", icon: Award },
+      { to: "/development-plan", label: "Development Plan", icon: Target },
+    ],
+  };
+  
+  const getNotesAndActionsSection = (user: any): NavSection => ({
+    id: "notes",
+    label: "Notes & Actions",
+    icon: FileText,
+    items: [
+      { to: "/notes", label: "My Notes", icon: FileText },
+      { to: "/actions", label: "My Actions", icon: Target },
+    ],
+  });
+  
+  const sessionsSection: NavSection = {
+    id: "sessions",
+    label: "My Sessions",
+    icon: Calendar,
+    items: [
+      { to: "/coaching/sessions", label: "My Coaching Sessions", icon: Calendar },
+    ],
+  };
+  
+  const coachingSection: NavSection = {
+    id: "coaching",
+    label: "Coaching",
+    icon: Headphones,
+    items: [
+      { to: "/coaching/coaches", label: "Available Coaches", icon: Users },
+      { to: "/coaching/sessions", label: "My Sessions", icon: Calendar },
+    ],
+  };
+  
+  let navSections = [dashboardSection];
+  
+  // Add appropriate sections based on user role
+  if (user?.userType === 'learner' || !user?.userType) {
+    navSections = [
+      dashboardSection,
+      learningSection,
+      assessmentsSection,
+      coachingSection,
+      getNotesAndActionsSection(user),
+    ];
+  } else if (user?.userType === 'coach') {
+    navSections = [
+      dashboardSection,
+      {
+        id: "coaching",
+        label: "Coaching",
+        icon: Headphones,
+        items: [
+          { to: "/coaching/sessions", label: "My Sessions", icon: Calendar },
+          { to: "/coaching/coachees", label: "My Coachees", icon: Users },
+        ],
+      },
+      getNotesAndActionsSection(user),
+    ];
+  }
+  
+  return navSections;
+};
+
 export default function DashboardLayout({
   children,
   courseId,
@@ -495,15 +264,35 @@ export default function DashboardLayout({
   isToggling,
   navSections: customNavSections,
   initialActiveSection,
-  hideTopMenu
+  activeItem,
+  hideTopMenu,
 }: DashboardLayoutProps) {
-  const { user, logoutMutation } = useAuth();
+  const { user } = useAuth();
+  const logoutMutation = useMutation({
+    mutationFn: async () => {
+      const response = await fetch("/api/auth/logout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      });
+      if (!response.ok) {
+        throw new Error("Logout failed");
+      }
+      return await response.json();
+    },
+    onSuccess: () => {
+      queryClient.clear();
+    },
+  });
+
   const location = useLocation();
   const navigate = useNavigate();
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   
-  // Get navigation configuration based on user role or use the provided custom sections
-  const navSections = customNavSections || getNavigationConfig(user);
+  // Get navigation configuration based on user role
+  // For admin users, always use the consistent admin navigation regardless of customNavSections
+  const navSections = user?.isAdmin 
+    ? getAdminNavigationSections() 
+    : (customNavSections || getNavigationConfig(user));
   
   // Determine active section based on current path
   const getActiveSectionFromPath = (pathname: string): string => {
@@ -573,7 +362,6 @@ export default function DashboardLayout({
     }
   };
   
-  // Create a default dashboard section that's always available
   // Create dashboard items based on user role
   const getDashboardItems = () => {
     const baseItems = [
@@ -589,26 +377,6 @@ export default function DashboardLayout({
     return baseItems;
   };
   
-  // Function to get the coaching session section for admins and coaches
-  const getCoachingSessions = () => {
-    if (user?.isAdmin) {
-      return [
-        { to: "/coaching/sessions", label: "All Sessions", icon: Calendar },
-        { to: "/coaching/sessions/by-coach", label: "Sessions by Coach", icon: Users },
-        { to: "/coaching/sessions/by-learner", label: "Sessions by Learner", icon: User }
-      ];
-    } else if (user?.userType === 'coach') {
-      return [
-        { to: "/coaching/sessions", label: "My Sessions", icon: Calendar },
-        { to: "/coaching/coachees", label: "My Coachees", icon: Users }
-      ];
-    } else {
-      return [
-        { to: "/coaching/sessions", label: "My Sessions", icon: Calendar }
-      ];
-    }
-  };
-
   const defaultDashboardSection = {
     id: "dashboard",
     label: "Dashboard",
@@ -676,7 +444,7 @@ export default function DashboardLayout({
                   setActiveSection("dashboard");
                   // For custom navigation, check if the dashboard item has an onClick handler
                   const firstItem = navSections.find(s => s.id === "dashboard")?.items[0];
-                  if (firstItem && firstItem.onClick) {
+                  if (firstItem?.onClick) {
                     firstItem.onClick();
                   } else {
                     navigate("/");
