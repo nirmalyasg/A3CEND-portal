@@ -130,37 +130,36 @@ export default function CoursesPage() {
             {courses.map((course) => (
               <Card 
                 key={course.id}
-                className="cursor-pointer hover:shadow-lg transition-all relative"
+                className="cursor-pointer hover:shadow-lg transition-all relative pb-12"
                 onClick={() => navigate(`/courses/${course.id}`)}
               >
-                <CardContent className="pt-0 pb-2">
-                  {isAdmin && (
-                    <div className="flex justify-end gap-2"
-                         onClick={(e) => e.stopPropagation()}>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-8 px-3 text-blue-600 hover:bg-blue-50 hover:text-blue-700 border-blue-100"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/courses/${course.id}/edit`);
-                        }}
-                      >
-                        <Edit className="h-4 w-4 mr-1" />
-                        Edit
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-8 px-3 text-red-600 hover:bg-red-50 hover:text-red-700 border-red-100"
-                        onClick={(e) => handleDeleteClick(e, course.id)}
-                      >
-                        <Trash className="h-4 w-4 mr-1" />
-                        Delete
-                      </Button>
-                    </div>
-                  )}
-                </CardContent>
+                {isAdmin && (
+                  <div className="absolute bottom-4 right-4 flex gap-2 z-10"
+                       onClick={(e) => e.stopPropagation()}>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="rounded-full h-10 w-10 bg-blue-100 border-blue-200 hover:bg-blue-200 p-0"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/courses/${course.id}/edit`);
+                      }}
+                      title="Edit course"
+                    >
+                      <Edit className="h-4 w-4 text-blue-600" />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="rounded-full h-10 w-10 bg-red-100 border-red-200 hover:bg-red-200 p-0"
+                      onClick={(e) => handleDeleteClick(e, course.id)}
+                      title="Delete course"
+                    >
+                      <Trash className="h-4 w-4 text-red-600" />
+                    </Button>
+                  </div>
+                )}
+
                 <CardHeader>
                   <div className="flex justify-between items-start gap-4">
                     <div>
