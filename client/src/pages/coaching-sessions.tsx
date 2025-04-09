@@ -530,8 +530,12 @@ function ScheduleSessionForm({ onScheduled }: { onScheduled: () => void }) {
   const { user } = useAuth();
   const { toast } = useToast();
   const [selectedCoach, setSelectedCoach] = useState<number | null>(null);
+  const [selectedLearner, setSelectedLearner] = useState<number | null>(null);
   const [availableTimeSlots, setAvailableTimeSlots] = useState<string[]>([]);
   const [isTimeSlotValid, setIsTimeSlotValid] = useState<boolean>(true);
+  
+  // Check if the current user is an admin
+  const isAdmin = user?.userType === 'admin';
   
   // Form setup
   const form = useForm<SessionFormValues>({
@@ -549,6 +553,19 @@ function ScheduleSessionForm({ onScheduled }: { onScheduled: () => void }) {
   const { data: coaches, isLoading: loadingCoaches } = useQuery<Coach[]>({
     queryKey: ["/api/coaches"],
   });
+  
+  // Fetch the list of learners (only for admin users)
+  const { data: learnersResponse, isLoading: loadingLearners } = useQuery({
+    queryKey: ["/api/users", "learner"],
+    queryFn: async () => {
+      const response = await fetch("/api/users?userType=learner");
+      return response.json();
+    },
+    enabled: isAdmin, // Only fetch if user is admin
+  });
+  
+  // Extract learners from response
+  const learners = learnersResponse?.success ? learnersResponse.data : [];
   
   // Fetch the selected coach's availability
   const { data: coachAvailability, isLoading: loadingAvailability } = useQuery<{success: boolean, data: CoachAvailability}>({
@@ -657,7 +674,7 @@ function ScheduleSessionForm({ onScheduled }: { onScheduled: () => void }) {
   }, [selectedCoach, availableTimeSlots, form]);
 
   const createMutation = useMutation({
-    mutationFn: async (data: SessionFormValues) => {
+    mutationFn: async (data: SessionFormValues & { userId?: number }) => {
       try {
         const response = await fetch("/api/coaching-sessions", {
           method: "POST",
@@ -667,7 +684,6 @@ function ScheduleSessionForm({ onScheduled }: { onScheduled: () => void }) {
           body: JSON.stringify({
             ...data,
             coachId: selectedCoach,
-            userId: user?.id,
             status: "scheduled",
           }),
         });
@@ -707,7 +723,23 @@ function ScheduleSessionForm({ onScheduled }: { onScheduled: () => void }) {
       });
       return;
     }
-    createMutation.mutate(data);
+    
+    if (isAdmin && !selectedLearner) {
+      toast({
+        title: "Please select a learner",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // When admin is scheduling, use the selected learner's ID
+    // Otherwise use the current user's ID
+    const learnerId = isAdmin ? selectedLearner : user?.id;
+    
+    createMutation.mutate({
+      ...data,
+      userId: learnerId
+    });
   };
 
   return (
@@ -738,6 +770,37 @@ function ScheduleSessionForm({ onScheduled }: { onScheduled: () => void }) {
             <div className="text-muted-foreground text-sm">No coaches available</div>
           )}
         </div>
+        
+        {isAdmin && (
+          <div className="mb-4">
+            <label className="block text-sm font-medium mb-2">Select Learner (Admin Only)</label>
+            {loadingLearners ? (
+              <Skeleton className="h-10 w-full" />
+            ) : (
+              <Select 
+                value={selectedLearner?.toString() || ""}
+                onValueChange={(value) => setSelectedLearner(parseInt(value))}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a learner" />
+                </SelectTrigger>
+                <SelectContent>
+                  {learners?.map((learner) => (
+                    <SelectItem key={learner.id} value={learner.id.toString()}>
+                      {learner.displayName || learner.username} ({learner.email})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+            {!loadingLearners && (!learners || learners.length === 0) && (
+              <div className="text-muted-foreground text-sm">No learners available</div>
+            )}
+            <p className="text-xs text-muted-foreground mt-1">
+              As an admin, you can schedule sessions on behalf of learners
+            </p>
+          </div>
+        )}
 
         <FormField
           control={form.control}
