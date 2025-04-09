@@ -20,11 +20,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { TooltipProvider, Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Brain, Settings, Upload, Send, ArrowLeft, BookOpen,
   Clock, BarChart, Edit, File, FileText, LinkIcon, Video, Music,
   Lightbulb, CalendarCheck, Users, BookMarked, AlertCircle,
-  AlertTriangle, CheckCircle, ChevronDown, ChevronRight
+  AlertTriangle, CheckCircle, ChevronDown, ChevronRight, Info
 } from "lucide-react";
 import { Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -219,85 +220,154 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
   return (
     <DashboardLayout courseId={courseId}>
       <div className="p-6">
-        {/* Header Section */}
-        <div className="flex justify-between items-center mb-6">
-          <Button variant="ghost" onClick={() => navigate("/courses")}>
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Courses
-          </Button>
+        {/* Breadcrumb Navigation */}
+        <nav className="flex mb-6 text-sm" aria-label="Breadcrumb">
+          <ol className="inline-flex items-center space-x-1 md:space-x-3">
+            <li className="inline-flex items-center">
+              <Button variant="link" className="p-0 h-auto text-gray-700 hover:text-primary" onClick={() => navigate("/dashboard")}>
+                Dashboard
+              </Button>
+            </li>
+            <li>
+              <div className="flex items-center">
+                <ChevronRight className="h-4 w-4 text-gray-400" />
+                <Button variant="link" className="p-0 ml-1 h-auto text-gray-700 hover:text-primary" onClick={() => navigate("/courses")}>
+                  Courses
+                </Button>
+              </div>
+            </li>
+            <li aria-current="page">
+              <div className="flex items-center">
+                <ChevronRight className="h-4 w-4 text-gray-400" />
+                <span className="ml-1 text-gray-500 md:ml-2 font-medium">
+                  {course.title}
+                </span>
+              </div>
+            </li>
+          </ol>
+        </nav>
+
+        {/* Course Title and Header */}
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
+          <div>
+            <h1 className="text-3xl font-bold">{course.title}</h1>
+            <p className="text-muted-foreground mt-2">{course.description}</p>
+          </div>
           {user?.isAdmin && (
-            <div className="flex space-x-2">
+            <div className="flex space-x-2 mt-4 md:mt-0">
               <AssignCourseForm courseId={course.id} />
               <CourseEditDialog course={course} />
             </div>
           )}
         </div>
 
-        {/* Two-column Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          {/* Sidebar with Course Info */}
-          <div className="lg:col-span-1 space-y-6">
-            {/* Course Title for Mobile Only */}
-            <div className="lg:hidden">
-              <h1 className="text-3xl font-bold">{course.title}</h1>
-              <p className="text-muted-foreground mt-2">{course.description}</p>
+        {/* Quick info bar - status badges */}
+        <div className="flex flex-wrap gap-3 mb-6">
+          <div className="flex items-center gap-2 px-3 py-2 bg-gray-100 rounded-md">
+            <Users className="h-4 w-4 text-gray-600" />
+            <span className="text-sm">{(course as any).enrolledCount || 0} students</span>
+          </div>
+          <div className="flex items-center gap-2 px-3 py-2 bg-gray-100 rounded-md">
+            <Clock className="h-4 w-4 text-gray-600" />
+            <span className="text-sm">{course.estimatedDuration} minutes</span>
+          </div>
+          <div className="flex items-center gap-2 px-3 py-2 bg-gray-100 rounded-md">
+            <BarChart className="h-4 w-4 text-gray-600" />
+            <span className="text-sm capitalize">{course.difficulty} level</span>
+          </div>
+          {course.isActive ? (
+            <div className="flex items-center gap-2 px-3 py-2 bg-green-100 rounded-md">
+              <CheckCircle className="h-4 w-4 text-green-600" />
+              <span className="text-sm text-green-800">Active</span>
             </div>
+          ) : (
+            <div className="flex items-center gap-2 px-3 py-2 bg-red-100 rounded-md">
+              <AlertCircle className="h-4 w-4 text-red-600" />
+              <span className="text-sm text-red-800">Inactive</span>
+            </div>
+          )}
+          {(course as any).isPublished !== undefined && (
+            (course as any).isPublished ? 
+              <div className="flex items-center gap-2 px-3 py-2 bg-blue-100 rounded-md">
+                <BookMarked className="h-4 w-4 text-blue-600" />
+                <span className="text-sm text-blue-800">Published</span>
+              </div>
+            : 
+              <div className="flex items-center gap-2 px-3 py-2 bg-orange-100 rounded-md">
+                <FileText className="h-4 w-4 text-orange-600" />
+                <span className="text-sm text-orange-800">Draft</span>
+              </div>
+          )}
+        </div>
 
-            {/* Course Stats */}
+        {/* Simple navigation buttons */}
+        <div className="flex flex-wrap gap-2 mb-6">
+          <Button variant="outline" size="sm" className="bg-white">
+            <BookOpen className="h-4 w-4 mr-2" />
+            Course Content
+          </Button>
+          
+          {user?.isAdmin && (
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="bg-white"
+              onClick={() => navigate(`/courses/${courseId}/enrollments`)}
+            >
+              <Users className="h-4 w-4 mr-2" />
+              Enrollments
+            </Button>
+          )}
+          
+          {user?.isAdmin && (
+            <UploadContentDialog
+              courseId={course.id}
+              onUploadSuccess={() => {
+                // queryClient.invalidateQueries is handled inside the UploadContentDialog component
+              }}
+              buttonClassName="bg-white"
+              buttonSize="sm"
+            />
+          )}
+        </div>
+
+        {/* Main content area */}
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          {/* Left Sidebar */}
+          <div className="lg:col-span-1 space-y-6">
             <Card>
               <CardHeader className="pb-2">
-                <CardTitle className="text-xl">Course Information</CardTitle>
+                <CardTitle className="text-lg">Course Details</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                {/* Course Title for Desktop */}
-                <div className="hidden lg:block">
-                  <h2 className="text-xl font-bold">{course.title}</h2>
-                  <p className="text-muted-foreground mt-1 text-sm">{course.description}</p>
-                </div>
-
                 <div className="space-y-3 pt-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground flex items-center">
-                      <Users className="h-4 w-4 mr-2" />
-                      Enrolled Students
-                    </span>
-                    <span className="font-medium">{course.enrolledCount || 0}</span>
+                  <div>
+                    <h3 className="text-sm font-medium text-gray-900">Format</h3>
+                    <p className="text-sm text-muted-foreground capitalize">{course.format}</p>
                   </div>
                   
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground flex items-center">
-                      <BookMarked className="h-4 w-4 mr-2" />
-                      Content Items
-                    </span>
-                    <span className="font-medium">{Array.isArray(courseContent) ? courseContent.length : 0}</span>
+                  <div>
+                    <h3 className="text-sm font-medium text-gray-900">Duration</h3>
+                    <p className="text-sm text-muted-foreground">{course.estimatedDuration} minutes</p>
                   </div>
                   
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground flex items-center">
-                      <CalendarCheck className="h-4 w-4 mr-2" />
-                      Format
-                    </span>
-                    <span className="font-medium capitalize">{course.format}</span>
-                  </div>
-                  
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground flex items-center">
-                      <BarChart className="h-4 w-4 mr-2" />
-                      Difficulty
-                    </span>
-                    <span className="font-medium capitalize">{course.difficulty}</span>
+                  <div>
+                    <h3 className="text-sm font-medium text-gray-900">Content</h3>
+                    <p className="text-sm text-muted-foreground">
+                      {Array.isArray(courseContent) ? courseContent.length : 0} items
+                    </p>
                   </div>
                 </div>
               </CardContent>
             </Card>
 
-            {/* Skills Section - Only show skills mapped to this course */}
+            {/* Skills Section */}
             {courseSkills.length > 0 && (
               <Card>
                 <CardHeader className="pb-2">
                   <div className="flex items-center">
-                    <Lightbulb className="mr-2 h-5 w-5" />
-                    <CardTitle>Required Skills</CardTitle>
+                    <Lightbulb className="mr-2 h-4 w-4" />
+                    <CardTitle className="text-lg">Required Skills</CardTitle>
                   </div>
                 </CardHeader>
                 <CardContent>
@@ -311,6 +381,30 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
                 </CardContent>
               </Card>
             )}
+            
+            {/* Learning Objectives */}
+            {course.learningObjectives && course.learningObjectives.length > 0 && (
+              <Card>
+                <CardHeader className="pb-2">
+                  <div className="flex items-center">
+                    <BookMarked className="mr-2 h-4 w-4" />
+                    <CardTitle className="text-lg">Learning Objectives</CardTitle>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <ul className="list-disc pl-5 space-y-1 text-sm">
+                    {course.learningObjectives.slice(0, 3).map((objective, index) => (
+                      <li key={index} className="text-muted-foreground">{objective}</li>
+                    ))}
+                    {course.learningObjectives.length > 3 && (
+                      <li className="text-sm text-blue-600">
+                        +{course.learningObjectives.length - 3} more objectives
+                      </li>
+                    )}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
           </div>
 
           {/* Main Content Area */}
@@ -318,17 +412,7 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
             {/* Course Content Section */}
             <Card>
               <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle>Course Content</CardTitle>
-                  {user?.isAdmin && (
-                    <UploadContentDialog
-                      courseId={course.id}
-                      onUploadSuccess={() => {
-                        // queryClient.invalidateQueries is handled inside the UploadContentDialog component
-                      }}
-                    />
-                  )}
-                </div>
+                <CardTitle>Course Content</CardTitle>
               </CardHeader>
               <CardContent>
                 {isLoadingContent ? (
@@ -346,14 +430,6 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
                   </div>
                 ) : (
                   <div className="space-y-6">
-                    {/* Add debug to check content data before passing to component */}
-                    {console.log("Content before rendering:", courseContent?.map(c => ({
-                      id: c.id,
-                      title: c.title,
-                      fileKey: c.fileKey,
-                      hasFileKey: !!c.fileKey,
-                      status: c.status
-                    })))}
                     <CollapsibleContentSections 
                       courseContent={courseContent} 
                     />
@@ -361,8 +437,6 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
                 )}
               </CardContent>
             </Card>
-            
-            {/* Chat Widget temporarily disabled */}
           </div>
         </div>
       </div>
@@ -463,7 +537,17 @@ const CourseChat = ({ course }: { course: Course }) => {
 };
 */
 
-const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; onUploadSuccess: () => void }) => {
+const UploadContentDialog = ({ 
+  courseId, 
+  onUploadSuccess,
+  buttonClassName = "",
+  buttonSize = "default"
+}: { 
+  courseId: number; 
+  onUploadSuccess: () => void;
+  buttonClassName?: string;
+  buttonSize?: "default" | "sm" | "lg"
+}) => {
   const { toast } = useToast();
   const [isUploading, setIsUploading] = useState(false);
   const queryClient = useQueryClient();
@@ -753,7 +837,12 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
   return (
     <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
       <DialogTrigger asChild>
-        <Button onClick={() => setDialogOpen(true)}>
+        <Button 
+          onClick={() => setDialogOpen(true)}
+          className={buttonClassName}
+          size={buttonSize}
+          variant="outline"
+        >
           <Upload className="mr-2 h-4 w-4" />
           Upload Content
         </Button>
