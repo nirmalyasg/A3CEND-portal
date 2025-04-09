@@ -153,13 +153,17 @@ function SessionCard({ session, onEditSession }: {
   // Creator information from the session directly if it exists
   const creator = session.creator;
   
-  // For debugging
+  // Enhanced debugging to understand how admin scheduling is detected
   console.log("Session details:", { 
     sessionId: session.id, 
+    userId: session.userId,
+    createdBy: session.createdBy,
     user: session.user, 
     creator: session.creator,
     learner: learner,
-    isDirectCreator: creator?.id === session.userId
+    isLearnerCreated: creator?.id === session.userId,
+    isAdminCreated: creator?.userType === 'admin',
+    creatorDifferentFromUser: creator && creator.id !== session.userId
   });
   // Determine if this was admin-scheduled by checking if creator exists and is an admin
   // When admin schedules a session, the creator ID (admin's ID) should be different from the user ID (learner)
