@@ -113,11 +113,11 @@ coachingRouter.get('/', requireAuth, async (req: Request, res: Response) => {
             displayName: row.coach_name || "Coach"
           }
         },
-        // Add creator information if available
+        // Add creator information if available, explicitly setting userType
         creator: row.creator_id ? {
           id: row.creator_id,
           displayName: row.creator_name || "Unknown",
-          userType: row.creator_type,
+          userType: row.creator_type === 'admin' ? 'admin' : 'learner', // Ensure this is explicitly set
           email: row.creator_email,
           isAdmin: row.creator_type === 'admin'
         } : null
@@ -236,7 +236,7 @@ coachingRouter.get('/:id', requireAuth, async (req: Request, res: Response) => {
       creator: row.creator_id ? {
         id: row.creator_id,
         displayName: row.creator_name || "Unknown",
-        userType: row.creator_type,
+        userType: row.creator_type === 'admin' ? 'admin' : 'learner',  // Explicitly set userType
         email: row.creator_email,
         profileImage: row.creator_profile_image,
         isAdmin: row.creator_type === 'admin'
