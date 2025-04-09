@@ -162,7 +162,8 @@ function SessionCard({ session, onEditSession }: {
     isDirectCreator: creator?.id === session.userId
   });
   // Determine if this was admin-scheduled by checking if creator exists and is an admin
-  const isAdminScheduled = creator?.userType === 'admin';
+  // When admin schedules a session, the creator ID (admin's ID) should be different from the user ID (learner)
+  const isAdminScheduled = creator?.userType === 'admin' || (creator && creator.id !== session.userId);
   
   // For display purposes, we'll show creator info based on availability
   const creatorDisplayName = creator?.displayName || (isAdminScheduled ? 'Admin' : learner?.displayName || 'Unknown');
