@@ -44,7 +44,10 @@ export default function AssignedCoacheesList({ coachId }: AssignedCoacheesListPr
   } = useQuery<ApiResponse<CoachLearnerAssignment[]>>({
     // Use the getAssignedLearnersForCoach endpoint which includes learner details
     queryKey: [`/api/coaches/${coachId}/assigned-learners`],
-    enabled: !!coachId
+    enabled: !!coachId,
+    onError: (err) => {
+      console.error(`[AssignedCoacheesList] Query error for coach ${coachId}:`, err);
+    }
   });
   
   // Log data and errors separately after the query initialization

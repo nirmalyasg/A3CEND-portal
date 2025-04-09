@@ -2028,12 +2028,24 @@ export function registerRoutes(app: Express): Server {
         });
       }
       
-      // Get the assigned learners with user details
-      const assignments = await storage.getAssignedLearnersForCoach(coachId);
+      // Get the assigned learners
+      const assignments = await storage.getCoachLearnerAssignmentsByCoach(coachId);
+      
+      // Fetch user details for each learner
+      const enhancedAssignments = await Promise.all(
+        assignments.map(async (assignment) => {
+          // Get user details for the learner
+          const learner = await storage.getUser(assignment.learnerId);
+          return {
+            ...assignment,
+            learner: learner || undefined
+          };
+        })
+      );
       
       return res.json({
         success: true,
-        data: assignments
+        data: enhancedAssignments
       });
     } catch (error) {
       console.error(`[API] Error getting assigned learners for coach:`, error);

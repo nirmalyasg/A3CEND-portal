@@ -78,7 +78,7 @@ export default function CoacheesTab({ coachProfile, coachSessions }: CoacheesTab
     isLoading: assignmentsLoading,
     error: assignmentsError
   } = useQuery<ApiResponse<CoachLearnerAssignment[]>>({
-    queryKey: [`/api/coach-learner-assignments/coach/${coachProfile.id}`],
+    queryKey: [`/api/coaches/${coachProfile.id}/assigned-learners`],
     enabled: !!coachProfile.id
   });
 
