@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Test File Upload</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .form-group {
+      margin-bottom: 20px;
+    }
+    label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+    }
+    button {
+      padding: 10px 15px;
+      background-color: #4CAF50;
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    button:hover {
+      background-color: #45a049;
+    }
+    #result {
+      margin-top: 20px;
+      padding: 10px;
+      border: 1px solid #ddd;
+      background-color: #f9f9f9;
+      min-height: 100px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Test File Upload</h1>
+  
+  <div class="form-group">
+    <label for="file">Select a file to upload:</label>
+    <input type="file" id="file" name="file">
+  </div>
+  
+  <button onclick="uploadFile()">Upload File</button>
+  
+  <div id="result">
+    <p>Results will appear here...</p>
+  </div>
+  
+  <script>
+    function uploadFile() {
+      const fileInput = document.getElementById('file');
+      const resultDiv = document.getElementById('result');
+      
+      if (!fileInput.files || fileInput.files.length === 0) {
+        resultDiv.innerHTML = '<p style="color: red;">Please select a file first!</p>';
+        return;
+      }
+      
+      const file = fileInput.files[0];
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      resultDiv.innerHTML = '<p>Uploading...</p>';
+      
+      fetch('/api/coaches/test-upload', {
+        method: 'POST',
+        body: formData
+      })
+      .then(response => response.json())
+      .then(data => {
+        console.log('Upload response:', data);
+        
+        if (data.success) {
+          resultDiv.innerHTML = `
+            <p style="color: green;">File uploaded successfully!</p>
+            <pre>${JSON.stringify(data, null, 2)}</pre>
+          `;
+        } else {
+          resultDiv.innerHTML = `
+            <p style="color: red;">Error uploading file: ${data.message}</p>
+            <pre>${JSON.stringify(data, null, 2)}</pre>
+          `;
+        }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        resultDiv.innerHTML = `
+          <p style="color: red;">Error: ${error.message}</p>
+        `;
+      });
+    }
+  </script>
+</body>
+</html>

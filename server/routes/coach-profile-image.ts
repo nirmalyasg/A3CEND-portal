@@ -41,6 +41,41 @@ const upload = multer({
 
 export const coachProfileRouter = Router();
 
+// Test endpoint without multer
+coachProfileRouter.post('/test-upload', upload.single('file'), (req, res) => {
+  try {
+    console.log('TEST UPLOAD REQUEST RECEIVED');
+    console.log('Headers:', req.headers);
+    console.log('Body:', req.body);
+    console.log('File:', req.file);
+    
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: 'No file uploaded'
+      });
+    }
+    
+    return res.json({
+      success: true,
+      message: 'File received',
+      file: {
+        filename: req.file.filename,
+        originalname: req.file.originalname,
+        mimetype: req.file.mimetype,
+        size: req.file.size,
+        path: req.file.path
+      }
+    });
+  } catch (error) {
+    console.error('Error in test upload:', error);
+    return res.status(500).json({
+      success: false,
+      message: error instanceof Error ? error.message : 'Error in test upload'
+    });
+  }
+});
+
 // Upload coach profile image
 coachProfileRouter.post('/:id/upload-profile-image', 
   requireAuth, 

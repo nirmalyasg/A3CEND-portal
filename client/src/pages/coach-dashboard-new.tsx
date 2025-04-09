@@ -720,7 +720,7 @@ export default function CoachDashboard() {
     const formData = new FormData();
     formData.append("file", file);
     
-    console.log("Uploading profile image:", file.name, "size:", file.size);
+    console.log("Uploading profile image:", file.name, "size:", file.size, "type:", file.type);
     uploadProfileImageMutation.mutate(formData);
   };
 
