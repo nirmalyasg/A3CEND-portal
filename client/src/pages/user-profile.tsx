@@ -168,12 +168,21 @@ export default function UserProfilePage() {
     }
   }, [profile]);
   
+  // Fetch user profile image URL
+  const { data: profileImageData } = useQuery({
+    queryKey: [`/api/users/${profileId}/profile-image`],
+    enabled: !!profileId
+  });
+
   // Initialize profile image URL when user data or profile changes
   useEffect(() => {
-    if (user?.profileImage) {
+    if (profileImageData?.hasProfileImage && profileImageData?.profileImageUrl) {
+      setProfileImageUrl(profileImageData.profileImageUrl);
+    } else if (user?.profileImage) {
+      // Fallback to user.profileImage if available (though this might be just the S3 key, not a URL)
       setProfileImageUrl(user.profileImage);
     }
-  }, [user]);
+  }, [user, profileImageData]);
   
   // Upload profile image mutation
   const uploadProfileImageMutation = useMutation({
