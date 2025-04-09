@@ -385,27 +385,39 @@ router.post("/bulk-assign", authenticateAdmin, async (req, res) => {
           // Modified query to log the actual columns we're inserting
           console.log(`[Coach-Learner] Inserting: coach_id=${coachId}, learner_id=${learnerId}, assigned_by_id=${assignedById}`);
           
-          // Simpler insert approach - only use the required fields
-          const insertQuery = `
-            INSERT INTO coach_learner_assignments (coach_id, learner_id, assigned_by_id, status)
-            VALUES ($1, $2, $3, $4)
-            ON CONFLICT (coach_id, learner_id) DO NOTHING
-            RETURNING id
+          // First check if assignment already exists to avoid duplicates
+          const checkQuery = `
+            SELECT id FROM coach_learner_assignments 
+            WHERE coach_id = $1 AND learner_id = $2
           `;
           
-          // Execute the insert query
-          const result = await client.query(insertQuery, [coachId, learnerId, assignedById, 'active']);
+          const checkResult = await client.query(checkQuery, [coachId, learnerId]);
           
-          // Log the result to debug
-          console.log(`[Coach-Learner] Insert result:`, result ? {
-            command: result.command,
-            rowCount: result.rowCount,
-            rows: result.rows
-          } : 'null');
-          
-          // Check if result has rowCount property and it's greater than 0
-          if (result && result.rowCount && result.rowCount > 0) {
-            addedCount++;
+          // Only insert if no matching record exists
+          if (checkResult.rowCount === 0) {
+            // Insert without conflict clause
+            const insertQuery = `
+              INSERT INTO coach_learner_assignments (coach_id, learner_id, assigned_by_id, status)
+              VALUES ($1, $2, $3, $4)
+              RETURNING id
+            `;
+            
+            // Execute the insert query
+            const result = await client.query(insertQuery, [coachId, learnerId, assignedById, 'active']);
+            
+            // Log the result to debug
+            console.log(`[Coach-Learner] Insert result:`, {
+              command: result.command,
+              rowCount: result.rowCount,
+              rows: result.rows
+            });
+            
+            // Check if result has rowCount property and it's greater than 0
+            if (result.rowCount > 0) {
+              addedCount++;
+            }
+          } else {
+            console.log(`[Coach-Learner] Assignment already exists for coach ${coachId} and learner ${learnerId}, skipping`);
           }
         } catch (insertError) {
           console.error(`[Coach-Learner] Error inserting assignment:`, insertError);
