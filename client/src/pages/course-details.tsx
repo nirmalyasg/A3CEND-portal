@@ -264,6 +264,10 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
         {/* Quick info bar - status badges */}
         <div className="flex flex-wrap gap-3 mb-6">
           <div className="flex items-center gap-2 px-3 py-2 bg-gray-100 rounded-md">
+            <Users className="h-4 w-4 text-gray-600" />
+            <span className="text-sm">{(course as any).enrolledCount || 0} students</span>
+          </div>
+          <div className="flex items-center gap-2 px-3 py-2 bg-gray-100 rounded-md">
             <Clock className="h-4 w-4 text-gray-600" />
             <span className="text-sm">{course.estimatedDuration} minutes</span>
           </div>
@@ -296,7 +300,36 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
           )}
         </div>
 
-
+        {/* Simple navigation buttons */}
+        <div className="flex flex-wrap gap-2 mb-6">
+          <Button variant="outline" size="sm" className="bg-white">
+            <BookOpen className="h-4 w-4 mr-2" />
+            Course Content
+          </Button>
+          
+          {user?.isAdmin && (
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="bg-white"
+              onClick={() => navigate(`/courses/${courseId}/enrollments`)}
+            >
+              <Users className="h-4 w-4 mr-2" />
+              Enrollments
+            </Button>
+          )}
+          
+          {user?.isAdmin && (
+            <UploadContentDialog
+              courseId={course.id}
+              onUploadSuccess={() => {
+                // queryClient.invalidateQueries is handled inside the UploadContentDialog component
+              }}
+              buttonClassName="bg-white"
+              buttonSize="sm"
+            />
+          )}
+        </div>
 
         {/* Main content area */}
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
@@ -373,44 +406,10 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
                   </div>
                 ) : (
                   <div className="space-y-6">
-                    <div className="border border-gray-200 rounded-lg p-4">
-                      <h2 className="text-lg font-medium mb-4">Course Content</h2>
-                      <CollapsibleContentSections 
-                        courseContent={courseContent} 
-                        isAdmin={user?.isAdmin}
-                      />
-                    </div>
-                    
-                    {/* Navigation buttons at bottom */}
-                    <div className="flex flex-wrap gap-2 mt-4 justify-end">
-                      <Button variant="outline" size="sm" className="bg-white">
-                        <BookOpen className="h-4 w-4 mr-2" />
-                        Course Content
-                      </Button>
-                      
-                      {user?.isAdmin && (
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
-                          className="bg-white"
-                          onClick={() => navigate(`/courses/${courseId}/enrollments`)}
-                        >
-                          <Users className="h-4 w-4 mr-2" />
-                          Enrollments
-                        </Button>
-                      )}
-                      
-                      {user?.isAdmin && (
-                        <UploadContentDialog
-                          courseId={course.id}
-                          onUploadSuccess={() => {
-                            // queryClient.invalidateQueries is handled inside the UploadContentDialog component
-                          }}
-                          buttonClassName="bg-white"
-                          buttonSize="sm"
-                        />
-                      )}
-                    </div>
+                    <CollapsibleContentSections 
+                      courseContent={courseContent} 
+                      isAdmin={user?.isAdmin}
+                    />
                   </div>
                 )}
               </CardContent>
