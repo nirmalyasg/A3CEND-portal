@@ -6,7 +6,7 @@ import { Course } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Loader2, BookOpen, GraduationCap, ChevronRight, Plus, Edit, Trash } from "lucide-react";
+import { Loader2, BookOpen, GraduationCap, ChevronRight, Plus, Edit, Trash, Clock } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -130,32 +130,36 @@ export default function CoursesPage() {
             {courses.map((course) => (
               <Card 
                 key={course.id}
-                className="cursor-pointer hover:shadow-lg transition-all relative pb-12"
+                className={`cursor-pointer hover:shadow-lg transition-all relative pb-10 overflow-hidden border-t-4 ${
+                  course.id % 2 === 0 
+                    ? 'border-[#00a2b8] bg-[#e6f7fa]' // A3CEND teal
+                    : 'border-[#f7a3a6] bg-[#fff0f0]' // A3CEND coral pink
+                }`}
                 onClick={() => navigate(`/courses/${course.id}`)}
               >
                 {isAdmin && (
-                  <div className="absolute bottom-4 right-4 flex gap-2 z-10"
+                  <div className="absolute bottom-3 right-3 flex gap-2 z-10"
                        onClick={(e) => e.stopPropagation()}>
                     <Button
                       variant="outline"
                       size="icon"
-                      className="rounded-full h-10 w-10 bg-blue-100 border-blue-200 hover:bg-blue-200 p-0"
+                      className="rounded-full h-9 w-9 bg-white shadow-sm hover:bg-[#e6f7fa] p-0"
                       onClick={(e) => {
                         e.stopPropagation();
                         navigate(`/courses/${course.id}/edit`);
                       }}
                       title="Edit course"
                     >
-                      <Edit className="h-4 w-4 text-blue-600" />
+                      <Edit className="h-4 w-4 text-[#00a2b8]" />
                     </Button>
                     <Button
                       variant="outline"
                       size="icon"
-                      className="rounded-full h-10 w-10 bg-red-100 border-red-200 hover:bg-red-200 p-0"
+                      className="rounded-full h-9 w-9 bg-white shadow-sm hover:bg-[#fff0f0] p-0"
                       onClick={(e) => handleDeleteClick(e, course.id)}
                       title="Delete course"
                     >
-                      <Trash className="h-4 w-4 text-red-600" />
+                      <Trash className="h-4 w-4 text-[#f07376]" />
                     </Button>
                   </div>
                 )}
@@ -163,13 +167,22 @@ export default function CoursesPage() {
                 <CardHeader>
                   <div className="flex justify-between items-start gap-4">
                     <div>
-                      <CardTitle className="text-lg">{course.title}</CardTitle>
-                      <CardDescription className="line-clamp-2 mt-1">
+                      <CardTitle className="text-lg truncate" title={course.title}>
+                        {course.title}
+                      </CardTitle>
+                      <CardDescription className="line-clamp-2 mt-1 break-words">
                         {course.description}
                       </CardDescription>
                     </div>
                     {course.category && (
-                      <Badge variant="outline" className="whitespace-nowrap">
+                      <Badge 
+                        variant="outline" 
+                        className={`whitespace-nowrap max-w-[140px] truncate ${
+                          course.id % 2 === 0 
+                            ? 'bg-[#e6f7fa] text-[#00a2b8] border-[#b8e6ee]' // A3CEND teal
+                            : 'bg-[#fff0f0] text-[#f07376] border-[#f7c5c7]' // A3CEND coral pink
+                        }`}
+                      >
                         {course.category}
                       </Badge>
                     )}
@@ -177,11 +190,16 @@ export default function CoursesPage() {
                 </CardHeader>
 
                 <CardFooter className="border-t pt-4 flex justify-between">
-                  <span className="text-sm">
+                  <span className="text-sm flex items-center">
+                    <Clock className="h-4 w-4 mr-1 opacity-70" />
                     {course.estimatedDuration} minutes
                   </span>
-                  <Button variant="ghost" size="sm">
-                    View Course <ChevronRight className="ml-2 h-4 w-4" />
+                  <Button 
+                    variant="ghost" 
+                    size="sm"
+                    className="text-sm font-medium"
+                  >
+                    View Course <ChevronRight className="ml-1 h-4 w-4" />
                   </Button>
                 </CardFooter>
               </Card>
