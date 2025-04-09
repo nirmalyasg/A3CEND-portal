@@ -6,17 +6,9 @@ import { Course } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Loader2, BookOpen, GraduationCap, ChevronRight, Plus, MoreVertical, Edit, Trash } from "lucide-react";
+import { Loader2, BookOpen, GraduationCap, ChevronRight, Plus, Edit, Trash } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
-import { Link } from "wouter";
-import { 
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -143,39 +135,30 @@ export default function CoursesPage() {
               >
                 {isAdmin && (
                   <div 
-                    className="absolute top-2 right-2 z-10"
+                    className="absolute top-2 right-2 z-10 flex gap-1"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          className="h-8 w-8 hover:bg-gray-100"
-                        >
-                          <MoreVertical className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            navigate(`/courses/${course.id}/edit`);
-                          }}
-                        >
-                          <Edit className="mr-2 h-4 w-4" />
-                          Edit
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          className="text-red-600"
-                          onClick={(e) => handleDeleteClick(e, course.id)}
-                        >
-                          <Trash className="mr-2 h-4 w-4" />
-                          Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 rounded-full bg-white hover:bg-gray-100"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/courses/${course.id}/edit`);
+                      }}
+                      title="Edit course"
+                    >
+                      <Edit className="h-4 w-4 text-blue-600" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 rounded-full bg-white hover:bg-gray-100"
+                      onClick={(e) => handleDeleteClick(e, course.id)}
+                      title="Delete course"
+                    >
+                      <Trash className="h-4 w-4 text-red-600" />
+                    </Button>
                   </div>
                 )}
                 <CardHeader>
