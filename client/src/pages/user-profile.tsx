@@ -613,13 +613,19 @@ export default function UserProfilePage() {
                                     // Try direct S3 URL if signed URL fails
                                     const imgElement = e.target as HTMLImageElement;
                                     if (user?.profileImage) {
+                                      // Set a new src without manipulating the DOM directly
                                       imgElement.src = `https://a3cendkb.s3.eu-north-1.amazonaws.com/${user.profileImage}`;
+                                      
+                                      // Handle error on the fallback URL as well
+                                      imgElement.onerror = () => {
+                                        console.error("Both URLs failed, showing fallback letter");
+                                        // Safe to replace the entire image with a letter
+                                        imgElement.style.display = 'none';
+                                      };
                                     } else {
-                                      // Show fallback if both URLs fail
-                                      const parentDiv = imgElement.parentElement;
-                                      if (parentDiv) {
-                                        parentDiv.innerHTML = `<div class="flex items-center justify-center w-full h-full bg-gray-100 text-gray-500"><span>${user?.displayName?.charAt(0) || 'U'}</span></div>`;
-                                      }
+                                      // If no profile image exists, just hide the img
+                                      imgElement.style.display = 'none';
+                                      console.log("No profile image available, hiding image element");
                                     }
                                   }}
                                   onLoad={(e) => {
@@ -634,10 +640,9 @@ export default function UserProfilePage() {
                                 className="w-full h-full object-cover"
                                 onError={(e) => {
                                   console.error("Error loading profile image and no direct path available");
-                                  const parentDiv = (e.target as HTMLImageElement).parentElement;
-                                  if (parentDiv) {
-                                    parentDiv.innerHTML = `<div class="flex items-center justify-center w-full h-full bg-gray-100 text-gray-500"><span>${user?.displayName?.charAt(0) || 'U'}</span></div>`;
-                                  }
+                                  // Just hide the image element on error
+                                  const imgElement = e.target as HTMLImageElement;
+                                  imgElement.style.display = 'none';
                                 }}
                               />
                             )}
