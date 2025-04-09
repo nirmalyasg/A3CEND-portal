@@ -9,6 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -19,6 +20,7 @@ import {
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -33,6 +35,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { MultiSelect } from "@/components/ui/multi-select";
 import { useToast } from "../hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest } from "../lib/queryClient";
@@ -67,13 +70,15 @@ const webinarUpdateSchema = insertWebinarSchema.extend({
     type: z.string(),
     url: z.string()
   })).optional(),
-  meetingType: z.enum(["teams", "zoom", "other"]).optional(),
+  meetingType: z.enum(["teams", "zoom", "jitsi", "in_person", "other"]).optional(),
   meetingUrl: z.string().nullable().optional(),
   meetingId: z.string().nullable().optional(),
   meetingPassword: z.string().nullable().optional(),
   calendarEventId: z.string().nullable().optional(),
   attendees: z.array(z.number()).optional(),
   cohorts: z.array(z.number()).optional(),
+  sendCalendarInvites: z.boolean().optional(),
+  isActive: z.boolean().optional(),
   // Override date field to use string for scheduledAt
   scheduledAt: z.string(),
   registrationDeadline: z.string().nullable().optional(),
@@ -99,6 +104,14 @@ export default function WebinarDetailsPage() {
     queryKey: ['/api/skills'],
   });
 
+  const { data: employees, isLoading: employeesLoading } = useQuery<any[]>({
+    queryKey: ['/api/employees'],
+  });
+
+  const { data: cohorts, isLoading: cohortsLoading } = useQuery<any[]>({
+    queryKey: ['/api/cohorts'],
+  });
+
   const webinarSkills = skills?.filter(skill => webinar?.skillIds?.includes(skill.id)) || [];
 
   const form = useForm<WebinarUpdateInput>({
@@ -118,7 +131,10 @@ export default function WebinarDetailsPage() {
       },
       materials: [],
       attendees: [],
-      cohorts: []
+      cohorts: [],
+      meetingType: undefined,
+      isActive: true,
+      sendCalendarInvites: false,
     },
   });
 
@@ -145,7 +161,9 @@ export default function WebinarDetailsPage() {
         calendarEventId: webinar.calendarEventId || undefined,
         presenterId: webinar.presenterId,
         attendees: webinar.attendees || [],
-        cohorts: webinar.cohorts || []
+        cohorts: webinar.cohorts || [],
+        isActive: webinar.isActive !== undefined ? webinar.isActive : true,
+        sendCalendarInvites: false, // Default for form only, not stored in DB
       };
       form.reset(formValues);
     }
@@ -455,6 +473,172 @@ export default function WebinarDetailsPage() {
                           </FormItem>
                         )}
                       />
+
+                      <FormField
+                        control={form.control}
+                        name="meetingType"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Meeting Type</FormLabel>
+                            <Select
+                              onValueChange={field.onChange}
+                              value={field.value}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select meeting type" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {["teams", "zoom", "jitsi", "in_person", "other"].map((type) => (
+                                  <SelectItem key={type} value={type}>
+                                    {type.charAt(0).toUpperCase() + type.slice(1).replace("_", " ")}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <div className="flex items-center gap-4">
+                        <FormField
+                          control={form.control}
+                          name="sendCalendarInvites"
+                          render={({ field }) => (
+                            <FormItem className="flex flex-row items-center space-x-2 space-y-0">
+                              <FormControl>
+                                <Checkbox
+                                  checked={field.value}
+                                  onCheckedChange={field.onChange}
+                                />
+                              </FormControl>
+                              <FormLabel className="text-sm font-normal">
+                                Send Calendar Invites
+                              </FormLabel>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="isActive"
+                          render={({ field }) => (
+                            <FormItem className="flex flex-row items-center space-x-2 space-y-0">
+                              <FormControl>
+                                <Checkbox
+                                  checked={field.value}
+                                  onCheckedChange={field.onChange}
+                                />
+                              </FormControl>
+                              <FormLabel className="text-sm font-normal">
+                                Active
+                              </FormLabel>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <FormField
+                        control={form.control}
+                        name="attendees"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Attendees</FormLabel>
+                            <div className="space-y-2">
+                              <Select
+                                onValueChange={(value) => {
+                                  const attendeeId = parseInt(value);
+                                  const currentAttendees = Array.isArray(field.value) ? field.value : [];
+                                  if (!currentAttendees.includes(attendeeId)) {
+                                    field.onChange([...currentAttendees, attendeeId]);
+                                  }
+                                }}
+                                value={undefined}
+                              >
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select attendees" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {employees?.map((employee) => (
+                                    <SelectItem 
+                                      key={employee.id} 
+                                      value={employee.id.toString()}
+                                    >
+                                      {employee.firstName} {employee.lastName}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <div className="flex flex-wrap gap-2 mt-2">
+                                {Array.isArray(field.value) && field.value.map((attendeeId) => {
+                                  const attendee = employees?.find((e) => e.id === attendeeId);
+                                  return attendee ? (
+                                    <Badge
+                                      key={attendee.id}
+                                      variant="secondary"
+                                      className="cursor-pointer"
+                                      onClick={() => {
+                                        const currentAttendees = Array.isArray(field.value) ? field.value : [];
+                                        field.onChange(currentAttendees.filter((id) => id !== attendeeId));
+                                      }}
+                                    >
+                                      {attendee.firstName} {attendee.lastName} ×
+                                    </Badge>
+                                  ) : null;
+                                })}
+                              </div>
+                            </div>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <div className="flex items-center gap-4">
+                        <FormField
+                          control={form.control}
+                          name="sendCalendarInvites"
+                          render={({ field }) => (
+                            <FormItem className="flex flex-row items-center space-x-2 space-y-0">
+                              <FormControl>
+                                <Checkbox
+                                  checked={field.value}
+                                  onCheckedChange={field.onChange}
+                                />
+                              </FormControl>
+                              <FormLabel className="text-sm font-normal">
+                                Send Calendar Invites
+                              </FormLabel>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="isActive"
+                          render={({ field }) => (
+                            <FormItem className="flex flex-row items-center space-x-2 space-y-0">
+                              <FormControl>
+                                <Checkbox
+                                  checked={field.value}
+                                  onCheckedChange={field.onChange}
+                                />
+                              </FormControl>
+                              <FormLabel className="text-sm font-normal">
+                                Active
+                              </FormLabel>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
                       <Button type="submit" disabled={updateMutation.isPending}>
                         {updateMutation.isPending && (
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />

@@ -1274,33 +1274,7 @@ function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSu
             )}
           />
 
-          <FormField
-            control={form.control}
-            name="presenterId"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Presenter</FormLabel>
-                <Select
-                  onValueChange={(value) => field.onChange(parseInt(value))}
-                  defaultValue={field.value.toString()}
-                >
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select presenter" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {employeeOptions.map(option => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+
 
           <div className="col-span-2">
             <FormField
@@ -1347,25 +1321,7 @@ function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSu
             />
           </div>
 
-          <div className="col-span-2">
-            <FormField
-              control={form.control}
-              name="cohorts"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Cohorts</FormLabel>
-                  <FormControl>
-                    <MultiSelect
-                      options={cohortOptions}
-                      selected={field.value}
-                      onChange={field.onChange}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
+
 
           <div className="col-span-2">
             <FormField
