@@ -138,8 +138,18 @@ function SessionCard({ session, onEditSession }: {
     enabled: !!session.userId,
   });
   
+  // If createdBy exists, fetch the creator
+  const { data: creatorData } = useQuery<{success: boolean, data: User}>({
+    queryKey: [`/api/users/${session.createdBy}`],
+    enabled: !!session.createdBy,
+  });
+  
   const learner = userData?.success ? userData.data : null;
-  const isAdminScheduled = learner?.userType !== 'learner';
+  const creator = creatorData?.success ? creatorData.data : null;
+  // Determine if this was admin-scheduled by checking if creator exists and is an admin
+  const isAdminScheduled = creator?.userType === 'admin';
+  // For display purposes, we'll show creator info based on availability
+  const creatorDisplayName = creator?.displayName || (isAdminScheduled ? 'Admin' : learner?.displayName || 'Unknown');
   const { toast } = useToast();
   
   // Create a mutation for quick cancellation
@@ -273,14 +283,15 @@ function SessionCard({ session, onEditSession }: {
             </div>
           )}
           
-          {/* Organizer information (currently the session creator - admin user) */}
+          {/* Organizer information */}
           <div className="flex items-center bg-slate-50 px-3 py-1.5 rounded-md">
             <div className="h-6 w-6 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mr-2">
               <span className="font-medium">O</span>
             </div>
             <div>
               <div className="text-sm font-medium">
-                {isAdminScheduled ? 'Admin' : (learner ? learner.displayName : 'Self-scheduled')}
+                {creatorDisplayName}
+                {isAdminScheduled && <span className="ml-1 text-xs text-amber-600">(Admin)</span>}
               </div>
               <div className="text-xs text-muted-foreground">Organizer</div>
             </div>

@@ -651,6 +651,7 @@ export const coachingSessions = pgTable("coaching_sessions", {
   transcriptionMethod: text("transcription_method").$type<"teams" | "whisper" | "web_speech" | "manual">().default('web_speech'),
   hasTranscript: boolean("has_transcript").default(false), // Flag to indicate a transcript is available
   lastTranscriptCheck: timestamp("last_transcript_check"), // Last time transcript availability was checked
+  createdBy: integer("created_by"), // User ID who created the session (admin or learner)
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -729,6 +730,10 @@ export const coachingSessionsRelations = relations(coachingSessions, ({ one, man
   }),
   user: one(users, {
     fields: [coachingSessions.userId],
+    references: [users.id],
+  }),
+  creator: one(users, {
+    fields: [coachingSessions.createdBy],
     references: [users.id],
   }),
   notes: many(sessionNotes),

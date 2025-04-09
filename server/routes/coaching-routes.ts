@@ -36,10 +36,15 @@ coachingRouter.get('/', requireAuth, async (req: Request, res: Response) => {
           c.name as coach_name,
           c.user_id as coach_user_id,
           u.display_name as user_display_name,
-          u.email as user_email
+          u.email as user_email,
+          cu.id as creator_id,
+          cu.display_name as creator_name,
+          cu.user_type as creator_type,
+          cu.email as creator_email
         FROM coaching_sessions cs
         LEFT JOIN coaches c ON cs.coach_id = c.id
         LEFT JOIN users u ON cs.user_id = u.id
+        LEFT JOIN users cu ON cs.created_by = cu.id
         ORDER BY cs.scheduled_at DESC
       `;
     } else {
@@ -49,9 +54,14 @@ coachingRouter.get('/', requireAuth, async (req: Request, res: Response) => {
           cs.*,
           c.id as coach_id,
           c.name as coach_name,
-          c.user_id as coach_user_id
+          c.user_id as coach_user_id,
+          cu.id as creator_id,
+          cu.display_name as creator_name,
+          cu.user_type as creator_type,
+          cu.email as creator_email
         FROM coaching_sessions cs
         LEFT JOIN coaches c ON cs.coach_id = c.id
+        LEFT JOIN users cu ON cs.created_by = cu.id
         WHERE cs.user_id = ${userId}
         ORDER BY cs.scheduled_at DESC
       `;
@@ -87,6 +97,7 @@ coachingRouter.get('/', requireAuth, async (req: Request, res: Response) => {
         meetingNeedsUpdate: row.meeting_needs_update,
         calendarEventId: row.calendar_event_id,
         embeddedView: row.embedded_view || false, // Add the embeddedView field
+        createdBy: row.created_by, // Include the creator ID
         createdAt: row.created_at,
         // Add the coach information
         coach: {
@@ -97,7 +108,15 @@ coachingRouter.get('/', requireAuth, async (req: Request, res: Response) => {
             id: row.coach_user_id || 1,
             displayName: row.coach_name || "Coach"
           }
-        }
+        },
+        // Add creator information if available
+        creator: row.creator_id ? {
+          id: row.creator_id,
+          displayName: row.creator_name || "Unknown",
+          userType: row.creator_type,
+          email: row.creator_email,
+          isAdmin: row.creator_type === 'admin'
+        } : null
       };
       
       // For admin users, include learner information
@@ -150,10 +169,16 @@ coachingRouter.get('/:id', requireAuth, async (req: Request, res: Response) => {
         u.id as user_id,
         u.display_name as user_display_name,
         u.email as user_email,
-        u.profile_image as user_profile_image
+        u.profile_image as user_profile_image,
+        cu.id as creator_id,
+        cu.display_name as creator_name,
+        cu.user_type as creator_type,
+        cu.email as creator_email,
+        cu.profile_image as creator_profile_image
       FROM coaching_sessions cs
       LEFT JOIN coaches c ON cs.coach_id = c.id
       LEFT JOIN users u ON cs.user_id = u.id
+      LEFT JOIN users cu ON cs.created_by = cu.id
       WHERE cs.id = ${sessionId}
       LIMIT 1
     `);
@@ -185,6 +210,7 @@ coachingRouter.get('/:id', requireAuth, async (req: Request, res: Response) => {
       meetingNeedsUpdate: row.meeting_needs_update,
       calendarEventId: row.calendar_event_id,
       embeddedView: row.embedded_view || false,
+      createdBy: row.created_by, 
       createdAt: row.created_at,
       coach: {
         id: row.coach_id,
@@ -204,7 +230,15 @@ coachingRouter.get('/:id', requireAuth, async (req: Request, res: Response) => {
         displayName: row.user_display_name || "User",
         email: row.user_email,
         profileImage: row.user_profile_image
-      }
+      },
+      creator: row.creator_id ? {
+        id: row.creator_id,
+        displayName: row.creator_name || "Unknown",
+        userType: row.creator_type,
+        email: row.creator_email,
+        profileImage: row.creator_profile_image,
+        isAdmin: row.creator_type === 'admin'
+      } : null
     };
 
     // Check permissions - only admin or the session participants can view it
@@ -271,6 +305,8 @@ coachingRouter.post('/', requireAuth, async (req: Request, res: Response) => {
       status: 'scheduled',
       topic,
       meetingType,
+      // Set createdBy to the authenticated user (admin or learner)
+      createdBy: req.user.id,
       createdAt: new Date()
     }).returning();
 
