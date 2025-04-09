@@ -283,11 +283,34 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
     // Create a safe copy of the data to manipulate
     const submissionData = { ...data };
     
-    // Ensure empty arrays are properly initialized
-    if (!submissionData.languages) submissionData.languages = [];
-    if (!submissionData.topics) submissionData.topics = [];
-    if (!submissionData.certifications) submissionData.certifications = [];
-    if (!submissionData.expertiseAreas) submissionData.expertiseAreas = [];
+    // Ensure all arrays are properly initialized, and validated
+    if (!Array.isArray(submissionData.languages)) {
+      submissionData.languages = Array.isArray(submissionData.languages) ? submissionData.languages : [];
+    }
+    
+    if (!Array.isArray(submissionData.topics)) {
+      submissionData.topics = Array.isArray(submissionData.topics) ? submissionData.topics : [];
+    }
+    
+    // Ensure certifications is a proper array of strings
+    if (!Array.isArray(submissionData.certifications)) {
+      submissionData.certifications = [];
+    } else {
+      // Ensure each item in certifications is a string
+      submissionData.certifications = submissionData.certifications
+        .filter(cert => cert !== null && cert !== undefined)
+        .map(cert => String(cert)); // Convert all items to strings
+    }
+    
+    // Ensure expertiseAreas is a proper array
+    if (!Array.isArray(submissionData.expertiseAreas)) {
+      submissionData.expertiseAreas = [];
+    } else {
+      // Ensure each item in expertiseAreas is a string
+      submissionData.expertiseAreas = submissionData.expertiseAreas
+        .filter(area => area !== null && area !== undefined)
+        .map(area => String(area)); // Convert all items to strings
+    }
     
     // Ensure availability structure is correct
     if (!submissionData.availability) {
@@ -298,8 +321,25 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
         recurringAvailability: []
       };
     } else {
-      if (!submissionData.availability.availabilitySlots) submissionData.availability.availabilitySlots = [];
-      if (!submissionData.availability.recurringAvailability) submissionData.availability.recurringAvailability = [];
+      // Ensure availabilitySlots is an array
+      if (!Array.isArray(submissionData.availability.availabilitySlots)) {
+        submissionData.availability.availabilitySlots = [];
+      }
+      
+      // Ensure recurringAvailability is an array
+      if (!Array.isArray(submissionData.availability.recurringAvailability)) {
+        submissionData.availability.recurringAvailability = [];
+      }
+      
+      // Ensure timezone is a string
+      if (typeof submissionData.availability.timezone !== 'string') {
+        submissionData.availability.timezone = "UTC";
+      }
+      
+      // Ensure generalAvailability is a string
+      if (typeof submissionData.availability.generalAvailability !== 'string') {
+        submissionData.availability.generalAvailability = "";
+      }
     }
     
     // Remove any undefined or null values
@@ -310,6 +350,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
       }
     });
     
+    console.log('Submitting coach data:', JSON.stringify(submissionData, null, 2));
     updateCoachMutation.mutate(submissionData);
   };
 
