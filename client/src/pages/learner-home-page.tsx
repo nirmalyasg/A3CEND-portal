@@ -1,11 +1,27 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useQuery } from "@tanstack/react-query";
 import { LearnerWelcomeDashboard } from "@/components/onboarding";
 import DashboardLayout from "@/components/layout/dashboard-layout";
+import { useNavigate } from "react-router-dom";
 
 export default function LearnerHomePage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  
+  // Redirect admin users to the new admin dashboard
+  useEffect(() => {
+    if (user?.isAdmin) {
+      navigate("/admin/dashboard");
+    } else if (user?.userType === 'coach') {
+      navigate("/coach-dashboard");
+    }
+  }, [user, navigate]);
+  
+  // If user is admin or coach, show loading state while redirecting
+  if (user?.isAdmin || user?.userType === 'coach') {
+    return <div className="flex items-center justify-center h-screen">Redirecting...</div>;
+  }
   
   // Fetch user profile data
   const { data: profile, isLoading: isLoadingProfile } = useQuery({

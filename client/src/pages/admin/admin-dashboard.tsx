@@ -1,0 +1,509 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import DashboardLayout from "@/components/layout/dashboard-layout";
+import {
+  BarChart4,
+  Book,
+  BookOpen,
+  Calendar,
+  GraduationCap,
+  Layout,
+  LayoutDashboard,
+  PlusCircle,
+  School,
+  UserPlus,
+  Users,
+  Video,
+  Clipboard,
+  Wrench,
+  Settings,
+  Database,
+  BookMarked,
+  LineChart,
+  ChevronRight,
+  Target,
+} from "lucide-react";
+import { format } from "date-fns";
+
+interface QuickActionProps {
+  icon: React.ElementType;
+  title: string;
+  description: string;
+  onClick: () => void;
+}
+
+function QuickAction({ icon: Icon, title, description, onClick }: QuickActionProps) {
+  return (
+    <Card 
+      className="border cursor-pointer transition-all hover:border-primary/50 hover:shadow-sm"
+      onClick={onClick}
+    >
+      <CardHeader className="p-4 pb-2">
+        <div className="flex items-center justify-between">
+          <Icon className="h-5 w-5 text-primary" />
+          <ChevronRight className="h-4 w-4 text-muted-foreground" />
+        </div>
+      </CardHeader>
+      <CardContent className="p-4 pt-0">
+        <h3 className="text-base font-medium">{title}</h3>
+        <p className="text-sm text-muted-foreground">{description}</p>
+      </CardContent>
+    </Card>
+  );
+}
+
+interface StatCardProps {
+  value: string | number;
+  label: string;
+  icon: React.ElementType;
+  change?: number;
+  onClick?: () => void;
+}
+
+function StatCard({ value, label, icon: Icon, change, onClick }: StatCardProps) {
+  return (
+    <Card 
+      className={onClick ? "cursor-pointer hover:border-primary/50 hover:shadow-sm transition-all" : ""}
+      onClick={onClick}
+    >
+      <CardContent className="p-4">
+        <div className="flex justify-between items-start">
+          <div>
+            <p className="text-xs font-medium text-muted-foreground uppercase">{label}</p>
+            <h3 className="text-2xl font-bold mt-1">{value}</h3>
+            {change !== undefined && (
+              <p className={`text-xs mt-1 ${change >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                {change >= 0 ? '↑' : '↓'} {Math.abs(change)}% from last month
+              </p>
+            )}
+          </div>
+          <div className="bg-primary/10 p-2 rounded">
+            <Icon className="h-5 w-5 text-primary" />
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+interface RecentActivityProps {
+  activities: Array<{
+    id: number;
+    type: string; 
+    title: string;
+    user: string;
+    timestamp: Date;
+  }>;
+}
+
+function RecentActivity({ activities }: RecentActivityProps) {
+  const activityIcons: Record<string, React.ElementType> = {
+    assessment: GraduationCap,
+    course: BookOpen,
+    login: Users,
+    webinar: Video,
+    learningPath: BookMarked,
+  };
+
+  return (
+    <Card className="col-span-1 md:col-span-2">
+      <CardHeader className="pb-2">
+        <CardTitle className="text-lg">Recent Activity</CardTitle>
+        <CardDescription>Latest updates across the platform</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-4">
+          {activities.map((activity) => {
+            const Icon = activityIcons[activity.type] || Layout;
+            return (
+              <div key={activity.id} className="flex items-start gap-4 border-b pb-4 last:border-0">
+                <div className="bg-primary/10 p-2 rounded">
+                  <Icon className="h-4 w-4 text-primary" />
+                </div>
+                <div className="flex-1 space-y-1">
+                  <div className="flex justify-between">
+                    <p className="text-sm font-medium">{activity.title}</p>
+                    <span className="text-xs text-muted-foreground">
+                      {format(activity.timestamp, 'MMM d, h:mm a')}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">By {activity.user}</p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </CardContent>
+      <CardFooter>
+        <Button variant="outline" className="w-full" size="sm">
+          View All Activity
+        </Button>
+      </CardFooter>
+    </Card>
+  );
+}
+
+export default function AdminDashboard() {
+  const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState("overview");
+  
+  // Define admin dashboard navigation sections
+  const adminNavSections = [
+    {
+      id: "learning",
+      label: "Learning",
+      icon: BookOpen,
+      items: [
+        { to: "/courses", label: "Manage Courses", icon: BookOpen },
+        { to: "/webinars", label: "Manage Webinars", icon: Video },
+        { to: "/learning-paths", label: "Learning Paths", icon: BookMarked }
+      ]
+    },
+    {
+      id: "development",
+      label: "Development",
+      icon: GraduationCap,
+      items: [
+        { to: "/assessments", label: "Assessments", icon: Clipboard },
+        { to: "/development-plan", label: "Development Plans", icon: Target }
+      ]
+    },
+    {
+      id: "coaching",
+      label: "Coaching",
+      icon: Users,
+      items: [
+        { to: "/coaching-admin", label: "Coaching Admin", icon: Users },
+        { to: "/coaching/cohorts", label: "Coach Cohorts", icon: Users }
+      ]
+    },
+    {
+      id: "people",
+      label: "People",
+      icon: Users,
+      items: [
+        { to: "/admin/employees", label: "Employees", icon: Users },
+        { to: "/employee-cohorts", label: "Employee Cohorts", icon: Users }
+      ]
+    },
+    {
+      id: "system",
+      label: "System",
+      icon: Settings,
+      items: [
+        { to: "/skills", label: "Skills Framework", icon: Database },
+        { to: "/admin/roles", label: "Role Management", icon: Users }
+      ]
+    }
+  ];
+  
+  // Sample mock data - in real app these would come from API calls
+  const stats = {
+    activeUsers: 127,
+    activeCourses: 38,
+    completionRate: 72,
+    assessmentsTaken: 215,
+  };
+  
+  // Sample recent activities - in real app this would come from an API call
+  const recentActivities = [
+    {
+      id: 1,
+      type: "course",
+      title: "New course 'Leadership Fundamentals' created",
+      user: "Admin",
+      timestamp: new Date(Date.now() - 1000 * 60 * 30), // 30 minutes ago
+    },
+    {
+      id: 2,
+      type: "assessment",
+      title: "Assessment 'Team Management Skills' completed",
+      user: "John Smith",
+      timestamp: new Date(Date.now() - 1000 * 60 * 60 * 2), // 2 hours ago
+    },
+    {
+      id: 3,
+      type: "webinar",
+      title: "Webinar 'Future of Work' scheduled",
+      user: "Admin",
+      timestamp: new Date(Date.now() - 1000 * 60 * 60 * 5), // 5 hours ago
+    },
+    {
+      id: 4,
+      type: "learningPath",
+      title: "Learning path 'New Manager Onboarding' updated",
+      user: "Admin",
+      timestamp: new Date(Date.now() - 1000 * 60 * 60 * 8), // 8 hours ago
+    },
+  ];
+  
+  return (
+    <DashboardLayout navSections={adminNavSections} initialActiveSection="learning">
+      <div className="space-y-6 p-6">
+        <div className="flex justify-between items-center">
+          <h1 className="text-2xl font-bold tracking-tight">Admin Dashboard</h1>
+          <div className="flex space-x-2">
+            <Button variant="outline" onClick={() => navigate("/settings")}>
+              <Settings className="h-4 w-4 mr-2" />
+              Settings
+            </Button>
+            <Button onClick={() => navigate("/reports")}>
+              <LineChart className="h-4 w-4 mr-2" />
+              Reports
+            </Button>
+          </div>
+        </div>
+        
+        <Tabs defaultValue={activeTab} onValueChange={setActiveTab} className="space-y-4">
+          <TabsList>
+            <TabsTrigger value="overview">
+              <LayoutDashboard className="h-4 w-4 mr-2" />
+              Overview
+            </TabsTrigger>
+            <TabsTrigger value="management">
+              <Wrench className="h-4 w-4 mr-2" />
+              Management
+            </TabsTrigger>
+            <TabsTrigger value="analytics">
+              <BarChart4 className="h-4 w-4 mr-2" />
+              Analytics
+            </TabsTrigger>
+          </TabsList>
+          
+          {/* Overview Tab */}
+          <TabsContent value="overview" className="space-y-6">
+            {/* Summary Stats */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <StatCard 
+                icon={Users} 
+                label="Active Users" 
+                value={stats.activeUsers} 
+                change={5}
+                onClick={() => navigate("/admin/users")}
+              />
+              <StatCard 
+                icon={BookOpen} 
+                label="Active Courses" 
+                value={stats.activeCourses} 
+                change={2}
+                onClick={() => navigate("/admin/courses")}
+              />
+              <StatCard 
+                icon={Clipboard} 
+                label="Completion Rate" 
+                value={`${stats.completionRate}%`} 
+                change={-3}
+                onClick={() => navigate("/admin/reports")}
+              />
+              <StatCard 
+                icon={GraduationCap} 
+                label="Assessments Taken" 
+                value={stats.assessmentsTaken} 
+                change={12}
+                onClick={() => navigate("/admin/assessments")}
+              />
+            </div>
+            
+            {/* Quick Actions & Recent Activity */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="space-y-4">
+                <h2 className="text-lg font-medium">Quick Actions</h2>
+                <div className="grid gap-4 grid-cols-1">
+                  <QuickAction 
+                    icon={PlusCircle} 
+                    title="Create New Course" 
+                    description="Set up a new course with content and materials"
+                    onClick={() => navigate("/admin/courses/new")}
+                  />
+                  <QuickAction 
+                    icon={UserPlus} 
+                    title="Add New User" 
+                    description="Register a new learner or coach in the system"
+                    onClick={() => navigate("/admin/users/new")}
+                  />
+                  <QuickAction 
+                    icon={Calendar} 
+                    title="Schedule Webinar" 
+                    description="Create a new live webinar event"
+                    onClick={() => navigate("/admin/webinars/new")}
+                  />
+                  <QuickAction 
+                    icon={School} 
+                    title="Create Assessment" 
+                    description="Design a new skills assessment"
+                    onClick={() => navigate("/admin/assessments/new")}
+                  />
+                </div>
+              </div>
+              
+              <RecentActivity activities={recentActivities} />
+            </div>
+          </TabsContent>
+          
+          {/* Management Tab */}
+          <TabsContent value="management" className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Content Management Section */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Content Management</CardTitle>
+                  <CardDescription>Manage learning materials and resources</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  <Button 
+                    variant="outline" 
+                    className="w-full justify-start text-left" 
+                    onClick={() => navigate("/admin/courses")}
+                  >
+                    <BookOpen className="h-4 w-4 mr-2" />
+                    Manage Courses
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    className="w-full justify-start text-left" 
+                    onClick={() => navigate("/admin/webinars")}
+                  >
+                    <Video className="h-4 w-4 mr-2" />
+                    Manage Webinars
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    className="w-full justify-start text-left" 
+                    onClick={() => navigate("/admin/learning-paths")}
+                  >
+                    <BookMarked className="h-4 w-4 mr-2" />
+                    Manage Learning Paths
+                  </Button>
+                </CardContent>
+              </Card>
+              
+              {/* Assessment Management Section */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Assessment Management</CardTitle>
+                  <CardDescription>Manage skills evaluations and tests</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  <Button 
+                    variant="outline" 
+                    className="w-full justify-start text-left" 
+                    onClick={() => navigate("/admin/assessments")}
+                  >
+                    <GraduationCap className="h-4 w-4 mr-2" />
+                    Manage Assessments
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    className="w-full justify-start text-left" 
+                    onClick={() => navigate("/admin/assessment-templates")}
+                  >
+                    <Clipboard className="h-4 w-4 mr-2" />
+                    Assessment Templates
+                  </Button>
+                </CardContent>
+              </Card>
+              
+              {/* User Management Section */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">User Management</CardTitle>
+                  <CardDescription>Manage users, roles and permissions</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  <Button 
+                    variant="outline" 
+                    className="w-full justify-start text-left" 
+                    onClick={() => navigate("/admin/users")}
+                  >
+                    <Users className="h-4 w-4 mr-2" />
+                    Manage Users
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    className="w-full justify-start text-left" 
+                    onClick={() => navigate("/admin/coaches")}
+                  >
+                    <UserPlus className="h-4 w-4 mr-2" />
+                    Manage Coaches
+                  </Button>
+                </CardContent>
+              </Card>
+              
+              {/* System Management Section */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">System Management</CardTitle>
+                  <CardDescription>Configure system settings and data</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  <Button 
+                    variant="outline" 
+                    className="w-full justify-start text-left" 
+                    onClick={() => navigate("/admin/skills")}
+                  >
+                    <Database className="h-4 w-4 mr-2" />
+                    Skills & Competencies
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    className="w-full justify-start text-left" 
+                    onClick={() => navigate("/admin/settings")}
+                  >
+                    <Settings className="h-4 w-4 mr-2" />
+                    System Settings
+                  </Button>
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+          
+          {/* Analytics Tab */}
+          <TabsContent value="analytics" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Platform Analytics</CardTitle>
+                <CardDescription>
+                  Overview of system usage and engagement metrics
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="h-[300px] flex items-center justify-center">
+                <div className="text-center text-muted-foreground">
+                  <BarChart4 className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <p>Analytics charts will appear here</p>
+                  <p className="text-sm">
+                    Detailed reports are available in the Reports section
+                  </p>
+                </div>
+              </CardContent>
+              <CardFooter>
+                <Button 
+                  className="w-full" 
+                  onClick={() => navigate("/admin/reports")}
+                >
+                  View Detailed Reports
+                </Button>
+              </CardFooter>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </div>
+    </DashboardLayout>
+  );
+}

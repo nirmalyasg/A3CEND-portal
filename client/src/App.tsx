@@ -82,6 +82,7 @@ import LearnerHomePage from "@/pages/learner-home-page";
 import TestUploadPage from "@/pages/test-upload-page";
 import MulterTestPage from "@/pages/multer-test-page";
 import StandaloneUploadPage from "@/pages/standalone-upload-page";
+import AdminDashboard from "@/pages/admin/admin-dashboard";
 
 function AppRoutes() {
   // Removed debug log
@@ -168,6 +169,7 @@ function AppRoutes() {
       <Route path="/coach-dashboard" element={<ProtectedRoute><CoachDashboard /></ProtectedRoute>} />
 
       {/* Admin Routes */}
+      <Route path="/admin/dashboard" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
       <Route path="/admin/employees" element={<ProtectedRoute><EmployeeManagementPage /></ProtectedRoute>} />
       <Route path="/admin/employees/:id" element={<ProtectedRoute>{withRouteParams(EmployeeDetail)()}</ProtectedRoute>} />
       <Route path="/admin/roles" element={<ProtectedRoute><RoleManagementPage /></ProtectedRoute>} />
