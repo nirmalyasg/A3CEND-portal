@@ -592,56 +592,20 @@ export default function UserProfilePage() {
                             : 'No URL'}
                         </div>
                         
-                        {/* Simplified image handling - just try direct URLs */}
-                        {profileImageUrl ? (
-                          <div className="relative w-24 h-24 rounded-full overflow-hidden border-2 border-primary/20">
-                            {/* If we have a user profile image path, create both URLs */}
-                            {user?.profileImage ? (
-                              <>
-                                {/* Try the direct S3 URL for simplicity */}
-                                <img 
-                                  key={new Date().getTime()} // Force refresh
-                                  src={`https://a3cendkb.s3.eu-north-1.amazonaws.com/${user.profileImage}`}
-                                  alt={user?.displayName || 'User'}
-                                  className="w-full h-full object-cover"
-                                  onError={(e) => {
-                                    console.error("Direct S3 URL failed, trying signed URL");
-                                    // Switch to signed URL if direct fails
-                                    (e.target as HTMLImageElement).src = profileImageUrl;
-                                    
-                                    // Set up error handler for signed URL too
-                                    (e.target as HTMLImageElement).onerror = () => {
-                                      console.error("Both image URLs failed");
-                                      (e.target as HTMLImageElement).style.display = 'none';
-                                    };
-                                  }}
-                                  onLoad={(e) => {
-                                    console.log("Profile image loaded successfully from:", (e.target as HTMLImageElement).src);
-                                  }}
-                                />
-                                {/* Fallback letter avatar ready to be shown if needed */}
-                                <div className="hidden absolute inset-0 flex items-center justify-center bg-gray-100 text-gray-700 text-xl font-medium" id="fallbackAvatar">
-                                  {user?.displayName?.charAt(0) || 'U'}
-                                </div>
-                              </>
-                            ) : (
-                              // No profile image path available, just try the URL
-                              <img 
-                                src={profileImageUrl}
-                                alt={user?.displayName || 'User'}
-                                className="w-full h-full object-cover"
-                                onError={(e) => {
-                                  console.error("No profile image path and URL failed");
-                                  (e.target as HTMLImageElement).style.display = 'none';
-                                }}
-                              />
-                            )}
-                          </div>
-                        ) : (
-                          <div className="w-24 h-24 rounded-full border-2 border-primary/20 flex items-center justify-center bg-gray-100 text-gray-700 text-xl font-medium">
-                            {user?.displayName?.charAt(0) || <User className="h-8 w-8" />}
-                          </div>
-                        )}
+                        {/* Ultra-simplified image display approach */}
+                        <div className="relative w-24 h-24 rounded-full overflow-hidden border-2 border-primary/20">
+                          {user?.profileImage ? (
+                            <img 
+                              src={`https://a3cendkb.s3.eu-north-1.amazonaws.com/${user.profileImage}`}
+                              alt={user?.displayName || 'User'}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center bg-gray-100 text-gray-700 text-xl font-medium">
+                              {user?.displayName?.charAt(0) || <User className="h-8 w-8" />}
+                            </div>
+                          )}
+                        </div>
                         
                         {/* Upload overlay - only show for own profile */}
                         {profileId === user?.id && (
