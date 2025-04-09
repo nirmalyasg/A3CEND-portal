@@ -185,9 +185,11 @@ export default function UserProfilePage() {
       });
     },
     onSuccess: (data) => {
+      console.log("Profile image upload response:", data);
+      
       // Update profile image URL with the response
-      if (data?.url) {
-        setProfileImageUrl(data.url);
+      if (data?.file?.s3Url) {
+        setProfileImageUrl(data.file.s3Url);
       }
       
       // Invalidate queries to refresh profile data
