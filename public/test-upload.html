@@ -1,99 +1,149 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Test File Upload</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      max-width: 800px;
-      margin: 0 auto;
-      padding: 20px;
-    }
-    .form-group {
-      margin-bottom: 20px;
-    }
-    label {
-      display: block;
-      margin-bottom: 5px;
-      font-weight: bold;
-    }
-    button {
-      padding: 10px 15px;
-      background-color: #4CAF50;
-      color: white;
-      border: none;
-      cursor: pointer;
-      font-size: 16px;
-    }
-    button:hover {
-      background-color: #45a049;
-    }
-    #result {
-      margin-top: 20px;
-      padding: 10px;
-      border: 1px solid #ddd;
-      background-color: #f9f9f9;
-      min-height: 100px;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple File Upload Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f0f8ff;
+        }
+        .upload-container {
+            background-color: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            color: #1a365d;
+            margin-top: 0;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+        input[type="file"] {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background-color: #f7fafc;
+        }
+        button {
+            background-color: #4299e1;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #3182ce;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 4px;
+        }
+        .success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .preview {
+            margin-top: 15px;
+            max-width: 100%;
+            max-height: 200px;
+            display: none;
+        }
+    </style>
 </head>
 <body>
-  <h1>Test File Upload</h1>
-  
-  <div class="form-group">
-    <label for="file">Select a file to upload:</label>
-    <input type="file" id="file" name="file">
-  </div>
-  
-  <button onclick="uploadFile()">Upload File</button>
-  
-  <div id="result">
-    <p>Results will appear here...</p>
-  </div>
-  
-  <script>
-    function uploadFile() {
-      const fileInput = document.getElementById('file');
-      const resultDiv = document.getElementById('result');
-      
-      if (!fileInput.files || fileInput.files.length === 0) {
-        resultDiv.innerHTML = '<p style="color: red;">Please select a file first!</p>';
-        return;
-      }
-      
-      const file = fileInput.files[0];
-      const formData = new FormData();
-      formData.append('file', file);
-      
-      resultDiv.innerHTML = '<p>Uploading...</p>';
-      
-      fetch('/api/coaches/test-upload', {
-        method: 'POST',
-        body: formData
-      })
-      .then(response => response.json())
-      .then(data => {
-        console.log('Upload response:', data);
+    <div class="upload-container">
+        <h1>Pure HTML File Upload Test</h1>
+        <p>This is a standalone HTML form that bypasses React and any middleware to test basic file uploads.</p>
         
-        if (data.success) {
-          resultDiv.innerHTML = `
-            <p style="color: green;">File uploaded successfully!</p>
-            <pre>${JSON.stringify(data, null, 2)}</pre>
-          `;
-        } else {
-          resultDiv.innerHTML = `
-            <p style="color: red;">Error uploading file: ${data.message}</p>
-            <pre>${JSON.stringify(data, null, 2)}</pre>
-          `;
+        <form id="uploadForm" enctype="multipart/form-data" method="post" action="/api/multer-upload-test">
+            <div class="form-group">
+                <label for="file">Select a file to upload:</label>
+                <input type="file" id="file" name="file" onchange="previewImage(this)">
+            </div>
+            
+            <img id="preview" class="preview" alt="Image preview">
+            
+            <button type="submit">Upload File</button>
+        </form>
+        
+        <div id="result" class="result" style="display: none;"></div>
+    </div>
+
+    <script>
+        function previewImage(input) {
+            const preview = document.getElementById('preview');
+            const file = input.files[0];
+            
+            if (file) {
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                }
+                
+                reader.readAsDataURL(file);
+            }
         }
-      })
-      .catch(error => {
-        console.error('Error:', error);
-        resultDiv.innerHTML = `
-          <p style="color: red;">Error: ${error.message}</p>
-        `;
-      });
-    }
-  </script>
+
+        document.getElementById('uploadForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = 'Uploading...';
+            resultDiv.className = 'result';
+            resultDiv.style.display = 'block';
+            
+            try {
+                const formData = new FormData(this);
+                
+                const response = await fetch('/api/multer-upload-test', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    resultDiv.className = 'result success';
+                    resultDiv.innerHTML = `
+                        <strong>Upload Successful!</strong>
+                        <p>File: ${data.file.originalname}</p>
+                        <p>Size: ${Math.round(data.file.size / 1024)} KB</p>
+                        ${data.file.s3Url ? `<p>S3 URL: <a href="${data.file.s3Url}" target="_blank">${data.file.s3Url}</a></p>` : ''}
+                    `;
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.innerHTML = `<strong>Upload Failed:</strong> ${data.message}`;
+                }
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.innerHTML = `<strong>Error:</strong> ${error.message}`;
+            }
+        });
+    </script>
 </body>
 </html>
