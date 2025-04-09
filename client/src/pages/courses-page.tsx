@@ -130,11 +130,7 @@ export default function CoursesPage() {
             {courses.map((course) => (
               <Card 
                 key={course.id}
-                className={`cursor-pointer hover:shadow-lg transition-all relative pb-10 overflow-hidden border-t-4 ${
-                  course.id % 2 === 0 
-                    ? 'border-[#00a2b8] bg-[#e6f7fa]' // A3CEND teal
-                    : 'border-[#f7a3a6] bg-[#fff0f0]' // A3CEND coral pink
-                }`}
+                className="cursor-pointer hover:shadow-lg transition-all relative pb-10 overflow-hidden"
                 onClick={() => navigate(`/courses/${course.id}`)}
               >
                 {isAdmin && (
@@ -164,42 +160,37 @@ export default function CoursesPage() {
                   </div>
                 )}
 
-                <CardHeader>
-                  <div className="flex justify-between items-start gap-4">
-                    <div>
-                      <CardTitle className="text-lg truncate" title={course.title}>
-                        {course.title}
-                      </CardTitle>
-                      <CardDescription className="line-clamp-2 mt-1 break-words">
-                        {course.description}
-                      </CardDescription>
-                    </div>
-                    {course.category && (
-                      <Badge 
-                        variant="outline" 
-                        className={`whitespace-nowrap max-w-[140px] truncate ${
-                          course.id % 2 === 0 
-                            ? 'bg-[#e6f7fa] text-[#00a2b8] border-[#b8e6ee]' // A3CEND teal
-                            : 'bg-[#fff0f0] text-[#f07376] border-[#f7c5c7]' // A3CEND coral pink
-                        }`}
-                      >
-                        {course.category}
-                      </Badge>
-                    )}
-                  </div>
+                <div className={`bg-[#f7a3a6] p-4 mb-2`}>
+                  <h3 className="text-lg font-semibold text-white truncate" title={course.title}>
+                    {course.title}
+                  </h3>
+                  {course.category && (
+                    <Badge 
+                      variant="outline" 
+                      className="whitespace-nowrap max-w-[140px] truncate mt-2 bg-white text-[#f07376] border-white"
+                    >
+                      {course.category}
+                    </Badge>
+                  )}
+                </div>
+
+                <CardHeader className="pt-2">
+                  <CardDescription className="line-clamp-2 break-words max-w-full overflow-hidden">
+                    {course.description}
+                  </CardDescription>
                 </CardHeader>
 
-                <CardFooter className="border-t pt-4 flex justify-between">
-                  <span className="text-sm flex items-center">
-                    <Clock className="h-4 w-4 mr-1 opacity-70" />
+                <CardFooter className="border-t pt-4 flex justify-between items-center">
+                  <span className="text-sm flex items-center whitespace-nowrap">
+                    <Clock className="h-4 w-4 mr-1 opacity-70 shrink-0" />
                     {course.estimatedDuration} minutes
                   </span>
                   <Button 
                     variant="ghost" 
                     size="sm"
-                    className="text-sm font-medium"
+                    className="text-sm font-medium text-[#00a2b8] hover:text-[#00a2b8]/80 px-3 whitespace-nowrap"
                   >
-                    View Course <ChevronRight className="ml-1 h-4 w-4" />
+                    View <ChevronRight className="ml-1 h-4 w-4" />
                   </Button>
                 </CardFooter>
               </Card>
