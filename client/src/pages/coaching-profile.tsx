@@ -565,30 +565,32 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
 
   return (
     <DashboardLayout>
-      <div className="container py-6">
-        {/* Back button with improved spacing */}
+      <div className="container py-8 max-w-6xl mx-auto px-4 sm:px-6">
+        {/* Back button with improved styling and animation */}
         <Button
           variant="ghost"
           onClick={() => navigate("/coaching")}
-          className="mb-6 group"
+          className="mb-8 group hover:bg-primary/5 transition-all duration-200 border border-transparent hover:border-primary/10 shadow-sm"
           size="sm"
         >
-          <ArrowLeft className="mr-2 h-4 w-4 transition-transform group-hover:-translate-x-1" />
-          Back to Coaching
+          <ArrowLeft className="mr-2 h-4 w-4 text-primary transition-transform duration-200 group-hover:-translate-x-1" />
+          <span className="font-medium">Back to Coaching</span>
         </Button>
 
         <div className="space-y-8">
           {/* Profile header with improved layout and styling */}
-          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm border border-border/40">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                <div className="relative">
-                  <Avatar className="h-24 w-24 border-2 border-primary/20 shadow-sm">
+          <div className="bg-gradient-to-br from-white to-primary/5 dark:from-gray-800 dark:to-gray-900 rounded-xl p-8 shadow-md border border-primary/10 transition-all duration-300 hover:shadow-lg">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
+                <div className="relative group">
+                  <div className="absolute -inset-0.5 bg-gradient-to-r from-primary/30 to-primary/10 rounded-full blur opacity-50 group-hover:opacity-75 transition duration-1000"></div>
+                  <Avatar className="h-28 w-28 border-2 border-white dark:border-gray-700 shadow-md relative">
                     <AvatarImage 
                       src={coach.profileImage || undefined} 
                       alt={coach.name || 'Coach'} 
+                      className="object-cover"
                     />
-                    <AvatarFallback className="bg-primary/10 text-lg">
+                    <AvatarFallback className="bg-primary/10 text-xl font-semibold">
                       {coach.name ? coach.name.split(' ').map(n => n[0]).join('').toUpperCase() : 'C'}
                     </AvatarFallback>
                   </Avatar>
@@ -596,10 +598,10 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                     <Button 
                       variant="outline" 
                       size="icon" 
-                      className="absolute -bottom-2 -right-2 rounded-full shadow-sm hover:shadow bg-background" 
+                      className="absolute -bottom-2 -right-2 rounded-full shadow-sm hover:shadow-md hover:scale-110 bg-background transition-all duration-200 ease-in-out" 
                       onClick={handleUploadClick}
                     >
-                      <Upload className="h-4 w-4" />
+                      <Upload className="h-4 w-4 text-primary" />
                     </Button>
                   )}
                   <input 
@@ -612,55 +614,80 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                 </div>
                 
                 <div>
-                  <h1 className="text-2xl md:text-3xl font-bold">{coach?.name || 'Coach'}</h1>
-                  <div className="flex items-center gap-2 mt-1">
-                    <Badge variant="secondary" className="text-primary/80">Coach</Badge>
+                  <h1 className="text-2xl md:text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-gray-900 to-primary dark:from-gray-100 dark:to-primary/80">
+                    {coach?.name || 'Coach'}
+                  </h1>
+                  <div className="flex flex-wrap items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="text-primary font-medium shadow-sm">Coach</Badge>
                     {coach.isActive ? (
-                      <Badge variant="outline" className="bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 border-green-100 dark:border-green-900/30">
-                        Active
+                      <Badge variant="outline" className="bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 border-green-100 dark:border-green-900/30 shadow-sm">
+                        <span className="flex items-center gap-1">
+                          <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></div>
+                          Active
+                        </span>
                       </Badge>
                     ) : (
-                      <Badge variant="outline" className="bg-gray-50 dark:bg-gray-900/20 text-gray-600 dark:text-gray-400">
-                        Inactive
+                      <Badge variant="outline" className="bg-gray-50 dark:bg-gray-900/20 text-gray-600 dark:text-gray-400 shadow-sm">
+                        <span className="flex items-center gap-1">
+                          <div className="w-1.5 h-1.5 rounded-full bg-gray-400"></div>
+                          Inactive
+                        </span>
                       </Badge>
                     )}
                   </div>
                   
-                  {coach.location && (
-                    <div className="flex items-center gap-1 mt-2 text-sm text-muted-foreground">
-                      <MapPin className="h-3.5 w-3.5" />
-                      <span>{coach.location}</span>
-                    </div>
-                  )}
-                  
-                  {user?.isAdmin && coach?.email && (
-                    <div className="flex items-center gap-1 mt-1 text-sm text-muted-foreground">
-                      <Mail className="h-3.5 w-3.5" />
-                      <span>{coach.email}</span>
-                    </div>
-                  )}
+                  <div className="flex flex-col gap-1.5 mt-3">
+                    {coach.location && (
+                      <div className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
+                        <MapPin className="h-3.5 w-3.5 text-primary/70" />
+                        <span>{coach.location}</span>
+                      </div>
+                    )}
+                    
+                    {user?.isAdmin && coach?.email && (
+                      <div className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
+                        <Mail className="h-3.5 w-3.5 text-primary/70" />
+                        <span className="truncate max-w-[250px]" title={coach.email}>{coach.email}</span>
+                      </div>
+                    )}
+                    
+                    {coach?.linkedinProfile && (
+                      <div className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
+                        <SiLinkedin className="h-3.5 w-3.5 text-[#0072b1]" />
+                        <a 
+                          href={coach.linkedinProfile} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="hover:underline truncate max-w-[250px]"
+                          title={coach.linkedinProfile}
+                        >
+                          LinkedIn Profile
+                        </a>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
               
               {(user?.isAdmin || (user?.id && coach?.userId && user.id === coach.userId)) && (
-                <div className="flex space-x-2">
+                <div className="flex flex-wrap gap-3">
                 {user?.isAdmin && (
                   <Button 
                     variant="outline"
                     onClick={() => setIsAssignLearnersDialogOpen(true)}
-                    className="flex items-center"
+                    className="flex items-center bg-white hover:bg-primary/10 border-primary/20 text-primary transition-all duration-200 shadow-sm hover:shadow"
                   >
                     <UserPlus className="h-4 w-4 mr-2" />
-                    Assign Learners
+                    <span>Assign Learners</span>
                   </Button>
                 )}
                 <Button 
                   variant="outline"
                   onClick={() => setIsEditing(true)}
-                  className="flex items-center"
+                  className="flex items-center bg-white hover:bg-primary/10 border-primary/20 text-primary transition-all duration-200 shadow-sm hover:shadow"
                 >
                   <Edit className="h-4 w-4 mr-2" />
-                  Edit Profile
+                  <span>Edit Profile</span>
                 </Button>
               </div>
             )}
@@ -759,63 +786,86 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                 {/* Left Column - 2/3 width on large screens */}
                 <div className="space-y-6 lg:col-span-2">
                   {/* About section with professional summary */}
-                  <Card className="overflow-hidden">
-                    <CardHeader className="bg-background border-b">
+                  <Card className="overflow-hidden shadow-sm hover:shadow-md transition-all duration-300">
+                    <CardHeader className="bg-gradient-to-r from-background to-primary/5 border-b pb-4">
                       <CardTitle className="flex items-center text-xl">
+                        <User className="h-5 w-5 mr-2 text-primary" />
                         About {coach?.name ? coach.name.split(' ')[0] : 'Coach'}
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="pt-6">
                       {coach?.briefProfile && (
-                        <div className="mb-6 p-4 bg-muted/50 rounded-md border-l-4 border-primary italic">
-                          "{coach.briefProfile}"
+                        <div className="mb-6 p-5 bg-muted/30 rounded-lg border-l-4 border-primary/70 italic relative">
+                          <div className="absolute -top-3 -left-3 text-primary/20 text-5xl opacity-30">"</div>
+                          <div className="relative z-10">"{coach.briefProfile}"</div>
+                          <div className="absolute -bottom-3 -right-3 text-primary/20 text-5xl opacity-30">"</div>
                         </div>
                       )}
                       <div className="prose dark:prose-invert max-w-none">
-                        <p>{coach?.bio || "No bio available for this coach."}</p>
+                        <p className="leading-relaxed text-gray-700 dark:text-gray-300">{coach?.bio || "No bio available for this coach."}</p>
                       </div>
                     </CardContent>
                   </Card>
 
                   {/* Areas of Expertise */}
                   {coachTopics && Array.isArray(coachTopics) && coachTopics.length > 0 && (
-                    <Card>
-                      <CardHeader className="pb-3">
+                    <Card className="shadow-sm hover:shadow-md transition-all duration-300">
+                      <CardHeader className="pb-3 bg-gradient-to-r from-background to-primary/5 border-b">
                         <CardTitle className="flex items-center">
-                          <Briefcase className="h-5 w-5 mr-2 text-primary" />
+                          <div className="p-1.5 rounded-full bg-primary/10 mr-2">
+                            <Briefcase className="h-5 w-5 text-primary" />
+                          </div>
                           Areas of Expertise
                         </CardTitle>
+                        <CardDescription>
+                          Specialized coaching topics and skills
+                        </CardDescription>
                       </CardHeader>
-                      <CardContent>
-                        <div className="flex flex-wrap gap-2">
+                      <CardContent className="pt-5">
+                        <div className="flex flex-wrap gap-2.5">
                           {coachTopics.map((topic: any) => (
-                            <Badge key={topic.id} variant="secondary" className="text-sm py-1 px-3">
+                            <Badge 
+                              key={topic.id} 
+                              variant="secondary" 
+                              className="text-sm py-1.5 px-3.5 bg-primary/10 text-primary hover:bg-primary/20 transition-colors border border-primary/10 shadow-sm"
+                            >
+                              <Tags className="h-3.5 w-3.5 mr-1.5" />
                               {topic.name}
                             </Badge>
                           ))}
                         </div>
+                        {coachTopics.length > 5 && (
+                          <p className="text-xs text-muted-foreground mt-4 italic">
+                            {coach?.name || 'This coach'} specializes in {coachTopics.length} different areas of expertise.
+                          </p>
+                        )}
                       </CardContent>
                     </Card>
                   )}
                   
                   {/* Availability Section */}
-                  <Card>
-                    <CardHeader className="flex flex-row items-start pb-3">
+                  <Card className="shadow-sm hover:shadow-md transition-all duration-300">
+                    <CardHeader className="flex flex-row items-start pb-3 bg-gradient-to-r from-background to-primary/5 border-b">
                       <div className="flex-1">
                         <CardTitle className="flex items-center">
                           <CalendarDays className="h-5 w-5 mr-2 text-primary" />
                           Availability
                         </CardTitle>
                         {coach?.availability?.timezone && (
-                          <p className="text-sm text-muted-foreground mt-1">
-                            Timezone: {coach.availability.timezone}
-                          </p>
+                          <div className="flex items-center mt-2 text-sm text-muted-foreground">
+                            <Globe className="h-4 w-4 mr-1.5 text-primary/70" />
+                            <p className="bg-muted/30 px-2 py-0.5 rounded text-xs font-medium">
+                              Timezone: {coach.availability.timezone}
+                            </p>
+                          </div>
                         )}
                       </div>
                     </CardHeader>
-                    <CardContent>
-                      <div className="text-base mb-4">
-                        {coach?.availability?.generalAvailability || "Contact for availability"}
+                    <CardContent className="pt-5">
+                      <div className="text-base mb-5 p-3 bg-primary/5 rounded-md">
+                        <p className="italic text-gray-700 dark:text-gray-300">
+                          {coach?.availability?.generalAvailability || "Contact for availability"}
+                        </p>
                       </div>
                       
                       {/* Weekly Recurring Availability */}
@@ -823,24 +873,32 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                        Array.isArray(coach.availability.recurringAvailability) && 
                        coach.availability.recurringAvailability.length > 0 && (
                         <div className="mb-6">
-                          <h4 className="text-sm font-medium mb-3 flex items-center">
+                          <h4 className="text-sm font-medium mb-4 flex items-center pb-2 border-b">
                             <CalendarClock className="h-4 w-4 mr-2 text-primary" />
-                            Weekly Schedule
+                            <span>Weekly Schedule</span>
                           </h4>
                           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                             {coach.availability.recurringAvailability.map((item: any, index: number) => (
-                              <div key={index} className="p-3 border rounded-md text-sm bg-background hover:bg-muted/50 transition-colors">
-                                <div className="flex items-center gap-2">
+                              <div 
+                                key={index} 
+                                className="p-4 border rounded-md text-sm bg-white dark:bg-gray-800 hover:bg-primary/5 transition-colors shadow-sm hover:shadow"
+                              >
+                                <div className="flex items-center justify-between gap-2 pb-2 border-b border-primary/10 mb-2">
                                   <p className="font-medium text-primary">{item?.day || "Unknown Day"}</p>
                                   {item?.repeatWeekly && (
-                                    <Badge variant="outline" className="text-xs">Weekly</Badge>
+                                    <Badge variant="outline" className="text-xs py-0 bg-primary/10 border-primary/20">
+                                      <CalendarRange className="h-3 w-3 mr-1" />
+                                      Weekly
+                                    </Badge>
                                   )}
                                 </div>
-                                <div className="mt-2 space-y-1">
+                                <div className="mt-2 space-y-2">
                                   {item?.slots && Array.isArray(item.slots) && item.slots.map((slot: any, slotIndex: number) => (
-                                    <div key={slotIndex} className="flex items-center text-sm">
-                                      <Clock className="h-3 w-3 mr-1 text-primary/70" />
-                                      <span>{slot?.startTime || "00:00"} - {slot?.endTime || "00:00"}</span>
+                                    <div key={slotIndex} className="flex items-center text-sm bg-muted/30 p-1.5 px-2 rounded">
+                                      <Clock className="h-3.5 w-3.5 mr-1.5 text-primary/80" />
+                                      <span className="font-medium">{slot?.startTime || "00:00"}</span>
+                                      <span className="mx-1 text-muted-foreground">–</span>
+                                      <span className="font-medium">{slot?.endTime || "00:00"}</span>
                                     </div>
                                   ))}
                                 </div>
@@ -857,14 +915,16 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                 <div className="space-y-6">
                   {/* Assigned Learners Card (only visible for coach and admin) */}
                   {(user?.isAdmin || (user?.id && coach?.userId && user.id === coach.userId)) && (
-                    <Card className="overflow-hidden">
-                      <CardHeader className="bg-muted/30 pb-3">
+                    <Card className="overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 border-primary/10">
+                      <CardHeader className="bg-gradient-to-r from-primary/5 to-background pb-3 border-b">
                         <CardTitle className="flex items-center text-lg">
-                          <UserPlus className="mr-2 h-5 w-5 text-primary" />
+                          <div className="p-1.5 rounded-full bg-primary/10 mr-2">
+                            <UserPlus className="h-5 w-5 text-primary" />
+                          </div>
                           Assigned Learners
                         </CardTitle>
                       </CardHeader>
-                      <CardContent className="pt-4">
+                      <CardContent className="pt-5">
                         {coach?.id && (
                           <AssignedCoacheesList coachId={coach.id} />
                         )}
@@ -874,19 +934,24 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                   
                   {/* Certifications Card */}
                   {coach?.certifications && Array.isArray(coach.certifications) && coach.certifications.length > 0 && (
-                    <Card className="overflow-hidden">
-                      <CardHeader className="bg-primary/5 pb-3">
+                    <Card className="overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 border-primary/10">
+                      <CardHeader className="bg-gradient-to-r from-primary/5 to-background pb-3 border-b">
                         <CardTitle className="flex items-center text-lg">
-                          <Award className="mr-2 h-5 w-5 text-primary" />
+                          <div className="p-1.5 rounded-full bg-primary/10 mr-2">
+                            <Award className="h-5 w-5 text-primary" />
+                          </div>
                           Certifications
                         </CardTitle>
                       </CardHeader>
-                      <CardContent className="pt-4">
-                        <div className="space-y-2">
+                      <CardContent className="pt-5">
+                        <div className="space-y-3">
                           {coach.certifications.map((cert: string, index: number) => (
-                            <div key={index} className="flex items-start">
-                              <div className="w-2 h-2 rounded-full bg-primary mr-2 mt-2"></div>
-                              <span>{cert}</span>
+                            <div 
+                              key={index} 
+                              className="flex items-start p-2 rounded-md hover:bg-muted/30 transition-colors"
+                            >
+                              <div className="w-2 h-2 rounded-full bg-primary mr-3 mt-2 shadow-sm"></div>
+                              <span className="text-gray-700 dark:text-gray-300">{cert}</span>
                             </div>
                           ))}
                         </div>
@@ -896,25 +961,28 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                   
                   {/* LinkedIn Profile Card */}
                   {coach?.linkedinProfile && (
-                    <Card className="overflow-hidden">
-                      <CardHeader className="bg-[#0072b1]/10 pb-3">
+                    <Card className="overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 border-[#0072b1]/20">
+                      <CardHeader className="bg-gradient-to-r from-[#0072b1]/10 to-background pb-3 border-b">
                         <CardTitle className="flex items-center text-lg text-[#0072b1]">
-                          <SiLinkedin className="mr-2 h-5 w-5" />
-                          LinkedIn
+                          <div className="p-1.5 rounded-full bg-[#0072b1]/10 mr-2">
+                            <SiLinkedin className="h-5 w-5 text-[#0072b1]" />
+                          </div>
+                          LinkedIn Profile
                         </CardTitle>
                       </CardHeader>
-                      <CardContent className="pt-4">
-                        <p className="text-sm mb-3 break-words">
+                      <CardContent className="pt-5">
+                        <p className="text-sm mb-4 break-words bg-muted/20 p-3 rounded-md italic">
                           {coach.linkedinProfile}
                         </p>
                         <Button 
                           variant="outline" 
                           size="sm" 
-                          className="mt-3 w-full border-[#0072b1] text-[#0072b1] hover:bg-[#0072b1] hover:text-white"
+                          className="w-full border-[#0072b1] text-[#0072b1] hover:bg-[#0072b1] hover:text-white transition-colors duration-300 shadow-sm hover:shadow group"
                           onClick={() => coach.linkedinProfile ? window.open(coach.linkedinProfile, '_blank') : null}
                         >
-                          <SiLinkedin className="mr-2 h-4 w-4" />
+                          <SiLinkedin className="mr-2 h-4 w-4 group-hover:scale-110 transition-transform duration-200" />
                           View on LinkedIn
+                          <ExternalLink className="ml-2 h-3.5 w-3.5 opacity-70" />
                         </Button>
                       </CardContent>
                     </Card>
