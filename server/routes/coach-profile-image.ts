@@ -14,7 +14,7 @@ function handleFileUpload(req: Request) {
     throw new Error('No files were uploaded');
   }
   
-  const file = req.files.profileImage;
+  const file = req.files.file;
   if (Array.isArray(file)) {
     throw new Error('Multiple files are not supported');
   }
