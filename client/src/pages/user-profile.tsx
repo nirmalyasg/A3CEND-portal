@@ -592,57 +592,47 @@ export default function UserProfilePage() {
                             : 'No URL'}
                         </div>
                         
-                        {/* Use direct image with fallback to direct S3 URL */}
+                        {/* Simplified image handling - just try direct URLs */}
                         {profileImageUrl ? (
                           <div className="relative w-24 h-24 rounded-full overflow-hidden border-2 border-primary/20">
-                            {/* Create a direct URL to S3 as fallback if signed URL doesn't work */}
+                            {/* If we have a user profile image path, create both URLs */}
                             {user?.profileImage ? (
-                              <picture>
-                                {/* First try signed URL */}
-                                <source srcSet={profileImageUrl} />
-                                {/* Fallback to direct S3 URL if needed */}
-                                <source srcSet={`https://a3cendkb.s3.eu-north-1.amazonaws.com/${user.profileImage}`} />
+                              <>
+                                {/* Try the direct S3 URL for simplicity */}
                                 <img 
-                                  src={profileImageUrl} 
+                                  key={new Date().getTime()} // Force refresh
+                                  src={`https://a3cendkb.s3.eu-north-1.amazonaws.com/${user.profileImage}`}
                                   alt={user?.displayName || 'User'}
                                   className="w-full h-full object-cover"
                                   onError={(e) => {
-                                    console.error("Error loading profile image:", e);
-                                    console.error("Trying direct S3 URL for:", user?.profileImage);
+                                    console.error("Direct S3 URL failed, trying signed URL");
+                                    // Switch to signed URL if direct fails
+                                    (e.target as HTMLImageElement).src = profileImageUrl;
                                     
-                                    // Try direct S3 URL if signed URL fails
-                                    const imgElement = e.target as HTMLImageElement;
-                                    if (user?.profileImage) {
-                                      // Set a new src without manipulating the DOM directly
-                                      imgElement.src = `https://a3cendkb.s3.eu-north-1.amazonaws.com/${user.profileImage}`;
-                                      
-                                      // Handle error on the fallback URL as well
-                                      imgElement.onerror = () => {
-                                        console.error("Both URLs failed, showing fallback letter");
-                                        // Safe to replace the entire image with a letter
-                                        imgElement.style.display = 'none';
-                                      };
-                                    } else {
-                                      // If no profile image exists, just hide the img
-                                      imgElement.style.display = 'none';
-                                      console.log("No profile image available, hiding image element");
-                                    }
+                                    // Set up error handler for signed URL too
+                                    (e.target as HTMLImageElement).onerror = () => {
+                                      console.error("Both image URLs failed");
+                                      (e.target as HTMLImageElement).style.display = 'none';
+                                    };
                                   }}
                                   onLoad={(e) => {
-                                    console.log("Profile image loaded successfully:", (e.target as HTMLImageElement).src);
+                                    console.log("Profile image loaded successfully from:", (e.target as HTMLImageElement).src);
                                   }}
                                 />
-                              </picture>
+                                {/* Fallback letter avatar ready to be shown if needed */}
+                                <div className="hidden absolute inset-0 flex items-center justify-center bg-gray-100 text-gray-700 text-xl font-medium" id="fallbackAvatar">
+                                  {user?.displayName?.charAt(0) || 'U'}
+                                </div>
+                              </>
                             ) : (
+                              // No profile image path available, just try the URL
                               <img 
                                 src={profileImageUrl}
                                 alt={user?.displayName || 'User'}
                                 className="w-full h-full object-cover"
                                 onError={(e) => {
-                                  console.error("Error loading profile image and no direct path available");
-                                  // Just hide the image element on error
-                                  const imgElement = e.target as HTMLImageElement;
-                                  imgElement.style.display = 'none';
+                                  console.error("No profile image path and URL failed");
+                                  (e.target as HTMLImageElement).style.display = 'none';
                                 }}
                               />
                             )}
