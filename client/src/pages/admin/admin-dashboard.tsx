@@ -164,12 +164,46 @@ export default function AdminDashboard() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("overview");
   
-  // Fetch dashboard metrics from the API
-  const { data: metricsData, isLoading: isLoadingMetrics } = useQuery({
+  // Fetch dashboard metrics from the API with enhanced debugging
+  console.log("About to fetch dashboard metrics from /api/admin/metrics/dashboard");
+  const { data: metricsData, isLoading: isLoadingMetrics, error: metricsError } = useQuery({
     queryKey: ['/api/admin/metrics/dashboard'],
     refetchOnWindowFocus: false,
-    retry: 3
+    staleTime: 0, // Don't cache results for testing
+    retry: 5, // Increase retry count to ensure we get data
+    onSuccess: (data) => {
+      console.log("Dashboard metrics API success - UPDATED:", data);
+      // Check the structure of the returned data
+      if (data && data.success) {
+        console.log("API success flag is true");
+        if (data.data) {
+          console.log("API data structure:", Object.keys(data.data));
+          // Check for specific keys
+          if (data.data.coaches !== undefined) {
+            console.log("Coaches count found:", data.data.coaches);
+          }
+          if (data.data.learners !== undefined) {
+            console.log("Learners count found:", data.data.learners);
+          }
+          if (data.data.activeUsers !== undefined) {
+            console.log("WARNING: Old API schema detected with activeUsers:", data.data.activeUsers);
+          }
+        } else {
+          console.log("API success but no data property");
+        }
+      } else {
+        console.log("API success flag is false or missing");
+      }
+    },
+    onError: (error) => {
+      console.error("Dashboard metrics API error - UPDATED:", error);
+    }
   });
+  
+  // Log metrics data and errors for debugging
+  if (metricsError) {
+    console.error("Complete metrics error details:", metricsError);
+  }
   
   // Add a loading indicator while metrics are loading
   if (isLoadingMetrics) {
@@ -264,19 +298,66 @@ export default function AdminDashboard() {
     }
   ];
   
-  // Use real metrics data from API if available, otherwise use default/empty values
-  const stats = (metricsData as any)?.success ? (metricsData as any)?.data : {
-    coaches: 0,
-    learners: 0,
-    activeCourses: 0,
-    assessmentsTaken: 0,
-    changes: {
-      coachChange: 0,
-      learnerChange: 0,
-      courseChange: 0,
-      assessmentChange: 0
+  // Log the metrics data to help with debugging
+  console.log("Raw metrics data:", metricsData);
+  
+  // Check if we have the expected structure and log what we find
+  if (metricsData) {
+    if ((metricsData as any).success) {
+      console.log("Success flag found in metricsData");
+      if ((metricsData as any).data) {
+        console.log("Data found in metricsData:", (metricsData as any).data);
+        if ((metricsData as any).data.activeUsers) {
+          console.log("Found old activeUsers key instead of coaches/learners");
+        }
+        if ((metricsData as any).data.coaches) {
+          console.log("Found coaches:", (metricsData as any).data.coaches);
+        }
+        if ((metricsData as any).data.learners) {
+          console.log("Found learners:", (metricsData as any).data.learners);
+        }
+      } else {
+        console.log("No data property found in metricsData");
+      }
+    } else {
+      console.log("No success flag found in metricsData");
     }
-  };
+  } else {
+    console.log("metricsData is null or undefined");
+  }
+  
+  // Use real metrics data from API, or fall back to the right structure with zeros
+  // Explicitly handle the possibility that the API might be returning the old schema
+  const stats = (metricsData as any)?.success ? 
+    // If we have the new format (with coaches/learners)
+    ((metricsData as any)?.data?.coaches !== undefined ? 
+      (metricsData as any)?.data : 
+      // If we have the old format (with activeUsers), map it to the new format
+      {
+        coaches: (metricsData as any)?.data?.activeUsers || 0,
+        learners: 0, // No direct mapping for this in the old format
+        activeCourses: (metricsData as any)?.data?.activeCourses || 0,
+        assessmentsTaken: (metricsData as any)?.data?.assessmentsTaken || 0,
+        changes: {
+          coachChange: (metricsData as any)?.data?.changes?.userChange || 0,
+          learnerChange: 0, // No direct mapping for this in the old format
+          courseChange: (metricsData as any)?.data?.changes?.courseChange || 0,
+          assessmentChange: (metricsData as any)?.data?.changes?.assessmentChange || 0
+        }
+      }
+    ) : {
+      // Default fallback values if no data is available
+      coaches: 0,
+      learners: 0,
+      activeCourses: 0,
+      assessmentsTaken: 0,
+      changes: {
+        coachChange: 0,
+        learnerChange: 0,
+        courseChange: 0,
+        assessmentChange: 0
+      }
+    };
   
   // Sample recent activities - in real app this would come from an API call
   const recentActivities = [
