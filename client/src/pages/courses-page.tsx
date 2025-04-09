@@ -135,30 +135,32 @@ export default function CoursesPage() {
               >
                 {isAdmin && (
                   <div 
-                    className="absolute top-2 right-2 z-10 flex gap-1"
+                    className="absolute top-3 right-3 z-10 opacity-80 hover:opacity-100"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 rounded-full bg-white hover:bg-gray-100"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        navigate(`/courses/${course.id}/edit`);
-                      }}
-                      title="Edit course"
-                    >
-                      <Edit className="h-4 w-4 text-blue-600" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 rounded-full bg-white hover:bg-gray-100"
-                      onClick={(e) => handleDeleteClick(e, course.id)}
-                      title="Delete course"
-                    >
-                      <Trash className="h-4 w-4 text-red-600" />
-                    </Button>
+                    <div className="flex border border-gray-100 rounded-md bg-white shadow-sm">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 px-2 rounded-l-md border-r border-gray-100 hover:bg-blue-50"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/courses/${course.id}/edit`);
+                        }}
+                        title="Edit course"
+                      >
+                        <Edit className="h-4 w-4 text-blue-600" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 px-2 rounded-r-md hover:bg-red-50"
+                        onClick={(e) => handleDeleteClick(e, course.id)}
+                        title="Delete course"
+                      >
+                        <Trash className="h-4 w-4 text-red-600" />
+                      </Button>
+                    </div>
                   </div>
                 )}
                 <CardHeader>
