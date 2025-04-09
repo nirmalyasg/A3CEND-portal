@@ -82,11 +82,12 @@ router.post("/:id/profile-image", async (req: ExtendedRequest, res: Response) =>
     
     console.log("[User Profile] Uploading to S3 with key:", s3Key);
     
-    // Upload directly from memory to S3
+    // Upload directly from memory to S3 and make it public
     const result = await uploadFileToS3(
       uploadedFile.data, 
       s3Key, 
-      uploadedFile.mimetype
+      uploadedFile.mimetype,
+      true // Make it public, just like coach profile images
     );
     
     if (!result) {

@@ -592,13 +592,27 @@ export default function UserProfilePage() {
                             : 'No URL'}
                         </div>
                         
-                        {/* Ultra-simplified image display approach */}
+                        {/* Direct S3 public access approach */}
                         <div className="relative w-24 h-24 rounded-full overflow-hidden border-2 border-primary/20">
                           {user?.profileImage ? (
                             <img 
-                              src={`https://a3cendkb.s3.eu-north-1.amazonaws.com/${user.profileImage}`}
+                              key={new Date().getTime()} // Force refresh on each render
+                              src={user.profileImage.includes('http') 
+                                ? user.profileImage 
+                                : `https://${process.env.S3_BUCKET_NAME || 'a3cendkb'}.s3.${process.env.AWS_REGION || 'eu-north-1'}.amazonaws.com/${user.profileImage}`}
                               alt={user?.displayName || 'User'}
                               className="w-full h-full object-cover"
+                              onError={(e) => {
+                                console.error("Failed to load image from direct URL");
+                                // Use fallback if direct URL fails
+                                if (profileImageUrl) {
+                                  (e.target as HTMLImageElement).src = profileImageUrl;
+                                  (e.target as HTMLImageElement).onerror = () => {
+                                    console.error("Fallback URL also failed");
+                                    (e.target as HTMLImageElement).style.display = 'none';
+                                  };
+                                }
+                              }}
                             />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center bg-gray-100 text-gray-700 text-xl font-medium">
