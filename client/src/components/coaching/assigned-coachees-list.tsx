@@ -10,6 +10,12 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { 
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger 
+} from '@/components/ui/tooltip';
 import { User } from '@shared/schema';
 
 interface ApiResponse<T> {
@@ -118,7 +124,7 @@ export default function AssignedCoacheesList({ coachId }: AssignedCoacheesListPr
             {assignments.map((assignment) => (
               <div 
                 key={assignment.id} 
-                className="flex items-center justify-between p-2 rounded-md hover:bg-muted/50 transition-colors"
+                className="flex flex-col sm:flex-row sm:items-center justify-between p-2 rounded-md hover:bg-muted/50 transition-colors gap-2"
               >
                 <div className="flex items-center space-x-4">
                   <Avatar>
@@ -130,15 +136,32 @@ export default function AssignedCoacheesList({ coachId }: AssignedCoacheesListPr
                       {(assignment.learner?.displayName || 'C').substring(0, 1)}
                     </AvatarFallback>
                   </Avatar>
-                  <div>
-                    <div className="font-medium">{assignment.learner?.displayName || 'Unknown Coachee'}</div>
-                    <div className="text-sm text-muted-foreground">{assignment.learner?.email || ''}</div>
+                  <div className="min-w-0 max-w-[200px]"> {/* Control width and enable truncation */}
+                    <div className="font-medium truncate">
+                      {assignment.learner?.displayName || 'Unknown Coachee'}
+                    </div>
+                    
+                    {/* Email with tooltip */}
+                    {assignment.learner?.email && (
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <div className="text-sm text-muted-foreground truncate">
+                              {assignment.learner.email}
+                            </div>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>{assignment.learner.email}</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    )}
                   </div>
                 </div>
                 <Button 
                   variant="ghost" 
                   size="sm"
-                  className="text-primary"
+                  className="text-primary self-end sm:self-auto"
                   onClick={() => {
                     // Implement navigation to learner details or session creation
                     // window.location.href = `/coaching/sessions/new?learnerId=${assignment.learnerId}`;
