@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
@@ -53,7 +53,8 @@ import {
   CheckCircle as CheckCircle2,
   AlertTriangle,
   Link as LinkIcon,
-  ExternalLink
+  ExternalLink,
+  Upload
 } from 'lucide-react';
 import DashboardLayout from '@/components/layout/dashboard-layout';
 import { cn } from '@/lib/utils';
@@ -212,10 +213,27 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
   return (
     <Card>
       <CardHeader className="flex flex-row gap-4 items-start">
-        <Avatar className="h-20 w-20">
-          <AvatarImage src={coachProfile?.profileImage || ''} alt={coachProfile?.name} />
-          <AvatarFallback className="text-2xl">{coachProfile?.name?.charAt(0) || user?.username?.charAt(0)}</AvatarFallback>
-        </Avatar>
+        <div className="relative">
+          <Avatar className="h-20 w-20">
+            <AvatarImage src={coachProfile?.profileImage || ''} alt={coachProfile?.name} />
+            <AvatarFallback className="text-2xl">{coachProfile?.name?.charAt(0) || user?.username?.charAt(0)}</AvatarFallback>
+          </Avatar>
+          <Button 
+            variant="outline" 
+            size="icon" 
+            className="absolute -bottom-2 -right-2 rounded-full h-8 w-8" 
+            onClick={handleUploadClick}
+          >
+            <Upload className="h-4 w-4" />
+          </Button>
+          <input 
+            type="file" 
+            ref={fileInputRef} 
+            accept="image/*" 
+            onChange={handleFileChange} 
+            className="hidden" 
+          />
+        </div>
         <div className="flex-1">
           <div className="flex justify-between items-start">
             <div>
@@ -324,6 +342,7 @@ export default function CoachDashboard() {
   const { toast } = useToast();
   const location = useLocation();
   const queryClient = useQueryClient();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   
   // Get the tab from URL query parameters if exists
   const searchParams = new URLSearchParams(location.search);
@@ -488,6 +507,38 @@ export default function CoachDashboard() {
     },
   });
 
+  // Set up mutation for uploading profile image
+  const uploadProfileImageMutation = useMutation({
+    mutationFn: async (formData: FormData) => {
+      const response = await fetch(`/api/coaches/${coachProfile?.id}/upload-profile-image`, {
+        method: 'POST',
+        body: formData,
+        // Don't set Content-Type here, it will be set automatically with FormData
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to upload profile image');
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Success',
+        description: 'Profile image uploaded successfully',
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/coach/profile'] });
+    },
+    onError: (error) => {
+      console.error("Error uploading profile image:", error);
+      toast({
+        title: 'Error',
+        description: `Failed to upload image: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        variant: 'destructive',
+      });
+    },
+  });
+  
   // Set up mutation for adding availability slot
   const addAvailabilityMutation = useMutation({
     mutationFn: async (newAvailability: Partial<CoachProfile>) => {
@@ -714,6 +765,23 @@ export default function CoachDashboard() {
   const cancelledSessions = coachSessions?.filter(
     session => session.status === 'cancelled'
   ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime());
+
+  // Handle profile image upload click
+  const handleUploadClick = () => {
+    fileInputRef.current?.click();
+  };
+  
+  // Handle file change event
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    const formData = new FormData();
+    formData.append("file", file);
+    
+    console.log("Uploading profile image:", file.name, "size:", file.size);
+    uploadProfileImageMutation.mutate(formData);
+  };
 
   // Handle updating coach profile
   const handleUpdateCoachProfile = () => {
