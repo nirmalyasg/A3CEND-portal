@@ -671,31 +671,356 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
             <Card>
               <CardHeader>
                 <CardTitle>Edit Profile</CardTitle>
+                <CardDescription>Update your coaching profile information</CardDescription>
               </CardHeader>
               <CardContent>
                 <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                    {/* Form fields - these are already well structured */}
-                    {/* ... existing form fields ... */}
-                    <div className="flex justify-end space-x-2 mt-6">
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                    {/* Basic Information Section */}
+                    <div className="bg-muted/30 p-4 rounded-lg mb-6">
+                      <h3 className="text-lg font-medium mb-4">Basic Information</h3>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormField
+                          control={form.control}
+                          name="name"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Name</FormLabel>
+                              <FormControl>
+                                <Input placeholder="Full name" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        
+                        <FormField
+                          control={form.control}
+                          name="email"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Email</FormLabel>
+                              <FormControl>
+                                <Input type="email" placeholder="Email address" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        
+                        <FormField
+                          control={form.control}
+                          name="location"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Location</FormLabel>
+                              <FormControl>
+                                <Input placeholder="City, Country" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        
+                        <FormField
+                          control={form.control}
+                          name="linkedinProfile"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>LinkedIn Profile URL</FormLabel>
+                              <FormControl>
+                                <Input placeholder="https://linkedin.com/in/your-profile" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                    </div>
+                    
+                    {/* Professional Information Section */}
+                    <div className="bg-muted/30 p-4 rounded-lg mb-6">
+                      <h3 className="text-lg font-medium mb-4">Professional Information</h3>
+                      
+                      <FormField
+                        control={form.control}
+                        name="briefProfile"
+                        render={({ field }) => (
+                          <FormItem className="mb-4">
+                            <FormLabel>Professional Summary</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="A brief professional summary or tagline" 
+                                className="min-h-20" 
+                                {...field} 
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="bio"
+                        render={({ field }) => (
+                          <FormItem className="mb-4">
+                            <FormLabel>Biography</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Detailed biography, including professional experience and coaching approach" 
+                                className="min-h-32" 
+                                {...field} 
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    
+                    {/* Expertise and Qualifications Section */}
+                    <div className="bg-muted/30 p-4 rounded-lg mb-6">
+                      <h3 className="text-lg font-medium mb-4">Expertise & Qualifications</h3>
+                      
+                      {/* Languages */}
+                      <div className="mb-6">
+                        <Label className="block mb-2">Languages</Label>
+                        <div className="flex flex-wrap gap-2 mb-3">
+                          {form.watch("languages")?.map((language: string, index: number) => (
+                            <Badge key={index} variant="secondary" className="flex items-center gap-1 px-3 py-1.5">
+                              {language}
+                              <Button 
+                                type="button" 
+                                variant="ghost" 
+                                size="icon" 
+                                className="h-5 w-5 rounded-full ml-1 hover:bg-destructive/20"
+                                onClick={() => {
+                                  const currentLanguages = form.getValues("languages") || [];
+                                  form.setValue(
+                                    "languages",
+                                    currentLanguages.filter((_, i) => i !== index)
+                                  );
+                                }}
+                              >
+                                <X className="h-3 w-3" />
+                              </Button>
+                            </Badge>
+                          ))}
+                        </div>
+                        <div className="flex gap-2">
+                          <Input 
+                            id="add-language" 
+                            placeholder="Add a language"
+                            className="flex-1"
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                const input = e.currentTarget;
+                                const value = input.value.trim();
+                                if (value) {
+                                  const currentLanguages = form.getValues("languages") || [];
+                                  if (!currentLanguages.includes(value)) {
+                                    form.setValue("languages", [...currentLanguages, value]);
+                                    input.value = "";
+                                  }
+                                }
+                              }
+                            }}
+                          />
+                          <Button 
+                            type="button"
+                            onClick={() => {
+                              const input = document.getElementById("add-language") as HTMLInputElement;
+                              const value = input.value.trim();
+                              if (value) {
+                                const currentLanguages = form.getValues("languages") || [];
+                                if (!currentLanguages.includes(value)) {
+                                  form.setValue("languages", [...currentLanguages, value]);
+                                  input.value = "";
+                                }
+                              }
+                            }}
+                          >
+                            Add
+                          </Button>
+                        </div>
+                      </div>
+                      
+                      {/* Certifications */}
+                      <div className="mb-6">
+                        <Label className="block mb-2">Certifications</Label>
+                        <div className="flex flex-wrap gap-2 mb-3">
+                          {form.watch("certifications")?.map((cert: string, index: number) => (
+                            <Badge key={index} variant="outline" className="flex items-center gap-1 px-3 py-1.5 bg-primary/5">
+                              {cert}
+                              <Button 
+                                type="button" 
+                                variant="ghost" 
+                                size="icon" 
+                                className="h-5 w-5 rounded-full ml-1 hover:bg-destructive/20"
+                                onClick={() => {
+                                  const currentCerts = form.getValues("certifications") || [];
+                                  form.setValue(
+                                    "certifications",
+                                    currentCerts.filter((_, i) => i !== index)
+                                  );
+                                }}
+                              >
+                                <X className="h-3 w-3" />
+                              </Button>
+                            </Badge>
+                          ))}
+                        </div>
+                        <div className="flex gap-2">
+                          <Input 
+                            id="add-certification" 
+                            placeholder="Add a certification"
+                            className="flex-1"
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                const input = e.currentTarget;
+                                const value = input.value.trim();
+                                if (value) {
+                                  const currentCerts = form.getValues("certifications") || [];
+                                  form.setValue("certifications", [...currentCerts, value]);
+                                  input.value = "";
+                                }
+                              }
+                            }}
+                          />
+                          <Button 
+                            type="button"
+                            onClick={() => {
+                              const input = document.getElementById("add-certification") as HTMLInputElement;
+                              const value = input.value.trim();
+                              if (value) {
+                                const currentCerts = form.getValues("certifications") || [];
+                                form.setValue("certifications", [...currentCerts, value]);
+                                input.value = "";
+                              }
+                            }}
+                          >
+                            Add
+                          </Button>
+                        </div>
+                      </div>
+                      
+                      {/* Coaching Topics */}
+                      {topicData && (
+                        <div>
+                          <Label className="block mb-2">Coaching Topics</Label>
+                          <div className="flex flex-wrap gap-2 p-3 border rounded-md bg-background">
+                            {topicData.map((topic: any) => {
+                              const isSelected = form.watch("topics")?.includes(topic.id);
+                              return (
+                                <Badge 
+                                  key={topic.id} 
+                                  variant={isSelected ? "default" : "outline"}
+                                  className="cursor-pointer px-3 py-1.5"
+                                  onClick={() => {
+                                    const currentTopics = form.getValues("topics") || [];
+                                    if (isSelected) {
+                                      form.setValue(
+                                        "topics",
+                                        currentTopics.filter(id => id !== topic.id)
+                                      );
+                                    } else {
+                                      form.setValue("topics", [...currentTopics, topic.id]);
+                                    }
+                                  }}
+                                >
+                                  {topic.name}
+                                </Badge>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    
+                    {/* Availability Section */}
+                    <div className="bg-muted/30 p-4 rounded-lg mb-6">
+                      <h3 className="text-lg font-medium mb-4">Availability</h3>
+                      
+                      <FormField
+                        control={form.control}
+                        name="availability.generalAvailability"
+                        render={({ field }) => (
+                          <FormItem className="mb-4">
+                            <FormLabel>General Availability</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Describe your general availability for coaching sessions" 
+                                className="min-h-20" 
+                                {...field} 
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="availability.timezone"
+                        render={({ field }) => (
+                          <FormItem className="mb-4">
+                            <FormLabel>Timezone</FormLabel>
+                            <Select 
+                              value={field.value} 
+                              onValueChange={field.onChange}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select your timezone" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="UTC">UTC</SelectItem>
+                                <SelectItem value="America/New_York">Eastern Time (ET)</SelectItem>
+                                <SelectItem value="America/Chicago">Central Time (CT)</SelectItem>
+                                <SelectItem value="America/Denver">Mountain Time (MT)</SelectItem>
+                                <SelectItem value="America/Los_Angeles">Pacific Time (PT)</SelectItem>
+                                <SelectItem value="Europe/London">London (GMT)</SelectItem>
+                                <SelectItem value="Europe/Berlin">Central European Time (CET)</SelectItem>
+                                <SelectItem value="Asia/Kolkata">India (IST)</SelectItem>
+                                <SelectItem value="Asia/Singapore">Singapore</SelectItem>
+                                <SelectItem value="Asia/Tokyo">Japan (JST)</SelectItem>
+                                <SelectItem value="Australia/Sydney">Sydney (AEST)</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    
+                    <div className="flex justify-end space-x-3 pt-4 border-t">
                       <Button 
                         type="button" 
                         variant="outline" 
                         onClick={() => setIsEditing(false)}
                       >
+                        <X className="mr-2 h-4 w-4" />
                         Cancel
                       </Button>
                       <Button 
                         type="submit" 
                         disabled={updateCoachMutation.isPending}
+                        className="px-6"
                       >
                         {updateCoachMutation.isPending ? (
                           <>
                             <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                            Saving...
+                            Saving Changes...
                           </>
                         ) : (
-                          'Save Changes'
+                          <>
+                            <Save className="mr-2 h-4 w-4" />
+                            Save Changes
+                          </>
                         )}
                       </Button>
                     </div>
