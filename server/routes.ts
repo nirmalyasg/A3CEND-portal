@@ -1525,6 +1525,47 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
+  
+  // Update coaching topics for a coach
+  app.patch("/api/coach/:coachId/topics", async (req, res) => {
+    try {
+      const coachId = parseInt(req.params.coachId);
+      const { topics } = req.body;
+      
+      if (!coachId || isNaN(coachId)) {
+        return res.status(400).json({ message: "Invalid coach ID" });
+      }
+      
+      if (!Array.isArray(topics)) {
+        return res.status(400).json({ 
+          message: "Invalid topics data. Expected an array of topic IDs.",
+          receivedData: topics
+        });
+      }
+      
+      // Ensure all topic IDs are valid numbers
+      const topicIds = topics.map(id => parseInt(id)).filter(id => !isNaN(id));
+      
+      console.log(`[API] Updating topics for coach ID: ${coachId}`, topicIds);
+      
+      // Update coach topics in the database
+      await storage.updateCoachTopics(coachId, topicIds);
+      
+      // Return success response
+      res.json({ 
+        success: true, 
+        message: "Coach topics updated successfully",
+        coachId,
+        topicCount: topicIds.length
+      });
+    } catch (error) {
+      console.error("Error updating coach topics:", error);
+      res.status(500).json({
+        message: "Failed to update coach topics",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
 
   // Coaching endpoints
   app.get("/api/coaches", async (req, res) => {

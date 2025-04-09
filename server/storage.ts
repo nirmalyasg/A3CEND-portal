@@ -228,6 +228,7 @@ export interface IStorage {
   // Coach Topics Management
   assignTopicToCoach(coachTopic: Omit<CoachTopic, "id">): Promise<CoachTopic>;
   getCoachTopics(coachId: number): Promise<CoachTopic[]>;
+  updateCoachTopics(coachId: number, topicIds: number[]): Promise<void>;
   getTopicCoaches(topicId: number): Promise<CoachTopic[]>;
 
   // Coach Cohort Management
@@ -3933,6 +3934,52 @@ Format your response as a structured JSON with the following fields:
 
   async getCoachTopics(coachId: number): Promise<CoachTopic[]> {
     return db.select().from(coachTopics).where(eq(coachTopics.coachId, coachId));
+  }
+  
+  async updateCoachTopics(coachId: number, topicIds: number[]): Promise<void> {
+    try {
+      console.log(`[Storage] Updating coach topics for coach ID: ${coachId}`, topicIds);
+      
+      // Step 1: Get existing coach topics
+      const existingTopics = await this.getCoachTopics(coachId);
+      const existingTopicIds = existingTopics.map(t => t.topicId);
+      
+      // Step 2: Find topics to add and topics to remove
+      const topicsToAdd = topicIds.filter(id => !existingTopicIds.includes(id));
+      const topicsToRemove = existingTopics.filter(t => !topicIds.includes(t.topicId));
+      
+      console.log(`[Storage] Topics to add: ${topicsToAdd.length}, Topics to remove: ${topicsToRemove.length}`);
+      
+      // Step 3: Use a transaction to ensure atomicity
+      await db.transaction(async (tx) => {
+        // Delete topics that are no longer associated with this coach
+        if (topicsToRemove.length > 0) {
+          await tx.delete(coachTopics)
+            .where(
+              and(
+                eq(coachTopics.coachId, coachId),
+                inArray(coachTopics.topicId, topicsToRemove.map(t => t.topicId))
+              )
+            );
+        }
+        
+        // Add new topic associations
+        if (topicsToAdd.length > 0) {
+          const insertData = topicsToAdd.map(topicId => ({
+            coachId,
+            topicId,
+            expertise: 'General' // Default expertise level
+          }));
+          
+          await tx.insert(coachTopics).values(insertData);
+        }
+      });
+      
+      console.log(`[Storage] Successfully updated topics for coach ID: ${coachId}`);
+    } catch (error) {
+      console.error(`[Storage] Error updating coach topics for coach ID: ${coachId}:`, error);
+      throw error;
+    }
   }
 
   async getTopicCoaches(topicId: number): Promise<CoachTopic[]> {

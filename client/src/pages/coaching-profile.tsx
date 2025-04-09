@@ -178,13 +178,38 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
   
   const updateCoachMutation = useMutation({
     mutationFn: async (data: Partial<CoachFormValues>) => {
-      return apiRequest(`/api/coaches/${coachId}`, {
+      // Extract topics from the data for separate update
+      const { topics, ...profileData } = data;
+      
+      // First update the coach profile
+      const response = await apiRequest(`/api/coaches/${coachId}`, {
         method: "PATCH",
-        body: JSON.stringify(data)
+        body: JSON.stringify(profileData)
       });
+      
+      // If the profile update was successful and we have topics to update, update them
+      if (response.ok && Array.isArray(topics)) {
+        try {
+          // Update coach topics separately
+          await apiRequest(`/api/coach/${coachId}/topics`, {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ topics })
+          });
+          console.log("Successfully updated coach topics");
+        } catch (topicsError) {
+          console.error("Error updating coach topics:", topicsError);
+          // Continue even if topics update fails - just log the error
+        }
+      }
+      
+      return response;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/coaches', coachId] });
+      queryClient.invalidateQueries({ queryKey: ['/api/coaching-topics'] });
       toast({
         title: "Success",
         description: "Coach profile updated successfully."
