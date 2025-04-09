@@ -145,8 +145,26 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content, isAdmin
           }
         });
         
-        const data = await response.json();
-        console.log(`Delete response:`, data);
+        // Check if response is OK before trying to parse JSON
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error('Server error response:', errorText);
+          throw new Error(`Server error: ${response.status} ${response.statusText}`);
+        }
+        
+        // Try to parse the JSON response
+        let data;
+        try {
+          data = await response.json();
+          console.log(`Delete response:`, data);
+        } catch (parseError) {
+          console.error('Error parsing JSON response:', parseError);
+          // If the response is not JSON but status is OK, consider it a success
+          if (response.ok) {
+            return { success: true, message: 'Content deleted successfully' };
+          }
+          throw new Error('Invalid server response format');
+        }
         
         if (!data.success) {
           throw new Error(data.message || 'Failed to delete content');

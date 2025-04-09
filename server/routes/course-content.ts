@@ -339,6 +339,71 @@ export function registerCourseContentRoutes(app: Express) {
     }
   });
   
+  // Delete course content
+  app.delete('/api/courses/:courseId/content/:contentId', async (req: Request, res: Response) => {
+    try {
+      // Check authentication
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({
+          success: false,
+          message: 'Not authenticated'
+        });
+      }
+      
+      // Check admin permissions
+      if (!req.user?.isAdmin) {
+        return res.status(403).json({
+          success: false,
+          message: 'Administrator access required to delete course content'
+        });
+      }
+      
+      const courseId = parseInt(req.params.courseId);
+      const contentId = parseInt(req.params.contentId);
+      
+      if (isNaN(courseId) || isNaN(contentId)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid course or content ID'
+        });
+      }
+      
+      // First, check if the content exists
+      const existingContent = await storage.getCourseContentById(contentId);
+      
+      if (!existingContent) {
+        return res.status(404).json({
+          success: false,
+          message: 'Course content not found'
+        });
+      }
+      
+      // Check if content belongs to the specified course
+      if (existingContent.courseId !== courseId) {
+        return res.status(400).json({
+          success: false,
+          message: 'Content does not belong to the specified course'
+        });
+      }
+      
+      // Delete the content
+      await storage.deleteCourseContent(contentId);
+      
+      return res.status(200).json({
+        success: true,
+        message: `Course content "${existingContent.title}" has been successfully deleted`
+      });
+      
+    } catch (error) {
+      console.error('Error deleting course content:', error);
+      return res.status(500).json({
+        success: false,
+        message: 'Failed to delete course content',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   // Download content file
   app.get('/api/content/:contentId/download', async (req: Request, res: Response) => {
     try {
