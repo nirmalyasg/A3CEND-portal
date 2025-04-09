@@ -160,14 +160,14 @@ export default function CoursesPage() {
                   </div>
                 )}
 
-                <div className={`bg-[#f7a3a6] p-4 mb-2`}>
+                <div className={`bg-[#00a2b8] p-4 mb-2`}>
                   <h3 className="text-lg font-semibold text-white truncate" title={course.title}>
                     {course.title}
                   </h3>
                   {course.category && (
                     <Badge 
                       variant="outline" 
-                      className="whitespace-nowrap max-w-[140px] truncate mt-2 bg-white text-[#f07376] border-white"
+                      className="whitespace-nowrap max-w-[140px] truncate mt-2 bg-white text-[#00a2b8] border-white"
                     >
                       {course.category}
                     </Badge>
