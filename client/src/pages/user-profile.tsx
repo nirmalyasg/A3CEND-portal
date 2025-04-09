@@ -599,7 +599,7 @@ export default function UserProfilePage() {
                               key={new Date().getTime()} // Force refresh on each render
                               src={user.profileImage.includes('http') 
                                 ? user.profileImage 
-                                : `https://${process.env.S3_BUCKET_NAME || 'a3cendkb'}.s3.${process.env.AWS_REGION || 'eu-north-1'}.amazonaws.com/${user.profileImage}`}
+                                : `https://a3cendkb.s3.eu-north-1.amazonaws.com/${user.profileImage}`}
                               alt={user?.displayName || 'User'}
                               className="w-full h-full object-cover"
                               onError={(e) => {
