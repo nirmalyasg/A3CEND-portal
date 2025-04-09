@@ -29,6 +29,10 @@ import {
   Settings,
   GraduationCap,
   MessageSquare,
+  Headphones,
+  Calendar,
+  FileText,
+  Network
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -123,7 +127,9 @@ const ActivityItem = ({
   </div>
 );
 
-// Define admin dashboard navigation sections
+// Define harmonized admin dashboard navigation sections
+// Import the necessary NavSection type from dashboard-layout if needed
+// These nav sections should match the exact IDs and labels in dashboard-layout.tsx
 const adminNavSections = [
   {
     id: "dashboard",
@@ -145,9 +151,9 @@ const adminNavSections = [
     ],
   },
   {
-    id: "development",
-    label: "Development",
-    icon: GraduationCap,
+    id: "assessments", // This matches the ID in dashboard-layout.tsx
+    label: "Assessments", // This matches the label in dashboard-layout.tsx
+    icon: Award,
     items: [
       { to: "/assessments", label: "Assessments", icon: Award },
       { to: "/development-plan", label: "Development Plan", icon: Target },
@@ -156,10 +162,21 @@ const adminNavSections = [
   {
     id: "coaching",
     label: "Coaching",
-    icon: MessageSquare,
+    icon: Headphones,
     items: [
-      { to: "/coaching-sessions", label: "Coaching Sessions", icon: MessageSquare },
-      { to: "/coaches", label: "Coaches", icon: Users },
+      { to: "/coaching-sessions", label: "Coaching Sessions", icon: Calendar },
+      { to: "/coaching-admin", label: "Coaches", icon: Users },
+    ],
+  },
+  {
+    id: "content-management",
+    label: "Content Management",
+    icon: FileText,
+    items: [
+      { to: "/courses", label: "Manage Courses", icon: BookOpen },
+      { to: "/webinars", label: "Manage Webinars", icon: Video },
+      { to: "/course-enrollments", label: "Course Enrollments", icon: Users },
+      { to: "/webinar-enrollments", label: "Webinar Enrollments", icon: Users },
     ],
   },
   {
@@ -172,21 +189,13 @@ const adminNavSections = [
     ],
   },
   {
-    id: "skills",
-    label: "Skills Framework",
-    icon: Award,
-    items: [
-      { to: "/skills", label: "Skills", icon: Award },
-      { to: "/competencies", label: "Competencies", icon: CheckCircle },
-    ],
-  },
-  {
-    id: "configuration",
-    label: "Configuration",
+    id: "configuration", // This matches the ID in dashboard-layout.tsx
+    label: "Configuration", // This matches the label in dashboard-layout.tsx
     icon: Settings,
     items: [
       { to: "/teams-config", label: "Teams Integration", icon: Settings },
       { to: "/email-test", label: "Email Configuration", icon: Settings },
+      { to: "/skill-framework", label: "Skill Framework", icon: Network },
       { to: "/skill-management", label: "Skill Management", icon: Settings },
     ],
   },

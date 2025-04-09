@@ -41,7 +41,12 @@ import {
   CheckSquare,
   AlertCircle,
   MessageSquare,
-  ExternalLink
+  ExternalLink,
+  BarChart,
+  Settings,
+  Headphones,
+  FileText,
+  Network
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -294,8 +299,17 @@ export default function HomePage() {
   }
 
   if (user?.isAdmin) {
-    // Define admin dashboard menu sections based on the reference image
+    // Harmonized admin dashboard menu sections - matching IDs and labels from dashboard-layout.tsx
     const adminNavSections = [
+      {
+        id: "dashboard",
+        label: "Dashboard",
+        icon: BarChart,
+        items: [
+          { to: "/admin/dashboard", label: "Overview", icon: BarChart },
+          { to: "/admin/analytics", label: "Analytics", icon: BarChart }
+        ]
+      },
       {
         id: "learning",
         label: "Learning",
@@ -307,9 +321,9 @@ export default function HomePage() {
         ]
       },
       {
-        id: "development",
-        label: "Development",
-        icon: GraduationCap,
+        id: "assessments", // This matches the ID in dashboard-layout.tsx
+        label: "Assessments", // This matches the label in dashboard-layout.tsx
+        icon: Award,
         items: [
           { to: "/assessments", label: "Assessments", icon: Award },
           { to: "/development-plan", label: "Development Plan", icon: Target }
@@ -318,30 +332,21 @@ export default function HomePage() {
       {
         id: "coaching",
         label: "Coaching",
-        icon: MessageSquare,
+        icon: Headphones,
         items: [
-          { to: "/coaching-sessions", label: "Coaching Sessions", icon: MessageSquare },
-          { to: "/coaches", label: "Coaches", icon: Users }
+          { to: "/coaching-sessions", label: "Coaching Sessions", icon: Calendar },
+          { to: "/coaching-admin", label: "Coaches", icon: Users }
         ]
       },
       {
-        id: "content",
+        id: "content-management",
         label: "Content Management",
-        icon: BookText,
+        icon: FileText,
         items: [
           { to: "/courses", label: "Manage Courses", icon: BookOpen },
           { to: "/webinars", label: "Manage Webinars", icon: Video },
           { to: "/course-enrollments", label: "Course Enrollments", icon: Users },
           { to: "/webinar-enrollments", label: "Webinar Enrollments", icon: Users }
-        ]
-      },
-      {
-        id: "skills",
-        label: "Skills Framework",
-        icon: Award,
-        items: [
-          { to: "/skills", label: "Skills", icon: Award },
-          { to: "/competencies", label: "Competencies", icon: CheckCircle }
         ]
       },
       {
@@ -351,6 +356,17 @@ export default function HomePage() {
         items: [
           { to: "/admin/employees", label: "Employees", icon: Users },
           { to: "/employee-cohorts", label: "Cohorts", icon: Users }
+        ]
+      },
+      {
+        id: "configuration", // This matches the ID in dashboard-layout.tsx
+        label: "Configuration", // This matches the label in dashboard-layout.tsx
+        icon: Settings,
+        items: [
+          { to: "/teams-config", label: "Teams Integration", icon: Settings },
+          { to: "/email-test", label: "Email Configuration", icon: Settings },
+          { to: "/skill-framework", label: "Skill Framework", icon: Network },
+          { to: "/skill-management", label: "Skill Management", icon: Settings }
         ]
       }
     ];

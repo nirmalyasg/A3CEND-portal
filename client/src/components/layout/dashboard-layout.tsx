@@ -123,8 +123,8 @@ const getNavigationConfig = (user: any): NavSection[] => {
   };
   
   // Assessments section - Assessments, Development Plan
-  const developmentSection: NavSection = {
-    id: "development",
+  const assessmentsSection: NavSection = {
+    id: "assessments",
     label: "Assessments",
     icon: Trophy,
     items: [
@@ -241,7 +241,7 @@ const getNavigationConfig = (user: any): NavSection[] => {
   // Add other sections
   navSections.push(
     learningSection,
-    developmentSection
+    assessmentsSection
   );
   
   // Notes & Actions is now included in Coaching section for all users
