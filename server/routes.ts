@@ -47,6 +47,7 @@ import enrollmentsRouter from "./routes/enrollments"; // Course and webinar enro
 import coachLearnerAssignmentsRouter from "./routes/coach-learner-assignments"; // Coach-learner assignments
 import dashboardApiRouter from "./routes/dashboard-api"; // Dashboard API routes for learner onboarding
 import testFocusAreasRouter from "./routes/test-focus-areas"; // Test focus areas router
+import testUploadRouter from "./routes/test-upload"; // Test file upload endpoint
 
 import { createKnowledgeBase, testKnowledgeBase } from "./utils/bedrock";
 import { BUCKET_NAME } from "./config"; 
@@ -430,6 +431,9 @@ export function registerRoutes(app: Express): Server {
   
   // Register coach profile image upload routes
   app.use("/api/coaches", coachProfileRouter);
+  
+  // Register test upload router for file upload testing
+  app.use("/api/coaches", testUploadRouter);
   
   // Register coach-learner assignment routes
   app.use("/api/coach-learner-assignments", coachLearnerAssignmentsRouter);
