@@ -302,7 +302,7 @@ export default function WebinarDetailsPage() {
                     Edit Webinar
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="max-w-2xl">
+                <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                   <DialogHeader>
                     <DialogTitle>Edit Webinar</DialogTitle>
                   </DialogHeader>
