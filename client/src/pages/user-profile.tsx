@@ -171,15 +171,26 @@ export default function UserProfilePage() {
   // Fetch user profile image URL
   const { data: profileImageData } = useQuery({
     queryKey: [`/api/users/${profileId}/profile-image`],
-    enabled: !!profileId
+    enabled: !!profileId,
+    onSuccess: (data) => {
+      console.log("Profile image data fetched:", data);
+    },
+    onError: (error) => {
+      console.error("Error fetching profile image:", error);
+    }
   });
 
   // Initialize profile image URL when user data or profile changes
   useEffect(() => {
+    console.log("User:", user);
+    console.log("Profile Image Data:", profileImageData);
+    
     if (profileImageData?.hasProfileImage && profileImageData?.profileImageUrl) {
+      console.log("Setting profile image URL from API:", profileImageData.profileImageUrl);
       setProfileImageUrl(profileImageData.profileImageUrl);
     } else if (user?.profileImage) {
       // Fallback to user.profileImage if available (though this might be just the S3 key, not a URL)
+      console.log("Setting profile image URL from user object:", user.profileImage);
       setProfileImageUrl(user.profileImage);
     }
   }, [user, profileImageData]);
