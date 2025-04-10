@@ -109,8 +109,14 @@ export default function AuthPage() {
       <div className="md:w-1/2 p-10 flex flex-col justify-center">
         <div className="max-w-lg mx-auto">
           <div className="mb-10">
+            <div className="mb-4">
+              <img 
+                src="/a3cend-logo.png" 
+                alt="A3CEND" 
+                className="h-20 mb-4" 
+              />
+            </div>
             <h1 className="text-5xl font-bold text-gray-900 leading-tight mb-4">
-              <span className="bg-clip-text text-transparent bg-gradient-to-r from-primary to-blue-700">A3CEND</span>
               <span className="block mt-2">Development Portal</span>
             </h1>
             <p className="text-xl text-gray-600 my-6">

@@ -20,7 +20,7 @@ export default function Navbar() {
       <div className="h-full flex items-center justify-between">
         <div className="font-bold text-xl">
           <img 
-            src="/attached_assets/Logo horizontal.png" 
+            src="/a3cend-logo.png" 
             alt="A3CEND" 
             className="h-8" 
           />

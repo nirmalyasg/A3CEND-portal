@@ -19,7 +19,7 @@ export const Logo: React.FC<LogoProps> = ({
   return (
     <div className={`flex items-center ${className}`}>
       <img 
-        src="/images/a3cend-logo.png" 
+        src="/a3cend-logo.png" 
         alt="A3CEND" 
         style={{ 
           height: `${height}px`,
