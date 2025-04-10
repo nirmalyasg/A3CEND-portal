@@ -13,7 +13,7 @@ import { users, User, courses, Course, learningPaths, LearningPath, skills, Skil
   courseEnrollments, webinarEnrollments, coachLearnerAssignments, CoachLearnerAssignment,
   InsertCoachLearnerAssignment, learningPathComponentProgress, LearningPathComponentProgress } from "@shared/schema";
 import { db } from "./db";
-import { and, eq, gt, not, or, inArray, sql, desc } from "drizzle-orm";
+import { and, eq, gt, not, or, inArray, sql, desc, isNull } from "drizzle-orm";
 import connectPg from "connect-pg-simple";
 import { pool } from "./db";
 import session from "express-session";
