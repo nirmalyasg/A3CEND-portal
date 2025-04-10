@@ -1488,6 +1488,54 @@ export class DatabaseStorage implements IStorage {
         }
       }
       
+      if (data.education !== undefined) {
+        // Ensure education is a valid array of strings
+        try {
+          let educationArray: string[] = [];
+          
+          if (Array.isArray(data.education)) {
+            // Filter out any null or undefined values and convert all items to strings
+            educationArray = data.education
+              .filter(item => item !== null && item !== undefined)
+              .map(item => String(item));
+          } else if (data.education) {
+            // If it's a single value, convert to array with one string item
+            educationArray = [String(data.education)];
+          }
+          
+          console.log(`[Storage] Processed education array:`, educationArray);
+          // Pass as a native Postgres array, not as a JSON string
+          updateObj.education = educationArray;
+        } catch (error) {
+          console.error(`[Storage] Error processing education:`, error);
+          updateObj.education = []; // Use empty array, not JSON string
+        }
+      }
+      
+      if (data.specializations !== undefined) {
+        // Ensure specializations is a valid array of strings
+        try {
+          let specializationsArray: string[] = [];
+          
+          if (Array.isArray(data.specializations)) {
+            // Filter out any null or undefined values and convert all items to strings
+            specializationsArray = data.specializations
+              .filter(item => item !== null && item !== undefined)
+              .map(item => String(item));
+          } else if (data.specializations) {
+            // If it's a single value, convert to array with one string item
+            specializationsArray = [String(data.specializations)];
+          }
+          
+          console.log(`[Storage] Processed specializations array:`, specializationsArray);
+          // Pass as a native Postgres array, not as a JSON string
+          updateObj.specializations = specializationsArray;
+        } catch (error) {
+          console.error(`[Storage] Error processing specializations:`, error);
+          updateObj.specializations = []; // Use empty array, not JSON string
+        }
+      }
+      
       if (data.availability !== undefined) {
         try {
           // Ensure availability is a valid JSON object
