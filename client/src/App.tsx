@@ -162,6 +162,7 @@ function AppRoutes() {
       <Route path="/coaching-session-details/:id" element={<ProtectedRoute>{withRouteParams(CoachingSessionDetailsPage)()}</ProtectedRoute>} />
       <Route path="/coaching/notes-and-actions" element={<ProtectedRoute><NotesAndActionsPage /></ProtectedRoute>} />
       <Route path="/coaching/actions/:id" element={<ProtectedRoute>{withRouteParams(ActionDetailsPage)()}</ProtectedRoute>} />
+      <Route path="/notes" element={<ProtectedRoute><NotesAndActionsPage /></ProtectedRoute>} />
       <Route path="/learning-paths" element={<ProtectedRoute><LearningPathsPage /></ProtectedRoute>} />
       <Route path="/learning-paths/create" element={<ProtectedRoute><CreateLearningPath /></ProtectedRoute>} />
       <Route path="/learning-paths/edit/:id" element={<ProtectedRoute>{withRouteParams(EditLearningPathPage)()}</ProtectedRoute>} />
