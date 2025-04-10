@@ -984,13 +984,35 @@ export function ScheduleSessionForm({ onScheduled, initialCoachId }: { onSchedul
               ) : (
                 <>
                   <FormControl>
-                    <Input
-                      type="datetime-local"
-                      {...field}
-                      value={field.value ? new Date(field.value).toISOString().slice(0, 16) : ''}
-                      onChange={(e) => field.onChange(e.target.value)}
-                      disabled={!selectedCoach} // Disable the field when no coach is selected
-                    />
+                    {selectedCoach && availableTimeSlots.length > 0 ? (
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        disabled={!selectedCoach}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select an available time slot" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {availableTimeSlots.map((slot, index) => {
+                            const date = new Date(slot);
+                            return (
+                              <SelectItem key={index} value={slot}>
+                                {format(date, "PPP p")} ({date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})})
+                              </SelectItem>
+                            );
+                          })}
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <Input
+                        type="datetime-local"
+                        {...field}
+                        value={field.value ? new Date(field.value).toISOString().slice(0, 16) : ''}
+                        onChange={(e) => field.onChange(e.target.value)}
+                        disabled={!selectedCoach} // Disable the field when no coach is selected
+                      />
+                    )}
                   </FormControl>
                   {selectedCoach && loadingAvailability && (
                     <div className="flex items-center space-x-2 mt-2">
