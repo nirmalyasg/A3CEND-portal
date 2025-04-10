@@ -1392,12 +1392,19 @@ export function registerRoutes(app: Express): Server {
       const assessmentId = parseInt(req.params.id);
       const assessment = await storage.getAssessment(assessmentId);
       if (!assessment) {
-        return res.status(404).json({ message: "Assessment not found" });
+        return res.status(404).json({ 
+          success: false,
+          message: "Assessment not found" 
+        });
       }
-      res.json(assessment);
+      res.json({
+        success: true,
+        data: assessment
+      });
     } catch (error) {
       console.error("Error fetching assessment:", error);
       res.status(500).json({
+        success: false,
         message: "Failed to fetch assessment",
         error: error instanceof Error ? error.message : 'Unknown error'
       });

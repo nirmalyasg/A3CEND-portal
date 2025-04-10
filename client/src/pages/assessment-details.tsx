@@ -77,15 +77,15 @@ export default function AssessmentDetailsPage() {
 
   // First try to fetch standard assessment
   const { 
-    data: standardAssessment, 
+    data: standardAssessmentResponse, 
     isLoading: isLoadingStandard,
     isError: isErrorStandard 
-  } = useQuery({
+  } = useQuery<{success: boolean; data: Assessment;}>({
     queryKey: [`/api/assessments/${assessmentId}`],
     enabled: !isNaN(assessmentId),
     retry: 1,
-    onSuccess: (data) => {
-      if (!data) {
+    onSuccess: (response) => {
+      if (!response || !response.success || !response.data) {
         console.log("Standard assessment not found, will try 360 assessment endpoint");
         setIs360Assessment(true);
       }
@@ -95,6 +95,9 @@ export default function AssessmentDetailsPage() {
       setIs360Assessment(true);
     }
   });
+  
+  // Extract the actual assessment data from the response
+  const standardAssessment = standardAssessmentResponse?.success ? standardAssessmentResponse.data : undefined;
 
   // If standard assessment not found, try 360 assessment
   const { 
