@@ -155,17 +155,24 @@ export default function LearningPathsPage() {
             learningPaths.map((path) => (
               <Card 
                 key={path.id}
-                className="cursor-pointer hover:shadow-lg transition-shadow"
+                className="cursor-pointer hover:shadow-lg transition-shadow overflow-hidden flex flex-col"
                 onClick={() => handleCardClick(path.id)}
               >
-                <CardHeader>
-                  <CardTitle className="flex justify-between items-start">
-                    <span>{path.title}</span>
-                    <Badge variant={path.status === 'published' ? 'default' : 'secondary'}>
-                      {path.status}
-                    </Badge>
-                  </CardTitle>
-                  <p className="text-muted-foreground">{path.description}</p>
+                <div className="bg-[#04aac4] p-4 mb-2">
+                  <h3 className="text-lg font-semibold text-white truncate" title={path.title}>
+                    {path.title}
+                  </h3>
+                  <Badge 
+                    variant="outline" 
+                    className="whitespace-nowrap max-w-[140px] truncate mt-2 bg-white text-[#04aac4] border-white"
+                  >
+                    {path.status}
+                  </Badge>
+                </div>
+                <CardHeader className="pt-2">
+                  <p className="text-muted-foreground line-clamp-2 break-words max-w-full overflow-hidden">
+                    {path.description}
+                  </p>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">

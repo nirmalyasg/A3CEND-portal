@@ -172,27 +172,27 @@ export function AssignedLearningPaths({
       <div className="space-y-3">
         {learningPaths?.map(path => (
           <Card key={path.id} className="overflow-hidden border border-muted">
-            <CardHeader className="p-4 pb-0">
-              <div className="flex justify-between items-start">
-                <div>
-                  <CardTitle className="text-md">{path.title}</CardTitle>
-                  <CardDescription className="line-clamp-1">
-                    {path.description}
-                  </CardDescription>
-                </div>
-                <div className="flex flex-col gap-1 items-end">
-                  {path.category && (
-                    <Badge variant="outline" className="font-normal">
-                      {path.category}
-                    </Badge>
-                  )}
-                  <span className="text-xs text-muted-foreground">
-                    {path.duration || 0} hours · {path.difficulty || 'intermediate'}
-                  </span>
-                </div>
+            <div className="bg-[#04aac4] p-4">
+              <h3 className="text-lg font-semibold text-white truncate" title={path.title}>
+                {path.title}
+              </h3>
+              {path.category && (
+                <Badge 
+                  variant="outline" 
+                  className="whitespace-nowrap max-w-[140px] truncate mt-2 bg-white text-[#04aac4] border-white"
+                >
+                  {path.category}
+                </Badge>
+              )}
+              <div className="flex items-center mt-2 text-white/80 text-xs">
+                <span>{path.duration || 0} hours · {path.difficulty || 'intermediate'}</span>
               </div>
-            </CardHeader>
-            <CardContent className="p-4 pt-2">
+            </div>
+            <CardContent className="p-4 pt-4">
+              <CardDescription className="line-clamp-2 mb-4">
+                {path.description}
+              </CardDescription>
+
               <div className="space-y-2">
                 <div className="flex justify-between text-xs">
                   <div className="flex gap-1">
