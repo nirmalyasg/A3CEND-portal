@@ -410,27 +410,7 @@ export default function CoachingPage() {
                           </div>
                         </div>
                         
-                        <div className="p-5 grid grid-cols-2 gap-3">
-                          <Dialog>
-                            <DialogTrigger asChild>
-                              <Button
-                                className="w-full bg-[#fa6793] hover:bg-[#fa6793]/90 text-white"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                }}
-                              >
-                                <Calendar className="mr-2 h-4 w-4" />
-                                Schedule Session
-                              </Button>
-                            </DialogTrigger>
-                            <DialogContent className="max-w-2xl" onClick={(e) => e.stopPropagation()}>
-                              <DialogHeader>
-                                <DialogTitle>Schedule Coaching Session</DialogTitle>
-                              </DialogHeader>
-                              <ScheduleSessionForm onScheduled={() => {}} initialCoachId={coach.id.toString()} />
-                            </DialogContent>
-                          </Dialog>
-                          
+                        <div className="p-5">
                           <Button
                             variant="outline"
                             className="w-full border-[#04aac4] text-[#04aac4] hover:bg-[#04aac4]/10"
