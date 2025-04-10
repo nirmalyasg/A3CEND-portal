@@ -1,15 +1,28 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "./lib/queryClient";
 import { Toaster } from "@/components/ui/toaster";
-import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from "react-router-dom";
-import { AuthProvider } from "@/hooks/use-auth";
-import { StrictMode } from "react";
+import { BrowserRouter as Router, Routes, Route, Navigate, useParams, useNavigate } from "react-router-dom";
+import { AuthProvider, useAuth } from "@/hooks/use-auth";
+import { StrictMode, Suspense, useState, useEffect } from "react";
+import React from "react";
+import { Loader2 } from "lucide-react";
 
-// Helper component to pass route params
+// Loader component for suspense fallback
+const LoadingFallback = () => (
+  <div className="flex items-center justify-center min-h-screen">
+    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+  </div>
+);
+
+// Helper component to pass route params with proper error handling
 const withRouteParams = (Component: React.ComponentType<any>) => {
   return () => {
     const params = useParams();
-    return <Component params={params} />;
+    return (
+      <Suspense fallback={<LoadingFallback />}>
+        <Component params={params} />
+      </Suspense>
+    );
   };
 };
 import { ProtectedRoute } from "@/lib/protected-route";
@@ -210,17 +223,64 @@ function AppRoutes() {
   );
 }
 
-function App() {
-  // Removed debug log
+// Error boundary component to catch auth-related errors
+class ErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean; error: Error | null }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
 
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+    console.error("Error caught by error boundary:", error, errorInfo);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-red-50">
+          <div className="max-w-md w-full bg-white rounded-lg shadow-md p-6 text-center">
+            <h2 className="text-2xl font-bold text-red-600 mb-4">Something went wrong</h2>
+            <p className="text-gray-700 mb-4">
+              {this.state.error?.message || "An unknown error occurred"}
+            </p>
+            <button
+              onClick={() => {
+                this.setState({ hasError: false, error: null });
+                window.location.href = '/auth'; // Redirect to auth page to reset state
+              }}
+              className="px-4 py-2 bg-primary text-white rounded hover:bg-primary/90 transition-colors"
+            >
+              Try again
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    return this.props.children;
+  }
+}
+
+function App() {
   return (
     <StrictMode>
       <QueryClientProvider client={queryClient}>
         <Router>
-          <AuthProvider>
-            <AppRoutes />
-            <Toaster />
-          </AuthProvider>
+          <ErrorBoundary>
+            <AuthProvider>
+              <Suspense fallback={<LoadingFallback />}>
+                <AppRoutes />
+              </Suspense>
+              <Toaster />
+            </AuthProvider>
+          </ErrorBoundary>
         </Router>
       </QueryClientProvider>
     </StrictMode>
