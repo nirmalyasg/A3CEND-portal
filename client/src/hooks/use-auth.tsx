@@ -120,14 +120,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       queryClient.setQueryData(["/api/user"], registeredUser);
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       
-      // Redirect based on user type
-      if (registeredUser.userType === 'coach') {
-        window.location.href = '/coach-dashboard';
-      } else if (registeredUser.isAdmin) {
-        window.location.href = '/'; // Redirect to home which has admin dashboard
-      } else {
-        window.location.href = '/';
-      }
+      // Determine redirect path based on user type
+      const redirectPath = registeredUser.userType === 'coach' 
+        ? '/coach-dashboard' 
+        : '/';
+        
+      // Store the target route in sessionStorage for the AuthPage to use
+      sessionStorage.setItem('loginRedirectPath', redirectPath);
+      
+      // For now, use window.location until we implement a better solution
+      window.location.href = redirectPath;
     },
     onError: (error: Error) => {
       toast({
@@ -181,8 +183,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Store logout success flag in sessionStorage
       sessionStorage.setItem('logoutSuccess', 'true');
       
-      // The actual navigation will be handled by the components using this hook
-      // This prevents the full page refresh issue
+      // For now, use window.location until we implement a better solution
+      window.location.href = '/auth';
     },
     onError: (error: Error) => {
       console.error("Logout error in onError handler:", error);
@@ -200,6 +202,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Store logout flag in sessionStorage even on error
       sessionStorage.setItem('logoutError', 'true');
       sessionStorage.setItem('logoutSuccess', 'true');
+      
+      // For now, use window.location until we implement a better solution
+      window.location.href = '/auth';
     },
   });
 
