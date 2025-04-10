@@ -247,98 +247,61 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
           </ol>
         </nav>
 
-        {/* Course Title and Header */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
-          <div>
-            <h1 className="text-3xl font-bold">{course.title}</h1>
-            <p className="text-muted-foreground mt-2">{course.description}</p>
-          </div>
-          {user?.isAdmin && (
-            <div className="flex space-x-2 mt-4 md:mt-0">
-              <AssignCourseForm courseId={course.id} />
-              <CourseEditDialog course={course} />
-            </div>
-          )}
-        </div>
-
-        {/* Quick info bar - status badges */}
-        <div className="flex flex-wrap gap-3 mb-6">
-          <div className="flex items-center gap-2 px-3 py-2 bg-gray-100 rounded-md">
-            <Clock className="h-4 w-4 text-gray-600" />
-            <span className="text-sm">{course.estimatedDuration} minutes</span>
-          </div>
-          <div className="flex items-center gap-2 px-3 py-2 bg-gray-100 rounded-md">
-            <BarChart className="h-4 w-4 text-gray-600" />
-            <span className="text-sm capitalize">{course.difficulty} level</span>
-          </div>
-          {course.isActive ? (
-            <div className="flex items-center gap-2 px-3 py-2 bg-green-100 rounded-md">
-              <CheckCircle className="h-4 w-4 text-green-600" />
-              <span className="text-sm text-green-800">Active</span>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2 px-3 py-2 bg-red-100 rounded-md">
-              <AlertCircle className="h-4 w-4 text-red-600" />
-              <span className="text-sm text-red-800">Inactive</span>
-            </div>
-          )}
-          {(course as any).isPublished !== undefined && (
-            (course as any).isPublished ? 
-              <div className="flex items-center gap-2 px-3 py-2 bg-blue-100 rounded-md">
-                <BookMarked className="h-4 w-4 text-blue-600" />
-                <span className="text-sm text-blue-800">Published</span>
-              </div>
-            : 
-              <div className="flex items-center gap-2 px-3 py-2 bg-orange-100 rounded-md">
-                <FileText className="h-4 w-4 text-orange-600" />
-                <span className="text-sm text-orange-800">Draft</span>
-              </div>
-          )}
-        </div>
-
-        {/* Admin navigation buttons */}
-        <div className="flex flex-wrap gap-2 mb-6">
-          {user?.isAdmin && (
-            <>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="bg-white"
-                onClick={() => navigate(`/courses/${courseId}/enrollments`)}
-              >
-                <Users className="h-4 w-4 mr-2" />
-                Enrollments
-              </Button>
+        {/* Course Header with Title and Info Cards */}
+        <div className="bg-[#04aac4] text-white rounded-lg p-6 mb-6 shadow-sm">
+          <div className="flex flex-col md:flex-row justify-between items-start">
+            <div className="mb-4 md:mb-0">
+              <h1 className="text-3xl font-bold">{course.title}</h1>
+              <p className="text-white/90 mt-2">{course.description}</p>
               
-              <UploadContentDialog
-                courseId={course.id}
-                onUploadSuccess={() => {
-                  // queryClient.invalidateQueries is handled inside the UploadContentDialog component
-                }}
-                buttonClassName="bg-white"
-                buttonSize="sm"
-              />
-            </>
-          )}
+              {/* Quick info badges in header */}
+              <div className="flex flex-wrap gap-3 mt-4">
+                <div className="flex items-center gap-2 px-3 py-1 bg-white/20 backdrop-blur-sm rounded-md">
+                  <Clock className="h-4 w-4" />
+                  <span className="text-sm">{course.estimatedDuration} minutes</span>
+                </div>
+                <div className="flex items-center gap-2 px-3 py-1 bg-white/20 backdrop-blur-sm rounded-md">
+                  <BarChart className="h-4 w-4" />
+                  <span className="text-sm capitalize">{course.difficulty} level</span>
+                </div>
+                {course.isActive ? (
+                  <div className="flex items-center gap-2 px-3 py-1 bg-white/20 backdrop-blur-sm rounded-md">
+                    <CheckCircle className="h-4 w-4" />
+                    <span className="text-sm">Active</span>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2 px-3 py-1 bg-white/20 backdrop-blur-sm rounded-md">
+                    <AlertCircle className="h-4 w-4" />
+                    <span className="text-sm">Inactive</span>
+                  </div>
+                )}
+              </div>
+            </div>
+            
+            {/* Right side buttons */}
+            {user?.isAdmin && (
+              <div className="flex space-x-2">
+                <AssignCourseForm courseId={course.id} />
+                <CourseEditDialog course={course} />
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Main content area */}
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          {/* Left Sidebar */}
-          <div className="lg:col-span-1 space-y-6">
-
-
-            {/* Skills Section */}
+        {/* Skills and Objectives Cards - Top row */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 mb-6">
+          {/* Skills Section - smaller */}
+          <div className="md:col-span-6">
             {courseSkills.length > 0 && (
-              <Card>
+              <Card className="h-full">
                 <CardHeader className="pb-2">
                   <div className="flex items-center">
-                    <Lightbulb className="mr-2 h-4 w-4" />
-                    <CardTitle className="text-lg">Required Skills</CardTitle>
+                    <Lightbulb className="mr-2 h-4 w-4 text-amber-500" />
+                    <CardTitle className="text-md">Required Skills</CardTitle>
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto pr-2">
+                  <div className="flex flex-wrap gap-2">
                     {courseSkills.map(skill => (
                       <Badge key={skill.id} variant="secondary" className="mb-1">
                         {skill.name}
@@ -348,14 +311,16 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
                 </CardContent>
               </Card>
             )}
-            
-            {/* Learning Objectives */}
+          </div>
+          
+          {/* Learning Objectives - smaller */}
+          <div className="md:col-span-6">
             {course.learningObjectives && course.learningObjectives.length > 0 && (
-              <Card>
+              <Card className="h-full">
                 <CardHeader className="pb-2">
                   <div className="flex items-center">
-                    <BookMarked className="mr-2 h-4 w-4" />
-                    <CardTitle className="text-lg">Learning Objectives</CardTitle>
+                    <BookMarked className="mr-2 h-4 w-4 text-blue-500" />
+                    <CardTitle className="text-md">Learning Objectives</CardTitle>
                   </div>
                 </CardHeader>
                 <CardContent>
@@ -373,46 +338,65 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
               </Card>
             )}
           </div>
+        </div>
 
-          {/* Main Content Area */}
-          <div className="lg:col-span-3 space-y-6">
-            {/* Outer box with Course Content header */}
-            <div className="border rounded-md p-6">
-              <h2 className="text-xl font-semibold mb-4 flex items-center">
-                <BookOpen className="h-5 w-5 mr-2 text-primary" />
-                Course Content
-              </h2>
+        {/* Admin navigation buttons */}
+        {user?.isAdmin && (
+          <div className="flex flex-wrap gap-2 mb-6">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="bg-white"
+              onClick={() => navigate(`/courses/${courseId}/enrollments`)}
+            >
+              <Users className="h-4 w-4 mr-2" />
+              Enrollments
+            </Button>
             
-              {/* Course Content Section */}
-              <Card>
-                <CardContent className="pt-6">
-                  {isLoadingContent ? (
-                    <div className="flex justify-center py-8">
-                      <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                    </div>
-                  ) : (!courseContent || !Array.isArray(courseContent) || courseContent.length === 0) ? (
-                    <div className="text-center py-8">
-                      <p className="text-muted-foreground">No content available yet</p>
-                      {user?.isAdmin && (
-                        <p className="text-sm text-muted-foreground mt-2">
-                          Start by uploading course materials!
-                        </p>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="space-y-6">
-                      <CollapsibleContentSections 
-                        courseContent={courseContent} 
-                        isAdmin={user?.isAdmin}
-                      />
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-              
-              {/* Removed action buttons as they're now in the top navigation */}
-            </div>
+            <UploadContentDialog
+              courseId={course.id}
+              onUploadSuccess={() => {
+                // queryClient.invalidateQueries is handled inside the UploadContentDialog component
+              }}
+              buttonClassName="bg-white"
+              buttonSize="sm"
+            />
           </div>
+        )}
+
+        {/* Main Content Section - Full width */}
+        <div className="border rounded-md p-6 shadow-sm bg-white">
+          <h2 className="text-xl font-semibold mb-4 flex items-center">
+            <BookOpen className="h-5 w-5 mr-2 text-[#04aac4]" />
+            Course Content
+          </h2>
+          
+          {/* Course Content Section */}
+          <Card>
+            <CardContent className="pt-6">
+              {isLoadingContent ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                </div>
+              ) : (!courseContent || !Array.isArray(courseContent) || courseContent.length === 0) ? (
+                <div className="text-center py-8">
+                  <p className="text-muted-foreground">No content available yet</p>
+                  {user?.isAdmin && (
+                    <p className="text-sm text-muted-foreground mt-2">
+                      Start by uploading course materials!
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-6">
+                  <CollapsibleContentSections 
+                    courseContent={courseContent} 
+                    isAdmin={user?.isAdmin}
+                  />
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </div>
       </div>
     </DashboardLayout>
