@@ -65,9 +65,9 @@ export default function MyCoach({ userId }: MyCoachProps) {
   // Form validation schema
   const FormSchema = z.object({
     timeSlot: z.string().min(1, "Please select an available time slot"),
-    duration: z.number().min(30, "Duration must be at least 30 minutes"),
-    topic: z.string().min(1, "Topic is required"),
-    notes: z.string().optional().or(z.literal("")),
+    duration: z.number().int().min(30, "Duration must be at least 30 minutes"),
+    topic: z.string().min(1, "Please provide a topic for this coaching session"),
+    notes: z.string().optional().default(""),
     meetingType: z.enum(["jitsi", "teams", "zoom", "meet", "in-person"], {
       required_error: "Please select a meeting type"
     })
@@ -120,29 +120,45 @@ export default function MyCoach({ userId }: MyCoachProps) {
     mutationFn: async (sessionData: any) => {
       console.log("[Create Session] Sending request with data:", sessionData);
       
-      // Make the API request
-      const response = await apiRequest("/api/coaching-sessions", {
-        method: "POST",
-        body: JSON.stringify(sessionData)
-      });
-      
-      console.log("[Create Session] Received response:", response);
-      return response;
+      try {
+        // Make the API request
+        const response = await apiRequest("/api/coaching-sessions", {
+          method: "POST",
+          body: JSON.stringify(sessionData),
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        });
+        
+        console.log("[Create Session] Received response:", response);
+        
+        // Check if the response indicates an error
+        if (!response.success) {
+          throw new Error(response.message || "Failed to schedule session");
+        }
+        
+        return response;
+      } catch (error: any) {
+        console.error("[Create Session] API request error:", error);
+        // Re-throw the error to be handled by onError
+        throw new Error(error.message || "Failed to schedule session");
+      }
     },
     onSuccess: (data) => {
       console.log("[Create Session] Success response:", data);
       toast({
         title: "Session scheduled",
-        description: "Your coaching session has been scheduled successfully.",
+        description: "Your coaching session has been successfully scheduled.",
       });
       setIsScheduleDialogOpen(false);
+      form.reset(); // Reset the form after successful submission
       queryClient.invalidateQueries({ queryKey: ["/api/coaching-sessions"] });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("[Create Session] Error scheduling session:", error);
       toast({
-        title: "Error",
-        description: "There was a problem scheduling your session. Please try again.",
+        title: "Scheduling Error",
+        description: error.message || "There was a problem scheduling your session. Please try again.",
         variant: "destructive"
       });
     }
@@ -375,19 +391,7 @@ export default function MyCoach({ userId }: MyCoachProps) {
             </div>
           </div>
           
-          <div className="p-5 grid grid-cols-2 gap-3">
-            <Button 
-              className="w-full bg-[#fa6793] hover:bg-[#fa6793]/90 text-white"
-              onClick={(e) => {
-                e.stopPropagation();
-                setSelectedCoach(coach);
-                setIsScheduleDialogOpen(true);
-              }}
-            >
-              <Calendar className="mr-2 h-4 w-4" />
-              Schedule Session
-            </Button>
-            
+          <div className="p-5">
             <Button
               variant="outline"
               className="w-full border-[#04aac4] text-[#04aac4] hover:bg-[#04aac4]/10"
