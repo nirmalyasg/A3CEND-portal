@@ -58,8 +58,12 @@ export default function Navbar() {
               <DropdownMenuItem
                 onClick={() => {
                   console.log("Logout button clicked");
-                  // First clear client-side state
+                  
+                  // First clear client-side state - multiple cookie clearing approaches
                   document.cookie = "connect.sid=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+                  document.cookie = "connect.sid=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=." + window.location.hostname;
+                  localStorage.clear();
+                  sessionStorage.clear();
                   
                   // Then attempt server-side logout
                   fetch('/api/logout', {
@@ -70,20 +74,17 @@ export default function Navbar() {
                     }
                   }).finally(() => {
                     console.log("Redirecting to login page regardless of server response");
+                    
                     // Force redirect to login page
+                    // Delay for 300ms to ensure cookies are fully cleared
                     setTimeout(() => {
                       window.location.href = '/auth';
-                    }, 100);
+                    }, 300);
                   });
                 }}
-                disabled={logoutMutation.isPending}
                 className="text-red-600 focus:text-red-600 cursor-pointer"
               >
-                {logoutMutation.isPending ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <LogOut className="mr-2 h-4 w-4" />
-                )}
+                <LogOut className="mr-2 h-4 w-4" />
                 Logout
               </DropdownMenuItem>
             </DropdownMenuContent>

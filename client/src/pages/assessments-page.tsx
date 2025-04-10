@@ -116,10 +116,13 @@ export default function AssessmentsPage() {
   });
 
   // Get all standard assessments (admin only)
-  const { data: allAssessments, isLoading: isLoadingAllAssessments } = useQuery<Assessment[]>({
+  const { data: assessmentsResponse, isLoading: isLoadingAllAssessments } = useQuery<{success: boolean, data: Assessment[]}>({
     queryKey: ["/api/assessments"],
     enabled: !!user?.isAdmin,
   });
+  
+  // Extract assessments data from response
+  const allAssessments = assessmentsResponse?.success ? assessmentsResponse.data : [];
 
   // Get all 360 assessments (admin only)
   const { data: all360Assessments, isLoading: isLoading360Assessments } = useQuery<{success: boolean, data: Assessment[]}>({
