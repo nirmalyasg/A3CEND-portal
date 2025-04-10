@@ -166,6 +166,69 @@ export default function AssessmentRespondPage() {
     }
   };
   
+  // Function to save current responses as draft
+  const saveDraft = async () => {
+    try {
+      setSubmitting(true);
+      
+      // Get current form values
+      const values = form.getValues();
+      
+      // Process responses for saving
+      const responses = values.responses.map(response => {
+        return {
+          questionId: response.questionId,
+          rating: response.rating ? parseInt(response.rating) : null,
+          comments: response.comments || "",
+        };
+      });
+      
+      console.log("Saving draft responses:", responses);
+      
+      const requestData = {
+        responses: responses,
+        isDraft: true // Mark as draft
+      };
+      
+      // Get the current host URL (including port)
+      const host = window.location.origin;
+      
+      const response = await fetch(`${host}/api/assessments-360/respond/${token}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(requestData),
+      });
+      
+      const data = await response.json();
+      
+      if (!data.success) {
+        console.error("Draft save error:", data.error);
+        toast({
+          title: "Error",
+          description: data.error || "Failed to save draft",
+          variant: "destructive",
+        });
+        return;
+      }
+      
+      toast({
+        title: "Draft Saved",
+        description: "Your responses have been saved as a draft. You can return to complete the assessment later.",
+      });
+    } catch (err) {
+      console.error("Error saving draft:", err);
+      toast({
+        title: "Error",
+        description: "Failed to save draft. Please try again later.",
+        variant: "destructive",
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+  
   const onSubmit = async (values: ResponseFormValues) => {
     try {
       // First validate current page
@@ -322,6 +385,16 @@ export default function AssessmentRespondPage() {
               {assessmentData?.respondent?.relationship || "Respondent"}
             </Badge>
           </div>
+          
+          <div className="bg-blue-50 p-4 rounded-lg border border-blue-200 mb-4">
+            <p className="text-lg">
+              Hi <span className="font-semibold">{assessmentData?.respondent?.name}</span>, you have been invited by{" "}
+              <span className="font-semibold">{assessmentData?.assessmentAssignment?.assignedByUser?.name}</span> to 
+              provide feedback for{" "}
+              <span className="font-semibold">{assessmentData?.learner?.name || assessmentData?.assessmentAssignment?.assignedToUser?.name}</span>'s 360° assessment.
+            </p>
+          </div>
+          
           <div className="bg-primary-50 p-4 rounded-lg border border-primary/20 mb-2">
             <h2 className="text-xl font-semibold text-primary mb-1">Providing Feedback For:</h2>
             <h3 className="text-2xl font-bold">{assessmentData?.learner?.name || assessmentData?.respondent?.assignedToUserName || "Team Member"}</h3>
@@ -417,14 +490,26 @@ export default function AssessmentRespondPage() {
               })}
               
               <div className="pt-4 flex justify-between items-center">
-                <Button 
-                  type="button" 
-                  disabled={currentPage === 0} 
-                  onClick={handlePrevPage}
-                  variant="outline"
-                >
-                  Previous
-                </Button>
+                <div className="flex gap-2">
+                  <Button 
+                    type="button" 
+                    disabled={currentPage === 0} 
+                    onClick={handlePrevPage}
+                    variant="outline"
+                  >
+                    Previous
+                  </Button>
+                  
+                  <Button 
+                    type="button" 
+                    onClick={saveDraft}
+                    variant="secondary"
+                    disabled={submitting}
+                  >
+                    {submitting ? <LoadingSpinner size="sm" className="mr-2" /> : null}
+                    Save Draft
+                  </Button>
+                </div>
                 
                 {currentPage < totalPages - 1 ? (
                   <Button 
