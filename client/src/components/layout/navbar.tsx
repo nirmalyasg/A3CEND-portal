@@ -16,7 +16,7 @@ export default function Navbar() {
   const { user, logout, logoutMutation } = useAuth();
 
   return (
-    <header className="h-16 border-b px-4">
+    <header className="h-16 border-b px-4 bg-[#04aac4] text-white">
       <div className="h-full flex items-center justify-between">
         <div className="font-bold text-xl">
           <img 

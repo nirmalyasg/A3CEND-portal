@@ -382,7 +382,7 @@ export default function DashboardLayout({
     <div className="min-h-screen bg-gradient-to-br from-white via-primary/5 to-white">
       {/* Top Header Bar - Only show if hideTopMenu is not true */}
       {!hideTopMenu && (
-        <header className="h-20 sticky top-0 z-50 bg-primary text-white shadow-sm">
+        <header className="h-20 sticky top-0 z-50 bg-[#04aac4] text-white shadow-sm">
           <div className="flex items-center justify-between h-full max-w-[1400px] mx-auto px-6 py-3">
             {/* Left side - Logo and mobile menu */}
             <div className="flex items-center">
