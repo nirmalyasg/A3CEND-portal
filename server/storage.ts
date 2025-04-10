@@ -3279,11 +3279,28 @@ export class DatabaseStorage implements IStorage {
         }
       }
       
+      // Calculate true overall score from all individual ratings
+      let totalRatings = 0;
+      let ratingsCount = 0;
+      
+      // Loop through all categories and questions to get all individual ratings
+      for (const categoryData of Object.values(categories)) {
+        for (const questionData of Object.values(categoryData.questions)) {
+          if (questionData.othersRatings && questionData.othersRatings.length > 0) {
+            totalRatings += questionData.othersRatings.reduce((sum, rating) => sum + rating, 0);
+            ratingsCount += questionData.othersRatings.length;
+          }
+        }
+      }
+      
+      // Calculate true average of all ratings
+      const trueOverallScore = ratingsCount > 0 ? totalRatings / ratingsCount : 0;
+      console.log(`[Storage] Calculated true overall score: ${trueOverallScore} from ${ratingsCount} total ratings`);
+      
       // Create the report data
       const reportData = {
         summary: {
-          overallScore: categoryScores.length > 0 ? 
-            categoryScores.reduce((sum, cat) => sum + cat.othersScore, 0) / categoryScores.length : 0,
+          overallScore: trueOverallScore,
           responseRate,
           completedResponses: otherResponses.length,
           pendingResponses: respondents.length - otherResponses.length,
