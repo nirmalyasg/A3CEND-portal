@@ -78,6 +78,7 @@ export default function PaginatedSelfAssessmentForm({ assessmentId, assignmentId
     description?: string;
     type: string;
     questions: Question[];
+    externalLink?: string;
   }
 
   interface AssessmentResponseData {
@@ -385,6 +386,48 @@ export default function PaginatedSelfAssessmentForm({ assessmentId, assignmentId
               </details>
             </div>
           )}
+        </AlertDescription>
+      </Alert>
+    );
+  }
+  
+  // Handle external assessment type - redirect to external link
+  if (assessmentData.data.type === "external" && assessmentData.data.externalLink) {
+    // Redirecting the user to the external assessment URL
+    useEffect(() => {
+      // If status is not completed, mark it as in progress before redirecting
+      if (status !== "completed") {
+        apiRequest(`/api/assessments-360/assignments/${assignmentId}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            status: 'in_progress'
+          })
+        }).then(() => {
+          // After marking as in progress, redirect to the external URL
+          window.open(assessmentData.data.externalLink, '_blank');
+        });
+      } else {
+        // If already completed, just open the external link
+        window.open(assessmentData.data.externalLink, '_blank');
+      }
+    }, [assessmentData.data.externalLink, assignmentId, status]);
+
+    return (
+      <Alert className="bg-blue-50 border-blue-200">
+        <ExternalLink className="h-4 w-4 text-blue-600" />
+        <AlertTitle>External Assessment</AlertTitle>
+        <AlertDescription>
+          This assessment is hosted on an external platform. You are being redirected to {assessmentData.data.title}.
+          <div className="mt-4">
+            <Button 
+              variant="outline" 
+              onClick={() => window.open(assessmentData.data.externalLink, '_blank')}
+              className="mr-2"
+            >
+              <ExternalLink className="h-4 w-4 mr-2" />
+              Open Assessment Link
+            </Button>
+          </div>
         </AlertDescription>
       </Alert>
     );
