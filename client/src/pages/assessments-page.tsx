@@ -447,12 +447,11 @@ export default function AssessmentsPage() {
                       key={`assessment-${assessment.id}`}
                       className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
                       onClick={(e) => {
-                        // For external assessments, only navigate when View Details is explicitly clicked
+                        // For external assessments, immediately redirect to external assessment handler
                         if (assessment.type === "external" && assessment.externalLink) {
-                          // Stop propagation to prevent navigation
                           e.stopPropagation();
-                          
-                          // Show the "Start Assessment" button handling the redirection
+                          // Use centralized external assessment redirect
+                          navigate(`/external-assessment/${assessment.id}`);
                           return;
                         }
                         
@@ -640,12 +639,11 @@ export default function AssessmentsPage() {
                       key={assignment.id}
                       className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
                       onClick={(e) => {
-                        // For external assessments, check if there's an external link
+                        // For external assessments, immediately redirect to external assessment handler
                         if (assignment.assessment?.type === "external" && assignment.assessment?.externalLink) {
-                          // Stop propagation to prevent navigation
                           e.stopPropagation();
-                          
-                          // The button will handle the redirection
+                          // Use centralized external assessment redirect
+                          navigate(`/external-assessment/${assignment.assessmentId}`);
                           return;
                         }
                         
