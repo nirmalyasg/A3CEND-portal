@@ -904,14 +904,12 @@ export default function WebinarsPage() {
                     <div className="flex justify-between items-start">
                       <CardTitle className="sr-only">{webinar.title}</CardTitle>
                       <div className="flex items-center gap-2">
-                        {webinar.status && (
+                        {webinar.scheduledAt && (
                           <div 
                             className={`px-2 py-1 rounded-full text-xs font-medium ${
-                              webinar.status === 'completed' 
+                              new Date(webinar.scheduledAt) < new Date()
                                 ? 'bg-green-100 text-green-800' 
-                                : webinar.status === 'in-progress' 
-                                  ? 'bg-amber-100 text-amber-800' 
-                                  : 'bg-blue-100 text-blue-800'
+                                : 'bg-blue-100 text-blue-800'
                             }`}
                           >
                             {new Date(webinar.scheduledAt) < new Date() 
