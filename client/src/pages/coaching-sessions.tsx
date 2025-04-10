@@ -637,7 +637,7 @@ export function ScheduleSessionForm({ onScheduled, initialCoachId }: { onSchedul
     },
   });
   
-  // Fetch the list of coaches - only for admin users
+  // Fetch the list of coaches (only for admin users)
   const { data: coaches, isLoading: loadingCoaches } = useQuery<Coach[]>({
     queryKey: ["/api/coaches"],
     enabled: isAdmin, // Only fetch all coaches if user is admin
@@ -1077,10 +1077,7 @@ export function ScheduleSessionForm({ onScheduled, initialCoachId }: { onSchedul
             </FormItem>
           )}
         />
-        <Button 
-          type="submit" 
-          disabled={createMutation.isPending || !selectedCoach || (!isAdmin && !hasAssignedCoach)}
-        >
+        <Button type="submit" disabled={createMutation.isPending || !selectedCoach}>
           {createMutation.isPending && (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           )}
@@ -1332,7 +1329,6 @@ function SkeletonCard() {
 
 export default function CoachingSessionsPage({ params }: { params?: { id: string } }) {
   const { user } = useAuth();
-  const isAdmin = user?.isAdmin || false;
   const { toast } = useToast();
   const routeParams = useParams<{ id: string }>();
   const coachId = params?.id || routeParams.id;
@@ -1450,7 +1446,7 @@ export default function CoachingSessionsPage({ params }: { params?: { id: string
           </div>
           <Dialog open={openScheduleDialog} onOpenChange={setOpenScheduleDialog}>
             <DialogTrigger asChild>
-              <Button disabled={!isAdmin && !hasAssignedCoach}>
+              <Button>
                 Schedule New Session
               </Button>
             </DialogTrigger>
@@ -1541,11 +1537,7 @@ export default function CoachingSessionsPage({ params }: { params?: { id: string
             {upcomingSessions?.length === 0 ? (
               <div className="text-center py-10">
                 <p className="text-muted-foreground">You don't have any upcoming coaching sessions.</p>
-                <Button 
-                  className="mt-4" 
-                  onClick={() => setOpenScheduleDialog(true)}
-                  disabled={!user?.isAdmin && !hasAssignedCoach}
-                >
+                <Button className="mt-4" onClick={() => setOpenScheduleDialog(true)}>
                   Schedule a Session
                 </Button>
               </div>
