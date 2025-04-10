@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { Course } from "@shared/schema";
@@ -322,96 +322,84 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
           )}
         </div>
 
+        {/* Skills and Learning Objectives top section */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+          {/* Skills Section */}
+          {courseSkills.length > 0 && (
+            <Card className="bg-gradient-to-r from-blue-50 to-white border-blue-100">
+              <CardHeader className="pb-2">
+                <div className="flex items-center">
+                  <div className="bg-primary/10 p-2 rounded-full mr-3">
+                    <Lightbulb className="h-5 w-5 text-primary" />
+                  </div>
+                  <CardTitle className="text-lg">Required Skills</CardTitle>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-wrap gap-2">
+                  {courseSkills.map(skill => (
+                    <Badge key={skill.id} variant="secondary" className="mb-1 bg-primary/10 text-primary hover:bg-primary/20">
+                      {skill.name}
+                    </Badge>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+          
+          {/* Learning Objectives */}
+          {course.learningObjectives && course.learningObjectives.length > 0 && (
+            <Card className="bg-gradient-to-r from-blue-50 to-white border-blue-100">
+              <CardHeader className="pb-2">
+                <div className="flex items-center">
+                  <div className="bg-primary/10 p-2 rounded-full mr-3">
+                    <BookMarked className="h-5 w-5 text-primary" />
+                  </div>
+                  <CardTitle className="text-lg">Learning Objectives</CardTitle>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <ul className="list-disc pl-5 space-y-1">
+                  {course.learningObjectives.map((objective, index) => (
+                    <li key={index} className="text-muted-foreground">{objective}</li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+
         {/* Main content area */}
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          {/* Left Sidebar */}
-          <div className="lg:col-span-1 space-y-6">
-
-
-            {/* Skills Section */}
-            {courseSkills.length > 0 && (
-              <Card>
-                <CardHeader className="pb-2">
-                  <div className="flex items-center">
-                    <Lightbulb className="mr-2 h-4 w-4" />
-                    <CardTitle className="text-lg">Required Skills</CardTitle>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto pr-2">
-                    {courseSkills.map(skill => (
-                      <Badge key={skill.id} variant="secondary" className="mb-1">
-                        {skill.name}
-                      </Badge>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
+        <div className="space-y-6 max-w-[1000px] mx-auto">
+          {/* Course Content header */}
+          <div className="border rounded-md p-6 bg-white shadow-sm">
+            <h2 className="text-xl font-semibold mb-6 flex items-center border-b pb-3">
+              <BookOpen className="h-6 w-6 mr-3 text-primary" />
+              Course Content
+            </h2>
+          
+            {/* Course Content Section */}
+            {isLoadingContent ? (
+              <div className="flex justify-center py-8">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+              </div>
+            ) : (!courseContent || !Array.isArray(courseContent) || courseContent.length === 0) ? (
+              <div className="text-center py-8">
+                <p className="text-muted-foreground">No content available yet</p>
+                {user?.isAdmin && (
+                  <p className="text-sm text-muted-foreground mt-2">
+                    Start by uploading course materials!
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-6">
+                <CollapsibleContentSections 
+                  courseContent={courseContent} 
+                  isAdmin={user?.isAdmin}
+                />
+              </div>
             )}
-            
-            {/* Learning Objectives */}
-            {course.learningObjectives && course.learningObjectives.length > 0 && (
-              <Card>
-                <CardHeader className="pb-2">
-                  <div className="flex items-center">
-                    <BookMarked className="mr-2 h-4 w-4" />
-                    <CardTitle className="text-lg">Learning Objectives</CardTitle>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <ul className="list-disc pl-5 space-y-1 text-sm">
-                    {course.learningObjectives.slice(0, 3).map((objective, index) => (
-                      <li key={index} className="text-muted-foreground">{objective}</li>
-                    ))}
-                    {course.learningObjectives.length > 3 && (
-                      <li className="text-sm text-blue-600">
-                        +{course.learningObjectives.length - 3} more objectives
-                      </li>
-                    )}
-                  </ul>
-                </CardContent>
-              </Card>
-            )}
-          </div>
-
-          {/* Main Content Area */}
-          <div className="lg:col-span-3 space-y-6">
-            {/* Outer box with Course Content header */}
-            <div className="border rounded-md p-6">
-              <h2 className="text-xl font-semibold mb-4 flex items-center">
-                <BookOpen className="h-5 w-5 mr-2 text-primary" />
-                Course Content
-              </h2>
-            
-              {/* Course Content Section */}
-              <Card>
-                <CardContent className="pt-6">
-                  {isLoadingContent ? (
-                    <div className="flex justify-center py-8">
-                      <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                    </div>
-                  ) : (!courseContent || !Array.isArray(courseContent) || courseContent.length === 0) ? (
-                    <div className="text-center py-8">
-                      <p className="text-muted-foreground">No content available yet</p>
-                      {user?.isAdmin && (
-                        <p className="text-sm text-muted-foreground mt-2">
-                          Start by uploading course materials!
-                        </p>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="space-y-6">
-                      <CollapsibleContentSections 
-                        courseContent={courseContent} 
-                        isAdmin={user?.isAdmin}
-                      />
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-              
-              {/* Removed action buttons as they're now in the top navigation */}
-            </div>
           </div>
         </div>
       </div>
@@ -450,13 +438,51 @@ const CollapsibleContentSections = ({
   // Create a Map to track which categories are expanded
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({});
   
+  // Add content type filter
+  const [activeFilter, setActiveFilter] = useState<string>("all");
+  
+  // Get unique content types
+  const contentTypes = useMemo(() => {
+    const types = new Set<string>();
+    (Array.isArray(courseContent) ? courseContent : []).forEach(content => {
+      const type = getContentType(content);
+      types.add(type);
+    });
+    return Array.from(types);
+  }, [courseContent]);
+  
+  // Filter content based on selected filter
+  const filteredContent = useMemo(() => {
+    if (activeFilter === "all") {
+      return courseContent;
+    }
+    return (Array.isArray(courseContent) ? courseContent : []).filter(content => {
+      return getContentType(content) === activeFilter;
+    });
+  }, [courseContent, activeFilter]);
+  
   // Group content by category
-  const contentByCategory = (Array.isArray(courseContent) ? courseContent : []).reduce((acc, content) => {
+  const contentByCategory = (Array.isArray(filteredContent) ? filteredContent : []).reduce((acc, content) => {
     const category = content.category || 'Uncategorized';
     if (!acc[category]) acc[category] = [];
     acc[category].push(content);
     return acc;
   }, {} as Record<string, CourseContent[]>);
+  
+  // Helper function to determine content type
+  function getContentType(content: CourseContent): string {
+    if (content.contentType === 'video' || (content.url && content.url.includes('youtu'))) {
+      return 'video';
+    } else if (content.fileKey && content.fileKey.match(/\.(pdf)$/i)) {
+      return 'pdf';
+    } else if (content.fileKey && content.fileKey.match(/\.(docx?|xlsx?|pptx?|csv|txt)$/i)) {
+      return 'document';
+    } else if (content.fileKey && content.fileKey.match(/\.(mp3|wav|ogg)$/i)) {
+      return 'audio';
+    } else {
+      return 'other';
+    }
+  }
   
   // Initialize all categories as expanded by default
   useEffect(() => {
@@ -465,7 +491,7 @@ const CollapsibleContentSections = ({
       initialExpanded[category] = true;
     });
     setExpandedCategories(initialExpanded);
-  }, [courseContent?.length]);
+  }, [courseContent?.length, activeFilter]);
   
   // Toggle category expansion
   const toggleCategory = (category: string) => {
@@ -475,30 +501,99 @@ const CollapsibleContentSections = ({
     }));
   };
   
+  // Icons for content types
+  const contentTypeIcons = {
+    all: <FileText className="h-4 w-4 mr-2" />,
+    video: <Video className="h-4 w-4 mr-2" />,
+    pdf: <FileText className="h-4 w-4 mr-2" />,
+    document: <FileText className="h-4 w-4 mr-2" />,
+    audio: <Music className="h-4 w-4 mr-2" />,
+    other: <FileText className="h-4 w-4 mr-2" />
+  };
+
+  // Content type readable labels
+  const contentTypeLabels = {
+    all: "All Content",
+    video: "Videos",
+    pdf: "PDF Documents",
+    document: "Documents",
+    audio: "Audio Files",
+    other: "Other Files"
+  };
+
   return (
     <>
+      {/* Content type filter tabs */}
+      <div className="mb-4">
+        <div className="flex flex-wrap gap-2 p-1 border border-gray-200 rounded-lg bg-gray-50">
+          <Button
+            variant={activeFilter === "all" ? "default" : "ghost"}
+            size="sm"
+            onClick={() => setActiveFilter("all")}
+            className="flex items-center"
+          >
+            {contentTypeIcons.all}
+            All Content
+          </Button>
+          
+          {contentTypes.map(type => (
+            <Button
+              key={type}
+              variant={activeFilter === type ? "default" : "ghost"}
+              size="sm"
+              onClick={() => setActiveFilter(type)}
+              className="flex items-center"
+            >
+              {contentTypeIcons[type as keyof typeof contentTypeIcons] || contentTypeIcons.other}
+              {contentTypeLabels[type as keyof typeof contentTypeLabels] || type}
+            </Button>
+          ))}
+        </div>
+      </div>
+
+      {/* Show message when no content matches the filter */}
+      {Object.keys(contentByCategory).length === 0 && (
+        <div className="text-center py-6 border border-dashed border-gray-200 rounded-lg bg-gray-50">
+          <div className="text-gray-500 mb-2">No {activeFilter !== "all" ? contentTypeLabels[activeFilter as keyof typeof contentTypeLabels]?.toLowerCase() : "content"} found</div>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={() => setActiveFilter("all")}
+            className="mt-2"
+          >
+            Show All Content
+          </Button>
+        </div>
+      )}
+      
       {Object.entries(contentByCategory).map(([category, contents]) => (
-        <div key={category} className="space-y-2 border rounded-md p-3">
+        <div key={category} className="space-y-2 border border-gray-200 rounded-md p-0 overflow-hidden shadow-sm">
           <button 
             onClick={() => toggleCategory(category)}
-            className="w-full text-left font-semibold text-lg flex items-center justify-between p-2 hover:bg-slate-50 rounded"
+            className="w-full text-left font-semibold text-lg flex items-center justify-between p-4 hover:bg-slate-50 bg-gray-50 border-b border-gray-200"
           >
             <div className="flex items-center">
-              <FileText className="h-5 w-5 mr-2 text-primary" />
-              <span>{category}</span>
-              <Badge variant="outline" className="ml-3">
-                {contents.length} {contents.length === 1 ? 'item' : 'items'}
-              </Badge>
+              <div className="bg-primary/10 p-2 rounded-full mr-3">
+                <FileText className="h-5 w-5 text-primary" />
+              </div>
+              <div>
+                <span className="font-medium">{category}</span>
+                <Badge variant="outline" className="ml-3 bg-white">
+                  {contents.length} {contents.length === 1 ? 'item' : 'items'}
+                </Badge>
+              </div>
             </div>
-            {expandedCategories[category] ? (
-              <ChevronDown className="h-5 w-5 text-slate-500" />
-            ) : (
-              <ChevronRight className="h-5 w-5 text-slate-500" />
-            )}
+            <div className="bg-white p-1 rounded-full border border-gray-200">
+              {expandedCategories[category] ? (
+                <ChevronDown className="h-5 w-5 text-primary" />
+              ) : (
+                <ChevronRight className="h-5 w-5 text-primary" />
+              )}
+            </div>
           </button>
           
           {expandedCategories[category] && (
-            <div className="grid gap-4 pt-2">
+            <div className="p-4 pt-3 space-y-3">
               {contents.map(content => (
                 <CourseContentItem key={content.id} content={content} isAdmin={isAdmin} />
               ))}
