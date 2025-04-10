@@ -169,8 +169,8 @@ export default function AuthPage() {
       </div>
 
       {/* Right Section - Authentication */}
-      <div className="md:w-1/2 bg-gradient-to-br from-[#04aac4] to-[#028096] p-10 flex items-center justify-center relative overflow-hidden">
-        <div className="absolute inset-0 bg-white/10 backdrop-blur-sm"></div>
+      <div className="md:w-1/2 bg-[#04aac4] p-10 flex items-center justify-center relative overflow-hidden">
+        <div className="absolute inset-0 bg-white/5 backdrop-blur-sm"></div>
         
         {/* Abstract background pattern */}
         <div className="absolute inset-0 opacity-20">
