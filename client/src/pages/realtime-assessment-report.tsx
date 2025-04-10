@@ -170,9 +170,6 @@ const RealTimeAssessmentReportPage: React.FC = () => {
               <h1 className="text-2xl font-bold">360° Competency Assessment Report</h1>
               <p className="text-muted-foreground">Generated on {formattedDate} (Real-Time)</p>
             </div>
-            <div className="text-2xl font-bold">
-              Score: {report.summary.overallScore.toFixed(1)}/5
-            </div>
           </div>
         </div>
       </div>
