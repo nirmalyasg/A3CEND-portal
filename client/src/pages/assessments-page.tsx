@@ -45,6 +45,7 @@ const ASSESSMENT_TYPES = [
   "project",
   "peer-review",
   "360-assessment",
+  "360-feedback",
   "external"
 ] as const;
 

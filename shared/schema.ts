@@ -1557,7 +1557,7 @@ export const insertCourseContentSchema = createInsertSchema(courseContent).exten
 export const insertAssessmentSchema = createInsertSchema(assessments).extend({
   title: z.string().min(1, "Title is required"),
   description: z.string().min(1, "Description is required"),
-  type: z.enum(["quiz", "project", "peer-review", "360-feedback"]),
+  type: z.enum(["quiz", "project", "peer-review", "360-assessment", "360-feedback", "external"]),
   skillIds: z.array(z.number()),
   questions: z.array(z.object({
     id: z.number(),
