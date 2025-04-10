@@ -445,7 +445,19 @@ export default function AssessmentsPage() {
                     <Card
                       key={`assessment-${assessment.id}`}
                       className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
-                      onClick={() => navigate(`/assessments/${assessment.id}`)}
+                      onClick={(e) => {
+                        // For external assessments, only navigate when View Details is explicitly clicked
+                        if (assessment.type === "external" && assessment.externalLink) {
+                          // Stop propagation to prevent navigation
+                          e.stopPropagation();
+                          
+                          // Show the "Start Assessment" button handling the redirection
+                          return;
+                        }
+                        
+                        // For non-external assessments, navigate to details page
+                        navigate(`/assessments/${assessment.id}`);
+                      }}
                     >
                       <CardHeader>
                         <CardTitle>{assessment.title || "Untitled Assessment"}</CardTitle>
@@ -639,7 +651,19 @@ export default function AssessmentsPage() {
                     <Card
                       key={assignment.id}
                       className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
-                      onClick={() => navigate(`/assessment-assignments/${assignment.id}`)}
+                      onClick={(e) => {
+                        // For external assessments, check if there's an external link
+                        if (assignment.assessment?.type === "external" && assignment.assessment?.externalLink) {
+                          // Stop propagation to prevent navigation
+                          e.stopPropagation();
+                          
+                          // The button will handle the redirection
+                          return;
+                        }
+                        
+                        // For non-external assessments, navigate to details page
+                        navigate(`/assessment-assignments/${assignment.id}`);
+                      }}
                     >
                       <CardHeader>
                         <CardTitle>{assignment.assessment?.title || "Untitled Assessment"}</CardTitle>
