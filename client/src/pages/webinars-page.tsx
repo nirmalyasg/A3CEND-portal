@@ -323,11 +323,14 @@ export default function WebinarsPage() {
 
   // Apply filters to webinars, using the uniqueWebinars set
   const filteredWebinars = uniqueWebinars.filter(webinar => {
-    // Filter by tab selection first
-    if (activeTab === 'upcoming' && webinar.status !== 'upcoming') {
+    // Filter by tab selection first based on scheduled date
+    const webinarDate = new Date(webinar.scheduledAt);
+    const now = new Date();
+    
+    if (activeTab === 'upcoming' && webinarDate < now) {
       return false;
     }
-    if (activeTab === 'completed' && webinar.status !== 'completed') {
+    if (activeTab === 'completed' && webinarDate >= now) {
       return false;
     }
     
@@ -911,11 +914,9 @@ export default function WebinarsPage() {
                                   : 'bg-blue-100 text-blue-800'
                             }`}
                           >
-                            {webinar.status === 'completed' 
+                            {new Date(webinar.scheduledAt) < new Date() 
                               ? 'Completed' 
-                              : webinar.status === 'in-progress' 
-                                ? 'In Progress' 
-                                : 'Upcoming'}
+                              : 'Upcoming'}
                           </div>
                         )}
                         {user?.isAdmin && (
