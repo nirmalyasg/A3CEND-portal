@@ -19,7 +19,12 @@ interface AssessmentButtonProps {
 export default function AssessmentButton({ assignment }: AssessmentButtonProps) {
   const navigate = useNavigate();
   
-  console.log("AssessmentButton rendering for:", assignment.id, "Type:", assignment.assessment?.type, "External link:", assignment.assessment?.externalLink);
+  // Full debug of the assignment object
+  console.log("AssessmentButton FULL DATA:", JSON.stringify(assignment, null, 2));
+  
+  // Special debugging for type checking
+  console.log("Assessment type:", assignment.assessment?.type);
+  console.log("Type check result:", assignment.assessment?.type === "external");
   
   // Updated condition to check simply if type is external, not relying on externalLink being present
   const isExternalAssessment = assignment.assessment?.type === "external";
