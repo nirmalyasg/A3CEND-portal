@@ -393,24 +393,25 @@ export default function PaginatedSelfAssessmentForm({ assessmentId, assignmentId
   
   // Handle external assessment type - redirect to external link
   if (assessmentData.data.type === "external" && assessmentData.data.externalLink) {
-    // Redirecting the user to the external assessment URL
+    // Immediately update the status to "in_progress" and redirect to external URL
     useEffect(() => {
-      // If status is not completed, mark it as in progress before redirecting
       if (status !== "completed") {
+        // Mark as in progress
         apiRequest(`/api/assessments-360/assignments/${assignmentId}`, {
           method: 'PATCH',
           body: JSON.stringify({
             status: 'in_progress'
           })
         }).then(() => {
-          // After marking as in progress, redirect to the external URL
+          console.log("Redirecting to external assessment:", assessmentData.data.externalLink);
+          // Redirect to external URL in a new tab
           window.open(assessmentData.data.externalLink, '_blank');
         });
       } else {
         // If already completed, just open the external link
         window.open(assessmentData.data.externalLink, '_blank');
       }
-    }, [assessmentData.data.externalLink, assignmentId, status]);
+    }, []); // Empty dependency array to run only once when component mounts
 
     return (
       <Alert className="bg-blue-50 border-blue-200">
