@@ -48,7 +48,7 @@ const addAntiSpamHeaders = (emailOptions: any, emailType: string) => {
   };
 };
 
-// Helper function to get the base URL
+// Helper function to get the base URL - exported for use in all areas of the app
 export function getBaseUrl(req?: Request): string {
   // If BASE_URL is explicitly set in the environment, use that
   if (process.env.BASE_URL) {
