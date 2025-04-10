@@ -582,7 +582,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
   
   if (isLoading || loadingCoachCheck) {
     return (
-      <DashboardLayout>
+      <DashboardLayout initialActiveSection="coaching">
         <div className="p-6 flex justify-center items-center min-h-[calc(100vh-120px)]">
           <Loader2 className="h-8 w-8 animate-spin" />
         </div>
@@ -592,7 +592,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
   
   if (isError || !coach) {
     return (
-      <DashboardLayout>
+      <DashboardLayout initialActiveSection="coaching">
         <div className="p-6">
           <Button
             variant="ghost"
