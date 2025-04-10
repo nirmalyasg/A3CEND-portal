@@ -747,8 +747,25 @@ export function AssessmentReportVisual({ report, onDownload, isDownloading }: As
                               const peerRating = calculateRelationshipRating(question, 'peer');
                               const directReportRating = calculateRelationshipRating(question, 'direct_report');
                               const otherRating = calculateRelationshipRating(question, 'other');
-                              const othersRating = question.averageRating;
-                              const gap = selfRating - othersRating;
+                              // Calculate "Other" type ratings (those that don't fit the main categories)
+                              const otherTypeRating = question.relationshipRatings?.filter(r => 
+                                r.relationship !== 'peer' && 
+                                r.relationship !== 'manager' && 
+                                r.relationship !== 'direct_report' && 
+                                r.relationship !== 'self').length
+                                ? (question.relationshipRatings?.filter(r => 
+                                    r.relationship !== 'peer' && 
+                                    r.relationship !== 'manager' && 
+                                    r.relationship !== 'direct_report' && 
+                                    r.relationship !== 'self')
+                                    .reduce((sum, r) => sum + r.rating, 0) / 
+                                    question.relationshipRatings?.filter(r => 
+                                      r.relationship !== 'peer' && 
+                                      r.relationship !== 'manager' && 
+                                      r.relationship !== 'direct_report' && 
+                                      r.relationship !== 'self').length)
+                                : 0;
+                              const gap = selfRating - otherTypeRating;
                               
                               return (
                                 <TableRow key={question.questionId} className="hover:bg-gray-50">
@@ -757,7 +774,7 @@ export function AssessmentReportVisual({ report, onDownload, isDownloading }: As
                                   <TableCell className={`text-center ${getManagerCellStyle(managerRating)}`}>{managerRating > 0 ? managerRating.toFixed(1) : '-'}</TableCell>
                                   <TableCell className={`text-center ${getPeerCellStyle(peerRating)}`}>{peerRating > 0 ? peerRating.toFixed(1) : '-'}</TableCell>
                                   <TableCell className={`text-center ${getDirectReportCellStyle(directReportRating)}`}>{directReportRating > 0 ? directReportRating.toFixed(1) : '-'}</TableCell>
-                                  <TableCell className={`text-center ${getOthersCellStyle(othersRating)}`}>{othersRating.toFixed(1)}</TableCell>
+                                  <TableCell className={`text-center ${getOthersCellStyle(otherTypeRating)}`}>{otherTypeRating > 0 ? otherTypeRating.toFixed(1) : '-'}</TableCell>
                                   <TableCell className={`text-center ${getGapCellStyle(gap)}`}>
                                     {gap > 0 ? '+' : ''}{gap.toFixed(1)}
                                   </TableCell>
