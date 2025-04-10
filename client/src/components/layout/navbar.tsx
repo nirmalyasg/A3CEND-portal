@@ -50,7 +50,7 @@ export default function Navbar() {
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
-                <Link to="/user-profile" className="flex items-center cursor-pointer">
+                <Link to="/user-profile" className="flex items-center cursor-pointer hover:text-[#fa6793]">
                   <User className="mr-2 h-4 w-4" />
                   <span>My Profile</span>
                 </Link>
