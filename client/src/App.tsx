@@ -41,6 +41,7 @@ import WebinarEnrollmentsList from "@/pages/webinar-enrollments-list";
 import AssessmentDetailsPage from "@/pages/assessment-details";
 import AssessmentAssignmentPage from "@/pages/assessment-assignment";
 import AssessmentAssignmentsListPage from "@/pages/assessment-assignments-list";
+import ExternalAssessmentRedirect from "@/components/assessments/ExternalAssessmentRedirect";
 import AssessmentRespondPage from "@/pages/assessment-respond";
 import AssessmentReportPage from "@/pages/assessment-report";
 import CoachingProfilePage from "@/pages/coaching-profile";
@@ -152,6 +153,7 @@ function AppRoutes() {
       <Route path="/assessments/report/:reportId" element={<ProtectedRoute>{withRouteParams(AssessmentReportPage)()}</ProtectedRoute>} />
       <Route path="/assessments/realtime-report/:assignmentId" element={<ProtectedRoute>{withRouteParams(RealTimeAssessmentReportPage)()}</ProtectedRoute>} />
       <Route path="/assessment-assignments/:id" element={<ProtectedRoute>{withRouteParams(AssessmentAssignmentPage)()}</ProtectedRoute>} />
+      <Route path="/external-assessment/:id" element={<ProtectedRoute>{withRouteParams(ExternalAssessmentRedirect)()}</ProtectedRoute>} />
       <Route path="/coaching" element={<ProtectedRoute><CoachingPage /></ProtectedRoute>} />
       <Route path="/coaching/coaches" element={<ProtectedRoute><CoachingPage /></ProtectedRoute>} />
       <Route path="/coaching/profile/:id" element={<ProtectedRoute>{withRouteParams(CoachingProfilePage)()}</ProtectedRoute>} />

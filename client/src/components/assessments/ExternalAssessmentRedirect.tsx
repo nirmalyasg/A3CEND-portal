@@ -1,129 +1,126 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { AlertCircle, ExternalLink } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { Loader2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 interface ExternalAssessmentRedirectProps {
-  assessmentId: number;
-  assignmentId: number;
-  externalLink: string;
-  title: string;
-  status: string;
+  params: {
+    id: string;
+  };
 }
 
-export default function ExternalAssessmentRedirect({
-  assessmentId,
-  assignmentId,
-  externalLink,
-  title,
-  status
-}: ExternalAssessmentRedirectProps) {
+export default function ExternalAssessmentRedirect({ params }: ExternalAssessmentRedirectProps) {
   const navigate = useNavigate();
-  const [isUpdating, setIsUpdating] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const { toast } = useToast();
   
-  const handleStartAssessment = async () => {
-    setIsUpdating(true);
-    setError(null);
-    
-    try {
-      // Only update status if it's pending
-      if (status === "pending") {
-        await apiRequest(`/api/assessment-assignments/status-update/${assignmentId}`, {
-          method: "PATCH",
-          body: JSON.stringify({ status: "in_progress" })
+  useEffect(() => {
+    async function fetchAssignmentAndRedirect() {
+      try {
+        // Get the assignment data
+        const assignmentId = params.id;
+        console.log("Fetching assignment details for:", assignmentId);
+        
+        const assignmentResponse = await apiRequest(`/api/assessment-assignments/${assignmentId}`);
+        
+        if (!assignmentResponse.success) {
+          setErrorMessage("Assignment not found or you don't have permission to access it.");
+          setIsLoading(false);
+          return;
+        }
+        
+        const assignment = assignmentResponse.data;
+        console.log("Assignment data:", assignment);
+        
+        if (!assignment.assessment || assignment.assessment.type !== "external") {
+          setErrorMessage("This is not an external assessment.");
+          setIsLoading(false);
+          return;
+        }
+        
+        const externalLink = assignment.assessment.externalLink;
+        
+        if (!externalLink) {
+          setErrorMessage("External link is missing for this assessment.");
+          setIsLoading(false);
+          return;
+        }
+        
+        // Only update status if it's pending
+        if (assignment.status === "pending") {
+          console.log("Updating status to in_progress");
+          const result = await apiRequest(`/api/assessment-assignments/${assignmentId}/status`, {
+            method: "PATCH",
+            body: JSON.stringify({ status: "in_progress" })
+          });
+          console.log("Status update result:", result);
+          
+          // Invalidate queries to refresh the data
+          queryClient.invalidateQueries({ queryKey: ["/api/assessment-assignments"] });
+          queryClient.invalidateQueries({ queryKey: ["/api/assessments/user"] });
+          queryClient.invalidateQueries({ queryKey: ["/api/assessments-360/user/assignments"] });
+        }
+        
+        // Display toast notification before redirecting
+        toast({
+          title: "Opening external assessment",
+          description: "You will be redirected to an external assessment page.",
         });
         
-        // Invalidate queries to refresh the data
-        queryClient.invalidateQueries({ queryKey: ["/api/assessment-assignments"] });
-        queryClient.invalidateQueries({ queryKey: ["/api/assessments-360/user/assignments"] });
+        // Open the external link in a new tab
+        console.log("Opening external link:", externalLink);
+        window.open(externalLink, "_blank");
+        
+        // Navigate back to assessments page after a short delay
+        setTimeout(() => {
+          navigate("/assessments");
+        }, 2000);
+        
+      } catch (error) {
+        console.error("Error in external assessment redirect:", error);
+        setErrorMessage("An error occurred while processing your request.");
+        setIsLoading(false);
       }
-      
-      // Open the external link in a new tab
-      window.open(externalLink, "_blank");
-      
-      // After a short delay, navigate back to assessments page
-      setTimeout(() => {
-        navigate("/assessments");
-      }, 1000);
-    } catch (err) {
-      console.error("Error updating assessment status:", err);
-      setError("Failed to update assessment status. Please try again.");
-    } finally {
-      setIsUpdating(false);
     }
-  };
-  
-  // Automatic redirect if the URL has a parameter indicating we should redirect automatically
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const shouldRedirect = params.get('autoRedirect') === 'true';
     
-    if (shouldRedirect && externalLink) {
-      handleStartAssessment();
-    }
-  }, [externalLink]);
+    fetchAssignmentAndRedirect();
+  }, [params.id, navigate, toast]);
+  
+  if (errorMessage) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[50vh] p-4">
+        <div className="bg-red-50 border border-red-200 rounded-lg p-6 max-w-md w-full text-center">
+          <h2 className="text-xl font-semibold text-red-700 mb-2">Error</h2>
+          <p className="text-gray-700 mb-4">{errorMessage}</p>
+          <button
+            onClick={() => navigate("/assessments")}
+            className="px-4 py-2 bg-primary text-white rounded hover:bg-primary/90 transition-colors"
+          >
+            Go back to assessments
+          </button>
+        </div>
+      </div>
+    );
+  }
   
   return (
-    <Card className="w-full max-w-2xl mx-auto mt-8">
-      <CardHeader>
-        <CardTitle className="text-2xl">External Assessment</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="space-y-4">
-          <p className="text-lg">
-            <strong>{title}</strong> is an external assessment hosted on another platform.
-          </p>
-          
-          <Alert>
-            <AlertCircle className="h-5 w-5" />
-            <AlertTitle>Important Information</AlertTitle>
-            <AlertDescription>
-              You are about to be redirected to an external assessment platform. 
-              Please complete the assessment on that platform and return to this application when finished.
-            </AlertDescription>
-          </Alert>
-          
-          {error && (
-            <Alert variant="destructive">
-              <AlertCircle className="h-5 w-5" />
-              <AlertTitle>Error</AlertTitle>
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
-        </div>
-      </CardContent>
-      <CardFooter className="flex justify-between">
-        <Button 
-          variant="outline" 
+    <div className="flex flex-col items-center justify-center min-h-[50vh] p-4">
+      <div className="bg-white border border-gray-200 rounded-lg p-6 max-w-md w-full text-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto mb-4" />
+        <h2 className="text-xl font-semibold text-gray-900 mb-2">Opening External Assessment</h2>
+        <p className="text-gray-600 mb-4">
+          You are being redirected to an external assessment site.
+          If it doesn't open automatically, please check your browser's popup settings.
+        </p>
+        <button
           onClick={() => navigate("/assessments")}
-          disabled={isUpdating}
+          className="px-4 py-2 bg-primary text-white rounded hover:bg-primary/90 transition-colors"
         >
-          Back to Assessments
-        </Button>
-        <Button 
-          variant="default"
-          className="bg-green-600 hover:bg-green-700"
-          onClick={handleStartAssessment}
-          disabled={isUpdating}
-        >
-          {isUpdating ? (
-            <>
-              <LoadingSpinner className="mr-2 h-4 w-4" />
-              Processing...
-            </>
-          ) : (
-            <>
-              <ExternalLink className="mr-2 h-4 w-4" />
-              {status === "pending" ? "Start Assessment" : "View Assessment"}
-            </>
-          )}
-        </Button>
-      </CardFooter>
-    </Card>
+          Go back to assessments
+        </button>
+      </div>
+    </div>
   );
 }

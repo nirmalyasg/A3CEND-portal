@@ -25,37 +25,9 @@ export default function AssessmentButton({ assignment }: AssessmentButtonProps) 
     e.stopPropagation();
     
     if (isExternalAssessment) {
-      // For external assessments, update status and redirect to external link
-      try {
-        console.log("Clicked external assessment button for assignment:", assignment.id);
-        console.log("Assessment data:", assignment.assessment);
-        console.log("External link:", assignment.assessment?.externalLink);
-        
-        // Only update status if it's pending
-        if (assignment.status === "pending") {
-          console.log("Updating status to in_progress");
-          const result = await apiRequest(`/api/assessment-assignments/${assignment.id}/status`, {
-            method: "PATCH",
-            body: JSON.stringify({ status: "in_progress" })
-          });
-          console.log("Status update result:", result);
-          
-          // Invalidate queries to refresh the data
-          queryClient.invalidateQueries({ queryKey: ["/api/assessment-assignments"] });
-          queryClient.invalidateQueries({ queryKey: ["/api/assessments/user"] });
-          queryClient.invalidateQueries({ queryKey: ["/api/assessments-360/user/assignments"] });
-        }
-        
-        // Open the external link in a new tab
-        if (assignment.assessment?.externalLink) {
-          console.log("Opening external link:", assignment.assessment.externalLink);
-          window.open(assignment.assessment.externalLink, "_blank");
-        } else {
-          console.error("External link is missing even though assessment type is 'external'");
-        }
-      } catch (error) {
-        console.error("Error updating assessment status:", error);
-      }
+      // For external assessments, use our dedicated route handler
+      console.log("Navigating to external assessment handler for assignment:", assignment.id);
+      navigate(`/external-assessment/${assignment.id}`);
     } else {
       // For non-external assessments, navigate to the details page
       console.log("Navigating to assessment assignment details:", assignment.id);
