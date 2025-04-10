@@ -47,14 +47,11 @@ router.post('/login', async (req, res) => {
     await createUserSession(req.session as SessionData, user.id, user.username, user.isAdmin);
     
     // Get all user data but exclude sensitive fields
-    const userDataWithoutPassword = { ...user };
-    delete userDataWithoutPassword.password;
-    delete userDataWithoutPassword.resetToken;
-    delete userDataWithoutPassword.resetTokenExpiry;
+    const { password, resetToken, resetTokenExpiry, ...userWithoutSensitiveData } = { ...user };
     
     res.json({ 
       user: {
-        ...userDataWithoutPassword,
+        ...userWithoutSensitiveData,
         id: user.id,
         username: user.username,
         isAdmin: user.isAdmin,
@@ -87,14 +84,11 @@ router.get('/current', async (req, res) => {
     }
     
     // Get all user data but exclude sensitive fields
-    const userDataWithoutPassword = { ...user };
-    delete userDataWithoutPassword.password;
-    delete userDataWithoutPassword.resetToken;
-    delete userDataWithoutPassword.resetTokenExpiry;
+    const { password, resetToken, resetTokenExpiry, ...userWithoutSensitiveData } = { ...user };
     
     res.json({ 
       user: {
-        ...userDataWithoutPassword,
+        ...userWithoutSensitiveData,
         id: user.id,
         username: user.username,
         isAdmin: user.isAdmin,
