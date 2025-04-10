@@ -418,7 +418,7 @@ export function LearnerWelcomeDashboard() {
                   ) : (
                     // No data available
                     <div className="text-center py-4 text-muted-foreground">
-                      <ClipboardCheck className="h-10 w-10 mx-auto mb-2 opacity-50" />
+                      <ClipboardCheck className="h-10 w-10 mx-auto mb-2 opacity-70 text-[#04aac4]" />
                       <p>No assessments assigned yet</p>
                       <Button 
                         variant="link" 
@@ -432,7 +432,11 @@ export function LearnerWelcomeDashboard() {
                 </div>
               </CardContent>
               <CardFooter>
-                <Button variant="outline" className="w-full" onClick={() => navigate("/assessments")}>
+                <Button 
+                  variant="outline" 
+                  className="w-full hover:bg-[#ff97a6]/10 hover:text-[#fa6793] hover:border-[#fa6793]" 
+                  onClick={() => navigate("/assessments")}
+                >
                   View All Assessments
                 </Button>
               </CardFooter>
@@ -490,7 +494,7 @@ export function LearnerWelcomeDashboard() {
                   ) : (
                     // No data available
                     <div className="text-center py-4 text-muted-foreground">
-                      <Compass className="h-10 w-10 mx-auto mb-2 opacity-50" />
+                      <Compass className="h-10 w-10 mx-auto mb-2 opacity-70 text-[#fa6793]" />
                       <p>No learning paths assigned</p>
                       <Button 
                         variant="link" 
@@ -504,7 +508,11 @@ export function LearnerWelcomeDashboard() {
                 </div>
               </CardContent>
               <CardFooter>
-                <Button variant="outline" className="w-full" onClick={() => navigate("/learning-paths")}>
+                <Button 
+                  variant="outline" 
+                  className="w-full hover:bg-[#ff97a6]/10 hover:text-[#fa6793] hover:border-[#fa6793]" 
+                  onClick={() => navigate("/learning-paths")}
+                >
                   View All Learning Paths
                 </Button>
               </CardFooter>
@@ -514,8 +522,8 @@ export function LearnerWelcomeDashboard() {
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-lg flex items-center">
-                  <Calendar className="mr-2 h-5 w-5 text-primary" />
-                  Upcoming Events
+                  <Calendar className="mr-2 h-5 w-5 text-[#04aac4]" />
+                  <span className="text-[#028096]">Upcoming Events</span>
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -601,7 +609,7 @@ export function LearnerWelcomeDashboard() {
                               ))
                           ) : (
                             <div className="text-center py-4 text-muted-foreground">
-                              <Calendar className="h-10 w-10 mx-auto mb-2 opacity-50" />
+                              <Calendar className="h-10 w-10 mx-auto mb-2 opacity-70 text-[#04aac4]" />
                               <p>No upcoming events</p>
                               <div className="flex justify-center gap-2 mt-2">
                                 <Button 
@@ -628,10 +636,18 @@ export function LearnerWelcomeDashboard() {
                 </div>
               </CardContent>
               <CardFooter className="flex justify-between">
-                <Button variant="outline" onClick={() => navigate("/coaching/sessions")}>
+                <Button 
+                  variant="outline" 
+                  className="hover:bg-[#ff97a6]/10 hover:text-[#fa6793] hover:border-[#fa6793]" 
+                  onClick={() => navigate("/coaching/sessions")}
+                >
                   Coaching Sessions
                 </Button>
-                <Button variant="outline" onClick={() => navigate("/webinars")}>
+                <Button 
+                  variant="outline" 
+                  className="hover:bg-[#ff97a6]/10 hover:text-[#fa6793] hover:border-[#fa6793]" 
+                  onClick={() => navigate("/webinars")}
+                >
                   Webinars
                 </Button>
               </CardFooter>
@@ -646,8 +662,8 @@ export function LearnerWelcomeDashboard() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center">
-                  <BookOpen className="mr-2 h-5 w-5 text-primary" />
-                  Recommended Content
+                  <BookOpen className="mr-2 h-5 w-5 text-[#fa6793]" />
+                  <span className="text-[#028096]">Recommended Content</span>
                 </CardTitle>
                 <CardDescription>
                   Courses and resources based on your development goals
@@ -705,9 +721,12 @@ export function LearnerWelcomeDashboard() {
                   ) : (
                     // No data available
                     <div className="text-center py-8 text-muted-foreground">
-                      <BookOpen className="h-12 w-12 mx-auto mb-3 opacity-40" />
+                      <BookOpen className="h-12 w-12 mx-auto mb-3 opacity-70 text-[#fa6793]" />
                       <p className="mb-2">Create a development plan to get course recommendations</p>
-                      <Button onClick={() => navigate("/development-plan")}>
+                      <Button 
+                        className="bg-[#fa6793] hover:bg-[#ff97a6] text-white border-none"
+                        onClick={() => navigate("/development-plan")}
+                      >
                         Set Development Goals
                       </Button>
                     </div>
