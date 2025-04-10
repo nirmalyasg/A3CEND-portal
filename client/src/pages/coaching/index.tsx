@@ -369,20 +369,16 @@ export default function CoachingPage() {
                     {filteredCoaches.map((coach) => (
                       <Card
                         key={coach.id}
-                        className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow overflow-hidden"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/coaching/profile/${coach.id}`);
-                        }}
+                        className="flex flex-col hover:shadow-lg transition-shadow overflow-hidden"
                       >
-                        <div className="flex items-start p-6 border-b border-blue-50">
-                          <Avatar className="h-16 w-16 mr-4 border-2 border-[#04aac4]">
+                        <div className="flex flex-col items-center p-6 border-b border-blue-50">
+                          <Avatar className="h-28 w-28 mb-4 border-3 border-[#04aac4]">
                             <AvatarImage src={coach.profileImage || undefined} alt={coach.name} />
-                            <AvatarFallback className="bg-[#04aac4] text-white">{(coach.name || "Coach").split(' ').map(n => n[0]).join('')}</AvatarFallback>
+                            <AvatarFallback className="bg-[#04aac4] text-white text-xl">{(coach.name || "Coach").split(' ').map(n => n[0]).join('')}</AvatarFallback>
                           </Avatar>
-                          <div className="flex-1 overflow-hidden">
+                          <div className="text-center w-full">
                             <h3 className="text-xl font-semibold text-gray-800">{coach.name || coach.userId}</h3>
-                            <div className="flex gap-2 flex-wrap mt-1 mb-1">
+                            <div className="flex gap-2 flex-wrap mt-2 mb-2 justify-center">
                               {coach.expertiseAreas && coach.expertiseAreas.map((area, index) => (
                                 <span 
                                   key={index} 
@@ -392,7 +388,7 @@ export default function CoachingPage() {
                                 </span>
                               ))}
                             </div>
-                            <p className="text-gray-600 text-sm mt-2 line-clamp-2">{coach.bio}</p>
+                            <p className="text-gray-600 text-sm mt-2 line-clamp-3">{coach.bio}</p>
                           </div>
                         </div>
                         
@@ -414,11 +410,11 @@ export default function CoachingPage() {
                           </div>
                         </div>
                         
-                        <div className="p-5">
+                        <div className="p-5 grid grid-cols-2 gap-3">
                           <Dialog>
                             <DialogTrigger asChild>
                               <Button
-                                className="w-full bg-[#fa6793] hover:bg-[#fa6793]/90 text-white py-5"
+                                className="w-full bg-[#fa6793] hover:bg-[#fa6793]/90 text-white"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                 }}
@@ -434,6 +430,18 @@ export default function CoachingPage() {
                               <ScheduleSessionForm onScheduled={() => {}} initialCoachId={coach.id.toString()} />
                             </DialogContent>
                           </Dialog>
+                          
+                          <Button
+                            variant="outline"
+                            className="w-full border-[#04aac4] text-[#04aac4] hover:bg-[#04aac4]/10"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(`/coaching/profile/${coach.id}`);
+                            }}
+                          >
+                            <Eye className="mr-2 h-4 w-4" />
+                            View Profile
+                          </Button>
                         </div>
                       </Card>
                     ))}
