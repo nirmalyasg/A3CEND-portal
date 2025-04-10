@@ -477,18 +477,11 @@ export default function WebinarDetailsPage() {
                 <CardTitle>Meeting Information</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  <div className="flex justify-between items-start">
+                <div className="space-y-6 border rounded-lg p-4 bg-blue-50/50">
+                  <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="font-medium mb-2">Meeting Link</h3>
-                      <a
-                        href={webinar.meetingUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-primary hover:underline flex items-center"
-                      >
-                        {webinar.meetingUrl && webinar.meetingUrl.length > 50 ? `${webinar.meetingUrl.substring(0, 47)}...` : webinar.meetingUrl} <ExternalLink className="ml-2 h-4 w-4" />
-                      </a>
+                      <h3 className="text-lg font-semibold text-blue-700">Connection Details</h3>
+                      <p className="text-sm text-gray-500">Use these details to join the meeting</p>
                     </div>
                     <Button 
                       className="bg-green-600 hover:bg-green-700 text-white"
@@ -498,18 +491,120 @@ export default function WebinarDetailsPage() {
                       Join Meeting
                     </Button>
                   </div>
-                  {webinar.meetingId && (
-                    <div>
-                      <h3 className="font-medium mb-2">Meeting ID</h3>
-                      <p>{webinar.meetingId}</p>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pb-2">
+                    <div className="space-y-2">
+                      <div>
+                        <h4 className="text-sm font-medium text-gray-500">Organizer</h4>
+                        <p className="font-medium">{webinar.presenterName || "A3cend Learning"}</p>
+                      </div>
+                      
+                      <div>
+                        <h4 className="text-sm font-medium text-gray-500">Platform</h4>
+                        <p className="font-medium capitalize">{webinar.meetingType || "Virtual Meeting"}</p>
+                      </div>
                     </div>
-                  )}
-                  {webinar.meetingPassword && (
-                    <div>
-                      <h3 className="font-medium mb-2">Meeting Password</h3>
-                      <p>{webinar.meetingPassword}</p>
+                    
+                    <div className="space-y-2">
+                      <div>
+                        <h4 className="text-sm font-medium text-gray-500">Duration</h4>
+                        <p className="font-medium">{webinar.duration} minutes</p>
+                      </div>
+                      
+                      <div>
+                        <h4 className="text-sm font-medium text-gray-500">Format</h4>
+                        <p className="font-medium capitalize">{webinar.format}</p>
+                      </div>
                     </div>
-                  )}
+                  </div>
+                  
+                  <div className="space-y-3">
+                    <div>
+                      <h4 className="text-sm font-medium text-gray-500">Meeting Link</h4>
+                      <div className="flex items-center mt-1">
+                        <div className="flex-1 bg-white border rounded px-3 py-2 overflow-x-auto font-mono text-sm">
+                          <a
+                            href={webinar.meetingUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-primary hover:underline flex items-center"
+                          >
+                            {webinar.meetingUrl} <ExternalLink className="ml-2 h-4 w-4 inline flex-shrink-0" />
+                          </a>
+                        </div>
+                        <Button 
+                          variant="outline"
+                          size="sm"
+                          className="ml-2 whitespace-nowrap"
+                          onClick={() => {
+                            if (webinar.meetingUrl) {
+                              navigator.clipboard.writeText(webinar.meetingUrl);
+                              toast({
+                                title: "Link copied to clipboard",
+                              });
+                            }
+                          }}
+                        >
+                          Copy Link
+                        </Button>
+                      </div>
+                    </div>
+                    
+                    {webinar.meetingId && (
+                      <div>
+                        <h4 className="text-sm font-medium text-gray-500">Meeting ID</h4>
+                        <div className="flex items-center mt-1">
+                          <div className="flex-1 bg-white border rounded px-3 py-2 overflow-x-auto font-mono text-sm">
+                            {webinar.meetingId}
+                          </div>
+                          <Button 
+                            variant="outline"
+                            size="sm"
+                            className="ml-2"
+                            onClick={() => {
+                              navigator.clipboard.writeText(webinar.meetingId || "");
+                              toast({
+                                title: "Meeting ID copied",
+                              });
+                            }}
+                          >
+                            Copy
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                    
+                    {webinar.meetingPassword && (
+                      <div>
+                        <h4 className="text-sm font-medium text-gray-500">Meeting Password</h4>
+                        <div className="flex items-center mt-1">
+                          <div className="flex-1 bg-white border rounded px-3 py-2 overflow-x-auto font-mono text-sm">
+                            {webinar.meetingPassword}
+                          </div>
+                          <Button 
+                            variant="outline"
+                            size="sm"
+                            className="ml-2"
+                            onClick={() => {
+                              navigator.clipboard.writeText(webinar.meetingPassword || "");
+                              toast({
+                                title: "Password copied",
+                              });
+                            }}
+                          >
+                            Copy
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  
+                  <div className="text-sm text-gray-500 mt-4 border-t pt-4">
+                    <p className="flex items-center">
+                      <AlertCircle className="h-4 w-4 mr-2 text-blue-500" />
+                      Having trouble joining? Try opening the meeting link in a new browser window.
+                    </p>
+                  </div>
                 </div>
               </CardContent>
             </Card>
