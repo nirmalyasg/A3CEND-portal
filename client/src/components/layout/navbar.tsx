@@ -56,9 +56,12 @@ export default function Navbar() {
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={() => logoutMutation.mutate()}
+                onClick={() => {
+                  console.log("Logout button clicked");
+                  logoutMutation.mutate();
+                }}
                 disabled={logoutMutation.isPending}
-                className="text-red-600 focus:text-red-600"
+                className="text-red-600 focus:text-red-600 cursor-pointer"
               >
                 {logoutMutation.isPending ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />

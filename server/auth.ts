@@ -281,9 +281,23 @@ export function setupAuth(app: Express) {
   });
 
   app.post("/api/logout", (req, res, next) => {
+    // Log the logout attempt
+    console.log("[Auth] Logout attempt for user:", req.user?.username || "unknown");
+    
+    // Handle the case where there's no session or user
+    if (!req.isAuthenticated() || !req.user) {
+      console.log("[Auth] No authenticated user found during logout");
+      return res.status(200).json({ success: true, message: "No active session to logout" });
+    }
+    
     req.logout((err) => {
-      if (err) return next(err);
-      res.sendStatus(200);
+      if (err) {
+        console.error("[Auth] Logout error:", err);
+        return next(err);
+      }
+      console.log("[Auth] User successfully logged out");
+      // Return a proper JSON response
+      res.status(200).json({ success: true, message: "Logout successful" });
     });
   });
 

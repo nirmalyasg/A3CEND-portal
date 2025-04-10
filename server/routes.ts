@@ -567,10 +567,19 @@ export function registerRoutes(app: Express): Server {
       
       console.log("Fetching courses for user:", {
         isAuthenticated: req.isAuthenticated(),
-        user: req.user,
+        user: req.user ? { id: req.user.id, username: req.user.username } : null,
         isAdmin: req.user?.isAdmin,
         userType: req.user?.userType
       });
+
+      // Check authentication
+      if (!req.isAuthenticated()) {
+        console.log("User is not authenticated, returning 401");
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required"
+        });
+      }
 
       // If admin or coach, return all courses
       if (req.user?.isAdmin || req.user?.userType === 'coach') {

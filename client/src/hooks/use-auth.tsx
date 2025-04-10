@@ -140,24 +140,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logoutMutation = useMutation({
     mutationFn: async () => {
       try {
+        console.log("Attempting to logout...");
         const response = await fetch('/api/logout', {
           method: 'POST',
-          credentials: 'include'
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json'
+          }
         });
 
+        const data = await response.json();
+        console.log("Logout response:", data);
+        
         if (!response.ok) {
-          throw new Error("Logout failed");
+          throw new Error(data.message || "Logout failed");
         }
+        
+        return data;
       } catch (error) {
-        throw new Error("Logout failed");
+        console.error("Logout error:", error);
+        throw new Error("Logout failed. Please try again.");
       }
     },
     onSuccess: () => {
+      console.log("Logout successful, clearing query cache");
       queryClient.setQueryData(["/api/user"], null);
       queryClient.clear();
-      window.location.href = '/auth';
+      
+      // Adding a short delay before redirect to ensure the session is fully cleared
+      setTimeout(() => {
+        console.log("Redirecting to login page");
+        window.location.href = '/auth';
+      }, 100);
     },
     onError: (error: Error) => {
+      console.error("Logout error in onError handler:", error);
       toast({
         title: "Logout failed",
         description: error.message,
