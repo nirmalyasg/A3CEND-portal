@@ -7,18 +7,14 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { insertUserSchema } from "@shared/schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2, ChevronRight, Users, LineChart, BrainCircuit, Sparkles, AlertCircle, Eye, EyeOff } from "lucide-react";
-import { queryClient } from "@/lib/queryClient";
 
 export default function AuthPage() {
   const navigate = useNavigate();
-  const { toast } = useToast();
-  const [isLoading, setIsLoading] = useState(false);
-  const [isRegistering, setIsRegistering] = useState(false);
-  const [user, setUser] = useState(null);
+  const { user, loginMutation, registerMutation } = useAuth();
   const [loginError, setLoginError] = useState<string | null>(null);
   const [registerError, setRegisterError] = useState<string | null>(null);
   const [showLoginPassword, setShowLoginPassword] = useState<boolean>(false);
@@ -52,38 +48,11 @@ export default function AuthPage() {
 
   const handleLogin = async (data: { username: string; password: string }) => {
     setLoginError(null); // Clear previous errors
-    setIsLoading(true);
     try {
-      const response = await fetch('/api/session/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify(data),
-      });
-
-      if (!response.ok) {
-        throw new Error("Invalid username or password");
-      }
-
-      const userData = await response.json();
-      queryClient.setQueryData(["/api/session/current"], { user: userData.user });
-      setUser(userData.user);
-      
-      // Redirect based on user type
-      if (userData.user.userType === 'coach') {
-        window.location.href = '/coach-dashboard';
-      } else if (userData.user.isAdmin) {
-        window.location.href = '/'; // Redirect to home which has admin dashboard
-      } else {
-        window.location.href = '/';
-      }
+      await loginMutation.mutateAsync(data);
     } catch (error) {
       console.error('Login failed:', error);
       setLoginError('Invalid username or password. Please try again.');
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -99,38 +68,11 @@ export default function AuthPage() {
     jobTitle?: string;
   }) => {
     setRegisterError(null); // Clear previous errors
-    setIsRegistering(true);
     try {
-      const response = await fetch('/api/register', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify(data),
-      });
-
-      if (!response.ok) {
-        throw new Error("Registration failed. Please try a different username.");
-      }
-
-      const userData = await response.json();
-      queryClient.setQueryData(["/api/session/current"], { user: userData });
-      setUser(userData);
-      
-      // Redirect based on user type
-      if (userData.userType === 'coach') {
-        window.location.href = '/coach-dashboard';
-      } else if (userData.isAdmin) {
-        window.location.href = '/'; // Redirect to home which has admin dashboard
-      } else {
-        window.location.href = '/';
-      }
+      await registerMutation.mutateAsync(data);
     } catch (error) {
       console.error('Registration failed:', error);
       setRegisterError('Registration failed. This username or email may already be in use.');
-    } finally {
-      setIsRegistering(false);
     }
   };
 
@@ -302,9 +244,9 @@ export default function AuthPage() {
                       <Button 
                         type="submit" 
                         className="w-full h-11 font-medium text-base bg-white text-primary hover:bg-white/90 shadow-md group"
-                        disabled={isLoading}
+                        disabled={loginMutation.isPending}
                       >
-                        {isLoading ? (
+                        {loginMutation.isPending ? (
                           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                         ) : null}
                         Sign In
@@ -526,9 +468,9 @@ export default function AuthPage() {
                       <Button 
                         type="submit" 
                         className="w-full h-11 mt-6 font-medium text-base bg-white text-primary hover:bg-white/90 shadow-md group"
-                        disabled={isRegistering}
+                        disabled={registerMutation.isPending}
                       >
-                        {isRegistering ? (
+                        {registerMutation.isPending ? (
                           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                         ) : null}
                         Create Account

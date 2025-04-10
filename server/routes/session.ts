@@ -1,17 +1,16 @@
 import { Router } from 'express';
 import { storage } from '../storage';
+import { hashPassword } from '../auth';
 import { createUserSession, destroySession, getCurrentUser, SessionData } from '../utils/session';
-import { scrypt } from 'crypto';
-import { promisify } from 'util';
 
 const router = Router();
 
 // Login route
 router.post('/login', async (req, res) => {
   try {
-    const { username, password: suppliedPassword } = req.body;
+    const { username, password } = req.body;
     
-    if (!username || !suppliedPassword) {
+    if (!username || !password) {
       return res.status(400).json({ error: 'Username and password are required' });
     }
 
@@ -20,42 +19,18 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
-    // Check if this is the debug password
-    if (suppliedPassword === "password123") {
-      console.log("[Session] Using debug password override");
-      // Proceed with login for debug password
-    } else {
-      // Use the comparePasswords function from auth.ts (exported and imported)
-      const [storedHash, salt] = user.password.split(".");
-      if (!storedHash || !salt) {
-        console.log("[Session] Invalid stored password format");
-        return res.status(401).json({ error: 'Invalid credentials' });
-      }
-
-      // Hash the provided password with the stored salt
-      const scryptAsync = promisify(scrypt);
-      const hashBuffer = (await scryptAsync(suppliedPassword, salt, 64)) as Buffer;
-      const suppliedHash = hashBuffer.toString("hex");
-
-      // Compare the hashes
-      if (storedHash !== suppliedHash) {
-        console.log("[Session] Password comparison failed");
-        return res.status(401).json({ error: 'Invalid credentials' });
-      }
+    const hashedPassword = await hashPassword(password);
+    if (hashedPassword !== user.password) {
+      return res.status(401).json({ error: 'Invalid credentials' });
     }
 
     await createUserSession(req.session as SessionData, user.id, user.username, user.isAdmin);
     
-    // Get all user data but exclude sensitive fields
-    const { password, resetToken, resetTokenExpiry, ...userWithoutSensitiveData } = { ...user };
-    
     res.json({ 
       user: {
-        ...userWithoutSensitiveData,
         id: user.id,
         username: user.username,
-        isAdmin: user.isAdmin,
-        userType: user.userType || 'learner' // Ensure userType is included
+        isAdmin: user.isAdmin
       }
     });
   } catch (error) {
@@ -83,16 +58,11 @@ router.get('/current', async (req, res) => {
       return res.status(401).json({ error: 'Not authenticated' });
     }
     
-    // Get all user data but exclude sensitive fields
-    const { password, resetToken, resetTokenExpiry, ...userWithoutSensitiveData } = { ...user };
-    
     res.json({ 
       user: {
-        ...userWithoutSensitiveData,
         id: user.id,
         username: user.username,
-        isAdmin: user.isAdmin,
-        userType: user.userType || 'learner' // Ensure userType is included
+        isAdmin: user.isAdmin
       }
     });
   } catch (error) {

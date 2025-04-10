@@ -45,14 +45,12 @@ export const fileUploadMiddleware = fileUpload({
 // Set up session first
 const sessionSettings: session.SessionOptions = {
   secret: process.env.REPL_ID!,
-  resave: true, // Changed to true to ensure session is saved on each request
-  saveUninitialized: true, // Changed to true to create session for all requests
+  resave: false,
+  saveUninitialized: false,
   store: storage.sessionStore,
   cookie: {
-    secure: false, // Set to false for development (even in prod since we need http to work)
-    maxAge: 24 * 60 * 60 * 1000, // 24 hours
-    sameSite: 'lax', // Added to ensure cookies are sent with requests
-    httpOnly: true // Added to improve security
+    secure: app.get("env") === "production",
+    maxAge: 24 * 60 * 60 * 1000 // 24 hours
   }
 };
 

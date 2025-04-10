@@ -261,55 +261,21 @@ export function setupAuth(app: Express) {
       if (!user) {
         return res.status(401).json({ message: info?.message || "Authentication failed" });
       }
-      
       req.login(user, (err) => {
         if (err) return next(err);
-        
         // Extract password and other sensitive data
         const { password, resetToken, resetTokenExpiry, ...userWithoutPassword } = user;
         
         // Add passwordChangeRequired flag to the response
         const passwordChangeRequired = user.passwordChangeRequired === true;
         
-        // Set session variables explicitly to ensure they're available
-        if (req.session) {
-          req.session.userId = user.id;
-          req.session.username = user.username;
-          req.session.isAdmin = user.isAdmin;
-          
-          // Force the session to be saved before returning response
-          req.session.save((err) => {
-            if (err) {
-              console.error("[Auth] Session save error:", err);
-              return next(err);
-            }
-            
-            console.log("[Auth] Session saved successfully with userId:", user.id);
-            console.log("[Auth] Session ID:", req.sessionID);
-            
-            // Return the user object in a consistent format
-            res.json({
-              user: {
-                ...userWithoutPassword,
-                passwordChangeRequired,
-                message: passwordChangeRequired ? 
-                  "Please change your password to continue using the platform." : 
-                  "Login successful"
-              }
-            });
-          });
-        } else {
-          console.error("[Auth] No session object available during login");
-          res.json({
-            user: {
-              ...userWithoutPassword,
-              passwordChangeRequired,
-              message: passwordChangeRequired ? 
-                "Please change your password to continue using the platform." : 
-                "Login successful"
-            }
-          });
-        }
+        res.json({
+          ...userWithoutPassword,
+          passwordChangeRequired,
+          message: passwordChangeRequired ? 
+            "Please change your password to continue using the platform." : 
+            "Login successful"
+        });
       });
     })(req, res, next);
   });
@@ -324,18 +290,11 @@ export function setupAuth(app: Express) {
   app.get("/api/user", (req, res) => {
     console.log("[Auth] User request:", { 
       isAuthenticated: req.isAuthenticated(),
-      user: req.user ? { id: req.user.id, username: req.user.username } : null,
-      session: req.session ? { 
-        id: req.sessionID,
-        userId: req.session.userId
-      } : null
+      user: req.user ? { id: req.user.id, username: req.user.username } : null
     });
 
     if (!req.user) {
-      return res.status(401).json({
-        success: false,
-        message: "Not authenticated"
-      });
+      return res.sendStatus(401);
     }
     
     // Extract password and sensitive data
@@ -344,13 +303,9 @@ export function setupAuth(app: Express) {
     // Include passwordChangeRequired flag in the response
     const passwordChangeRequired = req.user.passwordChangeRequired === true;
     
-    // Return in the consistent format
     res.json({
-      success: true,
-      user: {
-        ...userWithoutPassword,
-        passwordChangeRequired
-      }
+      ...userWithoutPassword,
+      passwordChangeRequired
     });
   });
 

@@ -41,21 +41,18 @@ export const AuthContext = createContext<AuthContextType | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
   const {
-    data: sessionData,
+    data: user,
     error,
     isLoading,
-  } = useQuery<{ user: User } | null, Error>({
-    queryKey: ["/api/session/current"],
+  } = useQuery<User | null, Error>({
+    queryKey: ["/api/user"],
     queryFn: getQueryFn({ on401: "returnNull" }),
   });
-  
-  // Extract user from the nested response
-  const user = sessionData?.user || null;
 
   const loginMutation = useMutation({
     mutationFn: async (credentials: LoginData) => {
       try {
-        const response = await fetch('/api/session/login', {
+        const response = await fetch('/api/login', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -75,8 +72,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     },
     onSuccess: (loggedInUser: User) => {
-      queryClient.setQueryData(["/api/session/current"], { user: loggedInUser });
-      queryClient.invalidateQueries({ queryKey: ["/api/session/current"] });
+      queryClient.setQueryData(["/api/user"], loggedInUser);
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       
       // Redirect based on user type
       if (loggedInUser.userType === 'coach') {
@@ -119,8 +116,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     },
     onSuccess: (registeredUser: User) => {
-      queryClient.setQueryData(["/api/session/current"], { user: registeredUser });
-      queryClient.invalidateQueries({ queryKey: ["/api/session/current"] });
+      queryClient.setQueryData(["/api/user"], registeredUser);
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       
       // Redirect based on user type
       if (registeredUser.userType === 'coach') {
@@ -143,7 +140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logoutMutation = useMutation({
     mutationFn: async () => {
       try {
-        const response = await fetch('/api/session/logout', {
+        const response = await fetch('/api/logout', {
           method: 'POST',
           credentials: 'include'
         });
@@ -156,7 +153,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     },
     onSuccess: () => {
-      queryClient.setQueryData(["/api/session/current"], null);
+      queryClient.setQueryData(["/api/user"], null);
       queryClient.clear();
       window.location.href = '/auth';
     },
