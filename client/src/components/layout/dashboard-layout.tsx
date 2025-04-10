@@ -29,10 +29,10 @@ import { Avatar, AvatarFallback, AvatarImage } from "../../components/ui/avatar"
 import { Button } from "../../components/ui/button";
 import { ScrollArea } from "../../components/ui/scroll-area";
 import { Sheet, SheetContent, SheetTrigger } from "../../components/ui/sheet";
-import { useMutation } from "@tanstack/react-query";
-// Import directly from node_modules to avoid import path issues  
-import { QueryClient } from "@tanstack/react-query";
-const queryClient = new QueryClient();
+// Remove unused imports and duplicate queryClient instantiation - we'll use the one from useAuth
+// import { useMutation } from "@tanstack/react-query";
+// import { QueryClient } from "@tanstack/react-query";
+// const queryClient = new QueryClient();
 
 // Import the shared admin navigation
 import { getAdminNavigationSections, createDashboardSection } from './admin-navigation';
@@ -267,22 +267,7 @@ export default function DashboardLayout({
   activeItem,
   hideTopMenu,
 }: DashboardLayoutProps) {
-  const { user } = useAuth();
-  const logoutMutation = useMutation({
-    mutationFn: async () => {
-      const response = await fetch("/api/logout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-      });
-      if (!response.ok) {
-        throw new Error("Logout failed");
-      }
-      return response;
-    },
-    onSuccess: () => {
-      queryClient.clear();
-    },
-  });
+  const { user, logout, logoutMutation } = useAuth();
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -353,13 +338,9 @@ export default function DashboardLayout({
     setActiveSection(detectedSection);
   }, [location]);
   
-  const handleLogout = async () => {
-    try {
-      await logoutMutation.mutateAsync();
-      navigate('/auth');
-    } catch (error) {
-      console.error('Logout failed:', error);
-    }
+  // Use the standardized logout function from useAuth hook
+  const handleLogout = () => {
+    logout();
   };
   
   // Create dashboard items based on user role
