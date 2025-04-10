@@ -1544,8 +1544,15 @@ export function registerRoutes(app: Express): Server {
         duration: Math.max(1, parseInt(req.body.duration?.toString() || '60')),
         passingScore: Math.max(1, parseInt(req.body.passingScore?.toString() || '70')),
         questions: Array.isArray(req.body.questions) ? req.body.questions : [],
-        isActive: req.body.isActive ?? true
+        isActive: req.body.isActive ?? true,
+        learningPathIds: Array.isArray(req.body.learningPathIds) ? req.body.learningPathIds : [],
+        externalLink: req.body.externalLink || null
       };
+      
+      // Log the external link if present
+      if (req.body.externalLink) {
+        console.log(`Creating assessment with external link: ${req.body.externalLink}`);
+      }
 
       console.log("Processed assessment data:", JSON.stringify(assessmentData, null, 2));
 
