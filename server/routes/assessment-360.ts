@@ -512,8 +512,21 @@ assessment360Router.get("/respond/:token", async (req: Request, res: Response) =
     // Get the learner information (the person being assessed)
     const learner = respondent.assessmentAssignment.assignedToUser ? {
       id: respondent.assessmentAssignment.assignedToUserId,
-      name: respondent.assessmentAssignment.assignedToUser.displayName || "Team Member"
+      name: respondent.assessmentAssignment.assignedToUser.displayName || 
+            respondent.assessmentAssignment.assignedToUser.username || 
+            "Team Member"
     } : null;
+    
+    // Get a better name for the person being assessed (fallback chain)
+    const learnerName = learner?.name || 
+                         respondent.assessmentAssignment.assignedToUser?.displayName || 
+                         respondent.assessmentAssignment.assignedToUser?.username || 
+                         "Team Member";
+                         
+    // Get a better name for the person who assigned the assessment (fallback chain)
+    const assignerName = respondent.assessmentAssignment.assignedByUser?.displayName || 
+                         respondent.assessmentAssignment.assignedByUser?.username || 
+                         "Administrator";
     
     // Check if there's a draft response already from this respondent
     let existingDraft = null;
@@ -535,18 +548,21 @@ assessment360Router.get("/respond/:token", async (req: Request, res: Response) =
           relationship: respondent.relationship,
           status: respondent.status
         },
-        learner: learner,
+        learner: {
+          ...learner,
+          name: learnerName // Ensure we have the best name possible
+        },
         assessment: respondent.assessmentAssignment.assessment,
         draft: existingDraft,
         assessmentAssignment: {
           id: respondent.assessmentAssignment.id,
           assignedByUser: {
             id: respondent.assessmentAssignment.assignedByUserId,
-            name: respondent.assessmentAssignment.assignedByUser?.displayName || "Administrator",
+            name: assignerName,
           },
           assignedToUser: {
             id: respondent.assessmentAssignment.assignedToUserId,
-            name: respondent.assessmentAssignment.assignedToUser?.displayName || "Team Member",
+            name: learnerName,
           }
         }
       }
