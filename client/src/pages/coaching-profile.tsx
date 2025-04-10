@@ -843,6 +843,32 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                     </div>
                   )}
                   
+                  {/* Education */}
+                  {coach.education && coach.education.length > 0 && (
+                    <div>
+                      <h3 className="font-medium text-[#04aac4] mb-2">Education</h3>
+                      <ul className="list-disc list-inside text-sm text-gray-700 dark:text-gray-300 space-y-1">
+                        {coach.education.map((edu, index) => (
+                          <li key={index}>{edu}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  
+                  {/* Specializations */}
+                  {coach.specializations && coach.specializations.length > 0 && (
+                    <div>
+                      <h3 className="font-medium text-[#04aac4] mb-2">Specializations</h3>
+                      <div className="flex flex-wrap gap-2">
+                        {coach.specializations.map((spec, index) => (
+                          <Badge key={index} variant="secondary">
+                            {spec}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  
                   {/* Languages */}
                   {coach.languages && coach.languages.length > 0 && (
                     <div>
@@ -1370,6 +1396,54 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                             const value = e.target.value;
                             const languages = value.split('\n').filter(lang => lang.trim() !== '');
                             field.onChange(languages);
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="education"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Education</FormLabel>
+                      <FormControl>
+                        <Textarea 
+                          placeholder="Enter education details (one per line)" 
+                          className="min-h-[80px]"
+                          value={Array.isArray(field.value) ? field.value.join('\n') : ''}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            const education = value.split('\n').filter(item => item.trim() !== '');
+                            field.onChange(education);
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="specializations"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Specializations</FormLabel>
+                      <FormControl>
+                        <Textarea 
+                          placeholder="Enter specializations (one per line)" 
+                          className="min-h-[80px]"
+                          value={Array.isArray(field.value) ? field.value.join('\n') : ''}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            const specializations = value.split('\n').filter(item => item.trim() !== '');
+                            field.onChange(specializations);
                           }}
                         />
                       </FormControl>
