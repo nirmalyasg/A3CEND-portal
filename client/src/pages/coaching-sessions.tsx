@@ -989,6 +989,7 @@ export function ScheduleSessionForm({ onScheduled, initialCoachId }: { onSchedul
                       {...field}
                       value={field.value ? new Date(field.value).toISOString().slice(0, 16) : ''}
                       onChange={(e) => field.onChange(e.target.value)}
+                      disabled={!selectedCoach} // Disable the field when no coach is selected
                     />
                   </FormControl>
                   {selectedCoach && loadingAvailability && (
