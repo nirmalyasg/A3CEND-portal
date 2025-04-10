@@ -403,9 +403,11 @@ export default function DashboardLayout({
               
               {/* Logo is shown in the left area */}
               <div className="pl-1 flex items-center">
-                <span className="text-xl font-bold text-white">A</span>
-                <span className="text-xl font-bold text-accent">3</span>
-                <span className="text-xl font-bold text-white">CEND</span>
+                <img 
+                  src="/a3cend-logo.png" 
+                  alt="A3CEND" 
+                  className="h-8" 
+                />
               </div>
             </div>
 

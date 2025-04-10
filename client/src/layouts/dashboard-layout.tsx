@@ -126,8 +126,11 @@ function TopNavigation() {
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6">
       <Link to="/" className="flex items-center gap-2 font-semibold">
-        <GraduationCap className="h-6 w-6" />
-        <span className="hidden md:inline-block">Learning Catalyst</span>
+        <img 
+          src="/a3cend-logo.png" 
+          alt="A3CEND" 
+          className="h-8" 
+        />
       </Link>
       <nav className="hidden flex-1 md:flex">
         <ul className="flex flex-1 items-center gap-4 sm:gap-6">
