@@ -1011,7 +1011,9 @@ export class DatabaseStorage implements IStorage {
             is_active, 
             created_at, 
             currency,
-            certifications
+            certifications,
+            education,
+            specializations
           FROM coaches
           WHERE id = $1
         `, [id]);
@@ -1284,7 +1286,9 @@ export class DatabaseStorage implements IStorage {
           is_active, 
           created_at, 
           currency,
-          certifications
+          certifications,
+          education,
+          specializations
         FROM coaches
       `);
       
@@ -1367,6 +1371,35 @@ export class DatabaseStorage implements IStorage {
         }
         
         // Convert snake_case to camelCase for consistency with a safer approach
+        // Parse education and specializations fields
+        let education: string[] = [];
+        try {
+          if (coach.education) {
+            if (Array.isArray(coach.education)) {
+              education = coach.education;
+            } else if (typeof coach.education === 'string') {
+              education = JSON.parse(coach.education);
+            }
+          }
+        } catch (e) {
+          console.warn(`[Storage] Error parsing education for coach ${coach.id}:`, e);
+          education = [];
+        }
+        
+        let specializations: string[] = [];
+        try {
+          if (coach.specializations) {
+            if (Array.isArray(coach.specializations)) {
+              specializations = coach.specializations;
+            } else if (typeof coach.specializations === 'string') {
+              specializations = JSON.parse(coach.specializations);
+            }
+          }
+        } catch (e) {
+          console.warn(`[Storage] Error parsing specializations for coach ${coach.id}:`, e);
+          specializations = [];
+        }
+        
         return {
           id: coach.id || 0,
           userId: coach.user_id || 0,
@@ -1383,7 +1416,9 @@ export class DatabaseStorage implements IStorage {
           availability,
           certifications,
           expertiseAreas,
-          languages
+          languages,
+          education,
+          specializations
         };
       });
       
