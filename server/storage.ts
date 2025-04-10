@@ -1095,6 +1095,35 @@ export class DatabaseStorage implements IStorage {
           console.warn(`[Storage] Error parsing availability for coach ${id}:`, e);
         }
         
+        // Parse education and specializations fields
+        let education: string[] = [];
+        try {
+          if (coach.education) {
+            if (Array.isArray(coach.education)) {
+              education = coach.education;
+            } else if (typeof coach.education === 'string') {
+              education = JSON.parse(coach.education);
+            }
+          }
+        } catch (e) {
+          console.warn(`[Storage] Error parsing education for coach ${id}:`, e);
+          education = [];
+        }
+        
+        let specializations: string[] = [];
+        try {
+          if (coach.specializations) {
+            if (Array.isArray(coach.specializations)) {
+              specializations = coach.specializations;
+            } else if (typeof coach.specializations === 'string') {
+              specializations = JSON.parse(coach.specializations);
+            }
+          }
+        } catch (e) {
+          console.warn(`[Storage] Error parsing specializations for coach ${id}:`, e);
+          specializations = [];
+        }
+        
         // Convert snake_case to camelCase for consistency
         const coachData = {
           id: coach.id || 0,
@@ -1112,7 +1141,9 @@ export class DatabaseStorage implements IStorage {
           availability,
           certifications,
           expertiseAreas,
-          languages
+          languages,
+          education,
+          specializations
         };
         
         console.log(`[Storage] Successfully processed coach data for ID ${id}`);
@@ -1150,7 +1181,9 @@ export class DatabaseStorage implements IStorage {
             is_active, 
             created_at, 
             currency,
-            certifications
+            certifications,
+            education,
+            specializations
           FROM coaches
           WHERE user_id = $1
         `, [userId]);
@@ -1232,6 +1265,35 @@ export class DatabaseStorage implements IStorage {
           console.warn(`[Storage] Error parsing availability for coach with user ID ${userId}:`, e);
         }
         
+        // Parse education and specializations fields
+        let education: string[] = [];
+        try {
+          if (coach.education) {
+            if (Array.isArray(coach.education)) {
+              education = coach.education;
+            } else if (typeof coach.education === 'string') {
+              education = JSON.parse(coach.education);
+            }
+          }
+        } catch (e) {
+          console.warn(`[Storage] Error parsing education for coach with user ID ${userId}:`, e);
+          education = [];
+        }
+        
+        let specializations: string[] = [];
+        try {
+          if (coach.specializations) {
+            if (Array.isArray(coach.specializations)) {
+              specializations = coach.specializations;
+            } else if (typeof coach.specializations === 'string') {
+              specializations = JSON.parse(coach.specializations);
+            }
+          }
+        } catch (e) {
+          console.warn(`[Storage] Error parsing specializations for coach with user ID ${userId}:`, e);
+          specializations = [];
+        }
+        
         // Convert snake_case to camelCase for consistency
         const coachData = {
           id: coach.id || 0,
@@ -1249,7 +1311,9 @@ export class DatabaseStorage implements IStorage {
           availability,
           certifications,
           expertiseAreas,
-          languages
+          languages,
+          education,
+          specializations
         };
         
         console.log(`[Storage] Successfully processed coach data for user ID ${userId}`);
