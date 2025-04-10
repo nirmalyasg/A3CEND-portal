@@ -1361,10 +1361,14 @@ export default function CoachingSessionsPage({ params }: { params?: { id: string
   // Loading state
   // We don't need custom navigation since the DashboardLayout already has
   // the My Coachees link in both Sessions and Coaching sections
+  
+  // Use "coaching" as the active section when accessed via /coaching/schedule/:id route
+  // Otherwise use "sessions" for normal access
+  const activeSection = coachId ? "coaching" : "sessions";
 
   if (loadingSessions) {
     return (
-      <DashboardLayout initialActiveSection="sessions">
+      <DashboardLayout initialActiveSection={activeSection}>
         <div className="container py-6">
           <h1 className="text-3xl font-bold tracking-tight mb-6">Coaching Sessions</h1>
           <div className="grid gap-6 md:grid-cols-2">
@@ -1377,7 +1381,7 @@ export default function CoachingSessionsPage({ params }: { params?: { id: string
   }
 
   return (
-    <DashboardLayout initialActiveSection="sessions">
+    <DashboardLayout initialActiveSection={activeSection}>
       <div className="container py-6">
         <div className="flex justify-between items-center mb-6">
           <div>
