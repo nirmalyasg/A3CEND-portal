@@ -890,8 +890,24 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                                   onClick={() => {
                                     // Set the form values for this slot and open modal
                                     scheduleForm.setValue('date', new Date(slot.date));
-                                    scheduleForm.setValue('startTime', slot.startTime);
-                                    scheduleForm.setValue('endTime', slot.endTime);
+                                    
+                                    // Calculate duration in minutes from start and end time
+                                    const startParts = slot.startTime.split(':').map(Number);
+                                    const endParts = slot.endTime.split(':').map(Number);
+                                    const startMinutes = startParts[0] * 60 + startParts[1];
+                                    const endMinutes = endParts[0] * 60 + endParts[1];
+                                    const durationMinutes = endMinutes - startMinutes;
+                                    
+                                    // Set closest standard duration (30, 45, 60, or 90 minutes)
+                                    let standardDuration = 60; // Default to 60 minutes
+                                    if (durationMinutes <= 30) standardDuration = 30;
+                                    else if (durationMinutes <= 45) standardDuration = 45;
+                                    else if (durationMinutes <= 60) standardDuration = 60;
+                                    else standardDuration = 90;
+                                    
+                                    scheduleForm.setValue('duration', standardDuration);
+                                    scheduleForm.setValue('topic', `Coaching Session with ${coach.name}`);
+                                    scheduleForm.setValue('meetingType', 'jitsi'); // Default to Jitsi
                                     setIsScheduleDialogOpen(true);
                                   }}
                                 >
