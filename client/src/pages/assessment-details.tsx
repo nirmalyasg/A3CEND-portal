@@ -31,7 +31,7 @@ import { z } from "zod";
 import React from 'react';
 import { AssessmentInsightsCard } from "@/components/assessment-insights";
 
-const ASSESSMENT_TYPES = ["quiz", "project", "peer-review", "360-assessment", "external"] as const;
+const ASSESSMENT_TYPES = ["quiz", "project", "peer-review", "360-assessment", "360-feedback", "external"] as const;
 
 // Define the question type
 interface Question {
