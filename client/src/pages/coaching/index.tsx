@@ -341,21 +341,33 @@ export default function CoachingPage() {
                     {filteredCoaches.map((coach) => (
                       <Card
                         key={coach.id}
-                        className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
+                        className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow overflow-hidden"
                         onClick={(e) => {
                           e.stopPropagation();
                           navigate(`/coaching/profile/${coach.id}`);
                         }}
                       >
-                        <CardHeader className="flex flex-col items-center sm:items-start sm:flex-row sm:gap-4">
-                          <Avatar className="h-16 w-16 mb-2 sm:mb-0">
-                            <AvatarImage src={coach.profileImage || undefined} alt={coach.name} />
-                            <AvatarFallback>{(coach.name || "Coach").split(' ').map(n => n[0]).join('')}</AvatarFallback>
-                          </Avatar>
-                          <div>
-                            <CardTitle>Coach {coach.name || coach.userId}</CardTitle>
-                            <CardDescription>{coach.bio}</CardDescription>
+                        <div className="bg-[#04aac4] p-4 mb-2">
+                          <div className="flex items-center gap-3">
+                            <Avatar className="h-14 w-14 border-2 border-white">
+                              <AvatarImage src={coach.profileImage || undefined} alt={coach.name} />
+                              <AvatarFallback className="bg-white text-[#04aac4]">{(coach.name || "Coach").split(' ').map(n => n[0]).join('')}</AvatarFallback>
+                            </Avatar>
+                            <div>
+                              <h3 className="text-lg font-semibold text-white">{coach.name || coach.userId}</h3>
+                              {coach.expertiseAreas && coach.expertiseAreas.length > 0 && (
+                                <Badge 
+                                  variant="outline" 
+                                  className="whitespace-nowrap max-w-[140px] truncate mt-1 bg-white text-[#04aac4] border-white"
+                                >
+                                  {coach.expertiseAreas[0]}
+                                </Badge>
+                              )}
+                            </div>
                           </div>
+                        </div>
+                        <CardHeader className="pt-2">
+                          <CardDescription className="line-clamp-2">{coach.bio}</CardDescription>
                         </CardHeader>
                         <CardContent className="flex-1">
                           <div className="space-y-2">
@@ -369,7 +381,7 @@ export default function CoachingPage() {
                           <Dialog>
                             <DialogTrigger asChild>
                               <Button
-                                className="w-full"
+                                className="w-full bg-[#fa6793] hover:bg-[#fa6793]/90 text-white"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                 }}

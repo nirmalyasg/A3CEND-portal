@@ -883,12 +883,23 @@ export default function WebinarsPage() {
               return (
                 <Card
                   key={webinar.id}
-                  className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
+                  className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow overflow-hidden"
                   onClick={() => navigate(`/webinars/${webinar.id}`)}
                 >
-                  <CardHeader>
+                  <div className="bg-[#04aac4] p-4 mb-2">
+                    <h3 className="text-lg font-semibold text-white truncate" title={webinar.title}>
+                      {webinar.title}
+                    </h3>
+                    <Badge 
+                      variant="outline" 
+                      className="whitespace-nowrap max-w-[140px] truncate mt-2 bg-white text-[#04aac4] border-white"
+                    >
+                      {webinar.format ? webinar.format.charAt(0).toUpperCase() + webinar.format.slice(1) : 'Webinar'}
+                    </Badge>
+                  </div>
+                  <CardHeader className="pt-2">
                     <div className="flex justify-between items-start">
-                      <CardTitle>{webinar.title}</CardTitle>
+                      <CardTitle className="sr-only">{webinar.title}</CardTitle>
                       <div className="flex items-center gap-2">
                         {webinar.status && (
                           <div 
