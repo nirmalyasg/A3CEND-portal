@@ -44,11 +44,7 @@ interface LearningPathComponents {
   coachingTopics: any[];
 }
 
-interface FilterState {
-  category?: string;
-  competencyArea?: string;
-  skillId?: number;
-}
+
 
 interface EmployeeOption {
   value: string;
@@ -86,7 +82,7 @@ export default function WebinarsPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
-  const [filters, setFilters] = useState<FilterState>({});
+
   const [activeTab, setActiveTab] = useState<'all' | 'upcoming' | 'completed'>('all');
   const [deletingWebinarId, setDeletingWebinarId] = useState<number | null>(null);
   const [isAlertDialogOpen, setIsAlertDialogOpen] = useState(false);
@@ -321,9 +317,9 @@ export default function WebinarsPage() {
     ? isLoadingAllWebinars 
     : (isLoadingComponents || isLoadingEnrollments);
 
-  // Apply filters to webinars, using the uniqueWebinars set
+  // Apply tab filter to webinars, using the uniqueWebinars set
   const filteredWebinars = uniqueWebinars.filter(webinar => {
-    // Filter by tab selection first based on scheduled date
+    // Filter by tab selection based on scheduled date
     const webinarDate = new Date(webinar.scheduledAt);
     const now = new Date();
     
@@ -334,31 +330,6 @@ export default function WebinarsPage() {
       return false;
     }
     
-    // Then apply other filters
-    if (filters.category && webinar.skillIds) {
-      const skillsInCategory = skills?.filter(s => s.category === filters.category).map(s => s.id) || [];
-      if (!webinar.skillIds.some((id: number) => skillsInCategory.includes(id))) return false;
-    }
-    if (filters.competencyArea && webinar.skillIds) {
-      // Since we don't have direct competencyArea property on skills, we'll check by associated categories
-      // This is a simplified approach that will need to be replaced with actual data
-      const categoryToAreaMap: Record<string, string> = {
-        "Technical Skills": "Technical",
-        "Leadership": "Leadership",
-        "Project Management": "Management",
-        "Business Acumen": "Business"
-      };
-      
-      // Find skills in selected competency area by mapping through categories
-      const skillsInArea = skills?.filter(s => 
-        categoryToAreaMap[s.category || ''] === filters.competencyArea
-      ).map(s => s.id) || [];
-      
-      if (!webinar.skillIds.some((id: number) => skillsInArea.includes(id))) return false;
-    }
-    if (filters.skillId && webinar.skillIds) {
-      if (!webinar.skillIds.includes(filters.skillId)) return false;
-    }
     return true;
   });
 
@@ -506,82 +477,7 @@ export default function WebinarsPage() {
                 </TabsList>
               </Tabs>
             )}
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button variant="outline">
-                  <Filter className="mr-2 h-4 w-4" />
-                  Filter
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-80">
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <h4 className="font-medium">Category</h4>
-                    <Select
-                      value={filters.category}
-                      onValueChange={(value) => setFilters(f => ({ ...f, category: value }))}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select category" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="">All Categories</SelectItem>
-                        {categories.map((category) => (
-                          <SelectItem key={category} value={category}>
-                            {category}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <h4 className="font-medium">Competency Area</h4>
-                    <Select
-                      value={filters.competencyArea}
-                      onValueChange={(value) => setFilters(f => ({ ...f, competencyArea: value }))}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select area" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="">All Areas</SelectItem>
-                        {competencyAreas.map((area) => (
-                          <SelectItem key={area} value={area}>
-                            {area}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <h4 className="font-medium">Skill</h4>
-                    <Select
-                      value={filters.skillId?.toString()}
-                      onValueChange={(value) => setFilters(f => ({ ...f, skillId: value ? parseInt(value) : undefined }))}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select skill" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="">All Skills</SelectItem>
-                        {skills?.map((skill) => (
-                          <SelectItem key={skill.id} value={skill.id.toString()}>
-                            {skill.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <Button 
-                    variant="outline" 
-                    onClick={() => setFilters({})}
-                    className="w-full"
-                  >
-                    Clear Filters
-                  </Button>
-                </div>
-              </PopoverContent>
-            </Popover>
+
 
             {user?.isAdmin && (
               <Dialog open={open} onOpenChange={setOpen}>
