@@ -9,7 +9,29 @@ import Mail from 'nodemailer/lib/mailer';
 import type SMTPTransport from 'nodemailer/lib/smtp-transport';
 import { Request } from 'express';
 import { emailTemplates } from './email-templates';
-import { getBaseUrl } from './email-enhanced';
+
+// Function to get base URL from request or default
+function getBaseUrl(req?: Request): string {
+  // Check if running in Replit environment based on environment variables
+  const inReplit = process.env.REPL_ID && process.env.REPL_SLUG;
+  
+  // If we're in Replit, use the REPLIT_DB_URL to construct the base URL
+  if (inReplit) {
+    if (process.env.REPL_SLUG && process.env.REPL_OWNER) {
+      return `https://${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.repl.co`;
+    }
+  }
+  
+  // If we have a request object, extract the base URL from it
+  if (req) {
+    const protocol = req.headers['x-forwarded-proto'] || 'http';
+    const host = req.headers.host || 'localhost:5000';
+    return `${protocol}://${host}`;
+  }
+  
+  // Default fallback for local development
+  return process.env.BASE_URL || 'http://localhost:5000';
+}
 
 // Email configuration for Office 365 (primary provider)
 const office365Config = {
