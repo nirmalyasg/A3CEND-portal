@@ -288,8 +288,8 @@ export default function DashboardLayout({
     // Safeguard against undefined path
     if (!pathname) return "dashboard";
     
-    // Explicitly handle coaching profile paths to keep coaching section active
-    if (pathname.startsWith('/coaching/profile/')) return "coaching";
+    // Explicitly handle coaching paths to keep coaching section active
+    if (pathname.startsWith('/coaching/profile/') || pathname.startsWith('/coaching/schedule/')) return "coaching";
     
     for (const section of navSections) {
       if (section.items && section.items.some(item => {
