@@ -478,9 +478,9 @@ export default function DashboardLayout({
                         variant="ghost"
                         size="sm"
                         className="mt-1 text-xs text-white hover:text-white hover:bg-primary-dark h-6 px-2 py-0"
-                        disabled={logoutMutation.isPending}
+                        disabled={logoutMutation?.isPending}
                       >
-                        {logoutMutation.isPending ? (
+                        {logoutMutation?.isPending ? (
                           <Loader2 className="mr-1 h-3 w-3 animate-spin" />
                         ) : (
                           <LogOut className="mr-1 h-3 w-3" />
