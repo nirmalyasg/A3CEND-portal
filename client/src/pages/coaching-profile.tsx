@@ -623,7 +623,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
   }
   
   return (
-    <DashboardLayout>
+    <DashboardLayout initialActiveSection="coaching">
       <div className="container py-6">
         {/* Back button with improved spacing */}
         <Button
