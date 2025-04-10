@@ -309,94 +309,134 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
   // Store the question text in a variable for consistent use
   const questionText = getQuestionText();
   
-  // Process relationship ratings for the current question - simplified to focus on Self vs Others comparison
+  // Process relationship ratings for the current question - showing all 5 respondent types side by side
   const getQuestionChartData = () => {
     // Add safe default for selfRating, handling both property naming formats
     const selfRating = currentQuestion.selfRating || 0;
     
     console.log('[Report Debug] Processing question data for chart. Current question:', currentQuestion);
     
-    // If the report doesn't have relationshipRatings data, use other rating data sources
-    let othersAverage = 0;
-    let othersRatingCount = 0;
+    // Initialize rating values for each relationship type
+    let managerRating = 0;
+    let managerCount = 0;
+    let peerRating = 0;
+    let peerCount = 0;
+    let directReportRating = 0;
+    let directReportCount = 0;
+    let otherRating = 0;
+    let otherCount = 0;
+    
     const allResponses: { relationship: string; rating: number; comments?: string; }[] = [];
     
     // Check if we have relationship ratings data
     if (currentQuestion.relationshipRatings && Array.isArray(currentQuestion.relationshipRatings) && currentQuestion.relationshipRatings.length > 0) {
       console.log('[Report Debug] Found relationship ratings:', currentQuestion.relationshipRatings);
       
-      // Calculate total from relationship ratings
-      let othersRatingTotal = 0;
-      
+      // Categorize ratings by relationship type
       currentQuestion.relationshipRatings.forEach(r => {
-        // Skip self ratings for the "Others" calculation
-        if (r.relationship !== 'self') {
-          othersRatingTotal += r.rating;
-          othersRatingCount++;
-          
-          // Add to all responses for feedback section
-          allResponses.push({
-            relationship: formatRelationship(r.relationship),
-            rating: r.rating,
-            comments: r.comments
-          });
+        // Add to all responses for feedback section regardless of type
+        allResponses.push({
+          relationship: formatRelationship(r.relationship),
+          rating: r.rating,
+          comments: r.comments
+        });
+        
+        // Skip self ratings as we already have that data
+        if (r.relationship === 'self') {
+          return;
+        }
+        
+        // Sort response by relationship type
+        if (r.relationship === 'manager') {
+          managerRating += r.rating;
+          managerCount++;
+        } else if (r.relationship === 'peer') {
+          peerRating += r.rating;
+          peerCount++;
+        } else if (r.relationship === 'direct_report') {
+          directReportRating += r.rating;
+          directReportCount++;
+        } else {
+          // This captures any other relationship types
+          otherRating += r.rating;
+          otherCount++;
         }
       });
       
-      // Calculate the others average rating from relationship ratings
-      othersAverage = othersRatingCount > 0 
-        ? parseFloat((othersRatingTotal / othersRatingCount).toFixed(1)) 
-        : 0;
-        
-      console.log('[Report Debug] Calculated othersAverage from relationship ratings:', othersAverage);
+      // Calculate averages for each relationship type
+      managerRating = managerCount > 0 ? parseFloat((managerRating / managerCount).toFixed(1)) : 0;
+      peerRating = peerCount > 0 ? parseFloat((peerRating / peerCount).toFixed(1)) : 0;
+      directReportRating = directReportCount > 0 ? parseFloat((directReportRating / directReportCount).toFixed(1)) : 0;
+      otherRating = otherCount > 0 ? parseFloat((otherRating / otherCount).toFixed(1)) : 0;
+      
+      console.log('[Report Debug] Calculated ratings by type:', {
+        manager: { rating: managerRating, count: managerCount },
+        peer: { rating: peerRating, count: peerCount },
+        directReport: { rating: directReportRating, count: directReportCount },
+        other: { rating: otherRating, count: otherCount }
+      });
     } else {
-      // Try othersRating first (from OpenAI format)
+      // Try to extract data from other fields if relationship ratings aren't available
       if (currentQuestion.othersRating !== undefined && currentQuestion.othersRating !== null) {
-        othersAverage = currentQuestion.othersRating;
-        othersRatingCount = 1; // We don't know the exact count, but we know it's at least 1
-        console.log('[Report Debug] Using othersRating:', othersAverage);
-      }
-      // If no othersRating, fall back to averageRating (from legacy format)
-      else if (currentQuestion.averageRating !== undefined && currentQuestion.averageRating !== null) {
-        othersAverage = currentQuestion.averageRating;
-        console.log('[Report Debug] Using averageRating as fallback:', othersAverage);
-      }
-        
-      // Safely handle responseCounts by ensuring it exists and is an object
-      if (currentQuestion.responseCounts) {
-        const responseCounts = currentQuestion.responseCounts || {};
-        othersRatingCount = Object.keys(responseCounts).length > 0 
-          ? Object.values(responseCounts).reduce((sum, count) => sum + (typeof count === 'number' ? count : 0), 0)
-          : othersRatingCount;
-        
-        console.log('[Report Debug] Response counts:', currentQuestion.responseCounts);
+        // If we only have a general "othersRating", assign it to all categories
+        // This is a fallback solution and not ideal
+        otherRating = currentQuestion.othersRating;
+        otherCount = 1;
+        console.log('[Report Debug] Using othersRating as fallback for all categories:', otherRating);
+      } else if (currentQuestion.averageRating !== undefined && currentQuestion.averageRating !== null) {
+        // If we have averageRating but no othersRating, use that as fallback
+        otherRating = currentQuestion.averageRating;
+        otherCount = 1;
+        console.log('[Report Debug] Using averageRating as fallback for all categories:', otherRating);
       }
     }
     
+    // Log the final ratings for all categories
     console.log('[Report Debug] Final ratings calculation:', {
       selfRating,
-      othersAverage,
-      othersRatingCount
+      managerRating,
+      peerRating,
+      directReportRating,
+      otherRating,
+      total: {
+        manager: managerCount,
+        peer: peerCount,
+        directReport: directReportCount,
+        other: otherCount
+      }
     });
     
-    // Create simple chart data with just Self and Others comparison
+    // Create comprehensive chart data with all respondent types
     const chartData = [{
       name: "Rating Comparison",
-      Self: selfRating || 0, // Ensure we have a numeric value for the chart
-      Others: othersAverage || 0 // Ensure we have a numeric value for the chart
+      Self: selfRating || 0,
+      Manager: managerRating || 0,
+      Peer: peerRating || 0,
+      DirectReport: directReportRating || 0,
+      Other: otherRating || 0
     }];
     
     return {
       chartData,
-      othersCount: othersRatingCount,
+      respondentCounts: {
+        manager: managerCount,
+        peer: peerCount,
+        directReport: directReportCount,
+        other: otherCount
+      },
       allResponses
     };
   };
   
   // Get the processed chart data for the current question
   const chartData = getQuestionChartData() as {
-    chartData: { name: string; Self: number; Others: number; }[];
-    othersCount: number;
+    chartData: { name: string; Self: number; Manager: number; Peer: number; DirectReport: number; Other: number; }[];
+    respondentCounts: {
+      manager: number;
+      peer: number;
+      directReport: number;
+      other: number;
+    };
     allResponses: { relationship: string; rating: number; comments?: string }[];
   };
   
@@ -517,7 +557,10 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
                   }}
                 />
                 <Bar dataKey="Self" fill="#6366f1" name="Self (You)" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="Others" fill="#10b981" name="Others' Average" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Manager" fill="#f59e0b" name="Manager" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Peer" fill="#10b981" name="Peer" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="DirectReport" fill="#8b5cf6" name="Direct Report" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Other" fill="#94a3b8" name="Other" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
