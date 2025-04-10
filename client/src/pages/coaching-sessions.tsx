@@ -637,7 +637,7 @@ export function ScheduleSessionForm({ onScheduled, initialCoachId }: { onSchedul
     },
   });
   
-  // Fetch the list of coaches (only for admin users)
+  // Fetch the list of coaches - only for admin users
   const { data: coaches, isLoading: loadingCoaches } = useQuery<Coach[]>({
     queryKey: ["/api/coaches"],
     enabled: isAdmin, // Only fetch all coaches if user is admin
@@ -1077,7 +1077,10 @@ export function ScheduleSessionForm({ onScheduled, initialCoachId }: { onSchedul
             </FormItem>
           )}
         />
-        <Button type="submit" disabled={createMutation.isPending || !selectedCoach}>
+        <Button 
+          type="submit" 
+          disabled={createMutation.isPending || !selectedCoach || (!isAdmin && !hasAssignedCoach)}
+        >
           {createMutation.isPending && (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           )}
@@ -1446,7 +1449,7 @@ export default function CoachingSessionsPage({ params }: { params?: { id: string
           </div>
           <Dialog open={openScheduleDialog} onOpenChange={setOpenScheduleDialog}>
             <DialogTrigger asChild>
-              <Button>
+              <Button disabled={!isAdmin && !hasAssignedCoach}>
                 Schedule New Session
               </Button>
             </DialogTrigger>
