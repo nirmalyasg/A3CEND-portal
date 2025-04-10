@@ -3818,6 +3818,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  /* This endpoint is now handled by the coachingRouter in coaching-routes.ts
   app.post("/api/coaching-sessions", async (req, res) => {
     try {
       if (!req.isAuthenticated() || !req.user) {
