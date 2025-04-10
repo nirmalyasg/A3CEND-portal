@@ -4,8 +4,8 @@ import { Coach, CoachLearnerAssignment } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Loader2, Calendar } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Loader2, Calendar, Eye } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import { apiRequest } from "@/lib/queryClient";
 
 interface MyCoachProps {
@@ -57,25 +57,23 @@ export default function MyCoach({ userId }: MyCoachProps) {
     })
     .filter(Boolean) as { assignment: CoachLearnerAssignment, coach: Coach }[];
   
+  const navigate = useNavigate();
+
   return (
     <div className="grid gap-8">
       {assignedCoaches.map(({ coach }) => (
         <Card
           key={coach.id}
-          className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow border border-blue-100 overflow-hidden max-w-3xl mx-auto"
-          onClick={(e) => {
-            e.stopPropagation();
-            window.location.href = `/coaching/profile/${coach.id}`;
-          }}
+          className="flex flex-col hover:shadow-lg transition-shadow border border-blue-100 overflow-hidden max-w-3xl mx-auto"
         >
-          <div className="flex items-start p-6">
-            <Avatar className="h-20 w-20 mr-6 border-2 border-white">
+          <div className="flex flex-col items-center p-6 border-b border-blue-50">
+            <Avatar className="h-28 w-28 mb-4 border-3 border-[#04aac4]">
               <AvatarImage src={coach.profileImage || undefined} alt={coach.name} />
               <AvatarFallback className="bg-[#04aac4] text-white text-xl">{(coach.name || "Coach").split(' ').map(n => n[0]).join('')}</AvatarFallback>
             </Avatar>
-            <div className="flex-1 overflow-hidden">
-              <h3 className="text-2xl font-semibold">Coach {coach.name || coach.userId}</h3>
-              <div className="flex gap-2 flex-wrap mt-1 mb-2">
+            <div className="text-center w-full">
+              <h3 className="text-2xl font-semibold text-gray-800">Coach {coach.name || coach.userId}</h3>
+              <div className="flex gap-2 flex-wrap mt-2 mb-2 justify-center">
                 {coach.expertiseAreas?.map((area, index) => (
                   <span 
                     key={index} 
@@ -85,28 +83,26 @@ export default function MyCoach({ userId }: MyCoachProps) {
                   </span>
                 ))}
               </div>
-              <p className="text-gray-600 text-sm mt-2">{coach.bio}</p>
+              <p className="text-gray-600 text-sm mt-2 line-clamp-3">{coach.bio}</p>
             </div>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 px-6 py-4 border-t border-blue-50 bg-gray-50/50">
-            {coach.languages && coach.languages.length > 0 && (
-              <div>
+          <div className="px-6 py-3 bg-gray-50/50">
+            <div className="grid grid-cols-1 gap-2">
+              {coach.languages && coach.languages.length > 0 && (
                 <p className="text-sm">
                   <span className="font-medium text-[#04aac4]">Languages:</span>{" "}
                   {coach.languages?.join(", ")}
                 </p>
-              </div>
-            )}
-            
-            <div>
-              <p className="text-sm">
-                <span className="font-medium text-[#04aac4]">Certifications:</span>{" "}
-                {coach.certifications?.join(", ") || "ICF Certified Coach"}
-              </p>
-            </div>
-            
-            <div>
+              )}
+              
+              {coach.certifications && (
+                <p className="text-sm">
+                  <span className="font-medium text-[#04aac4]">Certifications:</span>{" "}
+                  {coach.certifications?.join(", ") || "ICF Certified Coach"}
+                </p>
+              )}
+              
               <p className="text-sm">
                 <span className="font-medium text-[#04aac4]">Experience:</span>{" "}
                 {coach.briefProfile || "Professional Coach"}
@@ -114,13 +110,31 @@ export default function MyCoach({ userId }: MyCoachProps) {
             </div>
           </div>
           
-          <div className="p-6 pt-4">
-            <Link to={`/coaching/schedule/${coach.id}`} className="w-full" onClick={(e) => e.stopPropagation()}>
-              <Button className="w-full bg-[#fa6793] hover:bg-[#fa6793]/90 text-white py-5 text-base">
-                <Calendar className="mr-2 h-5 w-5" />
+          <div className="p-5 grid grid-cols-2 gap-3">
+            <Link 
+              to={`/coaching/schedule/${coach.id}`} 
+              onClick={(e) => e.stopPropagation()}
+              className="w-full"
+            >
+              <Button 
+                className="w-full bg-[#fa6793] hover:bg-[#fa6793]/90 text-white"
+              >
+                <Calendar className="mr-2 h-4 w-4" />
                 Schedule Session
               </Button>
             </Link>
+            
+            <Button
+              variant="outline"
+              className="w-full border-[#04aac4] text-[#04aac4] hover:bg-[#04aac4]/10"
+              onClick={(e) => {
+                e.stopPropagation();
+                navigate(`/coaching/profile/${coach.id}`);
+              }}
+            >
+              <Eye className="mr-2 h-4 w-4" />
+              View Profile
+            </Button>
           </div>
         </Card>
       ))}
