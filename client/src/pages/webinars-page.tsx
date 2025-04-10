@@ -971,6 +971,21 @@ export default function WebinarsPage() {
                       <div className="text-sm">
                         Format: {webinar.format.charAt(0).toUpperCase() + webinar.format.slice(1)}
                       </div>
+                      
+                      {/* Join Meeting Button */}
+                      {webinar.meetingUrl && (
+                        <Button 
+                          size="sm"
+                          className="w-full bg-green-600 hover:bg-green-700 mt-2"
+                          onClick={(e) => {
+                            e.stopPropagation(); // Prevent navigation to webinar details
+                            window.open(webinar.meetingUrl, '_blank');
+                          }}
+                        >
+                          <Video className="h-4 w-4 mr-2" />
+                          Join Meeting
+                        </Button>
+                      )}
                       {webinarSkills.length > 0 && (
                         <div>
                           <div className="flex items-center text-sm mb-2">

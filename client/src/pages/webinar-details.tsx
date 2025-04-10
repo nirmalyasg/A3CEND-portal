@@ -478,16 +478,25 @@ export default function WebinarDetailsPage() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  <div>
-                    <h3 className="font-medium mb-2">Meeting Link</h3>
-                    <a
-                      href={webinar.meetingUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-primary hover:underline flex items-center"
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <h3 className="font-medium mb-2">Meeting Link</h3>
+                      <a
+                        href={webinar.meetingUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-primary hover:underline flex items-center"
+                      >
+                        {webinar.meetingUrl && webinar.meetingUrl.length > 50 ? `${webinar.meetingUrl.substring(0, 47)}...` : webinar.meetingUrl} <ExternalLink className="ml-2 h-4 w-4" />
+                      </a>
+                    </div>
+                    <Button 
+                      className="bg-green-600 hover:bg-green-700 text-white"
+                      onClick={() => webinar.meetingUrl && window.open(webinar.meetingUrl, '_blank')}
                     >
-                      Join Meeting <ExternalLink className="ml-2 h-4 w-4" />
-                    </a>
+                      <Video className="mr-2 h-4 w-4" />
+                      Join Meeting
+                    </Button>
                   </div>
                   {webinar.meetingId && (
                     <div>
