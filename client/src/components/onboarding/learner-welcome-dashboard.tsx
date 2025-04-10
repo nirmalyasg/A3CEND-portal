@@ -227,10 +227,25 @@ export function LearnerWelcomeDashboard() {
       
       {/* Main Dashboard Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <TabsList className="grid grid-cols-3 w-full lg:w-auto">
-          <TabsTrigger value="overview">Getting Started</TabsTrigger>
-          <TabsTrigger value="progress">My Progress</TabsTrigger>
-          <TabsTrigger value="recommended">Recommended</TabsTrigger>
+        <TabsList className="grid grid-cols-3 w-full lg:w-auto bg-[#04aac4]/10">
+          <TabsTrigger 
+            value="overview" 
+            className="data-[state=active]:bg-[#04aac4] data-[state=active]:text-white"
+          >
+            Getting Started
+          </TabsTrigger>
+          <TabsTrigger 
+            value="progress"
+            className="data-[state=active]:bg-[#04aac4] data-[state=active]:text-white"
+          >
+            My Progress
+          </TabsTrigger>
+          <TabsTrigger 
+            value="recommended"
+            className="data-[state=active]:bg-[#04aac4] data-[state=active]:text-white"
+          >
+            Recommended
+          </TabsTrigger>
         </TabsList>
         
         {/* Overview Tab */}
@@ -244,8 +259,8 @@ export function LearnerWelcomeDashboard() {
           <Card className="col-span-full mb-2">
             <CardHeader className="pb-2">
               <CardTitle className="text-lg flex items-center">
-                <Award className="mr-2 h-5 w-5 text-primary" />
-                My Development Progress
+                <Award className="mr-2 h-5 w-5 text-[#fa6793]" />
+                <span className="text-[#028096]">My Development Progress</span>
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -263,8 +278,8 @@ export function LearnerWelcomeDashboard() {
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     {/* Assessment Card */}
-                    <div className="text-center p-4 bg-primary/5 rounded-lg">
-                      <div className="text-3xl font-bold mb-1">
+                    <div className="text-center p-4 bg-[#04aac4]/10 rounded-lg">
+                      <div className="text-3xl font-bold mb-1 text-[#028096]">
                         {assessmentsLoading ? 
                           <span className="text-lg opacity-50">Loading...</span> : 
                           assessmentsError ? 
@@ -272,12 +287,12 @@ export function LearnerWelcomeDashboard() {
                             assessments?.length || 0
                         }
                       </div>
-                      <div className="text-sm text-muted-foreground">Assessments</div>
+                      <div className="text-sm text-[#028096]/80">Assessments</div>
                     </div>
                     
                     {/* Learning Paths Card */}
-                    <div className="text-center p-4 bg-primary/5 rounded-lg">
-                      <div className="text-3xl font-bold mb-1">
+                    <div className="text-center p-4 bg-[#fa6793]/10 rounded-lg">
+                      <div className="text-3xl font-bold mb-1 text-[#fa6793]">
                         {learningPathsLoading ? 
                           <span className="text-lg opacity-50">Loading...</span> : 
                           learningPathsError ? 
@@ -285,12 +300,12 @@ export function LearnerWelcomeDashboard() {
                             learningPaths?.length || 0
                         }
                       </div>
-                      <div className="text-sm text-muted-foreground">Learning Paths</div>
+                      <div className="text-sm text-[#fa6793]/80">Learning Paths</div>
                     </div>
                     
                     {/* Courses Card */}
-                    <div className="text-center p-4 bg-primary/5 rounded-lg">
-                      <div className="text-3xl font-bold mb-1">
+                    <div className="text-center p-4 bg-[#04aac4]/10 rounded-lg">
+                      <div className="text-3xl font-bold mb-1 text-[#028096]">
                         {coursesLoading ? 
                           <span className="text-lg opacity-50">Loading...</span> : 
                           coursesError ? 
@@ -298,12 +313,12 @@ export function LearnerWelcomeDashboard() {
                             courses?.length || 0
                         }
                       </div>
-                      <div className="text-sm text-muted-foreground">Courses</div>
+                      <div className="text-sm text-[#028096]/80">Courses</div>
                     </div>
                     
                     {/* Upcoming Sessions Card */}
-                    <div className="text-center p-4 bg-primary/5 rounded-lg">
-                      <div className="text-3xl font-bold mb-1">
+                    <div className="text-center p-4 bg-[#fa6793]/10 rounded-lg">
+                      <div className="text-3xl font-bold mb-1 text-[#fa6793]">
                         {coachingSessionsLoading ? 
                           <span className="text-lg opacity-50">Loading...</span> : 
                           coachingSessionsError ? 
@@ -311,7 +326,7 @@ export function LearnerWelcomeDashboard() {
                             (coachingSessions?.filter(s => new Date(s.startTime) > new Date())?.length || 0)
                         }
                       </div>
-                      <div className="text-sm text-muted-foreground">Upcoming Sessions</div>
+                      <div className="text-sm text-[#fa6793]/80">Upcoming Sessions</div>
                     </div>
                   </div>
                   
@@ -346,8 +361,8 @@ export function LearnerWelcomeDashboard() {
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-lg flex items-center">
-                  <GraduationCap className="mr-2 h-5 w-5 text-primary" />
-                  Assessment Progress
+                  <GraduationCap className="mr-2 h-5 w-5 text-[#04aac4]" />
+                  <span className="text-[#028096]">Assessment Progress</span>
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -427,8 +442,8 @@ export function LearnerWelcomeDashboard() {
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-lg flex items-center">
-                  <BookMarked className="mr-2 h-5 w-5 text-primary" />
-                  Learning Paths
+                  <BookMarked className="mr-2 h-5 w-5 text-[#fa6793]" />
+                  <span className="text-[#028096]">Learning Paths</span>
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -728,13 +743,13 @@ function QuickAccessItem({
 }) {
   return (
     <div 
-      className="flex flex-col items-center text-center gap-1 p-3 rounded-lg bg-white/50 cursor-pointer hover:bg-white/80 transition-colors"
+      className="flex flex-col items-center text-center gap-1 p-3 rounded-lg bg-white/50 cursor-pointer hover:bg-white/80 transition-colors shadow-sm hover:shadow"
       onClick={onClick}
     >
-      <div className="bg-primary/10 p-2 rounded-full">
-        <Icon className="h-5 w-5 text-primary" />
+      <div className="bg-[#04aac4]/10 p-2 rounded-full">
+        <Icon className="h-5 w-5 text-[#04aac4]" />
       </div>
-      <h3 className="font-medium text-sm">{label}</h3>
+      <h3 className="font-medium text-sm text-[#028096]">{label}</h3>
       <p className="text-xs text-muted-foreground">{description}</p>
     </div>
   );
