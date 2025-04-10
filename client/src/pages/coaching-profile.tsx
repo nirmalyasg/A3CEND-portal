@@ -824,29 +824,40 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                 </CardHeader>
                 <CardContent className="grid gap-6">
                   {/* Experience */}
-                  <div>
-                    <h3 className="font-medium text-[#04aac4] mb-2">Experience</h3>
+                  <div className="bg-blue-50 dark:bg-blue-950/30 p-4 rounded-lg">
+                    <h3 className="font-medium text-[#04aac4] mb-2 flex items-center">
+                      <Briefcase className="h-4 w-4 mr-2" />
+                      Experience
+                    </h3>
                     <p className="text-sm text-gray-700 dark:text-gray-300">
                       {coach.briefProfile || 'No professional summary available.'}
                     </p>
                   </div>
                   
-                  {/* Certifications */}
-                  {coach.certifications && coach.certifications.length > 0 && (
-                    <div>
-                      <h3 className="font-medium text-[#04aac4] mb-2">Certifications</h3>
-                      <ul className="list-disc list-inside text-sm text-gray-700 dark:text-gray-300 space-y-1">
-                        {coach.certifications.map((cert, index) => (
-                          <li key={index}>{cert}</li>
+                  {/* Expertise Areas */}
+                  {coach.expertiseAreas && coach.expertiseAreas.length > 0 && (
+                    <div className="bg-cyan-50 dark:bg-cyan-950/30 p-4 rounded-lg">
+                      <h3 className="font-medium text-[#04aac4] mb-2 flex items-center">
+                        <Tags className="h-4 w-4 mr-2" />
+                        Areas of Expertise
+                      </h3>
+                      <div className="flex flex-wrap gap-2">
+                        {coach.expertiseAreas.map((area, index) => (
+                          <Badge key={index} variant="secondary" className="bg-cyan-100 text-cyan-700 hover:bg-cyan-200 dark:bg-cyan-900 dark:text-cyan-100">
+                            {area}
+                          </Badge>
                         ))}
-                      </ul>
+                      </div>
                     </div>
                   )}
                   
                   {/* Education */}
                   {coach.education && coach.education.length > 0 && (
-                    <div>
-                      <h3 className="font-medium text-[#04aac4] mb-2">Education</h3>
+                    <div className="bg-indigo-50 dark:bg-indigo-950/30 p-4 rounded-lg">
+                      <h3 className="font-medium text-[#04aac4] mb-2 flex items-center">
+                        <Building2 className="h-4 w-4 mr-2" />
+                        Education
+                      </h3>
                       <ul className="list-disc list-inside text-sm text-gray-700 dark:text-gray-300 space-y-1">
                         {coach.education.map((edu, index) => (
                           <li key={index}>{edu}</li>
@@ -857,11 +868,14 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                   
                   {/* Specializations */}
                   {coach.specializations && coach.specializations.length > 0 && (
-                    <div>
-                      <h3 className="font-medium text-[#04aac4] mb-2">Specializations</h3>
+                    <div className="bg-purple-50 dark:bg-purple-950/30 p-4 rounded-lg">
+                      <h3 className="font-medium text-[#04aac4] mb-2 flex items-center">
+                        <Award className="h-4 w-4 mr-2" />
+                        Specializations
+                      </h3>
                       <div className="flex flex-wrap gap-2">
                         {coach.specializations.map((spec, index) => (
-                          <Badge key={index} variant="secondary">
+                          <Badge key={index} variant="secondary" className="bg-purple-100 text-purple-700 hover:bg-purple-200 dark:bg-purple-900 dark:text-purple-100">
                             {spec}
                           </Badge>
                         ))}
@@ -869,13 +883,31 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                     </div>
                   )}
                   
+                  {/* Certifications */}
+                  {coach.certifications && coach.certifications.length > 0 && (
+                    <div className="bg-green-50 dark:bg-green-950/30 p-4 rounded-lg">
+                      <h3 className="font-medium text-[#04aac4] mb-2 flex items-center">
+                        <Award className="h-4 w-4 mr-2" />
+                        Certifications
+                      </h3>
+                      <ul className="list-disc list-inside text-sm text-gray-700 dark:text-gray-300 space-y-1">
+                        {coach.certifications.map((cert, index) => (
+                          <li key={index}>{cert}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  
                   {/* Languages */}
                   {coach.languages && coach.languages.length > 0 && (
-                    <div>
-                      <h3 className="font-medium text-[#04aac4] mb-2">Languages</h3>
+                    <div className="bg-yellow-50 dark:bg-yellow-950/30 p-4 rounded-lg">
+                      <h3 className="font-medium text-[#04aac4] mb-2 flex items-center">
+                        <Languages className="h-4 w-4 mr-2" />
+                        Languages
+                      </h3>
                       <div className="flex flex-wrap gap-2">
                         {coach.languages.map((language, index) => (
-                          <Badge key={index} variant="outline">
+                          <Badge key={index} variant="outline" className="bg-yellow-100 text-yellow-700 border-yellow-200 hover:bg-yellow-200 dark:bg-yellow-900 dark:text-yellow-100 dark:border-yellow-800">
                             {language}
                           </Badge>
                         ))}
@@ -885,11 +917,14 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                   
                   {/* Coaching Topics */}
                   {coachTopics && coachTopics.length > 0 && (
-                    <div>
-                      <h3 className="font-medium text-[#04aac4] mb-2">Specialized Topics</h3>
+                    <div className="bg-orange-50 dark:bg-orange-950/30 p-4 rounded-lg">
+                      <h3 className="font-medium text-[#04aac4] mb-2 flex items-center">
+                        <ClipboardList className="h-4 w-4 mr-2" />
+                        Specialized Topics
+                      </h3>
                       <div className="flex flex-wrap gap-2">
                         {coachTopics.map((topic) => (
-                          <Badge key={topic.id} className="bg-primary/10 text-primary hover:bg-primary/20">
+                          <Badge key={topic.id} className="bg-orange-100 text-orange-700 hover:bg-orange-200 dark:bg-orange-900 dark:text-orange-100">
                             {topic.name}
                           </Badge>
                         ))}
