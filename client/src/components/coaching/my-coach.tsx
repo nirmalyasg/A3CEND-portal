@@ -188,22 +188,48 @@ export default function MyCoach({ userId }: MyCoachProps) {
       // Split the timeSlot value which should be in format "YYYY-MM-DD:HH:MM-HH:MM"
       const [date, timeRange] = values.timeSlot.split(":");
       if (!date || !timeRange) {
-        throw new Error("Invalid time slot format");
+        console.error("[Schedule Session] Invalid time slot format:", values.timeSlot);
+        toast({
+          title: "Invalid Format",
+          description: "The selected time slot has an invalid format. Please select again.",
+          variant: "destructive"
+        });
+        return;
       }
       
       const [startTime, endTime] = timeRange.split("-");
       if (!startTime || !endTime) {
-        throw new Error("Invalid time range format");
+        console.error("[Schedule Session] Invalid time range format:", timeRange);
+        toast({
+          title: "Invalid Format",
+          description: "The selected time range has an invalid format. Please select again.",
+          variant: "destructive"
+        });
+        return;
       }
       
-      // Create the session data
+      // Validate coachId and userId are numbers
+      const coachId = Number(selectedCoach.id);
+      const userId = Number(user.id);
+      
+      if (isNaN(coachId) || isNaN(userId)) {
+        console.error("[Schedule Session] Invalid ID values:", { coachId, userId });
+        toast({
+          title: "Error",
+          description: "Invalid coach or user information. Please refresh the page and try again.",
+          variant: "destructive"
+        });
+        return;
+      }
+      
+      // Create the session data with properly validated types
       const sessionData = {
-        coachId: selectedCoach.id,
-        userId: user.id,
+        coachId,
+        userId,
         scheduledAt: `${date}T${startTime}:00Z`,
-        duration: values.duration,
-        topic: values.topic || "Coaching Session",
-        notes: values.notes || "",
+        duration: Number(values.duration),
+        topic: values.topic?.trim() || "Coaching Session",
+        notes: values.notes?.trim() || "",
         meetingType: values.meetingType,
         status: "scheduled"
       };
