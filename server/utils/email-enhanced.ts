@@ -38,7 +38,7 @@ const transporter = nodemailer.createTransport({
 // Helper to construct the proper display name for emails
 const getFromAddress = () => {
   const emailAddress = process.env.SMTP_USER || process.env.EMAIL_FROM || 'noreply@a3cend.com';
-  return `"A3CEND Learning Platform" <${emailAddress}>`;
+  return `"A3CEND Learning Portal" <${emailAddress}>`;
 };
 
 // Helper to add anti-spam headers to all emails with enhanced Gmail/Outlook compatibility
@@ -247,7 +247,7 @@ export async function sendPasswordResetEmail(
     let fromAddress = getFromAddress();
     if (email.includes('gmail.com')) {
       // Use the default from address with special formatting for Gmail
-      fromAddress = `"🔑 A3CEND Learning (Password Reset)" <${process.env.SMTP_USER || process.env.EMAIL_FROM || 'noreply@a3cend.com'}>`;
+      fromAddress = `"A3CEND Learning Portal - Password Reset" <${process.env.SMTP_USER || process.env.EMAIL_FROM || 'noreply@a3cend.com'}>`;
     }
     
     // Set up timeout with Promise to prevent hanging
@@ -261,11 +261,11 @@ export async function sendPasswordResetEmail(
       const mailOptions = addAntiSpamHeaders({
         from: fromAddress,
         to: email,
-        // Remove special characters from subject for better deliverability
-        subject: `A3CEND Learning - Password Reset Request`,
+        // Use consistent branding in subject line for better deliverability
+        subject: `A3CEND Learning Portal - Password Reset Request`,
         html: template.html,
         // Add text alternative for better deliverability
-        text: `Hello ${displayName || username},\n\nWe received a request to reset your password for your A3CEND Learning account. To complete the reset process, please visit this link: ${resetLink}\n\nIf you did not request a password reset, you can safely ignore this email.\n\nRegards,\nThe A3CEND Learning Team`,
+        text: `Hello ${displayName || username},\n\nWe received a request to reset your password for your A3CEND Learning Portal account. To complete the reset process, please visit this link: ${resetLink}\n\nIf you did not request a password reset, you can safely ignore this email.\n\nRegards,\nA3CEND Learning Portal Team`,
         // Add envelope sender for better deliverability
         envelope: {
           from: process.env.SMTP_USER || process.env.EMAIL_FROM || 'noreply@a3cend.com',

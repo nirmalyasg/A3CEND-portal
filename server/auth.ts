@@ -7,7 +7,8 @@ import { promisify } from "util";
 import { storage } from "./storage";
 import { User as SelectUser } from "@shared/schema";
 import { generateResetToken, validatePassword, isTokenValid } from "./utils/auth-utils";
-import { sendRegistrationEmail, sendPasswordResetEmail, sendWelcomeEmail } from "./utils/email-enhanced";
+// Use the multi-provider email service with fallback capability
+import { MultiProviderEmail } from "./utils/multi-provider-email";
 
 declare global {
   namespace Express {
@@ -219,7 +220,7 @@ export function setupAuth(app: Express) {
       if (req.body.passwordChangeRequired && resetToken) {
         try {
           console.log("[Auth] Sending registration email to", req.body.email);
-          await sendRegistrationEmail(
+          await MultiProviderEmail.sendRegistrationEmail(
             req.body.email,
             req.body.displayName || req.body.username,
             req.body.username,
@@ -235,7 +236,7 @@ export function setupAuth(app: Express) {
         // Send a welcome email if no password change is required
         try {
           console.log("[Auth] Sending welcome email to", req.body.email);
-          await sendWelcomeEmail(
+          await MultiProviderEmail.sendWelcomeEmail(
             req.body.email,
             {
               username: req.body.username,
@@ -384,7 +385,7 @@ export function setupAuth(app: Express) {
       `);
 
       // Send password reset email with request object for URL detection
-      const emailResult = await sendPasswordResetEmail(
+      const emailResult = await MultiProviderEmail.sendPasswordResetEmail(
         user.email,
         user.displayName || user.username,
         user.username,
