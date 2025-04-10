@@ -54,8 +54,6 @@ interface CoachFormValues {
   topics?: number[]; // Special field for handling coach topic relationships
   education?: string[];
   specializations?: string[];
-  contentResources?: string[];
-  testimonials?: string[];
   availability: {
     availabilitySlots: {
       date: string;
@@ -343,6 +341,8 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
         briefProfile: coach.briefProfile || "",
         linkedinProfile: coach.linkedinProfile || "",
         certifications: Array.isArray(coach.certifications) ? coach.certifications : [],
+        education: Array.isArray(coach.education) ? coach.education : [],
+        specializations: Array.isArray(coach.specializations) ? coach.specializations : [],
         availability: {
           generalAvailability: availabilityObj.generalAvailability || "",
           timezone: availabilityObj.timezone || "UTC",
@@ -353,7 +353,9 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
             ? availabilityObj.recurringAvailability 
             : []
         },
-        expertiseAreas: Array.isArray(coach.expertiseAreas) ? coach.expertiseAreas : []
+        expertiseAreas: Array.isArray(coach.expertiseAreas) ? coach.expertiseAreas : [],
+        currency: coach.currency || "",
+        isActive: coach.isActive !== undefined ? coach.isActive : true
       });
     }
   }, [coach, form, coachTopicIds]);
@@ -389,6 +391,26 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
       submissionData.expertiseAreas = submissionData.expertiseAreas
         .filter(area => area !== null && area !== undefined)
         .map(area => String(area)); // Convert all items to strings
+    }
+    
+    // Ensure education is a proper array
+    if (!Array.isArray(submissionData.education)) {
+      submissionData.education = [];
+    } else {
+      // Ensure each item in education is a string
+      submissionData.education = submissionData.education
+        .filter(item => item !== null && item !== undefined)
+        .map(item => String(item)); // Convert all items to strings
+    }
+    
+    // Ensure specializations is a proper array
+    if (!Array.isArray(submissionData.specializations)) {
+      submissionData.specializations = [];
+    } else {
+      // Ensure each item in specializations is a string
+      submissionData.specializations = submissionData.specializations
+        .filter(item => item !== null && item !== undefined)
+        .map(item => String(item)); // Convert all items to strings
     }
     
     // Ensure availability structure is correct
