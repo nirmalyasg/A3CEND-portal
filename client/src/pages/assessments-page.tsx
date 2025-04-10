@@ -206,8 +206,14 @@ export default function AssessmentsPage() {
   });
 
   const onSubmit = (data: any) => {
-    console.log("Form submitted with data:", data);
-    createMutation.mutate(data);
+    // Ensure numerical fields are properly parsed
+    const formattedData = {
+      ...data,
+      duration: parseInt(data.duration, 10),
+      passingScore: parseInt(data.passingScore, 10)
+    };
+    console.log("Form submitted with data:", formattedData);
+    createMutation.mutate(formattedData);
   };
 
   return (
@@ -294,7 +300,12 @@ export default function AssessmentsPage() {
                         <FormItem>
                           <FormLabel>Duration (minutes)</FormLabel>
                           <FormControl>
-                            <Input type="number" {...field} value={field.value || ''} />
+                            <Input 
+                              type="number" 
+                              {...field} 
+                              value={field.value || ''} 
+                              onChange={(e) => field.onChange(parseInt(e.target.value, 10) || '')}
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -307,7 +318,12 @@ export default function AssessmentsPage() {
                         <FormItem>
                           <FormLabel>Passing Score (%)</FormLabel>
                           <FormControl>
-                            <Input type="number" {...field} value={field.value || ''} />
+                            <Input 
+                              type="number" 
+                              {...field} 
+                              value={field.value || ''} 
+                              onChange={(e) => field.onChange(parseInt(e.target.value, 10) || '')}
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
