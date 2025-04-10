@@ -184,6 +184,7 @@ const getNavigationConfig = (user: any) => {
     items: [
       { to: "/courses", label: "Available Courses", icon: BookOpen },
       { to: "/webinars", label: "Available Webinars", icon: Video },
+      { to: "/learning-paths", label: "Learning Paths", icon: BookText },
     ],
   };
   
@@ -194,6 +195,7 @@ const getNavigationConfig = (user: any) => {
     items: [
       { to: "/my-assessments", label: "My Assessments", icon: Award },
       { to: "/development-plan", label: "Development Plan", icon: Target },
+      { to: "/assessment-analysis", label: "Assessment Analysis", icon: BarChart2 },
     ],
   };
   
