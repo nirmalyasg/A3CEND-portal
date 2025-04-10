@@ -11,8 +11,9 @@ import { REPLIT_DOMAINS, REPLIT_SLUG, REPLIT_OWNER, IS_REPLIT } from '../replit-
  * Get the application's base URL, preferring in order:
  * 1. BASE_URL environment variable (if set)
  * 2. Request headers (x-forwarded-proto and host)
- * 3. Replit deployment URL from environment variables
- * 4. Localhost fallback
+ * 3. Replit workspace URL (workspace.[owner].[slug].repl.co format)
+ * 4. Other Replit deployment URL formats
+ * 5. Localhost fallback
  */
 export function getBaseUrl(req?: Request): string {
   // Log detection attempt
@@ -36,29 +37,37 @@ export function getBaseUrl(req?: Request): string {
     }
   }
   
-  // 3. Replit deployment URL detection - try multiple environment variables
+  // 3. For Replit environments
   if (IS_REPLIT) {
-    // 3.1. Check for official Replit deployment URL
+    // 3.1. Prioritize Replit workspace URL format
+    if (REPLIT_SLUG && REPLIT_OWNER) {
+      // This creates the format workspace.owner.repl.co which is the preferred Replit format
+      const workspaceUrl = `https://workspace.${REPLIT_OWNER}.repl.co`;
+      console.log(`[URL Helper] Using Replit workspace URL: ${workspaceUrl}`);
+      return workspaceUrl;
+    }
+    
+    // 3.2. Check for official Replit deployment URL
     if (process.env.REPLIT_DEPLOYMENT_URL) {
       console.log(`[URL Helper] Using REPLIT_DEPLOYMENT_URL: ${process.env.REPLIT_DEPLOYMENT_URL}`);
       return process.env.REPLIT_DEPLOYMENT_URL;
     }
     
-    // 3.2. Use REPLIT_DOMAINS from our helper if available
+    // 3.3. Use REPLIT_DOMAINS from our helper if available
     if (REPLIT_DOMAINS && REPLIT_DOMAINS.length > 0) {
       const url = `https://${REPLIT_DOMAINS[0]}`;
       console.log(`[URL Helper] Using Replit domain: ${url}`);
       return url;
     }
     
-    // 3.3. Check for REPLIT_APP_DOMAIN which might be set for deployments
+    // 3.4. Check for REPLIT_APP_DOMAIN which might be set for deployments
     if (process.env.REPLIT_APP_DOMAIN) {
       const url = `https://${process.env.REPLIT_APP_DOMAIN}`;
       console.log(`[URL Helper] Using REPLIT_APP_DOMAIN: ${url}`);
       return url;
     }
     
-    // 3.4. Check for REPLIT_DOMAINS environment variable (comma-separated list)
+    // 3.5. Check for REPLIT_DOMAINS environment variable (comma-separated list)
     if (process.env.REPLIT_DOMAINS) {
       const domains = process.env.REPLIT_DOMAINS.split(',');
       if (domains.length > 0) {
@@ -68,7 +77,7 @@ export function getBaseUrl(req?: Request): string {
       }
     }
     
-    // 3.5. Construct URL from REPL_SLUG and REPL_OWNER
+    // 3.6. Traditional Replit URL with slug and owner (if not already used above)
     if (REPLIT_SLUG && REPLIT_OWNER) {
       // For Replit deployments, this becomes a .repl.co URL
       const url = `https://${REPLIT_SLUG}.${REPLIT_OWNER}.repl.co`;
@@ -76,7 +85,7 @@ export function getBaseUrl(req?: Request): string {
       return url;
     }
     
-    // 3.6. Last attempt to extract from REPLIT_DB_URL if available
+    // 3.7. Last attempt to extract from REPLIT_DB_URL if available
     if (process.env.REPLIT_DB_URL) {
       const match = process.env.REPLIT_DB_URL.match(/^https?:\/\/([^\/]+)/);
       if (match) {
