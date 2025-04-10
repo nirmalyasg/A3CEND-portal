@@ -1658,29 +1658,29 @@ export class DatabaseStorage implements IStorage {
                 : []
             };
             
-            console.log(`[Storage] Processed availability object:`, JSON.stringify(availabilityObj));
-            updateObj.availability = JSON.stringify(availabilityObj);
+            console.log(`[Storage] Processed availability object:`, availabilityObj);
+            updateObj.availability = availabilityObj; // Pass object directly for jsonb
           } else if (typeof data.availability === 'string') {
             // If it's already a string, validate it's parseable JSON
-            JSON.parse(data.availability); // This will throw if invalid
-            updateObj.availability = data.availability;
+            const parsed = JSON.parse(data.availability); // This will throw if invalid
+            updateObj.availability = parsed; // Use the parsed object directly
           } else {
             // Default empty structure
-            updateObj.availability = JSON.stringify({
+            updateObj.availability = {
               generalAvailability: '',
               timezone: 'UTC',
               availabilitySlots: [],
               recurringAvailability: []
-            });
+            };
           }
         } catch (error) {
           console.error(`[Storage] Error processing availability:`, error);
-          updateObj.availability = JSON.stringify({
+          updateObj.availability = {
             generalAvailability: '',
             timezone: 'UTC',
             availabilitySlots: [],
             recurringAvailability: []
-          });
+          };
         }
       }
       
