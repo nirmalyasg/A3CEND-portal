@@ -917,7 +917,7 @@ export function ScheduleSessionForm({ onScheduled, initialCoachId }: { onSchedul
                 value={selectedLearner?.toString() || ""}
                 onValueChange={(value) => setSelectedLearner(parseInt(value))}
               >
-                <SelectTrigger disabled={!selectedCoach}>
+                <SelectTrigger>
                   <SelectValue placeholder="Select a learner" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1025,7 +1025,6 @@ export function ScheduleSessionForm({ onScheduled, initialCoachId }: { onSchedul
                   type="number"
                   {...field}
                   onChange={(e) => field.onChange(parseInt(e.target.value))}
-                  disabled={!selectedCoach}
                 />
               </FormControl>
               <FormMessage />
@@ -1039,7 +1038,7 @@ export function ScheduleSessionForm({ onScheduled, initialCoachId }: { onSchedul
             <FormItem>
               <FormLabel>Topic</FormLabel>
               <FormControl>
-                <Input {...field} placeholder="Meeting topic" disabled={!selectedCoach} />
+                <Input {...field} placeholder="Meeting topic" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -1052,7 +1051,7 @@ export function ScheduleSessionForm({ onScheduled, initialCoachId }: { onSchedul
             <FormItem>
               <FormLabel>Session Notes</FormLabel>
               <FormControl>
-                <Textarea {...field} placeholder="What would you like to discuss?" disabled={!selectedCoach} />
+                <Textarea {...field} placeholder="What would you like to discuss?" />
               </FormControl>
               <FormMessage />
             </FormItem>
