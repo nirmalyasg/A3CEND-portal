@@ -140,7 +140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logoutMutation = useMutation({
     mutationFn: async () => {
       try {
-        const response = await fetch('/api/logout', {
+        const response = await fetch('/api/session/logout', {
           method: 'POST',
           credentials: 'include'
         });
