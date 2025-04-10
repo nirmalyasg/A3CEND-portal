@@ -184,8 +184,7 @@ const getNavigationConfig = (user: any) => {
     items: [
       { to: "/learning-paths", label: "Learning Paths", icon: BookText },
       { to: "/courses", label: "Content", icon: BookOpen },
-      { to: "/webinars", label: "Webinars", icon: Video },
-      { to: "/events", label: "Events", icon: Calendar },
+      { to: "/webinars", label: "Webinars & Events", icon: Video },
     ],
   };
   
