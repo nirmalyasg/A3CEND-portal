@@ -104,19 +104,19 @@ export default function AuthPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-gradient-to-br from-primary/5 to-white">
+    <div className="min-h-screen flex flex-col md:flex-row bg-gradient-to-br from-[#04aac4]/5 to-white">
       {/* Left Section - Value Proposition */}
-      <div className="md:w-1/2 p-10 flex flex-col justify-center">
+      <div className="md:w-1/2 p-10 flex flex-col justify-center bg-white">
         <div className="max-w-lg mx-auto">
           <div className="mb-10">
             <div className="mb-4">
               <img 
                 src="https://lh3.googleusercontent.com/pw/AP1GczP-ahdR0Q9C85hXU9Lb8V3MB5jE68GCdyaBZJweYfO8BtEHXmz_19914AXHUxU-4Ey3atLxwP9DpB3ZCVpBbAWzIuzK5Q2BHs4Cm8eCE-i2e4cBbTd5=w2400" 
                 alt="A3CEND" 
-                className="h-20 mb-4" 
+                className="h-20 mb-6" 
               />
             </div>
-            <h1 className="text-5xl font-bold text-gray-900 leading-tight mb-4">
+            <h1 className="text-5xl font-bold text-[#028096] leading-tight mb-4">
               <span className="block mt-2">Development Portal</span>
             </h1>
             <p className="text-xl text-gray-600 my-6">
@@ -126,41 +126,41 @@ export default function AuthPage() {
 
           <div className="space-y-6">
             <div className="flex items-start gap-4">
-              <div className="bg-primary/10 p-3 rounded-xl">
-                <Users className="h-6 w-6 text-primary" />
+              <div className="bg-[#04aac4]/10 p-3 rounded-xl">
+                <Users className="h-6 w-6 text-[#04aac4]" />
               </div>
               <div>
-                <h3 className="text-lg font-semibold text-gray-800">Collaborative Learning</h3>
+                <h3 className="text-lg font-semibold text-[#028096]">Collaborative Learning</h3>
                 <p className="text-gray-600 mt-1">Create a culture of continuous improvement through team collaboration.</p>
               </div>
             </div>
             
             <div className="flex items-start gap-4">
-              <div className="bg-primary/10 p-3 rounded-xl">
-                <LineChart className="h-6 w-6 text-primary" />
+              <div className="bg-[#fa6793]/10 p-3 rounded-xl">
+                <LineChart className="h-6 w-6 text-[#fa6793]" />
               </div>
               <div>
-                <h3 className="text-lg font-semibold text-gray-800">Skill Assessment</h3>
+                <h3 className="text-lg font-semibold text-[#028096]">Skill Assessment</h3>
                 <p className="text-gray-600 mt-1">Identify gaps and opportunities for targeted professional development.</p>
               </div>
             </div>
             
             <div className="flex items-start gap-4">
-              <div className="bg-primary/10 p-3 rounded-xl">
-                <BrainCircuit className="h-6 w-6 text-primary" />
+              <div className="bg-[#04aac4]/10 p-3 rounded-xl">
+                <BrainCircuit className="h-6 w-6 text-[#04aac4]" />
               </div>
               <div>
-                <h3 className="text-lg font-semibold text-gray-800">AI-Powered Insights</h3>
+                <h3 className="text-lg font-semibold text-[#028096]">AI-Powered Insights</h3>
                 <p className="text-gray-600 mt-1">Advanced analytics and personalized recommendations for optimal growth.</p>
               </div>
             </div>
             
             <div className="flex items-start gap-4">
-              <div className="bg-primary/10 p-3 rounded-xl">
-                <Sparkles className="h-6 w-6 text-primary" />
+              <div className="bg-[#fa6793]/10 p-3 rounded-xl">
+                <Sparkles className="h-6 w-6 text-[#fa6793]" />
               </div>
               <div>
-                <h3 className="text-lg font-semibold text-gray-800">Personalized Learning</h3>
+                <h3 className="text-lg font-semibold text-[#028096]">Personalized Learning</h3>
                 <p className="text-gray-600 mt-1">Customized learning paths tailored to individual needs and goals.</p>
               </div>
             </div>
@@ -169,14 +169,14 @@ export default function AuthPage() {
       </div>
 
       {/* Right Section - Authentication */}
-      <div className="md:w-1/2 bg-gradient-to-br from-primary to-blue-700 p-10 flex items-center justify-center relative overflow-hidden">
+      <div className="md:w-1/2 bg-gradient-to-br from-[#04aac4] to-[#028096] p-10 flex items-center justify-center relative overflow-hidden">
         <div className="absolute inset-0 bg-white/10 backdrop-blur-sm"></div>
         
         {/* Abstract background pattern */}
         <div className="absolute inset-0 opacity-20">
-          <div className="absolute top-10 right-10 w-40 h-40 rounded-full bg-white/20"></div>
-          <div className="absolute bottom-20 left-20 w-60 h-60 rounded-full bg-white/10"></div>
-          <div className="absolute top-1/2 left-1/4 w-20 h-20 rounded-full bg-white/20"></div>
+          <div className="absolute top-10 right-10 w-40 h-40 rounded-full bg-[#fa6793]/30"></div>
+          <div className="absolute bottom-20 left-20 w-60 h-60 rounded-full bg-[#fa6793]/20"></div>
+          <div className="absolute top-1/2 left-1/4 w-20 h-20 rounded-full bg-[#fa6793]/30"></div>
         </div>
         
         <div className="relative z-10 w-full max-w-md">
@@ -191,13 +191,13 @@ export default function AuthPage() {
                 <TabsList className="grid w-full grid-cols-2 mb-6 bg-white/20">
                   <TabsTrigger 
                     value="login" 
-                    className="data-[state=active]:bg-white data-[state=active]:text-primary data-[state=inactive]:text-white/90 data-[state=active]:shadow-none rounded-md transition-all py-3"
+                    className="data-[state=active]:bg-white data-[state=active]:text-[#fa6793] data-[state=inactive]:text-white/90 data-[state=active]:shadow-none rounded-md transition-all py-3"
                   >
                     Login
                   </TabsTrigger>
                   <TabsTrigger 
                     value="register" 
-                    className="data-[state=active]:bg-white data-[state=active]:text-primary data-[state=inactive]:text-white/90 data-[state=active]:shadow-none rounded-md transition-all py-3"
+                    className="data-[state=active]:bg-white data-[state=active]:text-[#fa6793] data-[state=inactive]:text-white/90 data-[state=active]:shadow-none rounded-md transition-all py-3"
                   >
                     Register
                   </TabsTrigger>
@@ -268,7 +268,7 @@ export default function AuthPage() {
                       )}
                       <Button 
                         type="submit" 
-                        className="w-full h-11 font-medium text-base bg-white text-primary hover:bg-white/90 shadow-md group"
+                        className="w-full h-11 font-medium text-base bg-[#fa6793] text-white hover:bg-[#fa6793]/90 shadow-md group"
                         disabled={loginMutation.isPending}
                       >
                         {loginMutation.isPending ? (
@@ -492,7 +492,7 @@ export default function AuthPage() {
                       )}
                       <Button 
                         type="submit" 
-                        className="w-full h-11 mt-6 font-medium text-base bg-white text-primary hover:bg-white/90 shadow-md group"
+                        className="w-full h-11 mt-6 font-medium text-base bg-[#fa6793] text-white hover:bg-[#fa6793]/90 shadow-md group"
                         disabled={registerMutation.isPending}
                       >
                         {registerMutation.isPending ? (
