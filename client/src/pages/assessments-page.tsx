@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Plus, ClipboardList, Clock, Target, Lightbulb, AlertCircle, CheckCircle, Timer, Link as LinkIcon } from "lucide-react";
+import { Loader2, Plus, ClipboardList, Clock, Target, Lightbulb, AlertCircle, CheckCircle, Timer, Link as LinkIcon, ExternalLink } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { MultiSelect } from "@/components/ui/multi-select";
@@ -457,6 +457,25 @@ export default function AssessmentsPage() {
                             <div className="text-sm font-medium">Type</div>
                             <div className="text-sm capitalize">{assessment.type}</div>
                           </div>
+                          {assessment.type === "external" && assessment.externalLink && (
+                            <div className="flex flex-col gap-2">
+                              <div className="text-sm font-medium">External Link</div>
+                              <div className="text-sm flex items-center">
+                                <ExternalLink className="h-3 w-3 mr-1 text-blue-500" />
+                                <a 
+                                  href={assessment.externalLink} 
+                                  target="_blank" 
+                                  rel="noopener noreferrer"
+                                  className="text-blue-500 hover:underline"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  {assessment.externalLink.length > 30 
+                                    ? assessment.externalLink.substring(0, 30) + "..." 
+                                    : assessment.externalLink}
+                                </a>
+                              </div>
+                            </div>
+                          )}
                           <div className="flex flex-col gap-2">
                             <div className="text-sm font-medium">Created</div>
                             <div className="text-sm">{assessment.createdAt ? formatDate(assessment.createdAt.toString()) : "N/A"}</div>
@@ -465,26 +484,68 @@ export default function AssessmentsPage() {
                       </CardContent>
                       <CardFooter>
                         <div className="flex space-x-2 w-full">
-                          <Button 
-                            variant="outline" 
-                            className="flex-1"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              navigate(`/assessments/${assessment.id}`);
-                            }}
-                          >
-                            View Details
-                          </Button>
-                          <Button
-                            variant="outline"
-                            className="flex-1"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              navigate(`/assessments/${assessment.id}/assign`);
-                            }}
-                          >
-                            View Assignments
-                          </Button>
+                          {assessment.type === "external" && assessment.externalLink ? (
+                            <>
+                              <Button 
+                                variant="outline" 
+                                className="flex-1"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  navigate(`/assessments/${assessment.id}`);
+                                }}
+                              >
+                                View Details
+                              </Button>
+                              <Button
+                                variant="default"
+                                className="flex-1 bg-green-600 hover:bg-green-700"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  // First update status to in_progress, then redirect
+                                  const updateStatus = async () => {
+                                    try {
+                                      await apiRequest(`/api/assessment-assignments/status-update/${assessment.id}`, {
+                                        method: "PATCH",
+                                        body: JSON.stringify({ status: "in_progress" })
+                                      });
+                                    } catch (error) {
+                                      console.error("Error updating status:", error);
+                                      // Continue with redirect even if status update fails
+                                    } finally {
+                                      window.open(assessment.externalLink, "_blank");
+                                    }
+                                  };
+                                  updateStatus();
+                                }}
+                              >
+                                <ExternalLink className="h-4 w-4 mr-2" />
+                                Start Assessment
+                              </Button>
+                            </>
+                          ) : (
+                            <>
+                              <Button 
+                                variant="outline" 
+                                className="flex-1"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  navigate(`/assessments/${assessment.id}`);
+                                }}
+                              >
+                                View Details
+                              </Button>
+                              <Button
+                                variant="outline"
+                                className="flex-1"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  navigate(`/assessments/${assessment.id}/assign`);
+                                }}
+                              >
+                                View Assignments
+                              </Button>
+                            </>
+                          )}
                         </div>
                       </CardFooter>
                     </Card>

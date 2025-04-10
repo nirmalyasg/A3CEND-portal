@@ -2,9 +2,10 @@ import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardFooter, CardTitle, CardDescription } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { ExternalLink, AlertCircle, Loader2 } from "lucide-react";
 import PaginatedSelfAssessmentForm from "./PaginatedSelfAssessmentForm";
 
@@ -140,38 +141,65 @@ export default function AssessmentTypeHandler({ assessmentId, assignmentId, stat
   // Handle external assessment type
   if (assessment.type === "external" && assessment.externalLink) {
     return (
-      <Alert className="bg-blue-50 border-blue-200 mb-6">
-        <ExternalLink className="h-4 w-4 text-blue-600" />
-        <AlertTitle>External Assessment</AlertTitle>
-        <AlertDescription>
-          <p className="mb-4">
-            This assessment, <strong>{assessment.title}</strong>, is hosted on an external platform.
-            {assessment.description && (
-              <span className="block mt-2 text-sm text-gray-600">{assessment.description}</span>
-            )}
-          </p>
-          <div className="mt-4">
-            <Button 
-              variant="outline" 
-              onClick={handleRedirectToExternal}
-              disabled={isRedirecting}
-              className="mr-2"
-            >
-              {isRedirecting ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Redirecting...
-                </>
-              ) : (
-                <>
-                  <ExternalLink className="h-4 w-4 mr-2" />
-                  Open Assessment Link
-                </>
-              )}
-            </Button>
+      <Card className="flex flex-col">
+        <CardHeader className="bg-blue-50 rounded-t-lg">
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center">
+              <ExternalLink className="h-5 w-5 mr-2 text-blue-600" />
+              {assessment.title}
+            </CardTitle>
+            <Badge variant="outline" className="bg-blue-100 text-blue-700">External Assessment</Badge>
           </div>
-        </AlertDescription>
-      </Alert>
+          <CardDescription>
+            {assessment.description || "This assessment is hosted on an external platform"}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="mt-4">
+          <div className="space-y-4">
+            <div className="flex flex-col gap-2">
+              <div className="text-sm font-medium">External Link</div>
+              <div className="text-sm flex items-center">
+                <ExternalLink className="h-3 w-3 mr-1 text-blue-500" />
+                <a 
+                  href={assessment.externalLink} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="text-blue-500 hover:underline"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {assessment.externalLink}
+                </a>
+              </div>
+            </div>
+            <Alert variant="info" className="bg-blue-50 border-blue-200 mt-4">
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>Important</AlertTitle>
+              <AlertDescription>
+                This assessment will open in a new browser tab. Make sure to complete it in one session.
+              </AlertDescription>
+            </Alert>
+          </div>
+        </CardContent>
+        <CardFooter>
+          <Button 
+            className="w-full bg-green-600 hover:bg-green-700"
+            onClick={handleRedirectToExternal}
+            disabled={isRedirecting}
+          >
+            {isRedirecting ? (
+              <>
+                <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                Redirecting...
+              </>
+            ) : (
+              <>
+                <ExternalLink className="h-5 w-5 mr-2" />
+                Start Assessment
+              </>
+            )}
+          </Button>
+        </CardFooter>
+      </Card>
     );
   }
 
