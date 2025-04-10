@@ -15,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Loader2, Plus, Calendar, Clock, Users, Lightbulb, Filter, Trash2, Edit } from "lucide-react";
+import { Loader2, Plus, Calendar, Clock, Users, Lightbulb, Filter, Trash2, Edit, Video } from "lucide-react";
 import { format } from "date-fns";
 import { z } from "zod";
 import { useNavigate } from "react-router-dom";
