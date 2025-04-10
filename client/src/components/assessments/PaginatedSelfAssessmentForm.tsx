@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import {
   Card,
@@ -63,6 +64,7 @@ type ResponseFormValues = z.infer<typeof responseSchema>;
 
 export default function PaginatedSelfAssessmentForm({ assessmentId, assignmentId, status }: SelfAssessmentFormProps) {
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [isSaved, setIsSaved] = useState(false);
   const [existingResponse, setExistingResponse] = useState<any>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
@@ -391,55 +393,26 @@ export default function PaginatedSelfAssessmentForm({ assessmentId, assignmentId
     );
   }
   
-  // Handle external assessment type - redirect to external link
+  // Handle external assessment type - redirect to the centralized external assessment redirect component
   if (assessmentData.data.type === "external" && assessmentData.data.externalLink) {
     // Use useEffect with proper dependencies to handle the redirection
     useEffect(() => {
-      console.log("External assessment detected:", assessmentData.data.externalLink);
+      console.log("External assessment detected, redirecting to external assessment handler");
       
-      const redirectToExternalAssessment = async () => {
-        try {
-          // Only update status if not already completed
-          if (status !== "completed") {
-            console.log("Updating assessment status to in_progress before redirecting");
-            await apiRequest(`/api/assessments-360/assignments/${assignmentId}`, {
-              method: 'PATCH',
-              body: JSON.stringify({
-                status: 'in_progress'
-              })
-            });
-          }
-          
-          // Redirect to external URL in a new tab
-          console.log("Opening external assessment in new tab:", assessmentData.data.externalLink);
-          window.open(assessmentData.data.externalLink, '_blank');
-        } catch (error) {
-          console.error("Error updating assessment status:", error);
-          // Still try to open the external link even if status update fails
-          window.open(assessmentData.data.externalLink, '_blank');
-        }
-      };
+      // Use the navigate hook to redirect to the external assessment redirect component
+      navigate(`/external-assessment/${assignmentId}`);
       
-      // Run the redirect function
-      redirectToExternalAssessment();
-      
-    }, [assessmentData.data.externalLink, assignmentId, status]); // Include all dependencies
+    }, [navigate, assignmentId]); // Include all dependencies
 
     return (
       <Alert className="bg-blue-50 border-blue-200">
         <ExternalLink className="h-4 w-4 text-blue-600" />
         <AlertTitle>External Assessment</AlertTitle>
         <AlertDescription>
-          This assessment is hosted on an external platform. You are being redirected to {assessmentData.data.title}.
-          <div className="mt-4">
-            <Button 
-              variant="outline" 
-              onClick={() => window.open(assessmentData.data.externalLink, '_blank')}
-              className="mr-2"
-            >
-              <ExternalLink className="h-4 w-4 mr-2" />
-              Open Assessment Link
-            </Button>
+          This assessment is hosted on an external platform. Redirecting you to the external assessment handler...
+          <div className="mt-4 flex items-center">
+            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            <span>Redirecting...</span>
           </div>
         </AlertDescription>
       </Alert>
