@@ -35,15 +35,32 @@ const getFromAddress = () => {
 
 // Helper to add anti-spam headers to all emails
 const addAntiSpamHeaders = (emailOptions: any, emailType: string) => {
+  // Get the domain part from the email address
+  const fromEmail = emailOptions.from.toString();
+  const domainMatch = fromEmail.match(/@([^>]+)/);
+  const domain = domainMatch ? domainMatch[1] : 'a3cend.com';
+  
+  // Add message ID with proper domain
+  const timestamp = Date.now();
+  const randomString = Math.random().toString(36).substring(2, 10);
+  const messageId = `${randomString}-${timestamp}@${domain}`;
+  
   return {
     ...emailOptions,
     priority: 'high',
+    messageId: messageId,
     headers: {
       'X-Priority': '1',
       'X-MSMail-Priority': 'High',
       'Importance': 'High',
+      'Message-ID': `<${messageId}>`,
       'X-A3CEND-Application': 'A3CEND Learning Platform',
-      'X-A3CEND-Email-Type': emailType
+      'X-A3CEND-Email-Type': emailType,
+      // Additional headers to improve deliverability
+      'X-Mailer': 'A3CEND Mailer 1.0',
+      'Organization': 'A3CEND Learning',
+      'List-Unsubscribe': `<mailto:unsubscribe@${domain}>`,
+      'Reply-To': emailOptions.from
     }
   };
 };

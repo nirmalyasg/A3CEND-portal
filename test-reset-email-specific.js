@@ -3,8 +3,8 @@
  * This sends a real password reset email using the enhanced email module
  */
 
-const dotenv = require('dotenv');
-const { sendPasswordResetEmail } = require('./server/utils/email-enhanced');
+import dotenv from 'dotenv';
+import { sendPasswordResetEmail } from './server/utils/email-enhanced.js';
 
 // Load environment variables
 dotenv.config();

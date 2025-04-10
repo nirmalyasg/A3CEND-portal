@@ -7,26 +7,55 @@
 export const passwordResetTemplate = (userName: string, resetLink: string) => ({
   subject: 'A3CEND Learning - Password Reset Request',
   html: `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 5px;">
-      <div style="text-align: center; margin-bottom: 20px;">
-        <img src="https://a3cend-kb.s3.ap-south-1.amazonaws.com/branding/a3cend-logo.png" alt="A3CEND Learning" style="max-width: 200px;">
-      </div>
-      <h2 style="color: #333; text-align: center;">Password Reset</h2>
-      <p>Hello ${userName},</p>
-      <p>We received a request to reset your password for your A3CEND Learning account. Click the button below to set a new password:</p>
-      <div style="text-align: center; margin: 30px 0;">
-        <a href="${resetLink}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">Reset Password</a>
-      </div>
-      <p>If the button above doesn't work, you can also copy and paste the following link into your browser:</p>
-      <p style="word-break: break-all; font-size: 14px;">${resetLink}</p>
-      <p>This link will expire in 24 hours for security reasons.</p>
-      <p>If you did not request a password reset, please ignore this email or contact support if you have concerns.</p>
-      <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eaeaea;">
-        <p style="font-size: 12px; color: #666; text-align: center;">
-          This is an automated message from A3CEND Learning Platform. Please do not reply to this email.
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reset Your A3CEND Password</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; background-color: #f8f8f8;">
+  <table border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px; margin: 20px auto; background: #ffffff; border-radius: 8px; box-shadow: 0px 1px 5px rgba(0,0,0,0.1);">
+    <tr>
+      <td align="center" style="padding: 20px 0;">
+        <img src="https://a3cend-kb.s3.ap-south-1.amazonaws.com/branding/a3cend-logo.png" alt="A3CEND Learning" width="180" style="display: block;" />
+      </td>
+    </tr>
+    <tr>
+      <td style="padding: 20px 30px;">
+        <h1 style="color: #333366; font-size: 24px; margin-bottom: 20px; text-align: center;">Password Reset</h1>
+        <p style="font-size: 16px; line-height: 1.6; color: #333333;">Hello ${userName},</p>
+        <p style="font-size: 16px; line-height: 1.6; color: #333333;">We received a request to reset your password for your A3CEND Learning account. For your security, this link will expire in 24 hours.</p>
+        <table border="0" cellpadding="0" cellspacing="0" width="100%" style="margin: 30px 0;">
+          <tr>
+            <td align="center">
+              <table border="0" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td align="center" bgcolor="#4f46e5" style="border-radius: 6px;">
+                    <a href="${resetLink}" target="_blank" style="display: inline-block; padding: 14px 32px; font-size: 16px; color: #ffffff; text-decoration: none; border-radius: 6px; font-weight: bold;">Reset Password</a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+        <p style="font-size: 16px; line-height: 1.6; color: #333333;">If the button above doesn't work, copy and paste this URL into your browser:</p>
+        <p style="font-size: 14px; line-height: 1.4; color: #4f46e5; word-break: break-all; background-color: #f5f5f5; padding: 12px; border-radius: 4px; border-left: 4px solid #4f46e5;">${resetLink}</p>
+        <p style="font-size: 16px; line-height: 1.6; color: #333333;">If you did not request a password reset, you can safely ignore this email.</p>
+        <p style="font-size: 16px; line-height: 1.6; color: #333333;">Regards,<br />The A3CEND Learning Team</p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding: 20px 30px; border-top: 1px solid #eaeaea; background-color: #fafafa; border-radius: 0 0 8px 8px;">
+        <p style="font-size: 14px; color: #777777; text-align: center; margin: 0;">© 2025 A3CEND Learning. All rights reserved.</p>
+        <p style="font-size: 12px; color: #999999; text-align: center; margin-top: 10px;">
+          This is an automated email from A3CEND Learning. Please do not reply to this message.
         </p>
-      </div>
-    </div>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
   `,
 });
 
