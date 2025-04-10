@@ -204,7 +204,6 @@ const getNavigationConfig = (user: any) => {
     icon: FileText,
     items: [
       { to: "/notes", label: "My Notes", icon: FileText },
-      { to: "/actions", label: "My Actions", icon: Target },
     ],
   });
   
