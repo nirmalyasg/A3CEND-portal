@@ -182,9 +182,10 @@ const getNavigationConfig = (user: any) => {
     label: "Learning",
     icon: BookOpen,
     items: [
-      { to: "/courses", label: "Available Courses", icon: BookOpen },
-      { to: "/webinars", label: "Available Webinars", icon: Video },
       { to: "/learning-paths", label: "Learning Paths", icon: BookText },
+      { to: "/courses", label: "Content", icon: BookOpen },
+      { to: "/webinars", label: "Webinars", icon: Video },
+      { to: "/events", label: "Events", icon: Calendar },
     ],
   };
   
@@ -193,8 +194,7 @@ const getNavigationConfig = (user: any) => {
     label: "Assessments",
     icon: Award,
     items: [
-      { to: "/my-assessments", label: "My Assessments", icon: Award },
-      { to: "/development-plan", label: "Development Plan", icon: Target },
+      { to: "/my-assessments", label: "Assessments", icon: Award },
       { to: "/assessment-analysis", label: "Assessment Analysis", icon: BarChart2 },
     ],
   };
