@@ -375,41 +375,50 @@ export default function CoachingPage() {
                           navigate(`/coaching/profile/${coach.id}`);
                         }}
                       >
-                        <div className="bg-[#04aac4] p-4 mb-2">
-                          <div className="flex items-center gap-3">
-                            <Avatar className="h-14 w-14 border-2 border-white">
-                              <AvatarImage src={coach.profileImage || undefined} alt={coach.name} />
-                              <AvatarFallback className="bg-white text-[#04aac4]">{(coach.name || "Coach").split(' ').map(n => n[0]).join('')}</AvatarFallback>
-                            </Avatar>
-                            <div>
-                              <h3 className="text-lg font-semibold text-white">{coach.name || coach.userId}</h3>
-                              {coach.expertiseAreas && coach.expertiseAreas.length > 0 && (
-                                <Badge 
-                                  variant="outline" 
-                                  className="whitespace-nowrap max-w-[140px] truncate mt-1 bg-white text-[#04aac4] border-white"
+                        <div className="flex items-start p-6 border-b border-blue-50">
+                          <Avatar className="h-16 w-16 mr-4 border-2 border-[#04aac4]">
+                            <AvatarImage src={coach.profileImage || undefined} alt={coach.name} />
+                            <AvatarFallback className="bg-[#04aac4] text-white">{(coach.name || "Coach").split(' ').map(n => n[0]).join('')}</AvatarFallback>
+                          </Avatar>
+                          <div className="flex-1 overflow-hidden">
+                            <h3 className="text-xl font-semibold text-gray-800">{coach.name || coach.userId}</h3>
+                            <div className="flex gap-2 flex-wrap mt-1 mb-1">
+                              {coach.expertiseAreas && coach.expertiseAreas.map((area, index) => (
+                                <span 
+                                  key={index} 
+                                  className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-[#04aac4]/10 text-[#04aac4] font-medium"
                                 >
-                                  {coach.expertiseAreas[0]}
-                                </Badge>
-                              )}
+                                  {area}
+                                </span>
+                              ))}
                             </div>
+                            <p className="text-gray-600 text-sm mt-2 line-clamp-2">{coach.bio}</p>
                           </div>
                         </div>
-                        <CardHeader className="pt-2">
-                          <CardDescription className="line-clamp-2">{coach.bio}</CardDescription>
-                        </CardHeader>
-                        <CardContent className="flex-1">
-                          <div className="space-y-2">
-                            <p className="text-sm">
-                              <span className="font-medium">Languages:</span>{" "}
-                              {coach.languages?.join(", ") || "Not specified"}
-                            </p>
+                        
+                        <div className="px-6 py-3 bg-gray-50/50">
+                          <div className="grid grid-cols-1 gap-2">
+                            {coach.languages && coach.languages.length > 0 && (
+                              <p className="text-sm">
+                                <span className="font-medium text-[#04aac4]">Languages:</span>{" "}
+                                {coach.languages?.join(", ")}
+                              </p>
+                            )}
+                            
+                            {coach.certifications && (
+                              <p className="text-sm">
+                                <span className="font-medium text-[#04aac4]">Certifications:</span>{" "}
+                                {coach.certifications?.join(", ") || "ICF Certified Coach"}
+                              </p>
+                            )}
                           </div>
-                        </CardContent>
-                        <CardFooter>
+                        </div>
+                        
+                        <div className="p-5">
                           <Dialog>
                             <DialogTrigger asChild>
                               <Button
-                                className="w-full bg-[#fa6793] hover:bg-[#fa6793]/90 text-white"
+                                className="w-full bg-[#fa6793] hover:bg-[#fa6793]/90 text-white py-5"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                 }}
@@ -425,7 +434,7 @@ export default function CoachingPage() {
                               <ScheduleSessionForm onScheduled={() => {}} initialCoachId={coach.id.toString()} />
                             </DialogContent>
                           </Dialog>
-                        </CardFooter>
+                        </div>
                       </Card>
                     ))}
                   </div>
