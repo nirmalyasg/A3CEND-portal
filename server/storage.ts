@@ -1431,11 +1431,12 @@ export class DatabaseStorage implements IStorage {
             certsArray = [String(data.certifications)];
           }
           
-          console.log(`[Storage] Processed certifications array:`, JSON.stringify(certsArray));
-          updateObj.certifications = JSON.stringify(certsArray);
+          console.log(`[Storage] Processed certifications array:`, certsArray);
+          // Pass as a native Postgres array, not as a JSON string
+          updateObj.certifications = certsArray;
         } catch (error) {
           console.error(`[Storage] Error processing certifications:`, error);
-          updateObj.certifications = JSON.stringify([]);
+          updateObj.certifications = []; // Use empty array, not JSON string
         }
       }
       
@@ -1454,11 +1455,12 @@ export class DatabaseStorage implements IStorage {
             areasArray = [String(data.expertiseAreas)];
           }
           
-          console.log(`[Storage] Processed expertise areas array:`, JSON.stringify(areasArray));
-          updateObj.expertise_areas = JSON.stringify(areasArray);
+          console.log(`[Storage] Processed expertise areas array:`, areasArray);
+          // Pass as a native Postgres array, not as a JSON string
+          updateObj.expertise_areas = areasArray;
         } catch (error) {
           console.error(`[Storage] Error processing expertise areas:`, error);
-          updateObj.expertise_areas = JSON.stringify([]);
+          updateObj.expertise_areas = []; // Use empty array, not JSON string
         }
       }
       
@@ -1477,8 +1479,9 @@ export class DatabaseStorage implements IStorage {
             langsArray = [String(data.languages)];
           }
           
-          console.log(`[Storage] Processed languages array:`, JSON.stringify(langsArray));
-          updateObj.languages = JSON.stringify(langsArray);
+          console.log(`[Storage] Processed languages array:`, langsArray);
+          // Pass as a native Postgres array, not as a JSON string
+          updateObj.languages = langsArray;
         } catch (error) {
           console.error(`[Storage] Error processing languages:`, error);
           updateObj.languages = JSON.stringify([]);
