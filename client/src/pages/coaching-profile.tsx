@@ -245,16 +245,44 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
   // Extract available slots from coach data
   useEffect(() => {
     if (coach?.availability?.availabilitySlots) {
-      // Filter to only include 'available' slots
+      const today = new Date();
+      today.setHours(0, 0, 0, 0); // Set to beginning of current day for proper comparison
+      
+      // Filter to only include 'available' slots that are today or in the future
       const slots = coach.availability.availabilitySlots
-        .filter(slot => slot.status === 'available')
+        .filter(slot => {
+          // Filter by status
+          if (slot.status !== 'available') return false;
+          
+          // Filter by date (only show current day or future dates)
+          const slotDate = new Date(slot.date);
+          slotDate.setHours(0, 0, 0, 0); // Set to beginning of day for comparison
+          return slotDate >= today;
+        })
         .map(slot => ({
           date: slot.date,
           startTime: slot.startTime,
           endTime: slot.endTime,
           status: slot.status as 'available' | 'booked' | 'tentative',
           sessionId: slot.sessionId
-        }));
+        }))
+        // Sort by date and then by start time
+        .sort((a, b) => {
+          // First compare dates
+          const dateA = new Date(a.date);
+          const dateB = new Date(b.date);
+          if (dateA.getTime() !== dateB.getTime()) {
+            return dateA.getTime() - dateB.getTime();
+          }
+          
+          // If dates are equal, compare times
+          const [hoursA, minutesA] = a.startTime.split(':').map(Number);
+          const [hoursB, minutesB] = b.startTime.split(':').map(Number);
+          const timeA = hoursA * 60 + minutesA;
+          const timeB = hoursB * 60 + minutesB;
+          return timeA - timeB;
+        });
+      
       setAvailableSlots(slots);
     }
   }, [coach]);
@@ -1013,7 +1041,17 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                     {coach.availability?.availabilitySlots && coach.availability.availabilitySlots.length > 0 ? (
                       <div className="grid gap-2">
                         {coach.availability.availabilitySlots
-                          .filter(slot => slot.status === 'available')
+                          .filter(slot => {
+                            // Filter by status
+                            if (slot.status !== 'available') return false;
+                            
+                            // Filter by date (only show current day or future dates)
+                            const today = new Date();
+                            today.setHours(0, 0, 0, 0); // Set to beginning of current day
+                            const slotDate = new Date(slot.date);
+                            slotDate.setHours(0, 0, 0, 0); // Set to beginning of day
+                            return slotDate >= today;
+                          })
                           .sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime))
                           .map((slot, index) => (
                             <div 
