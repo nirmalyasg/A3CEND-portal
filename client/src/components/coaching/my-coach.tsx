@@ -58,42 +58,44 @@ export default function MyCoach({ userId }: MyCoachProps) {
     .filter(Boolean) as { assignment: CoachLearnerAssignment, coach: Coach }[];
   
   return (
-    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-6 md:grid-cols-2">
       {assignedCoaches.map(({ coach }) => (
         <Card
           key={coach.id}
-          className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
+          className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow border border-blue-100 overflow-hidden"
           onClick={(e) => {
             e.stopPropagation();
             window.location.href = `/coaching/profile/${coach.id}`;
           }}
         >
-          <CardHeader className="flex flex-col items-center sm:items-start sm:flex-row sm:gap-4">
-            <Avatar className="h-16 w-16 mb-2 sm:mb-0">
+          <div className="flex items-start p-4">
+            <Avatar className="h-16 w-16 mr-4 border-2 border-white">
               <AvatarImage src={coach.profileImage || undefined} alt={coach.name} />
-              <AvatarFallback>{(coach.name || "Coach").split(' ').map(n => n[0]).join('')}</AvatarFallback>
+              <AvatarFallback className="bg-[#04aac4] text-white">{(coach.name || "Coach").split(' ').map(n => n[0]).join('')}</AvatarFallback>
             </Avatar>
-            <div>
-              <CardTitle>Coach {coach.name || coach.userId}</CardTitle>
-              <CardDescription>{coach.bio}</CardDescription>
+            <div className="flex-1 overflow-hidden">
+              <h3 className="text-xl font-semibold">Coach {coach.name || coach.userId}</h3>
+              <p className="text-gray-600 text-sm mt-1 line-clamp-2 overflow-hidden">{coach.bio}</p>
             </div>
-          </CardHeader>
-          <CardContent className="flex-1">
-            <div className="space-y-2">
+          </div>
+          
+          {coach.languages && coach.languages.length > 0 && (
+            <div className="px-4 py-2 border-t border-blue-50">
               <p className="text-sm">
                 <span className="font-medium">Languages:</span>{" "}
-                {coach.languages?.join(", ") || "Not specified"}
+                {coach.languages?.join(", ")}
               </p>
             </div>
-          </CardContent>
-          <CardFooter>
+          )}
+          
+          <div className="p-4 pt-2">
             <Link to={`/coaching/schedule/${coach.id}`} className="w-full" onClick={(e) => e.stopPropagation()}>
-              <Button className="w-full">
+              <Button className="w-full bg-[#fa6793] hover:bg-[#fa6793]/90 text-white">
                 <Calendar className="mr-2 h-4 w-4" />
                 Schedule Session
               </Button>
             </Link>
-          </CardFooter>
+          </div>
         </Card>
       ))}
     </div>
