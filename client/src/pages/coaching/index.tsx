@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Link, useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Loader2, Calendar, Clock, Video, Eye, Edit, AlertCircle, CheckCircle, AlertTriangle } from "lucide-react";
 import { useCoachCheck } from "@/components/coaching/coach-check";
@@ -73,17 +74,36 @@ function SessionsList() {
       </div>
       
       <Tabs defaultValue="upcoming" className="mt-4">
-        <TabsList className="bg-blue-100/70 p-1">
-          <TabsTrigger value="upcoming" className="data-[state=active]:bg-white data-[state=active]:text-blue-600">Upcoming</TabsTrigger>
-          <TabsTrigger value="past" className="data-[state=active]:bg-white data-[state=active]:text-blue-600">Past</TabsTrigger>
-          <TabsTrigger value="cancelled" className="data-[state=active]:bg-white data-[state=active]:text-blue-600">Cancelled</TabsTrigger>
+        <TabsList className="inline-flex p-1 bg-blue-50 rounded-lg">
+          <TabsTrigger 
+            value="upcoming" 
+            className="rounded-md px-4 py-2 data-[state=active]:bg-white data-[state=active]:text-[#04aac4] text-gray-600 transition-all"
+          >
+            Upcoming
+          </TabsTrigger>
+          <TabsTrigger 
+            value="past" 
+            className="rounded-md px-4 py-2 data-[state=active]:bg-white data-[state=active]:text-[#04aac4] text-gray-600 transition-all"
+          >
+            Past
+          </TabsTrigger>
+          <TabsTrigger 
+            value="cancelled" 
+            className="rounded-md px-4 py-2 data-[state=active]:bg-white data-[state=active]:text-[#04aac4] text-gray-600 transition-all"
+          >
+            Cancelled
+          </TabsTrigger>
         </TabsList>
         
         <TabsContent value="upcoming" className="mt-4">
           {upcomingSessions?.length === 0 ? (
             <div className="text-center py-10">
               <p className="text-muted-foreground">You don't have any upcoming coaching sessions.</p>
-              <Button className="mt-4" onClick={() => navigate("/coaching/sessions/schedule")}>
+              <Button 
+                className="mt-4 bg-[#fa6793] hover:bg-[#fa6793]/90 text-white" 
+                onClick={() => navigate("/coaching/sessions/schedule")}
+              >
+                <Calendar className="mr-2 h-4 w-4" />
                 Schedule a Session
               </Button>
             </div>
@@ -174,7 +194,7 @@ function SessionCard({
     );
   } else {
     statusBadge = (
-      <div className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800 mt-2">
+      <div className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-pink-100 text-[#fa6793] mt-2">
         <Calendar className="h-3 w-3 mr-1" />
         Scheduled
       </div>
@@ -202,7 +222,7 @@ function SessionCard({
         </div>
         
         {isUpcoming && (
-          <div className="mt-1 text-sm text-blue-600">
+          <div className="mt-1 text-sm text-[#fa6793]">
             {diffDays > 0 && `${diffDays} days remaining`}
           </div>
         )}
@@ -217,7 +237,7 @@ function SessionCard({
           <Button
             variant="secondary"
             size="sm"
-            className="flex-1"
+            className="flex-1 bg-[#04aac4] hover:bg-[#04aac4]/90 text-white"
             onClick={() => navigate(`/coaching-session-details/${session.id}`)}
           >
             <Eye className="mr-2 h-4 w-4" />
@@ -228,7 +248,7 @@ function SessionCard({
             <Button
               variant="outline"
               size="sm"
-              className="flex-1"
+              className="flex-1 border-[#fa6793] text-[#fa6793] hover:bg-pink-50"
               onClick={() => onEditSession(session)}
             >
               <Edit className="mr-2 h-4 w-4" />
@@ -295,11 +315,19 @@ export default function CoachingPage() {
         </div>
         
         <Tabs defaultValue="coaches" className="space-y-4">
-          <TabsList>
-            <TabsTrigger value="coaches">
+          <TabsList className="inline-flex p-1 bg-blue-50 rounded-lg">
+            <TabsTrigger 
+              value="coaches" 
+              className="rounded-md px-4 py-2 data-[state=active]:bg-white data-[state=active]:text-[#04aac4] text-gray-600 transition-all"
+            >
               {hasAssignedCoach ? "My Coach" : "Available Coaches"}
             </TabsTrigger>
-            <TabsTrigger value="sessions">My Sessions</TabsTrigger>
+            <TabsTrigger 
+              value="sessions" 
+              className="rounded-md px-4 py-2 data-[state=active]:bg-white data-[state=active]:text-[#04aac4] text-gray-600 transition-all"
+            >
+              My Sessions
+            </TabsTrigger>
           </TabsList>
           
           <TabsContent value="coaches" className="space-y-4">
