@@ -525,7 +525,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
       date: formattedDate,
       startTime: availabilityStartTime,
       endTime: availabilityEndTime,
-      status: "available"
+      status: "available" as const
     };
     
     const updatedSlots = [...currentSlots, newSlot];
@@ -907,7 +907,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                                     
                                     scheduleForm.setValue('duration', standardDuration);
                                     scheduleForm.setValue('topic', `Coaching Session with ${coach.name}`);
-                                    scheduleForm.setValue('meetingType', 'jitsi'); // Default to Jitsi
+                                    scheduleForm.setValue('meetingType', 'jitsi' as const); // Default to Jitsi
                                     setIsScheduleDialogOpen(true);
                                   }}
                                 >
