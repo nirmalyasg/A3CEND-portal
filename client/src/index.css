@@ -29,7 +29,7 @@
   
   /* Gradient text */
   .gradient-text {
-    @apply bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent;
+    @apply bg-gradient-to-r from-accent to-accent/70 bg-clip-text text-transparent;
   }
   
   /* Custom section styling */
@@ -39,7 +39,7 @@
   
   /* Modern input focus states */
   .input-focus-ring {
-    @apply focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2;
+    @apply focus-visible:ring-2 focus-visible:ring-accent/30 focus-visible:ring-offset-2;
   }
   
   /* Dashboard card styling */
