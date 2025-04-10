@@ -117,16 +117,16 @@ export async function sendWelcomeEmail(
   try {
     console.log(`[Email] Sending welcome email to ${email}`);
     
-    // Get the base URL from the request
-    const baseUrl = getBaseUrl(req);
-    console.log(`[Email] Using base URL: ${baseUrl} for welcome email`);
+    // Generate login URL using our helper function
+    const loginUrl = createLoginUrl(req);
+    console.log(`[Email] Generated login URL: ${loginUrl} for welcome email`);
     
     // Get the appropriate template based on user type
     let template;
     if (user.userType === 'coach') {
-      template = emailTemplates.coachWelcome(user.displayName || user.username, baseUrl);
+      template = emailTemplates.coachWelcome(user.displayName || user.username, loginUrl);
     } else {
-      template = emailTemplates.welcome(user.displayName || user.username, baseUrl);
+      template = emailTemplates.welcome(user.displayName || user.username, loginUrl);
     }
     
     // Set up email options with anti-spam headers
@@ -275,9 +275,12 @@ export async function sendPasswordResetEmail(
 export async function sendRespondentEmail(
   email: string,
   subject: string,
-  assessmentLink: string
+  token: string,
+  req?: Request
 ): Promise<boolean> {
   try {
+    // Generate assessment link using our helper function
+    const assessmentLink = createRespondentUrl(token, req);
     console.log(`[Email] Sending respondent email to ${email} with link ${assessmentLink}`);
     
     // Get respondent email template
@@ -308,13 +311,21 @@ export async function sendRespondentEmail(
 export async function sendCoachingSessionEmail(
   email: string,
   subject: string,
-  sessionDetails: any
+  sessionDetails: any,
+  req?: Request
 ): Promise<boolean> {
   try {
     console.log(`[Email] Sending coaching session email to ${email}`);
     
-    // Get coaching session template
-    const template = emailTemplates.coachingSession(sessionDetails);
+    // Ensure sessionDetails includes the baseUrl for consistent link generation
+    // This ensures all links in the coaching session emails are properly formed
+    const enrichedSessionDetails = {
+      ...sessionDetails,
+      baseUrl: getBaseUrl(req)
+    };
+    
+    // Get coaching session template with enriched details
+    const template = emailTemplates.coachingSession(enrichedSessionDetails);
     
     // Set up email options with anti-spam headers
     const mailOptions = addAntiSpamHeaders({
