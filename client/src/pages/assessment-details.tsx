@@ -864,7 +864,56 @@ export default function AssessmentDetailsPage() {
                 
                 <Button 
                   className="w-full bg-green-600 hover:bg-green-700" 
-                  onClick={() => window.open(assessment.externalLink, "_blank")}
+                  onClick={() => {
+                    // Get assignment data from the API and redirect via our centralized component
+                    toast({
+                      title: "Finding assignment details...",
+                      description: "Preparing to launch the external assessment."
+                    });
+                    // Fetch active assignment for this assessment and the current user
+                    apiRequest(`/api/assessment-assignments/by-assessment/${assessment.id}`)
+                      .then(response => {
+                        if (response.success && response.data && response.data.length > 0) {
+                          const assignment = response.data[0]; // Use the first available assignment
+                          navigate(`/external-assessment/${assignment.id}`);
+                        } else {
+                          // Fallback if no assignment exists
+                          toast({
+                            title: "No active assignment found",
+                            description: "Creating a new assignment for this assessment.",
+                            variant: "default"
+                          });
+                          // Create a new assignment and then redirect
+                          apiRequest(`/api/assessment-assignments`, {
+                            method: "POST",
+                            body: JSON.stringify({
+                              assessmentId: assessment.id,
+                              assignedToUserId: user?.id
+                            })
+                          }).then(assignResponse => {
+                            if (assignResponse.success && assignResponse.data) {
+                              navigate(`/external-assessment/${assignResponse.data.id}`);
+                            } else {
+                              toast({
+                                title: "Error",
+                                description: "Could not create assignment. Opening direct link instead.",
+                                variant: "destructive"
+                              });
+                              window.open(assessment.externalLink, "_blank");
+                            }
+                          });
+                        }
+                      })
+                      .catch(err => {
+                        console.error("Error finding assignment:", err);
+                        toast({
+                          title: "Error",
+                          description: "Could not find or create assignment. Opening direct link instead.",
+                          variant: "destructive"
+                        });
+                        window.open(assessment.externalLink, "_blank");
+                      });
+                  }}
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
                   Start Assessment
@@ -950,7 +999,11 @@ export default function AssessmentDetailsPage() {
 
                       <Button
                         variant="outline"
-                        onClick={() => window.open(`/api/assessments-360/init-template`, '_blank')}
+                        onClick={() => {
+                          // This is an admin-only API endpoint, not an external assessment
+                          // It's okay to use window.open directly here since it's not part of the external assessment flow
+                          window.open(`/api/assessments-360/init-template`, '_blank')
+                        }}
                       >
                         <Send className="mr-2 h-4 w-4" />
                         Initialize Template
