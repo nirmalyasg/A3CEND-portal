@@ -45,7 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     error,
     isLoading,
   } = useQuery<User | null, Error>({
-    queryKey: ["/api/user"],
+    queryKey: ["/api/session/current"],
     queryFn: getQueryFn({ on401: "returnNull" }),
   });
 
@@ -72,8 +72,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     },
     onSuccess: (loggedInUser: User) => {
-      queryClient.setQueryData(["/api/user"], loggedInUser);
-      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      queryClient.setQueryData(["/api/session/current"], loggedInUser);
+      queryClient.invalidateQueries({ queryKey: ["/api/session/current"] });
       
       // Redirect based on user type
       if (loggedInUser.userType === 'coach') {
@@ -116,8 +116,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     },
     onSuccess: (registeredUser: User) => {
-      queryClient.setQueryData(["/api/user"], registeredUser);
-      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      queryClient.setQueryData(["/api/session/current"], registeredUser);
+      queryClient.invalidateQueries({ queryKey: ["/api/session/current"] });
       
       // Redirect based on user type
       if (registeredUser.userType === 'coach') {
@@ -153,7 +153,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     },
     onSuccess: () => {
-      queryClient.setQueryData(["/api/user"], null);
+      queryClient.setQueryData(["/api/session/current"], null);
       queryClient.clear();
       window.location.href = '/auth';
     },
