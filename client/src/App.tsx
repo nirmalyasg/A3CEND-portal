@@ -1,10 +1,9 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "./lib/queryClient";
 import { Toaster } from "@/components/ui/toaster";
-import { BrowserRouter as Router, Routes, Route, Navigate, useParams, useNavigate } from "react-router-dom";
-import { AuthProvider, useAuth } from "@/hooks/use-auth";
-import { StrictMode, Suspense, useState, useEffect } from "react";
-import React from "react";
+import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from "react-router-dom";
+import { AuthProvider } from "@/hooks/use-auth";
+import { StrictMode, Suspense } from "react";
 import { Loader2 } from "lucide-react";
 
 // Loader component for suspense fallback
