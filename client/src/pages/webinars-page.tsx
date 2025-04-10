@@ -973,7 +973,7 @@ export default function WebinarsPage() {
                       </div>
                       
                       {/* Join Meeting Button */}
-                      {webinar.meetingUrl && (
+                      {webinar.meetingUrl && webinar.meetingUrl.trim() !== '' && (
                         <Button 
                           size="sm"
                           className="w-full bg-green-600 hover:bg-green-700 mt-2"

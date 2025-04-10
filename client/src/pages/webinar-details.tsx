@@ -483,13 +483,15 @@ export default function WebinarDetailsPage() {
                       <h3 className="text-lg font-semibold text-blue-700">Connection Details</h3>
                       <p className="text-sm text-gray-500">Use these details to join the meeting</p>
                     </div>
-                    <Button 
-                      className="bg-green-600 hover:bg-green-700 text-white"
-                      onClick={() => webinar.meetingUrl && window.open(webinar.meetingUrl, '_blank')}
-                    >
-                      <Video className="mr-2 h-4 w-4" />
-                      Join Meeting
-                    </Button>
+                    {webinar.meetingUrl && webinar.meetingUrl.trim() !== '' && (
+                      <Button 
+                        className="bg-green-600 hover:bg-green-700 text-white"
+                        onClick={() => webinar.meetingUrl && window.open(webinar.meetingUrl, '_blank')}
+                      >
+                        <Video className="mr-2 h-4 w-4" />
+                        Join Meeting
+                      </Button>
+                    )}
                   </div>
                   
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pb-2">
@@ -523,14 +525,16 @@ export default function WebinarDetailsPage() {
                       <h4 className="text-sm font-medium text-gray-500">Meeting Link</h4>
                       <div className="flex items-center mt-1">
                         <div className="flex-1 bg-white border rounded px-3 py-2 overflow-x-auto font-mono text-sm">
-                          <a
-                            href={webinar.meetingUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-primary hover:underline flex items-center"
-                          >
-                            {webinar.meetingUrl} <ExternalLink className="ml-2 h-4 w-4 inline flex-shrink-0" />
-                          </a>
+                          {webinar.meetingUrl && (
+                            <a
+                              href={webinar.meetingUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-primary hover:underline flex items-center"
+                            >
+                              {webinar.meetingUrl} <ExternalLink className="ml-2 h-4 w-4 inline flex-shrink-0" />
+                            </a>
+                          )}
                         </div>
                         <Button 
                           variant="outline"
@@ -620,14 +624,18 @@ export default function WebinarDetailsPage() {
                 <ul className="list-disc list-inside space-y-2">
                   {webinar.materials.map((material, index) => (
                     <li key={index}>
-                      <a
-                        href={material.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-primary hover:underline"
-                      >
-                        {material.name}
-                      </a>
+                      {material.url ? (
+                        <a
+                          href={material.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-primary hover:underline"
+                        >
+                          {material.name}
+                        </a>
+                      ) : (
+                        <span>{material.name}</span>
+                      )}
                     </li>
                   ))}
                 </ul>
