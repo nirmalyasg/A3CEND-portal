@@ -580,7 +580,12 @@ export function LearnerWelcomeDashboard() {
                                   {new Date(session.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                 </p>
                               </div>
-                              <Button variant="ghost" size="sm" onClick={() => navigate(`/coaching/sessions/${session.id}`)}>
+                              <Button 
+                                variant="ghost" 
+                                size="sm" 
+                                className="text-[#fa6793] hover:bg-[#ff97a6]/10"
+                                onClick={() => navigate(`/coaching/sessions/${session.id}`)}
+                              >
                                 View
                               </Button>
                             </div>
@@ -602,7 +607,12 @@ export function LearnerWelcomeDashboard() {
                                       {new Date(webinar.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                     </p>
                                   </div>
-                                  <Button variant="ghost" size="sm" onClick={() => navigate(`/webinars/${webinar.id}`)}>
+                                  <Button 
+                                    variant="ghost" 
+                                    size="sm" 
+                                    className="text-[#fa6793] hover:bg-[#ff97a6]/10"
+                                    onClick={() => navigate(`/webinars/${webinar.id}`)}
+                                  >
                                     View
                                   </Button>
                                 </div>
@@ -615,6 +625,7 @@ export function LearnerWelcomeDashboard() {
                                 <Button 
                                   variant="link" 
                                   size="sm"
+                                  className="text-[#fa6793] hover:underline"
                                   onClick={() => navigate("/coaching")}
                                 >
                                   Find a coach
@@ -622,6 +633,7 @@ export function LearnerWelcomeDashboard() {
                                 <Button 
                                   variant="link" 
                                   size="sm"
+                                  className="text-[#fa6793] hover:underline"
                                   onClick={() => navigate("/webinars")}
                                 >
                                   Browse webinars
@@ -712,7 +724,7 @@ export function LearnerWelcomeDashboard() {
                             <FileText className="mr-1 h-4 w-4" />
                             <span>{course.moduleCount || 'Multiple'} modules</span>
                           </div>
-                          <Button variant="ghost" size="sm">
+                          <Button variant="ghost" size="sm" className="text-[#fa6793] hover:bg-[#ff97a6]/10">
                             View Course <ChevronRight className="ml-1 h-4 w-4" />
                           </Button>
                         </CardFooter>
@@ -735,7 +747,11 @@ export function LearnerWelcomeDashboard() {
               </CardContent>
               {courses && courses.length > 0 && (
                 <CardFooter>
-                  <Button variant="outline" className="w-full" onClick={() => navigate("/courses")}>
+                  <Button 
+                    variant="outline" 
+                    className="w-full hover:bg-[#ff97a6]/10 hover:text-[#fa6793] hover:border-[#fa6793]" 
+                    onClick={() => navigate("/courses")}
+                  >
                     Browse All Content
                   </Button>
                 </CardFooter>
@@ -762,13 +778,13 @@ function QuickAccessItem({
 }) {
   return (
     <div 
-      className="flex flex-col items-center text-center gap-1 p-3 rounded-lg bg-white/50 cursor-pointer hover:bg-white/80 transition-colors shadow-sm hover:shadow"
+      className="flex flex-col items-center text-center gap-1 p-3 rounded-lg bg-white/50 cursor-pointer hover:bg-[#ff97a6]/10 transition-colors shadow-sm hover:shadow group"
       onClick={onClick}
     >
-      <div className="bg-[#04aac4]/10 p-2 rounded-full">
-        <Icon className="h-5 w-5 text-[#04aac4]" />
+      <div className="bg-[#04aac4]/10 p-2 rounded-full group-hover:bg-[#fa6793]/10">
+        <Icon className="h-5 w-5 text-[#04aac4] group-hover:text-[#fa6793]" />
       </div>
-      <h3 className="font-medium text-sm text-[#028096]">{label}</h3>
+      <h3 className="font-medium text-sm text-[#028096] group-hover:text-[#fa6793]">{label}</h3>
       <p className="text-xs text-muted-foreground">{description}</p>
     </div>
   );
