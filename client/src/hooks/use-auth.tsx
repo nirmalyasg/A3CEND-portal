@@ -41,13 +41,16 @@ export const AuthContext = createContext<AuthContextType | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
   const {
-    data: user,
+    data: sessionData,
     error,
     isLoading,
-  } = useQuery<User | null, Error>({
+  } = useQuery<{ user: User } | null, Error>({
     queryKey: ["/api/session/current"],
     queryFn: getQueryFn({ on401: "returnNull" }),
   });
+  
+  // Extract user from the nested response
+  const user = sessionData?.user || null;
 
   const loginMutation = useMutation({
     mutationFn: async (credentials: LoginData) => {
@@ -72,7 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     },
     onSuccess: (loggedInUser: User) => {
-      queryClient.setQueryData(["/api/session/current"], loggedInUser);
+      queryClient.setQueryData(["/api/session/current"], { user: loggedInUser });
       queryClient.invalidateQueries({ queryKey: ["/api/session/current"] });
       
       // Redirect based on user type
@@ -116,7 +119,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     },
     onSuccess: (registeredUser: User) => {
-      queryClient.setQueryData(["/api/session/current"], registeredUser);
+      queryClient.setQueryData(["/api/session/current"], { user: registeredUser });
       queryClient.invalidateQueries({ queryKey: ["/api/session/current"] });
       
       // Redirect based on user type
