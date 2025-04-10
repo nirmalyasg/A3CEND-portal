@@ -8,30 +8,42 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
-  // Use try-catch to safely attempt using the auth hook
-  // If it fails due to context not being ready, we'll show a loading state
-  const [isContextReady, setIsContextReady] = useState(false);
-  const [authData, setAuthData] = useState<{ user: any; isLoading: boolean } | null>(null);
+  // States to manage auth context readiness
+  const [authRetries, setAuthRetries] = useState(0);
   const location = useLocation();
-
-  useEffect(() => {
-    try {
-      const { user, isLoading } = useAuth();
-      setAuthData({ user, isLoading });
-      setIsContextReady(true);
-    } catch (error) {
-      console.log("Auth context not ready yet, waiting...");
-      // We'll retry in the next render cycle
+  
+  // This is safe since it's at the top level of the component
+  let authUser = null;
+  let authLoading = true;
+  let authContextError = false;
+  
+  try {
+    // Attempt to use the auth hook at the component's top level
+    const auth = useAuth();
+    authUser = auth.user;
+    authLoading = auth.isLoading;
+  } catch (error) {
+    // If the context isn't ready yet, we'll handle this case
+    console.log("Auth context not ready yet, waiting...");
+    authContextError = true;
+    
+    // After a maximum number of retries, we'll redirect to the auth page
+    if (authRetries > 10) {
+      return <Navigate to="/auth" replace />;
+    }
+    
+    // Increment retry counter and force re-render after a short delay
+    useEffect(() => {
       const timer = setTimeout(() => {
-        setIsContextReady(false); // Force a re-render
-      }, 100);
+        setAuthRetries(prev => prev + 1);
+      }, 200);
       
       return () => clearTimeout(timer);
-    }
-  }, [isContextReady, location.pathname]);
+    }, [authRetries]);
+  }
 
-  // If we haven't been able to safely use the hook yet, show loading
-  if (!isContextReady || !authData) {
+  // Show loading state if context isn't ready or auth is still loading
+  if (authContextError || authLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Loader2 className="h-8 w-8 animate-spin text-border" />
@@ -39,20 +51,11 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     );
   }
 
-  // Now we can safely use the data from the hook
-  const { user, isLoading } = authData;
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="h-8 w-8 animate-spin text-border" />
-      </div>
-    );
-  }
-
-  if (!user) {
+  // If no user is authenticated, redirect to auth page
+  if (!authUser) {
     return <Navigate to="/auth" replace />;
   }
 
+  // User is authenticated, render children
   return <>{children}</>;
 }

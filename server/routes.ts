@@ -545,11 +545,21 @@ export function registerRoutes(app: Express): Server {
   app.use("/api/jitsi", jitsiRouter);
   
   // Register delete routers for entity management
-  // Use specific mounting points for delete routers to avoid interfering with GET requests
-  app.use('/api/courses/delete', courseDeleteRouter);
-  app.use('/api/webinars/delete', webinarDeleteRouter);
-  app.use('/api/assessments/delete', assessmentDeleteRouter);
-  app.use('/api/coaches/delete', coachDeleteRouter);
+  // Configure delete routers to use more specific paths to avoid intercepting GET requests
+  // These routers will handle DELETE requests at /api/courses/:id, etc., but not GET requests
+  app.use(function(req, res, next) {
+    // Only apply delete router middleware for DELETE requests
+    if (req.method === 'DELETE') {
+      if (req.path.startsWith('/api/courses/')) courseDeleteRouter(req, res, next);
+      else if (req.path.startsWith('/api/webinars/')) webinarDeleteRouter(req, res, next);
+      else if (req.path.startsWith('/api/assessments/')) assessmentDeleteRouter(req, res, next);
+      else if (req.path.startsWith('/api/coaches/')) coachDeleteRouter(req, res, next);
+      else next();
+    } else {
+      // Allow non-DELETE requests to pass through to the appropriate handlers
+      next();
+    }
+  });
   
   // Register Jitsi token verification routes
   app.use(jitsiVerificationRouter);
