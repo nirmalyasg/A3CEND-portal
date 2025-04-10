@@ -324,10 +324,10 @@ export default function AssessmentRespondPage() {
           </div>
           <div className="bg-primary-50 p-4 rounded-lg border border-primary/20 mb-2">
             <h2 className="text-xl font-semibold text-primary mb-1">Providing Feedback For:</h2>
-            <h3 className="text-2xl font-bold">{assessmentData?.respondent?.assignedToUserName || "Team Member"}</h3>
+            <h3 className="text-2xl font-bold">{assessmentData?.learner?.name || assessmentData?.respondent?.assignedToUserName || "Team Member"}</h3>
           </div>
           <CardDescription className="text-base">
-            Please rate how effectively {assessmentData?.respondent?.assignedToUserName} demonstrates each behavior below. Your honest feedback is valuable for their development.
+            Please rate how effectively {assessmentData?.learner?.name || assessmentData?.respondent?.assignedToUserName} demonstrates each behavior below. Your honest feedback is valuable for their development.
           </CardDescription>
           <div className="mt-4">
             <div className="flex justify-between text-sm mb-1">

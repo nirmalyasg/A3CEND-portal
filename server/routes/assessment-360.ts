@@ -486,33 +486,73 @@ assessment360Router.get("/question-text/:assessmentId/:questionId", requireAuth,
 
 // Routes with 'respond' token
 assessment360Router.get("/respond/:token", async (req: Request, res: Response) => {
+  console.log(`[360 Assessment Router] Path: /respond/${req.params.token}, Method: ${req.method}, User: ${req.user?.id}`);
+  
   try {
     const token = req.params.token;
     const respondent = await storage.getAssessmentRespondentByToken(token);
     
     if (!respondent || !respondent.assessmentAssignment || !respondent.assessmentAssignment.assessment) {
+      console.log(`[360 Assessment Router] Assessment not found or invalid token: ${token}`);
       return res.status(404).json({ success: false, error: "Assessment not found or invalid token" });
     }
     
     // Check if the respondent has already completed the assessment
     if (respondent.status === "completed") {
+      console.log(`[360 Assessment Router] Respondent ${respondent.id} has already completed the assessment`);
       return res.status(400).json({ success: false, error: "You have already completed this assessment" });
     }
     
     // Check if the assessment has expired
     if (respondent.status === "expired" || (respondent.assessmentAssignment.expiresAt && new Date(respondent.assessmentAssignment.expiresAt) < new Date())) {
+      console.log(`[360 Assessment Router] Assessment has expired for respondent ${respondent.id}`);
       return res.status(400).json({ success: false, error: "This assessment has expired" });
+    }
+    
+    // Get the learner information (the person being assessed)
+    const learner = respondent.assessmentAssignment.assignedToUser ? {
+      id: respondent.assessmentAssignment.assignedToUserId,
+      name: respondent.assessmentAssignment.assignedToUser.displayName || "Team Member"
+    } : null;
+    
+    // Check if there's a draft response already from this respondent
+    let existingDraft = null;
+    try {
+      existingDraft = await storage.getRespondentDraft(respondent.id);
+      console.log(`[360 Assessment Router] Found draft for respondent ${respondent.id}:`, 
+        existingDraft ? 'Draft exists' : 'No draft found');
+    } catch (draftError) {
+      console.error(`[360 Assessment Router] Error checking for draft:`, draftError);
     }
     
     res.json({ 
       success: true, 
       data: {
-        respondent,
-        assessment: respondent.assessmentAssignment.assessment
+        respondent: {
+          id: respondent.id,
+          name: respondent.respondentName,
+          email: respondent.respondentEmail,
+          relationship: respondent.relationship,
+          status: respondent.status
+        },
+        learner: learner,
+        assessment: respondent.assessmentAssignment.assessment,
+        draft: existingDraft,
+        assessmentAssignment: {
+          id: respondent.assessmentAssignment.id,
+          assignedByUser: {
+            id: respondent.assessmentAssignment.assignedByUserId,
+            name: respondent.assessmentAssignment.assignedByUser?.displayName || "Administrator",
+          },
+          assignedToUser: {
+            id: respondent.assessmentAssignment.assignedToUserId,
+            name: respondent.assessmentAssignment.assignedToUser?.displayName || "Team Member",
+          }
+        }
       }
     });
   } catch (error) {
-    console.error("Error getting assessment by token:", error);
+    console.error("[360 Assessment Router] Error getting assessment by token:", error);
     res.status(500).json({ success: false, error: "Failed to retrieve assessment" });
   }
 });
