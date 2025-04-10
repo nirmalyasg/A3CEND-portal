@@ -1,176 +1,214 @@
 import { useState } from "react";
+import { useAuth } from "@/hooks/use-auth";
+import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-import { useToast } from "@/hooks/use-toast";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
+import { Checkbox } from "@/components/ui/checkbox";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Users } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { z } from "zod";
+import { MultiSelect, type Option } from "@/components/ui/multi-select";
+import { Loader2 } from "lucide-react";
 
+// Define the schema for the assignment form
 const assignWebinarSchema = z.object({
-  employeeIds: z.array(z.string()).min(1, "Please select at least one employee"),
+  attendees: z.array(z.string()).min(1, "Select at least one attendee"),
+  cohorts: z.array(z.string()).default([]),
+  sendCalendarInvites: z.boolean().default(true),
 });
 
-type AssignWebinarFormProps = {
+type AssignWebinarFormData = z.infer<typeof assignWebinarSchema>;
+
+export interface AssignWebinarFormProps {
   webinarId: number;
-};
+  title: string;
+  employeeOptions: Option[];
+  cohortOptions: Option[];
+  onSuccess: () => void;
+  onCancel: () => void;
+}
 
-export function AssignWebinarForm({ webinarId }: AssignWebinarFormProps) {
-  const [open, setOpen] = useState(false);
+export function AssignWebinarForm({
+  webinarId,
+  title,
+  employeeOptions,
+  cohortOptions,
+  onSuccess,
+  onCancel,
+}: AssignWebinarFormProps) {
   const { toast } = useToast();
+  const { user } = useAuth();
   const queryClient = useQueryClient();
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { data: employees, isLoading: employeesLoading } = useQuery<any[]>({
-    queryKey: ['/api/employees'],
-  });
-
-  const form = useForm<z.infer<typeof assignWebinarSchema>>({
+  const form = useForm<AssignWebinarFormData>({
     resolver: zodResolver(assignWebinarSchema),
     defaultValues: {
-      employeeIds: [],
+      attendees: [],
+      cohorts: [],
+      sendCalendarInvites: true,
     },
   });
 
   const assignMutation = useMutation({
-    mutationFn: async (data: { webinarId: number; employeeIds: string[] }) => {
-      const response = await fetch(`/api/webinars/${data.webinarId}/assign`, {
+    mutationFn: async (data: AssignWebinarFormData) => {
+      // Convert string IDs to numbers for the API
+      const attendeeIds = data.attendees.map(id => parseInt(id));
+      const cohortIds = data.cohorts.map(id => parseInt(id));
+      
+      const response = await fetch(`/api/webinars/${webinarId}/assign`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          employeeIds: data.employeeIds.map((id) => id),
+          attendees: attendeeIds,
+          cohorts: cohortIds,
+          sendCalendarInvites: data.sendCalendarInvites,
+          assignedBy: user?.id,
         }),
       });
+
       if (!response.ok) {
-        throw new Error("Failed to assign webinar");
+        const error = await response.json();
+        throw new Error(error.message || "Failed to assign webinar");
       }
+
       return response.json();
     },
     onSuccess: () => {
-      toast({
-        title: "Webinar assigned successfully",
-        description: "The webinar has been assigned to the selected employees",
-      });
-      setOpen(false);
-      queryClient.invalidateQueries({ queryKey: [`/api/webinars/${webinarId}`] });
-      form.reset({ employeeIds: [] });
+      queryClient.invalidateQueries({ queryKey: ["/api/webinars"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/webinars", webinarId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/enrollments"] });
+      toast({ title: "Webinar assigned successfully" });
+      onSuccess();
     },
-    onError: (error) => {
+    onError: (error: Error) => {
       toast({
         title: "Failed to assign webinar",
-        description: error instanceof Error ? error.message : "An unknown error occurred",
+        description: error.message,
         variant: "destructive",
       });
     },
+    onSettled: () => {
+      setIsSubmitting(false);
+    },
   });
 
-  function onSubmit(values: z.infer<typeof assignWebinarSchema>) {
-    assignMutation.mutate({
-      webinarId,
-      employeeIds: values.employeeIds,
-    });
-  }
+  const onSubmit = (data: AssignWebinarFormData) => {
+    setIsSubmitting(true);
+    assignMutation.mutate(data);
+  };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="secondary">
-          <Users className="mr-2 h-4 w-4" />
-          Assign Participants
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
-        <DialogHeader>
-          <DialogTitle>Assign Webinar to Employees</DialogTitle>
-        </DialogHeader>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField
-              control={form.control}
-              name="employeeIds"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Select Employees</FormLabel>
-                  <div className="flex flex-col gap-2">
-                    <Select
-                      onValueChange={(value) => {
-                        if (!field.value.includes(value)) {
-                          field.onChange([...field.value, value]);
-                        }
-                      }}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select employee" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {employees?.map((employee) => (
-                          <SelectItem
-                            key={employee.id}
-                            value={employee.id.toString()}
-                          >
-                            {employee.firstName} {employee.lastName}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <div className="flex flex-wrap gap-2 mt-2">
-                      {field.value.map((employeeId) => {
-                        const employee = employees?.find(
-                          (e) => e.id.toString() === employeeId
-                        );
-                        return employee ? (
-                          <Badge
-                            key={employeeId}
-                            variant="secondary"
-                            className="cursor-pointer"
-                            onClick={() => {
-                              field.onChange(
-                                field.value.filter((id) => id !== employeeId)
-                              );
-                            }}
-                          >
-                            {employee.firstName} {employee.lastName} ×
-                          </Badge>
-                        ) : null;
-                      })}
-                    </div>
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <Button type="submit" className="w-full">
-              Assign Webinar
-            </Button>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <div className="space-y-2">
+          <h3 className="text-lg font-medium">Assign Webinar: {title}</h3>
+          <p className="text-sm text-muted-foreground">
+            Assign this webinar to individuals or cohorts
+          </p>
+        </div>
+
+        <FormField
+          control={form.control}
+          name="attendees"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Individual Attendees</FormLabel>
+              <FormControl>
+                <MultiSelect
+                  options={employeeOptions}
+                  selected={field.value}
+                  onChange={field.onChange}
+                  placeholder="Select employees..."
+                  className="min-h-10"
+                />
+              </FormControl>
+              <FormDescription>
+                Select specific employees to attend this webinar
+              </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        {cohortOptions.length > 0 && (
+          <FormField
+            control={form.control}
+            name="cohorts"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Cohorts</FormLabel>
+                <FormControl>
+                  <MultiSelect
+                    options={cohortOptions}
+                    selected={field.value}
+                    onChange={field.onChange}
+                    placeholder="Select cohorts..."
+                    className="min-h-10"
+                  />
+                </FormControl>
+                <FormDescription>
+                  Assign this webinar to entire cohorts
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
+
+        <FormField
+          control={form.control}
+          name="sendCalendarInvites"
+          render={({ field }) => (
+            <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
+              <FormControl>
+                <Checkbox
+                  checked={field.value}
+                  onCheckedChange={field.onChange}
+                />
+              </FormControl>
+              <div className="space-y-1 leading-none">
+                <FormLabel>Send Calendar Invites</FormLabel>
+                <FormDescription>
+                  Send calendar invites to all attendees
+                </FormDescription>
+              </div>
+            </FormItem>
+          )}
+        />
+
+        <div className="flex justify-end space-x-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onCancel}
+            disabled={isSubmitting}
+          >
+            Cancel
+          </Button>
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Assigning...
+              </>
+            ) : (
+              "Assign Webinar"
+            )}
+          </Button>
+        </div>
+      </form>
+    </Form>
   );
 }
