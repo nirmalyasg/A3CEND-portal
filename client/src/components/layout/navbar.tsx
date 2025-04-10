@@ -7,13 +7,13 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Loader2, User, LogOut } from "lucide-react";
 import { Link } from "react-router-dom";
 
 export default function Navbar() {
-  const { user, logoutMutation } = useAuth();
+  const { user, logout, logoutMutation } = useAuth();
 
   return (
     <header className="h-16 border-b px-4">
@@ -31,6 +31,7 @@ export default function Navbar() {
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="relative flex items-center gap-2 px-2 rounded-full">
                 <Avatar className="h-8 w-8">
+                  {user.profileImage && <AvatarImage src={user.profileImage} alt={user.displayName || user.username} />}
                   <AvatarFallback>
                     {user.displayName?.[0] ?? user.username[0].toUpperCase()}
                   </AvatarFallback>
@@ -56,36 +57,16 @@ export default function Navbar() {
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={() => {
-                  console.log("Logout button clicked");
-                  
-                  // First clear client-side state - multiple cookie clearing approaches
-                  document.cookie = "connect.sid=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
-                  document.cookie = "connect.sid=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=." + window.location.hostname;
-                  localStorage.clear();
-                  sessionStorage.clear();
-                  
-                  // Then attempt server-side logout
-                  fetch('/api/logout', {
-                    method: 'POST',
-                    credentials: 'include',
-                    headers: {
-                      'Content-Type': 'application/json'
-                    }
-                  }).finally(() => {
-                    console.log("Redirecting to login page regardless of server response");
-                    
-                    // Force redirect to login page
-                    // Delay for 300ms to ensure cookies are fully cleared
-                    setTimeout(() => {
-                      window.location.href = '/auth';
-                    }, 300);
-                  });
-                }}
+                onClick={logout}
+                disabled={logoutMutation.isPending}
                 className="text-red-600 focus:text-red-600 cursor-pointer"
               >
-                <LogOut className="mr-2 h-4 w-4" />
-                Logout
+                {logoutMutation.isPending ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <LogOut className="mr-2 h-4 w-4" />
+                )}
+                <span>Logout</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
