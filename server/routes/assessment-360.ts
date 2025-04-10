@@ -1049,7 +1049,7 @@ assessment360Router.post("/respond/:token", async (req: Request, res: Response) 
     }
     
     // Get the actual assessment questions for adding proper metadata
-    const assessmentWithQuestions = await storage.getAssessmentById(respondent.assessmentAssignment.assessmentId);
+    const assessmentWithQuestions = await storage.getAssessment(respondent.assessmentAssignment.assessmentId);
     
     if (!assessmentWithQuestions || !assessmentWithQuestions.questions) {
       console.error(`[360 Router] Could not retrieve assessment questions for ${respondent.assessmentAssignment.assessmentId}`);
