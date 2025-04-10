@@ -10,6 +10,7 @@ import nodemailer from 'nodemailer';
 import { Request } from 'express';
 import { emailTemplates } from './email-templates';
 import { REPLIT_DOMAINS, REPLIT_SLUG, IS_REPLIT } from '../replit-vars';
+import { getBaseUrl, createAppUrl, createResetPasswordUrl, createLoginUrl, createRespondentUrl } from './url-helper';
 import dotenv from 'dotenv';
 
 // Create reusable transporter object using SMTP transport with optimized settings
@@ -93,38 +94,7 @@ const addAntiSpamHeaders = (emailOptions: any, emailType: string) => {
   };
 };
 
-// Helper function to get the base URL - exported for use in all areas of the app
-export function getBaseUrl(req?: Request): string {
-  // If BASE_URL is explicitly set in the environment, use that
-  if (process.env.BASE_URL) {
-    console.log(`[Email] Using BASE_URL from environment: ${process.env.BASE_URL}`);
-    return process.env.BASE_URL;
-  }
-
-  // Otherwise, try to detect it from the request
-  if (req) {
-    const protocol = req.headers['x-forwarded-proto'] || req.protocol || 'http';
-    const host = req.headers['x-forwarded-host'] || req.headers.host || req.hostname;
-    
-    if (host) {
-      const baseUrl = `${protocol}://${host}`;
-      console.log(`[Email] Detected BASE_URL from request: ${baseUrl}`);
-      return baseUrl;
-    }
-  }
-
-  // Fallback to Replit domain if available
-  if (REPLIT_DOMAINS && REPLIT_DOMAINS.length > 0) {
-    const replitDomain = REPLIT_DOMAINS[0];
-    const baseUrl = `https://${replitDomain}`;
-    console.log(`[Email] Using Replit domain as BASE_URL: ${baseUrl}`);
-    return baseUrl;
-  }
-
-  // Last resort fallback
-  console.log('[Email] Unable to determine BASE_URL, falling back to localhost');
-  return 'http://localhost:3000';
-}
+// Using the centralized getBaseUrl function from url-helper.ts
 
 // Test email connectivity
 export async function testEmailConnection(): Promise<boolean> {
@@ -192,11 +162,9 @@ export async function sendRegistrationEmail(
   try {
     console.log(`[Email] Sending registration email to ${email}`);
     
-    // Generate reset link
-    const baseUrl = getBaseUrl(req);
-    const resetLink = `${baseUrl}/reset-password?username=${username}&token=${token}`;
+    // Generate reset link using our helper function
+    const resetLink = createResetPasswordUrl(username, token, req);
     
-    console.log(`[Email] Using base URL: ${baseUrl}`);
     console.log(`[Email] Generated reset link: ${resetLink}`);
     
     // Get the email template
@@ -232,11 +200,9 @@ export async function sendPasswordResetEmail(
     // Start with enhanced logging for debugging
     console.log(`[Email] Attempting to send password reset email to ${email} for ${username}`);
     
-    // Generate reset link using the more robust base URL function
-    const baseUrl = getBaseUrl(req);
-    const resetLink = `${baseUrl}/reset-password?username=${username}&token=${token}`;
+    // Generate reset link using our helper function
+    const resetLink = createResetPasswordUrl(username, token, req);
     
-    console.log(`[Email] Using base URL: ${baseUrl} for password reset email`);
     console.log(`[Email] Generated reset link: ${resetLink}`);
     
     // Get email template
