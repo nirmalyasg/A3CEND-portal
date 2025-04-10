@@ -511,17 +511,7 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
         <p className="text-lg">{questionText}</p>
       </div>
       
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle>Overall Score</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-5xl font-bold mb-2">{report.summary.overallScore.toFixed(1)}</div>
-            <p className="text-sm text-muted-foreground">out of 5.0</p>
-          </CardContent>
-        </Card>
-        
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Card>
           <CardHeader className="pb-2">
             <CardTitle>Responses</CardTitle>
