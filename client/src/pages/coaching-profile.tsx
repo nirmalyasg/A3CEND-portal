@@ -219,10 +219,10 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
   const scheduleForm = useForm<ScheduleSessionFormValues>({
     defaultValues: {
       date: new Date(),
-      startTime: "",
-      endTime: "",
-      sessionType: "one_on_one",
-      notes: ""
+      duration: 60,
+      topic: "",
+      notes: "",
+      meetingType: "jitsi"
     }
   });
   
@@ -424,27 +424,33 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
   };
 
   const onScheduleSubmit = (data: ScheduleSessionFormValues) => {
-    if (!data.date || !data.startTime || !data.endTime) {
+    if (!data.date || !data.topic || !data.duration) {
       toast({
         title: "Error",
-        description: "Please select a date and time range for the session.",
+        description: "Please fill in all required fields.",
         variant: "destructive"
       });
       return;
     }
     
-    const formattedDate = format(data.date, "yyyy-MM-dd");
+    // Format the date to match the expected database format
+    // Use the date-fns library to format the date as an ISO string
+    const scheduledAt = new Date(data.date);
     
+    // Create the session data object using the correct field names from the database schema
     const sessionData = {
-      date: formattedDate,
-      startTime: data.startTime,
-      endTime: data.endTime,
-      sessionType: data.sessionType,
-      notes: data.notes,
+      scheduledAt: scheduledAt.toISOString(), // ISO format for the database
+      duration: data.duration,
+      topic: data.topic,
+      notes: data.notes || "",
+      meetingType: data.meetingType,
       status: "scheduled",
-      title: `Coaching Session with ${coach?.name}`
+      // These will be added by the createSessionMutation
+      // coachId: Number(coachId),
+      // userId: user?.id
     };
     
+    console.log("[Schedule Session] Submitting session data:", sessionData);
     createSessionMutation.mutate(sessionData);
   };
   
@@ -1037,64 +1043,71 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                 )}
               />
               
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={scheduleForm.control}
-                  name="startTime"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Start Time</FormLabel>
+              <FormField
+                control={scheduleForm.control}
+                name="duration"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Duration (minutes)</FormLabel>
+                    <Select
+                      value={field.value.toString()}
+                      onValueChange={(value) => field.onChange(parseInt(value))}
+                    >
                       <FormControl>
-                        <Input
-                          type="time"
-                          placeholder="Start Time"
-                          {...field}
-                        />
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select duration" />
+                        </SelectTrigger>
                       </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                <FormField
-                  control={scheduleForm.control}
-                  name="endTime"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>End Time</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="time"
-                          placeholder="End Time"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
+                      <SelectContent>
+                        <SelectItem value="30">30 minutes</SelectItem>
+                        <SelectItem value="45">45 minutes</SelectItem>
+                        <SelectItem value="60">60 minutes</SelectItem>
+                        <SelectItem value="90">90 minutes</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
               
               <FormField
                 control={scheduleForm.control}
-                name="sessionType"
+                name="topic"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Session Type</FormLabel>
+                    <FormLabel>Topic</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="Enter session topic" 
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={scheduleForm.control}
+                name="meetingType"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Meeting Platform</FormLabel>
                     <Select
-                      defaultValue={field.value}
+                      value={field.value}
                       onValueChange={field.onChange}
                     >
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select a session type" />
+                          <SelectValue placeholder="Select meeting platform" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="one_on_one">One-on-One</SelectItem>
-                        <SelectItem value="group">Group Session</SelectItem>
-                        <SelectItem value="check_in">Check-in</SelectItem>
-                        <SelectItem value="follow_up">Follow-up</SelectItem>
+                        <SelectItem value="jitsi">Jitsi Meet</SelectItem>
+                        <SelectItem value="teams">Microsoft Teams</SelectItem>
+                        <SelectItem value="zoom">Zoom</SelectItem>
+                        <SelectItem value="meet">Google Meet</SelectItem>
+                        <SelectItem value="in-person">In Person</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
