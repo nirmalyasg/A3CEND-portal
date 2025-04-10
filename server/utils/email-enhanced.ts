@@ -1,6 +1,7 @@
 /**
  * Enhanced email utility functions with improved deliverability features
  * This version adds anti-spam headers and display names to improve email deliverability
+ * Implements multiple email service providers for better deliverability
  * 
  * This is a comprehensive email solution that improves the deliverability of all emails
  * sent from the A3CEND Learning Platform.
@@ -12,8 +13,10 @@ import { emailTemplates } from './email-templates';
 import { REPLIT_DOMAINS, REPLIT_SLUG, IS_REPLIT } from '../replit-vars';
 import dotenv from 'dotenv';
 
-// Create reusable transporter object using SMTP transport
-const transporter = nodemailer.createTransport({
+dotenv.config();
+
+// Create Office 365 SMTP transporter (primary)
+const office365Transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST || 'smtp.office365.com',
   port: Number(process.env.SMTP_PORT) || 587,
   secure: false, // true for 465, false for other ports
@@ -26,6 +29,19 @@ const transporter = nodemailer.createTransport({
     rejectUnauthorized: false,
   },
 });
+
+// Create Gmail SMTP transporter (secondary fallback)
+// This will be used if Office 365 fails
+const gmailTransporter = nodemailer.createTransport({
+  service: 'gmail',
+  auth: {
+    user: process.env.GMAIL_USER || process.env.ALTERNATE_EMAIL_USER || process.env.SMTP_USER || '',
+    pass: process.env.GMAIL_PASS || process.env.ALTERNATE_EMAIL_PASS || process.env.SMTP_PASS || '',
+  }
+});
+
+// Default to using the Office 365 transporter
+let transporter = office365Transporter;
 
 // Helper to construct the proper display name for emails
 const getFromAddress = () => {
@@ -139,10 +155,32 @@ export async function sendWelcomeEmail(
       html: template.html,
     }, 'Welcome');
     
-    // Send the email and wait for response
-    const info = await transporter.sendMail(mailOptions);
-    console.log(`[Email] Welcome email sent successfully to ${email}, ID: ${info.messageId}`);
-    return true;
+    // First try with Office 365
+    try {
+      console.log(`[Email] Attempting to send welcome email with primary email provider (Office 365)`);
+      const result = await office365Transporter.sendMail(mailOptions);
+      console.log(`[Email] Welcome email sent successfully via Office 365 with ID: ${result.messageId}`);
+      return true;
+    } catch (primaryError) {
+      console.error('[Email] Primary email provider (Office 365) failed:', primaryError);
+      console.log('[Email] Trying fallback email provider (Gmail) for welcome email...');
+      
+      // Try with Gmail as fallback
+      try {
+        // Use a slightly modified "from" field to avoid confusion
+        const gmailMailOptions = {
+          ...mailOptions,
+          from: process.env.GMAIL_USER ? `"A3CEND Learning" <${process.env.GMAIL_USER}>` : mailOptions.from
+        };
+        
+        const result = await gmailTransporter.sendMail(gmailMailOptions);
+        console.log(`[Email] Welcome email sent successfully via Gmail fallback with ID: ${result.messageId}`);
+        return true;
+      } catch (fallbackError) {
+        console.error('[Email] Fallback email provider (Gmail) also failed:', fallbackError);
+        throw new Error('Both primary and fallback email providers failed to send the welcome email');
+      }
+    }
   } catch (error) {
     console.error('[Email] Error sending welcome email:', error);
     if (error instanceof Error) {
@@ -214,39 +252,40 @@ export async function sendPasswordResetEmail(
     // Get email template
     const template = emailTemplates.passwordReset(displayName || username, resetLink);
     
-    // Set up timeout with Promise to prevent hanging
-    const sendEmailPromise = new Promise<boolean>((resolve, reject) => {
-      // Set a timeout to prevent hanging indefinitely
-      const timeout = setTimeout(() => {
-        reject(new Error('Email sending timed out after 30 seconds'));
-      }, 30000);
+    // Enhanced email options with high priority and anti-spam headers
+    const mailOptions = addAntiSpamHeaders({
+      from: getFromAddress(),
+      to: email,
+      subject: `[IMPORTANT] ${template.subject}`,
+      html: template.html,
+    }, 'Password Reset');
+
+    // First try with Office 365
+    try {
+      console.log(`[Email] Attempting to send with primary email provider (Office 365)`);
+      const result = await office365Transporter.sendMail(mailOptions);
+      console.log(`[Email] Password reset email sent successfully via Office 365 with ID: ${result.messageId}`);
+      return true;
+    } catch (primaryError) {
+      console.error('[Email] Primary email provider (Office 365) failed:', primaryError);
+      console.log('[Email] Trying fallback email provider (Gmail)...');
       
-      // Enhanced email options with high priority and anti-spam headers
-      const mailOptions = addAntiSpamHeaders({
-        from: getFromAddress(),
-        to: email,
-        subject: `[IMPORTANT] ${template.subject}`,
-        html: template.html,
-      }, 'Password Reset');
-      
-      // Attempt to send the email
-      transporter.sendMail(mailOptions)
-      .then(result => {
-        clearTimeout(timeout);
-        console.log(`[Email] Password reset email sent successfully with ID: ${result.messageId}`);
-        resolve(true);
-      })
-      .catch(err => {
-        clearTimeout(timeout);
-        reject(err);
-      });
-    });
-    
-    // Wait for the email to be sent
-    await sendEmailPromise;
-    
-    console.log(`[Email] Password reset email sent successfully to ${email}`);
-    return true;
+      // Try with Gmail as fallback
+      try {
+        // Use a slightly modified "from" field to avoid confusion
+        const gmailMailOptions = {
+          ...mailOptions,
+          from: process.env.GMAIL_USER ? `"A3CEND Learning" <${process.env.GMAIL_USER}>` : mailOptions.from
+        };
+        
+        const result = await gmailTransporter.sendMail(gmailMailOptions);
+        console.log(`[Email] Password reset email sent successfully via Gmail fallback with ID: ${result.messageId}`);
+        return true;
+      } catch (fallbackError) {
+        console.error('[Email] Fallback email provider (Gmail) also failed:', fallbackError);
+        throw new Error('Both primary and fallback email providers failed to send the email');
+      }
+    }
   } catch (error) {
     console.error('[Email] Error sending password reset email:', error);
     // Log specific error details for debugging
