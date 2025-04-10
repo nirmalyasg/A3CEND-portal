@@ -72,10 +72,23 @@ export default function MyCoach({ userId }: MyCoachProps) {
   });
   
   // Get coach's availability slots
-  const { data: availabilityData, isLoading: loadingAvailability } = useQuery<AvailabilitySlot[]>({
-    queryKey: ["/api/coaches/availability", selectedCoach?.id],
+  const { data: availabilityResponse, isLoading: loadingAvailability } = useQuery<{ success: boolean, data: { availabilitySlots: AvailabilitySlot[] } }>({
+    queryKey: ["/api/coaches", selectedCoach?.id, "availability"],
+    queryFn: async () => {
+      if (!selectedCoach?.id) return { success: false, data: { availabilitySlots: [] } };
+      const response = await fetch(`/api/coaches/${selectedCoach.id}/availability`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch coach availability');
+      }
+      return response.json();
+    },
     enabled: !!selectedCoach?.id && isScheduleDialogOpen
   });
+  
+  // Extract availability slots from the response
+  const availabilityData = availabilityResponse?.success 
+    ? availabilityResponse.data.availabilitySlots 
+    : [];
 
   // Filter availability to show only current and future dates
   const today = new Date();
