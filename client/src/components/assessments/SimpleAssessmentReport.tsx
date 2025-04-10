@@ -661,6 +661,7 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
             <div>
               <h4 className="text-sm font-semibold mb-2">Rating Comparison</h4>
               <div className="space-y-3">
+                {/* Self Rating */}
                 <div className="flex items-center">
                   <div className="w-32 text-sm">Self Rating:</div>
                   <div className="flex items-center">
@@ -673,29 +674,90 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
                   </div>
                 </div>
                 
+                {/* Manager Rating */}
                 <div className="flex items-center">
-                  <div className="w-32 text-sm">Others' Average:</div>
+                  <div className="w-32 text-sm">Manager:</div>
                   <div className="flex items-center">
-                    <div className="bg-emerald-200 h-8 rounded-md flex items-center justify-center font-semibold w-8 mr-2">
-                      {(currentQuestion.othersRating !== undefined 
-                        ? currentQuestion.othersRating?.toFixed(1) 
-                        : currentQuestion.averageRating?.toFixed(1)) || 'N/A'}
+                    <div className="bg-amber-200 h-8 rounded-md flex items-center justify-center font-semibold w-8 mr-2">
+                      {chartData.chartData[0]?.Manager?.toFixed(1) || 'N/A'}
                     </div>
                     <div className="text-sm text-muted-foreground">
-                      Average from all respondents
+                      {chartData.respondentCounts.manager > 1 
+                        ? `Average from ${chartData.respondentCounts.manager} managers` 
+                        : chartData.respondentCounts.manager === 1 
+                          ? "Rating from your manager" 
+                          : "No manager ratings"}
                     </div>
                   </div>
                 </div>
                 
+                {/* Peer Rating */}
                 <div className="flex items-center">
-                  <div className="w-32 text-sm">Gap:</div>
+                  <div className="w-32 text-sm">Peer:</div>
                   <div className="flex items-center">
-                    {/* Get the other rating value, prioritizing othersRating property first */}
+                    <div className="bg-emerald-200 h-8 rounded-md flex items-center justify-center font-semibold w-8 mr-2">
+                      {chartData.chartData[0]?.Peer?.toFixed(1) || 'N/A'}
+                    </div>
+                    <div className="text-sm text-muted-foreground">
+                      {chartData.respondentCounts.peer > 1 
+                        ? `Average from ${chartData.respondentCounts.peer} peers` 
+                        : chartData.respondentCounts.peer === 1 
+                          ? "Rating from peer" 
+                          : "No peer ratings"}
+                    </div>
+                  </div>
+                </div>
+                
+                {/* Direct Report Rating */}
+                <div className="flex items-center">
+                  <div className="w-32 text-sm">Direct Report:</div>
+                  <div className="flex items-center">
+                    <div className="bg-violet-200 h-8 rounded-md flex items-center justify-center font-semibold w-8 mr-2">
+                      {chartData.chartData[0]?.DirectReport?.toFixed(1) || 'N/A'}
+                    </div>
+                    <div className="text-sm text-muted-foreground">
+                      {chartData.respondentCounts.directReport > 1 
+                        ? `Average from ${chartData.respondentCounts.directReport} direct reports` 
+                        : chartData.respondentCounts.directReport === 1 
+                          ? "Rating from direct report" 
+                          : "No direct report ratings"}
+                    </div>
+                  </div>
+                </div>
+                
+                {/* Other Rating */}
+                <div className="flex items-center">
+                  <div className="w-32 text-sm">Other:</div>
+                  <div className="flex items-center">
+                    <div className="bg-slate-200 h-8 rounded-md flex items-center justify-center font-semibold w-8 mr-2">
+                      {chartData.chartData[0]?.Other?.toFixed(1) || 'N/A'}
+                    </div>
+                    <div className="text-sm text-muted-foreground">
+                      {chartData.respondentCounts.other > 1 
+                        ? `Average from ${chartData.respondentCounts.other} others` 
+                        : chartData.respondentCounts.other === 1 
+                          ? "Rating from other" 
+                          : "No other ratings"}
+                    </div>
+                  </div>
+                </div>
+                
+                {/* Overall Gap */}
+                <div className="flex items-center mt-4 border-t pt-3">
+                  <div className="w-32 text-sm">Self-Others Gap:</div>
+                  <div className="flex items-center">
                     {(() => {
-                      // Determine which property to use for others' rating
-                      const othersRating = currentQuestion.othersRating !== undefined 
-                        ? currentQuestion.othersRating 
-                        : currentQuestion.averageRating;
+                      // Calculate average of all other ratings (excluding self)
+                      const otherRatings = [
+                        chartData.chartData[0]?.Manager,
+                        chartData.chartData[0]?.Peer,
+                        chartData.chartData[0]?.DirectReport,
+                        chartData.chartData[0]?.Other
+                      ].filter(rating => rating !== undefined && !isNaN(rating));
+                      
+                      const othersRating = otherRatings.length > 0
+                        ? otherRatings.reduce((sum, rating) => sum + rating, 0) / otherRatings.length
+                        : undefined;
                       
                       // If we have both self rating and some form of others' rating
                       if (currentQuestion.selfRating !== undefined && othersRating !== undefined) {
