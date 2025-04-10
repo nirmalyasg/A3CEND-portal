@@ -18,12 +18,6 @@ const buttonVariants = cva(
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         accent:
           "bg-accent text-accent-foreground hover:bg-accent/90",
-        pink:
-          "bg-[#fa6793] text-white hover:bg-[#fa6793]/90",
-        lightPink:
-          "bg-[#ff97a6] text-white hover:bg-[#ff97a6]/90",
-        pinkOutline:
-          "border border-[#fa6793] bg-transparent text-[#fa6793] hover:bg-[#fa6793]/10",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
       },
