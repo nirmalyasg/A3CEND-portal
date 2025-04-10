@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import AssessmentButton from "@/components/assessments/AssessmentButton";
 
 // Interface for assessment assignments
 interface AssessmentAssignment {
