@@ -87,10 +87,20 @@ interface CoachingTopic {
 // Schedule session form interface
 interface ScheduleSessionFormValues {
   date: Date;
+  timeSlot: string; // New field for selecting available time slot
   duration: number;
   topic: string;
   notes: string;
   meetingType: "jitsi" | "teams" | "zoom" | "meet" | "in-person";
+}
+
+// Interface for available time slots
+interface AvailabilitySlot {
+  date: string;
+  startTime: string;
+  endTime: string;
+  status: 'available' | 'booked' | 'tentative';
+  sessionId?: number;
 }
 
 const DAYS_OF_WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
@@ -221,12 +231,33 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
   const scheduleForm = useForm<ScheduleSessionFormValues>({
     defaultValues: {
       date: new Date(),
+      timeSlot: "",
       duration: 60,
       topic: "",
       notes: "",
       meetingType: "jitsi"
     }
   });
+  
+  // Get available slots from coach's availability
+  const [availableSlots, setAvailableSlots] = useState<AvailabilitySlot[]>([]);
+  
+  // Extract available slots from coach data
+  useEffect(() => {
+    if (coach?.availability?.availabilitySlots) {
+      // Filter to only include 'available' slots
+      const slots = coach.availability.availabilitySlots
+        .filter(slot => slot.status === 'available')
+        .map(slot => ({
+          date: slot.date,
+          startTime: slot.startTime,
+          endTime: slot.endTime,
+          status: slot.status as 'available' | 'booked' | 'tentative',
+          sessionId: slot.sessionId
+        }));
+      setAvailableSlots(slots);
+    }
+  }, [coach]);
   
   const updateCoachMutation = useMutation({
     mutationFn: async (data: Partial<CoachFormValues>) => {
@@ -455,7 +486,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
   };
 
   const onScheduleSubmit = (data: ScheduleSessionFormValues) => {
-    if (!data.date || !data.topic || !data.duration) {
+    if (!data.date || !data.topic || !data.duration || !data.timeSlot) {
       toast({
         title: "Error",
         description: "Please fill in all required fields.",
@@ -464,13 +495,30 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
       return;
     }
     
-    // Format the date to match the expected database format
-    // Use the date-fns library to format the date as an ISO string
-    const scheduledAt = new Date(data.date);
+    // Find the selected time slot to get start and end times
+    const selectedSlot = availableSlots.find(
+      slot => `${slot.date} ${slot.startTime}-${slot.endTime}` === data.timeSlot
+    );
+    
+    if (!selectedSlot) {
+      toast({
+        title: "Error",
+        description: "Please select a valid time slot.",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    // Parse date and time from the selected slot
+    const [year, month, day] = selectedSlot.date.split('-').map(Number);
+    const [startHour, startMinute] = selectedSlot.startTime.split(':').map(Number);
+    
+    // Create a date object with the correct time
+    const scheduledAt = new Date(year, month - 1, day, startHour, startMinute);
     
     // Create the session data object using the correct field names from the database schema
     const sessionData = {
-      scheduledAt: scheduledAt.toISOString(), // ISO format for the database
+      scheduledAt: scheduledAt.toISOString(), // ISO format for the database with correct time
       duration: data.duration,
       topic: data.topic,
       notes: data.notes || "",
@@ -1113,42 +1161,70 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
             <form onSubmit={scheduleForm.handleSubmit(onScheduleSubmit)} className="space-y-4">
               <FormField
                 control={scheduleForm.control}
-                name="date"
+                name="timeSlot"
                 render={({ field }) => (
-                  <FormItem className="flex flex-col">
-                    <FormLabel>Date</FormLabel>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <FormControl>
-                          <Button
-                            variant={"outline"}
-                            className={cn(
-                              "w-full pl-3 text-left font-normal",
-                              !field.value && "text-muted-foreground"
-                            )}
-                          >
-                            {field.value ? (
-                              format(field.value, "PPP")
-                            ) : (
-                              <span>Pick a date</span>
-                            )}
-                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                          </Button>
-                        </FormControl>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar
-                          mode="single"
-                          selected={field.value}
-                          onSelect={field.onChange}
-                          disabled={(date) => date < new Date()}
-                          initialFocus
-                        />
-                      </PopoverContent>
-                    </Popover>
+                  <FormItem>
+                    <FormLabel>Available Time Slots</FormLabel>
+                    <Select
+                      value={field.value}
+                      onValueChange={(value) => {
+                        field.onChange(value);
+                        // When a time slot is selected, set the date value accordingly
+                        if (value) {
+                          const selectedSlot = availableSlots.find(
+                            slot => `${slot.date} ${slot.startTime}-${slot.endTime}` === value
+                          );
+                          if (selectedSlot) {
+                            // Parse the date from the slot
+                            const [year, month, day] = selectedSlot.date.split('-').map(Number);
+                            const date = new Date(year, month - 1, day);
+                            scheduleForm.setValue('date', date);
+                            
+                            // Set a standard duration based on the time slot
+                            const startParts = selectedSlot.startTime.split(':').map(Number);
+                            const endParts = selectedSlot.endTime.split(':').map(Number);
+                            const startMinutes = startParts[0] * 60 + startParts[1];
+                            const endMinutes = endParts[0] * 60 + endParts[1];
+                            const standardDuration = Math.min(endMinutes - startMinutes, 60);
+                            
+                            scheduleForm.setValue('duration', standardDuration);
+                            scheduleForm.setValue('topic', `Coaching Session with ${coach.name}`);
+                            scheduleForm.setValue('meetingType', 'jitsi' as const); // Default to Jitsi
+                          }
+                        }
+                      }}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select an available time slot" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {availableSlots.length > 0 ? (
+                          availableSlots.map((slot, index) => (
+                            <SelectItem 
+                              key={index} 
+                              value={`${slot.date} ${slot.startTime}-${slot.endTime}`}
+                            >
+                              {format(new Date(slot.date), "MMM d, yyyy")} {slot.startTime}-{slot.endTime}
+                            </SelectItem>
+                          ))
+                        ) : (
+                          <SelectItem value="no-slots" disabled>
+                            No available time slots
+                          </SelectItem>
+                        )}
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}
+              />
+              
+              {/* Hidden date field that's still required by the form but not shown to user */}
+              <input 
+                type="hidden" 
+                {...scheduleForm.register('date')} 
               />
               
               <FormField
