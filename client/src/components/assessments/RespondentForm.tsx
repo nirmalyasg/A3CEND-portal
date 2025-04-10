@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Form,
   FormControl,
@@ -44,6 +45,7 @@ export function RespondentForm({ assessmentAssignmentId, onSuccess }: Respondent
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const queryClient = useQueryClient();
 
   const form = useForm<RespondentFormValues>({
     resolver: zodResolver(respondentSchema),
@@ -60,6 +62,7 @@ export function RespondentForm({ assessmentAssignmentId, onSuccess }: Respondent
     setSuccess(null);
 
     try {
+      console.log(`Adding respondent to assignment ${assessmentAssignmentId}:`, values);
       const response = await apiRequest(`/api/assessments-360/assignments/${assessmentAssignmentId}/respondents`, {
         method: 'POST',
         body: JSON.stringify(values)
@@ -72,6 +75,18 @@ export function RespondentForm({ assessmentAssignmentId, onSuccess }: Respondent
           respondentEmail: '',
           relationship: ''
         });
+        
+        // Invalidate query cache to refresh the respondent list
+        console.log('Invalidating respondent list query cache');
+        queryClient.invalidateQueries({ 
+          queryKey: ['/api/assessments-360/assignments', assessmentAssignmentId, 'respondents'] 
+        });
+        
+        // Also invalidate the parent assignment query to ensure all data is fresh
+        queryClient.invalidateQueries({ 
+          queryKey: ['/api/assessments-360/assignments', assessmentAssignmentId] 
+        });
+        
         onSuccess();
       } else {
         setError(response.error || 'Failed to add respondent');

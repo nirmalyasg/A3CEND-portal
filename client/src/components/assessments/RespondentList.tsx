@@ -29,15 +29,17 @@ export function RespondentList({ assessmentAssignmentId }: RespondentListProps) 
   const queryClient = useQueryClient();
 
   // Fetch respondents
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['/api/assessments-360/assignments', assessmentAssignmentId, 'respondents'],
     queryFn: async () => {
       try {
+        console.log(`Fetching respondents for assignment ID: ${assessmentAssignmentId}`);
         const response = await apiRequest(`/api/assessments-360/assignments/${assessmentAssignmentId}`, {
           method: 'GET'
         });
         
         if (response.success && response.data) {
+          console.log('Respondents data:', response.data.respondents);
           return response.data.respondents || [];
         }
         throw new Error(response.error || 'Failed to fetch respondents');
@@ -45,7 +47,10 @@ export function RespondentList({ assessmentAssignmentId }: RespondentListProps) 
         console.error('Error fetching respondents:', error);
         throw error;
       }
-    }
+    },
+    // Force refetch every time component mounts to ensure we always have the latest data
+    refetchOnMount: 'always',
+    staleTime: 0
   });
 
   // Send reminder mutation
