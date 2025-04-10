@@ -1171,7 +1171,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
 
       {/* Dialog for editing coach profile */}
       <Dialog open={isEditing} onOpenChange={setIsEditing}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-5xl max-h-screen overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Edit Coach Profile</DialogTitle>
             <DialogDescription>
@@ -1181,34 +1181,84 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
           
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Name</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Coach name" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={form.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Email</FormLabel>
+                      <FormControl>
+                        <Input type="email" placeholder="coach@example.com" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
               <FormField
                 control={form.control}
-                name="name"
+                name="location"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Name</FormLabel>
+                    <FormLabel>Location</FormLabel>
                     <FormControl>
-                      <Input placeholder="Coach name" {...field} />
+                      <Input placeholder="City, Country" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
               
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Email</FormLabel>
-                    <FormControl>
-                      <Input type="email" placeholder="coach@example.com" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="briefProfile"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Brief Profile</FormLabel>
+                      <FormControl>
+                        <Textarea 
+                          placeholder="Enter a brief professional summary" 
+                          className="min-h-[80px]" 
+                          {...field} 
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={form.control}
+                  name="linkedinProfile"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>LinkedIn Profile URL</FormLabel>
+                      <FormControl>
+                        <Input placeholder="https://linkedin.com/in/profile" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
               <FormField
                 control={form.control}
                 name="bio"
@@ -1226,20 +1276,109 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                   </FormItem>
                 )}
               />
-              
-              <FormField
-                control={form.control}
-                name="specialization"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Specialization</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Coach's specialization" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <FormField
+                  control={form.control}
+                  name="certifications"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Certifications</FormLabel>
+                      <FormControl>
+                        <Textarea 
+                          placeholder="Enter certifications (one per line)" 
+                          className="min-h-[80px]"
+                          value={Array.isArray(field.value) ? field.value.join('\n') : ''}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            const certifications = value.split('\n').filter(cert => cert.trim() !== '');
+                            field.onChange(certifications);
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="expertiseAreas"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Areas of Expertise</FormLabel>
+                      <FormControl>
+                        <Textarea 
+                          placeholder="Enter expertise areas (one per line)" 
+                          className="min-h-[80px]"
+                          value={Array.isArray(field.value) ? field.value.join('\n') : ''}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            const areas = value.split('\n').filter(area => area.trim() !== '');
+                            field.onChange(areas);
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="languages"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Languages</FormLabel>
+                      <FormControl>
+                        <Textarea 
+                          placeholder="Enter languages (one per line)" 
+                          className="min-h-[80px]"
+                          value={Array.isArray(field.value) ? field.value.join('\n') : ''}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            const languages = value.split('\n').filter(lang => lang.trim() !== '');
+                            field.onChange(languages);
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div className="space-y-4">
+                <h3 className="text-lg font-medium">Availability Settings</h3>
+                
+                <FormField
+                  control={form.control}
+                  name="availability.generalAvailability"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>General Availability</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Available weekdays 9-5 EST" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="availability.timezone"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Timezone</FormLabel>
+                      <FormControl>
+                        <Input placeholder="UTC" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
 
               <div className="flex justify-end space-x-2 pt-4">
                 <Button
