@@ -247,7 +247,7 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
           </ol>
         </nav>
 
-        {/* Course Header with Title and Info Cards */}
+        {/* Course Header with Title and Badges */}
         <div className="bg-[#04aac4] text-white rounded-lg p-6 mb-6 shadow-sm">
           <div className="flex flex-col md:flex-row justify-between items-start">
             <div className="mb-4 md:mb-0">
@@ -364,7 +364,7 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
           </div>
         )}
 
-        {/* Main Content Section - Full width */}
+        {/* Main Content Section */}
         <div className="border rounded-md p-6 shadow-sm bg-white">
           <h2 className="text-xl font-semibold mb-4 flex items-center">
             <BookOpen className="h-5 w-5 mr-2 text-[#04aac4]" />
@@ -372,31 +372,27 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
           </h2>
           
           {/* Course Content Section */}
-          <Card>
-            <CardContent className="pt-6">
-              {isLoadingContent ? (
-                <div className="flex justify-center py-8">
-                  <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                </div>
-              ) : (!courseContent || !Array.isArray(courseContent) || courseContent.length === 0) ? (
-                <div className="text-center py-8">
-                  <p className="text-muted-foreground">No content available yet</p>
-                  {user?.isAdmin && (
-                    <p className="text-sm text-muted-foreground mt-2">
-                      Start by uploading course materials!
-                    </p>
-                  )}
-                </div>
-              ) : (
-                <div className="space-y-6">
-                  <CollapsibleContentSections 
-                    courseContent={courseContent} 
-                    isAdmin={user?.isAdmin}
-                  />
-                </div>
+          {isLoadingContent ? (
+            <div className="flex justify-center py-8">
+              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            </div>
+          ) : (!courseContent || !Array.isArray(courseContent) || courseContent.length === 0) ? (
+            <div className="text-center py-8">
+              <p className="text-muted-foreground">No content available yet</p>
+              {user?.isAdmin && (
+                <p className="text-sm text-muted-foreground mt-2">
+                  Start by uploading course materials!
+                </p>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              <CollapsibleContentSections 
+                courseContent={courseContent} 
+                isAdmin={user?.isAdmin}
+              />
+            </div>
+          )}
         </div>
       </div>
     </DashboardLayout>
