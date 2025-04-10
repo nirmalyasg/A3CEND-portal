@@ -1484,7 +1484,7 @@ export class DatabaseStorage implements IStorage {
           updateObj.languages = langsArray;
         } catch (error) {
           console.error(`[Storage] Error processing languages:`, error);
-          updateObj.languages = JSON.stringify([]);
+          updateObj.languages = []; // Use empty array, not JSON string
         }
       }
       

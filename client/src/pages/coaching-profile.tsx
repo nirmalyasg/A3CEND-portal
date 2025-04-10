@@ -52,6 +52,10 @@ interface CoachFormValues {
   location: string;
   profileImage?: string;
   topics?: number[]; // Special field for handling coach topic relationships
+  education?: string[];
+  specializations?: string[];
+  contentResources?: string[];
+  testimonials?: string[];
   availability: {
     availabilitySlots: {
       date: string;
@@ -304,7 +308,12 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
   useEffect(() => {
     if (coach) {
       // Ensure availability object has all required properties
-      const rawAvailabilityObj = coach.availability || {};
+      const rawAvailabilityObj = coach.availability || {
+        generalAvailability: '',
+        timezone: 'UTC',
+        availabilitySlots: [],
+        recurringAvailability: []
+      };
       
       // Properly type the availability object
       const availabilityObj = {
