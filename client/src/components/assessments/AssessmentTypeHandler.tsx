@@ -7,6 +7,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ExternalLink, AlertCircle, Loader2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import PaginatedSelfAssessmentForm from "./PaginatedSelfAssessmentForm";
 
 interface AssessmentTypeHandlerProps {
@@ -47,6 +48,7 @@ interface AssessmentData {
 export default function AssessmentTypeHandler({ assessmentId, assignmentId, status }: AssessmentTypeHandlerProps) {
   const { toast } = useToast();
   const [isRedirecting, setIsRedirecting] = useState(false);
+  const navigate = useNavigate();
   
   // Fetch assessment data
   const { data: assessmentResponse, isLoading, error } = useQuery<ApiResponse<AssessmentData>>({
@@ -72,8 +74,8 @@ export default function AssessmentTypeHandler({ assessmentId, assignmentId, stat
     }
   });
 
-  // Handle external assessment redirection
-  const handleRedirectToExternal = async () => {
+  // Handle external assessment redirection using central redirect component
+  const handleRedirectToExternal = () => {
     if (!assessmentResponse?.data?.externalLink) {
       toast({
         title: "Error",
@@ -86,34 +88,19 @@ export default function AssessmentTypeHandler({ assessmentId, assignmentId, stat
     setIsRedirecting(true);
     
     try {
-      // Only update status if not already completed
-      if (status !== "completed") {
-        await updateStatusMutation.mutateAsync();
-      }
-      
-      // Open external link in new tab
-      window.open(assessmentResponse.data.externalLink, '_blank');
+      // Use our centralized redirect mechanism
+      navigate(`/external-assessment/${assignmentId}`);
     } catch (error) {
-      console.error("Error redirecting to external assessment:", error);
-      
-      // Still try to open the link even if the status update fails
-      if (assessmentResponse?.data?.externalLink) {
-        window.open(assessmentResponse.data.externalLink, '_blank');
-      }
-    } finally {
+      console.error("Error navigating to external assessment redirect:", error);
       setIsRedirecting(false);
+      
+      // Fallback: directly open the link 
+      window.open(assessmentResponse.data.externalLink, '_blank');
     }
   };
 
-  // Automatically redirect to external assessments on component mount
-  useEffect(() => {
-    if (assessmentResponse?.success && 
-        assessmentResponse?.data?.type === "external" && 
-        assessmentResponse?.data?.externalLink) {
-      console.log("External assessment detected, initiating redirect...");
-      handleRedirectToExternal();
-    }
-  }, [assessmentResponse]);
+  // We don't need to automatically redirect to external assessments on component mount
+  // since we're now using the centralized redirection mechanism
 
   if (isLoading) {
     return (
@@ -171,7 +158,7 @@ export default function AssessmentTypeHandler({ assessmentId, assignmentId, stat
                 </a>
               </div>
             </div>
-            <Alert variant="info" className="bg-blue-50 border-blue-200 mt-4">
+            <Alert className="bg-blue-50 border-blue-200 mt-4">
               <AlertCircle className="h-4 w-4" />
               <AlertTitle>Important</AlertTitle>
               <AlertDescription>
