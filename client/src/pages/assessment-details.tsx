@@ -20,6 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Loader2, ArrowLeft, ClipboardList, Clock, Target, Edit, Lightbulb, Users, UserPlus, FileDown, BarChart, Send, FileUp, ExternalLink } from "lucide-react";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import AssignAssessmentForm from "@/components/assessments/AssignAssessmentForm";
 import CSVImportForm from "@/components/assessments/CSVImportForm";
 import LikertScaleQuestionnaire from "@/components/assessments/LikertScaleQuestionnaire";
@@ -158,15 +159,18 @@ export default function AssessmentDetailsPage() {
   }, [assessment]);
   
   // Check for external assessment and redirect if needed
+  const [redirectToExternal, setRedirectToExternal] = useState(false);
+  
   React.useEffect(() => {
     if (assessment && assessment.type === "external" && assessment.externalLink) {
       // If we have an assignmentId, we can use the ExternalAssessmentRedirect component
       if (assignmentId) {
-        // Instead of rendering the details page, render the redirect component
+        // Instead of rendering the details page, redirect to external assessment
         console.log(`Detected external assessment with assignmentId ${assignmentId}, preparing redirect...`);
+        setRedirectToExternal(true);
       }
     }
-  }, [assessment, assignmentId]);
+  }, [assessment, assignmentId, assessment?.externalLink]);
 
   const form = useForm<AssessmentFormValues>({
     resolver: zodResolver(assessmentFormSchema),
@@ -314,6 +318,37 @@ export default function AssessmentDetailsPage() {
   const onSubmit = (data: AssessmentFormValues) => {
     updateMutation.mutate(data);
   };
+  
+  // Setup mutation to update assignment status to "in_progress" before external redirect
+  const updateAssignmentStatusMutation = useMutation({
+    mutationFn: async (assignmentId: number) => {
+      return apiRequest(
+        `/api/assessment-assignments/${assignmentId}/status`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({
+            status: "in_progress"
+          })
+        }
+      );
+    },
+    onSuccess: (data, assignmentId) => {
+      console.log(`Successfully updated assignment ${assignmentId} status to 'in_progress'`);
+      queryClient.invalidateQueries({ queryKey: ['/api/assessment-assignments'] });
+      
+      // After status is updated, redirect to the external assessment URL
+      if (assessment?.externalLink) {
+        window.location.href = assessment.externalLink;
+      }
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to update assessment status",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
 
   if (isLoading) {
     return (
@@ -340,6 +375,38 @@ export default function AssessmentDetailsPage() {
           <div className="text-center py-8">
             <p className="text-muted-foreground">Assessment not found</p>
           </div>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  // If we're redirecting to an external assessment, show a loading/redirect page
+  if (redirectToExternal && assessment?.externalLink && assignmentId) {
+    // First update the assignment status to "in_progress"
+    React.useEffect(() => {
+      // Trigger the mutation to update status, which will handle the redirect in onSuccess
+      if (!updateAssignmentStatusMutation.isPending) {
+        updateAssignmentStatusMutation.mutate(Number(assignmentId));
+      }
+    }, [assignmentId, updateAssignmentStatusMutation]);
+    
+    return (
+      <DashboardLayout>
+        <div className="p-6 flex flex-col items-center justify-center min-h-[60vh]">
+          <Card className="w-full max-w-lg p-6">
+            <CardHeader className="text-center">
+              <CardTitle>Redirecting to External Assessment</CardTitle>
+              <CardDescription>
+                Please wait while we redirect you to {assessment.title}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col items-center space-y-4">
+              <LoadingSpinner size="lg" />
+              <p className="text-muted-foreground text-center">
+                You'll be taken to the external assessment platform in a moment.
+              </p>
+            </CardContent>
+          </Card>
         </div>
       </DashboardLayout>
     );

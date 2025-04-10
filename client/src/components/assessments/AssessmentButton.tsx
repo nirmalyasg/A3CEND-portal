@@ -29,7 +29,7 @@ export default function AssessmentButton({ assignment }: AssessmentButtonProps) 
       try {
         // Only update status if it's pending
         if (assignment.status === "pending") {
-          await apiRequest(`/api/assessment-assignments/status-update/${assignment.id}`, {
+          await apiRequest(`/api/assessment-assignments/${assignment.id}/status`, {
             method: "PATCH",
             body: JSON.stringify({ status: "in_progress" })
           });
