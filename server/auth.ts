@@ -217,26 +217,40 @@ export function setupAuth(app: Express) {
 
       // Send registration email if password change is required
       if (req.body.passwordChangeRequired && resetToken) {
-        await sendRegistrationEmail(
-          req.body.email,
-          req.body.displayName || req.body.username,
-          req.body.username,
-          resetToken
-        );
+        try {
+          console.log("[Auth] Sending registration email to", req.body.email);
+          await sendRegistrationEmail(
+            req.body.email,
+            req.body.displayName || req.body.username,
+            req.body.username,
+            resetToken,
+            req
+          );
+          console.log("[Auth] Registration email sent successfully to", req.body.email);
+        } catch (emailError) {
+          console.error("[Auth] Error sending registration email:", emailError);
+          // Continue even if the registration email fails
+        }
       } else {
         // Send a welcome email if no password change is required
         try {
+          console.log("[Auth] Sending welcome email to", req.body.email);
           await sendWelcomeEmail(
             req.body.email,
             {
               username: req.body.username,
               displayName: req.body.displayName || req.body.username,
               userType: req.body.userType
-            }
+            },
+            req
           );
           console.log("[Auth] Welcome email sent to", req.body.email);
         } catch (emailError) {
           console.error("[Auth] Error sending welcome email:", emailError);
+          if (emailError instanceof Error) {
+            console.error("[Auth] Error details:", emailError.message);
+            console.error("[Auth] Error stack:", emailError.stack);
+          }
           // Continue even if the welcome email fails
         }
       }

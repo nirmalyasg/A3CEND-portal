@@ -130,28 +130,55 @@ export async function sendRegistrationEmail(
   req?: any
 ): Promise<boolean> {
   try {
+    // Start with enhanced logging for debugging
+    console.log(`[Email] Attempting to send registration email to ${email} for ${username}`);
+    
     // Generate reset link using the more robust base URL function
     const baseUrl = getBaseUrl(req);
     const resetLink = `${baseUrl}/reset-password?username=${username}&token=${token}`;
     
-    // Log the reset link for debugging
+    console.log(`[Email] Using base URL: ${baseUrl} for registration email`);
     console.log(`[Email] Generated registration reset link: ${resetLink}`);
     
     // Get email template
     const template = emailTemplates.registration(displayName || username, resetLink);
     
-    // Send email
-    await transporter.sendMail({
-      from: process.env.SMTP_USER || process.env.EMAIL_FROM || 'noreply@a3cend.com',
-      to: email,
-      subject: template.subject,
-      html: template.html,
+    // Set up timeout with Promise to prevent hanging
+    const sendEmailPromise = new Promise<boolean>((resolve, reject) => {
+      // Set a timeout to prevent hanging indefinitely
+      const timeout = setTimeout(() => {
+        reject(new Error('Email sending timed out after 30 seconds'));
+      }, 30000);
+      
+      // Attempt to send the email
+      transporter.sendMail({
+        from: process.env.SMTP_USER || process.env.EMAIL_FROM || 'noreply@a3cend.com',
+        to: email,
+        subject: template.subject,
+        html: template.html,
+      })
+      .then(result => {
+        clearTimeout(timeout);
+        resolve(true);
+      })
+      .catch(err => {
+        clearTimeout(timeout);
+        reject(err);
+      });
     });
     
-    console.log(`[Email] Registration email sent to ${email}`);
+    // Wait for the email to be sent
+    await sendEmailPromise;
+    
+    console.log(`[Email] Registration email sent successfully to ${email}`);
     return true;
   } catch (error) {
     console.error('[Email] Error sending registration email:', error);
+    // Log specific error details for debugging
+    if (error instanceof Error) {
+      console.error(`[Email] Error details: ${error.message}`);
+      console.error(`[Email] Error stack: ${error.stack}`);
+    }
     return false;
   }
 }
@@ -196,28 +223,55 @@ export async function sendPasswordResetEmail(
   req?: any
 ): Promise<boolean> {
   try {
+    // Start with enhanced logging for debugging
+    console.log(`[Email] Attempting to send password reset email to ${email} for ${username}`);
+    
     // Generate reset link using the more robust base URL function
     const baseUrl = getBaseUrl(req);
     const resetLink = `${baseUrl}/reset-password?username=${username}&token=${token}`;
     
-    // Log the reset link for debugging
+    console.log(`[Email] Using base URL: ${baseUrl} for password reset email`);
     console.log(`[Email] Generated reset link: ${resetLink}`);
     
     // Get email template
     const template = emailTemplates.passwordReset(displayName || username, resetLink);
     
-    // Send email
-    await transporter.sendMail({
-      from: process.env.SMTP_USER || process.env.EMAIL_FROM || 'noreply@a3cend.com',
-      to: email,
-      subject: template.subject,
-      html: template.html,
+    // Set up timeout with Promise to prevent hanging
+    const sendEmailPromise = new Promise<boolean>((resolve, reject) => {
+      // Set a timeout to prevent hanging indefinitely
+      const timeout = setTimeout(() => {
+        reject(new Error('Email sending timed out after 30 seconds'));
+      }, 30000);
+      
+      // Attempt to send the email
+      transporter.sendMail({
+        from: process.env.SMTP_USER || process.env.EMAIL_FROM || 'noreply@a3cend.com',
+        to: email,
+        subject: template.subject,
+        html: template.html,
+      })
+      .then(result => {
+        clearTimeout(timeout);
+        resolve(true);
+      })
+      .catch(err => {
+        clearTimeout(timeout);
+        reject(err);
+      });
     });
     
-    console.log(`[Email] Password reset email sent to ${email}`);
+    // Wait for the email to be sent
+    await sendEmailPromise;
+    
+    console.log(`[Email] Password reset email sent successfully to ${email}`);
     return true;
   } catch (error) {
     console.error('[Email] Error sending password reset email:', error);
+    // Log specific error details for debugging
+    if (error instanceof Error) {
+      console.error(`[Email] Error details: ${error.message}`);
+      console.error(`[Email] Error stack: ${error.stack}`);
+    }
     return false;
   }
 }
@@ -231,27 +285,99 @@ export async function sendWelcomeEmail(
     username: string;
     displayName: string;
     userType: string;
-  }
+  },
+  req?: any
 ): Promise<boolean> {
   try {
-    // Get email template
-    const template = emailTemplates.welcome(
-      userData.displayName || userData.username,
-      userData.userType
-    );
+    // Start with enhanced logging for debugging
+    console.log(`[Email] Attempting to send welcome email to ${email} for ${userData.username}`);
     
-    // Send email
-    await transporter.sendMail({
-      from: process.env.SMTP_USER || process.env.EMAIL_FROM || 'noreply@a3cend.com',
-      to: email,
-      subject: template.subject,
-      html: template.html,
+    // Generate the login URL with the proper base URL
+    const baseUrl = getBaseUrl(req);
+    const loginUrl = `${baseUrl}/auth`;
+    
+    console.log(`[Email] Using base URL: ${baseUrl} for welcome email`);
+    
+    // Create a custom welcome template with the login URL
+    const customTemplate = {
+      subject: 'Welcome to A3CEND Learning Platform',
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 5px;">
+          <div style="text-align: center; margin-bottom: 20px;">
+            <img src="https://a3cend-kb.s3.ap-south-1.amazonaws.com/branding/a3cend-logo.png" alt="A3CEND Learning" style="max-width: 200px;">
+          </div>
+          <h2 style="color: #333; text-align: center;">Welcome to A3CEND Learning!</h2>
+          <p>Hello ${userData.displayName || userData.username},</p>
+          <p>Thank you for joining A3CEND Learning Platform. Your account has been successfully created as a <strong>${userData.userType}</strong>.</p>
+          <p>With A3CEND, you can:</p>
+          <ul style="margin-bottom: 20px;">
+            ${userData.userType === 'learner' ? 
+            `<li>Access personalized learning paths</li>
+            <li>Take assessments to identify your skill gaps</li>
+            <li>Enroll in courses and webinars</li>
+            <li>Connect with coaches for personalized guidance</li>` 
+            : 
+            userData.userType === 'coach' ? 
+            `<li>Connect with learners assigned to you</li>
+            <li>Schedule and manage coaching sessions</li>
+            <li>Track progress and provide feedback</li>
+            <li>Access coaching resources and tools</li>` 
+            : 
+            `<li>Manage users and their permissions</li>
+            <li>Configure learning content and assessments</li>
+            <li>Track platform usage and analytics</li>
+            <li>Administer all aspects of the platform</li>`}
+          </ul>
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${loginUrl}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">Log In Now</a>
+          </div>
+          <p>You can log in with your username: <strong>${userData.username}</strong></p>
+          <p>If the button above doesn't work, you can access the platform directly at: ${loginUrl}</p>
+          <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eaeaea;">
+            <p style="font-size: 12px; color: #666; text-align: center;">
+              If you have any questions or need assistance, please contact our support team.
+            </p>
+          </div>
+        </div>
+      `
+    };
+    
+    // Set up timeout with Promise to prevent hanging
+    const sendEmailPromise = new Promise<boolean>((resolve, reject) => {
+      // Set a timeout to prevent hanging indefinitely
+      const timeout = setTimeout(() => {
+        reject(new Error('Email sending timed out after 30 seconds'));
+      }, 30000);
+      
+      // Attempt to send the email
+      transporter.sendMail({
+        from: process.env.SMTP_USER || process.env.EMAIL_FROM || 'noreply@a3cend.com',
+        to: email,
+        subject: customTemplate.subject,
+        html: customTemplate.html,
+      })
+      .then(result => {
+        clearTimeout(timeout);
+        resolve(true);
+      })
+      .catch(err => {
+        clearTimeout(timeout);
+        reject(err);
+      });
     });
     
-    console.log(`[Email] Welcome email sent to ${email}`);
+    // Wait for the email to be sent
+    await sendEmailPromise;
+    
+    console.log(`[Email] Welcome email sent successfully to ${email}`);
     return true;
   } catch (error) {
     console.error('[Email] Error sending welcome email:', error);
+    // Log specific error details for debugging
+    if (error instanceof Error) {
+      console.error(`[Email] Error details: ${error.message}`);
+      console.error(`[Email] Error stack: ${error.stack}`);
+    }
     return false;
   }
 }
