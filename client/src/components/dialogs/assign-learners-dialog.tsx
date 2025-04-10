@@ -17,10 +17,10 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 interface AssignLearnersDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  coach: Coach;
+  coachId: number;
 }
 
-export default function AssignLearnersDialog({ open, onOpenChange, coach }: AssignLearnersDialogProps) {
+export default function AssignLearnersDialog({ open, onOpenChange, coachId }: AssignLearnersDialogProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedLearnerIds, setSelectedLearnerIds] = useState<number[]>([]);
   const { toast } = useToast();
@@ -51,10 +51,10 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
 
   // Fetch existing assignments for this coach
   const { data: existingAssignments, isLoading: loadingAssignments } = useQuery<CoachLearnerAssignment[]>({
-    queryKey: ["/api/coach-learner-assignments/coach", coach.id],
+    queryKey: ["/api/coach-learner-assignments/coach", coachId],
     queryFn: async () => {
-      console.log(`[AssignLearnersDialog] Fetching assignments for coach ${coach.id}`);
-      const response = await fetch(`/api/coach-learner-assignments/coach/${coach.id}`);
+      console.log(`[AssignLearnersDialog] Fetching assignments for coach ${coachId}`);
+      const response = await fetch(`/api/coach-learner-assignments/coach/${coachId}`);
       if (!response.ok) {
         const errorText = await response.text();
         console.error("[AssignLearnersDialog] Failed to fetch assignments:", errorText);
@@ -69,7 +69,7 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
       }
       return [];
     },
-    enabled: open && !!coach.id
+    enabled: open && !!coachId
   });
 
   // Initialize selected learners from existing assignments
@@ -137,7 +137,7 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
   // Mutation to assign learners to coach
   const assignLearnersMutation = useMutation({
     mutationFn: async (learnerIds: number[]) => {
-      console.log(`[AssignLearnersDialog] Processing ${learnerIds.length} learner assignments for coach ${coach.id}`);
+      console.log(`[AssignLearnersDialog] Processing ${learnerIds.length} learner assignments for coach ${coachId}`);
       
       try {
         // Get current user (admin) ID for assignedBy field - get from authenticated session
@@ -145,7 +145,7 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
         
         // Prepare data for bulk assignment
         const assignmentData = {
-          coachId: coach.id,
+          coachId: coachId,
           learnerIds: learnerIds
         };
         
@@ -193,7 +193,7 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
     onSuccess: () => {
       // Invalidate queries to refresh data
       queryClient.invalidateQueries({ queryKey: ["/api/coach-learner-assignments"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/coach-learner-assignments/coach", coach.id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/coach-learner-assignments/coach", coachId] });
       toast({ title: "Learners assigned successfully" });
       onOpenChange(false);
     },
@@ -219,6 +219,20 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
     return name.substring(0, 2).toUpperCase();
   };
 
+  // Get coach details for the dialog
+  const { data: coachDetails } = useQuery<Coach>({
+    queryKey: ['/api/coaches', coachId],
+    queryFn: async () => {
+      const result = await fetch(`/api/coaches/${coachId}`);
+      if (!result.ok) {
+        throw new Error('Failed to load coach details');
+      }
+      const response = await result.json();
+      return response.data || response;
+    },
+    enabled: !!coachId
+  });
+  
   const isLoading = loadingLearners || loadingAssignments;
 
   return (
@@ -227,7 +241,7 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
         <DialogHeader>
           <DialogTitle>Assign Learners to Coach</DialogTitle>
           <DialogDescription>
-            Select the learners you want to assign to <span className="font-medium">{coach.name}</span>.
+            Select the learners you want to assign to <span className="font-medium">{coachDetails?.name || 'this coach'}</span>.
           </DialogDescription>
         </DialogHeader>
 
