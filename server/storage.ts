@@ -2470,6 +2470,45 @@ export class DatabaseStorage implements IStorage {
       .where(eq(assessmentResponses.respondentId, respondentId));
     return response;
   }
+  
+  async getRespondentDraft(respondentId: number): Promise<AssessmentResponse | undefined> {
+    try {
+      console.log(`[Storage] Looking for draft response for respondent ${respondentId}`);
+      
+      // Get the response for the respondent
+      const [draft] = await db
+        .select()
+        .from(assessmentResponses)
+        .where(
+          and(
+            eq(assessmentResponses.respondentId, respondentId),
+            isNull(assessmentResponses.submittedAt) // Draft responses have null submittedAt
+          )
+        );
+      
+      // Also try to find responses with isDraft = true in the response data
+      if (!draft) {
+        const [draftByFlag] = await db
+          .select()
+          .from(assessmentResponses)
+          .where(eq(assessmentResponses.respondentId, respondentId));
+        
+        if (draftByFlag && draftByFlag.responseData && draftByFlag.responseData.isDraft === true) {
+          console.log(`[Storage] Found draft response by isDraft flag for respondent ${respondentId}`);
+          return draftByFlag;
+        }
+      } else {
+        console.log(`[Storage] Found draft response by null submittedAt for respondent ${respondentId}`);
+        return draft;
+      }
+      
+      console.log(`[Storage] No draft response found for respondent ${respondentId}`);
+      return undefined;
+    } catch (error) {
+      console.error(`[Storage] Error getting respondent draft for ${respondentId}:`, error);
+      throw error;
+    }
+  }
 
   async getSelfAssessmentResponse(assessmentAssignmentId: number): Promise<AssessmentResponse | undefined> {
     const [response] = await db
