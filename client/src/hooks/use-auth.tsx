@@ -75,14 +75,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       queryClient.setQueryData(["/api/user"], loggedInUser);
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       
-      // Redirect based on user type
-      if (loggedInUser.userType === 'coach') {
-        window.location.href = '/coach-dashboard';
-      } else if (loggedInUser.isAdmin) {
-        window.location.href = '/'; // Redirect to home which has admin dashboard
-      } else {
-        window.location.href = '/';
-      }
+      // Store the target route in sessionStorage for the AuthPage to use
+      const targetRoute = loggedInUser.userType === 'coach' 
+        ? '/coach-dashboard' 
+        : '/';
+      
+      sessionStorage.setItem('loginRedirectPath', targetRoute);
+      
+      // The actual navigation will be handled by the AuthPage component
+      // This prevents the full page refresh issue
     },
     onError: (error: Error) => {
       toast({
@@ -177,11 +178,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Force clear any cookies by setting expired cookie
       document.cookie = "connect.sid=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
       
-      // Adding a short delay before redirect to ensure the session is fully cleared
-      setTimeout(() => {
-        console.log("Redirecting to login page");
-        window.location.href = '/auth';
-      }, 300);
+      // Store logout success flag in sessionStorage
+      sessionStorage.setItem('logoutSuccess', 'true');
+      
+      // The actual navigation will be handled by the components using this hook
+      // This prevents the full page refresh issue
     },
     onError: (error: Error) => {
       console.error("Logout error in onError handler:", error);
@@ -192,14 +193,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       toast({
         title: "Logout may not be complete",
-        description: "Redirecting to login page. Please close all browser windows for complete logout.",
+        description: "Please close all browser windows for complete logout.",
         variant: "destructive",
       });
       
-      // Force redirect to login page even on error
-      setTimeout(() => {
-        window.location.href = '/auth';
-      }, 2000);
+      // Store logout flag in sessionStorage even on error
+      sessionStorage.setItem('logoutError', 'true');
+      sessionStorage.setItem('logoutSuccess', 'true');
     },
   });
 
