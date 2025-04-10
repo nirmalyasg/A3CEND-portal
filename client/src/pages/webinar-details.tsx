@@ -496,7 +496,7 @@ export default function WebinarDetailsPage() {
                     <div className="space-y-2">
                       <div>
                         <h4 className="text-sm font-medium text-gray-500">Organizer</h4>
-                        <p className="font-medium">{webinar.presenterName || "A3cend Learning"}</p>
+                        <p className="font-medium">A3cend Learning</p>
                       </div>
                       
                       <div>
