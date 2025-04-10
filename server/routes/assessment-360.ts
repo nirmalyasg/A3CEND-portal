@@ -992,6 +992,29 @@ assessment360Router.post("/respond/:token", async (req: Request, res: Response) 
       });
     }
     
+    // Get the actual assessment questions for adding proper metadata
+    const assessmentWithQuestions = await storage.getAssessmentById(respondent.assessmentAssignment.assessmentId);
+    
+    if (!assessmentWithQuestions || !assessmentWithQuestions.questions) {
+      console.error(`[360 Router] Could not retrieve assessment questions for ${respondent.assessmentAssignment.assessmentId}`);
+      return res.status(500).json({ 
+        success: false, 
+        error: "Could not retrieve assessment information. Please try again later." 
+      });
+    }
+    
+    console.log(`[360 Router] Retrieved ${assessmentWithQuestions.questions.length} questions for assessment ID: ${assessmentWithQuestions.id}`);
+    
+    // Create a mapping of questionId to question details for easy lookup
+    const questionMap = new Map();
+    assessmentWithQuestions.questions.forEach((question: any) => {
+      questionMap.set(question.id, {
+        question: question.question,
+        category: question.category || "",
+        competency: question.competency || ""
+      });
+    });
+    
     // Format the responses consistently with the self-assessment endpoint
     const answers = req.body.responses.map((response: any) => {
       // Log each response to verify data
@@ -1001,11 +1024,19 @@ assessment360Router.post("/respond/:token", async (req: Request, res: Response) 
         hasComments: !!response.comments
       });
       
+      // Get question details from the map
+      const questionDetails = questionMap.get(response.questionId) || {
+        question: "",
+        category: "",
+        competency: ""
+      };
+      
       return {
         questionId: response.questionId,
-        question: "", // Will be populated with the actual question text from DB
+        question: questionDetails.question, // Will be populated with the actual question text from DB
         answer: parseInt(response.rating) || 0,
-        category: "",
+        category: questionDetails.category,
+        competency: questionDetails.competency,
         comments: response.comments || ""
       };
     });
