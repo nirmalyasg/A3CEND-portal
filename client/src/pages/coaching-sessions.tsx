@@ -54,7 +54,7 @@ import {
 } from "lucide-react";
 import { format, parseISO, isFuture, isPast } from "date-fns";
 import { z } from "zod";
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
 function getStatusColor(status: string) {
   switch (status.toLowerCase()) {
@@ -602,10 +602,10 @@ const sessionFormSchema = z.object({
 
 type SessionFormValues = z.infer<typeof sessionFormSchema>;
 
-function ScheduleSessionForm({ onScheduled }: { onScheduled: () => void }) {
+function ScheduleSessionForm({ onScheduled, initialCoachId }: { onScheduled: () => void, initialCoachId?: string }) {
   const { user } = useAuth();
   const { toast } = useToast();
-  const [selectedCoach, setSelectedCoach] = useState<number | null>(null);
+  const [selectedCoach, setSelectedCoach] = useState<number | null>(initialCoachId ? parseInt(initialCoachId) : null);
   const [selectedLearner, setSelectedLearner] = useState<number | null>(null);
   const [availableTimeSlots, setAvailableTimeSlots] = useState<string[]>([]);
   const [isTimeSlotValid, setIsTimeSlotValid] = useState<boolean>(true);
@@ -1271,12 +1271,15 @@ function SkeletonCard() {
   );
 }
 
-export default function CoachingSessionsPage() {
+export default function CoachingSessionsPage({ params }: { params?: { id: string } }) {
   const { user } = useAuth();
   const { toast } = useToast();
+  const routeParams = useParams<{ id: string }>();
+  const coachId = params?.id || routeParams.id;
+  
   const [openScheduleDialog, setOpenScheduleDialog] = useState(false);
   const [selectedSession, setSelectedSession] = useState<CoachingSession | null>(null);
-  const [coachFilter, setCoachFilter] = useState<string>("all");
+  const [coachFilter, setCoachFilter] = useState<string>(coachId || "all");
   const [learnerFilter, setLearnerFilter] = useState<string>("all");
 
   // Fetch user's coaching sessions
@@ -1391,7 +1394,7 @@ export default function CoachingSessionsPage() {
               <DialogHeader>
                 <DialogTitle>Schedule Coaching Session</DialogTitle>
               </DialogHeader>
-              <ScheduleSessionForm onScheduled={() => setOpenScheduleDialog(false)} />
+              <ScheduleSessionForm onScheduled={() => setOpenScheduleDialog(false)} initialCoachId={coachId} />
             </DialogContent>
           </Dialog>
         </div>
