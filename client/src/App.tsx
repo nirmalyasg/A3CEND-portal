@@ -4,6 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from "react-router-dom";
 import { AuthProvider } from "@/hooks/use-auth";
 import { StrictMode, Suspense } from "react";
+import React from "react";
 import { Loader2 } from "lucide-react";
 
 // Loader component for suspense fallback

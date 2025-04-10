@@ -146,6 +146,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     mutationFn: async () => {
       try {
         console.log("Attempting to logout...");
+        // Navigate to auth page first, then perform the server logout
+        // This prevents the dashboard flicker issue
+        navigate('/auth');
+        
         const response = await fetch('/api/logout', {
           method: 'POST',
           credentials: 'include',
@@ -184,9 +188,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       // Store logout success flag in sessionStorage
       sessionStorage.setItem('logoutSuccess', 'true');
-      
-      // Use React Router for navigation within the SPA
-      navigate('/auth');
     },
     onError: (error: Error) => {
       console.error("Logout error in onError handler:", error);
@@ -204,13 +205,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Store logout flag in sessionStorage even on error
       sessionStorage.setItem('logoutError', 'true');
       sessionStorage.setItem('logoutSuccess', 'true');
-      
-      // Use React Router for navigation within the SPA
-      navigate('/auth');
     },
   });
 
   const logout = () => {
+    // Navigate to auth page first, then logout from server
     logoutMutation.mutate();
   };
 
