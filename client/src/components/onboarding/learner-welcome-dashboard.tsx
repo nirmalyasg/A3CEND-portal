@@ -304,8 +304,8 @@ export function LearnerWelcomeDashboard() {
                     </div>
                     
                     {/* Courses Card */}
-                    <div className="text-center p-4 bg-[#04aac4]/10 rounded-lg">
-                      <div className="text-3xl font-bold mb-1 text-[#028096]">
+                    <div className="text-center p-4 bg-[#fa6793]/10 rounded-lg">
+                      <div className="text-3xl font-bold mb-1 text-[#fa6793]">
                         {coursesLoading ? 
                           <span className="text-lg opacity-50">Loading...</span> : 
                           coursesError ? 
@@ -313,7 +313,7 @@ export function LearnerWelcomeDashboard() {
                             courses?.length || 0
                         }
                       </div>
-                      <div className="text-sm text-[#028096]/80">Courses</div>
+                      <div className="text-sm text-[#fa6793]/80">Courses</div>
                     </div>
                     
                     {/* Upcoming Sessions Card */}
@@ -361,7 +361,7 @@ export function LearnerWelcomeDashboard() {
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-lg flex items-center">
-                  <GraduationCap className="mr-2 h-5 w-5 text-[#04aac4]" />
+                  <GraduationCap className="mr-2 h-5 w-5 text-[#fa6793]" />
                   <span className="text-[#028096]">Assessment Progress</span>
                 </CardTitle>
               </CardHeader>
@@ -418,7 +418,7 @@ export function LearnerWelcomeDashboard() {
                   ) : (
                     // No data available
                     <div className="text-center py-4 text-muted-foreground">
-                      <ClipboardCheck className="h-10 w-10 mx-auto mb-2 opacity-70 text-[#04aac4]" />
+                      <ClipboardCheck className="h-10 w-10 mx-auto mb-2 opacity-70 text-[#fa6793]" />
                       <p>No assessments assigned yet</p>
                       <Button 
                         variant="link" 
@@ -522,7 +522,7 @@ export function LearnerWelcomeDashboard() {
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-lg flex items-center">
-                  <Calendar className="mr-2 h-5 w-5 text-[#04aac4]" />
+                  <Calendar className="mr-2 h-5 w-5 text-[#fa6793]" />
                   <span className="text-[#028096]">Upcoming Events</span>
                 </CardTitle>
               </CardHeader>
@@ -619,7 +619,7 @@ export function LearnerWelcomeDashboard() {
                               ))
                           ) : (
                             <div className="text-center py-4 text-muted-foreground">
-                              <Calendar className="h-10 w-10 mx-auto mb-2 opacity-70 text-[#04aac4]" />
+                              <Calendar className="h-10 w-10 mx-auto mb-2 opacity-70 text-[#fa6793]" />
                               <p>No upcoming events</p>
                               <div className="flex justify-center gap-2 mt-2">
                                 <Button 
