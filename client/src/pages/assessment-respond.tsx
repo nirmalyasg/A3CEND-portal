@@ -98,8 +98,16 @@ export default function AssessmentRespondPage() {
   const onSubmit = async (values: ResponseFormValues) => {
     try {
       setSubmitting(true);
+      
+      // Log the values being submitted
+      console.log("Submitting assessment responses:", JSON.stringify(values, null, 2));
+      
       // Get the current host URL (including port)
       const host = window.location.origin;
+      
+      // Add additional logging
+      console.log(`Sending request to: ${host}/api/assessments-360/respond/${token}`);
+      
       const response = await fetch(`${host}/api/assessments-360/respond/${token}`, {
         method: "POST",
         headers: {
@@ -108,9 +116,12 @@ export default function AssessmentRespondPage() {
         body: JSON.stringify(values),
       });
       
+      console.log("Response status:", response.status);
       const data = await response.json();
+      console.log("Response data:", data);
       
       if (!data.success) {
+        console.error("Submission error:", data.error);
         toast({
           title: "Error",
           description: data.error || "Failed to submit assessment",
@@ -124,8 +135,7 @@ export default function AssessmentRespondPage() {
         description: "Assessment submitted successfully. Thank you for your feedback!",
       });
       
-      // Redirect or show completion message
-      // Could navigate to a thank you page instead
+      // Update local state to show completion
       setAssessmentData({
         ...assessmentData,
         respondent: {
@@ -134,13 +144,18 @@ export default function AssessmentRespondPage() {
         }
       });
       
+      // Show a more detailed completion message after 1 second
+      setTimeout(() => {
+        setError("Your assessment has been successfully submitted. You can now close this window.");
+      }, 1000);
+      
     } catch (err) {
+      console.error("Error submitting assessment:", err);
       toast({
         title: "Error",
         description: "Failed to submit assessment. Please try again later.",
         variant: "destructive",
       });
-      console.error("Error submitting assessment:", err);
     } finally {
       setSubmitting(false);
     }
