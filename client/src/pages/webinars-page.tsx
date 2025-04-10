@@ -94,10 +94,18 @@ export default function WebinarsPage() {
   const [editDialogOpen, setEditDialogOpen] = useState(false);
 
   // Query for all webinars (admin only)
-  const { data: allWebinars, isLoading: isLoadingAllWebinars } = useQuery<Webinar[]>({
+  const { data: webinarsResponse, isLoading: isLoadingAllWebinars } = useQuery<{ success: boolean, data: Webinar[] }>({
     queryKey: ["/api/webinars"],
     enabled: user?.isAdmin,
   });
+  
+  // Extract the webinars array from the response
+  const allWebinars = useMemo(() => {
+    if (!webinarsResponse) return [];
+    // Handle both formats: direct array or { success: true, data: [] }
+    return Array.isArray(webinarsResponse) ? webinarsResponse : 
+           (webinarsResponse.success && webinarsResponse.data ? webinarsResponse.data : []);
+  }, [webinarsResponse]);
 
   // For regular users, get webinars from their learning paths
   const { data: learningPathComponents, isLoading: isLoadingComponents, error: componentsError } = useQuery<LearningPathComponents>({

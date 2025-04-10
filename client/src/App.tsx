@@ -146,12 +146,14 @@ function AppRoutes() {
       <Route path="/webinars/:id/enrollments" element={<ProtectedRoute>{withRouteParams(WebinarEnrollmentsList)()}</ProtectedRoute>} />
       <Route path="/webinar-enrollments" element={<ProtectedRoute><WebinarEnrollmentsList /></ProtectedRoute>} />
       <Route path="/assessments" element={<ProtectedRoute><AssessmentsPage /></ProtectedRoute>} />
+      <Route path="/my-assessments" element={<ProtectedRoute><AssessmentsPage /></ProtectedRoute>} />
       <Route path="/assessments/:id" element={<ProtectedRoute>{withRouteParams(AssessmentDetailsPage)()}</ProtectedRoute>} />
       <Route path="/assessments/:id/assign" element={<ProtectedRoute>{withRouteParams(AssessmentAssignmentsListPage)()}</ProtectedRoute>} />
       <Route path="/assessments/report/:reportId" element={<ProtectedRoute>{withRouteParams(AssessmentReportPage)()}</ProtectedRoute>} />
       <Route path="/assessments/realtime-report/:assignmentId" element={<ProtectedRoute>{withRouteParams(RealTimeAssessmentReportPage)()}</ProtectedRoute>} />
       <Route path="/assessment-assignments/:id" element={<ProtectedRoute>{withRouteParams(AssessmentAssignmentPage)()}</ProtectedRoute>} />
       <Route path="/coaching" element={<ProtectedRoute><CoachingPage /></ProtectedRoute>} />
+      <Route path="/coaching/coaches" element={<ProtectedRoute><CoachingPage /></ProtectedRoute>} />
       <Route path="/coaching/profile/:id" element={<ProtectedRoute>{withRouteParams(CoachingProfilePage)()}</ProtectedRoute>} />
       <Route path="/coaching/sessions" element={<ProtectedRoute><CoachingSessionsPage /></ProtectedRoute>} />
       <Route path="/coaching/sessions/:sessionId" element={<ProtectedRoute>{withRouteParams(CoachingSessionDetailsPage)()}</ProtectedRoute>} />
