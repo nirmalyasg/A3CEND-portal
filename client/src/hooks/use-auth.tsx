@@ -7,6 +7,7 @@ import {
 import { User } from "@shared/schema";
 import { getQueryFn, queryClient } from "../lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useNavigate } from "react-router-dom";
 
 type LoginData = {
   username: string;
@@ -40,6 +41,7 @@ export const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
+  const navigate = useNavigate();
   const {
     data: user,
     error,
@@ -128,8 +130,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Store the target route in sessionStorage for the AuthPage to use
       sessionStorage.setItem('loginRedirectPath', redirectPath);
       
-      // For now, use window.location until we implement a better solution
-      window.location.href = redirectPath;
+      // Use React Router for navigation within the SPA
+      navigate(redirectPath);
     },
     onError: (error: Error) => {
       toast({
@@ -183,8 +185,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Store logout success flag in sessionStorage
       sessionStorage.setItem('logoutSuccess', 'true');
       
-      // For now, use window.location until we implement a better solution
-      window.location.href = '/auth';
+      // Use React Router for navigation within the SPA
+      navigate('/auth');
     },
     onError: (error: Error) => {
       console.error("Logout error in onError handler:", error);
@@ -203,8 +205,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       sessionStorage.setItem('logoutError', 'true');
       sessionStorage.setItem('logoutSuccess', 'true');
       
-      // For now, use window.location until we implement a better solution
-      window.location.href = '/auth';
+      // Use React Router for navigation within the SPA
+      navigate('/auth');
     },
   });
 
