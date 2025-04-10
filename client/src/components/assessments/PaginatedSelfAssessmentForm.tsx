@@ -435,7 +435,7 @@ export default function PaginatedSelfAssessmentForm({ assessmentId, assignmentId
 
   const { questions = [], title = "Self Assessment" } = assessmentData.data;
   const totalQuestions = questions.length;
-  const currentQuestion = questions[currentQuestionIndex];
+  const currentQuestion = questions[currentQuestionIndex] || { id: 0, question: "", competency: "", category: "" };
   
   // Calculate progress
   const answeredQuestions = form.getValues().responses.filter(r => r.rating && r.rating !== "").length;
