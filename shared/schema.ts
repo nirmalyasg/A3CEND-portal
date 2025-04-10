@@ -982,13 +982,15 @@ export const assessmentResponses = pgTable("assessment_responses", {
       question: string;
       answer: number | string;
       category: string;
+      comments?: string; // Optional comments for each answer
     }[];
-    comments?: string;
+    comments?: string; // Overall comments
     timestamp: string;
-    isDraft?: boolean;
+    isDraft?: boolean; // Flag to indicate if this is a draft or final submission
   }>(),
   submittedAt: timestamp("submitted_at").defaultNow(),
   createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
 });
 
 export const assessmentReports = pgTable("assessment_reports", {

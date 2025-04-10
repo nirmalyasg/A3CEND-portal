@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Progress } from "@/components/ui/progress";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -12,7 +13,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { LoadingSpinner } from "../../src/components/ui/loading-spinner";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { Badge } from "@/components/ui/badge";
 
 interface Question {
   id: number;
@@ -33,6 +35,9 @@ const responseSchema = z.object({
 
 type ResponseFormValues = z.infer<typeof responseSchema>;
 
+// Number of questions to show per page
+const QUESTIONS_PER_PAGE = 5;
+
 export default function AssessmentRespondPage() {
   const { token } = useParams<{ token: string }>();
   const { toast } = useToast();
@@ -41,6 +46,11 @@ export default function AssessmentRespondPage() {
   const [submitting, setSubmitting] = useState(false);
   const [assessmentData, setAssessmentData] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
+  
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [validatedPages, setValidatedPages] = useState<boolean[]>([]);
 
   const form = useForm<ResponseFormValues>({
     resolver: zodResolver(responseSchema),
@@ -71,13 +81,21 @@ export default function AssessmentRespondPage() {
         
         // Initialize form with assessment questions
         if (data.data.assessment && data.data.assessment.questions) {
-          const initialResponses = data.data.assessment.questions.map((question: Question) => ({
+          const questions = data.data.assessment.questions;
+          const initialResponses = questions.map((question: Question) => ({
             questionId: question.id,
             rating: "",
             comments: "",
           }));
           
           form.reset({ responses: initialResponses });
+          
+          // Initialize pagination
+          const pages = Math.ceil(questions.length / QUESTIONS_PER_PAGE);
+          setTotalPages(pages);
+          setValidatedPages(Array(pages).fill(false));
+          
+          console.log(`Assessment has ${questions.length} questions, divided into ${pages} pages`);
         } else {
           console.error("Assessment questions not found in response data:", data.data);
           setError("Could not load assessment questions. Please contact support.");
@@ -95,8 +113,66 @@ export default function AssessmentRespondPage() {
     }
   }, [token, form]);
   
+  // Function to validate the current page
+  const validateCurrentPage = (): boolean => {
+    if (!assessmentData?.assessment?.questions) {
+      return false;
+    }
+    
+    const startIdx = currentPage * QUESTIONS_PER_PAGE;
+    const endIdx = Math.min(startIdx + QUESTIONS_PER_PAGE, assessmentData.assessment.questions.length);
+    
+    // Get all form values
+    const values = form.getValues();
+    
+    // Check if all questions on the current page have ratings
+    for (let i = startIdx; i < endIdx; i++) {
+      const response = values.responses[i];
+      if (!response?.rating) {
+        toast({
+          title: "Required fields missing",
+          description: "Please provide ratings for all questions before proceeding.",
+          variant: "destructive",
+        });
+        return false;
+      }
+    }
+    
+    // Mark this page as validated
+    const newValidatedPages = [...validatedPages];
+    newValidatedPages[currentPage] = true;
+    setValidatedPages(newValidatedPages);
+    
+    return true;
+  };
+  
+  // Function to navigate to the next page
+  const handleNextPage = () => {
+    if (validateCurrentPage()) {
+      const nextPage = currentPage + 1;
+      if (nextPage < totalPages) {
+        setCurrentPage(nextPage);
+        window.scrollTo(0, 0); // Scroll to top of page
+      }
+    }
+  };
+  
+  // Function to navigate to the previous page
+  const handlePrevPage = () => {
+    const prevPage = currentPage - 1;
+    if (prevPage >= 0) {
+      setCurrentPage(prevPage);
+      window.scrollTo(0, 0); // Scroll to top of page
+    }
+  };
+  
   const onSubmit = async (values: ResponseFormValues) => {
     try {
+      // First validate current page
+      if (!validateCurrentPage()) {
+        return;
+      }
+      
       setSubmitting(true);
       
       // Log the values being submitted
@@ -144,10 +220,8 @@ export default function AssessmentRespondPage() {
         }
       });
       
-      // Show a more detailed completion message after 1 second
-      setTimeout(() => {
-        setError("Your assessment has been successfully submitted. You can now close this window.");
-      }, 1000);
+      // Show completion message
+      setError("Your assessment has been successfully submitted. Thank you for your participation.");
       
     } catch (err) {
       console.error("Error submitting assessment:", err);
@@ -173,16 +247,16 @@ export default function AssessmentRespondPage() {
   if (error) {
     // Display specific error messages with more detail
     const isExpired = error.includes('expired');
-    const isCompleted = error.includes('already completed');
+    const isCompleted = error.includes('already completed') || error.includes('successfully submitted');
     const isInvalid = error.includes('invalid token') || error.includes('not found');
 
     return (
       <div className="container mx-auto max-w-3xl px-4 py-8">
         <Card>
           <CardHeader>
-            <CardTitle className={isExpired || isCompleted ? "text-amber-600" : "text-red-600"}>
+            <CardTitle className={isExpired || isCompleted ? (isCompleted ? "text-green-600" : "text-amber-600") : "text-red-600"}>
               {isExpired ? "Assessment Expired" : 
-               isCompleted ? "Assessment Already Completed" :
+               isCompleted ? "Assessment Successfully Completed" :
                isInvalid ? "Invalid Assessment Link" : "Error"}
             </CardTitle>
           </CardHeader>
@@ -195,7 +269,7 @@ export default function AssessmentRespondPage() {
               )}
               
               {isCompleted && (
-                <p className="text-gray-600">Your feedback has already been submitted for this assessment. Thank you for your participation.</p>
+                <p className="text-gray-600">Thank you for your valuable feedback. Your responses will help {assessmentData?.respondent?.assignedToUserName} in their professional development.</p>
               )}
               
               {isInvalid && (
@@ -218,123 +292,157 @@ export default function AssessmentRespondPage() {
       <div className="container mx-auto max-w-3xl px-4 py-8">
         <Card>
           <CardHeader>
-            <CardTitle>Assessment Completed</CardTitle>
+            <CardTitle className="text-green-600">Assessment Completed</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-green-600">Thank you for completing this assessment. Your feedback has been recorded.</p>
+            <p className="text-green-600 mb-4">Thank you for completing this assessment. Your feedback has been recorded.</p>
+            <p>Your insights will help {assessmentData?.respondent?.assignedToUserName} in their professional development journey.</p>
           </CardContent>
         </Card>
       </div>
     );
   }
 
+  // Get questions for current page
+  const questions = assessmentData?.assessment?.questions || [];
+  const startIdx = currentPage * QUESTIONS_PER_PAGE;
+  const endIdx = Math.min(startIdx + QUESTIONS_PER_PAGE, questions.length);
+  const currentQuestions = questions.slice(startIdx, endIdx);
+  
+  // Calculate progress percentage
+  const progressPercentage = ((currentPage + 1) / totalPages) * 100;
+
   return (
     <div className="container mx-auto max-w-4xl px-4 py-8">
-      <Card>
-        <CardHeader>
-          <CardTitle>{assessmentData?.assessment?.title || "360° Assessment"}</CardTitle>
-          <CardDescription>
-            You are providing feedback for <strong>{assessmentData?.respondent?.assignedToUserName}</strong> as a <strong>{assessmentData?.respondent?.relationship}</strong>.
+      <Card className="mb-6">
+        <CardHeader className="bg-primary/5 pb-2">
+          <div className="flex justify-between items-center mb-2">
+            <CardTitle className="text-2xl">{assessmentData?.assessment?.title || "360° Assessment"}</CardTitle>
+            <Badge variant="outline" className="text-md font-normal">
+              {assessmentData?.respondent?.relationship || "Respondent"}
+            </Badge>
+          </div>
+          <div className="bg-primary-50 p-4 rounded-lg border border-primary/20 mb-2">
+            <h2 className="text-xl font-semibold text-primary mb-1">Providing Feedback For:</h2>
+            <h3 className="text-2xl font-bold">{assessmentData?.respondent?.assignedToUserName || "Team Member"}</h3>
+          </div>
+          <CardDescription className="text-base">
+            Please rate how effectively {assessmentData?.respondent?.assignedToUserName} demonstrates each behavior below. Your honest feedback is valuable for their development.
           </CardDescription>
+          <div className="mt-4">
+            <div className="flex justify-between text-sm mb-1">
+              <span>Page {currentPage + 1} of {totalPages}</span>
+              <span>{startIdx + 1}-{endIdx} of {questions.length} questions</span>
+            </div>
+            <Progress value={progressPercentage} className="h-2" />
+          </div>
         </CardHeader>
-        <CardContent>
+        
+        <CardContent className="pt-6">
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-              {assessmentData?.assessment?.questions?.map((question: Question, index: number) => (
-                <div key={question.id} className="border rounded-lg p-4 mb-6">
-                  <div className="mb-2">
-                    <p className="font-semibold mb-2">
-                      {index + 1}. {question.question}
-                    </p>
-                    <p className="text-sm text-gray-500 mb-2">
-                      Competency: {question.competency}
-                    </p>
+              {currentQuestions.map((question: Question, pageIndex: number) => {
+                const indexInFullList = startIdx + pageIndex;
+                return (
+                  <div key={question.id} className="border rounded-lg p-4 mb-6">
+                    <div className="mb-4">
+                      <p className="font-semibold mb-2 text-lg">
+                        {indexInFullList + 1}. {question.question}
+                      </p>
+                      {question.competency && (
+                        <Badge variant="secondary" className="font-normal">
+                          {question.competency}
+                        </Badge>
+                      )}
+                    </div>
+                    
+                    <FormField
+                      control={form.control}
+                      name={`responses.${indexInFullList}.rating`}
+                      render={({ field }) => (
+                        <FormItem className="space-y-3">
+                          <FormLabel>Rating</FormLabel>
+                          <FormControl>
+                            <RadioGroup
+                              onValueChange={field.onChange}
+                              value={field.value}
+                              className="flex justify-between"
+                            >
+                              {[1, 2, 3, 4, 5].map((rating) => (
+                                <FormItem key={rating} className="flex flex-col items-center space-y-2">
+                                  <FormControl>
+                                    <RadioGroupItem value={rating.toString()} className="h-5 w-5" />
+                                  </FormControl>
+                                  <FormLabel className="font-normal cursor-pointer text-center">
+                                    {rating}
+                                  </FormLabel>
+                                </FormItem>
+                              ))}
+                            </RadioGroup>
+                          </FormControl>
+                          <div className="text-xs text-gray-500 flex justify-between mt-1">
+                            <span>Not effective</span>
+                            <span>Very effective</span>
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name={`responses.${indexInFullList}.comments`}
+                      render={({ field }) => (
+                        <FormItem className="mt-4">
+                          <FormLabel>Comments (Optional)</FormLabel>
+                          <FormControl>
+                            <Textarea
+                              placeholder="Add any comments or specific examples..."
+                              className="resize-none"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <input
+                      type="hidden"
+                      {...form.register(`responses.${indexInFullList}.questionId`)}
+                      value={question.id}
+                    />
                   </div>
-                  
-                  <FormField
-                    control={form.control}
-                    name={`responses.${index}.rating`}
-                    render={({ field }) => (
-                      <FormItem className="space-y-3">
-                        <FormLabel>Rating</FormLabel>
-                        <FormControl>
-                          <RadioGroup
-                            onValueChange={field.onChange}
-                            defaultValue={field.value}
-                            className="flex space-x-1"
-                          >
-                            <FormItem className="flex items-center space-x-1 space-y-0">
-                              <FormControl>
-                                <RadioGroupItem value="1" />
-                              </FormControl>
-                              <FormLabel className="font-normal cursor-pointer">1</FormLabel>
-                            </FormItem>
-                            <FormItem className="flex items-center space-x-1 space-y-0">
-                              <FormControl>
-                                <RadioGroupItem value="2" />
-                              </FormControl>
-                              <FormLabel className="font-normal cursor-pointer">2</FormLabel>
-                            </FormItem>
-                            <FormItem className="flex items-center space-x-1 space-y-0">
-                              <FormControl>
-                                <RadioGroupItem value="3" />
-                              </FormControl>
-                              <FormLabel className="font-normal cursor-pointer">3</FormLabel>
-                            </FormItem>
-                            <FormItem className="flex items-center space-x-1 space-y-0">
-                              <FormControl>
-                                <RadioGroupItem value="4" />
-                              </FormControl>
-                              <FormLabel className="font-normal cursor-pointer">4</FormLabel>
-                            </FormItem>
-                            <FormItem className="flex items-center space-x-1 space-y-0">
-                              <FormControl>
-                                <RadioGroupItem value="5" />
-                              </FormControl>
-                              <FormLabel className="font-normal cursor-pointer">5</FormLabel>
-                            </FormItem>
-                          </RadioGroup>
-                        </FormControl>
-                        <div className="text-xs text-gray-500 flex justify-between">
-                          <span>Not effective</span>
-                          <span>Very effective</span>
-                        </div>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <FormField
-                    control={form.control}
-                    name={`responses.${index}.comments`}
-                    render={({ field }) => (
-                      <FormItem className="mt-4">
-                        <FormLabel>Comments (Optional)</FormLabel>
-                        <FormControl>
-                          <Textarea
-                            placeholder="Add any comments or specific examples..."
-                            className="resize-none"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <input
-                    type="hidden"
-                    {...form.register(`responses.${index}.questionId`)}
-                    value={question.id}
-                  />
-                </div>
-              ))}
+                );
+              })}
               
-              <div className="pt-4">
-                <Button type="submit" disabled={submitting} className="w-full">
-                  {submitting ? <LoadingSpinner size="sm" className="mr-2" /> : null}
-                  Submit Assessment
+              <div className="pt-4 flex justify-between items-center">
+                <Button 
+                  type="button" 
+                  disabled={currentPage === 0} 
+                  onClick={handlePrevPage}
+                  variant="outline"
+                >
+                  Previous
                 </Button>
+                
+                {currentPage < totalPages - 1 ? (
+                  <Button 
+                    type="button" 
+                    onClick={handleNextPage}
+                  >
+                    Next
+                  </Button>
+                ) : (
+                  <Button 
+                    type="submit" 
+                    disabled={submitting}
+                    className="bg-green-600 hover:bg-green-700"
+                  >
+                    {submitting ? <LoadingSpinner size="sm" className="mr-2" /> : null}
+                    Submit Assessment
+                  </Button>
+                )}
               </div>
             </form>
           </Form>
