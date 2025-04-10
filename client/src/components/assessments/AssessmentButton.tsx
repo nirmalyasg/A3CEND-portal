@@ -25,9 +25,19 @@ export default function AssessmentButton({ assignment }: AssessmentButtonProps) 
   // Special debugging for type checking
   console.log("Assessment type:", assignment.assessment?.type);
   console.log("Type check result:", assignment.assessment?.type === "external");
+  console.log("Type comparison:", `'${assignment.assessment?.type}' === 'external'`);
   
-  // Updated condition to check simply if type is external, not relying on externalLink being present
-  const isExternalAssessment = assignment.assessment?.type === "external";
+  // Explicit type check ensuring string comparison, handling all edge cases
+  let isExternalType = false;
+  if (assignment.assessment?.type !== undefined && 
+      assignment.assessment?.type !== null && 
+      assignment.assessment?.type.toString().trim().toLowerCase() === "external") {
+    isExternalType = true;
+  }
+  console.log("Explicit type check result:", isExternalType);
+  
+  // Use the explicit type check
+  const isExternalAssessment = isExternalType;
   
   const handleClick = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
