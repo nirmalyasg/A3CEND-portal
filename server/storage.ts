@@ -1681,6 +1681,35 @@ export class DatabaseStorage implements IStorage {
         console.warn(`[Storage] Error parsing availability for coach ${id}:`, e);
       }
       
+      // Parse education and specializations fields
+      let education: string[] = [];
+      try {
+        if (coach.education) {
+          if (Array.isArray(coach.education)) {
+            education = coach.education;
+          } else if (typeof coach.education === 'string') {
+            education = JSON.parse(coach.education);
+          }
+        }
+      } catch (e) {
+        console.warn(`[Storage] Error parsing education for coach ${id}:`, e);
+        education = [];
+      }
+      
+      let specializations: string[] = [];
+      try {
+        if (coach.specializations) {
+          if (Array.isArray(coach.specializations)) {
+            specializations = coach.specializations;
+          } else if (typeof coach.specializations === 'string') {
+            specializations = JSON.parse(coach.specializations);
+          }
+        }
+      } catch (e) {
+        console.warn(`[Storage] Error parsing specializations for coach ${id}:`, e);
+        specializations = [];
+      }
+      
       // Convert snake_case to camelCase for consistency
       return {
         id: coach.id || 0,
@@ -1698,7 +1727,9 @@ export class DatabaseStorage implements IStorage {
         availability,
         certifications,
         expertiseAreas,
-        languages
+        languages,
+        education,
+        specializations
       };
     } catch (error) {
       console.error(`[Storage] Error updating coach with ID ${id}:`, error);
@@ -1814,6 +1845,35 @@ export class DatabaseStorage implements IStorage {
           console.warn(`[Storage] Error parsing availability for coach ${id}:`, e);
         }
         
+        // Parse education and specializations fields
+        let education: string[] = [];
+        try {
+          if (coach.education) {
+            if (Array.isArray(coach.education)) {
+              education = coach.education;
+            } else if (typeof coach.education === 'string') {
+              education = JSON.parse(coach.education);
+            }
+          }
+        } catch (e) {
+          console.warn(`[Storage] Error parsing education for coach ${id}:`, e);
+          education = [];
+        }
+        
+        let specializations: string[] = [];
+        try {
+          if (coach.specializations) {
+            if (Array.isArray(coach.specializations)) {
+              specializations = coach.specializations;
+            } else if (typeof coach.specializations === 'string') {
+              specializations = JSON.parse(coach.specializations);
+            }
+          }
+        } catch (e) {
+          console.warn(`[Storage] Error parsing specializations for coach ${id}:`, e);
+          specializations = [];
+        }
+        
         // Convert snake_case to camelCase for consistency
         return {
           id: coach.id || 0,
@@ -1831,7 +1891,9 @@ export class DatabaseStorage implements IStorage {
           availability,
           certifications,
           expertiseAreas,
-          languages
+          languages,
+          education,
+          specializations
         };
       } catch (error) {
         console.error(`[Storage] Database error updating coach profile image with ID ${id}:`, error);
