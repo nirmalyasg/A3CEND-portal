@@ -514,21 +514,8 @@ export default function AssessmentsPage() {
                                 className="flex-1 bg-green-600 hover:bg-green-700"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  // First update status to in_progress, then redirect
-                                  const updateStatus = async () => {
-                                    try {
-                                      await apiRequest(`/api/assessment-assignments/status-update/${assessment.id}`, {
-                                        method: "PATCH",
-                                        body: JSON.stringify({ status: "in_progress" })
-                                      });
-                                    } catch (error) {
-                                      console.error("Error updating status:", error);
-                                      // Continue with redirect even if status update fails
-                                    } finally {
-                                      window.open(assessment.externalLink, "_blank");
-                                    }
-                                  };
-                                  updateStatus();
+                                  // Use centralized external assessment redirect
+                                  navigate(`/external-assessment/${assessment.id}`);
                                 }}
                               >
                                 <ExternalLink className="h-4 w-4 mr-2" />
