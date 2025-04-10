@@ -105,7 +105,47 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
   console.log("[Report Debug] Report categoryScores:", report.categoryScores);
   console.log("[Report Debug] Report questionDetails count:", report.questionDetails?.length);
   
-  const questions = report.questionDetails;
+  // Group questions by questionId to consolidate duplicate entries
+  const groupedQuestions = report.questionDetails.reduce((acc, question) => {
+    // Use questionId as the key for grouping
+    const key = question.questionId;
+    
+    // If this questionId already exists in our accumulator, update it with relationship ratings
+    if (acc[key]) {
+      // Merge relationship ratings if available
+      if (question.relationshipRatings && question.relationshipRatings.length > 0) {
+        acc[key].relationshipRatings = [
+          ...(acc[key].relationshipRatings || []),
+          ...question.relationshipRatings
+        ];
+      }
+      
+      // Update response counts if needed
+      if (question.responseCounts) {
+        acc[key].responseCounts = {
+          ...(acc[key].responseCounts || {}),
+          ...question.responseCounts
+        };
+      }
+      
+      // Keep self rating if it exists
+      if (question.selfRating !== undefined && acc[key].selfRating === undefined) {
+        acc[key].selfRating = question.selfRating;
+      }
+    } else {
+      // First time seeing this questionId, add it to our accumulator
+      acc[key] = {...question};
+    }
+    
+    return acc;
+  }, {} as Record<number, typeof report.questionDetails[0]>);
+  
+  // Convert the grouped questions object back to an array
+  const questions = Object.values(groupedQuestions);
+  
+  console.log("[Report Debug] Original question count:", report.questionDetails?.length);
+  console.log("[Report Debug] Consolidated question count:", questions.length);
+  
   const currentQuestion = questions[currentQuestionIndex];
   
   // Log the current question data
@@ -448,6 +488,8 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
           <div className="flex items-center space-x-2">
             <p className="text-sm text-muted-foreground mt-1">
               Question {currentQuestionIndex + 1} of {questions.length}
+              {report.questionDetails?.length !== questions.length && 
+                ` (Consolidated from ${report.questionDetails?.length} responses)`}
             </p>
           </div>
         </div>
@@ -509,6 +551,8 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
               <ChevronLeft className="h-5 w-5 cursor-pointer" onClick={goToPrevious} />
               <div className="text-sm font-medium">
                 Question {currentQuestionIndex + 1} of {questions.length}
+                {report.questionDetails?.length !== questions.length && 
+                  ` (Consolidated from ${report.questionDetails?.length} responses)`}
               </div>
               <ChevronRight className="h-5 w-5 cursor-pointer" onClick={goToNext} />
             </div>
