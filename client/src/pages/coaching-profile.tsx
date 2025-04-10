@@ -85,10 +85,10 @@ interface CoachingTopic {
 // Schedule session form interface
 interface ScheduleSessionFormValues {
   date: Date;
-  startTime: string;
-  endTime: string;
-  sessionType: string;
+  duration: number;
+  topic: string;
   notes: string;
+  meetingType: "jitsi" | "teams" | "zoom" | "meet" | "in-person";
 }
 
 const DAYS_OF_WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
