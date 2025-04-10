@@ -127,7 +127,7 @@ function TopNavigation() {
     <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6">
       <Link to="/" className="flex items-center gap-2 font-semibold">
         <img 
-          src="/a3cend-logo.png" 
+          src="https://lh3.googleusercontent.com/pw/AP1GczPjfz6qD0PDNm5wP9vWyA6CWcVz1wAdyK7wmuFRy1tT5PYIBKt5uDw4EobltZiJ6WEDyScG1CdsR1vknS31ogQGh8EfqXkKbYuO398R0ds94OMohzeS=w2400" 
           alt="A3CEND" 
           className="h-8" 
         />
