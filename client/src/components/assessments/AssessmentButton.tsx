@@ -19,10 +19,15 @@ interface AssessmentButtonProps {
 export default function AssessmentButton({ assignment }: AssessmentButtonProps) {
   const navigate = useNavigate();
   
-  const isExternalAssessment = assignment.assessment?.type === "external" && assignment.assessment?.externalLink;
+  console.log("AssessmentButton rendering for:", assignment.id, "Type:", assignment.assessment?.type, "External link:", assignment.assessment?.externalLink);
+  
+  // Updated condition to check simply if type is external, not relying on externalLink being present
+  const isExternalAssessment = assignment.assessment?.type === "external";
   
   const handleClick = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
+    
+    console.log("AssessmentButton clicked for:", assignment.id, "Type:", assignment.assessment?.type, "External:", isExternalAssessment);
     
     if (isExternalAssessment) {
       // For external assessments, use our dedicated route handler
