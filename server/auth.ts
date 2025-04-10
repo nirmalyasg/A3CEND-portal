@@ -238,11 +238,8 @@ export function setupAuth(app: Express) {
           console.log("[Auth] Sending welcome email to", req.body.email);
           await MultiProviderEmail.sendWelcomeEmail(
             req.body.email,
-            {
-              username: req.body.username,
-              displayName: req.body.displayName || req.body.username,
-              userType: req.body.userType
-            },
+            req.body.displayName || req.body.username,
+            req.body.username,
             req
           );
           console.log("[Auth] Welcome email sent to", req.body.email);
