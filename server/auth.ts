@@ -359,6 +359,7 @@ export function setupAuth(app: Express) {
 
       if (!user) {
         // For security reasons, don't reveal whether the user exists
+        console.log(`[Auth] Password reset requested for non-existent user: ${username || email}`);
         return res.json({ 
           success: true, 
           message: "If an account exists with this information, a password reset link has been sent." 
@@ -374,8 +375,16 @@ export function setupAuth(app: Express) {
         resetTokenExpiry: expiresAt
       });
 
+      // Log SMTP settings before sending email
+      console.log(`[Auth] SMTP Configuration for password reset:
+        Host: ${process.env.SMTP_HOST}
+        Port: ${process.env.SMTP_PORT}
+        User: ${process.env.SMTP_USER}
+        Password Set: ${Boolean(process.env.SMTP_PASS)}
+      `);
+
       // Send password reset email with request object for URL detection
-      await sendPasswordResetEmail(
+      const emailResult = await sendPasswordResetEmail(
         user.email,
         user.displayName || user.username,
         user.username,
@@ -383,6 +392,17 @@ export function setupAuth(app: Express) {
         req
       );
 
+      // Check if email was sent successfully
+      if (!emailResult) {
+        console.error("[Auth] Failed to send password reset email to", user.email);
+        return res.status(500).json({ 
+          success: false, 
+          message: "Failed to send password reset email. Please try again later or contact support." 
+        });
+      }
+
+      // Email was sent successfully
+      console.log(`[Auth] Password reset email sent successfully to ${user.email}`);
       res.json({ 
         success: true, 
         message: "Password reset email sent" 

@@ -40,6 +40,9 @@ const ForgotPasswordPage = () => {
       const identifier = data.identifier;
       const isEmail = identifier.includes('@');
       
+      // Log what type of identifier we're using
+      console.log(`Requesting password reset for ${isEmail ? 'email' : 'username'}: ${identifier}`);
+      
       const payload = isEmail 
         ? { email: identifier } 
         : { username: identifier };
@@ -56,11 +59,23 @@ const ForgotPasswordPage = () => {
         setIsSubmitted(true);
         toast({
           title: 'Recovery Email Sent',
-          description: 'If an account with this information exists, a password reset link has been sent.',
+          description: 'If an account with this information exists, a password reset link has been sent to the associated email address.',
           variant: 'default',
         });
       } else {
-        setError(response.message || 'An error occurred. Please try again later.');
+        // More detailed error handling
+        if (response.message && response.message.includes('send password reset email')) {
+          // Email sending error
+          setError('We were unable to send the reset email. Please try again later or contact support.');
+          toast({
+            title: 'Email Delivery Issue',
+            description: 'There was a problem sending the email. Please check with your administrator.',
+            variant: 'destructive',
+          });
+        } else {
+          // Other API errors
+          setError(response.message || 'An error occurred. Please try again later.');
+        }
       }
     } catch (err) {
       setError('An error occurred while processing your request. Please try again later.');

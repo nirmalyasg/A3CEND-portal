@@ -188,28 +188,48 @@ export async function sendRegistrationEmail(
  * This function makes determining the base URL more robust for various deployment environments
  */
 function getBaseUrl(req?: any): string {
-  // If BASE_URL environment variable is set and not an internal IP, use it
-  const envBaseUrl = process.env.BASE_URL;
-  if (envBaseUrl && !envBaseUrl.includes('172.31.') && !envBaseUrl.includes('localhost')) {
-    return envBaseUrl;
-  }
-  
-  // For Replit deployments, use the public domain
-  if (process.env.REPL_SLUG && process.env.REPL_OWNER) {
-    return `https://${process.env.REPL_SLUG}-${process.env.REPL_OWNER}.replit.app`;
-  }
-  
-  // If we have a request object with headers, try to construct the URL from it
+  // If we have a request object with headers, try to construct the URL from it first
+  // This is most reliable for determining the current host
   if (req && req.headers) {
-    const protocol = req.headers['x-forwarded-proto'] || 'http';
+    const protocol = req.headers['x-forwarded-proto'] || req.protocol || 'http';
     const host = req.headers['x-forwarded-host'] || req.headers.host;
     if (host) {
+      console.log(`[Email] Detected URL from request headers: ${protocol}://${host}`);
       return `${protocol}://${host}`;
     }
   }
   
-  // Fall back to the environment variable or localhost
-  return envBaseUrl || 'http://localhost:3000';
+  // For Replit deployments, use the Replit domain
+  if (process.env.REPLIT_DB_URL || (process.env.REPL_SLUG && process.env.REPL_OWNER)) {
+    let replitUrl;
+    if (process.env.REPL_SLUG && process.env.REPL_OWNER) {
+      replitUrl = `https://${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.repl.co`;
+    } else {
+      // Extract from REPLIT_DB_URL if available
+      const match = process.env.REPLIT_DB_URL?.match(/^https?:\/\/([^\/]+)/);
+      if (match) {
+        replitUrl = `https://${match[1].replace('kv.replit.com', 'replit.app')}`;
+      }
+    }
+    
+    if (replitUrl) {
+      console.log(`[Email] Using Replit deployment URL: ${replitUrl}`);
+      return replitUrl;
+    }
+  }
+  
+  // If BASE_URL environment variable is set and not an internal IP/localhost, use it
+  const envBaseUrl = process.env.BASE_URL;
+  if (envBaseUrl && !envBaseUrl.includes('172.31.') && 
+      !envBaseUrl.includes('localhost') && !envBaseUrl.includes('127.0.0.1')) {
+    console.log(`[Email] Using BASE_URL environment variable: ${envBaseUrl}`);
+    return envBaseUrl;
+  }
+  
+  // Fall back to the environment variable or localhost with default port
+  const fallbackUrl = envBaseUrl || 'http://localhost:3000';
+  console.log(`[Email] Using fallback URL: ${fallbackUrl}`);
+  return fallbackUrl;
 }
 
 /**

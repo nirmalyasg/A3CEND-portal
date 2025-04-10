@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
@@ -38,6 +38,14 @@ const ResetPasswordPage = () => {
   const params = new URLSearchParams(window.location.search);
   const token = params.get('token');
   const username = params.get('username');
+  
+  // Debug parameters for troubleshooting
+  useEffect(() => {
+    console.log('Reset password page parameters:');
+    console.log(`- Username: ${username || 'Not provided'}`);
+    console.log(`- Token present: ${Boolean(token)}`);
+    console.log(`- Current URL: ${window.location.href}`);
+  }, [username, token]);
 
   const form = useForm<FormData>({
     resolver: zodResolver(resetPasswordSchema),
