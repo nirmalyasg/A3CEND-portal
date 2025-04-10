@@ -58,7 +58,23 @@ export default function Navbar() {
               <DropdownMenuItem
                 onClick={() => {
                   console.log("Logout button clicked");
-                  logoutMutation.mutate();
+                  // First clear client-side state
+                  document.cookie = "connect.sid=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+                  
+                  // Then attempt server-side logout
+                  fetch('/api/logout', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: {
+                      'Content-Type': 'application/json'
+                    }
+                  }).finally(() => {
+                    console.log("Redirecting to login page regardless of server response");
+                    // Force redirect to login page
+                    setTimeout(() => {
+                      window.location.href = '/auth';
+                    }, 100);
+                  });
                 }}
                 disabled={logoutMutation.isPending}
                 className="text-red-600 focus:text-red-600 cursor-pointer"
