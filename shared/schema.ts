@@ -553,6 +553,8 @@ export const coaches = pgTable("coaches", {
   certifications: text("certifications").array(), // Array of certification names/credentials
   expertiseAreas: text("expertise_areas").array(),
   languages: text("languages").array(),
+  education: text("education").array(), // Array of education details
+  specializations: text("specializations").array(), // Array of specialization areas
   location: text("location").notNull(),
   profileImage: text("profile_image"),
   availability: jsonb("availability").$type<{
@@ -1637,6 +1639,8 @@ export const insertCoachSchema = createInsertSchema(coaches).extend({
   certifications: z.array(z.string()).optional().nullable(),
   expertiseAreas: z.array(z.string()).optional().nullable(),
   languages: z.array(z.string()).optional().nullable(),
+  education: z.array(z.string()).optional().nullable(),
+  specializations: z.array(z.string()).optional().nullable(),
   location: z.string().min(1, "Location is required"),
   profileImage: z.string().optional(),
   availability: z.object({
