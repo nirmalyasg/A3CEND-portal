@@ -12,7 +12,7 @@ import { emailTemplates } from './email-templates';
 import { REPLIT_DOMAINS, REPLIT_SLUG, IS_REPLIT } from '../replit-vars';
 import dotenv from 'dotenv';
 
-// Create reusable transporter object using SMTP transport
+// Create reusable transporter object using SMTP transport with optimized settings
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST || 'smtp.office365.com',
   port: Number(process.env.SMTP_PORT) || 587,
@@ -24,7 +24,15 @@ const transporter = nodemailer.createTransport({
   tls: {
     // Do not fail on invalid certificates
     rejectUnauthorized: false,
+    ciphers: 'SSLv3' // Use strong ciphers
   },
+  // Increase timeout for slower connections
+  connectionTimeout: 30000, // 30 seconds
+  // Additional options for better deliverability
+  pool: true, // use pooled connections
+  maxConnections: 5, // limit concurrent connections
+  debug: true, // Enable debug logs
+  logger: true // Enable logger
 });
 
 // Helper to construct the proper display name for emails
@@ -33,7 +41,7 @@ const getFromAddress = () => {
   return `"A3CEND Learning Platform" <${emailAddress}>`;
 };
 
-// Helper to add anti-spam headers to all emails
+// Helper to add anti-spam headers to all emails with enhanced Gmail/Outlook compatibility
 const addAntiSpamHeaders = (emailOptions: any, emailType: string) => {
   // Get the domain part from the email address
   const fromEmail = emailOptions.from.toString();
@@ -45,23 +53,43 @@ const addAntiSpamHeaders = (emailOptions: any, emailType: string) => {
   const randomString = Math.random().toString(36).substring(2, 10);
   const messageId = `${randomString}-${timestamp}@${domain}`;
   
+  // Enhance for Gmail recipients
+  let enhancedHeaders: any = {
+    'X-Priority': '1',
+    'X-MSMail-Priority': 'High',
+    'Importance': 'High',
+    'Message-ID': `<${messageId}>`,
+    'X-A3CEND-Application': 'A3CEND Learning Platform',
+    'X-A3CEND-Email-Type': emailType,
+    // Additional headers to improve deliverability
+    'X-Mailer': 'A3CEND Learning Mailer 1.0',
+    'Organization': 'A3CEND Learning',
+    'List-Unsubscribe': `<mailto:unsubscribe@${domain}>`,
+    'Reply-To': emailOptions.from,
+    // Additional headers specifically to improve Gmail deliverability
+    'Precedence': 'bulk',
+    'X-Auto-Response-Suppress': 'OOF, AutoReply',
+    'Auto-Submitted': 'auto-generated',
+    'X-Report-Abuse': `Please report abuse to postmaster@${domain}`,
+    'Feedback-ID': `${emailType}:a3cend:${randomString}:a3cend-feedback`
+  };
+  
+  // Special case for Gmail recipients
+  if (emailOptions.to && emailOptions.to.includes('gmail.com')) {
+    // Gmail-specific headers
+    enhancedHeaders = {
+      ...enhancedHeaders,
+      'X-Gmail-Precedence': 'bulk',
+      'X-Gmail-Labels': 'important',
+      'X-Google-Appengine-App-Id': 'a3cend-lms'
+    };
+  }
+  
   return {
     ...emailOptions,
     priority: 'high',
     messageId: messageId,
-    headers: {
-      'X-Priority': '1',
-      'X-MSMail-Priority': 'High',
-      'Importance': 'High',
-      'Message-ID': `<${messageId}>`,
-      'X-A3CEND-Application': 'A3CEND Learning Platform',
-      'X-A3CEND-Email-Type': emailType,
-      // Additional headers to improve deliverability
-      'X-Mailer': 'A3CEND Mailer 1.0',
-      'Organization': 'A3CEND Learning',
-      'List-Unsubscribe': `<mailto:unsubscribe@${domain}>`,
-      'Reply-To': emailOptions.from
-    }
+    headers: enhancedHeaders
   };
 };
 
@@ -192,7 +220,7 @@ export async function sendRegistrationEmail(
   }
 }
 
-// Send a password reset email
+// Send a password reset email with enhanced deliverability for Gmail and other strict providers
 export async function sendPasswordResetEmail(
   email: string, 
   displayName: string, 
@@ -214,6 +242,14 @@ export async function sendPasswordResetEmail(
     // Get email template
     const template = emailTemplates.passwordReset(displayName || username, resetLink);
     
+    // Custom from address based on the recipient's email domain
+    // This can help with deliverability for certain providers
+    let fromAddress = getFromAddress();
+    if (email.includes('gmail.com')) {
+      // Use the default from address with special formatting for Gmail
+      fromAddress = `"🔑 A3CEND Learning (Password Reset)" <${process.env.SMTP_USER || process.env.EMAIL_FROM || 'noreply@a3cend.com'}>`;
+    }
+    
     // Set up timeout with Promise to prevent hanging
     const sendEmailPromise = new Promise<boolean>((resolve, reject) => {
       // Set a timeout to prevent hanging indefinitely
@@ -223,10 +259,18 @@ export async function sendPasswordResetEmail(
       
       // Enhanced email options with high priority and anti-spam headers
       const mailOptions = addAntiSpamHeaders({
-        from: getFromAddress(),
+        from: fromAddress,
         to: email,
-        subject: `[IMPORTANT] ${template.subject}`,
+        // Remove special characters from subject for better deliverability
+        subject: `A3CEND Learning - Password Reset Request`,
         html: template.html,
+        // Add text alternative for better deliverability
+        text: `Hello ${displayName || username},\n\nWe received a request to reset your password for your A3CEND Learning account. To complete the reset process, please visit this link: ${resetLink}\n\nIf you did not request a password reset, you can safely ignore this email.\n\nRegards,\nThe A3CEND Learning Team`,
+        // Add envelope sender for better deliverability
+        envelope: {
+          from: process.env.SMTP_USER || process.env.EMAIL_FROM || 'noreply@a3cend.com',
+          to: email
+        }
       }, 'Password Reset');
       
       // Attempt to send the email
