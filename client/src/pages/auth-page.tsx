@@ -111,7 +111,7 @@ export default function AuthPage() {
           <div className="mb-10">
             <div className="mb-4">
               <img 
-                src="https://lh3.googleusercontent.com/pw/AP1GczPjfz6qD0PDNm5wP9vWyA6CWcVz1wAdyK7wmuFRy1tT5PYIBKt5uDw4EobltZiJ6WEDyScG1CdsR1vknS31ogQGh8EfqXkKbYuO398R0ds94OMohzeS=w2400" 
+                src="https://lh3.googleusercontent.com/pw/AP1GczP-ahdR0Q9C85hXU9Lb8V3MB5jE68GCdyaBZJweYfO8BtEHXmz_19914AXHUxU-4Ey3atLxwP9DpB3ZCVpBbAWzIuzK5Q2BHs4Cm8eCE-i2e4cBbTd5=w2400" 
                 alt="A3CEND" 
                 className="h-20 mb-4" 
               />
