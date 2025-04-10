@@ -393,25 +393,37 @@ export default function PaginatedSelfAssessmentForm({ assessmentId, assignmentId
   
   // Handle external assessment type - redirect to external link
   if (assessmentData.data.type === "external" && assessmentData.data.externalLink) {
-    // Immediately update the status to "in_progress" and redirect to external URL
+    // Use useEffect with proper dependencies to handle the redirection
     useEffect(() => {
-      if (status !== "completed") {
-        // Mark as in progress
-        apiRequest(`/api/assessments-360/assignments/${assignmentId}`, {
-          method: 'PATCH',
-          body: JSON.stringify({
-            status: 'in_progress'
-          })
-        }).then(() => {
-          console.log("Redirecting to external assessment:", assessmentData.data.externalLink);
+      console.log("External assessment detected:", assessmentData.data.externalLink);
+      
+      const redirectToExternalAssessment = async () => {
+        try {
+          // Only update status if not already completed
+          if (status !== "completed") {
+            console.log("Updating assessment status to in_progress before redirecting");
+            await apiRequest(`/api/assessments-360/assignments/${assignmentId}`, {
+              method: 'PATCH',
+              body: JSON.stringify({
+                status: 'in_progress'
+              })
+            });
+          }
+          
           // Redirect to external URL in a new tab
+          console.log("Opening external assessment in new tab:", assessmentData.data.externalLink);
           window.open(assessmentData.data.externalLink, '_blank');
-        });
-      } else {
-        // If already completed, just open the external link
-        window.open(assessmentData.data.externalLink, '_blank');
-      }
-    }, []); // Empty dependency array to run only once when component mounts
+        } catch (error) {
+          console.error("Error updating assessment status:", error);
+          // Still try to open the external link even if status update fails
+          window.open(assessmentData.data.externalLink, '_blank');
+        }
+      };
+      
+      // Run the redirect function
+      redirectToExternalAssessment();
+      
+    }, [assessmentData.data.externalLink, assignmentId, status]); // Include all dependencies
 
     return (
       <Alert className="bg-blue-50 border-blue-200">
