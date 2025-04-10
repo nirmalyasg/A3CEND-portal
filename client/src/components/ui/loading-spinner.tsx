@@ -1,14 +1,15 @@
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-interface LoadingSpinnerProps extends React.HTMLAttributes<HTMLDivElement> {
+// Fixed props interface to avoid type errors with Loader2
+interface LoadingSpinnerProps {
   size?: "sm" | "md" | "lg";
+  className?: string;
 }
 
 export function LoadingSpinner({ 
   className, 
-  size = "md", 
-  ...props 
+  size = "md" 
 }: LoadingSpinnerProps) {
   const sizeClasses = {
     sm: "h-4 w-4",
@@ -17,13 +18,14 @@ export function LoadingSpinner({
   };
 
   return (
-    <Loader2 
-      className={cn(
-        "animate-spin", 
-        sizeClasses[size],
-        className
-      )} 
-      {...props} 
-    />
+    <div className="flex items-center justify-center">
+      <Loader2 
+        className={cn(
+          "animate-spin", 
+          sizeClasses[size],
+          className
+        )}
+      />
+    </div>
   );
 }

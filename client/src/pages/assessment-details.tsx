@@ -161,7 +161,16 @@ export default function AssessmentDetailsPage() {
   // Check for external assessment and redirect if needed
   const [redirectToExternal, setRedirectToExternal] = useState(false);
   
+  // Add more logging
   React.useEffect(() => {
+    console.log("Assessment data:", assessment);
+    console.log("Assignment ID:", assignmentId);
+    
+    if (assessment) {
+      console.log("Assessment type:", assessment.type);
+      console.log("External link:", assessment.externalLink);
+    }
+    
     if (assessment && assessment.type === "external" && assessment.externalLink) {
       // If we have an assignmentId, we can use the ExternalAssessmentRedirect component
       if (assignmentId) {
@@ -170,7 +179,7 @@ export default function AssessmentDetailsPage() {
         setRedirectToExternal(true);
       }
     }
-  }, [assessment, assignmentId, assessment?.externalLink]);
+  }, [assessment, assignmentId]);
 
   const form = useForm<AssessmentFormValues>({
     resolver: zodResolver(assessmentFormSchema),
@@ -385,10 +394,12 @@ export default function AssessmentDetailsPage() {
     // First update the assignment status to "in_progress"
     React.useEffect(() => {
       // Trigger the mutation to update status, which will handle the redirect in onSuccess
-      if (!updateAssignmentStatusMutation.isPending) {
+      if (!updateAssignmentStatusMutation.isPending && !updateAssignmentStatusMutation.isSuccess) {
+        console.log("Starting status update for assignment", assignmentId);
+        console.log("External link to use:", assessment.externalLink);
         updateAssignmentStatusMutation.mutate(Number(assignmentId));
       }
-    }, [assignmentId, updateAssignmentStatusMutation]);
+    }, [assignmentId, updateAssignmentStatusMutation, assessment]);
     
     return (
       <DashboardLayout>
