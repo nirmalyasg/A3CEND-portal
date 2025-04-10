@@ -7,7 +7,7 @@ import { promisify } from "util";
 import { storage } from "./storage";
 import { User as SelectUser } from "@shared/schema";
 import { generateResetToken, validatePassword, isTokenValid } from "./utils/auth-utils";
-import { sendRegistrationEmail, sendPasswordResetEmail, sendWelcomeEmail } from "./utils/email";
+import { sendRegistrationEmail, sendPasswordResetEmail, sendWelcomeEmail } from "./utils/email-enhanced";
 
 declare global {
   namespace Express {
