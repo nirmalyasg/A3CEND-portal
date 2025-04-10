@@ -153,7 +153,8 @@ export default function MyCoach({ userId }: MyCoachProps) {
     console.log("[Schedule Session] Selected coach:", selectedCoach);
     console.log("[Schedule Session] User:", user);
     
-    // Check if form values are valid
+    // Check if form values are valid - this should be caught by the form schema,
+    // but we do an extra check here to provide better error messages
     if (!values.timeSlot || !values.topic || !values.meetingType) {
       console.error("[Schedule Session] Missing required form values:", { 
         hasTimeSlot: !!values.timeSlot, 
@@ -161,7 +162,16 @@ export default function MyCoach({ userId }: MyCoachProps) {
         hasMeetingType: !!values.meetingType
       });
       
-      // Let the form validation handle errors - they'll be displayed in the UI
+      let errorMessage = "Please fill in all required fields. ";
+      if (!values.timeSlot) errorMessage += "Time slot is required. ";
+      if (!values.topic) errorMessage += "Topic is required. ";
+      if (!values.meetingType) errorMessage += "Meeting type is required. ";
+      
+      toast({
+        title: "Incomplete Form",
+        description: errorMessage,
+        variant: "destructive"
+      });
       return;
     }
     
@@ -179,6 +189,20 @@ export default function MyCoach({ userId }: MyCoachProps) {
       toast({
         title: "Error",
         description: errorMessage,
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    // Validate coach ID and user ID are valid numbers
+    const coachId = Number(selectedCoach.id);
+    const userId = Number(user.id);
+    
+    if (isNaN(coachId) || isNaN(userId)) {
+      console.error("[Schedule Session] Invalid IDs:", { coachId, userId });
+      toast({
+        title: "Error",
+        description: "Invalid coach or user information. Please try again.",
         variant: "destructive"
       });
       return;
@@ -222,20 +246,43 @@ export default function MyCoach({ userId }: MyCoachProps) {
         return;
       }
       
-      // Create the session data with properly validated types
-      const sessionData = {
-        coachId,
-        userId,
-        scheduledAt: `${date}T${startTime}:00Z`,
-        duration: Number(values.duration),
-        topic: values.topic?.trim() || "Coaching Session",
-        notes: values.notes?.trim() || "",
-        meetingType: values.meetingType,
-        status: "scheduled"
-      };
+      // Format the date properly for the server
+      // The server expects a Date object that can be parsed from an ISO string
+      // Create a properly formatted ISO 8601 date string
+      const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      console.log("[Schedule Session] User timezone:", timeZone);
       
-      console.log("[Schedule Session] Submitting session data:", sessionData);
-      createSessionMutation.mutate(sessionData);
+      try {
+        // Create a date object in local timezone
+        const scheduledDate = new Date(`${date}T${startTime}`);
+        console.log("[Schedule Session] Parsed date:", scheduledDate);
+        
+        // Convert to ISO string format which the server will parse correctly
+        const isoDate = scheduledDate.toISOString();
+        console.log("[Schedule Session] Formatted ISO date:", isoDate);
+        
+        // Create the session data with properly validated types
+        const sessionData = {
+          coachId,
+          userId,
+          scheduledAt: isoDate, // Use ISO format for consistent parsing
+          duration: Number(values.duration),
+          topic: values.topic?.trim() || "Coaching Session",
+          notes: values.notes?.trim() || "",
+          meetingType: values.meetingType,
+          status: "scheduled"
+        };
+        
+        console.log("[Schedule Session] Submitting session data:", sessionData);
+        createSessionMutation.mutate(sessionData);
+      } catch (dateError) {
+        console.error("[Schedule Session] Error parsing date:", dateError);
+        toast({
+          title: "Date Error",
+          description: "There was a problem with the selected date. Please try again with a different time slot.",
+          variant: "destructive"
+        });
+      }
     } catch (error) {
       console.error("[Schedule Session] Error processing form data:", error);
       toast({
