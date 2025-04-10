@@ -948,30 +948,54 @@ assessment360Router.post("/assignments/:id/self-assessment", requireAuth, async 
 assessment360Router.post("/respond/:token", async (req: Request, res: Response) => {
   try {
     const token = req.params.token;
+    console.log(`[360 Router] Received assessment submission for token: ${token}`);
+    console.log(`[360 Router] Request body:`, JSON.stringify(req.body, null, 2));
+    
     const respondent = await storage.getAssessmentRespondentByToken(token);
     
     if (!respondent || !respondent.assessmentAssignment) {
+      console.error(`[360 Router] Assessment not found or invalid token: ${token}`);
       return res.status(404).json({ success: false, error: "Assessment not found or invalid token" });
     }
     
+    console.log(`[360 Router] Found respondent data:`, {
+      id: respondent.id,
+      name: respondent.respondentName,
+      email: respondent.respondentEmail,
+      status: respondent.status,
+      relationship: respondent.relationship,
+      assignmentId: respondent.assessmentAssignmentId
+    });
+    
     // Check if the respondent has already completed the assessment
     if (respondent.status === "completed") {
+      console.log(`[360 Router] Respondent ${respondent.id} has already completed the assessment`);
       return res.status(400).json({ success: false, error: "You have already completed this assessment" });
     }
     
     // Check if the assessment has expired
     if (respondent.status === "expired" || (respondent.assessmentAssignment.expiresAt && new Date(respondent.assessmentAssignment.expiresAt) < new Date())) {
+      console.log(`[360 Router] Assessment has expired for respondent ${respondent.id}`);
       return res.status(400).json({ success: false, error: "This assessment has expired" });
     }
     
     // Update respondent status to in_progress
     await storage.updateRespondentStatus(respondent.id, "in_progress");
+    console.log(`[360 Router] Updated respondent ${respondent.id} status to in_progress`);
     
     // Validate response data
+    if (!req.body.responses || !Array.isArray(req.body.responses) || req.body.responses.length === 0) {
+      console.error(`[360 Router] Invalid or empty responses array:`, req.body.responses);
+      return res.status(400).json({ 
+        success: false, 
+        error: "Invalid response format. Please provide ratings for the assessment questions." 
+      });
+    }
+    
     // Format the responses consistently with the self-assessment endpoint
-    const answers = req.body.responses?.map((response: any) => {
+    const answers = req.body.responses.map((response: any) => {
       // Log each response to verify data
-      console.log(`Processing respondent response for question ${response.questionId}:`, {
+      console.log(`[360 Router] Processing response for question ${response.questionId}:`, {
         rating: response.rating,
         parsedRating: parseInt(response.rating) || 0,
         hasComments: !!response.comments
@@ -984,24 +1008,21 @@ assessment360Router.post("/respond/:token", async (req: Request, res: Response) 
         category: "",
         comments: response.comments || ""
       };
-    }) || [];
+    });
     
     // Check if there are valid ratings (greater than 0)
     const hasValidRatings = answers.some((a: any) => a.answer > 0);
     
     if (!hasValidRatings) {
+      console.log(`[360 Router] No valid ratings provided in submission`);
       return res.status(400).json({ 
         success: false, 
         error: "Please provide at least one rating before submitting the assessment" 
       });
     }
     
-    console.log("Processing respondent submission:", {
-      assignmentId: respondent.assessmentAssignment.id,
-      respondentId: respondent.id,
-      responsesLength: answers.length,
-      sampleResponse: answers.length > 0 ? answers[0] : null
-    });
+    console.log(`[360 Router] Processing submission for assignment ${respondent.assessmentAssignment.id}, respondent ${respondent.id}`);
+    console.log(`[360 Router] Number of responses: ${answers.length}`);
     
     const responseData = {
       assessmentAssignmentId: respondent.assessmentAssignment.id,
@@ -1014,16 +1035,27 @@ assessment360Router.post("/respond/:token", async (req: Request, res: Response) 
         answers: answers,
         comments: req.body.comments || "",
         timestamp: new Date().toISOString(),
+        // Explicitly mark this as a final submission (not a draft)
+        isDraft: false
       },
     };
     
     // Submit the response
+    console.log(`[360 Router] Submitting response to storage for respondent ${respondent.id}`);
     const response = await storage.submitAssessmentResponse(responseData);
+    console.log(`[360 Router] Successfully submitted response, ID: ${response.id}`);
+    
+    // Explicitly update respondent status to completed
+    console.log(`[360 Router] Updating respondent ${respondent.id} status to completed`);
+    await storage.updateRespondentStatus(respondent.id, "completed");
     
     res.status(201).json({ success: true, data: response });
   } catch (error) {
-    console.error("Error submitting assessment response:", error);
-    res.status(400).json({ success: false, error: "Failed to submit assessment response" });
+    console.error("[360 Router] Error submitting assessment response:", error);
+    res.status(400).json({ 
+      success: false, 
+      error: error instanceof Error ? error.message : "Failed to submit assessment response" 
+    });
   }
 });
 
