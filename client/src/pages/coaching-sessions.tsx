@@ -617,6 +617,12 @@ export function ScheduleSessionForm({ onScheduled, initialCoachId }: { onSchedul
   // Get assigned coach information using the useCoachCheck hook
   const { hasAssignedCoach, assignedCoaches, isLoading: loadingAssignedCoaches } = useCoachCheck();
   
+  // Fetch all coaches to get their details
+  const { data: allCoaches, isLoading: loadingAllCoaches } = useQuery<Coach[]>({
+    queryKey: ["/api/coaches"],
+    // We need this regardless of admin status to get coach details
+  });
+  
   // If user has an assigned coach and no coach is selected, auto-select their assigned coach
   useEffect(() => {
     if (!isAdmin && hasAssignedCoach && assignedCoaches?.length > 0 && !selectedCoach) {
@@ -868,8 +874,11 @@ export function ScheduleSessionForm({ onScheduled, initialCoachId }: { onSchedul
                     // Get coach ID from the assignment
                     const coachId = assignment.coachId;
                     
-                    // Get coach name from assignment if available, otherwise just show coach ID
-                    const coachName = assignment.coachName || `Coach ${coachId}`;
+                    // Find coach details in the allCoaches array
+                    const coachDetails = allCoaches?.find(coach => coach.id === coachId);
+                    
+                    // Use coach name from details if available, otherwise fallback to a default
+                    const coachName = coachDetails?.name || `Coach ${coachId}`;
                     
                     return (
                       <div 
