@@ -41,8 +41,27 @@ export default function AuthPage() {
   });
 
   useEffect(() => {
+    // Check for login success
     if (user) {
-      navigate("/");
+      // Check if there's a redirect path stored from login
+      const redirectPath = sessionStorage.getItem('loginRedirectPath');
+      if (redirectPath) {
+        // Clear the stored path
+        sessionStorage.removeItem('loginRedirectPath');
+        // Navigate to the stored path
+        navigate(redirectPath);
+      } else {
+        // Default to home if no specific path
+        navigate("/");
+      }
+    }
+    
+    // Check for logout success flag
+    const logoutSuccess = sessionStorage.getItem('logoutSuccess');
+    if (logoutSuccess === 'true' && !user) {
+      // Clear the flag
+      sessionStorage.removeItem('logoutSuccess');
+      sessionStorage.removeItem('logoutError');
     }
   }, [user, navigate]);
 
