@@ -8,7 +8,7 @@ import { LearningPath } from "@shared/schema";
 import { 
   ArrowLeft, BookOpen, Users, Award, Clock, Video, GraduationCap, 
   Users2, CheckCircle2, Edit, ExternalLink, Lightbulb, 
-  CheckSquare, Circle, XCircle, AlertCircle
+  CheckSquare, Circle, XCircle, AlertCircle, ChevronRight
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { AssignLearningPathDialog } from "@/components/dialogs/assign-learning-path-dialog";
@@ -343,35 +343,77 @@ export default function LearningPathDetails() {
 
   return (
     <DashboardLayout>
-      <div className="w-full py-8 px-4">
-        <div className="flex justify-between items-start mb-8">
-          <div className="flex items-center">
-            <Button variant="ghost" onClick={() => navigate("/learning-paths")} className="mr-4">
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Back
-            </Button>
-            <div>
-              <h1 className="text-2xl font-bold">{path.title}</h1>
-              <p className="text-muted-foreground">{path.description}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-4">
-            <Badge variant={path.status === 'published' ? 'default' : 'secondary'}>
-              {path.status}
-            </Badge>
-            {user?.isAdmin && (
-              <>
-                <Button 
-                  size="sm" 
-                  variant="outline"
-                  onClick={() => navigate(`/learning-paths/edit/${path.id}`)}
-                >
-                  <Edit className="h-4 w-4 mr-2" />
-                  Edit
+      <div className="p-6">
+        {/* Breadcrumb Navigation */}
+        <nav className="flex mb-6 text-sm" aria-label="Breadcrumb">
+          <ol className="inline-flex items-center space-x-1 md:space-x-3">
+            <li className="inline-flex items-center">
+              <Button variant="link" className="p-0 h-auto text-gray-700 hover:text-primary" onClick={() => navigate("/dashboard")}>
+                Dashboard
+              </Button>
+            </li>
+            <li>
+              <div className="flex items-center">
+                <ChevronRight className="h-4 w-4 text-gray-400" />
+                <Button variant="link" className="p-0 ml-1 h-auto text-gray-700 hover:text-primary" onClick={() => navigate("/learning-paths")}>
+                  Learning Paths
                 </Button>
-                <AssignLearningPathDialog pathId={path.id} />
-              </>
-            )}
+              </div>
+            </li>
+            <li aria-current="page">
+              <div className="flex items-center">
+                <ChevronRight className="h-4 w-4 text-gray-400" />
+                <span className="ml-1 text-gray-500 md:ml-2 font-medium">
+                  {path.title}
+                </span>
+              </div>
+            </li>
+          </ol>
+        </nav>
+
+        {/* Learning Path Header with Title and Info Cards */}
+        <div className="bg-[#04aac4] text-white rounded-lg p-6 mb-6 shadow-sm">
+          <div className="flex flex-col md:flex-row justify-between items-start">
+            <div className="mb-4 md:mb-0">
+              <h1 className="text-3xl font-bold">{path.title}</h1>
+              <p className="text-white/90 mt-2">{path.description}</p>
+              
+              {/* Quick info badges in header */}
+              <div className="flex flex-wrap gap-3 mt-4">
+                {path.estimatedDuration && path.estimatedDuration > 0 && (
+                  <div className="flex items-center gap-2 px-3 py-1 bg-white/20 backdrop-blur-sm rounded-md">
+                    <Clock className="h-4 w-4" />
+                    <span className="text-sm">{path.estimatedDuration} minutes</span>
+                  </div>
+                )}
+                {path.components?.sequence && (
+                  <div className="flex items-center gap-2 px-3 py-1 bg-white/20 backdrop-blur-sm rounded-md">
+                    <GraduationCap className="h-4 w-4" />
+                    <span className="text-sm">{path.components.sequence.length} components</span>
+                  </div>
+                )}
+                <div className="flex items-center gap-2 px-3 py-1 bg-white/20 backdrop-blur-sm rounded-md">
+                  <CheckCircle2 className="h-4 w-4" />
+                  <span className="text-sm capitalize">{path.status || "draft"}</span>
+                </div>
+              </div>
+            </div>
+            
+            {/* Right side buttons */}
+            <div className="flex items-center gap-2">
+              {user?.isAdmin && (
+                <>
+                  <Button 
+                    variant="secondary"
+                    onClick={() => navigate(`/learning-paths/edit/${path.id}`)}
+                  >
+                    <Edit className="h-4 w-4 mr-2" />
+                    Edit
+                  </Button>
+                  <AssignLearningPathDialog pathId={path.id} />
+                </>
+              )}
+            </div>
           </div>
         </div>
 
