@@ -170,10 +170,10 @@ export default function AuthPage() {
 
       {/* Right Section - Authentication */}
       <div className="md:w-1/2 p-10 flex items-center justify-center relative overflow-hidden">
-        {/* Background Image with Blue Overlay - positioned more to the right */}
-        <div className="absolute inset-0 bg-cover bg-right-center" style={{
+        {/* Background Image with Blue Overlay - positioned more to the left */}
+        <div className="absolute inset-0 bg-cover" style={{
           backgroundImage: "url('https://lh3.googleusercontent.com/pw/AP1GczProK9DOoqb6q4G_xDL8DkCoLrVrpUD6PFoszWl29xYDVJE_bXtryD2OjjLaA3HiorrBElxpbI_EWt0Yc71anHVkxFoSs3Pt4JU_VvA5i42gHoHvQ11=w2400')",
-          backgroundPosition: "right center"
+          backgroundPosition: "left center"
         }}></div>
         <div className="absolute inset-0 bg-[#04aac4]/80"></div>
         
