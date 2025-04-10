@@ -22,34 +22,58 @@ export default function AssessmentButton({ assignment }: AssessmentButtonProps) 
   // Full debug of the assignment object
   console.log("AssessmentButton FULL DATA:", JSON.stringify(assignment, null, 2));
   
-  // Special debugging for type checking
-  console.log("Assessment type:", assignment.assessment?.type);
-  console.log("Type check result:", assignment.assessment?.type === "external");
-  console.log("Type comparison:", `'${assignment.assessment?.type}' === 'external'`);
+  // Retrieve assessment details directly if available
+  const assessmentId = assignment.assessment?.id;
   
-  // Explicit type check ensuring string comparison, handling all edge cases
-  let isExternalType = false;
-  if (assignment.assessment?.type !== undefined && 
-      assignment.assessment?.type !== null && 
-      assignment.assessment?.type.toString().trim().toLowerCase() === "external") {
-    isExternalType = true;
-  }
-  console.log("Explicit type check result:", isExternalType);
+  // DIRECT APPROACH: Check for external assessment link
+  const hasExternalLink = !!assignment.assessment?.externalLink;
+  const externalLink = assignment.assessment?.externalLink;
   
-  // Use the explicit type check
-  const isExternalAssessment = isExternalType;
+  // Debug external information
+  console.log(`AssessmentButton: ID ${assessmentId}, has external link: ${hasExternalLink}, link: ${externalLink}`);
+  
+  // Determine if this is an external assessment using various factors
+  const isExternalAssessment = 
+    // First check type indicator
+    (assignment.assessment?.type === "external" || 
+     // Normalize and check lowercase version
+     assignment.assessment?.type?.toLowerCase() === "external" ||
+     // Also consider assessments with external links as external
+     hasExternalLink);
+  
+  console.log("Is external assessment (updated logic):", isExternalAssessment);
   
   const handleClick = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     
     console.log("AssessmentButton clicked for:", assignment.id, "Type:", assignment.assessment?.type, "External:", isExternalAssessment);
     
-    if (isExternalAssessment) {
-      // For external assessments, use our dedicated route handler
+    // DIRECT APPROACH: If assessment has external link, open directly in new tab
+    if (isExternalAssessment && externalLink) {
+      console.log("Opening external link directly:", externalLink);
+      
+      // Mark as in_progress if currently pending
+      if (assignment.status === "pending") {
+        try {
+          console.log("Updating assessment status to in_progress");
+          await apiRequest(`/api/assessment-assignments/${assignment.id}/status`, {
+            method: "PATCH",
+            body: JSON.stringify({ status: "in_progress" })
+          });
+          queryClient.invalidateQueries({ queryKey: ["/api/assessment-assignments"] });
+        } catch (error) {
+          console.error("Failed to update assessment status:", error);
+        }
+      }
+      
+      // Open the link in a new tab
+      window.open(externalLink, "_blank");
+    } 
+    // Normal redirect flow for assessments without direct links
+    else if (isExternalAssessment) {
       console.log("Navigating to external assessment handler for assignment:", assignment.id);
       navigate(`/external-assessment/${assignment.id}`);
     } else {
-      // For non-external assessments, navigate to the details page
       console.log("Navigating to assessment assignment details:", assignment.id);
       navigate(`/assessment-assignments/${assignment.id}`);
     }
