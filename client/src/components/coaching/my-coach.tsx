@@ -66,9 +66,11 @@ export default function MyCoach({ userId }: MyCoachProps) {
   const FormSchema = z.object({
     timeSlot: z.string().min(1, "Please select an available time slot"),
     duration: z.number().min(30, "Duration must be at least 30 minutes"),
-    topic: z.string().optional().or(z.literal("")),
+    topic: z.string().min(1, "Topic is required"),
     notes: z.string().optional().or(z.literal("")),
-    meetingType: z.enum(["jitsi", "teams", "zoom", "meet", "in-person"])
+    meetingType: z.enum(["jitsi", "teams", "zoom", "meet", "in-person"], {
+      required_error: "Please select a meeting type"
+    })
   });
 
   // Create form for scheduling session
@@ -321,8 +323,12 @@ export default function MyCoach({ userId }: MyCoachProps) {
                   <FormItem>
                     <FormLabel>Available Slots</FormLabel>
                     <Select 
-                      onValueChange={field.onChange} 
-                      defaultValue={field.value}
+                      onValueChange={(value) => {
+                        console.log("[Timeslot Selected]", value);
+                        field.onChange(value);
+                        form.setValue("timeSlot", value, { shouldValidate: true });
+                      }}
+                      value={field.value}
                     >
                       <FormControl>
                         <SelectTrigger>
@@ -368,8 +374,13 @@ export default function MyCoach({ userId }: MyCoachProps) {
                   <FormItem>
                     <FormLabel>Duration (minutes)</FormLabel>
                     <Select 
-                      onValueChange={(value) => field.onChange(parseInt(value))}
-                      defaultValue={field.value.toString()}
+                      onValueChange={(value) => {
+                        console.log("[Duration Selected]", value);
+                        const numValue = parseInt(value);
+                        field.onChange(numValue);
+                        form.setValue("duration", numValue, { shouldValidate: true });
+                      }}
+                      value={field.value.toString()}
                     >
                       <FormControl>
                         <SelectTrigger>
@@ -427,8 +438,14 @@ export default function MyCoach({ userId }: MyCoachProps) {
                   <FormItem>
                     <FormLabel>Meeting Type</FormLabel>
                     <Select 
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
+                      onValueChange={(value) => {
+                        console.log("[Meeting Type Selected]", value);
+                        // Ensure the value is one of the allowed meeting types
+                        const validValue = value as "jitsi" | "teams" | "zoom" | "meet" | "in-person";
+                        field.onChange(validValue);
+                        form.setValue("meetingType", validValue, { shouldValidate: true });
+                      }}
+                      value={field.value}
                     >
                       <FormControl>
                         <SelectTrigger>
