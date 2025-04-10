@@ -4,18 +4,12 @@ import { useQuery } from "@tanstack/react-query";
 import { Coach, CoachingSession, Skill } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Link, useNavigate } from "react-router-dom";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Loader2, Calendar, Clock, Video, Eye, Edit, AlertCircle, CheckCircle, AlertTriangle } from "lucide-react";
 import { useCoachCheck } from "@/components/coaching/coach-check";
 import MyCoach from "@/components/coaching/my-coach";
 import { format, isFuture, isPast } from "date-fns";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { ScheduleSessionForm } from "../../pages/coaching-sessions";
 
 // SessionsList component to display coaching sessions
 function SessionsList() {
@@ -264,28 +258,21 @@ function SessionCard({
 export default function CoachingPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [selectedSkill, setSelectedSkill] = useState<string>("all");
   
   // Use the coach check hook to determine if user has assigned coaches
   const { hasAssignedCoach, isLoading: checkingCoach } = useCoachCheck();
   
-  // Query for all coaches (only enabled if user doesn't have an assigned coach)
-  const { data: allCoaches, isLoading: loadingAllCoaches } = useQuery<Coach[]>({
+  // We no longer fetch all coaches when user doesn't have assigned coaches
+  // as per the requirement to not show any coaches in that case
+  const { isLoading: loadingAllCoaches } = useQuery<Coach[]>({
     queryKey: ["/api/coaches"],
-    enabled: !!user?.id && !hasAssignedCoach, // Only fetch all coaches if user doesn't have an assigned coach
+    enabled: false, // Disable this query as we don't want to fetch all coaches anymore
   });
   
-  // Fetch skills for filtering
-  const { data: skills, isLoading: loadingSkills } = useQuery<Skill[]>({
+  // We also don't need skills for filtering when not showing coaches
+  const { isLoading: loadingSkills } = useQuery<Skill[]>({
     queryKey: ["/api/skills"],
-    enabled: !!user?.id && !hasAssignedCoach, // Only fetch skills if user doesn't have an assigned coach
-  });
-  
-  // Filter coaches based on selected skill
-  const filteredCoaches = allCoaches?.filter((coach) => {
-    if (selectedSkill === "all") return true;
-    // Simple filter by ID since we don't have coach skills data here
-    return coach.expertiseAreas?.includes(selectedSkill);
+    enabled: false, // Disable this query as we don't need skills anymore
   });
   
   const isLoading = checkingCoach || loadingAllCoaches || loadingSkills;
@@ -331,103 +318,15 @@ export default function CoachingPage() {
           </TabsList>
           
           <TabsContent value="coaches" className="space-y-4">
-            {/* Show skill filter only when displaying all coaches */}
-            {!hasAssignedCoach && (
-              <div className="flex gap-4 mb-4">
-                <Select
-                  value={selectedSkill}
-                  onValueChange={setSelectedSkill}
-                >
-                  <SelectTrigger className="w-[200px]">
-                    <SelectValue placeholder="Filter by skill" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Skills</SelectItem>
-                    {skills?.map((skill) => (
-                      <SelectItem key={skill.id} value={skill.name}>
-                        {skill.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-            
-            {/* Show either assigned coach or all coaches */}
+            {/* Show assigned coach if the user has one, otherwise show no coaches available message */}
             {hasAssignedCoach ? (
               <MyCoach userId={user?.id || 0} />
             ) : (
-              <>
-                {!filteredCoaches || filteredCoaches.length === 0 ? (
-                  <div className="text-center py-8">
-                    <p className="text-muted-foreground">
-                      No coaches are currently available in the system
-                    </p>
-                  </div>
-                ) : (
-                  <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                    {filteredCoaches.map((coach) => (
-                      <Card
-                        key={coach.id}
-                        className="flex flex-col hover:shadow-lg transition-shadow overflow-hidden"
-                      >
-                        <div className="flex flex-col items-center p-6 border-b border-blue-50">
-                          <Avatar className="h-28 w-28 mb-4 border-3 border-[#04aac4]">
-                            <AvatarImage src={coach.profileImage || undefined} alt={coach.name} />
-                            <AvatarFallback className="bg-[#04aac4] text-white text-xl">{(coach.name || "Coach").split(' ').map(n => n[0]).join('')}</AvatarFallback>
-                          </Avatar>
-                          <div className="text-center w-full">
-                            <h3 className="text-xl font-semibold text-gray-800">{coach.name || coach.userId}</h3>
-                            <div className="flex gap-2 flex-wrap mt-2 mb-2 justify-center">
-                              {coach.expertiseAreas && coach.expertiseAreas.map((area, index) => (
-                                <span 
-                                  key={index} 
-                                  className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-[#04aac4]/10 text-[#04aac4] font-medium"
-                                >
-                                  {area}
-                                </span>
-                              ))}
-                            </div>
-                            <p className="text-gray-600 text-sm mt-2 line-clamp-3">{coach.bio}</p>
-                          </div>
-                        </div>
-                        
-                        <div className="px-6 py-3 bg-gray-50/50">
-                          <div className="grid grid-cols-1 gap-2">
-                            {coach.languages && coach.languages.length > 0 && (
-                              <p className="text-sm">
-                                <span className="font-medium text-[#04aac4]">Languages:</span>{" "}
-                                {coach.languages?.join(", ")}
-                              </p>
-                            )}
-                            
-                            {coach.certifications && (
-                              <p className="text-sm">
-                                <span className="font-medium text-[#04aac4]">Certifications:</span>{" "}
-                                {coach.certifications?.join(", ") || "ICF Certified Coach"}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                        
-                        <div className="p-5">
-                          <Button
-                            variant="outline"
-                            className="w-full border-[#04aac4] text-[#04aac4] hover:bg-[#04aac4]/10"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              navigate(`/coaching/profile/${coach.id}`);
-                            }}
-                          >
-                            <Eye className="mr-2 h-4 w-4" />
-                            View Profile
-                          </Button>
-                        </div>
-                      </Card>
-                    ))}
-                  </div>
-                )}
-              </>
+              <div className="text-center py-8">
+                <p className="text-muted-foreground">
+                  You don't have any assigned coaches yet.
+                </p>
+              </div>
             )}
           </TabsContent>
           
