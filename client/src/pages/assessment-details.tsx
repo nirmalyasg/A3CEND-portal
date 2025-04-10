@@ -345,9 +345,10 @@ export default function AssessmentDetailsPage() {
       console.log(`Successfully updated assignment ${assignmentId} status to 'in_progress'`);
       queryClient.invalidateQueries({ queryKey: ['/api/assessment-assignments'] });
       
-      // After status is updated, redirect to the external assessment URL
-      if (assessment?.externalLink) {
-        window.location.href = assessment.externalLink;
+      // After status is updated, use the centralized external assessment redirect
+      if (assessment?.type === "external") {
+        // Use our centralized redirection mechanism
+        navigate(`/external-assessment/${assignmentId}`);
       }
     },
     onError: (error: Error) => {
@@ -389,17 +390,13 @@ export default function AssessmentDetailsPage() {
     );
   }
 
-  // If we're redirecting to an external assessment, show a loading/redirect page
-  if (redirectToExternal && assessment?.externalLink && assignmentId) {
-    // First update the assignment status to "in_progress"
+  // If we're redirecting to an external assessment, use our centralized redirect approach
+  if (redirectToExternal && assessment?.type === "external" && assignmentId) {
+    // Use our centralized external assessment redirect
     React.useEffect(() => {
-      // Trigger the mutation to update status, which will handle the redirect in onSuccess
-      if (!updateAssignmentStatusMutation.isPending && !updateAssignmentStatusMutation.isSuccess) {
-        console.log("Starting status update for assignment", assignmentId);
-        console.log("External link to use:", assessment.externalLink);
-        updateAssignmentStatusMutation.mutate(Number(assignmentId));
-      }
-    }, [assignmentId, updateAssignmentStatusMutation, assessment]);
+      console.log("Redirecting to external assessment via central redirect component");
+      navigate(`/external-assessment/${assignmentId}`);
+    }, [assignmentId, navigate]);
     
     return (
       <DashboardLayout>
