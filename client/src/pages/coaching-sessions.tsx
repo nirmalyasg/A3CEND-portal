@@ -1332,6 +1332,7 @@ function SkeletonCard() {
 
 export default function CoachingSessionsPage({ params }: { params?: { id: string } }) {
   const { user } = useAuth();
+  const isAdmin = user?.isAdmin || false;
   const { toast } = useToast();
   const routeParams = useParams<{ id: string }>();
   const coachId = params?.id || routeParams.id;
@@ -1540,7 +1541,11 @@ export default function CoachingSessionsPage({ params }: { params?: { id: string
             {upcomingSessions?.length === 0 ? (
               <div className="text-center py-10">
                 <p className="text-muted-foreground">You don't have any upcoming coaching sessions.</p>
-                <Button className="mt-4" onClick={() => setOpenScheduleDialog(true)}>
+                <Button 
+                  className="mt-4" 
+                  onClick={() => setOpenScheduleDialog(true)}
+                  disabled={!user?.isAdmin && !hasAssignedCoach}
+                >
                   Schedule a Session
                 </Button>
               </div>
