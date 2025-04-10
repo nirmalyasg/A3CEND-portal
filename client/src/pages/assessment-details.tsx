@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { 
   Assessment, 
@@ -19,11 +19,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Loader2, ArrowLeft, ClipboardList, Clock, Target, Edit, Lightbulb, Users, UserPlus, FileDown, BarChart, Send, FileUp } from "lucide-react";
+import { Loader2, ArrowLeft, ClipboardList, Clock, Target, Edit, Lightbulb, Users, UserPlus, FileDown, BarChart, Send, FileUp, ExternalLink } from "lucide-react";
 import AssignAssessmentForm from "@/components/assessments/AssignAssessmentForm";
 import CSVImportForm from "@/components/assessments/CSVImportForm";
 import LikertScaleQuestionnaire from "@/components/assessments/LikertScaleQuestionnaire";
-import { useNavigate, useParams } from "react-router-dom";
+import ExternalAssessmentRedirect from "@/components/assessments/ExternalAssessmentRedirect";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -74,6 +75,8 @@ export default function AssessmentDetailsPage() {
   const [showAllQuestions, setShowAllQuestions] = useState(false);
   const assessmentId = params.id ? parseInt(params.id) : NaN;
   const [is360Assessment, setIs360Assessment] = useState(false);
+  const [searchParams] = useSearchParams();
+  const assignmentId = searchParams.get('assignmentId') ? parseInt(searchParams.get('assignmentId')!) : null;
 
   // First try to fetch standard assessment
   const { 
@@ -153,6 +156,17 @@ export default function AssessmentDetailsPage() {
       console.log("First few questions:", assessment.questions.slice(0, 3));
     }
   }, [assessment]);
+  
+  // Check for external assessment and redirect if needed
+  React.useEffect(() => {
+    if (assessment && assessment.type === "external" && assessment.externalLink) {
+      // If we have an assignmentId, we can use the ExternalAssessmentRedirect component
+      if (assignmentId) {
+        // Instead of rendering the details page, render the redirect component
+        console.log(`Detected external assessment with assignmentId ${assignmentId}, preparing redirect...`);
+      }
+    }
+  }, [assessment, assignmentId]);
 
   const form = useForm<AssessmentFormValues>({
     resolver: zodResolver(assessmentFormSchema),
