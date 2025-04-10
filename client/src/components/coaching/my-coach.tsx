@@ -81,8 +81,10 @@ export default function MyCoach({ userId }: MyCoachProps) {
       duration: 30,
       topic: "",
       notes: "",
-      meetingType: "jitsi"
-    }
+      meetingType: "jitsi" // Default to Jitsi Meet for convenience
+    },
+    mode: "onTouched", // Enable validation on field touch
+    shouldFocusError: true // Automatically focus on the first error field
   });
   
   // Get coach's availability slots
@@ -116,12 +118,19 @@ export default function MyCoach({ userId }: MyCoachProps) {
   // Create session mutation
   const createSessionMutation = useMutation({
     mutationFn: async (sessionData: any) => {
-      return await apiRequest("/api/coaching-sessions", {
+      console.log("[Create Session] Sending request with data:", sessionData);
+      
+      // Make the API request
+      const response = await apiRequest("/api/coaching-sessions", {
         method: "POST",
         body: JSON.stringify(sessionData)
       });
+      
+      console.log("[Create Session] Received response:", response);
+      return response;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      console.log("[Create Session] Success response:", data);
       toast({
         title: "Session scheduled",
         description: "Your coaching session has been scheduled successfully.",
@@ -130,7 +139,7 @@ export default function MyCoach({ userId }: MyCoachProps) {
       queryClient.invalidateQueries({ queryKey: ["/api/coaching-sessions"] });
     },
     onError: (error) => {
-      console.error("Error scheduling session:", error);
+      console.error("[Create Session] Error scheduling session:", error);
       toast({
         title: "Error",
         description: "There was a problem scheduling your session. Please try again.",
@@ -144,15 +153,32 @@ export default function MyCoach({ userId }: MyCoachProps) {
     console.log("[Schedule Session] Selected coach:", selectedCoach);
     console.log("[Schedule Session] User:", user);
     
-    if (!selectedCoach || !values.timeSlot || !user?.id) {
+    // Check if form values are valid
+    if (!values.timeSlot || !values.topic || !values.meetingType) {
+      console.error("[Schedule Session] Missing required form values:", { 
+        hasTimeSlot: !!values.timeSlot, 
+        hasTopic: !!values.topic,
+        hasMeetingType: !!values.meetingType
+      });
+      
+      // Let the form validation handle errors - they'll be displayed in the UI
+      return;
+    }
+    
+    // Additional validation for required data not handled by the form schema
+    if (!selectedCoach || !user?.id) {
       console.error("[Schedule Session] Missing required data:", { 
         hasCoach: !!selectedCoach, 
-        hasTimeSlot: !!values.timeSlot, 
         hasUserId: !!user?.id 
       });
+      
+      let errorMessage = "Missing required information. ";
+      if (!selectedCoach) errorMessage += "Coach data is missing. ";
+      if (!user?.id) errorMessage += "User data is missing. ";
+      
       toast({
         title: "Error",
-        description: "Missing required information. Please make sure you've selected a time slot.",
+        description: errorMessage,
         variant: "destructive"
       });
       return;
