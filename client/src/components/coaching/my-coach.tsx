@@ -15,6 +15,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
 import { useAuth } from "@/lib/auth";
 
 // Interface for scheduling form values
@@ -60,8 +62,18 @@ export default function MyCoach({ userId }: MyCoachProps) {
     enabled: assignments && assignments.length > 0
   });
   
+  // Form validation schema
+  const FormSchema = z.object({
+    timeSlot: z.string().min(1, "Please select an available time slot"),
+    duration: z.number().min(30, "Duration must be at least 30 minutes"),
+    topic: z.string().optional().or(z.literal("")),
+    notes: z.string().optional().or(z.literal("")),
+    meetingType: z.enum(["jitsi", "teams", "zoom", "meet", "in-person"])
+  });
+
   // Create form for scheduling session
   const form = useForm<ScheduleSessionFormValues>({
+    resolver: zodResolver(FormSchema),
     defaultValues: {
       timeSlot: "",
       duration: 30,
@@ -126,26 +138,58 @@ export default function MyCoach({ userId }: MyCoachProps) {
   });
   
   const onScheduleSubmit = (values: ScheduleSessionFormValues) => {
-    if (!selectedCoach || !values.timeSlot || !user?.id) return;
+    console.log("[Schedule Session] Form submitted with values:", values);
+    console.log("[Schedule Session] Selected coach:", selectedCoach);
+    console.log("[Schedule Session] User:", user);
     
-    // Split the timeSlot value which should be in format "YYYY-MM-DD:HH:MM-HH:MM"
-    const [date, timeRange] = values.timeSlot.split(":");
-    const [startTime, endTime] = timeRange.split("-");
+    if (!selectedCoach || !values.timeSlot || !user?.id) {
+      console.error("[Schedule Session] Missing required data:", { 
+        hasCoach: !!selectedCoach, 
+        hasTimeSlot: !!values.timeSlot, 
+        hasUserId: !!user?.id 
+      });
+      toast({
+        title: "Error",
+        description: "Missing required information. Please make sure you've selected a time slot.",
+        variant: "destructive"
+      });
+      return;
+    }
     
-    // Create the session data
-    const sessionData = {
-      coachId: selectedCoach.id,
-      userId: user.id,
-      scheduledAt: `${date}T${startTime}:00Z`,
-      duration: values.duration,
-      topic: values.topic,
-      notes: values.notes,
-      meetingType: values.meetingType,
-      status: "scheduled"
-    };
-    
-    console.log("[Schedule Session] Submitting session data:", sessionData);
-    createSessionMutation.mutate(sessionData);
+    try {
+      // Split the timeSlot value which should be in format "YYYY-MM-DD:HH:MM-HH:MM"
+      const [date, timeRange] = values.timeSlot.split(":");
+      if (!date || !timeRange) {
+        throw new Error("Invalid time slot format");
+      }
+      
+      const [startTime, endTime] = timeRange.split("-");
+      if (!startTime || !endTime) {
+        throw new Error("Invalid time range format");
+      }
+      
+      // Create the session data
+      const sessionData = {
+        coachId: selectedCoach.id,
+        userId: user.id,
+        scheduledAt: `${date}T${startTime}:00Z`,
+        duration: values.duration,
+        topic: values.topic || "Coaching Session",
+        notes: values.notes || "",
+        meetingType: values.meetingType,
+        status: "scheduled"
+      };
+      
+      console.log("[Schedule Session] Submitting session data:", sessionData);
+      createSessionMutation.mutate(sessionData);
+    } catch (error) {
+      console.error("[Schedule Session] Error processing form data:", error);
+      toast({
+        title: "Error",
+        description: "There was a problem processing your request. Please try again.",
+        variant: "destructive"
+      });
+    }
   };
   
   const isLoading = loadingAssignments || loadingCoaches;
