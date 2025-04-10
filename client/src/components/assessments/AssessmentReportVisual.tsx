@@ -258,7 +258,7 @@ export function AssessmentReportVisual({ report, onDownload, isDownloading }: As
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="pt-4">
-                      {/* Bar chart comparing self vs others */}
+                      {/* Bar chart comparing all respondent types side by side */}
                       <div className="w-full h-[220px] bg-white rounded-lg mb-4">
                         <ResponsiveContainer width="100%" height="100%">
                           <BarChart
@@ -267,25 +267,37 @@ export function AssessmentReportVisual({ report, onDownload, isDownloading }: As
                               Self: question.selfRating || 0,
                               Peer: question.relationshipRatings?.filter(r => r.relationship === 'peer')
                                 .reduce((sum, r) => sum + r.rating, 0) / 
-                                (question.relationshipRatings?.filter(r => r.relationship === 'peer').length || 1),
+                                (question.relationshipRatings?.filter(r => r.relationship === 'peer').length || 1) || 0,
                               Manager: question.relationshipRatings?.filter(r => r.relationship === 'manager')
                                 .reduce((sum, r) => sum + r.rating, 0) / 
-                                (question.relationshipRatings?.filter(r => r.relationship === 'manager').length || 1),
-                              Subordinate: question.relationshipRatings?.filter(r => r.relationship === 'direct_report')
+                                (question.relationshipRatings?.filter(r => r.relationship === 'manager').length || 1) || 0,
+                              DirectReport: question.relationshipRatings?.filter(r => r.relationship === 'direct_report')
                                 .reduce((sum, r) => sum + r.rating, 0) / 
-                                (question.relationshipRatings?.filter(r => r.relationship === 'direct_report').length || 1),
+                                (question.relationshipRatings?.filter(r => r.relationship === 'direct_report').length || 1) || 0,
+                              Other: question.relationshipRatings?.filter(r => 
+                                r.relationship !== 'peer' && 
+                                r.relationship !== 'manager' && 
+                                r.relationship !== 'direct_report' && 
+                                r.relationship !== 'self')
+                                .reduce((sum, r) => sum + r.rating, 0) / 
+                                (question.relationshipRatings?.filter(r => 
+                                  r.relationship !== 'peer' && 
+                                  r.relationship !== 'manager' && 
+                                  r.relationship !== 'direct_report' && 
+                                  r.relationship !== 'self').length || 1) || 0
                             }]}
                             margin={{ top: 20, right: 30, left: 20, bottom: 20 }}
                           >
                             <CartesianGrid strokeDasharray="3 3" />
                             <XAxis dataKey="name" tick={false} />
                             <YAxis domain={[0, 5]} />
-                            <Tooltip />
+                            <Tooltip formatter={(value) => value.toFixed(1)} />
                             <Legend />
                             <Bar dataKey="Self" fill="#8884d8" name="Self Rating" />
                             <Bar dataKey="Peer" fill="#82ca9d" name="Peer Rating" />
                             <Bar dataKey="Manager" fill="#ffc658" name="Manager Rating" />
-                            <Bar dataKey="Subordinate" fill="#ff8042" name="Subordinate Rating" />
+                            <Bar dataKey="DirectReport" fill="#ff8042" name="Direct Report" />
+                            <Bar dataKey="Other" fill="#d884d8" name="Other" />
                           </BarChart>
                         </ResponsiveContainer>
                       </div>
@@ -309,15 +321,117 @@ export function AssessmentReportVisual({ report, onDownload, isDownloading }: As
                               </div>
                             </div>
                             <div className="flex items-center">
-                              <div className="w-28 text-sm">Others Rating:</div>
+                              <div className="w-28 text-sm">Peer Rating:</div>
                               <div className="flex items-center">
                                 <div className="bg-green-200 h-8 rounded-md flex items-center justify-center font-semibold w-8 mr-2">
-                                  {question.averageRating.toFixed(1)}
+                                  {question.relationshipRatings?.filter(r => r.relationship === 'peer').length
+                                    ? (question.relationshipRatings?.filter(r => r.relationship === 'peer')
+                                        .reduce((sum, r) => sum + r.rating, 0) / 
+                                        question.relationshipRatings?.filter(r => r.relationship === 'peer').length)
+                                        .toFixed(1)
+                                    : 'N/A'}
                                 </div>
                                 <div className="w-full max-w-[200px] bg-gray-200 h-4 rounded">
                                   <div 
                                     className="bg-green-500 h-4 rounded" 
-                                    style={{ width: `${(question.averageRating / 5) * 100}%` }} 
+                                    style={{ width: `${(question.relationshipRatings?.filter(r => r.relationship === 'peer').length
+                                      ? (question.relationshipRatings?.filter(r => r.relationship === 'peer')
+                                          .reduce((sum, r) => sum + r.rating, 0) / 
+                                          question.relationshipRatings?.filter(r => r.relationship === 'peer').length) / 5 * 100
+                                      : 0)}%` }} 
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                            <div className="flex items-center">
+                              <div className="w-28 text-sm">Manager Rating:</div>
+                              <div className="flex items-center">
+                                <div className="bg-yellow-200 h-8 rounded-md flex items-center justify-center font-semibold w-8 mr-2">
+                                  {question.relationshipRatings?.filter(r => r.relationship === 'manager').length
+                                    ? (question.relationshipRatings?.filter(r => r.relationship === 'manager')
+                                        .reduce((sum, r) => sum + r.rating, 0) / 
+                                        question.relationshipRatings?.filter(r => r.relationship === 'manager').length)
+                                        .toFixed(1)
+                                    : 'N/A'}
+                                </div>
+                                <div className="w-full max-w-[200px] bg-gray-200 h-4 rounded">
+                                  <div 
+                                    className="bg-yellow-500 h-4 rounded" 
+                                    style={{ width: `${(question.relationshipRatings?.filter(r => r.relationship === 'manager').length
+                                      ? (question.relationshipRatings?.filter(r => r.relationship === 'manager')
+                                          .reduce((sum, r) => sum + r.rating, 0) / 
+                                          question.relationshipRatings?.filter(r => r.relationship === 'manager').length) / 5 * 100
+                                      : 0)}%` }} 
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                            <div className="flex items-center">
+                              <div className="w-28 text-sm">Direct Report:</div>
+                              <div className="flex items-center">
+                                <div className="bg-orange-200 h-8 rounded-md flex items-center justify-center font-semibold w-8 mr-2">
+                                  {question.relationshipRatings?.filter(r => r.relationship === 'direct_report').length
+                                    ? (question.relationshipRatings?.filter(r => r.relationship === 'direct_report')
+                                        .reduce((sum, r) => sum + r.rating, 0) / 
+                                        question.relationshipRatings?.filter(r => r.relationship === 'direct_report').length)
+                                        .toFixed(1)
+                                    : 'N/A'}
+                                </div>
+                                <div className="w-full max-w-[200px] bg-gray-200 h-4 rounded">
+                                  <div 
+                                    className="bg-orange-500 h-4 rounded" 
+                                    style={{ width: `${(question.relationshipRatings?.filter(r => r.relationship === 'direct_report').length
+                                      ? (question.relationshipRatings?.filter(r => r.relationship === 'direct_report')
+                                          .reduce((sum, r) => sum + r.rating, 0) / 
+                                          question.relationshipRatings?.filter(r => r.relationship === 'direct_report').length) / 5 * 100
+                                      : 0)}%` }} 
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                            <div className="flex items-center">
+                              <div className="w-28 text-sm">Other Rating:</div>
+                              <div className="flex items-center">
+                                <div className="bg-pink-200 h-8 rounded-md flex items-center justify-center font-semibold w-8 mr-2">
+                                  {question.relationshipRatings?.filter(r => 
+                                    r.relationship !== 'peer' && 
+                                    r.relationship !== 'manager' && 
+                                    r.relationship !== 'direct_report' && 
+                                    r.relationship !== 'self').length
+                                    ? (question.relationshipRatings?.filter(r => 
+                                        r.relationship !== 'peer' && 
+                                        r.relationship !== 'manager' && 
+                                        r.relationship !== 'direct_report' && 
+                                        r.relationship !== 'self')
+                                        .reduce((sum, r) => sum + r.rating, 0) / 
+                                        question.relationshipRatings?.filter(r => 
+                                          r.relationship !== 'peer' && 
+                                          r.relationship !== 'manager' && 
+                                          r.relationship !== 'direct_report' && 
+                                          r.relationship !== 'self').length)
+                                        .toFixed(1)
+                                    : 'N/A'}
+                                </div>
+                                <div className="w-full max-w-[200px] bg-gray-200 h-4 rounded">
+                                  <div 
+                                    className="bg-pink-500 h-4 rounded" 
+                                    style={{ width: `${(question.relationshipRatings?.filter(r => 
+                                      r.relationship !== 'peer' && 
+                                      r.relationship !== 'manager' && 
+                                      r.relationship !== 'direct_report' && 
+                                      r.relationship !== 'self').length
+                                      ? (question.relationshipRatings?.filter(r => 
+                                          r.relationship !== 'peer' && 
+                                          r.relationship !== 'manager' && 
+                                          r.relationship !== 'direct_report' && 
+                                          r.relationship !== 'self')
+                                          .reduce((sum, r) => sum + r.rating, 0) / 
+                                          question.relationshipRatings?.filter(r => 
+                                            r.relationship !== 'peer' && 
+                                            r.relationship !== 'manager' && 
+                                            r.relationship !== 'direct_report' && 
+                                            r.relationship !== 'self').length) / 5 * 100
+                                      : 0)}%` }} 
                                   />
                                 </div>
                               </div>
