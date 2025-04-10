@@ -149,37 +149,57 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
         });
 
-        const data = await response.json();
-        console.log("Logout response:", data);
-        
-        if (!response.ok) {
-          throw new Error(data.message || "Logout failed");
+        // Always consider logout successful, even if there's an error
+        // This prevents users from being stuck if server has issues
+        try {
+          const data = await response.json();
+          console.log("Logout response:", data);
+        } catch (parseError) {
+          console.log("No JSON in response, but continuing with logout");
         }
         
-        return data;
+        // Don't throw error even if response is not ok
+        return;
       } catch (error) {
         console.error("Logout error:", error);
-        throw new Error("Logout failed. Please try again.");
+        // Don't throw error, just log it
+        // Even if server fails, we'll still clear client-side session
+        return;
       }
     },
     onSuccess: () => {
       console.log("Logout successful, clearing query cache");
+      
+      // Clear all authentication data from client
       queryClient.setQueryData(["/api/user"], null);
       queryClient.clear();
+      
+      // Force clear any cookies by setting expired cookie
+      document.cookie = "connect.sid=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
       
       // Adding a short delay before redirect to ensure the session is fully cleared
       setTimeout(() => {
         console.log("Redirecting to login page");
         window.location.href = '/auth';
-      }, 100);
+      }, 300);
     },
     onError: (error: Error) => {
       console.error("Logout error in onError handler:", error);
+      
+      // Even if there's an error, still try to clear the client state
+      queryClient.setQueryData(["/api/user"], null);
+      queryClient.clear();
+      
       toast({
-        title: "Logout failed",
-        description: error.message,
+        title: "Logout may not be complete",
+        description: "Redirecting to login page. Please close all browser windows for complete logout.",
         variant: "destructive",
       });
+      
+      // Force redirect to login page even on error
+      setTimeout(() => {
+        window.location.href = '/auth';
+      }, 2000);
     },
   });
 

@@ -865,22 +865,37 @@ export function registerRoutes(app: Express): Server {
     try {
       console.log("Fetching webinars for user:", {
         isAuthenticated: req.isAuthenticated(),
-        user: req.user,
+        user: req.user ? { id: req.user.id, username: req.user.username } : null,
         isAdmin: req.user?.isAdmin,
         userType: req.user?.userType
       });
+      
+      // Check authentication
+      if (!req.isAuthenticated()) {
+        console.log("User is not authenticated, returning 401");
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required"
+        });
+      }
       
       // If admin or coach, return all webinars
       if (req.user?.isAdmin || req.user?.userType === 'coach') {
         const webinars = await storage.getAllWebinars();
         console.log(`${req.user?.isAdmin ? 'Admin' : 'Coach'} webinars retrieved:`, webinars?.length);
-        return res.json(webinars);
+        return res.json({
+          success: true,
+          data: webinars || []
+        });
       }
 
       // For regular users, get webinars from their assigned learning paths and direct enrollments
       const userId = req.user?.id;
       if (!userId) {
-        return res.status(401).json({ message: "Authentication required" });
+        return res.status(401).json({ 
+          success: false,
+          message: "Authentication required" 
+        });
       }
 
       // Get webinars from learning paths
@@ -1324,20 +1339,45 @@ export function registerRoutes(app: Express): Server {
   // Assessments endpoints
   app.get("/api/assessments", async (req, res) => {
     try {
+      console.log("Fetching assessments for user:", {
+        isAuthenticated: req.isAuthenticated(),
+        user: req.user ? { id: req.user.id, username: req.user.username } : null,
+        isAdmin: req.user?.isAdmin,
+        userType: req.user?.userType
+      });
+      
+      // Check authentication
+      if (!req.isAuthenticated()) {
+        console.log("User is not authenticated, returning 401");
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required"
+        });
+      }
+      
       // If admin, return all assessments
       if (req.user?.isAdmin) {
         const assessments = await storage.getAllAssessments();
-        return res.json(assessments);
+        return res.json({
+          success: true,
+          data: assessments || []
+        });
       }
 
       // For regular users, get assessments from their assigned learning paths
       const userId = req.user?.id;
       if (!userId) {
-        return res.status(401).json({ message: "Authentication required" });
+        return res.status(401).json({ 
+          success: false,
+          message: "Authentication required" 
+        });
       }
 
       const components = await storage.getUserLearningPathComponents(userId);
-      res.json(components.assessments);
+      res.json({
+        success: true,
+        data: components.assessments || []
+      });
     } catch (error) {
       console.error("Error fetching assessments:", error);
       res.status(500).json({
