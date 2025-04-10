@@ -602,7 +602,7 @@ const sessionFormSchema = z.object({
 
 type SessionFormValues = z.infer<typeof sessionFormSchema>;
 
-function ScheduleSessionForm({ onScheduled, initialCoachId }: { onScheduled: () => void, initialCoachId?: string }) {
+export function ScheduleSessionForm({ onScheduled, initialCoachId }: { onScheduled: () => void, initialCoachId?: string }) {
   const { user } = useAuth();
   const { toast } = useToast();
   const [selectedCoach, setSelectedCoach] = useState<number | null>(initialCoachId ? parseInt(initialCoachId) : null);

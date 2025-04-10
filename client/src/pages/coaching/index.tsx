@@ -13,6 +13,8 @@ import { Loader2, Calendar, Clock, Video, Eye, Edit, AlertCircle, CheckCircle, A
 import { useCoachCheck } from "@/components/coaching/coach-check";
 import MyCoach from "@/components/coaching/my-coach";
 import { format, isFuture, isPast } from "date-fns";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { ScheduleSessionForm } from "../../pages/coaching-sessions";
 
 // SessionsList component to display coaching sessions
 function SessionsList() {
@@ -364,16 +366,25 @@ export default function CoachingPage() {
                           </div>
                         </CardContent>
                         <CardFooter>
-                          <Button
-                            className="w-full"
-                            onClick={(e) => {
-                              e.stopPropagation(); 
-                              navigate(`/coaching/schedule/${coach.id}`);
-                            }}
-                          >
-                            <Calendar className="mr-2 h-4 w-4" />
-                            Schedule Session
-                          </Button>
+                          <Dialog>
+                            <DialogTrigger asChild>
+                              <Button
+                                className="w-full"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                }}
+                              >
+                                <Calendar className="mr-2 h-4 w-4" />
+                                Schedule Session
+                              </Button>
+                            </DialogTrigger>
+                            <DialogContent className="max-w-2xl" onClick={(e) => e.stopPropagation()}>
+                              <DialogHeader>
+                                <DialogTitle>Schedule Coaching Session</DialogTitle>
+                              </DialogHeader>
+                              <ScheduleSessionForm onScheduled={() => {}} initialCoachId={coach.id.toString()} />
+                            </DialogContent>
+                          </Dialog>
                         </CardFooter>
                       </Card>
                     ))}
