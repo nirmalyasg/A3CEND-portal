@@ -1,8 +1,8 @@
 {
   "variant": "vibrant",
-  "primary": "hsl(210 100% 50%)",
+  "primary": "#fa6793",
   "secondary": "hsl(216 65% 25%)",
-  "accent": "hsl(350 100% 76%)",
+  "accent": "#ff97a6",
   "appearance": "light",
   "radius": 0.6
 }
