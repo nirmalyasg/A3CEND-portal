@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { CoachingSession as BaseCoachingSession, Coach as SchemaCoach } from "@shared/schema";
+import { useCoachCheck } from "@/components/coaching/coach-check";
 
 // Define User interface for client-side operations
 interface User {
@@ -613,6 +614,17 @@ export function ScheduleSessionForm({ onScheduled, initialCoachId }: { onSchedul
   // Check if the current user is an admin
   const isAdmin = user?.userType === 'admin';
   
+  // Get assigned coach information using the useCoachCheck hook
+  const { hasAssignedCoach, assignedCoaches, isLoading: loadingAssignedCoaches } = useCoachCheck();
+  
+  // If user has an assigned coach and no coach is selected, auto-select their assigned coach
+  useEffect(() => {
+    if (!isAdmin && hasAssignedCoach && assignedCoaches?.length > 0 && !selectedCoach) {
+      // Select the first assigned coach
+      setSelectedCoach(assignedCoaches[0].coachId);
+    }
+  }, [hasAssignedCoach, assignedCoaches, selectedCoach, isAdmin]);
+  
   // Form setup
   const form = useForm<SessionFormValues>({
     resolver: zodResolver(sessionFormSchema),
@@ -625,9 +637,10 @@ export function ScheduleSessionForm({ onScheduled, initialCoachId }: { onSchedul
     },
   });
   
-  // Fetch the list of coaches
+  // Fetch the list of coaches (only for admin users)
   const { data: coaches, isLoading: loadingCoaches } = useQuery<Coach[]>({
     queryKey: ["/api/coaches"],
+    enabled: isAdmin, // Only fetch all coaches if user is admin
   });
   
   // Fetch the list of learners (only for admin users)
@@ -818,9 +831,14 @@ export function ScheduleSessionForm({ onScheduled, initialCoachId }: { onSchedul
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4">
           <label className="block text-sm font-medium mb-2">Select Coach</label>
-          {loadingCoaches ? (
+          
+          {/* Loading state */}
+          {(loadingCoaches || loadingAssignedCoaches) && (
             <Skeleton className="h-10 w-full" />
-          ) : (
+          )}
+          
+          {/* Admin view - show all coaches */}
+          {!loadingCoaches && isAdmin && (
             <div className="grid gap-2 grid-cols-1 sm:grid-cols-2">
               {coaches?.map((coach) => (
                 <div 
@@ -835,10 +853,48 @@ export function ScheduleSessionForm({ onScheduled, initialCoachId }: { onSchedul
                   <div className="text-xs text-muted-foreground mt-1">{coach.expertiseAreas?.join(", ")}</div>
                 </div>
               ))}
+              {(!coaches || coaches.length === 0) && (
+                <div className="text-muted-foreground text-sm">No coaches available</div>
+              )}
             </div>
           )}
-          {!loadingCoaches && (!coaches || coaches.length === 0) && (
-            <div className="text-muted-foreground text-sm">No coaches available</div>
+          
+          {/* Learner view - show only assigned coaches */}
+          {!loadingAssignedCoaches && !isAdmin && (
+            <>
+              {hasAssignedCoach ? (
+                <div className="grid gap-2 grid-cols-1 sm:grid-cols-1">
+                  {assignedCoaches.map((assignment) => {
+                    // Get coach ID from the assignment
+                    const coachId = assignment.coachId;
+                    
+                    // Get coach name from assignment if available, otherwise just show coach ID
+                    const coachName = assignment.coachName || `Coach ${coachId}`;
+                    
+                    return (
+                      <div 
+                        key={coachId}
+                        onClick={() => setSelectedCoach(coachId)} 
+                        className={`
+                          border rounded-md p-3 cursor-pointer transition-colors
+                          ${selectedCoach === coachId ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}
+                        `}
+                      >
+                        <div className="font-medium">{coachName}</div>
+                        <div className="text-xs text-muted-foreground mt-1">
+                          Your assigned coach
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="p-4 bg-amber-50 border border-amber-200 rounded-md">
+                  <p className="text-amber-800">You have not been assigned a coach yet.</p>
+                  <p className="text-sm text-amber-700 mt-1">Please contact an administrator to get a coach assigned to you.</p>
+                </div>
+              )}
+            </>
           )}
         </div>
         
