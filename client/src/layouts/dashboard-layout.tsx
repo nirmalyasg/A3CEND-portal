@@ -163,28 +163,28 @@ function TopNavigation() {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
-                  <Link to="/profile" className="cursor-pointer">
-                    <User className="mr-2 h-4 w-4" />
+                  <Link to="/profile" className="cursor-pointer hover:text-[#028096] focus:text-[#028096]">
+                    <User className="mr-2 h-4 w-4 text-[#04aac4]" />
                     <span>Profile</span>
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link to="/settings" className="cursor-pointer">
-                    <Settings className="mr-2 h-4 w-4" />
+                  <Link to="/settings" className="cursor-pointer hover:text-[#028096] focus:text-[#028096]">
+                    <Settings className="mr-2 h-4 w-4 text-[#04aac4]" />
                     <span>Settings</span>
                   </Link>
                 </DropdownMenuItem>
                 {user?.isAdmin && (
                   <>
                     <DropdownMenuItem asChild>
-                      <Link to="/teams-config" className="cursor-pointer">
-                        <Calendar className="mr-2 h-4 w-4" />
+                      <Link to="/teams-config" className="cursor-pointer hover:text-[#028096] focus:text-[#028096]">
+                        <Calendar className="mr-2 h-4 w-4 text-[#04aac4]" />
                         <span>Teams Config</span>
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
-                      <Link to="/lominger-import" className="cursor-pointer">
-                        <Database className="mr-2 h-4 w-4" />
+                      <Link to="/lominger-import" className="cursor-pointer hover:text-[#028096] focus:text-[#028096]">
+                        <Database className="mr-2 h-4 w-4 text-[#04aac4]" />
                         <span>Lominger Import</span>
                       </Link>
                     </DropdownMenuItem>
@@ -193,7 +193,7 @@ function TopNavigation() {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={logout}
-                  className="cursor-pointer text-red-600"
+                  className="cursor-pointer text-[#fa6793] hover:text-[#fa6793]/80 focus:text-[#fa6793]/80"
                 >
                   <LogOut className="mr-2 h-4 w-4" />
                   <span>Log out</span>
@@ -226,11 +226,11 @@ function SideNavigation() {
               className={cn(
                 "flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
                 isActive
-                  ? "bg-primary text-primary-foreground font-medium"
-                  : "hover:bg-muted"
+                  ? "bg-[#04aac4] text-white font-medium"
+                  : "hover:bg-[#04aac4]/10 hover:text-[#028096]"
               )}
             >
-              <item.icon className="h-5 w-5" />
+              <item.icon className={cn("h-5 w-5", isActive ? "text-white" : "text-[#028096]")} />
               <span>{item.title}</span>
             </Link>
           );
