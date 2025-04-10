@@ -505,7 +505,7 @@ export default function AssessmentAssignmentPage() {
                     </Button>
                   </AlertDescription>
                 </Alert>
-              ) : !isAssessmentCompleted && (
+              ) : (
                 <RespondentForm 
                   assessmentAssignmentId={assignment.id} 
                   onSuccess={() => refetch()} 
@@ -516,7 +516,7 @@ export default function AssessmentAssignmentPage() {
                 assessmentAssignmentId={assignment.id} 
               />
               
-              {!isAssessmentCompleted && assignment.respondents && assignment.respondents.length > 0 && (
+              {assignment.respondents && assignment.respondents.length > 0 && (
                 <Card>
                   <CardFooter className="flex justify-between py-4">
                     <div className="text-sm text-muted-foreground">
