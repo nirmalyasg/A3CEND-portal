@@ -498,9 +498,12 @@ assessment360Router.get("/respond/:token", async (req: Request, res: Response) =
     }
     
     // Check if the respondent has already completed the assessment
+    // But don't block the request, just inform the client that it's already completed
+    // This allows the client to retrieve already submitted data or draft data
     if (respondent.status === "completed") {
       console.log(`[360 Assessment Router] Respondent ${respondent.id} has already completed the assessment`);
-      return res.status(400).json({ success: false, error: "You have already completed this assessment" });
+      // We're going to continue processing instead of blocking
+      // The client will decide how to handle already completed assessments
     }
     
     // Check if the assessment has expired
@@ -1007,6 +1010,10 @@ assessment360Router.post("/respond/:token", async (req: Request, res: Response) 
     console.log(`[360 Router] Received assessment submission for token: ${token}`);
     console.log(`[360 Router] Request body:`, JSON.stringify(req.body, null, 2));
     
+    // Check if this is a draft submission
+    const isDraft = req.body.isDraft === true;
+    console.log(`[360 Router] Is draft submission: ${isDraft}`);
+    
     const respondent = await storage.getAssessmentRespondentByToken(token);
     
     if (!respondent || !respondent.assessmentAssignment) {
@@ -1024,7 +1031,8 @@ assessment360Router.post("/respond/:token", async (req: Request, res: Response) 
     });
     
     // Check if the respondent has already completed the assessment
-    if (respondent.status === "completed") {
+    // Only block if this is a final submission, not a draft
+    if (respondent.status === "completed" && !isDraft) {
       console.log(`[360 Router] Respondent ${respondent.id} has already completed the assessment`);
       return res.status(400).json({ success: false, error: "You have already completed this assessment" });
     }
@@ -1098,45 +1106,53 @@ assessment360Router.post("/respond/:token", async (req: Request, res: Response) 
     });
     
     // Check if there are valid ratings (greater than 0)
+    // For draft saves, we don't require valid ratings
     const hasValidRatings = answers.some((a: any) => a.answer > 0);
     
-    if (!hasValidRatings) {
-      console.log(`[360 Router] No valid ratings provided in submission`);
+    if (!isDraft && !hasValidRatings) {
+      console.log(`[360 Router] No valid ratings provided in final submission`);
       return res.status(400).json({ 
         success: false, 
         error: "Please provide at least one rating before submitting the assessment" 
       });
     }
     
-    console.log(`[360 Router] Processing submission for assignment ${respondent.assessmentAssignment.id}, respondent ${respondent.id}`);
+    console.log(`[360 Router] Processing ${isDraft ? 'draft' : 'final'} submission for assignment ${respondent.assessmentAssignment.id}, respondent ${respondent.id}`);
     console.log(`[360 Router] Number of responses: ${answers.length}`);
     
     const responseData = {
       assessmentAssignmentId: respondent.assessmentAssignment.id,
       respondentId: respondent.id,
       isSelfAssessment: respondent.relationship === "self",
-      submittedAt: new Date(),
+      submittedAt: isDraft ? null : new Date(), // Only set submission date for final submissions
       createdAt: new Date(),
       updatedAt: new Date(),
       responseData: {
         answers: answers,
         comments: req.body.comments || "",
         timestamp: new Date().toISOString(),
-        // Explicitly mark this as a final submission (not a draft)
-        isDraft: false
+        isDraft: isDraft // Save draft status in the response data
       },
     };
     
     // Submit the response
-    console.log(`[360 Router] Submitting response to storage for respondent ${respondent.id}`);
+    console.log(`[360 Router] Submitting response to storage for respondent ${respondent.id}, isDraft: ${isDraft}`);
     const response = await storage.submitAssessmentResponse(responseData);
     console.log(`[360 Router] Successfully submitted response, ID: ${response.id}`);
     
-    // Explicitly update respondent status to completed
-    console.log(`[360 Router] Updating respondent ${respondent.id} status to completed`);
-    await storage.updateRespondentStatus(respondent.id, "completed");
+    // Only update respondent status to completed for final submissions
+    if (!isDraft) {
+      console.log(`[360 Router] Updating respondent ${respondent.id} status to completed`);
+      await storage.updateRespondentStatus(respondent.id, "completed");
+    } else {
+      console.log(`[360 Router] Keeping respondent ${respondent.id} in in_progress status (draft submission)`);
+    }
     
-    res.status(201).json({ success: true, data: response });
+    res.status(201).json({ 
+      success: true, 
+      data: response,
+      message: isDraft ? "Draft saved successfully" : "Assessment submitted successfully" 
+    });
   } catch (error) {
     console.error("[360 Router] Error submitting assessment response:", error);
     res.status(400).json({ 
