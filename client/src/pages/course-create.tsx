@@ -328,13 +328,36 @@ export default function CourseCreatePage(props: any) {
         </div>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            {/* Tabs for organizing form fields */}
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <form 
+            // Use a custom onSubmit handler to prevent automatic form submission
+            onSubmit={(e) => {
+              // Always prevent default browser submission
+              e.preventDefault();
+              e.stopPropagation();
+              
+              // Only process form submission when we explicitly call it
+              // or when Submit button is clicked on the final tab
+              if (activeTab === "prerequisites") {
+                console.log("Form submission from Prerequisites tab, proceeding with submit");
+                form.handleSubmit(onSubmit)(e);
+              } else {
+                console.log("Form submission attempt from non-final tab, preventing submission");
+              }
+            }} 
+            className="space-y-6"
+          >
+            {/* Tabs for organizing form fields with type="button" to prevent form submission */}
+            <Tabs 
+              value={activeTab} 
+              onValueChange={(value) => {
+                console.log(`Tab changing from ${activeTab} to ${value}`);
+                setActiveTab(value);
+              }} 
+              className="w-full">
               <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="basic">Basic Information</TabsTrigger>
-                <TabsTrigger value="details">Course Details</TabsTrigger>
-                <TabsTrigger value="prerequisites">Prerequisites & Skills</TabsTrigger>
+                <TabsTrigger type="button" value="basic">Basic Information</TabsTrigger>
+                <TabsTrigger type="button" value="details">Course Details</TabsTrigger>
+                <TabsTrigger type="button" value="prerequisites">Prerequisites & Skills</TabsTrigger>
               </TabsList>
               
               {/* Basic Information Tab */}
@@ -650,9 +673,14 @@ export default function CourseCreatePage(props: any) {
                   <Button 
                     type="button" 
                     variant="secondary"
-                    onClick={() => {
+                    onClick={(e) => {
+                      // Prevent any form submission event
+                      e.preventDefault();
+                      e.stopPropagation();
+                      
                       const currentIndex = ["basic", "details", "prerequisites"].indexOf(activeTab);
                       if (currentIndex > 0) {
+                        console.log("Moving to previous tab:", ["basic", "details", "prerequisites"][currentIndex - 1]);
                         setActiveTab(["basic", "details", "prerequisites"][currentIndex - 1]);
                       }
                     }}
@@ -664,9 +692,14 @@ export default function CourseCreatePage(props: any) {
                 {activeTab !== "prerequisites" ? (
                   <Button 
                     type="button" 
-                    onClick={() => {
+                    onClick={(e) => {
+                      // Prevent any form submission event
+                      e.preventDefault();
+                      e.stopPropagation();
+                      
                       const currentIndex = ["basic", "details", "prerequisites"].indexOf(activeTab);
                       if (currentIndex < 2) {
+                        console.log("Moving to next tab:", ["basic", "details", "prerequisites"][currentIndex + 1]);
                         setActiveTab(["basic", "details", "prerequisites"][currentIndex + 1]);
                       }
                     }}
