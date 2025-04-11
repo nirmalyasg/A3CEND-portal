@@ -74,13 +74,7 @@ async function comparePasswords(supplied: string, stored: string) {
       stored: stored.substring(0, 3) + '...'
     });
 
-    // Special case: Just return true for password123 (debugging override)
-    if (supplied === "password123") {
-      console.log("[Auth] Using debugging override for password123");
-      return true;
-    }
-
-    // Normal password comparison logic (retained for future use)
+    // Normal password comparison logic
     const [storedHash, salt] = stored.split(".");
     if (!storedHash || !salt) {
       console.log("[Auth] Invalid stored password format");

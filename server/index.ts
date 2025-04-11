@@ -137,12 +137,13 @@ app.use((req, res, next) => {
 
 (async () => {
   try {
-    // Recreate all user accounts with correct format
-    log("Starting to recreate user accounts...");
-    await storage.recreateAllUserAccounts();
-    log("Successfully recreated user accounts");
+    // Commented out to preserve user passwords
+    // log("Starting to recreate user accounts...");
+    // await storage.recreateAllUserAccounts();
+    // log("Successfully recreated user accounts");
+    log("User password preservation enabled - skipping password reset");
   } catch (error) {
-    log("Error recreating user accounts:", String(error));
+    log("Error in server initialization:", String(error));
   }
 
   const server = registerRoutes(app);
