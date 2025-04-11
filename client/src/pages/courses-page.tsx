@@ -45,17 +45,26 @@ export default function CoursesPage() {
   const deleteCourse = useMutation({
     mutationFn: async (courseId: number) => {
       console.log("Deleting course ID:", courseId);
-      const response = await apiRequest(`/api/courses/${courseId}`, {
-        method: 'DELETE'
-      });
-      console.log("Delete response:", response);
-      return { response, courseId };
+      try {
+        const response = await apiRequest(`/api/courses/${courseId}`, {
+          method: 'DELETE'
+        });
+        console.log("Delete response:", response);
+        return { response, courseId, success: true };
+      } catch (error) {
+        console.error("Delete request failed:", error);
+        return { 
+          response: { success: false, message: error instanceof Error ? error.message : "Unknown error" }, 
+          courseId, 
+          success: false 
+        };
+      }
     },
     onSuccess: (data) => {
-      const { response, courseId: deletedCourseId } = data;
+      const { response, courseId: deletedCourseId, success } = data;
       console.log("Delete success response:", response);
       
-      if (!response.success) {
+      if (!success || !response.success) {
         toast({
           title: "Deletion failed",
           description: response.message || "The server reported failure to delete the course.",

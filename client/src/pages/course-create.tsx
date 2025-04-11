@@ -74,14 +74,33 @@ export default function CourseCreatePage(props: any) {
     enabled: isEditMode, // Only fetch if we're in edit mode
     staleTime: 0, // Disable caching for this query to ensure we always get fresh data
     retry: 3, // Try up to 3 times in case of failure
+    // Custom fetcher to handle the direct API call
+    queryFn: async () => {
+      try {
+        console.log(`Direct API call to get course with ID: ${id}`);
+        const response = await fetch(`/api/courses/${id}`, {
+          credentials: 'include'
+        });
+        if (!response.ok) {
+          throw new Error(`Failed to fetch course: ${response.status} ${response.statusText}`);
+        }
+        const data = await response.json();
+        console.log(`API response for course ${id}:`, data);
+        return data;
+      } catch (error) {
+        console.error(`Error fetching course ${id}:`, error);
+        throw error;
+      }
+    }
   });
   
-  // Log the query parameters
+  // Log the query parameters and response
   console.log("Course edit query:", { 
     isEditMode, 
     id,
     courseDataReceived: !!courseData,
-    courseDataType: courseData ? typeof courseData : 'undefined'
+    courseDataType: courseData ? typeof courseData : 'undefined',
+    courseDataDetails: courseData ? JSON.stringify(courseData).substring(0, 200) + '...' : 'undefined'
   });
   
   // Set form values when course data is loaded (edit mode)
