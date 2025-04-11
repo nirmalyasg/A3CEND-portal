@@ -2548,13 +2548,13 @@ export class DatabaseStorage implements IStorage {
     let createdResponse;
     
     try {
-      // Check if this is a draft submission - treat it as a draft unless explicitly false
+      // Check if this is a draft submission - explicitly check the isDraft flag
       // Add logging to debug what we're receiving
       console.log("[Storage DEBUG] Response data:", JSON.stringify(response.responseData, null, 2));
       console.log("[Storage DEBUG] isDraft value from response:", response.responseData?.isDraft);
       
-      // Explicitly check for false to handle undefined/null case
-      const isDraftSubmission = response.responseData?.isDraft !== false;
+      // Correct logic: Only treat as draft if isDraft is explicitly true
+      const isDraftSubmission = response.responseData?.isDraft === true;
       console.log(`[Storage] Submitting assessment response, assignment ID: ${response.assessmentAssignmentId}, is self-assessment: ${response.isSelfAssessment}, is draft: ${isDraftSubmission}, response data length: ${JSON.stringify(response.responseData).length}`);
       
       // Check for an existing response with the same criteria 
@@ -2597,9 +2597,12 @@ export class DatabaseStorage implements IStorage {
         createdResponse = created;
       }
 
-      // If this is a respondent completing their assessment, update their status
-      if (response.respondentId) {
+      // If this is a respondent completing their assessment and it's not a draft, update their status
+      if (response.respondentId && !isDraftSubmission) {
         await this.updateRespondentStatus(response.respondentId, "completed");
+      } else if (response.respondentId && isDraftSubmission) {
+        // For drafts, ensure the status remains in_progress
+        await this.updateRespondentStatus(response.respondentId, "in_progress");
       }
       
       // Check if all respondents have completed their assessments
@@ -2687,7 +2690,24 @@ export class DatabaseStorage implements IStorage {
     try {
       console.log(`[Storage] Looking for draft response for respondent ${respondentId}`);
       
-      // Get the response for the respondent
+      // First, try to find responses with isDraft = true in the response data
+      // This is the primary way to identify drafts now
+      const responses = await db
+        .select()
+        .from(assessmentResponses)
+        .where(eq(assessmentResponses.respondentId, respondentId));
+        
+      // Find any response with isDraft flag explicitly set to true
+      const draftByFlag = responses.find(
+        r => r.responseData && r.responseData.isDraft === true
+      );
+      
+      if (draftByFlag) {
+        console.log(`[Storage] Found draft response by isDraft flag for respondent ${respondentId}`);
+        return draftByFlag;
+      }
+      
+      // As a fallback, check for null submittedAt
       const [draft] = await db
         .select()
         .from(assessmentResponses)
@@ -2698,18 +2718,7 @@ export class DatabaseStorage implements IStorage {
           )
         );
       
-      // Also try to find responses with isDraft = true in the response data
-      if (!draft) {
-        const [draftByFlag] = await db
-          .select()
-          .from(assessmentResponses)
-          .where(eq(assessmentResponses.respondentId, respondentId));
-        
-        if (draftByFlag && draftByFlag.responseData && draftByFlag.responseData.isDraft === true) {
-          console.log(`[Storage] Found draft response by isDraft flag for respondent ${respondentId}`);
-          return draftByFlag;
-        }
-      } else {
+      if (draft) {
         console.log(`[Storage] Found draft response by null submittedAt for respondent ${respondentId}`);
         return draft;
       }

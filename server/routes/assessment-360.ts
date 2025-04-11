@@ -1141,12 +1141,9 @@ assessment360Router.post("/respond/:token", async (req: Request, res: Response) 
     console.log(`[360 Router] Successfully submitted response, ID: ${response.id}`);
     
     // Only update respondent status to completed for final submissions
-    if (!isDraft) {
-      console.log(`[360 Router] Updating respondent ${respondent.id} status to completed`);
-      await storage.updateRespondentStatus(respondent.id, "completed");
-    } else {
-      console.log(`[360 Router] Keeping respondent ${respondent.id} in in_progress status (draft submission)`);
-    }
+    // Status is already managed properly in the storage.submitAssessmentResponse method
+    // This ensures we don't double-update status which might cause conflicts
+    console.log(`[360 Router] Response saved. Status updated by the storage layer: isDraft=${isDraft}`);
     
     res.status(201).json({ 
       success: true, 
