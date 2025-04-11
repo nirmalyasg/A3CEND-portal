@@ -49,43 +49,69 @@ export default function CoursesPage() {
         method: 'DELETE'
       });
       console.log("Delete response:", response);
-      return response;
+      return { response, courseId };
     },
-    onSuccess: (data, deletedCourseId) => {
-      console.log("Delete success response:", data);
+    onSuccess: (data) => {
+      const { response, courseId: deletedCourseId } = data;
+      console.log("Delete success response:", response);
+      
+      if (!response.success) {
+        toast({
+          title: "Deletion failed",
+          description: response.message || "The server reported failure to delete the course.",
+          variant: "destructive",
+        });
+        return;
+      }
       
       toast({
         title: "Course deleted",
-        description: "The course has been successfully deleted.",
+        description: response.message || "The course has been successfully deleted.",
         variant: "default",
       });
       
-      // We handle the cache update directly to ensure the UI updates immediately
-      queryClient.setQueryData([endpoint], (oldData: any) => {
+      // STEP 1: Update all caches that may contain this course
+      // First update the all courses endpoint cache
+      queryClient.setQueryData(['/api/courses'], (oldData: any) => {
         if (!oldData || !oldData.success || !oldData.data) return oldData;
-        
-        // Create new data array without the deleted course
-        const filteredCourses = oldData.data.filter((course: any) => course.id !== deletedCourseId);
-        console.log("Filtered courses after deletion:", filteredCourses.length);
-        
         return {
           ...oldData,
-          data: filteredCourses
+          data: oldData.data.filter((course: any) => course.id !== deletedCourseId)
         };
       });
       
-      // After directly updating the cache, we also invalidate it to ensure future refetches get fresh data
-      queryClient.invalidateQueries({ queryKey: [endpoint] }); 
+      // Then update the enrolled courses endpoint cache
+      queryClient.setQueryData(['/api/courses/enrolled'], (oldData: any) => {
+        if (!oldData || !oldData.success || !oldData.data) return oldData;
+        return {
+          ...oldData,
+          data: oldData.data.filter((course: any) => course.id !== deletedCourseId)
+        };
+      });
+      
+      // Also remove this specific course from the cache if it exists
+      queryClient.removeQueries({ queryKey: ['/api/courses', deletedCourseId] });
+      
+      // STEP 2: Force all related queries to refetch to ensure data consistency
+      queryClient.invalidateQueries({ queryKey: ['/api/courses'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/courses/enrolled'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/learning-paths'] }); // Learning paths may contain this course
+      
+      console.log(`Course ${deletedCourseId} removed from cache and all related queries invalidated`);
       
       setIsAlertDialogOpen(false);
       setCourseToDelete(null);
     },
     onError: (error: Error) => {
+      console.error("Course deletion error:", error);
       toast({
         title: "Error",
         description: `Failed to delete course: ${error.message}`,
         variant: "destructive",
       });
+      
+      // Make sure the dialog closes even on error
+      setIsAlertDialogOpen(false);
     }
   });
 

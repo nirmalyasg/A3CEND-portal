@@ -87,34 +87,53 @@ export default function CourseCreatePage(props: any) {
   // Set form values when course data is loaded (edit mode)
   useEffect(() => {
     if (isEditMode && courseData) {
-      // Handle both response formats: {success: true, data: {...}} or directly {...}
-      const course = courseData.success ? courseData.data : courseData;
-      
-      console.log("Loaded course data for editing:", course);
-      
-      if (course) {
-        // Reset the form with the course data
-        form.reset({
-          ...course,
-          // Ensure we properly handle possibly missing fields
-          title: course.title || '',
-          description: course.description || '',
-          learningObjectives: course.learningObjectives || [],
-          skillIds: course.skillIds || [],
-          format: (course.format as any) || 'self-paced',
-          difficulty: (course.difficulty as any) || 'beginner',
-          category: course.category || 'General',
-          isActive: course.isActive ?? true,
-          estimatedDuration: course.estimatedDuration || 60,
-          prerequisites: course.prerequisites || {
-            requiredSkills: [],
-            requiredCourses: [],
-            recommendedSkills: []
-          }
-        });
+      try {
+        // Safely handle any response format with type narrowing
+        let course;
         
-        // Force a form validation after loading the data
-        form.trigger();
+        if (typeof courseData === 'object') {
+          if ('success' in courseData && courseData.success === true && 'data' in courseData) {
+            // Format: {success: true, data: {...}}
+            course = courseData.data;
+          } else if ('id' in courseData && 'title' in courseData) {
+            // Format: Direct course object {...}
+            course = courseData;
+          }
+        }
+        
+        console.log("Course data format detected:", course ? "Valid course data found" : "No valid course data found");
+        console.log("Raw course data for debugging:", JSON.stringify(courseData, null, 2));
+        
+        if (course && course.id) {
+          console.log("Filling form with course data:", course.title);
+          
+          // Reset the form with the course data
+          form.reset({
+            title: course.title || '',
+            description: course.description || '',
+            learningObjectives: course.learningObjectives || [],
+            skillIds: course.skillIds || [],
+            format: (course.format as any) || 'self-paced',
+            difficulty: (course.difficulty as any) || 'beginner',
+            category: course.category || 'General',
+            isActive: course.isActive ?? true,
+            estimatedDuration: course.estimatedDuration || 60,
+            prerequisites: course.prerequisites || {
+              requiredSkills: [],
+              requiredCourses: [],
+              recommendedSkills: []
+            }
+          });
+          
+          // Force a form validation after loading the data
+          setTimeout(() => {
+            form.trigger();
+          }, 100);
+        } else {
+          console.error("Could not find valid course data in API response:", courseData);
+        }
+      } catch (error) {
+        console.error("Error processing course data:", error);
       }
     }
   }, [courseData, form, isEditMode, id]);

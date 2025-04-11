@@ -582,41 +582,75 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
   
-  async deleteCourse(id: number): Promise<void> {
+  async deleteCourse(id: number): Promise<boolean> {
     try {
       console.log(`[Storage] Deleting course with ID: ${id}`);
+      
+      // First, verify the course exists
+      const existingCourse = await db.query.courses.findFirst({
+        where: eq(courses.id, id)
+      });
+      
+      if (!existingCourse) {
+        console.error(`[Storage] Cannot delete course with ID ${id} because it does not exist`);
+        return false;
+      }
       
       // Use transaction to ensure all related records are deleted or none at all
       await db.transaction(async (tx) => {
         // 1. First, delete any learning path component progress entries referencing this course
-        await tx
+        const lpProgress = await tx
           .delete(learningPathComponentProgress)
           .where(and(
             eq(learningPathComponentProgress.componentType, 'course'),
             eq(learningPathComponentProgress.componentId, id)
           ));
-        console.log(`[Storage] Deleted learning path component progress entries for course ${id}`);
+        console.log(`[Storage] Deleted ${lpProgress.count} learning path component progress entries for course ${id}`);
         
         // 2. Delete course enrollments
-        await tx
+        const enrollments = await tx
           .delete(courseEnrollments)
           .where(eq(courseEnrollments.courseId, id));
-        console.log(`[Storage] Deleted course enrollments for course ${id}`);
+        console.log(`[Storage] Deleted ${enrollments.count} course enrollments for course ${id}`);
         
         // 3. Delete course content
-        await tx
+        const content = await tx
           .delete(courseContent)
           .where(eq(courseContent.courseId, id));
-        console.log(`[Storage] Deleted course content for course ${id}`);
+        console.log(`[Storage] Deleted ${content.count} course content items for course ${id}`);
         
-        // 4. Finally, delete the course itself
-        await tx
+        // 4. Delete any learning path associations
+        const lpComponents = await tx
+          .delete(learningPathComponents)
+          .where(and(
+            eq(learningPathComponents.componentType, 'course'),
+            eq(learningPathComponents.componentId, id)
+          ));
+        console.log(`[Storage] Deleted ${lpComponents.count} learning path component associations for course ${id}`);
+        
+        // 5. Finally, delete the course itself
+        const deletedCourse = await tx
           .delete(courses)
           .where(eq(courses.id, id));
-        console.log(`[Storage] Deleted course ${id}`);
+        console.log(`[Storage] Deleted course ${id}, affected rows: ${deletedCourse.count}`);
+        
+        if (deletedCourse.count === 0) {
+          throw new Error(`Failed to delete course with ID ${id}`);
+        }
       });
       
+      // Verify course was actually deleted
+      const checkIfDeleted = await db.query.courses.findFirst({
+        where: eq(courses.id, id)
+      });
+      
+      if (checkIfDeleted) {
+        console.error(`[Storage] Course with ID ${id} still exists after deletion!`);
+        return false;
+      }
+      
       console.log(`[Storage] Successfully deleted course with ID: ${id} and all related records`);
+      return true;
     } catch (error) {
       console.error(`[Storage] Error deleting course with ID: ${id}:`, error);
       throw error;

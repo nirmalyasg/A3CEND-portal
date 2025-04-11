@@ -39,17 +39,25 @@ router.delete("/:id", checkAdminAccess, async (req: Request, res: Response) => {
     
     console.log(`[Course Delete] Deleting course ID: ${courseId} - "${existingCourse.title}"`);
     
-    // Delete the course
-    await storage.deleteCourse(courseId);
+    // Delete the course (deleteCourse now returns a boolean success value)
+    const deleted = await storage.deleteCourse(courseId);
     
-    // Double check the course was deleted before returning success
+    if (!deleted) {
+      console.error(`[Course Delete] Course deletion returned false for ID: ${courseId}`);
+      return res.status(500).json({
+        success: false,
+        message: "Course deletion failed - database operation did not complete successfully",
+      });
+    }
+    
+    // Even if the operation reported success, double check to be completely certain
     const checkDeleted = await storage.getCourse(courseId);
     
     if (checkDeleted) {
-      console.error(`[Course Delete] Course still exists after deletion attempted: ${courseId}`);
+      console.error(`[Course Delete] Course still exists after deletion reported as successful: ${courseId}`);
       return res.status(500).json({
         success: false,
-        message: "Course deletion failed - course still exists in database",
+        message: "Course deletion failed - course still exists in database after successful deletion operation",
       });
     }
     
