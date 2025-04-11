@@ -1543,10 +1543,22 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
     },
     onSuccess: (data) => {
       console.log('Mutation success, invalidating queries and closing dialog');
+      
+      // Invalidate both the course-specific and content-specific queries
       queryClient.invalidateQueries({ queryKey: [`/api/courses/${course.id}`] });
-      setEditDialogOpen(false);
+      queryClient.invalidateQueries({ queryKey: [`/api/courses/${course.id}/content`] });
+      
+      // Invalidate the courses list as well
+      queryClient.invalidateQueries({ queryKey: ['/api/courses'] });
+      
+      // Show success message
       toast({ title: "Course updated successfully" });
-      form.reset();
+      
+      // Reset form and close dialog with a slight delay to ensure data is refreshed
+      setTimeout(() => {
+        form.reset();
+        setEditDialogOpen(false);
+      }, 500);
     },
     onError: (error: Error) => {
       console.error('Mutation error:', error);
@@ -2108,6 +2120,17 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
               <Button 
                 type="submit" 
                 disabled={updateMutation.isPending || isLoadingSkills}
+                onClick={(e) => {
+                  // Prevent the dialog from closing prematurely
+                  e.preventDefault();
+                  e.stopPropagation();
+                  
+                  // Handle form submission
+                  form.handleSubmit(onSubmit)(e);
+                  
+                  // Return false to prevent default button behavior
+                  return false;
+                }}
               >
                 {updateMutation.isPending ? (
                   <>
