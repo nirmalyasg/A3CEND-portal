@@ -1571,6 +1571,17 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
       return false;
     }
 
+    // Check if no skills are selected but we're expecting skills
+    if (!data.skillIds || data.skillIds.length === 0) {
+      // Show a confirmation dialog before proceeding without skills
+      if (!window.confirm("No skills are selected for this course. Do you want to continue without adding skills?")) {
+        console.log("Form submission canceled - no skills selected");
+        // Focus the skills section to draw user's attention
+        document.querySelector('[name="skillIds"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return false; // Cancel form submission
+      }
+    }
+
     // Ensure skillIds is an array of numbers and properly convert any string IDs
     let skillIdsAsNumbers: number[] = [];
     if (Array.isArray(data.skillIds) && data.skillIds.length > 0) {
