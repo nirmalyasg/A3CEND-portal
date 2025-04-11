@@ -2211,64 +2211,68 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
             </Tabs>
 
             <DialogFooter className="flex justify-between">
-              {activeTab !== "basic" && (
-                <Button 
-                  type="button" 
-                  variant="outline"
-                  onClick={() => {
-                    const currentIndex = tabOrder.indexOf(activeTab);
-                    if (currentIndex > 0) {
-                      setActiveTab(tabOrder[currentIndex - 1]);
-                    }
-                  }}
-                >
-                  Previous
-                </Button>
-              )}
+              <div>
+                {activeTab !== "basic" && (
+                  <Button 
+                    type="button" 
+                    variant="outline"
+                    onClick={() => {
+                      const currentIndex = tabOrder.indexOf(activeTab);
+                      if (currentIndex > 0) {
+                        setActiveTab(tabOrder[currentIndex - 1]);
+                      }
+                    }}
+                  >
+                    Previous
+                  </Button>
+                )}
+              </div>
               
-              {activeTab !== "prerequisites" ? (
-                <Button 
-                  type="button" 
-                  onClick={() => {
-                    const currentIndex = tabOrder.indexOf(activeTab);
-                    if (currentIndex < tabOrder.length - 1) {
-                      setActiveTab(tabOrder[currentIndex + 1]);
-                    }
-                  }}
-                >
-                  Next
-                </Button>
-              ) : (
-                <Button 
-                  type="submit" 
-                  disabled={updateMutation.isPending || isLoadingSkills}
-                  onClick={(e) => {
-                    // Prevent the dialog from closing prematurely
-                    e.preventDefault();
-                    e.stopPropagation();
-                    
-                    // Handle form submission
-                    form.handleSubmit(onSubmit)(e);
-                    
-                    // Return false to prevent default button behavior
-                    return false;
-                  }}
-                >
-                  {updateMutation.isPending ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Updating...
-                    </>
-                  ) : isLoadingSkills ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Loading Skills...
-                    </>
-                  ) : (
-                    'Update Course'
-                  )}
-                </Button>
-              )}
+              <div>
+                {activeTab !== "prerequisites" ? (
+                  <Button 
+                    type="button" 
+                    onClick={() => {
+                      const currentIndex = tabOrder.indexOf(activeTab);
+                      if (currentIndex < tabOrder.length - 1) {
+                        setActiveTab(tabOrder[currentIndex + 1]);
+                      }
+                    }}
+                  >
+                    Next
+                  </Button>
+                ) : (
+                  <Button 
+                    type="submit" 
+                    disabled={updateMutation.isPending || isLoadingSkills}
+                    onClick={(e) => {
+                      // Prevent the dialog from closing prematurely
+                      e.preventDefault();
+                      e.stopPropagation();
+                      
+                      // Handle form submission
+                      form.handleSubmit(onSubmit)(e);
+                      
+                      // Return false to prevent default button behavior
+                      return false;
+                    }}
+                  >
+                    {updateMutation.isPending ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Updating...
+                      </>
+                    ) : isLoadingSkills ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Loading Skills...
+                      </>
+                    ) : (
+                      'Update Course'
+                    )}
+                  </Button>
+                )}
+              </div>
             </DialogFooter>
           </form>
         </Form>
