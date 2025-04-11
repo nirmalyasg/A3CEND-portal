@@ -1466,7 +1466,19 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
   // Fetch skills for the form - ensure it runs when dialog is open
   const { data: skills, isLoading: isLoadingSkills } = useQuery<Skill[]>({
     queryKey: ['/api/skill-framework/skills'],
-    enabled: editDialogOpen // Only fetch when dialog is open
+    enabled: editDialogOpen, // Only fetch when dialog is open
+    staleTime: 5 * 60 * 1000, // Cache skills data for 5 minutes to prevent unnecessary refetches
+    onSuccess: (data) => {
+      console.log('Skills loaded successfully:', data?.length || 0, 'skills');
+    },
+    onError: (error) => {
+      console.error('Error loading skills:', error);
+      toast({
+        title: "Failed to load skills",
+        description: "There was an error loading the skills. Please try again.",
+        variant: "destructive"
+      });
+    }
   });
 
   const form = useForm({
@@ -1536,6 +1548,17 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
       // Filter out any NaN values that might occur from parsing
       skillIdsAsNumbers = skillIdsAsNumbers.filter((id: number) => !isNaN(id));
       console.log('Processed skillIds:', skillIdsAsNumbers);
+    }
+    
+    // Wait for skills to load if they haven't yet
+    if (isLoadingSkills) {
+      console.log('Skills are still loading, deferring submission...');
+      toast({
+        title: "Please wait",
+        description: "Skills are still loading, please try again in a moment",
+        variant: "default"
+      });
+      return;
     }
     
     // Create the processed data with the correctly handled skillIds
@@ -1819,11 +1842,19 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
             </div>
 
             <DialogFooter>
-              <Button type="submit" disabled={updateMutation.isPending}>
+              <Button 
+                type="submit" 
+                disabled={updateMutation.isPending || isLoadingSkills}
+              >
                 {updateMutation.isPending ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     Updating...
+                  </>
+                ) : isLoadingSkills ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Loading Skills...
                   </>
                 ) : (
                   'Update Course'
