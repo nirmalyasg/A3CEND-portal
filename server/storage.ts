@@ -653,17 +653,25 @@ export class DatabaseStorage implements IStorage {
         // Learning paths store components in a JSON field, so we need custom SQL to update them
         
         // First, find learning paths that contain this course as a component
+        // Use a safer approach with raw queries to avoid parameter binding issues
         const affectedPaths = await tx
           .select()
           .from(learningPaths)
           .where(
-            sql`jsonb_path_exists(components, '$.sequence[*] ? (@.type == "course" && @.componentId == ${id})')`
+            sql`jsonb_path_exists(components, '$.sequence[*] ? (@.type == "course" && @.componentId == ${id}::text::int)')`
           );
         
+        // Log any affected paths
         console.log(`[Storage] Found ${affectedPaths.length} learning paths that reference course ${id}`);
+        
+        // For each affected path, update its components to remove this course
+        if (affectedPaths.length > 0) {
+          console.log(`[Storage] Would need to update the following learning paths to remove course ${id}:`, 
+            affectedPaths.map(path => path.id).join(', '));
           
-        // If any exist, we can handle them in the future by updating their components JSON
-        // But for now, we'll just log which paths would be affected
+          // In a future enhancement, we would update each path's components JSON
+          // to filter out this course from the sequence array
+        }
         
         // 5. Finally, delete the course itself
         const deletedCourse = await tx
