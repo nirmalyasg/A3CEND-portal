@@ -1510,7 +1510,9 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
         recommendedSkills: course.prerequisites?.recommendedSkills || []
       },
       learningObjectives: course.learningObjectives || []
-    }
+    },
+    // Prevent auto form submission on field blur
+    mode: "onSubmit"
   });
 
   const updateMutation = useMutation({
