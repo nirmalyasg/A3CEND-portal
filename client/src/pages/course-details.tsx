@@ -1561,45 +1561,67 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
   const [skillsConfirmed, setSkillsConfirmed] = useState(false);
   const [pendingSubmitData, setPendingSubmitData] = useState<any>(null);
   
-  // This function processes the form data once all validations are complete
+  // Enhanced function to process form data with better error handling
   const processAndSubmitForm = (data: any) => {
+    console.log('Processing form data for submission:', data);
+    
     // Ensure skillIds is an array of numbers and properly convert any string IDs
     let skillIdsAsNumbers: number[] = [];
-    if (Array.isArray(data.skillIds) && data.skillIds.length > 0) {
-      skillIdsAsNumbers = data.skillIds.map((id: string | number) => 
-        typeof id === 'string' ? parseInt(id, 10) : id
-      );
-      // Filter out any NaN values that might occur from parsing
-      skillIdsAsNumbers = skillIdsAsNumbers.filter((id: number) => !isNaN(id));
-      console.log('Processed skillIds:', skillIdsAsNumbers);
+    
+    try {
+      if (Array.isArray(data.skillIds) && data.skillIds.length > 0) {
+        skillIdsAsNumbers = data.skillIds.map((id: string | number) => {
+          if (typeof id === 'string') {
+            const parsedId = parseInt(id, 10);
+            if (isNaN(parsedId)) {
+              console.warn(`Invalid skill ID encountered: ${id}, will be filtered out`);
+              return NaN;
+            }
+            return parsedId;
+          }
+          return id;
+        });
+        // Filter out any NaN values that might occur from parsing
+        skillIdsAsNumbers = skillIdsAsNumbers.filter((id: number) => !isNaN(id));
+        console.log('Processed skillIds:', skillIdsAsNumbers);
+      } else {
+        console.log('No skills selected or skillIds is not an array:', data.skillIds);
+      }
+      
+      // Create the processed data with the correctly handled skillIds
+      const processedData = {
+        ...data,
+        skillIds: skillIdsAsNumbers,
+        // Use the category from the form
+        category: data.category || course.category, // Fallback to course.category if not provided
+        // Make sure these fields are included with proper defaults if missing
+        learningObjectives: Array.isArray(data.learningObjectives) ? data.learningObjectives : [],
+        prerequisites: data.prerequisites || { 
+          requiredSkills: [], 
+          requiredCourses: [], 
+          recommendedSkills: [] 
+        },
+      };
+      
+      console.log('Processed form data:', processedData);
+      
+      // Show notification about the update process
+      toast({
+        title: "Updating course",
+        description: "Saving your changes...",
+        variant: "default"
+      });
+      
+      // Submit the data to the server
+      updateMutation.mutate(processedData);
+    } catch (error) {
+      console.error('Error processing form data:', error);
+      toast({
+        title: "Error processing form",
+        description: "There was an error processing your form data. Please try again.",
+        variant: "destructive"
+      });
     }
-    
-    // Create the processed data with the correctly handled skillIds
-    const processedData = {
-      ...data,
-      skillIds: skillIdsAsNumbers,
-      // Use the category from the form
-      category: data.category || course.category, // Fallback to course.category if not provided
-      // Make sure these fields are included with proper defaults if missing
-      learningObjectives: data.learningObjectives || [],
-      prerequisites: data.prerequisites || { 
-        requiredSkills: [], 
-        requiredCourses: [], 
-        recommendedSkills: [] 
-      },
-    };
-    
-    console.log('Processed form data:', processedData);
-    
-    // Show notification about the update
-    toast({
-      title: "Updating course",
-      description: "Please wait while we save your changes...",
-      variant: "default"
-    });
-    
-    // Start the mutation
-    updateMutation.mutate(processedData);
   };
 
   const onSubmit = (data: any, e?: React.BaseSyntheticEvent) => {
@@ -1702,14 +1724,46 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
     setEditDialogOpen(false);
   };
 
-  // Custom onOpenChange handler that uses our handleCloseRequest logic
+  // Improved dialog open/close handler with better state management
   const handleDialogOpenChange = (open: boolean) => {
-    console.log('Dialog open state change requested:', open);
+    console.log('Dialog open state change requested:', open, {
+      isPending: updateMutation.isPending,
+      isLoadingSkills,
+      editDialogOpen
+    });
     
-    // If trying to close, use our custom logic
+    // If trying to close the dialog
     if (!open) {
-      handleCloseRequest();
-      return; // Don't change dialog state automatically
+      // Check if there's an ongoing update
+      if (updateMutation.isPending) {
+        console.log('Preventing dialog close: update in progress');
+        toast({
+          title: "Please wait",
+          description: "Your course is being updated, please wait for it to complete",
+          variant: "warning"
+        });
+        return; // Don't allow dialog to close
+      }
+      
+      // Check if skills are still loading
+      if (isLoadingSkills) {
+        console.log('Preventing dialog close: skills still loading');
+        toast({
+          title: "Please wait",
+          description: "Skills are still loading",
+          variant: "warning"
+        });
+        return; // Don't allow dialog to close
+      }
+      
+      // If we reach here, it's safe to close the dialog
+      console.log('Dialog closing allowed, no pending operations');
+      setEditDialogOpen(false);
+      
+      // Reset form state when closing
+      setSkillsConfirmed(false);
+      setPendingSubmitData(null);
+      return;
     }
     
     // If trying to open
