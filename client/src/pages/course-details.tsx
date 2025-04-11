@@ -1526,12 +1526,21 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
   const onSubmit = (data: any) => {
     console.log('Submitting form with data:', data);
     
-    // Ensure skillIds is an array of numbers
+    // Ensure skillIds is an array of numbers and properly convert any string IDs
+    let skillIdsAsNumbers: number[] = [];
+    if (Array.isArray(data.skillIds) && data.skillIds.length > 0) {
+      skillIdsAsNumbers = data.skillIds.map((id: string | number) => 
+        typeof id === 'string' ? parseInt(id, 10) : id
+      );
+      // Filter out any NaN values that might occur from parsing
+      skillIdsAsNumbers = skillIdsAsNumbers.filter((id: number) => !isNaN(id));
+      console.log('Processed skillIds:', skillIdsAsNumbers);
+    }
+    
+    // Create the processed data with the correctly handled skillIds
     const processedData = {
       ...data,
-      skillIds: Array.isArray(data.skillIds) 
-        ? data.skillIds.map((id: string | number) => typeof id === 'string' ? parseInt(id, 10) : id) 
-        : [],
+      skillIds: skillIdsAsNumbers,
       // Use the category from the form
       category: data.category || course.category // Fallback to course.category if not provided
     };
