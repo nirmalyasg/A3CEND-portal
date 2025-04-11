@@ -713,12 +713,11 @@ export class DatabaseStorage implements IStorage {
                 pathComponents.sequence = updatedSequence;
                 
                 // Update the learning path with the modified components
-                await tx.execute({
-                  text: `UPDATE learning_paths 
-                         SET components = $1, updated_at = NOW() 
-                         WHERE id = $2`,
-                  values: [JSON.stringify(pathComponents), path.id]
-                });
+                await tx.execute(sql`
+                  UPDATE learning_paths 
+                  SET components = ${JSON.stringify(pathComponents)}, updated_at = NOW() 
+                  WHERE id = ${path.id}
+                `);
                 
                 console.log(`[Storage] Updated learning path ${path.id}, removed course ${id} from its components`);
               } else {
