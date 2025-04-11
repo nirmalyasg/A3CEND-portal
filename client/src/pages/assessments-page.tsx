@@ -512,7 +512,9 @@ export default function AssessmentsPage() {
                       <div className="flex items-center justify-between">
                         <CardTitle>{assessment.title}</CardTitle>
                         <div className="flex space-x-2">
-                          <Badge className="bg-blue-50 text-blue-600 hover:bg-blue-50 border border-blue-200">360°</Badge>
+                          {assessment.type !== "external" && (
+                            <Badge className="bg-blue-50 text-blue-600 hover:bg-blue-50 border border-blue-200">360°</Badge>
+                          )}
                           {assessment.type === "external" && (
                             <Badge className="bg-green-100 text-green-800 hover:bg-green-100 flex items-center">
                               <ExternalLink className="h-3 w-3 mr-1" />
@@ -537,8 +539,8 @@ export default function AssessmentsPage() {
                     </CardContent>
                     <CardFooter>
                       <Button 
-                        variant={assessment.type === "external" ? "default" : "outline"}
-                        className={`w-full ${assessment.type === "external" ? "bg-green-600 hover:bg-green-700" : ""}`}
+                        variant="default"
+                        className="w-full bg-green-600 hover:bg-green-700"
                         onClick={(e) => {
                           e.stopPropagation();
                           if (assessment.type === "external" && assessment.externalLink) {
