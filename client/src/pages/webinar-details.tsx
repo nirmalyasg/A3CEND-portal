@@ -148,7 +148,8 @@ export default function WebinarDetailsPage() {
         duration: webinar.duration,
         scheduledAt: new Date(webinar.scheduledAt).toISOString().slice(0, 16),
         maxParticipants: webinar.maxParticipants || undefined,
-        skillIds: webinar.skillIds || [],
+        // Ensure skill IDs are properly formatted as numbers
+        skillIds: Array.isArray(webinar.skillIds) ? webinar.skillIds.map(id => Number(id)) : [],
         prerequisites: webinar.prerequisites || undefined,
         materials: webinar.materials || [],
         registrationDeadline: webinar.registrationDeadline 
@@ -160,11 +161,14 @@ export default function WebinarDetailsPage() {
         meetingPassword: webinar.meetingPassword || undefined,
         calendarEventId: webinar.calendarEventId || undefined,
         presenterId: webinar.presenterId,
-        attendees: webinar.attendees || [],
-        cohorts: webinar.cohorts || [],
+        // Ensure attendees and cohorts are properly formatted as numbers
+        attendees: Array.isArray(webinar.attendees) ? webinar.attendees.map(id => Number(id)) : [],
+        cohorts: Array.isArray(webinar.cohorts) ? webinar.cohorts.map(id => Number(id)) : [],
         isActive: webinar.isActive !== undefined ? webinar.isActive : true,
         sendCalendarInvites: false, // Default for form only, not stored in DB
       };
+      
+      console.log('Setting form values:', formValues);
       form.reset(formValues);
     }
   }, [webinar, form]);
@@ -563,7 +567,7 @@ export default function WebinarDetailsPage() {
                                       .map(option => Number(option.value));
                                     onChange(selectedOptions);
                                   }}
-                                  value={Array.isArray(value) ? value.map(v => v.toString()) : []}
+                                  value={Array.isArray(value) ? value.map(v => typeof v === 'number' ? v.toString() : v) : []}
                                 >
                                   {employees?.map(employee => (
                                     <option key={employee.id} value={employee.id.toString()}>
@@ -593,7 +597,7 @@ export default function WebinarDetailsPage() {
                                       .map(option => Number(option.value));
                                     onChange(selectedOptions);
                                   }}
-                                  value={Array.isArray(value) ? value.map(v => v.toString()) : []}
+                                  value={Array.isArray(value) ? value.map(v => typeof v === 'number' ? v.toString() : v) : []}
                                 >
                                   {cohorts?.map(cohort => (
                                     <option key={cohort.id} value={cohort.id.toString()}>
