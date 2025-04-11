@@ -12,25 +12,37 @@ import { emailTemplates } from './email-templates';
 
 // Function to get base URL from request or default
 function getBaseUrl(req?: Request): string {
-  // Check if running in Replit environment based on environment variables
-  const inReplit = process.env.REPL_ID && process.env.REPL_SLUG;
+  // If BASE_URL environment variable is set, use it as the highest priority
+  if (process.env.BASE_URL) {
+    console.log(`[Email] Using BASE_URL environment variable: ${process.env.BASE_URL}`);
+    return process.env.BASE_URL;
+  }
   
-  // If we're in Replit, use the REPLIT_DB_URL to construct the base URL
-  if (inReplit) {
+  // If we have a request object, extract the base URL from it - this is important for getting the actual deployed domain
+  if (req) {
+    const protocol = req.headers['x-forwarded-proto'] || 'http';
+    const host = req.headers.host || 'localhost:5000';
+    const baseUrl = `${protocol}://${host}`;
+    console.log(`[Email] Using request headers for base URL: ${baseUrl}`);
+    return baseUrl;
+  }
+  
+  // Check if running in Replit environment
+  if (process.env.REPL_ID && process.env.REPL_SLUG) {
+    // Use REPLIT_DOMAINS as the primary source of truth for Replit domains
+    if (process.env.REPLIT_DOMAINS) {
+      return `https://${process.env.REPLIT_DOMAINS}`;
+    }
+    
+    // Use REPLIT_SLUG and REPL_OWNER for workspace URL
     if (process.env.REPL_SLUG && process.env.REPL_OWNER) {
       return `https://${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.repl.co`;
     }
   }
   
-  // If we have a request object, extract the base URL from it
-  if (req) {
-    const protocol = req.headers['x-forwarded-proto'] || 'http';
-    const host = req.headers.host || 'localhost:5000';
-    return `${protocol}://${host}`;
-  }
-  
   // Default fallback for local development
-  return process.env.BASE_URL || 'http://localhost:5000';
+  console.log(`[Email] Using fallback URL: http://localhost:5000`);
+  return 'http://localhost:5000';
 }
 
 // Email configuration for Office 365 (primary provider)
@@ -205,8 +217,23 @@ export class MultiProviderEmail {
     req: Request
   ): Promise<boolean> {
     try {
+      // Log request information for debugging
+      console.log(`[Email] Welcome email request info:`, {
+        headers: req.headers ? {
+          host: req.headers.host,
+          'x-forwarded-proto': req.headers['x-forwarded-proto'],
+          'x-forwarded-host': req.headers['x-forwarded-host']
+        } : 'No headers',
+        originalUrl: req.originalUrl || 'No originalUrl',
+        protocol: req.protocol || 'No protocol'
+      });
+      
       const baseUrl = getBaseUrl(req);
-      const loginLink = `${baseUrl}/login`;
+      console.log(`[Email] Base URL determined for welcome email: ${baseUrl}`);
+      
+      // Use /auth endpoint for login (not /login)
+      const loginLink = `${baseUrl}/auth`;
+      console.log(`[Email] Generated login link: ${loginLink}`);
       
       const template = emailTemplates.welcome(name, loginLink);
       
@@ -214,7 +241,7 @@ export class MultiProviderEmail {
         to: email,
         subject: 'Welcome to A3CEND Learning Portal',
         html: template.html,
-        text: `Hello ${name},\n\nThank you for joining A3CEND Learning Platform. We're excited to have you on board!\n\nYour account has been successfully created, and you can now access all our learning resources, courses, and features.\n\nAccess your account here: ${loginLink}\n\nIf you have any questions or need assistance, please don't hesitate to contact our support team.\n\nRegards,\nA3CEND Learning Portal Team`
+        text: `Hello ${name},\n\nThank you for joining A3CEND Learning Platform. We're excited to have you on board!\n\nYour account has been successfully created, and you can now access all our learning resources, courses, and features.\n\nLog in to your account here: ${loginLink}\n\nYou can log in using the credentials you provided during registration.\n\nIf you have any questions or need assistance, please don't hesitate to contact our support team.\n\nRegards,\nA3CEND Learning Portal Team`
       };
       
       const result = await this.sendEmail(mailOptions);

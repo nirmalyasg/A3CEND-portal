@@ -72,8 +72,9 @@ export const welcomeTemplate = (userName: string, loginLink: string) => ({
       <p>Thank you for joining A3CEND Learning Platform. We're excited to have you on board!</p>
       <p>Your account has been successfully created, and you can now access all our learning resources, courses, and features.</p>
       <div style="text-align: center; margin: 30px 0;">
-        <a href="${loginLink}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">Access Your Account</a>
+        <a href="${loginLink}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">Log In Now</a>
       </div>
+      <p>You can log in using the credentials you provided during registration.</p>
       <p>If you have any questions or need assistance, please don't hesitate to contact our support team.</p>
       <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eaeaea;">
         <p style="font-size: 12px; color: #666; text-align: center;">
@@ -97,8 +98,9 @@ export const coachWelcomeTemplate = (coachName: string, loginLink: string) => ({
       <p>Thank you for joining A3CEND Learning Platform as a coach. We're thrilled to have your expertise on our platform!</p>
       <p>Your coach account has been successfully created, and you can now access all our coaching tools, learner management, and other coaching features.</p>
       <div style="text-align: center; margin: 30px 0;">
-        <a href="${loginLink}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">Access Coach Portal</a>
+        <a href="${loginLink}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">Log In Now</a>
       </div>
+      <p>You can log in using the credentials you provided during registration.</p>
       <p>If you have any questions or need assistance with your coaching responsibilities, please don't hesitate to contact our support team.</p>
       <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eaeaea;">
         <p style="font-size: 12px; color: #666; text-align: center;">
