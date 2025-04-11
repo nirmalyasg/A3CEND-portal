@@ -25,7 +25,8 @@ import {
   Brain, Settings, Upload, Send, ArrowLeft, BookOpen,
   Clock, BarChart, Edit, File, FileText, LinkIcon, Video, Music,
   Lightbulb, CalendarCheck, Users, BookMarked, AlertCircle,
-  AlertTriangle, CheckCircle, ChevronDown, ChevronRight, Info
+  AlertTriangle, CheckCircle, ChevronDown, ChevronRight, Info,
+  Plus
 } from "lucide-react";
 import { Loader2, X } from "lucide-react";
 import { useForm } from "react-hook-form";
