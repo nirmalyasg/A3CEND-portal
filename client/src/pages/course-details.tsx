@@ -1662,7 +1662,7 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
       setPendingSubmitData(data);
       
       // Ask for confirmation
-      if (confirm("No skills are selected for this course. Do you want to continue without adding skills?")) {
+      if (window.confirm("No skills are selected for this course. Do you want to continue without adding skills?")) {
         console.log("User confirmed - proceeding without skills");
         setSkillsConfirmed(true);
         // We'll process the form after state updates
