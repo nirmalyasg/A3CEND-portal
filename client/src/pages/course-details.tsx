@@ -27,7 +27,7 @@ import {
   Lightbulb, CalendarCheck, Users, BookMarked, AlertCircle,
   AlertTriangle, CheckCircle, ChevronDown, ChevronRight, Info
 } from "lucide-react";
-import { Loader2 } from "lucide-react";
+import { Loader2, X } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -1837,81 +1837,75 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
                     </div>
                   ) : (
                     <>
-                      <Select
-                        onValueChange={(value) => {
-                          // Prevent form submission/dialog closing when selecting skill
-                          event?.preventDefault?.();
-                          
-                          // Make sure we don't add duplicate skills
-                          const skillId = parseInt(value);
-                          if (!field.value.includes(skillId)) {
-                            console.log('Adding skill ID:', skillId);
-                            field.onChange([...field.value, skillId]);
-                          } else {
-                            console.log('Skill ID already exists:', skillId);
-                          }
-                          
-                          // Return false to prevent automatic form submission
-                          return false;
-                        }}
-                        value={undefined}
-                        disabled={isLoadingSkills}
-                      >
-                        <FormControl>
-                          <SelectTrigger onClick={(e) => {
-                            // Prevent any event propagation that might close dialog
-                            e.preventDefault();
-                            e.stopPropagation();
-                          }}>
-                            <SelectValue placeholder="Select skills" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent onPointerDownOutside={(e) => {
-                          // Prevent closing when clicking outside the select dropdown
-                          e.preventDefault();
-                        }}>
-                          {skills?.map((skill) => (
-                            <SelectItem 
-                              key={skill.id} 
-                              value={skill.id.toString()}
-                              onSelect={(e) => {
-                                // Prevent dialog closing on selection
-                                e.preventDefault();
-                                e.stopPropagation();
-                              }}
-                            >
-                              {skill.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      {field.value.length > 0 && (
-                        <div className="flex flex-wrap gap-2 mt-2">
-                          {field.value.map((skillId) => {
-                            const skill = skills?.find((s) => s.id === skillId);
-                            return skill ? (
-                              <Badge
-                                key={skillId}
-                                variant="secondary"
-                                className="cursor-pointer"
+                      <div className="border rounded-md p-3">
+                        <div className="mb-3">
+                          <p className="text-sm font-medium mb-2">Available Skills:</p>
+                          <div className="flex flex-wrap gap-2">
+                            {skills?.filter(skill => !field.value.includes(skill.id)).map((skill) => (
+                              <button
+                                type="button"
+                                key={skill.id}
+                                className="px-3 py-1 bg-secondary hover:bg-secondary/80 rounded-md text-sm"
                                 onClick={(e) => {
-                                  // Prevent any event that might close the dialog
+                                  // Prevent event propagation and default behavior
                                   e.preventDefault();
                                   e.stopPropagation();
-                                  console.log('Removing skill ID:', skillId);
-                                  field.onChange(field.value.filter((id) => id !== skillId));
+                                  
+                                  // Add skill to selected skills
+                                  console.log('Adding skill ID:', skill.id);
+                                  field.onChange([...field.value, skill.id]);
                                 }}
                               >
-                                {skill.name} ×
-                              </Badge>
-                            ) : (
-                              <Badge key={skillId} variant="outline" className="opacity-50">
-                                ID: {skillId} (loading...)
-                              </Badge>
-                            );
-                          })}
+                                {skill.name} +
+                              </button>
+                            ))}
+                            {skills?.filter(skill => !field.value.includes(skill.id)).length === 0 && (
+                              <p className="text-sm text-muted-foreground italic">No more skills available</p>
+                            )}
+                          </div>
                         </div>
-                      )}
+                        
+                        <div>
+                          <p className="text-sm font-medium mb-2">Selected Skills:</p>
+                          {field.value.length > 0 ? (
+                            <div className="flex flex-wrap gap-2">
+                              {field.value.map((skillId) => {
+                                const skill = skills?.find((s) => s.id === skillId);
+                                return skill ? (
+                                  <button
+                                    type="button"
+                                    key={skillId}
+                                    className="px-3 py-1 bg-primary text-primary-foreground hover:bg-primary/80 rounded-md text-sm flex items-center"
+                                    onClick={(e) => {
+                                      // Prevent event propagation and default behavior
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      
+                                      // Remove skill from selected skills
+                                      console.log('Removing skill ID:', skillId);
+                                      field.onChange(field.value.filter((id) => id !== skillId));
+                                    }}
+                                  >
+                                    {skill.name}
+                                    <X className="h-3 w-3 ml-1" />
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    key={skillId}
+                                    className="px-3 py-1 bg-muted text-muted-foreground rounded-md text-sm opacity-50"
+                                    disabled
+                                  >
+                                    ID: {skillId} (loading...)
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          ) : (
+                            <p className="text-sm text-muted-foreground italic">No skills selected</p>
+                          )}
+                        </div>
+                      </div>
                     </>
                   )}
                   <FormMessage />
