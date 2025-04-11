@@ -57,10 +57,12 @@ import { z } from "zod";
 const WEBINAR_FORMATS = ["live", "recorded", "hybrid"] as const;
 
 const webinarUpdateSchema = insertWebinarSchema.extend({
+  // Define with types matching the database schema
+  skillIds: z.array(z.number()).default([]),
   prerequisites: z.object({
-    requiredSkills: z.array(z.number()),
-    recommendedSkills: z.array(z.number()),
-    requiredLevel: z.number(),
+    requiredSkills: z.array(z.number()).default([]),
+    recommendedSkills: z.array(z.number()).default([]),
+    requiredLevel: z.number().default(0),
   }).optional(),
   materials: z.array(z.object({
     name: z.string(),
@@ -72,8 +74,9 @@ const webinarUpdateSchema = insertWebinarSchema.extend({
   meetingId: z.string().nullable().optional(),
   meetingPassword: z.string().nullable().optional(),
   calendarEventId: z.string().nullable().optional(),
-  attendees: z.array(z.number()).optional(),
-  cohorts: z.array(z.number()).optional(),
+  // Important: Use strings in the form for compatibility with select elements
+  attendees: z.array(z.union([z.string(), z.number()])).default([]),
+  cohorts: z.array(z.union([z.string(), z.number()])).default([]),
   sendCalendarInvites: z.boolean().optional(),
   isActive: z.boolean().optional(),
   // Override date field to use string for scheduledAt
@@ -210,6 +213,14 @@ export default function WebinarDetailsPage() {
   });
 
   const onSubmit = (data: WebinarUpdateInput) => {
+    // Log all form data to help debug
+    console.log('Form submission data:', data);
+    
+    // Log specific fields of interest
+    console.log('Skills:', data.skillIds);
+    console.log('Attendees:', data.attendees);
+    console.log('Cohorts:', data.cohorts);
+    
     updateMutation.mutate(data);
   };
 
@@ -522,7 +533,7 @@ export default function WebinarDetailsPage() {
                                       .map(option => Number(option.value));
                                     onChange(selectedOptions);
                                   }}
-                                  value={Array.isArray(value) ? value.map(v => v.toString()) : []}
+                                  value={Array.isArray(value) ? value.map(v => typeof v === 'number' ? v.toString() : v) : []}
                                 >
                                   {skills?.map(skill => (
                                     <option key={skill.id} value={skill.id.toString()}>
