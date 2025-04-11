@@ -1473,11 +1473,13 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
     defaultValues: {
       title: course.title || "",
       description: course.description || "",
+      category: course.category || "",
       format: (course.format || "self-paced") as typeof COURSE_FORMATS[number],
       difficulty: (course.difficulty || "beginner") as typeof DIFFICULTY_LEVELS[number],
       estimatedDuration: course.estimatedDuration || 60,
       isActive: course.isActive || false,
-      isPublished: course.isPublished || false,
+      // Handle isPublished if it exists, otherwise default to false
+      isPublished: 'isPublished' in course ? course.isPublished : false,
       skillIds: course.skillIds || [],
       prerequisites: {
         requiredSkills: course.prerequisites?.requiredSkills || [],
@@ -1530,8 +1532,8 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
       skillIds: Array.isArray(data.skillIds) 
         ? data.skillIds.map((id: string | number) => typeof id === 'string' ? parseInt(id, 10) : id) 
         : [],
-      // Make sure to include category
-      category: course.category
+      // Use the category from the form
+      category: data.category || course.category // Fallback to course.category if not provided
     };
     
     console.log('Processed form data:', processedData);
@@ -1645,7 +1647,7 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
                 <FormItem>
                   <FormLabel>Category</FormLabel>
                   <FormControl>
-                    <Input {...field} defaultValue={course.category || ""} />
+                    <Input {...field} />
                   </FormControl>
                   <FormDescription>
                     The category this course belongs to
