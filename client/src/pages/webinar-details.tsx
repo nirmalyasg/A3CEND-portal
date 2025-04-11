@@ -45,6 +45,7 @@ import {
   Edit,
   Lightbulb,
   Loader2,
+  Users,
   Video,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -313,7 +314,19 @@ export default function WebinarDetailsPage() {
             {/* Right side buttons */}
             {user?.isAdmin && (
               <div className="flex space-x-2">
-                <AssignWebinarForm webinarId={webinar.id} />
+                <Button 
+                  variant="secondary"
+                  onClick={() => {
+                    // Open form to assign webinar 
+                    toast({
+                      title: "Assignment functionality",
+                      description: "Please use the main webinars page to assign webinars to learners",
+                    });
+                  }}
+                >
+                  <Users className="mr-2 h-4 w-4" />
+                  Assign Webinar
+                </Button>
               
                 <Button 
                   variant="secondary"
@@ -445,6 +458,137 @@ export default function WebinarDetailsPage() {
                                   ))}
                                 </SelectContent>
                               </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        
+                        <FormField
+                          control={form.control}
+                          name="duration"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Duration (minutes)</FormLabel>
+                              <FormControl>
+                                <Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value))} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        
+                        <FormField
+                          control={form.control}
+                          name="scheduledAt"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Date & Time</FormLabel>
+                              <FormControl>
+                                <Input type="datetime-local" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        
+                        <FormField
+                          control={form.control}
+                          name="maxParticipants"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Max Participants</FormLabel>
+                              <FormControl>
+                                <Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value))} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        
+                        <FormField
+                          control={form.control}
+                          name="skillIds"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Skills Covered</FormLabel>
+                              <FormControl>
+                                <select
+                                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
+                                  multiple
+                                  {...field}
+                                  onChange={e => {
+                                    const selectedOptions = Array.from(e.target.selectedOptions)
+                                      .map(option => Number(option.value));
+                                    field.onChange(selectedOptions);
+                                  }}
+                                  value={field.value.map(v => v.toString())}
+                                >
+                                  {skills?.map(skill => (
+                                    <option key={skill.id} value={skill.id}>
+                                      {skill.name}
+                                    </option>
+                                  ))}
+                                </select>
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        
+                        <FormField
+                          control={form.control}
+                          name="attendees"
+                          render={({ field: { onChange, value, ...rest } }) => (
+                            <FormItem>
+                              <FormLabel>Attendees</FormLabel>
+                              <FormControl>
+                                <select
+                                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
+                                  multiple
+                                  {...rest}
+                                  onChange={e => {
+                                    const selectedOptions = Array.from(e.target.selectedOptions)
+                                      .map(option => Number(option.value));
+                                    onChange(selectedOptions);
+                                  }}
+                                  value={Array.isArray(value) ? value.map(v => v.toString()) : []}
+                                >
+                                  {employees?.map(employee => (
+                                    <option key={employee.id} value={employee.id.toString()}>
+                                      {employee.name}
+                                    </option>
+                                  ))}
+                                </select>
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        
+                        <FormField
+                          control={form.control}
+                          name="cohorts"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Cohorts</FormLabel>
+                              <FormControl>
+                                <select
+                                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
+                                  multiple
+                                  onChange={e => {
+                                    const selectedOptions = Array.from(e.target.selectedOptions)
+                                      .map(option => Number(option.value));
+                                    field.onChange(selectedOptions);
+                                  }}
+                                  value={Array.isArray(field.value) ? field.value.map(v => v.toString()) : []}
+                                >
+                                  {cohorts?.map(cohort => (
+                                    <option key={cohort.id} value={cohort.id.toString()}>
+                                      {cohort.name}
+                                    </option>
+                                  ))}
+                                </select>
+                              </FormControl>
                               <FormMessage />
                             </FormItem>
                           )}
