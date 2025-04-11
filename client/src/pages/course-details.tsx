@@ -1468,6 +1468,8 @@ const KnowledgeBaseSettings = ({ course }: { course: ExtendedCourse }) => {
 
 const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("basic");
+  const tabOrder = ["basic", "details", "prerequisites"];
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -1836,7 +1838,17 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
             }} 
             className="space-y-4"
           >
-            <FormField
+            {/* Tabs for organizing form fields */}
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+              <TabsList className="grid w-full grid-cols-3">
+                <TabsTrigger value="basic">Basic Information</TabsTrigger>
+                <TabsTrigger value="details">Course Details</TabsTrigger>
+                <TabsTrigger value="prerequisites">Prerequisites & Skills</TabsTrigger>
+              </TabsList>
+              
+              {/* Basic Information Tab */}
+              <TabsContent value="basic" className="space-y-4 pt-4">
+                <FormField
               control={form.control}
               name="title"
               render={({ field }) => (
@@ -2131,37 +2143,132 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
                 )}
               />
             </div>
+              </TabsContent>
 
-            <DialogFooter>
-              <Button 
-                type="submit" 
-                disabled={updateMutation.isPending || isLoadingSkills}
-                onClick={(e) => {
-                  // Prevent the dialog from closing prematurely
-                  e.preventDefault();
-                  e.stopPropagation();
-                  
-                  // Handle form submission
-                  form.handleSubmit(onSubmit)(e);
-                  
-                  // Return false to prevent default button behavior
-                  return false;
-                }}
-              >
-                {updateMutation.isPending ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Updating...
-                  </>
-                ) : isLoadingSkills ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Loading Skills...
-                  </>
-                ) : (
-                  'Update Course'
-                )}
-              </Button>
+              {/* Course Details Tab */}
+              <TabsContent value="details" className="space-y-4 pt-4">
+                {/* Course details content */}
+                <div className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="category"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Category</FormLabel>
+                        <FormControl>
+                          <Input {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </TabsContent>
+
+              {/* Prerequisites & Skills Tab */}
+              <TabsContent value="prerequisites" className="space-y-4 pt-4">
+                {/* Skills and prerequisites content */}
+                <div className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="skillIds"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Skills</FormLabel>
+                        <FormDescription>
+                          Select all skills that this course teaches
+                        </FormDescription>
+                        <div className="grid grid-cols-2 gap-2 mt-2">
+                          {skills?.map((skill) => (
+                            <div key={skill.id} className="flex items-center space-x-2">
+                              <Checkbox
+                                id={`skill-${skill.id}`}
+                                checked={field.value?.includes(skill.id)}
+                                onCheckedChange={(checked) => {
+                                  const updatedSkills = checked
+                                    ? [...(field.value || []), skill.id]
+                                    : (field.value || []).filter((id) => id !== skill.id);
+                                  
+                                  // Use form.setValue instead of field.onChange to prevent form submission
+                                  form.setValue('skillIds', updatedSkills);
+                                }}
+                              />
+                              <label
+                                htmlFor={`skill-${skill.id}`}
+                                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                              >
+                                {skill.name}
+                              </label>
+                            </div>
+                          ))}
+                        </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </TabsContent>
+            </Tabs>
+
+            <DialogFooter className="flex justify-between">
+              {activeTab !== "basic" && (
+                <Button 
+                  type="button" 
+                  variant="outline"
+                  onClick={() => {
+                    const currentIndex = tabOrder.indexOf(activeTab);
+                    if (currentIndex > 0) {
+                      setActiveTab(tabOrder[currentIndex - 1]);
+                    }
+                  }}
+                >
+                  Previous
+                </Button>
+              )}
+              
+              {activeTab !== "prerequisites" ? (
+                <Button 
+                  type="button" 
+                  onClick={() => {
+                    const currentIndex = tabOrder.indexOf(activeTab);
+                    if (currentIndex < tabOrder.length - 1) {
+                      setActiveTab(tabOrder[currentIndex + 1]);
+                    }
+                  }}
+                >
+                  Next
+                </Button>
+              ) : (
+                <Button 
+                  type="submit" 
+                  disabled={updateMutation.isPending || isLoadingSkills}
+                  onClick={(e) => {
+                    // Prevent the dialog from closing prematurely
+                    e.preventDefault();
+                    e.stopPropagation();
+                    
+                    // Handle form submission
+                    form.handleSubmit(onSubmit)(e);
+                    
+                    // Return false to prevent default button behavior
+                    return false;
+                  }}
+                >
+                  {updateMutation.isPending ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Updating...
+                    </>
+                  ) : isLoadingSkills ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Loading Skills...
+                    </>
+                  ) : (
+                    'Update Course'
+                  )}
+                </Button>
+              )}
             </DialogFooter>
           </form>
         </Form>
