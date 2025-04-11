@@ -216,13 +216,13 @@ export default function AuthPage() {
                         name="username"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-white font-medium">Username</FormLabel>
+                            <FormLabel className="text-white font-medium">Username or Email</FormLabel>
                             <FormControl>
                               <Input 
                                 {...field} 
                                 autoComplete="username" 
                                 className="h-11 bg-white/20 border-0 text-white placeholder:text-white/60 focus-visible:ring-white/30"
-                                placeholder="Enter your username" 
+                                placeholder="Enter your username or email" 
                               />
                             </FormControl>
                             <FormMessage className="text-red-200" />
