@@ -1681,17 +1681,25 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
       // Store the data for later processing
       setPendingSubmitData(data);
       
-      // Ask for confirmation
-      if (window.confirm("No skills are selected for this course. Do you want to continue without adding skills?")) {
-        console.log("User confirmed - proceeding without skills");
-        setSkillsConfirmed(true);
-        // We'll process the form after state updates
+      // Only show the confirmation dialog when explicitly submitting the form
+      // Not when just navigating between tabs
+      if (activeTab === "prerequisites") {
+        // Ask for confirmation
+        if (window.confirm("No skills are selected for this course. Do you want to continue without adding skills?")) {
+          console.log("User confirmed - proceeding without skills");
+          setSkillsConfirmed(true);
+          // We'll process the form after state updates
+        } else {
+          console.log("Form submission canceled - no skills selected");
+          // Focus the skills section to draw user's attention
+          document.querySelector('[name="skillIds"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setPendingSubmitData(null);
+          return false; // Cancel form submission
+        }
       } else {
-        console.log("Form submission canceled - no skills selected");
-        // Focus the skills section to draw user's attention
-        document.querySelector('[name="skillIds"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        setPendingSubmitData(null);
-        return false; // Cancel form submission
+        // We're just changing tabs, so allow it without showing the confirmation dialog
+        console.log("No skills selected but just changing tabs - no confirmation needed");
+        return false;
       }
     } else {
       // Skills are selected, proceed immediately
@@ -1849,7 +1857,11 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
             className="space-y-4"
           >
             {/* Tabs for organizing form fields */}
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <Tabs value={activeTab} onValueChange={(newTab) => {
+              // Safe tab change - prevent any form submission during tab navigation
+              console.log(`Tab change requested from ${activeTab} to ${newTab}`);
+              setActiveTab(newTab);
+            }} className="w-full">
               <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="basic" type="button" onClick={(e) => {
                   e.preventDefault();
@@ -2261,9 +2273,10 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
                       e.preventDefault();
                       e.stopPropagation();
                       
-                      // Navigate to next tab
+                      // Safely navigate to next tab without triggering form validation
                       const currentIndex = tabOrder.indexOf(activeTab);
                       if (currentIndex < tabOrder.length - 1) {
+                        console.log(`Navigating from ${activeTab} to ${tabOrder[currentIndex + 1]}`);
                         setActiveTab(tabOrder[currentIndex + 1]);
                       }
                     }}

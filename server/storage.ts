@@ -659,13 +659,14 @@ export class DatabaseStorage implements IStorage {
         const courseIdStr = id.toString(); // Convert to string for comparison
         console.log(`[Storage] Looking for learning paths that reference course ${id}`);
         
-        // Use a parameterized query with explicit parameter binding to avoid SQL injection issues
+        // Use the sql template literal for proper parameter escaping
         // We need to use raw SQL here since we're working with JSONB data
         console.log(`[Storage] Executing SQL with courseIdStr parameter: "${courseIdStr}"`);
         
         let affectedPaths;
         try {
           // Use direct SQL with parameters via the sql template literal
+          // Make sure we're properly using the tagged template literal syntax
           const results = await tx.execute(sql`
             SELECT * FROM learning_paths 
             WHERE EXISTS (
@@ -713,10 +714,14 @@ export class DatabaseStorage implements IStorage {
                 pathComponents.sequence = updatedSequence;
                 
                 // Update the learning path with the modified components
+                // Properly parameterize the JSON using the sql template literal
+                const componentsJson = JSON.stringify(pathComponents);
+                const pathId = path.id;
+                
                 await tx.execute(sql`
                   UPDATE learning_paths 
-                  SET components = ${JSON.stringify(pathComponents)}, updated_at = NOW() 
-                  WHERE id = ${path.id}
+                  SET components = ${componentsJson}::jsonb, updated_at = NOW() 
+                  WHERE id = ${pathId}
                 `);
                 
                 console.log(`[Storage] Updated learning path ${path.id}, removed course ${id} from its components`);
