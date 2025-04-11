@@ -147,18 +147,21 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
   CourseDetailsPage.courseId = numericCourseId;
 
   // Queries
-  const { data: course, isLoading: isLoadingCourse } = useQuery<Course>({
+  const { data: courseResponse, isLoading: isLoadingCourse } = useQuery<{ success: boolean, data: Course }>({
     queryKey: [`/api/courses/${courseId}`],
     enabled: !!courseId,
     refetchOnWindowFocus: false,
     staleTime: 300000, // 5 minutes
-    onSuccess: (data) => {
-      console.log('Course data loaded successfully:', data);
+    onSuccess: (response) => {
+      console.log('Course data loaded successfully:', response);
     },
     onError: (error) => {
       console.error('Error loading course data:', error);
     }
   });
+  
+  // Extract the course data from the response
+  const course = courseResponse?.data;
 
   const { data: courseContentResponse, isLoading: isLoadingContent } = useQuery<{ success: boolean, data: any[] }>({
     queryKey: [`/api/courses/${courseId}/content`],
