@@ -64,14 +64,14 @@ export default function CourseCreatePage() {
   });
   
   // Fetch course data if in edit mode
-  const { data: courseData, isLoading: isLoadingCourse } = useQuery({
+  const { data: courseData, isLoading: isLoadingCourse } = useQuery<{ success: boolean; data: any }>({
     queryKey: ['/api/courses', id],
     enabled: isEditMode, // Only fetch if we're in edit mode
   });
   
   // Set form values when course data is loaded (edit mode)
   useEffect(() => {
-    if (isEditMode && courseData?.data) {
+    if (isEditMode && courseData?.success && courseData?.data) {
       const course = courseData.data;
       form.reset({
         ...course,
@@ -197,9 +197,12 @@ export default function CourseCreatePage() {
             Back to Courses
           </Button>
           <div>
-            <h1 className="text-3xl font-bold">Create New Course</h1>
+            <h1 className="text-3xl font-bold">{isEditMode ? "Edit Course" : "Create New Course"}</h1>
             <p className="text-muted-foreground">
-              Fill in the details to create a new course in the learning management system
+              {isEditMode 
+                ? "Update the course details below"
+                : "Fill in the details to create a new course in the learning management system"
+              }
             </p>
           </div>
         </div>
@@ -479,18 +482,32 @@ export default function CourseCreatePage() {
                 ) : (
                   <Button 
                     type="submit"
-                    disabled={createCourse.isPending}
+                    disabled={isEditMode ? updateCourse.isPending : createCourse.isPending}
                   >
-                    {createCourse.isPending ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Creating...
-                      </>
+                    {isEditMode ? (
+                      updateCourse.isPending ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Updating...
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle className="mr-2 h-4 w-4" />
+                          Update Course
+                        </>
+                      )
                     ) : (
-                      <>
-                        <CheckCircle className="mr-2 h-4 w-4" />
-                        Create Course
-                      </>
+                      createCourse.isPending ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Creating...
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle className="mr-2 h-4 w-4" />
+                          Create Course
+                        </>
+                      )
                     )}
                   </Button>
                 )}
