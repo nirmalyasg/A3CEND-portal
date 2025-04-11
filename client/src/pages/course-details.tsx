@@ -292,7 +292,7 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
             
             {/* Right side buttons */}
             {user?.isAdmin && (
-              <div className="flex space-x-2">
+              <div className="flex space-x-3 ml-auto">
                 <AssignCourseForm courseId={course.id} />
                 <CourseEditDialog course={course} />
               </div>
@@ -1817,7 +1817,12 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
   return (
     <Dialog open={editDialogOpen} onOpenChange={handleDialogOpenChange}>
       <DialogTrigger asChild>
-        <Button disabled={isLoadingSkills && !skillsLoaded}>
+        <Button 
+          disabled={isLoadingSkills && !skillsLoaded}
+          variant="default"
+          className="bg-primary text-white hover:bg-primary/90 px-4 font-medium"
+          size="default"
+        >
           <Edit className="mr-2 h-4 w-4" />
           {isLoadingSkills && !skillsLoaded ? (
             <>
