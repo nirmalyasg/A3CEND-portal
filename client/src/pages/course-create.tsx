@@ -60,7 +60,7 @@ export default function CourseCreatePage() {
 
   // Fetch all skills for selection
   const { data: skills = [], isLoading: isLoadingSkills } = useQuery({
-    queryKey: ['/api/skill-framework/skills'],
+    queryKey: ['/api/skills'],
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
