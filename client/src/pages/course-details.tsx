@@ -1966,9 +1966,16 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
                                   e.preventDefault();
                                   e.stopPropagation();
                                   
-                                  // Add skill to selected skills
+                                  // Add skill to selected skills without triggering form submission
                                   console.log('Adding skill ID:', skill.id);
-                                  field.onChange([...field.value, skill.id]);
+                                  
+                                  // Use setValue to avoid automatic form submission
+                                  const newSkillIds = [...field.value, skill.id];
+                                  form.setValue('skillIds', newSkillIds, {
+                                    shouldValidate: false,  // Don't validate automatically
+                                    shouldDirty: true,      // Mark as dirty
+                                    shouldTouch: false      // Don't mark as touched to avoid triggering validation
+                                  });
                                 }}
                               >
                                 {skill.name} +
@@ -1996,9 +2003,16 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
                                       e.preventDefault();
                                       e.stopPropagation();
                                       
-                                      // Remove skill from selected skills
+                                      // Remove skill from selected skills without triggering form submission
                                       console.log('Removing skill ID:', skillId);
-                                      field.onChange(field.value.filter((id) => id !== skillId));
+                                      
+                                      // Use setValue to avoid automatic form submission
+                                      const newSkillIds = field.value.filter((id) => id !== skillId);
+                                      form.setValue('skillIds', newSkillIds, {
+                                        shouldValidate: false,  // Don't validate automatically
+                                        shouldDirty: true,      // Mark as dirty
+                                        shouldTouch: false      // Don't mark as touched to avoid triggering validation
+                                      });
                                     }}
                                   >
                                     {skill.name}
