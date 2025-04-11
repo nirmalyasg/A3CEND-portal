@@ -1228,6 +1228,8 @@ export function registerRoutes(app: Express): Server {
         });
       }
       
+      console.log('Debug - Received webinar update:', req.body);
+      
       // Normalize the data for update
       const updateData = {
         ...req.body
@@ -1241,6 +1243,27 @@ export function registerRoutes(app: Express): Server {
       if (updateData.registrationDeadline) {
         updateData.registrationDeadline = new Date(updateData.registrationDeadline);
       }
+      
+      // Ensure array fields are properly formatted arrays of integers
+      if (updateData.skillIds) {
+        updateData.skillIds = Array.isArray(updateData.skillIds) 
+          ? updateData.skillIds.map(id => typeof id === 'number' ? id : Number(id))
+          : [];
+      }
+      
+      if (updateData.attendees) {
+        updateData.attendees = Array.isArray(updateData.attendees)
+          ? updateData.attendees.map(id => typeof id === 'number' ? id : Number(id))
+          : [];
+      }
+      
+      if (updateData.cohorts) {
+        updateData.cohorts = Array.isArray(updateData.cohorts)
+          ? updateData.cohorts.map(id => typeof id === 'number' ? id : Number(id))
+          : [];
+      }
+      
+      console.log('Debug - Processed webinar update:', updateData);
       
       // Update the webinar data through storage
       const updatedWebinar = await storage.updateWebinar(webinarId, updateData);
