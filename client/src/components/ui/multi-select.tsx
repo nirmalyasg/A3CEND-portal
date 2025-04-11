@@ -1,5 +1,5 @@
 import * as React from "react"
-import { X } from "lucide-react"
+import { X, Plus } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import {
   Command,
@@ -43,8 +43,21 @@ export function MultiSelect({
   const [open, setOpen] = React.useState(false)
   const [inputValue, setInputValue] = React.useState("")
 
+  // Filter out options that are already selected
+  const availableOptions = options.filter(
+    (option) => !selected.some((item) => item.value === option.value)
+  )
+
   const handleUnselect = (option: Option) => {
     onChange(selected.filter((item) => item.value !== option.value))
+  }
+  
+  const handleSelect = (option: Option) => {
+    // Check if the option is already selected
+    if (!selected.some((item) => item.value === option.value)) {
+      // Add the option if it's not already selected
+      onChange([...selected, option]);
+    }
   }
   
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -68,6 +81,7 @@ export function MultiSelect({
             className
           )}
           onClick={() => setOpen(!open)}
+          type="button" // Explicitly set button type to avoid form submission
         >
           <div className="flex flex-wrap gap-1">
             {selected.length > 0 ? (
@@ -76,16 +90,14 @@ export function MultiSelect({
                   key={option.value}
                   variant="secondary"
                   className="mr-1 mb-1"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    handleUnselect(option)
-                  }}
                 >
                   {option.label}
                   <button
+                    type="button" // Explicitly set button type to avoid form submission
                     className="ml-1 ring-offset-background rounded-full outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
                     onKeyDown={(e) => {
                       if (e.key === "Enter") {
+                        e.preventDefault();
                         handleUnselect(option)
                       }
                     }}
@@ -127,27 +139,19 @@ export function MultiSelect({
             )}
           </CommandEmpty>
           <CommandGroup className="max-h-64 overflow-auto">
-            {options.map((option) => (
+            {availableOptions.map((option) => (
               <CommandItem
                 key={option.value}
                 onSelect={() => {
-                  const isSelected = selected.some(
-                    (item) => item.value === option.value
-                  )
-                  if (isSelected) {
-                    onChange(
-                      selected.filter((item) => item.value !== option.value)
-                    )
-                  } else {
-                    onChange([...selected, option])
-                  }
-                  setOpen(true)
+                  handleSelect(option);
+                  // Keep the popup open after selection
+                  setOpen(true);
                 }}
               >
-                {option.label}
-                {selected.some((item) => item.value === option.value) && (
-                  <X className="ml-2 h-4 w-4 text-muted-foreground" />
-                )}
+                <div className="flex items-center justify-between w-full">
+                  <span>{option.label}</span>
+                  <Plus className="h-4 w-4 text-muted-foreground" />
+                </div>
               </CommandItem>
             ))}
           </CommandGroup>
