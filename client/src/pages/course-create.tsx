@@ -69,31 +69,37 @@ export default function CourseCreatePage(props: any) {
   });
   
   // Fetch course data if in edit mode
-  const { data: courseData, isLoading: isLoadingCourse } = useQuery<{ success: boolean; data: any }>({
+  const { data: courseData, isLoading: isLoadingCourse } = useQuery<any>({
     queryKey: ['/api/courses', id],
     enabled: isEditMode, // Only fetch if we're in edit mode
   });
   
   // Set form values when course data is loaded (edit mode)
   useEffect(() => {
-    if (isEditMode && courseData?.success && courseData?.data) {
-      const course = courseData.data;
-      form.reset({
-        ...course,
-        // Ensure we properly handle possibly missing fields
-        learningObjectives: course.learningObjectives || [],
-        skillIds: course.skillIds || [],
-        format: (course.format as any) || 'self-paced',
-        difficulty: (course.difficulty as any) || 'beginner',
-        category: course.category || 'General',
-        isActive: course.isActive ?? true,
-        estimatedDuration: course.estimatedDuration || 60,
-        prerequisites: course.prerequisites || {
-          requiredSkills: [],
-          requiredCourses: [],
-          recommendedSkills: []
-        }
-      });
+    if (isEditMode && courseData) {
+      // Handle both response formats: {success: true, data: {...}} or directly {...}
+      const course = courseData.success ? courseData.data : courseData;
+      
+      console.log("Loaded course data for editing:", course);
+      
+      if (course) {
+        form.reset({
+          ...course,
+          // Ensure we properly handle possibly missing fields
+          learningObjectives: course.learningObjectives || [],
+          skillIds: course.skillIds || [],
+          format: (course.format as any) || 'self-paced',
+          difficulty: (course.difficulty as any) || 'beginner',
+          category: course.category || 'General',
+          isActive: course.isActive ?? true,
+          estimatedDuration: course.estimatedDuration || 60,
+          prerequisites: course.prerequisites || {
+            requiredSkills: [],
+            requiredCourses: [],
+            recommendedSkills: []
+          }
+        });
+      }
     }
   }, [courseData, form, isEditMode]);
 
@@ -139,19 +145,30 @@ export default function CourseCreatePage(props: any) {
   // Course update mutation
   const updateCourse = useMutation({
     mutationFn: async (data: z.infer<typeof courseCreateSchema>) => {
+      console.log(`Updating course ID ${id} with data:`, data);
       return await apiRequest(`/api/courses/${id}`, {
         method: "PATCH",
         body: JSON.stringify(data)
       });
     },
-    onSuccess: () => {
+    onSuccess: (responseData) => {
       toast({
         title: "Course updated",
         description: "Your course has been updated successfully.",
         variant: "default",
       });
+      
+      // Force both cache updates and refetches
       queryClient.invalidateQueries({ queryKey: ['/api/courses'] });
+      queryClient.refetchQueries({ queryKey: ['/api/courses'] });
+      
       queryClient.invalidateQueries({ queryKey: ['/api/courses', id] });
+      queryClient.refetchQueries({ queryKey: ['/api/courses', id] });
+      
+      // Also update the cache directly with the response data if available
+      if (responseData?.data) {
+        queryClient.setQueryData(['/api/courses', id], responseData);
+      }
       
       // Navigate back to course details
       navigate(`/courses/${id}`);

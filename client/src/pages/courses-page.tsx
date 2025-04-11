@@ -48,15 +48,26 @@ export default function CoursesPage() {
         method: 'DELETE'
       });
     },
-    onSuccess: () => {
+    onSuccess: (_, deletedCourseId) => {
       toast({
         title: "Course deleted",
         description: "The course has been successfully deleted.",
         variant: "default",
       });
-      // Force a refetch of the courses data
+      
+      // Approach 1: Force a complete refetch
       queryClient.invalidateQueries({ queryKey: [endpoint] });
       queryClient.refetchQueries({ queryKey: [endpoint] });
+      
+      // Approach 2: Update the cache directly
+      queryClient.setQueryData([endpoint], (oldData: any) => {
+        if (!oldData || !oldData.success || !oldData.data) return oldData;
+        
+        return {
+          ...oldData,
+          data: oldData.data.filter((course: any) => course.id !== deletedCourseId)
+        };
+      });
       
       setIsAlertDialogOpen(false);
       setCourseToDelete(null);
