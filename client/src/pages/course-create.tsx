@@ -1,0 +1,431 @@
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useNavigate } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import DashboardLayout from "@/components/layout/dashboard-layout";
+import { Button } from "@/components/ui/button";
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { MultiSelect } from "@/components/ui/multi-select";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useToast } from "@/hooks/use-toast";
+import { Loader2, ArrowLeft, CheckCircle } from "lucide-react";
+import { insertCourseSchema } from "@shared/schema";
+import { z } from "zod";
+import { apiRequest } from "@/lib/queryClient";
+
+// Define course format and difficulty options
+const COURSE_FORMATS = ["self-paced", "instructor-led", "blended", "workshop", "webinar"] as const;
+const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced", "expert"] as const;
+
+// Course creation form component
+export default function CourseCreatePage() {
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState("basic");
+
+  // Create a schema for course creation with validation
+  const courseCreateSchema = insertCourseSchema.extend({
+    skillIds: z.array(z.number()).optional().default([]),
+    format: z.enum(COURSE_FORMATS),
+    difficulty: z.enum(DIFFICULTY_LEVELS),
+    category: z.string().min(1, "Category is required"),
+  });
+
+  // Form with validation
+  const form = useForm<z.infer<typeof courseCreateSchema>>({
+    resolver: zodResolver(courseCreateSchema),
+    defaultValues: {
+      title: "",
+      description: "",
+      skillIds: [],
+      format: "self-paced",
+      difficulty: "beginner",
+      category: "General",
+      isActive: true,
+      estimatedDuration: 60, // Default 60 minutes
+      prerequisites: {
+        requiredSkills: [],
+        requiredCourses: [],
+        recommendedSkills: []
+      },
+      learningObjectives: []
+    }
+  });
+
+  // Fetch all skills for selection
+  const { data: skills = [], isLoading: isLoadingSkills } = useQuery({
+    queryKey: ['/api/skill-framework/skills'],
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+
+  // Course creation mutation
+  const createCourse = useMutation({
+    mutationFn: async (data: z.infer<typeof courseCreateSchema>) => {
+      return await apiRequest("/api/courses", {
+        method: "POST",
+        body: JSON.stringify(data)
+      });
+    },
+    onSuccess: (data: any) => {
+      toast({
+        title: "Course created",
+        description: "Your course has been created successfully.",
+        variant: "default",
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/courses'] });
+      
+      // Navigate to course details if we got a course ID back
+      if (data && data.data && data.data.id) {
+        navigate(`/courses/${data.data.id}`);
+      } else {
+        // Otherwise navigate back to courses page
+        navigate("/courses");
+      }
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: `Failed to create course: ${error.message}`,
+        variant: "destructive",
+      });
+    }
+  });
+
+  // Handle form submission
+  const onSubmit = (data: z.infer<typeof courseCreateSchema>) => {
+    // Process skill IDs to ensure they're numbers
+    const processedData = {
+      ...data,
+      skillIds: data.skillIds?.map(id => typeof id === 'string' ? parseInt(id, 10) : id) || [],
+      // Convert any string array items to the proper format
+      learningObjectives: data.learningObjectives || []
+    };
+    
+    createCourse.mutate(processedData);
+  };
+
+  // Convert skills data to options format for MultiSelect
+  const skillOptions = skills ? 
+    skills.map((skill: any) => ({
+      label: skill.name,
+      value: skill.id.toString()
+    })) : [];
+
+  return (
+    <DashboardLayout>
+      <div className="container p-6 max-w-5xl">
+        <div className="flex items-center mb-6">
+          <Button 
+            variant="ghost" 
+            className="mr-4"
+            onClick={() => navigate("/courses")}
+          >
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back to Courses
+          </Button>
+          <div>
+            <h1 className="text-3xl font-bold">Create New Course</h1>
+            <p className="text-muted-foreground">
+              Fill in the details to create a new course in the learning management system
+            </p>
+          </div>
+        </div>
+
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            {/* Tabs for organizing form fields */}
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+              <TabsList className="grid w-full grid-cols-3">
+                <TabsTrigger value="basic">Basic Information</TabsTrigger>
+                <TabsTrigger value="details">Course Details</TabsTrigger>
+                <TabsTrigger value="prerequisites">Prerequisites & Skills</TabsTrigger>
+              </TabsList>
+              
+              {/* Basic Information Tab */}
+              <TabsContent value="basic" className="pt-4">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Basic Course Information</CardTitle>
+                    <CardDescription>
+                      Enter the core details about your course
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="title"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Course Title*</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="e.g., Introduction to Leadership" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="description"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Description*</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              {...field} 
+                              placeholder="Provide a detailed description of the course..."
+                              className="min-h-32"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="category"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Category*</FormLabel>
+                            <FormControl>
+                              <Input 
+                                {...field} 
+                                placeholder="e.g., Leadership, Technical, Soft Skills"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="estimatedDuration"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Estimated Duration (minutes)*</FormLabel>
+                            <FormControl>
+                              <Input 
+                                type="number" 
+                                {...field} 
+                                onChange={e => field.onChange(parseInt(e.target.value) || 0)}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+              
+              {/* Course Details Tab */}
+              <TabsContent value="details" className="pt-4">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Course Details</CardTitle>
+                    <CardDescription>
+                      Define how the course will be delivered and its difficulty level
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="format"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Course Format*</FormLabel>
+                            <Select 
+                              onValueChange={field.onChange} 
+                              defaultValue={field.value}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select a format" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {COURSE_FORMATS.map((format) => (
+                                  <SelectItem key={format} value={format}>
+                                    {format.charAt(0).toUpperCase() + format.slice(1).replace(/-/g, ' ')}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="difficulty"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Difficulty Level*</FormLabel>
+                            <Select 
+                              onValueChange={field.onChange} 
+                              defaultValue={field.value}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select difficulty" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {DIFFICULTY_LEVELS.map((level) => (
+                                  <SelectItem key={level} value={level}>
+                                    {level.charAt(0).toUpperCase() + level.slice(1)}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    
+                    <FormField
+                      control={form.control}
+                      name="learningObjectives"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Learning Objectives</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="Enter learning objectives, each on a new line"
+                              className="min-h-24"
+                              {...field}
+                              value={field.value?.join('\n') || ''}
+                              onChange={e => {
+                                const value = e.target.value;
+                                const objectives = value.split('\n').filter(obj => obj.trim() !== '');
+                                field.onChange(objectives);
+                              }}
+                            />
+                          </FormControl>
+                          <FormDescription>
+                            Enter each learning objective on a new line
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </CardContent>
+                </Card>
+              </TabsContent>
+              
+              {/* Prerequisites Tab */}
+              <TabsContent value="prerequisites" className="pt-4">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Skills & Prerequisites</CardTitle>
+                    <CardDescription>
+                      Associate skills with the course and define prerequisites
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="skillIds"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Skills Covered</FormLabel>
+                          <FormControl>
+                            <MultiSelect
+                              placeholder="Select skills this course covers..."
+                              options={skillOptions}
+                              value={field.value?.map(id => id.toString()) || []}
+                              onChange={values => {
+                                field.onChange(values.map(v => parseInt(v, 10)));
+                              }}
+                              disabled={isLoadingSkills}
+                            />
+                          </FormControl>
+                          <FormDescription>
+                            Select skills that learners will acquire or improve by taking this course
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </CardContent>
+                </Card>
+              </TabsContent>
+            </Tabs>
+
+            <div className="flex justify-between pt-4">
+              <Button 
+                type="button" 
+                variant="outline"
+                onClick={() => navigate("/courses")}
+              >
+                Cancel
+              </Button>
+              
+              <div className="flex gap-2">
+                {activeTab !== "basic" && (
+                  <Button 
+                    type="button" 
+                    variant="secondary"
+                    onClick={() => {
+                      const currentIndex = ["basic", "details", "prerequisites"].indexOf(activeTab);
+                      if (currentIndex > 0) {
+                        setActiveTab(["basic", "details", "prerequisites"][currentIndex - 1]);
+                      }
+                    }}
+                  >
+                    Previous
+                  </Button>
+                )}
+                
+                {activeTab !== "prerequisites" ? (
+                  <Button 
+                    type="button" 
+                    onClick={() => {
+                      const currentIndex = ["basic", "details", "prerequisites"].indexOf(activeTab);
+                      if (currentIndex < 2) {
+                        setActiveTab(["basic", "details", "prerequisites"][currentIndex + 1]);
+                      }
+                    }}
+                  >
+                    Next
+                  </Button>
+                ) : (
+                  <Button 
+                    type="submit"
+                    disabled={createCourse.isPending}
+                  >
+                    {createCourse.isPending ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Creating...
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle className="mr-2 h-4 w-4" />
+                        Create Course
+                      </>
+                    )}
+                  </Button>
+                )}
+              </div>
+            </div>
+          </form>
+        </Form>
+      </div>
+    </DashboardLayout>
+  );
+}

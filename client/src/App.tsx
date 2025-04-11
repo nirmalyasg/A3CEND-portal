@@ -33,6 +33,7 @@ import ResetPasswordPage from "@/pages/reset-password";
 import ForgotPasswordPage from "@/pages/forgot-password";
 import HomePage from "@/pages/home-page";
 import CoursesPage from "@/pages/courses-page";
+import CourseCreatePage from "@/pages/course-create";
 import ContentPage from "@/pages/content";
 import CourseDetailsPage from "@/pages/course-details";
 import CourseEnrollmentsList from "@/pages/course-enrollments-list";
@@ -130,6 +131,14 @@ function AppRoutes() {
             <CoursesPage />
           </ProtectedRoute>
         } 
+      />
+      <Route
+        path="/courses/create"
+        element={
+          <ProtectedRoute>
+            <CourseCreatePage />
+          </ProtectedRoute>
+        }
       />
       <Route 
         path="/content" 
