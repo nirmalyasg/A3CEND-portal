@@ -68,8 +68,8 @@ export default function CourseCreatePage(props: any) {
     defaultValues
   });
   
-  // Fetch course data if in edit mode - note we're not specifying a return type to handle different response formats
-  const { data: courseData, isLoading: isLoadingCourse } = useQuery({
+  // Fetch course data if in edit mode
+  const { data: courseData, isLoading: isLoadingCourse } = useQuery<{success: boolean, data: Course}>({
     queryKey: ['/api/courses', id],
     enabled: isEditMode, // Only fetch if we're in edit mode
     staleTime: 0, // Disable caching for this query to ensure we always get fresh data
@@ -88,16 +88,16 @@ export default function CourseCreatePage(props: any) {
   useEffect(() => {
     if (isEditMode && courseData) {
       try {
-        // Safely handle any response format with type narrowing
-        let course;
+        // Handle response data with proper typing
+        let course: Course | null = null;
         
         if (typeof courseData === 'object') {
           if ('success' in courseData && courseData.success === true && 'data' in courseData) {
             // Format: {success: true, data: {...}}
             course = courseData.data;
           } else if ('id' in courseData && 'title' in courseData) {
-            // Format: Direct course object {...}
-            course = courseData;
+            // Format: Direct course object (legacy format)
+            course = courseData as unknown as Course;
           }
         }
         
