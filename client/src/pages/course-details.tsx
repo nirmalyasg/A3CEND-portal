@@ -1463,9 +1463,10 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Fetch skills for the form
-  const { data: skills } = useQuery<Skill[]>({
-    queryKey: ['/api/skill-framework/skills']
+  // Fetch skills for the form - ensure it runs when dialog is open
+  const { data: skills, isLoading: isLoadingSkills } = useQuery<Skill[]>({
+    queryKey: ['/api/skill-framework/skills'],
+    enabled: editDialogOpen // Only fetch when dialog is open
   });
 
   const form = useForm({
@@ -1672,41 +1673,55 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Skills</FormLabel>
-                  <Select
-                    onValueChange={(value) => field.onChange([...field.value, parseInt(value)])}
-                    value={undefined}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select skills" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {skills?.map((skill) => (
-                        <SelectItem key={skill.id} value={skill.id.toString()}>
-                          {skill.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {field.value.length > 0 && (
-                    <div className="flex flex-wrap gap-2 mt-2">
-                      {field.value.map((skillId) => {
-                        const skill = skills?.find((s) => s.id === skillId);
-                        return skill ? (
-                          <Badge
-                            key={skillId}
-                            variant="secondary"
-                            className="cursor-pointer"
-                            onClick={() => {
-                              field.onChange(field.value.filter((id) => id !== skillId));
-                            }}
-                          >
-                            {skill.name} ×
-                          </Badge>
-                        ) : null;
-                      })}
+                  {isLoadingSkills ? (
+                    <div className="flex items-center space-x-2 py-2">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span className="text-sm text-muted-foreground">Loading skills...</span>
                     </div>
+                  ) : (
+                    <>
+                      <Select
+                        onValueChange={(value) => field.onChange([...field.value, parseInt(value)])}
+                        value={undefined}
+                        disabled={isLoadingSkills}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select skills" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {skills?.map((skill) => (
+                            <SelectItem key={skill.id} value={skill.id.toString()}>
+                              {skill.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {field.value.length > 0 && (
+                        <div className="flex flex-wrap gap-2 mt-2">
+                          {field.value.map((skillId) => {
+                            const skill = skills?.find((s) => s.id === skillId);
+                            return skill ? (
+                              <Badge
+                                key={skillId}
+                                variant="secondary"
+                                className="cursor-pointer"
+                                onClick={() => {
+                                  field.onChange(field.value.filter((id) => id !== skillId));
+                                }}
+                              >
+                                {skill.name} ×
+                              </Badge>
+                            ) : (
+                              <Badge key={skillId} variant="outline" className="opacity-50">
+                                ID: {skillId} (loading...)
+                              </Badge>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </>
                   )}
                   <FormMessage />
                 </FormItem>
