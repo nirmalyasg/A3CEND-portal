@@ -56,9 +56,23 @@ import { z } from "zod";
 
 const WEBINAR_FORMATS = ["live", "recorded", "hybrid"] as const;
 
-const webinarUpdateSchema = insertWebinarSchema.extend({
-  // Define with types matching the database schema
-  skillIds: z.array(z.number()).default([]),
+const webinarUpdateSchema = z.object({
+  // Core fields that are required
+  id: z.number().optional(), // For PATCH operations
+  title: z.string().min(1, "Title is required"),
+  description: z.string().min(1, "Description is required"),
+  // Match schema exactly - all array fields must be number arrays for the DB
+  skillIds: z.array(z.number()).min(1, "At least one skill must be selected"),
+  presenterId: z.number(),
+  duration: z.number().min(15, "Duration must be at least 15 minutes"),
+  format: z.enum(["live", "recorded", "hybrid"]),
+  
+  // Array fields must be number arrays to match DB schema
+  attendees: z.array(z.number()).default([]),
+  cohorts: z.array(z.number()).default([]),
+  
+  // Optional fields
+  maxParticipants: z.number().optional(),
   prerequisites: z.object({
     requiredSkills: z.array(z.number()).default([]),
     recommendedSkills: z.array(z.number()).default([]),
@@ -74,12 +88,10 @@ const webinarUpdateSchema = insertWebinarSchema.extend({
   meetingId: z.string().nullable().optional(),
   meetingPassword: z.string().nullable().optional(),
   calendarEventId: z.string().nullable().optional(),
-  // Important: Use strings in the form for compatibility with select elements
-  attendees: z.array(z.union([z.string(), z.number()])).default([]),
-  cohorts: z.array(z.union([z.string(), z.number()])).default([]),
   sendCalendarInvites: z.boolean().optional(),
   isActive: z.boolean().optional(),
-  // Override date field to use string for scheduledAt
+  
+  // Override date fields to use string in the form
   scheduledAt: z.string(),
   registrationDeadline: z.string().nullable().optional(),
 });
@@ -175,13 +187,17 @@ export default function WebinarDetailsPage() {
 
   const updateMutation = useMutation({
     mutationFn: async (data: WebinarUpdateInput) => {
-      // Convert string IDs to numbers for the API
+      // Our form now directly works with number arrays, but add a safeguard anyway
+      // to ensure all values are numbers before sending to API
       const attendeeIds = Array.isArray(data.attendees) 
-        ? data.attendees.map(id => typeof id === 'string' ? parseInt(id) : id)
+        ? data.attendees.map(id => typeof id === 'number' ? id : Number(id))
         : [];
       const cohortIds = Array.isArray(data.cohorts)
-        ? data.cohorts.map(id => typeof id === 'string' ? parseInt(id) : id)
+        ? data.cohorts.map(id => typeof id === 'number' ? id : Number(id))
         : [];
+      
+      console.log('Sending to API with attendees:', attendeeIds);
+      console.log('Sending to API with cohorts:', cohortIds);
       
       const response = await fetch(`/api/webinars/${webinarId}`, {
         method: "PATCH",
@@ -193,6 +209,7 @@ export default function WebinarDetailsPage() {
           attendees: attendeeIds,
           cohorts: cohortIds,
           scheduledAt: new Date(data.scheduledAt).toISOString(),
+          registrationDeadline: data.registrationDeadline ? new Date(data.registrationDeadline).toISOString() : null,
         })
       });
       
