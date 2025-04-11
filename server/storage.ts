@@ -574,12 +574,41 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateCourse(id: number, data: Partial<Course>): Promise<Course> {
-    const [updated] = await db
-      .update(courses)
-      .set({ ...data, updatedAt: new Date() })
-      .where(eq(courses.id, id))
-      .returning();
-    return updated;
+    console.log(`[Storage] updateCourse called with ID: ${id} and data:`, data);
+    
+    // Validate skillIds format if provided
+    if (data.skillIds !== undefined) {
+      if (!Array.isArray(data.skillIds)) {
+        console.error(`[Storage] Invalid skillIds format:`, data.skillIds);
+        data.skillIds = [];
+      } else {
+        // Ensure all skill IDs are numbers
+        data.skillIds = data.skillIds.map(id => typeof id === 'string' ? parseInt(id, 10) : id);
+        console.log(`[Storage] Processed skillIds:`, data.skillIds);
+      }
+    }
+    
+    // Ensure we preserve category
+    if (data.category) {
+      console.log(`[Storage] Setting course category to:`, data.category);
+    }
+
+    try {
+      const [updated] = await db
+        .update(courses)
+        .set({ 
+          ...data, 
+          updatedAt: new Date() 
+        })
+        .where(eq(courses.id, id))
+        .returning();
+      
+      console.log(`[Storage] Course updated successfully:`, updated);
+      return updated;
+    } catch (error) {
+      console.error(`[Storage] Error updating course:`, error);
+      throw error;
+    }
   }
   
   async deleteCourse(id: number): Promise<boolean> {

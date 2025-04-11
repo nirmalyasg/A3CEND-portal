@@ -845,21 +845,59 @@ export function registerRoutes(app: Express): Server {
         knowledge_base = existingCourse.knowledge_base;
       }
 
-      // Update course data
+      // Log raw request data for debugging
+      console.log("[PATCH Course] Raw request body:", JSON.stringify(req.body, null, 2));
+      
+      // Process skillIds if provided
+      let skillIds = existingCourse.skillIds;
+      if (req.body.skillIds !== undefined) {
+        if (Array.isArray(req.body.skillIds)) {
+          // Convert string IDs to numbers if needed
+          skillIds = req.body.skillIds.map(id => typeof id === 'string' ? parseInt(id, 10) : id);
+          console.log("[PATCH Course] Processed skillIds:", skillIds);
+        } else {
+          console.warn("[PATCH Course] skillIds not in expected format:", req.body.skillIds);
+        }
+      }
+      
+      // Process category if provided
+      let category = existingCourse.category;
+      if (typeof req.body.category === 'string' && req.body.category.trim()) {
+        category = req.body.category.trim();
+        console.log("[PATCH Course] Setting category to:", category);
+      }
+      
+      // Prepare learning objectives
+      let learningObjectives = existingCourse.learningObjectives;
+      if (Array.isArray(req.body.learningObjectives)) {
+        learningObjectives = req.body.learningObjectives;
+        console.log("[PATCH Course] Setting learningObjectives:", learningObjectives);
+      }
+
+      // Update course data with careful handling of each field
       const courseData = {
         title: req.body.title?.trim() || existingCourse.title,
         description: req.body.description?.trim() || existingCourse.description,
-        category: req.body.category?.trim() || existingCourse.category,
-        skillIds: Array.isArray(req.body.skillIds) ? req.body.skillIds : existingCourse.skillIds,
+        category: category,
+        skillIds: skillIds,
         format: req.body.format || existingCourse.format,
         difficulty: req.body.difficulty || existingCourse.difficulty,
         estimatedDuration: req.body.estimatedDuration ?
           Math.max(1, parseInt(req.body.estimatedDuration.toString())) : existingCourse.estimatedDuration,
         isActive: req.body.isActive ?? existingCourse.isActive,
         prerequisites: req.body.prerequisites || existingCourse.prerequisites,
-        learningObjectives: Array.isArray(req.body.learningObjectives) ? req.body.learningObjectives : existingCourse.learningObjectives,
+        learningObjectives: learningObjectives,
         knowledge_base
       };
+      
+      // Log prepared courseData for storage
+      console.log("[PATCH Course] Prepared courseData for update:", 
+        JSON.stringify({
+          ...courseData,
+          skillIds: courseData.skillIds,  // Explicitly include skillIds for logging
+          category: courseData.category    // Explicitly include category for logging
+        }, null, 2)
+      );
 
       console.log("[Knowledge Base] Updating course with data:", courseData);
 
