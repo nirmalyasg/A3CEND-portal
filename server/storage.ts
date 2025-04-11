@@ -64,7 +64,7 @@ export interface IStorage {
   getCourse(id: number): Promise<Course | undefined>;
   getAllCourses(): Promise<Course[]>;
   updateCourse(id: number, data: Partial<Course>): Promise<Course>;
-  deleteCourse(id: number): Promise<void>;
+  deleteCourse(id: number): Promise<boolean>;
   createCourseModule(module: Omit<CourseModule, "id">): Promise<CourseModule>;
   getCourseModule(id: number): Promise<CourseModule | undefined>;
   getCourseModules(courseId: number): Promise<CourseModule[]>;
