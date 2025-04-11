@@ -39,12 +39,12 @@ export function getBaseUrl(req?: Request): string {
   
   // 3. For Replit environments
   if (IS_REPLIT) {
-    // 3.1. Prioritize Replit workspace URL format
+    // 3.1. For Replit deployments, prioritize .replit.app domains over workspace URLs
     if (REPLIT_SLUG && REPLIT_OWNER) {
-      // This creates the format workspace.owner.repl.co which is the preferred Replit format
-      const workspaceUrl = `https://workspace.${REPLIT_OWNER}.repl.co`;
-      console.log(`[URL Helper] Using Replit workspace URL: ${workspaceUrl}`);
-      return workspaceUrl;
+      // Format for deployed Replit apps
+      const deployedAppUrl = `https://${REPLIT_SLUG}.${REPLIT_OWNER}.replit.app`;
+      console.log(`[URL Helper] Using Replit deployment URL: ${deployedAppUrl}`);
+      return deployedAppUrl;
     }
     
     // 3.2. Check for official Replit deployment URL
@@ -79,8 +79,8 @@ export function getBaseUrl(req?: Request): string {
     
     // 3.6. Traditional Replit URL with slug and owner (if not already used above)
     if (REPLIT_SLUG && REPLIT_OWNER) {
-      // For Replit deployments, this becomes a .repl.co URL
-      const url = `https://${REPLIT_SLUG}.${REPLIT_OWNER}.repl.co`;
+      // For Replit deployments, this becomes a .replit.app URL
+      const url = `https://${REPLIT_SLUG}.${REPLIT_OWNER}.replit.app`;
       console.log(`[URL Helper] Constructed Replit URL from slug/owner: ${url}`);
       return url;
     }
