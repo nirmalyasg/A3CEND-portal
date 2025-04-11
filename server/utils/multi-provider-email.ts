@@ -180,8 +180,22 @@ export class MultiProviderEmail {
     req: Request
   ): Promise<boolean> {
     try {
+      // Log request information for debugging
+      console.log(`[Email] Password reset email request info:`, {
+        headers: req.headers ? {
+          host: req.headers.host,
+          'x-forwarded-proto': req.headers['x-forwarded-proto'],
+          'x-forwarded-host': req.headers['x-forwarded-host']
+        } : 'No headers',
+        originalUrl: req.originalUrl || 'No originalUrl',
+        protocol: req.protocol || 'No protocol'
+      });
+      
       const baseUrl = getBaseUrl(req);
+      console.log(`[Email] Base URL determined for password reset email: ${baseUrl}`);
+      
       const resetLink = `${baseUrl}/reset-password?username=${encodeURIComponent(username)}&token=${encodeURIComponent(token)}`;
+      console.log(`[Email] Generated reset link: ${resetLink}`);
       
       const template = emailTemplates.passwordReset(name, resetLink);
       
@@ -270,8 +284,22 @@ export class MultiProviderEmail {
     req?: Request
   ): Promise<boolean> {
     try {
+      // Log request information for debugging
+      console.log(`[Email] Registration email request info:`, {
+        headers: req?.headers ? {
+          host: req.headers.host,
+          'x-forwarded-proto': req.headers['x-forwarded-proto'],
+          'x-forwarded-host': req.headers['x-forwarded-host']
+        } : 'No headers',
+        originalUrl: req?.originalUrl || 'No originalUrl',
+        protocol: req?.protocol || 'No protocol'
+      });
+      
       const baseUrl = getBaseUrl(req);
-      const resetLink = `${baseUrl}/reset-password?username=${username}&token=${token}`;
+      console.log(`[Email] Base URL determined for registration email: ${baseUrl}`);
+      
+      const resetLink = `${baseUrl}/reset-password?username=${encodeURIComponent(username)}&token=${encodeURIComponent(token)}`;
+      console.log(`[Email] Generated reset link: ${resetLink}`);
       
       const template = emailTemplates.registration(displayName || username, resetLink);
       
@@ -306,6 +334,9 @@ export class MultiProviderEmail {
     assessmentLink: string
   ): Promise<boolean> {
     try {
+      // Log link information for debugging
+      console.log(`[Email] Assessment respondent email using link: ${assessmentLink}`);
+      
       const template = emailTemplates.respondentRequest(assessmentLink);
       
       const mailOptions: MailOptions = {
@@ -339,6 +370,18 @@ export class MultiProviderEmail {
     sessionDetails: any
   ): Promise<boolean> {
     try {
+      // Log session details for debugging
+      console.log(`[Email] Sending coaching session email with details:`, {
+        title: sessionDetails.title || 'New Session',
+        startTime: sessionDetails.startTime ? new Date(sessionDetails.startTime).toLocaleString() : 'To be determined',
+        location: sessionDetails.location || 'Virtual Meeting',
+        hasMeetingLink: !!sessionDetails.meetingLink
+      });
+      
+      if (sessionDetails.meetingLink) {
+        console.log(`[Email] Coaching session meeting link: ${sessionDetails.meetingLink}`);
+      }
+      
       const template = emailTemplates.coachingSession(sessionDetails);
       
       const mailOptions: MailOptions = {
