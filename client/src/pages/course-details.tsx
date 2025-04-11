@@ -1911,177 +1911,247 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
               {/* Basic Information Tab */}
               <TabsContent value="basic" className="space-y-4 pt-4">
                 <FormField
-              control={form.control}
-              name="title"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Title</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="description"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Description</FormLabel>
-                  <FormControl>
-                    <Textarea {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="format"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Format</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                    >
+                  control={form.control}
+                  name="title"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Title</FormLabel>
                       <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select format" />
-                        </SelectTrigger>
+                        <Input {...field} />
                       </FormControl>
-                      <SelectContent>
-                        {COURSE_FORMATS.map((format) => (
-                          <SelectItem key={format} value={format}>
-                            {format.charAt(0).toUpperCase() + format.slice(1)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-              <FormField
-                control={form.control}
-                name="difficulty"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Difficulty</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                    >
+                <FormField
+                  control={form.control}
+                  name="description"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Description</FormLabel>
                       <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select difficulty" />
-                        </SelectTrigger>
+                        <Textarea {...field} />
                       </FormControl>
-                      <SelectContent>
-                        {DIFFICULTY_LEVELS.map((level) => (
-                          <SelectItem key={level} value={level}>
-                            {level.charAt(0).toUpperCase() + level.slice(1)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            
-            <FormField
-              control={form.control}
-              name="category"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Category</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                  <FormDescription>
-                    The category this course belongs to
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-            <FormField
-              control={form.control}
-              name="skillIds"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Skills</FormLabel>
-                  {isLoadingSkills ? (
-                    <div className="flex items-center space-x-2 py-2">
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span className="text-sm text-muted-foreground">Loading skills...</span>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="border rounded-md p-3">
-                        <div className="mb-3">
-                          <p className="text-sm font-medium mb-2">Available Skills:</p>
-                          <div className="flex flex-wrap gap-2">
-                            {skills?.filter(skill => !field.value.includes(skill.id)).map((skill) => (
-                              <button
-                                type="button"
-                                key={skill.id}
-                                className="px-3 py-1 bg-secondary hover:bg-secondary/80 rounded-md text-sm"
-                                onClick={(e) => {
-                                  // Prevent event propagation and default behavior
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                  
-                                  // Add skill to selected skills without triggering form submission
-                                  console.log('Adding skill ID:', skill.id);
-                                  
-                                  // Use setValue to avoid automatic form submission
-                                  const newSkillIds = [...field.value, skill.id];
-                                  form.setValue('skillIds', newSkillIds, {
-                                    shouldValidate: false,  // Don't validate automatically
-                                    shouldDirty: true,      // Mark as dirty
-                                    shouldTouch: false      // Don't mark as touched to avoid triggering validation
-                                  });
-                                }}
-                              >
-                                {skill.name} +
-                              </button>
+                <FormField
+                  control={form.control}
+                  name="category"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Category</FormLabel>
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                      <FormDescription>
+                        The category this course belongs to
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="format"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Format</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select format" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {COURSE_FORMATS.map((format) => (
+                              <SelectItem key={format} value={format}>
+                                {format.charAt(0).toUpperCase() + format.slice(1)}
+                              </SelectItem>
                             ))}
-                            {skills?.filter(skill => !field.value.includes(skill.id)).length === 0 && (
-                              <p className="text-sm text-muted-foreground italic">No more skills available</p>
-                            )}
-                          </div>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="difficulty"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Difficulty</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select difficulty" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {DIFFICULTY_LEVELS.map((level) => (
+                              <SelectItem key={level} value={level}>
+                                {level.charAt(0).toUpperCase() + level.slice(1)}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <FormField
+                  control={form.control}
+                  name="estimatedDuration"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Estimated Duration (minutes)</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          {...field}
+                          onChange={(e) => field.onChange(parseInt(e.target.value))}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <div className="flex items-center space-x-4">
+                  <FormField
+                    control={form.control}
+                    name="isActive"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center space-x-2">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                        <FormLabel className="!mt-0">Active</FormLabel>
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="isPublished"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center space-x-2">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                        <FormLabel className="!mt-0">Published</FormLabel>
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </TabsContent>
+
+              {/* Course Details Tab */}
+              <TabsContent value="details" className="space-y-4 pt-4">
+                <FormField
+                  control={form.control}
+                  name="learningObjectives"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Learning Objectives</FormLabel>
+                      <FormDescription>
+                        Define what students will learn from this course (one objective per line)
+                      </FormDescription>
+                      <FormControl>
+                        <Textarea 
+                          {...field}
+                          value={Array.isArray(field.value) ? field.value.join('\n') : ''}
+                          onChange={(e) => field.onChange(e.target.value.split('\n').filter(Boolean))}
+                          placeholder="Enter learning objectives (one per line)"
+                          className="min-h-[120px]"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="prerequisites.requiredSkills"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Required Skills</FormLabel>
+                      <FormDescription>
+                        List skills that students should already have before taking this course
+                      </FormDescription>
+                      <FormControl>
+                        <Textarea 
+                          {...field}
+                          value={Array.isArray(field.value) ? field.value.join('\n') : ''}
+                          onChange={(e) => field.onChange(e.target.value.split('\n').filter(Boolean))}
+                          placeholder="Enter required skills (one per line)"
+                          className="min-h-[120px]"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </TabsContent>
+
+              {/* Prerequisites & Skills Tab */}
+              <TabsContent value="prerequisites" className="space-y-4 pt-4">
+                <FormField
+                  control={form.control}
+                  name="skillIds"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Skills Taught in This Course</FormLabel>
+                      <FormDescription>
+                        Select all skills that learners will develop through this course
+                      </FormDescription>
+                      {isLoadingSkills ? (
+                        <div className="flex items-center space-x-2 py-2">
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <span className="text-sm text-muted-foreground">Loading skills...</span>
                         </div>
-                        
-                        <div>
-                          <p className="text-sm font-medium mb-2">Selected Skills:</p>
-                          {field.value.length > 0 ? (
-                            <div className="flex flex-wrap gap-2">
-                              {field.value.map((skillId) => {
-                                const skill = skills?.find((s) => s.id === skillId);
-                                return skill ? (
+                      ) : (
+                        <>
+                          <div className="border rounded-md p-4">
+                            <div className="mb-4">
+                              <p className="text-sm font-medium mb-2">Available Skills:</p>
+                              <div className="flex flex-wrap gap-2 max-h-[200px] overflow-y-auto p-2 bg-muted/20 rounded-md">
+                                {skills?.filter(skill => !field.value.includes(skill.id)).map((skill) => (
                                   <button
                                     type="button"
-                                    key={skillId}
-                                    className="px-3 py-1 bg-primary text-primary-foreground hover:bg-primary/80 rounded-md text-sm flex items-center"
+                                    key={skill.id}
+                                    className="px-3 py-1 bg-secondary hover:bg-secondary/80 rounded-md text-sm"
                                     onClick={(e) => {
                                       // Prevent event propagation and default behavior
                                       e.preventDefault();
                                       e.stopPropagation();
                                       
-                                      // Remove skill from selected skills without triggering form submission
-                                      console.log('Removing skill ID:', skillId);
+                                      // Add skill to selected skills without triggering form submission
+                                      console.log('Adding skill ID:', skill.id);
                                       
                                       // Use setValue to avoid automatic form submission
-                                      const newSkillIds = field.value.filter((id) => id !== skillId);
+                                      const newSkillIds = [...field.value, skill.id];
                                       form.setValue('skillIds', newSkillIds, {
                                         shouldValidate: false,  // Don't validate automatically
                                         shouldDirty: true,      // Mark as dirty
@@ -2089,186 +2159,69 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
                                       });
                                     }}
                                   >
-                                    {skill.name}
-                                    <X className="h-3 w-3 ml-1" />
+                                    {skill.name} <Plus className="inline h-3 w-3 ml-1" />
                                   </button>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    key={skillId}
-                                    className="px-3 py-1 bg-muted text-muted-foreground rounded-md text-sm opacity-50"
-                                    disabled
-                                  >
-                                    ID: {skillId} (loading...)
-                                  </button>
-                                );
-                              })}
+                                ))}
+                                {skills?.filter(skill => !field.value.includes(skill.id)).length === 0 && (
+                                  <p className="text-sm text-muted-foreground italic p-2">No more skills available</p>
+                                )}
+                              </div>
                             </div>
-                          ) : (
-                            <p className="text-sm text-muted-foreground italic">No skills selected</p>
-                          )}
-                        </div>
-                      </div>
-                    </>
+                            
+                            <div>
+                              <p className="text-sm font-medium mb-2">Selected Skills:</p>
+                              {field.value.length > 0 ? (
+                                <div className="flex flex-wrap gap-2 bg-muted/10 p-2 rounded-md">
+                                  {field.value.map((skillId) => {
+                                    const skill = skills?.find((s) => s.id === skillId);
+                                    return skill ? (
+                                      <button
+                                        type="button"
+                                        key={skillId}
+                                        className="px-3 py-1 bg-primary text-primary-foreground hover:bg-primary/80 rounded-md text-sm flex items-center"
+                                        onClick={(e) => {
+                                          // Prevent event propagation and default behavior
+                                          e.preventDefault();
+                                          e.stopPropagation();
+                                          
+                                          // Remove skill from selected skills without triggering form submission
+                                          console.log('Removing skill ID:', skillId);
+                                          
+                                          // Use setValue to avoid automatic form submission
+                                          const newSkillIds = field.value.filter((id) => id !== skillId);
+                                          form.setValue('skillIds', newSkillIds, {
+                                            shouldValidate: false,  // Don't validate automatically
+                                            shouldDirty: true,      // Mark as dirty
+                                            shouldTouch: false      // Don't mark as touched to avoid triggering validation
+                                          });
+                                        }}
+                                      >
+                                        {skill.name}
+                                        <X className="h-3 w-3 ml-1" />
+                                      </button>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        key={skillId}
+                                        className="px-3 py-1 bg-muted text-muted-foreground rounded-md text-sm opacity-50"
+                                        disabled
+                                      >
+                                        ID: {skillId} (loading...)
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              ) : (
+                                <p className="text-sm text-muted-foreground italic bg-muted/10 p-3 rounded-md">No skills selected</p>
+                              )}
+                            </div>
+                          </div>
+                        </>
+                      )}
+                      <FormMessage />
+                    </FormItem>
                   )}
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="estimatedDuration"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Estimated Duration (minutes)</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="number"
-                      {...field}
-                      onChange={(e) => field.onChange(parseInt(e.target.value))}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="prerequisites.requiredSkills"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Required Skills</FormLabel>
-                  <FormControl>
-                    <Textarea 
-                      {...field}
-                      value={Array.isArray(field.value) ? field.value.join('\n') : ''}
-                      onChange={(e) => field.onChange(e.target.value.split('\n').filter(Boolean))}
-                      placeholder="Enter required skills (one per line)"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="learningObjectives"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Learning Objectives</FormLabel>
-                  <FormControl>
-                    <Textarea 
-                      {...field}
-                      value={Array.isArray(field.value) ? field.value.join('\n') : ''}
-                      onChange={(e) => field.onChange(e.target.value.split('\n').filter(Boolean))}
-                      placeholder="Enter learning objectives (one per line)"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <div className="flex items-center space-x-4">
-              <FormField
-                control={form.control}
-                name="isActive"
-                render={({ field }) => (
-                  <FormItem className="flex flex-row items-center space-x-2">
-                    <FormControl>
-                      <Checkbox
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                    <FormLabel className="!mt-0">Active</FormLabel>
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="isPublished"
-                render={({ field }) => (
-                  <FormItem className="flex flex-row items-center space-x-2">
-                    <FormControl>
-                      <Checkbox
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                    <FormLabel className="!mt-0">Published</FormLabel>
-                  </FormItem>
-                )}
-              />
-            </div>
-              </TabsContent>
-
-              {/* Course Details Tab */}
-              <TabsContent value="details" className="space-y-4 pt-4">
-                {/* Course details content */}
-                <div className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="category"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Category</FormLabel>
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-              </TabsContent>
-
-              {/* Prerequisites & Skills Tab */}
-              <TabsContent value="prerequisites" className="space-y-4 pt-4">
-                {/* Skills and prerequisites content */}
-                <div className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="skillIds"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Skills</FormLabel>
-                        <FormDescription>
-                          Select all skills that this course teaches
-                        </FormDescription>
-                        <div className="grid grid-cols-2 gap-2 mt-2">
-                          {skills?.map((skill) => (
-                            <div key={skill.id} className="flex items-center space-x-2">
-                              <Checkbox
-                                id={`skill-${skill.id}`}
-                                checked={field.value?.includes(skill.id)}
-                                onCheckedChange={(checked) => {
-                                  const updatedSkills = checked
-                                    ? [...(field.value || []), skill.id]
-                                    : (field.value || []).filter((id) => id !== skill.id);
-                                  
-                                  // Use form.setValue instead of field.onChange to prevent form submission
-                                  form.setValue('skillIds', updatedSkills);
-                                }}
-                              />
-                              <label
-                                htmlFor={`skill-${skill.id}`}
-                                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                              >
-                                {skill.name}
-                              </label>
-                            </div>
-                          ))}
-                        </div>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
+                />
               </TabsContent>
             </Tabs>
 
