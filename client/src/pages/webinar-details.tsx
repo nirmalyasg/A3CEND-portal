@@ -166,15 +166,30 @@ export default function WebinarDetailsPage() {
 
   const updateMutation = useMutation({
     mutationFn: async (data: WebinarUpdateInput) => {
+      // Convert string IDs to numbers for the API
+      const attendeeIds = Array.isArray(data.attendees) 
+        ? data.attendees.map(id => typeof id === 'string' ? parseInt(id) : id)
+        : [];
+      const cohortIds = Array.isArray(data.cohorts)
+        ? data.cohorts.map(id => typeof id === 'string' ? parseInt(id) : id)
+        : [];
+      
       const response = await fetch(`/api/webinars/${webinarId}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify(data)
+        body: JSON.stringify({
+          ...data,
+          attendees: attendeeIds,
+          cohorts: cohortIds,
+          scheduledAt: new Date(data.scheduledAt).toISOString(),
+        })
       });
+      
       if (!response.ok) {
-        throw new Error("Failed to update webinar");
+        const error = await response.json();
+        throw new Error(error.message || "Failed to update webinar");
       }
       return response.json();
     },
