@@ -81,8 +81,8 @@ export default function AssessmentButton({ assignment }: AssessmentButtonProps) 
   
   return (
     <Button 
-      variant={isExternalAssessment ? "default" : "outline"} 
-      className={`w-full ${isExternalAssessment ? "bg-green-600 hover:bg-green-700" : ""}`}
+      variant="default" 
+      className="w-full bg-green-600 hover:bg-green-700"
       onClick={handleClick}
     >
       {isExternalAssessment ? (
