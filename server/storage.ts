@@ -661,14 +661,30 @@ export class DatabaseStorage implements IStorage {
         
         // Use a parameterized query with explicit parameter binding to avoid SQL injection issues
         // We need to use raw SQL here since we're working with JSONB data
-        const affectedPaths = await tx.execute(
-          `SELECT * FROM learning_paths 
-           WHERE EXISTS (
-             SELECT 1 FROM jsonb_array_elements(components->'sequence') AS component
-             WHERE component->>'type' = 'course' AND component->>'componentId' = $1
-           )`, 
-          [courseIdStr]
-        );
+        console.log(`[Storage] Executing SQL with courseIdStr parameter: "${courseIdStr}"`);
+        
+        let affectedPaths;
+        try {
+          affectedPaths = await tx.execute(
+            `SELECT * FROM learning_paths 
+             WHERE EXISTS (
+               SELECT 1 FROM jsonb_array_elements(components->'sequence') AS component
+               WHERE component->>'type' = 'course' AND component->>'componentId' = $1
+             )`, 
+            [courseIdStr]
+          );
+          
+          // If we get here, the query executed successfully
+          console.log(`[Storage] SQL query successful, found ${affectedPaths.rows?.length || 0} affected paths`);
+        } catch (sqlError) {
+          // Log detailed error information for debugging
+          console.error(`[Storage] SQL Error in learning paths query:`, sqlError);
+          console.error(`[Storage] SQL parameters: [${courseIdStr}]`);
+          console.error(`[Storage] SQL parameter type: ${typeof courseIdStr}`);
+          
+          // Re-throw the error to be handled above
+          throw new Error(`Failed to query learning paths for course ${id}: ${sqlError.message}`);
+        }
         
         // Log any affected paths
         console.log(`[Storage] Found ${affectedPaths.rows ? affectedPaths.rows.length : 0} learning paths that reference course ${id}`);
