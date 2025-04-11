@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
@@ -22,14 +22,34 @@ import { apiRequest } from "@/lib/queryClient";
 const COURSE_FORMATS = ["self-paced", "instructor-led", "blended", "workshop", "webinar"] as const;
 const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced", "expert"] as const;
 
-// Course creation form component
+// Default form values
+const defaultValues = {
+  title: "",
+  description: "",
+  skillIds: [],
+  format: "self-paced" as const,
+  difficulty: "beginner" as const,
+  category: "General",
+  isActive: true,
+  estimatedDuration: 60, // Default 60 minutes
+  prerequisites: {
+    requiredSkills: [],
+    requiredCourses: [],
+    recommendedSkills: []
+  },
+  learningObjectives: [] as string[]
+};
+
+// Course creation/edit form component
 export default function CourseCreatePage() {
   const navigate = useNavigate();
+  const { id } = useParams(); // Get course ID from URL if editing
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("basic");
+  const isEditMode = !!id;
 
-  // Create a schema for course creation with validation
+  // Create a schema for course creation/editing with validation
   const courseCreateSchema = insertCourseSchema.extend({
     skillIds: z.array(z.number()).optional().default([]),
     format: z.enum(COURSE_FORMATS),
@@ -40,23 +60,37 @@ export default function CourseCreatePage() {
   // Form with validation
   const form = useForm<z.infer<typeof courseCreateSchema>>({
     resolver: zodResolver(courseCreateSchema),
-    defaultValues: {
-      title: "",
-      description: "",
-      skillIds: [],
-      format: "self-paced",
-      difficulty: "beginner",
-      category: "General",
-      isActive: true,
-      estimatedDuration: 60, // Default 60 minutes
-      prerequisites: {
-        requiredSkills: [],
-        requiredCourses: [],
-        recommendedSkills: []
-      },
-      learningObjectives: []
-    }
+    defaultValues
   });
+  
+  // Fetch course data if in edit mode
+  const { data: courseData, isLoading: isLoadingCourse } = useQuery({
+    queryKey: ['/api/courses', id],
+    enabled: isEditMode, // Only fetch if we're in edit mode
+  });
+  
+  // Set form values when course data is loaded (edit mode)
+  useEffect(() => {
+    if (isEditMode && courseData?.data) {
+      const course = courseData.data;
+      form.reset({
+        ...course,
+        // Ensure we properly handle possibly missing fields
+        learningObjectives: course.learningObjectives || [],
+        skillIds: course.skillIds || [],
+        format: (course.format as any) || 'self-paced',
+        difficulty: (course.difficulty as any) || 'beginner',
+        category: course.category || 'General',
+        isActive: course.isActive ?? true,
+        estimatedDuration: course.estimatedDuration || 60,
+        prerequisites: course.prerequisites || {
+          requiredSkills: [],
+          requiredCourses: [],
+          recommendedSkills: []
+        }
+      });
+    }
+  }, [courseData, form, isEditMode]);
 
   // Fetch all skills for selection
   const { data: skills = [], isLoading: isLoadingSkills } = useQuery({
@@ -96,6 +130,35 @@ export default function CourseCreatePage() {
       });
     }
   });
+  
+  // Course update mutation
+  const updateCourse = useMutation({
+    mutationFn: async (data: z.infer<typeof courseCreateSchema>) => {
+      return await apiRequest(`/api/courses/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify(data)
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Course updated",
+        description: "Your course has been updated successfully.",
+        variant: "default",
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/courses'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/courses', id] });
+      
+      // Navigate back to course details
+      navigate(`/courses/${id}`);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: `Failed to update course: ${error.message}`,
+        variant: "destructive",
+      });
+    }
+  });
 
   // Handle form submission
   const onSubmit = (data: z.infer<typeof courseCreateSchema>) => {
@@ -107,7 +170,11 @@ export default function CourseCreatePage() {
       learningObjectives: data.learningObjectives || []
     };
     
-    createCourse.mutate(processedData);
+    if (isEditMode) {
+      updateCourse.mutate(processedData);
+    } else {
+      createCourse.mutate(processedData);
+    }
   };
 
   // Convert skills data to options format for MultiSelect
