@@ -149,7 +149,13 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
   // Queries
   const { data: course, isLoading: isLoadingCourse } = useQuery<Course>({
     queryKey: [`/api/courses/${courseId}`],
-    enabled: !!courseId
+    enabled: !!courseId,
+    onSuccess: (data) => {
+      console.log('Course data loaded successfully:', data);
+    },
+    onError: (error) => {
+      console.error('Error loading course data:', error);
+    }
   });
 
   const { data: courseContentResponse, isLoading: isLoadingContent } = useQuery<{ success: boolean, data: any[] }>({
