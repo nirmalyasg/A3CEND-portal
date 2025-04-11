@@ -1870,20 +1870,43 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
               console.log(`Tab change requested from ${activeTab} to ${newTab}`);
               setActiveTab(newTab);
             }} className="w-full">
-              <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="basic" type="button" onClick={(e) => {
-                  e.preventDefault();
-                  setActiveTab("basic");
-                }}>Basic Information</TabsTrigger>
-                <TabsTrigger value="details" type="button" onClick={(e) => {
-                  e.preventDefault();
-                  setActiveTab("details");
-                }}>Course Details</TabsTrigger>
-                <TabsTrigger value="prerequisites" type="button" onClick={(e) => {
-                  e.preventDefault();
-                  setActiveTab("prerequisites");
-                }}>Prerequisites & Skills</TabsTrigger>
-              </TabsList>
+              <div className="border-b mb-4">
+                <TabsList className="flex w-full bg-transparent h-10 mb-0 gap-6">
+                  <TabsTrigger 
+                    value="basic" 
+                    type="button" 
+                    className="flex-1 data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:shadow-none rounded-none px-4 py-2" 
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setActiveTab("basic");
+                    }}
+                  >
+                    Basic Information
+                  </TabsTrigger>
+                  <TabsTrigger 
+                    value="details" 
+                    type="button" 
+                    className="flex-1 data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:shadow-none rounded-none px-4 py-2" 
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setActiveTab("details");
+                    }}
+                  >
+                    Course Details
+                  </TabsTrigger>
+                  <TabsTrigger 
+                    value="prerequisites" 
+                    type="button" 
+                    className="flex-1 data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:shadow-none rounded-none px-4 py-2" 
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setActiveTab("prerequisites");
+                    }}
+                  >
+                    Prerequisites & Skills
+                  </TabsTrigger>
+                </TabsList>
+              </div>
               
               {/* Basic Information Tab */}
               <TabsContent value="basic" className="space-y-4 pt-4">
