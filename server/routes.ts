@@ -849,13 +849,15 @@ export function registerRoutes(app: Express): Server {
       const courseData = {
         title: req.body.title?.trim() || existingCourse.title,
         description: req.body.description?.trim() || existingCourse.description,
-        category: existingCourse.category,
-        skillIds: existingCourse.skillIds,
+        category: req.body.category?.trim() || existingCourse.category,
+        skillIds: Array.isArray(req.body.skillIds) ? req.body.skillIds : existingCourse.skillIds,
         format: req.body.format || existingCourse.format,
         difficulty: req.body.difficulty || existingCourse.difficulty,
         estimatedDuration: req.body.estimatedDuration ?
           Math.max(1, parseInt(req.body.estimatedDuration.toString())) : existingCourse.estimatedDuration,
         isActive: req.body.isActive ?? existingCourse.isActive,
+        prerequisites: req.body.prerequisites || existingCourse.prerequisites,
+        learningObjectives: Array.isArray(req.body.learningObjectives) ? req.body.learningObjectives : existingCourse.learningObjectives,
         knowledge_base
       };
 

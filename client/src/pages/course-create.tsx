@@ -200,12 +200,27 @@ export default function CourseCreatePage(props: any) {
   const updateCourse = useMutation({
     mutationFn: async (data: z.infer<typeof courseCreateSchema>) => {
       console.log(`Updating course ID ${id} with data:`, data);
+      
+      // First make sure skill IDs are processed correctly
+      const processedData = {
+        ...data,
+        skillIds: data.skillIds?.map(id => typeof id === 'string' ? parseInt(id, 10) : id) || []
+      };
+      
+      console.log(`Processed skills for update:`, processedData.skillIds);
+      
       return await apiRequest(`/api/courses/${id}`, {
         method: "PATCH",
-        body: JSON.stringify(data)
+        body: JSON.stringify(processedData)
       });
     },
     onSuccess: (responseData) => {
+      console.log("Update successful, response data:", responseData);
+      
+      // Check that the response includes updated skills
+      const updatedSkills = responseData?.data?.skillIds || [];
+      console.log("Returned skillIds in response:", updatedSkills);
+      
       toast({
         title: "Course updated",
         description: "Your course has been updated successfully.",
@@ -237,8 +252,10 @@ export default function CourseCreatePage(props: any) {
   });
 
   // Handle form submission
-  const onSubmit = (data: z.infer<typeof courseCreateSchema>) => {
+  const onSubmit = async (data: z.infer<typeof courseCreateSchema>) => {
     // Process skill IDs to ensure they're numbers
+    console.log("Form submission data:", data);
+    
     const processedData = {
       ...data,
       skillIds: data.skillIds?.map(id => typeof id === 'string' ? parseInt(id, 10) : id) || [],
@@ -246,7 +263,23 @@ export default function CourseCreatePage(props: any) {
       learningObjectives: data.learningObjectives || []
     };
     
+    console.log("Processed submission data:", processedData);
+    console.log("Skills being submitted:", processedData.skillIds);
+    
+    // Check if skillIds is an array and not empty (when skills were selected)
+    if (!Array.isArray(processedData.skillIds)) {
+      console.warn("skillIds is not an array, converting to empty array");
+      processedData.skillIds = [];
+    }
+    
     if (isEditMode) {
+      // Add a loading toast that we'll update after the mutation completes
+      const loadingToast = toast({
+        title: "Updating course",
+        description: "Processing skills and saving changes...",
+        variant: "default",
+      });
+      
       updateCourse.mutate(processedData);
     } else {
       createCourse.mutate(processedData);
