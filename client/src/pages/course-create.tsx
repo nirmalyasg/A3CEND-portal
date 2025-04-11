@@ -256,6 +256,17 @@ export default function CourseCreatePage(props: any) {
     // Process skill IDs to ensure they're numbers
     console.log("Form submission data:", data);
     
+    // Check if we're on the prerequisites tab and skills are expected but none are selected
+    if (activeTab === "prerequisites" && (!data.skillIds || data.skillIds.length === 0)) {
+      // Show a confirmation dialog before proceeding without skills
+      if (!window.confirm("No skills are selected for this course. Do you want to continue without adding skills?")) {
+        console.log("Form submission canceled - no skills selected");
+        // Focus the skills section
+        document.querySelector('[name="skillIds"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return; // Cancel form submission
+      }
+    }
+    
     const processedData = {
       ...data,
       skillIds: data.skillIds?.map(id => typeof id === 'string' ? parseInt(id, 10) : id) || [],
@@ -272,14 +283,14 @@ export default function CourseCreatePage(props: any) {
       processedData.skillIds = [];
     }
     
+    // Always show a loading toast to indicate the submission is in progress
+    toast({
+      title: isEditMode ? "Updating course" : "Creating course",
+      description: "Processing skills and saving changes...",
+      variant: "default",
+    });
+    
     if (isEditMode) {
-      // Add a loading toast that we'll update after the mutation completes
-      const loadingToast = toast({
-        title: "Updating course",
-        description: "Processing skills and saving changes...",
-        variant: "default",
-      });
-      
       updateCourse.mutate(processedData);
     } else {
       createCourse.mutate(processedData);
@@ -522,26 +533,100 @@ export default function CourseCreatePage(props: any) {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Skills Covered</FormLabel>
-                          <FormControl>
-                            <MultiSelect
-                              placeholder="Select skills this course covers..."
-                              options={skillOptions}
-                              selected={field.value?.map((id: number) => {
-                                const strId = id.toString();
-                                return {
-                                  label: skillOptions.find(opt => opt.value === strId)?.label || strId,
-                                  value: strId
-                                };
-                              }) || []}
-                              onChange={(selected) => {
-                                field.onChange(selected.map((item: { value: string }) => parseInt(item.value, 10)));
-                              }}
-                              className={isLoadingSkills ? "opacity-50 cursor-not-allowed" : ""}
-                            />
-                          </FormControl>
-                          <FormDescription>
-                            Select skills that learners will acquire or improve by taking this course
-                          </FormDescription>
+                          {isLoadingSkills ? (
+                            <div className="flex items-center space-x-2 py-2">
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                              <span className="text-sm text-muted-foreground">Loading skills...</span>
+                            </div>
+                          ) : (
+                            <>
+                              <div className="border rounded-md p-3">
+                                <div className="mb-3">
+                                  <p className="text-sm font-medium mb-2">Available Skills:</p>
+                                  <div className="flex flex-wrap gap-2">
+                                    {Array.isArray(skills) && skills.filter(skill => !field.value.includes(skill.id))
+                                      .map((skill) => (
+                                        <button
+                                          type="button"
+                                          key={skill.id}
+                                          className="px-3 py-1 bg-secondary hover:bg-secondary/80 rounded-md text-sm"
+                                          onClick={(e) => {
+                                            // Prevent event propagation and default behavior
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            
+                                            // Add skill to selected skills
+                                            console.log('Adding skill ID:', skill.id);
+                                            field.onChange([...field.value, skill.id]);
+                                          }}
+                                        >
+                                          {skill.name} +
+                                        </button>
+                                    ))}
+                                    {Array.isArray(skills) && skills.filter(skill => !field.value.includes(skill.id)).length === 0 && (
+                                      <p className="text-sm text-muted-foreground italic">No more skills available</p>
+                                    )}
+                                  </div>
+                                </div>
+                                
+                                <div>
+                                  <p className="text-sm font-medium mb-2">Selected Skills:</p>
+                                  {field.value && field.value.length > 0 ? (
+                                    <div className="flex flex-wrap gap-2">
+                                      {field.value.map((skillId) => {
+                                        const skill = Array.isArray(skills) && skills.find((s) => s.id === skillId);
+                                        return skill ? (
+                                          <button
+                                            type="button"
+                                            key={skillId}
+                                            className="px-3 py-1 bg-primary text-primary-foreground hover:bg-primary/80 rounded-md text-sm flex items-center"
+                                            onClick={(e) => {
+                                              // Prevent event propagation and default behavior
+                                              e.preventDefault();
+                                              e.stopPropagation();
+                                              
+                                              // Remove skill from selected skills
+                                              console.log('Removing skill ID:', skillId);
+                                              field.onChange(field.value.filter((id) => id !== skillId));
+                                            }}
+                                          >
+                                            {skill.name}
+                                            <svg 
+                                              xmlns="http://www.w3.org/2000/svg" 
+                                              viewBox="0 0 24 24" 
+                                              fill="none" 
+                                              stroke="currentColor" 
+                                              strokeWidth="2" 
+                                              strokeLinecap="round" 
+                                              strokeLinejoin="round" 
+                                              className="h-3 w-3 ml-1"
+                                            >
+                                              <path d="M18 6 6 18"></path>
+                                              <path d="m6 6 12 12"></path>
+                                            </svg>
+                                          </button>
+                                        ) : (
+                                          <button
+                                            type="button"
+                                            key={skillId}
+                                            className="px-3 py-1 bg-muted text-muted-foreground rounded-md text-sm opacity-50"
+                                            disabled
+                                          >
+                                            ID: {skillId} (loading...)
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  ) : (
+                                    <p className="text-sm text-muted-foreground italic">No skills selected</p>
+                                  )}
+                                </div>
+                              </div>
+                              <FormDescription>
+                                Select skills that learners will acquire or improve by taking this course
+                              </FormDescription>
+                            </>
+                          )}
                           <FormMessage />
                         </FormItem>
                       )}
