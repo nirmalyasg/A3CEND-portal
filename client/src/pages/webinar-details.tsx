@@ -508,23 +508,23 @@ export default function WebinarDetailsPage() {
                         <FormField
                           control={form.control}
                           name="skillIds"
-                          render={({ field }) => (
+                          render={({ field: { onChange, value, ...rest } }) => (
                             <FormItem>
                               <FormLabel>Skills Covered</FormLabel>
                               <FormControl>
                                 <select
                                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
                                   multiple
-                                  {...field}
+                                  {...rest}
                                   onChange={e => {
                                     const selectedOptions = Array.from(e.target.selectedOptions)
                                       .map(option => Number(option.value));
-                                    field.onChange(selectedOptions);
+                                    onChange(selectedOptions);
                                   }}
-                                  value={field.value.map(v => v.toString())}
+                                  value={Array.isArray(value) ? value.map(v => v.toString()) : []}
                                 >
                                   {skills?.map(skill => (
-                                    <option key={skill.id} value={skill.id}>
+                                    <option key={skill.id} value={skill.id.toString()}>
                                       {skill.name}
                                     </option>
                                   ))}
@@ -568,19 +568,20 @@ export default function WebinarDetailsPage() {
                         <FormField
                           control={form.control}
                           name="cohorts"
-                          render={({ field }) => (
+                          render={({ field: { onChange, value, ...rest } }) => (
                             <FormItem>
                               <FormLabel>Cohorts</FormLabel>
                               <FormControl>
                                 <select
                                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
                                   multiple
+                                  {...rest}
                                   onChange={e => {
                                     const selectedOptions = Array.from(e.target.selectedOptions)
                                       .map(option => Number(option.value));
-                                    field.onChange(selectedOptions);
+                                    onChange(selectedOptions);
                                   }}
-                                  value={Array.isArray(field.value) ? field.value.map(v => v.toString()) : []}
+                                  value={Array.isArray(value) ? value.map(v => v.toString()) : []}
                                 >
                                   {cohorts?.map(cohort => (
                                     <option key={cohort.id} value={cohort.id.toString()}>
