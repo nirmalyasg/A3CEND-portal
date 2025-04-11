@@ -160,8 +160,10 @@ export default function WebinarDetailsPage() {
         duration: webinar.duration,
         scheduledAt: new Date(webinar.scheduledAt).toISOString().slice(0, 16),
         maxParticipants: webinar.maxParticipants || undefined,
-        // Ensure skill IDs are properly formatted as numbers
-        skillIds: Array.isArray(webinar.skillIds) ? webinar.skillIds.map(id => Number(id)) : [],
+        // Ensure skill IDs are properly formatted as numbers with default empty array
+        skillIds: Array.isArray(webinar.skillIds) ? 
+          webinar.skillIds.map(id => typeof id === 'string' ? parseInt(id) : Number(id)) : 
+          [],
         prerequisites: webinar.prerequisites || undefined,
         materials: webinar.materials || [],
         registrationDeadline: webinar.registrationDeadline 
@@ -173,9 +175,13 @@ export default function WebinarDetailsPage() {
         meetingPassword: webinar.meetingPassword || undefined,
         calendarEventId: webinar.calendarEventId || undefined,
         presenterId: webinar.presenterId,
-        // Ensure attendees and cohorts are properly formatted as numbers
-        attendees: Array.isArray(webinar.attendees) ? webinar.attendees.map(id => Number(id)) : [],
-        cohorts: Array.isArray(webinar.cohorts) ? webinar.cohorts.map(id => Number(id)) : [],
+        // Ensure attendees and cohorts are properly formatted as numbers with default empty arrays
+        attendees: Array.isArray(webinar.attendees) ? 
+          webinar.attendees.map(id => typeof id === 'string' ? parseInt(id) : Number(id)) : 
+          [],
+        cohorts: Array.isArray(webinar.cohorts) ? 
+          webinar.cohorts.map(id => typeof id === 'string' ? parseInt(id) : Number(id)) : 
+          [],
         isActive: webinar.isActive !== undefined ? webinar.isActive : true,
         sendCalendarInvites: false, // Default for form only, not stored in DB
       };
@@ -545,8 +551,16 @@ export default function WebinarDetailsPage() {
                             <FormItem>
                               <FormLabel>Skills</FormLabel>
                               <Select
-                                onValueChange={(value) => field.onChange([...field.value, parseInt(value)])}
-                                value={undefined}
+                                onValueChange={(value) => {
+                                  const skillId = parseInt(value);
+                                  const currentSkills = Array.isArray(field.value) ? field.value : [];
+                                  if (!currentSkills.includes(skillId)) {
+                                    field.onChange([...currentSkills, skillId]);
+                                  }
+                                }}
+                                // Key trick: Using a key prevents React from keeping the dropdown value
+                                key={`skills-dropdown-${field.value?.length || 0}`}
+                                value=""
                               >
                                 <FormControl>
                                   <SelectTrigger>
@@ -562,14 +576,17 @@ export default function WebinarDetailsPage() {
                                 </SelectContent>
                               </Select>
                               <div className="flex flex-wrap gap-2 mt-2">
-                                {field.value.map((skillId) => {
+                                {(Array.isArray(field.value) ? field.value : []).map((skillId) => {
                                   const skill = skills?.find((s) => s.id === skillId);
                                   return skill ? (
                                     <Badge
                                       key={skill.id}
                                       variant="secondary"
                                       className="cursor-pointer"
-                                      onClick={() => field.onChange(field.value.filter((id) => id !== skillId))}
+                                      onClick={() => {
+                                        const currentSkills = Array.isArray(field.value) ? field.value : [];
+                                        field.onChange(currentSkills.filter((id) => id !== skillId));
+                                      }}
                                     >
                                       {skill.name} ×
                                     </Badge>
@@ -596,7 +613,9 @@ export default function WebinarDetailsPage() {
                                       field.onChange([...currentAttendees, attendeeId]);
                                     }
                                   }}
-                                  value={undefined}
+                                  // Key trick: Using a key prevents React from keeping the dropdown value
+                                  key={`attendees-dropdown-${field.value?.length || 0}`}
+                                  value=""
                                 >
                                   <FormControl>
                                     <SelectTrigger>
@@ -653,7 +672,9 @@ export default function WebinarDetailsPage() {
                                       field.onChange([...currentCohorts, cohortId]);
                                     }
                                   }}
-                                  value={undefined}
+                                  // Key trick: Using a key prevents React from keeping the dropdown value
+                                  key={`cohorts-dropdown-${field.value?.length || 0}`}
+                                  value=""
                                 >
                                   <FormControl>
                                     <SelectTrigger>
