@@ -653,12 +653,12 @@ export class DatabaseStorage implements IStorage {
         // Learning paths store components in a JSON field, so we need custom SQL to update them
         
         // First, find learning paths that contain this course as a component
-        // Use a safer approach with raw queries to avoid parameter binding issues
+        // Use a safer approach with standard SQL to avoid JSON path syntax issues
         const affectedPaths = await tx
           .select()
           .from(learningPaths)
           .where(
-            sql`jsonb_path_exists(components, '$.sequence[*] ? (@.type == "course" && @.componentId == ${id}::text::int)')`
+            sql`components::jsonb @> jsonb_build_array(jsonb_build_object('type', 'course', 'componentId', ${id}))`
           );
         
         // Log any affected paths
