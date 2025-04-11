@@ -30,6 +30,43 @@ export async function hashPassword(password: string) {
   }
 }
 
+/**
+ * Assign default assessments to a user when they register
+ * This function assigns assessments with IDs 11, 14, and 15 to all new learners
+ */
+async function assignDefaultAssessmentsToUser(userId: number) {
+  try {
+    // Define the default assessment IDs to assign
+    const defaultAssessmentIds = [11, 14, 15];
+    
+    console.log(`[Auth] Assigning default assessments ${defaultAssessmentIds.join(", ")} to user ${userId}`);
+    
+    // Loop through the default assessment IDs and assign each one
+    for (const assessmentId of defaultAssessmentIds) {
+      // Create the assignment data
+      const assignmentData = {
+        assessmentId,
+        assignedToUserId: userId,
+        assignedByUserId: 1, // System user (admin ID 1)
+        status: "pending" as const,
+        completedAt: null,
+        expiresAt: null,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      };
+      
+      // Assign the assessment to the user
+      const assignment = await storage.assignAssessmentToUser(assignmentData);
+      console.log(`[Auth] Successfully assigned assessment ${assessmentId} to user ${userId}, assignment ID: ${assignment.id}`);
+    }
+    
+    console.log(`[Auth] Successfully assigned all default assessments to user ${userId}`);
+  } catch (error) {
+    console.error(`[Auth] Error assigning default assessments to user ${userId}:`, error);
+    // Continue even if assessment assignment fails
+  }
+}
+
 async function comparePasswords(supplied: string, stored: string) {
   try {
     console.log("[Auth] Comparing passwords:", {
@@ -208,6 +245,9 @@ export function setupAuth(app: Express) {
             createdAt: new Date(),
             updatedAt: new Date()
           });
+          
+          // Assign default assessments to the new learner (IDs 11, 14, 15)
+          await assignDefaultAssessmentsToUser(user.id);
           
           console.log("[Auth] Successfully created profiles for learner:", user.id);
         } catch (profileError) {
