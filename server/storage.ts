@@ -655,29 +655,63 @@ export class DatabaseStorage implements IStorage {
         // First, find learning paths that contain this course as a component
         // Using a different approach that explicitly casts the components to JSONB and checks
         // if the sequence array contains any objects with matching type and componentId
+        // Convert the courseId to string for JSON comparison
         const courseIdStr = id.toString(); // Convert to string for comparison
         console.log(`[Storage] Looking for learning paths that reference course ${id}`);
         
-        const affectedPaths = await tx
-          .select()
-          .from(learningPaths)
-          .where(
-            sql`EXISTS (
-              SELECT 1 FROM jsonb_array_elements(components->'sequence') AS component
-              WHERE component->>'type' = 'course' AND component->>'componentId' = ${courseIdStr}
-            )`
-          );
+        // Use a parameterized query with explicit parameter binding to avoid SQL injection issues
+        // We need to use raw SQL here since we're working with JSONB data
+        const affectedPaths = await tx.execute(
+          `SELECT * FROM learning_paths 
+           WHERE EXISTS (
+             SELECT 1 FROM jsonb_array_elements(components->'sequence') AS component
+             WHERE component->>'type' = 'course' AND component->>'componentId' = $1
+           )`, 
+          [courseIdStr]
+        );
         
         // Log any affected paths
-        console.log(`[Storage] Found ${affectedPaths.length} learning paths that reference course ${id}`);
+        console.log(`[Storage] Found ${affectedPaths.rows ? affectedPaths.rows.length : 0} learning paths that reference course ${id}`);
         
         // For each affected path, update its components to remove this course
-        if (affectedPaths.length > 0) {
-          console.log(`[Storage] Would need to update the following learning paths to remove course ${id}:`, 
-            affectedPaths.map(path => path.id).join(', '));
+        if (affectedPaths.rows && affectedPaths.rows.length > 0) {
+          console.log(`[Storage] Updating the following learning paths to remove course ${id}:`, 
+            affectedPaths.rows.map(path => path.id).join(', '));
           
-          // In a future enhancement, we would update each path's components JSON
-          // to filter out this course from the sequence array
+          // Process each learning path that contains this course
+          for (const path of affectedPaths.rows) {
+            console.log(`[Storage] Processing learning path ${path.id} to remove course ${id}`);
+            
+            try {
+              // Get the current components
+              let pathComponents = path.components;
+              
+              if (pathComponents && pathComponents.sequence) {
+                // Filter out any components that reference this course
+                const updatedSequence = pathComponents.sequence.filter((component: any) => {
+                  return !(component.type === 'course' && component.componentId === courseIdStr);
+                });
+                
+                // Update the components with the filtered sequence
+                pathComponents.sequence = updatedSequence;
+                
+                // Update the learning path with the modified components
+                await tx.execute(
+                  `UPDATE learning_paths 
+                   SET components = $1, updated_at = NOW() 
+                   WHERE id = $2`,
+                  [JSON.stringify(pathComponents), path.id]
+                );
+                
+                console.log(`[Storage] Updated learning path ${path.id}, removed course ${id} from its components`);
+              } else {
+                console.log(`[Storage] Learning path ${path.id} has no valid components structure, skipping update`);
+              }
+            } catch (updateError) {
+              console.error(`[Storage] Error updating learning path ${path.id}:`, updateError);
+              // Continue with other paths even if one fails
+            }
+          }
         }
         
         // 5. Finally, delete the course itself
