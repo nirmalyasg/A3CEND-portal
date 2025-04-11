@@ -14,7 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, ArrowLeft, CheckCircle } from "lucide-react";
-import { insertCourseSchema } from "@shared/schema";
+import { insertCourseSchema, Course } from "@shared/schema";
 import { z } from "zod";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -69,7 +69,7 @@ export default function CourseCreatePage(props: any) {
   });
   
   // Fetch course data if in edit mode
-  const { data: courseData, isLoading: isLoadingCourse } = useQuery<{success: boolean, data: Course}>({
+  const { data: courseData, isLoading: isLoadingCourse } = useQuery<{success: boolean, data: Course} | Course>({
     queryKey: ['/api/courses', id],
     enabled: isEditMode, // Only fetch if we're in edit mode
     staleTime: 0, // Disable caching for this query to ensure we always get fresh data
