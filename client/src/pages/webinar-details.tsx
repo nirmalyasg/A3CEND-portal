@@ -595,7 +595,13 @@ export default function WebinarDetailsPage() {
                               <FormLabel>Attendees</FormLabel>
                               <div className="space-y-2">
                                 <Select
-                                  onValueChange={(value) => field.onChange([...field.value, parseInt(value)])}
+                                  onValueChange={(value) => {
+                                    const attendeeId = parseInt(value);
+                                    const currentAttendees = Array.isArray(field.value) ? field.value : [];
+                                    if (!currentAttendees.includes(attendeeId)) {
+                                      field.onChange([...currentAttendees, attendeeId]);
+                                    }
+                                  }}
                                   value={undefined}
                                 >
                                   <FormControl>
@@ -615,7 +621,7 @@ export default function WebinarDetailsPage() {
                                   </SelectContent>
                                 </Select>
                                 <div className="flex flex-wrap gap-2 mt-2">
-                                  {field.value.map((attendeeId) => {
+                                  {Array.isArray(field.value) && field.value.map((attendeeId) => {
                                     const attendee = employees?.find((e) => e.id === attendeeId);
                                     return attendee ? (
                                       <Badge
@@ -623,7 +629,8 @@ export default function WebinarDetailsPage() {
                                         variant="secondary"
                                         className="cursor-pointer"
                                         onClick={() => {
-                                          field.onChange(field.value.filter((id) => id !== attendeeId));
+                                          const currentAttendees = Array.isArray(field.value) ? field.value : [];
+                                          field.onChange(currentAttendees.filter((id) => id !== attendeeId));
                                         }}
                                       >
                                         {attendee.firstName} {attendee.lastName} ×
@@ -645,7 +652,13 @@ export default function WebinarDetailsPage() {
                               <FormLabel>Cohorts</FormLabel>
                               <div className="space-y-2">
                                 <Select
-                                  onValueChange={(value) => field.onChange([...field.value, parseInt(value)])}
+                                  onValueChange={(value) => {
+                                    const cohortId = parseInt(value);
+                                    const currentCohorts = Array.isArray(field.value) ? field.value : [];
+                                    if (!currentCohorts.includes(cohortId)) {
+                                      field.onChange([...currentCohorts, cohortId]);
+                                    }
+                                  }}
                                   value={undefined}
                                 >
                                   <FormControl>
@@ -665,7 +678,7 @@ export default function WebinarDetailsPage() {
                                   </SelectContent>
                                 </Select>
                                 <div className="flex flex-wrap gap-2 mt-2">
-                                  {field.value.map((cohortId) => {
+                                  {Array.isArray(field.value) && field.value.map((cohortId) => {
                                     const cohort = cohorts?.find((c) => c.id === cohortId);
                                     return cohort ? (
                                       <Badge
@@ -673,7 +686,8 @@ export default function WebinarDetailsPage() {
                                         variant="secondary"
                                         className="cursor-pointer"
                                         onClick={() => {
-                                          field.onChange(field.value.filter((id) => id !== cohortId));
+                                          const currentCohorts = Array.isArray(field.value) ? field.value : [];
+                                          field.onChange(currentCohorts.filter((id) => id !== cohortId));
                                         }}
                                       >
                                         {cohort.name} ×
