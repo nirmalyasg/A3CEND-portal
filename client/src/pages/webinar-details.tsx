@@ -541,28 +541,41 @@ export default function WebinarDetailsPage() {
                         <FormField
                           control={form.control}
                           name="skillIds"
-                          render={({ field: { onChange, value, ...rest } }) => (
+                          render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Skills Covered</FormLabel>
-                              <FormControl>
-                                <select
-                                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
-                                  multiple
-                                  {...rest}
-                                  onChange={e => {
-                                    const selectedOptions = Array.from(e.target.selectedOptions)
-                                      .map(option => Number(option.value));
-                                    onChange(selectedOptions);
-                                  }}
-                                  value={Array.isArray(value) ? value.map(v => typeof v === 'number' ? v.toString() : v) : []}
-                                >
-                                  {skills?.map(skill => (
-                                    <option key={skill.id} value={skill.id.toString()}>
+                              <FormLabel>Skills</FormLabel>
+                              <Select
+                                onValueChange={(value) => field.onChange([...field.value, parseInt(value)])}
+                                value={undefined}
+                              >
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select skills" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {skills?.map((skill) => (
+                                    <SelectItem key={skill.id} value={skill.id.toString()}>
                                       {skill.name}
-                                    </option>
+                                    </SelectItem>
                                   ))}
-                                </select>
-                              </FormControl>
+                                </SelectContent>
+                              </Select>
+                              <div className="flex flex-wrap gap-2 mt-2">
+                                {field.value.map((skillId) => {
+                                  const skill = skills?.find((s) => s.id === skillId);
+                                  return skill ? (
+                                    <Badge
+                                      key={skill.id}
+                                      variant="secondary"
+                                      className="cursor-pointer"
+                                      onClick={() => field.onChange(field.value.filter((id) => id !== skillId))}
+                                    >
+                                      {skill.name} ×
+                                    </Badge>
+                                  ) : null;
+                                })}
+                              </div>
                               <FormMessage />
                             </FormItem>
                           )}
@@ -571,28 +584,55 @@ export default function WebinarDetailsPage() {
                         <FormField
                           control={form.control}
                           name="attendees"
-                          render={({ field: { onChange, value, ...rest } }) => (
+                          render={({ field }) => (
                             <FormItem>
                               <FormLabel>Attendees</FormLabel>
-                              <FormControl>
-                                <select
-                                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
-                                  multiple
-                                  {...rest}
-                                  onChange={e => {
-                                    const selectedOptions = Array.from(e.target.selectedOptions)
-                                      .map(option => Number(option.value));
-                                    onChange(selectedOptions);
+                              <div className="space-y-2">
+                                <Select
+                                  onValueChange={(value) => {
+                                    const attendeeId = parseInt(value);
+                                    const currentAttendees = Array.isArray(field.value) ? field.value : [];
+                                    if (!currentAttendees.includes(attendeeId)) {
+                                      field.onChange([...currentAttendees, attendeeId]);
+                                    }
                                   }}
-                                  value={Array.isArray(value) ? value.map(v => typeof v === 'number' ? v.toString() : v) : []}
+                                  value={undefined}
                                 >
-                                  {employees?.map(employee => (
-                                    <option key={employee.id} value={employee.id.toString()}>
-                                      {employee.name}
-                                    </option>
-                                  ))}
-                                </select>
-                              </FormControl>
+                                  <FormControl>
+                                    <SelectTrigger>
+                                      <SelectValue placeholder="Select attendees" />
+                                    </SelectTrigger>
+                                  </FormControl>
+                                  <SelectContent>
+                                    {employees?.map((employee) => (
+                                      <SelectItem 
+                                        key={employee.id} 
+                                        value={employee.id.toString()}
+                                      >
+                                        {employee.firstName} {employee.lastName}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                                <div className="flex flex-wrap gap-2 mt-2">
+                                  {Array.isArray(field.value) && field.value.map((attendeeId) => {
+                                    const attendee = employees?.find((e) => e.id === attendeeId);
+                                    return attendee ? (
+                                      <Badge
+                                        key={attendee.id}
+                                        variant="secondary"
+                                        className="cursor-pointer"
+                                        onClick={() => {
+                                          const currentAttendees = Array.isArray(field.value) ? field.value : [];
+                                          field.onChange(currentAttendees.filter((id) => id !== attendeeId));
+                                        }}
+                                      >
+                                        {attendee.firstName} {attendee.lastName} ×
+                                      </Badge>
+                                    ) : null;
+                                  })}
+                                </div>
+                              </div>
                               <FormMessage />
                             </FormItem>
                           )}
@@ -601,28 +641,55 @@ export default function WebinarDetailsPage() {
                         <FormField
                           control={form.control}
                           name="cohorts"
-                          render={({ field: { onChange, value, ...rest } }) => (
+                          render={({ field }) => (
                             <FormItem>
                               <FormLabel>Cohorts</FormLabel>
-                              <FormControl>
-                                <select
-                                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
-                                  multiple
-                                  {...rest}
-                                  onChange={e => {
-                                    const selectedOptions = Array.from(e.target.selectedOptions)
-                                      .map(option => Number(option.value));
-                                    onChange(selectedOptions);
+                              <div className="space-y-2">
+                                <Select
+                                  onValueChange={(value) => {
+                                    const cohortId = parseInt(value);
+                                    const currentCohorts = Array.isArray(field.value) ? field.value : [];
+                                    if (!currentCohorts.includes(cohortId)) {
+                                      field.onChange([...currentCohorts, cohortId]);
+                                    }
                                   }}
-                                  value={Array.isArray(value) ? value.map(v => typeof v === 'number' ? v.toString() : v) : []}
+                                  value={undefined}
                                 >
-                                  {cohorts?.map(cohort => (
-                                    <option key={cohort.id} value={cohort.id.toString()}>
-                                      {cohort.name}
-                                    </option>
-                                  ))}
-                                </select>
-                              </FormControl>
+                                  <FormControl>
+                                    <SelectTrigger>
+                                      <SelectValue placeholder="Select cohorts" />
+                                    </SelectTrigger>
+                                  </FormControl>
+                                  <SelectContent>
+                                    {cohorts?.map((cohort) => (
+                                      <SelectItem 
+                                        key={cohort.id} 
+                                        value={cohort.id.toString()}
+                                      >
+                                        {cohort.name}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                                <div className="flex flex-wrap gap-2 mt-2">
+                                  {Array.isArray(field.value) && field.value.map((cohortId) => {
+                                    const cohort = cohorts?.find((c) => c.id === cohortId);
+                                    return cohort ? (
+                                      <Badge
+                                        key={cohort.id}
+                                        variant="secondary"
+                                        className="cursor-pointer"
+                                        onClick={() => {
+                                          const currentCohorts = Array.isArray(field.value) ? field.value : [];
+                                          field.onChange(currentCohorts.filter((id) => id !== cohortId));
+                                        }}
+                                      >
+                                        {cohort.name} ×
+                                      </Badge>
+                                    ) : null;
+                                  })}
+                                </div>
+                              </div>
                               <FormMessage />
                             </FormItem>
                           )}
