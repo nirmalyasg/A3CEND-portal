@@ -1841,9 +1841,18 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
             {/* Tabs for organizing form fields */}
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
               <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="basic">Basic Information</TabsTrigger>
-                <TabsTrigger value="details">Course Details</TabsTrigger>
-                <TabsTrigger value="prerequisites">Prerequisites & Skills</TabsTrigger>
+                <TabsTrigger value="basic" type="button" onClick={(e) => {
+                  e.preventDefault();
+                  setActiveTab("basic");
+                }}>Basic Information</TabsTrigger>
+                <TabsTrigger value="details" type="button" onClick={(e) => {
+                  e.preventDefault();
+                  setActiveTab("details");
+                }}>Course Details</TabsTrigger>
+                <TabsTrigger value="prerequisites" type="button" onClick={(e) => {
+                  e.preventDefault();
+                  setActiveTab("prerequisites");
+                }}>Prerequisites & Skills</TabsTrigger>
               </TabsList>
               
               {/* Basic Information Tab */}
