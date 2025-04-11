@@ -37,12 +37,28 @@ router.delete("/:id", checkAdminAccess, async (req: Request, res: Response) => {
       });
     }
     
+    console.log(`[Course Delete] Deleting course ID: ${courseId} - "${existingCourse.title}"`);
+    
     // Delete the course
     await storage.deleteCourse(courseId);
     
+    // Double check the course was deleted before returning success
+    const checkDeleted = await storage.getCourse(courseId);
+    
+    if (checkDeleted) {
+      console.error(`[Course Delete] Course still exists after deletion attempted: ${courseId}`);
+      return res.status(500).json({
+        success: false,
+        message: "Course deletion failed - course still exists in database",
+      });
+    }
+    
+    console.log(`[Course Delete] Successfully deleted course ID: ${courseId}`);
+    
     return res.json({
       success: true,
-      message: `Course "${existingCourse.title}" has been successfully deleted`
+      message: `Course "${existingCourse.title}" has been successfully deleted`,
+      deletedCourseId: courseId, // Return the ID for client-side cache updates
     });
   } catch (error) {
     console.error("Error deleting course:", error);

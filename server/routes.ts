@@ -671,14 +671,29 @@ export function registerRoutes(app: Express): Server {
   app.get("/api/courses/:id", async (req, res) => {
     try {
       const courseId = parseInt(req.params.id);
+      console.log(`Fetching course with ID: ${courseId}`);
+      
       const course = await storage.getCourse(courseId);
+      
       if (!course) {
-        return res.status(404).json({ message: "Course not found" });
+        console.log(`Course with ID ${courseId} not found`);
+        return res.status(404).json({ 
+          success: false,
+          message: "Course not found" 
+        });
       }
-      res.json(course);
+      
+      console.log(`Successfully retrieved course: ${course.title} (ID: ${course.id})`);
+      
+      // Use the same response format as other endpoints for consistency
+      res.json({
+        success: true,
+        data: course
+      });
     } catch (error) {
       console.error("Error fetching course:", error);
       res.status(500).json({
+        success: false,
         message: "Failed to fetch course",
         error: error instanceof Error ? error.message : 'Unknown error'
       });

@@ -68,10 +68,20 @@ export default function CourseCreatePage(props: any) {
     defaultValues
   });
   
-  // Fetch course data if in edit mode
-  const { data: courseData, isLoading: isLoadingCourse } = useQuery<any>({
+  // Fetch course data if in edit mode - note we're not specifying a return type to handle different response formats
+  const { data: courseData, isLoading: isLoadingCourse } = useQuery({
     queryKey: ['/api/courses', id],
     enabled: isEditMode, // Only fetch if we're in edit mode
+    staleTime: 0, // Disable caching for this query to ensure we always get fresh data
+    retry: 3, // Try up to 3 times in case of failure
+  });
+  
+  // Log the query parameters
+  console.log("Course edit query:", { 
+    isEditMode, 
+    id,
+    courseDataReceived: !!courseData,
+    courseDataType: courseData ? typeof courseData : 'undefined'
   });
   
   // Set form values when course data is loaded (edit mode)
@@ -83,9 +93,12 @@ export default function CourseCreatePage(props: any) {
       console.log("Loaded course data for editing:", course);
       
       if (course) {
+        // Reset the form with the course data
         form.reset({
           ...course,
           // Ensure we properly handle possibly missing fields
+          title: course.title || '',
+          description: course.description || '',
           learningObjectives: course.learningObjectives || [],
           skillIds: course.skillIds || [],
           format: (course.format as any) || 'self-paced',
@@ -99,9 +112,12 @@ export default function CourseCreatePage(props: any) {
             recommendedSkills: []
           }
         });
+        
+        // Force a form validation after loading the data
+        form.trigger();
       }
     }
-  }, [courseData, form, isEditMode]);
+  }, [courseData, form, isEditMode, id]);
 
   // Fetch all skills for selection
   const { data: skills = [], isLoading: isLoadingSkills } = useQuery({

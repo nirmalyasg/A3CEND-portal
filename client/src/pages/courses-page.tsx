@@ -44,30 +44,38 @@ export default function CoursesPage() {
   // Delete course mutation
   const deleteCourse = useMutation({
     mutationFn: async (courseId: number) => {
-      return await apiRequest(`/api/courses/${courseId}`, {
+      console.log("Deleting course ID:", courseId);
+      const response = await apiRequest(`/api/courses/${courseId}`, {
         method: 'DELETE'
       });
+      console.log("Delete response:", response);
+      return response;
     },
-    onSuccess: (_, deletedCourseId) => {
+    onSuccess: (data, deletedCourseId) => {
+      console.log("Delete success response:", data);
+      
       toast({
         title: "Course deleted",
         description: "The course has been successfully deleted.",
         variant: "default",
       });
       
-      // Approach 1: Force a complete refetch
-      queryClient.invalidateQueries({ queryKey: [endpoint] });
-      queryClient.refetchQueries({ queryKey: [endpoint] });
-      
-      // Approach 2: Update the cache directly
+      // We handle the cache update directly to ensure the UI updates immediately
       queryClient.setQueryData([endpoint], (oldData: any) => {
         if (!oldData || !oldData.success || !oldData.data) return oldData;
         
+        // Create new data array without the deleted course
+        const filteredCourses = oldData.data.filter((course: any) => course.id !== deletedCourseId);
+        console.log("Filtered courses after deletion:", filteredCourses.length);
+        
         return {
           ...oldData,
-          data: oldData.data.filter((course: any) => course.id !== deletedCourseId)
+          data: filteredCourses
         };
       });
+      
+      // After directly updating the cache, we also invalidate it to ensure future refetches get fresh data
+      queryClient.invalidateQueries({ queryKey: [endpoint] }); 
       
       setIsAlertDialogOpen(false);
       setCourseToDelete(null);
