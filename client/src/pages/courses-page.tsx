@@ -54,7 +54,10 @@ export default function CoursesPage() {
         description: "The course has been successfully deleted.",
         variant: "default",
       });
+      // Force a refetch of the courses data
       queryClient.invalidateQueries({ queryKey: [endpoint] });
+      queryClient.refetchQueries({ queryKey: [endpoint] });
+      
       setIsAlertDialogOpen(false);
       setCourseToDelete(null);
     },

@@ -41,13 +41,18 @@ const defaultValues = {
 };
 
 // Course creation/edit form component
-export default function CourseCreatePage() {
+export default function CourseCreatePage(props: any) {
   const navigate = useNavigate();
-  const { id } = useParams(); // Get course ID from URL if editing
+  // Get course ID from either URL params or props (for route with params)
+  const urlParams = useParams();
+  const paramId = props?.params?.id || urlParams?.id;
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("basic");
-  const isEditMode = !!id;
+  const isEditMode = !!paramId;
+  
+  // Ensure we have a valid ID for API calls
+  const id = paramId;
 
   // Create a schema for course creation/editing with validation
   const courseCreateSchema = insertCourseSchema.extend({
