@@ -1464,10 +1464,12 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
   const queryClient = useQueryClient();
 
   // Fetch skills for the form - ensure it runs when dialog is open
-  const { data: skills, isLoading: isLoadingSkills } = useQuery<Skill[]>({
+  // Pre-fetch skills even before dialog is open for better performance
+  const { data: skills, isLoading: isLoadingSkills, isSuccess: skillsLoaded } = useQuery<Skill[]>({
     queryKey: ['/api/skill-framework/skills'],
-    enabled: editDialogOpen, // Only fetch when dialog is open
+    // Always fetch skills to avoid dialog opening before skills are ready
     staleTime: 5 * 60 * 1000, // Cache skills data for 5 minutes to prevent unnecessary refetches
+    retry: 3, // Retry failed requests 3 times
     onSuccess: (data) => {
       console.log('Skills loaded successfully:', data?.length || 0, 'skills');
     },
@@ -1505,6 +1507,8 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
 
   const updateMutation = useMutation({
     mutationFn: async (data: any) => {
+      console.log('Sending update to server with data:', data);
+      
       const response = await fetch(`/api/courses/${course.id}`, {
         method: "PATCH",
         headers: {
@@ -1515,19 +1519,29 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to update course");
+        const errorText = await response.text();
+        console.error('Error response:', errorText);
+        try {
+          const error = JSON.parse(errorText);
+          throw new Error(error.message || "Failed to update course");
+        } catch (e) {
+          throw new Error(`Failed to update course: ${errorText.substring(0, 100)}...`);
+        }
       }
 
-      return response.json();
+      const responseData = await response.json();
+      console.log('Update successful, response:', responseData);
+      return responseData;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      console.log('Mutation success, invalidating queries and closing dialog');
       queryClient.invalidateQueries({ queryKey: [`/api/courses/${course.id}`] });
       setEditDialogOpen(false);
       toast({ title: "Course updated successfully" });
       form.reset();
     },
     onError: (error: Error) => {
+      console.error('Mutation error:', error);
       toast({
         title: "Failed to update course",
         description: error.message,
@@ -1539,6 +1553,17 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
   const onSubmit = (data: any) => {
     console.log('Submitting form with data:', data);
     
+    // Wait for skills to load if they haven't yet
+    if (isLoadingSkills) {
+      console.log('Skills are still loading, deferring submission...');
+      toast({
+        title: "Please wait",
+        description: "Skills are still loading, please try again in a moment",
+        variant: "default"
+      });
+      return;
+    }
+
     // Ensure skillIds is an array of numbers and properly convert any string IDs
     let skillIdsAsNumbers: number[] = [];
     if (Array.isArray(data.skillIds) && data.skillIds.length > 0) {
@@ -1550,13 +1575,13 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
       console.log('Processed skillIds:', skillIdsAsNumbers);
     }
     
-    // Wait for skills to load if they haven't yet
-    if (isLoadingSkills) {
-      console.log('Skills are still loading, deferring submission...');
+    // Validate that we have the necessary fields
+    if (!data.title || data.title.trim() === '') {
+      console.error('Missing required field: title');
       toast({
-        title: "Please wait",
-        description: "Skills are still loading, please try again in a moment",
-        variant: "default"
+        title: "Missing Information",
+        description: "Course title is required",
+        variant: "destructive"
       });
       return;
     }
@@ -1566,22 +1591,68 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
       ...data,
       skillIds: skillIdsAsNumbers,
       // Use the category from the form
-      category: data.category || course.category // Fallback to course.category if not provided
+      category: data.category || course.category, // Fallback to course.category if not provided
+      // Make sure these fields are included with proper defaults if missing
+      learningObjectives: data.learningObjectives || [],
+      prerequisites: data.prerequisites || { 
+        requiredSkills: [], 
+        requiredCourses: [], 
+        recommendedSkills: [] 
+      },
     };
     
     console.log('Processed form data:', processedData);
     updateMutation.mutate(processedData);
   };
 
+  // Custom onOpenChange handler that prevents closing during update or when skills are loading
+  const handleDialogOpenChange = (open: boolean) => {
+    // If trying to close while mutation is in progress, prevent it
+    if (!open && updateMutation.isPending) {
+      console.log('Preventing dialog close while update is in progress');
+      toast({
+        title: "Please wait",
+        description: "The course is still being updated",
+        variant: "default"
+      });
+      return; // Don't change dialog state
+    }
+
+    // If trying to open dialog but skills are not yet loaded, show toast
+    if (open && !skillsLoaded && isLoadingSkills) {
+      console.log('Skills still loading, showing toast...');
+      toast({
+        title: "Loading skills...",
+        description: "Please wait while skills are being loaded",
+        variant: "default"
+      });
+      // Continue to open dialog, skills will show loading state
+    }
+
+    setEditDialogOpen(open);
+  };
+
   return (
-    <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+    <Dialog open={editDialogOpen} onOpenChange={handleDialogOpenChange}>
       <DialogTrigger asChild>
-        <Button>
+        <Button disabled={isLoadingSkills && !skillsLoaded}>
           <Edit className="mr-2 h-4 w-4" />
-          Edit Course
+          {isLoadingSkills && !skillsLoaded ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Loading Skills...
+            </>
+          ) : (
+            'Edit Course'
+          )}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-2xl" onInteractOutside={(e) => {
+        // Prevent closing the dialog by clicking outside when updating
+        if (updateMutation.isPending || isLoadingSkills) {
+          e.preventDefault();
+        }
+      }}>
         <DialogHeader>
           <DialogTitle>Edit Course</DialogTitle>
         </DialogHeader>
