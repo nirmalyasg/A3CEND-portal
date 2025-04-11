@@ -1471,6 +1471,10 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
   const [activeTab, setActiveTab] = useState("basic");
   const tabOrder = ["basic", "details", "prerequisites"];
   const { toast } = useToast();
+  
+  // State to track if we need to show the skills confirmation dialog
+  const [showSkillsConfirmation, setShowSkillsConfirmation] = useState(false);
+  const [nextTabAfterConfirmation, setNextTabAfterConfirmation] = useState<string | null>(null);
   const queryClient = useQueryClient();
 
   // Fetch skills for the form - ensure it runs when dialog is open
