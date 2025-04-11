@@ -9,7 +9,7 @@ import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, For
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { MultiSelect } from "@/components/ui/multi-select";
+import { MultiSelect, Option } from "@/components/ui/multi-select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
@@ -111,7 +111,7 @@ export default function CourseCreatePage() {
   };
 
   // Convert skills data to options format for MultiSelect
-  const skillOptions = skills ? 
+  const skillOptions = Array.isArray(skills) ? 
     skills.map((skill: any) => ({
       label: skill.name,
       value: skill.id.toString()
@@ -347,11 +347,17 @@ export default function CourseCreatePage() {
                             <MultiSelect
                               placeholder="Select skills this course covers..."
                               options={skillOptions}
-                              value={field.value?.map(id => id.toString()) || []}
-                              onChange={values => {
-                                field.onChange(values.map(v => parseInt(v, 10)));
+                              selected={field.value?.map(id => {
+                                const strId = id.toString();
+                                return {
+                                  label: skillOptions.find(opt => opt.value === strId)?.label || strId,
+                                  value: strId
+                                };
+                              }) || []}
+                              onChange={(selected) => {
+                                field.onChange(selected.map(item => parseInt(item.value, 10)));
                               }}
-                              disabled={isLoadingSkills}
+                              className={isLoadingSkills ? "opacity-50 cursor-not-allowed" : ""}
                             />
                           </FormControl>
                           <FormDescription>
