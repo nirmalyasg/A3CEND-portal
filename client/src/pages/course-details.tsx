@@ -1825,15 +1825,21 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
         </DialogHeader>
         <Form {...form}>
           <form 
+            // Completely override the onSubmit to only trigger when we explicitly call it
             onSubmit={(e) => {
-              // Prevent default form submission behavior
+              // Always prevent default browser submission
               e.preventDefault();
               e.stopPropagation();
               
-              // Use form.handleSubmit with our onSubmit function
-              const result = form.handleSubmit(onSubmit)(e);
+              // Only process form submission when we're on the final tab or explicitly calling submit
+              if (activeTab === "prerequisites") {
+                console.log("Final tab, processing form submission");
+                form.handleSubmit(onSubmit)(e);
+              } else {
+                console.log("Not on final tab, preventing form submission");
+              }
               
-              // Return false to prevent closing
+              // Always return false to prevent any unexpected dialog closing
               return false;
             }} 
             className="space-y-4"
@@ -2225,7 +2231,12 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
                   <Button 
                     type="button" 
                     variant="outline"
-                    onClick={() => {
+                    onClick={(e) => {
+                      // Prevent any form submission
+                      e.preventDefault();
+                      e.stopPropagation();
+                      
+                      // Navigate to previous tab
                       const currentIndex = tabOrder.indexOf(activeTab);
                       if (currentIndex > 0) {
                         setActiveTab(tabOrder[currentIndex - 1]);
@@ -2241,7 +2252,12 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
                 {activeTab !== "prerequisites" ? (
                   <Button 
                     type="button" 
-                    onClick={() => {
+                    onClick={(e) => {
+                      // Prevent any form submission
+                      e.preventDefault();
+                      e.stopPropagation();
+                      
+                      // Navigate to next tab
                       const currentIndex = tabOrder.indexOf(activeTab);
                       if (currentIndex < tabOrder.length - 1) {
                         setActiveTab(tabOrder[currentIndex + 1]);
@@ -2252,18 +2268,17 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
                   </Button>
                 ) : (
                   <Button 
-                    type="submit" 
+                    type="button" // Change to button type to prevent automatic form submission
                     disabled={updateMutation.isPending || isLoadingSkills}
                     onClick={(e) => {
-                      // Prevent the dialog from closing prematurely
+                      // Prevent any automatic behavior
                       e.preventDefault();
                       e.stopPropagation();
                       
-                      // Handle form submission
-                      form.handleSubmit(onSubmit)(e);
+                      console.log("Manually triggering form submission");
                       
-                      // Return false to prevent default button behavior
-                      return false;
+                      // Manually trigger form submission
+                      form.handleSubmit(onSubmit)(e);
                     }}
                   >
                     {updateMutation.isPending ? (
