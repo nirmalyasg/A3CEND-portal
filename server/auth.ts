@@ -106,12 +106,20 @@ export function setupAuth(app: Express) {
   passport.use(
     new LocalStrategy(async (username, password, done) => {
       try {
-        console.log("[Auth] Login attempt for username:", username);
-        const user = await storage.getUserByUsername(username);
+        console.log("[Auth] Login attempt for identifier:", username);
+        
+        // Try to find user by username first
+        let user = await storage.getUserByUsername(username);
+        
+        // If not found by username, try by email
+        if (!user) {
+          console.log("[Auth] No user found with username, trying email:", username);
+          user = await storage.getUserByEmail(username);
+        }
 
         if (!user) {
-          console.log("[Auth] No user found with username:", username);
-          return done(null, false, { message: "Incorrect username." });
+          console.log("[Auth] No user found with username or email:", username);
+          return done(null, false, { message: "Invalid username or password. Please try again." });
         }
 
         console.log("[Auth] Found user:", {
@@ -122,7 +130,7 @@ export function setupAuth(app: Express) {
         const isValid = await comparePasswords(password, user.password);
         if (!isValid) {
           console.log("[Auth] Password validation failed for user:", username);
-          return done(null, false, { message: "Incorrect password." });
+          return done(null, false, { message: "Invalid username or password. Please try again." });
         }
 
         console.log("[Auth] Login successful for user:", username);
