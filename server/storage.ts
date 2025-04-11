@@ -665,14 +665,15 @@ export class DatabaseStorage implements IStorage {
         
         let affectedPaths;
         try {
-          affectedPaths = await tx.execute({
-            text: `SELECT * FROM learning_paths 
-                  WHERE EXISTS (
-                    SELECT 1 FROM jsonb_array_elements(components->'sequence') AS component
-                    WHERE component->>'type' = 'course' AND component->>'componentId' = $1
-                  )`,
-            values: [courseIdStr]
-          });
+          // Use direct SQL with parameters via the sql template literal
+          const results = await tx.execute(sql`
+            SELECT * FROM learning_paths 
+            WHERE EXISTS (
+              SELECT 1 FROM jsonb_array_elements(components->'sequence') AS component
+              WHERE component->>'type' = 'course' AND component->>'componentId' = ${courseIdStr}
+            )
+          `);
+          affectedPaths = results;
           
           // If we get here, the query executed successfully
           console.log(`[Storage] SQL query successful, found ${affectedPaths.rows?.length || 0} affected paths`);
