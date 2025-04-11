@@ -104,6 +104,7 @@ const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced"] as const;
 const updateCourseSchema = z.object({
   title: z.string().min(1, "Title is required"),
   description: z.string().optional(),
+  category: z.string().min(1, "Category is required"),
   format: z.enum(COURSE_FORMATS),
   difficulty: z.enum(DIFFICULTY_LEVELS),
   estimatedDuration: z.number().min(1, "Duration must be at least 1 minute"),
@@ -1521,7 +1522,20 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
   });
 
   const onSubmit = (data: any) => {
-    updateMutation.mutate(data);
+    console.log('Submitting form with data:', data);
+    
+    // Ensure skillIds is an array of numbers
+    const processedData = {
+      ...data,
+      skillIds: Array.isArray(data.skillIds) 
+        ? data.skillIds.map((id: string | number) => typeof id === 'string' ? parseInt(id, 10) : id) 
+        : [],
+      // Make sure to include category
+      category: course.category
+    };
+    
+    console.log('Processed form data:', processedData);
+    updateMutation.mutate(processedData);
   };
 
   return (
@@ -1623,6 +1637,23 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
                 )}
               />
             </div>
+            
+            <FormField
+              control={form.control}
+              name="category"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Category</FormLabel>
+                  <FormControl>
+                    <Input {...field} defaultValue={course.category || ""} />
+                  </FormControl>
+                  <FormDescription>
+                    The category this course belongs to
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             <FormField
               control={form.control}
