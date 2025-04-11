@@ -665,14 +665,14 @@ export class DatabaseStorage implements IStorage {
         
         let affectedPaths;
         try {
-          affectedPaths = await tx.execute(
-            `SELECT * FROM learning_paths 
-             WHERE EXISTS (
-               SELECT 1 FROM jsonb_array_elements(components->'sequence') AS component
-               WHERE component->>'type' = 'course' AND component->>'componentId' = $1
-             )`, 
-            [courseIdStr]
-          );
+          affectedPaths = await tx.execute({
+            text: `SELECT * FROM learning_paths 
+                  WHERE EXISTS (
+                    SELECT 1 FROM jsonb_array_elements(components->'sequence') AS component
+                    WHERE component->>'type' = 'course' AND component->>'componentId' = $1
+                  )`,
+            values: [courseIdStr]
+          });
           
           // If we get here, the query executed successfully
           console.log(`[Storage] SQL query successful, found ${affectedPaths.rows?.length || 0} affected paths`);
@@ -683,7 +683,7 @@ export class DatabaseStorage implements IStorage {
           console.error(`[Storage] SQL parameter type: ${typeof courseIdStr}`);
           
           // Re-throw the error to be handled above
-          throw new Error(`Failed to query learning paths for course ${id}: ${sqlError.message}`);
+          throw new Error(`Failed to query learning paths for course ${id}: ${sqlError instanceof Error ? sqlError.message : 'Unknown error'}`);
         }
         
         // Log any affected paths
@@ -712,12 +712,12 @@ export class DatabaseStorage implements IStorage {
                 pathComponents.sequence = updatedSequence;
                 
                 // Update the learning path with the modified components
-                await tx.execute(
-                  `UPDATE learning_paths 
-                   SET components = $1, updated_at = NOW() 
-                   WHERE id = $2`,
-                  [JSON.stringify(pathComponents), path.id]
-                );
+                await tx.execute({
+                  text: `UPDATE learning_paths 
+                         SET components = $1, updated_at = NOW() 
+                         WHERE id = $2`,
+                  values: [JSON.stringify(pathComponents), path.id]
+                });
                 
                 console.log(`[Storage] Updated learning path ${path.id}, removed course ${id} from its components`);
               } else {
