@@ -551,16 +551,8 @@ export default function WebinarDetailsPage() {
                             <FormItem>
                               <FormLabel>Skills</FormLabel>
                               <Select
-                                onValueChange={(value) => {
-                                  const skillId = parseInt(value);
-                                  const currentSkills = Array.isArray(field.value) ? field.value : [];
-                                  if (!currentSkills.includes(skillId)) {
-                                    field.onChange([...currentSkills, skillId]);
-                                  }
-                                }}
-                                // Key trick: Using a key prevents React from keeping the dropdown value
-                                key={`skills-dropdown-${field.value?.length || 0}`}
-                                value=""
+                                onValueChange={(value) => field.onChange([...field.value, parseInt(value)])}
+                                value={undefined}
                               >
                                 <FormControl>
                                   <SelectTrigger>
@@ -576,17 +568,14 @@ export default function WebinarDetailsPage() {
                                 </SelectContent>
                               </Select>
                               <div className="flex flex-wrap gap-2 mt-2">
-                                {(Array.isArray(field.value) ? field.value : []).map((skillId) => {
+                                {field.value.map((skillId) => {
                                   const skill = skills?.find((s) => s.id === skillId);
                                   return skill ? (
                                     <Badge
                                       key={skill.id}
                                       variant="secondary"
                                       className="cursor-pointer"
-                                      onClick={() => {
-                                        const currentSkills = Array.isArray(field.value) ? field.value : [];
-                                        field.onChange(currentSkills.filter((id) => id !== skillId));
-                                      }}
+                                      onClick={() => field.onChange(field.value.filter((id) => id !== skillId))}
                                     >
                                       {skill.name} ×
                                     </Badge>
@@ -606,16 +595,8 @@ export default function WebinarDetailsPage() {
                               <FormLabel>Attendees</FormLabel>
                               <div className="space-y-2">
                                 <Select
-                                  onValueChange={(value) => {
-                                    const attendeeId = parseInt(value);
-                                    const currentAttendees = Array.isArray(field.value) ? field.value : [];
-                                    if (!currentAttendees.includes(attendeeId)) {
-                                      field.onChange([...currentAttendees, attendeeId]);
-                                    }
-                                  }}
-                                  // Key trick: Using a key prevents React from keeping the dropdown value
-                                  key={`attendees-dropdown-${field.value?.length || 0}`}
-                                  value=""
+                                  onValueChange={(value) => field.onChange([...field.value, parseInt(value)])}
+                                  value={undefined}
                                 >
                                   <FormControl>
                                     <SelectTrigger>
@@ -634,7 +615,7 @@ export default function WebinarDetailsPage() {
                                   </SelectContent>
                                 </Select>
                                 <div className="flex flex-wrap gap-2 mt-2">
-                                  {Array.isArray(field.value) && field.value.map((attendeeId) => {
+                                  {field.value.map((attendeeId) => {
                                     const attendee = employees?.find((e) => e.id === attendeeId);
                                     return attendee ? (
                                       <Badge
@@ -642,8 +623,7 @@ export default function WebinarDetailsPage() {
                                         variant="secondary"
                                         className="cursor-pointer"
                                         onClick={() => {
-                                          const currentAttendees = Array.isArray(field.value) ? field.value : [];
-                                          field.onChange(currentAttendees.filter((id) => id !== attendeeId));
+                                          field.onChange(field.value.filter((id) => id !== attendeeId));
                                         }}
                                       >
                                         {attendee.firstName} {attendee.lastName} ×
@@ -665,16 +645,8 @@ export default function WebinarDetailsPage() {
                               <FormLabel>Cohorts</FormLabel>
                               <div className="space-y-2">
                                 <Select
-                                  onValueChange={(value) => {
-                                    const cohortId = parseInt(value);
-                                    const currentCohorts = Array.isArray(field.value) ? field.value : [];
-                                    if (!currentCohorts.includes(cohortId)) {
-                                      field.onChange([...currentCohorts, cohortId]);
-                                    }
-                                  }}
-                                  // Key trick: Using a key prevents React from keeping the dropdown value
-                                  key={`cohorts-dropdown-${field.value?.length || 0}`}
-                                  value=""
+                                  onValueChange={(value) => field.onChange([...field.value, parseInt(value)])}
+                                  value={undefined}
                                 >
                                   <FormControl>
                                     <SelectTrigger>
@@ -693,7 +665,7 @@ export default function WebinarDetailsPage() {
                                   </SelectContent>
                                 </Select>
                                 <div className="flex flex-wrap gap-2 mt-2">
-                                  {Array.isArray(field.value) && field.value.map((cohortId) => {
+                                  {field.value.map((cohortId) => {
                                     const cohort = cohorts?.find((c) => c.id === cohortId);
                                     return cohort ? (
                                       <Badge
@@ -701,8 +673,7 @@ export default function WebinarDetailsPage() {
                                         variant="secondary"
                                         className="cursor-pointer"
                                         onClick={() => {
-                                          const currentCohorts = Array.isArray(field.value) ? field.value : [];
-                                          field.onChange(currentCohorts.filter((id) => id !== cohortId));
+                                          field.onChange(field.value.filter((id) => id !== cohortId));
                                         }}
                                       >
                                         {cohort.name} ×
