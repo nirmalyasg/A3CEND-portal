@@ -111,7 +111,7 @@ export default function CourseCreatePage() {
   };
 
   // Convert skills data to options format for MultiSelect
-  const skillOptions = Array.isArray(skills) ? 
+  const skillOptions: { label: string; value: string }[] = Array.isArray(skills) ? 
     skills.map((skill: any) => ({
       label: skill.name,
       value: skill.id.toString()
@@ -347,7 +347,7 @@ export default function CourseCreatePage() {
                             <MultiSelect
                               placeholder="Select skills this course covers..."
                               options={skillOptions}
-                              selected={field.value?.map(id => {
+                              selected={field.value?.map((id: number) => {
                                 const strId = id.toString();
                                 return {
                                   label: skillOptions.find(opt => opt.value === strId)?.label || strId,
@@ -355,7 +355,7 @@ export default function CourseCreatePage() {
                                 };
                               }) || []}
                               onChange={(selected) => {
-                                field.onChange(selected.map(item => parseInt(item.value, 10)));
+                                field.onChange(selected.map((item: { value: string }) => parseInt(item.value, 10)));
                               }}
                               className={isLoadingSkills ? "opacity-50 cursor-not-allowed" : ""}
                             />
