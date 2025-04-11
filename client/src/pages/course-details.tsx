@@ -150,6 +150,8 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
   const { data: course, isLoading: isLoadingCourse } = useQuery<Course>({
     queryKey: [`/api/courses/${courseId}`],
     enabled: !!courseId,
+    refetchOnWindowFocus: false,
+    staleTime: 300000, // 5 minutes
     onSuccess: (data) => {
       console.log('Course data loaded successfully:', data);
     },
@@ -1556,38 +1558,11 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
     }
   });
 
-  const onSubmit = (data: any, e?: React.BaseSyntheticEvent) => {
-    console.log('Submitting form with data:', data);
-    
-    // Prevent default form submission behavior if event is provided
-    if (e) {
-      console.log('Preventing default form submission');
-      e.preventDefault();
-      e.stopPropagation();
-    }
-    
-    // Wait for skills to load if they haven't yet
-    if (isLoadingSkills) {
-      console.log('Skills are still loading, deferring submission...');
-      toast({
-        title: "Please wait",
-        description: "Skills are still loading, please try again in a moment",
-        variant: "default"
-      });
-      return false;
-    }
-
-    // Check if no skills are selected but we're expecting skills
-    if (!data.skillIds || data.skillIds.length === 0) {
-      // Show a confirmation dialog before proceeding without skills
-      if (!window.confirm("No skills are selected for this course. Do you want to continue without adding skills?")) {
-        console.log("Form submission canceled - no skills selected");
-        // Focus the skills section to draw user's attention
-        document.querySelector('[name="skillIds"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        return false; // Cancel form submission
-      }
-    }
-
+  const [skillsConfirmed, setSkillsConfirmed] = useState(false);
+  const [pendingSubmitData, setPendingSubmitData] = useState<any>(null);
+  
+  // This function processes the form data once all validations are complete
+  const processAndSubmitForm = (data: any) => {
     // Ensure skillIds is an array of numbers and properly convert any string IDs
     let skillIdsAsNumbers: number[] = [];
     if (Array.isArray(data.skillIds) && data.skillIds.length > 0) {
@@ -1597,17 +1572,6 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
       // Filter out any NaN values that might occur from parsing
       skillIdsAsNumbers = skillIdsAsNumbers.filter((id: number) => !isNaN(id));
       console.log('Processed skillIds:', skillIdsAsNumbers);
-    }
-    
-    // Validate that we have the necessary fields
-    if (!data.title || data.title.trim() === '') {
-      console.error('Missing required field: title');
-      toast({
-        title: "Missing Information",
-        description: "Course title is required",
-        variant: "destructive"
-      });
-      return false;
     }
     
     // Create the processed data with the correctly handled skillIds
@@ -1636,10 +1600,76 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
     
     // Start the mutation
     updateMutation.mutate(processedData);
+  };
+
+  const onSubmit = (data: any, e?: React.BaseSyntheticEvent) => {
+    console.log('Submitting form with data:', data);
+    
+    // Prevent default form submission behavior if event is provided
+    if (e) {
+      console.log('Preventing default form submission');
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    
+    // Wait for skills to load if they haven't yet
+    if (isLoadingSkills) {
+      console.log('Skills are still loading, deferring submission...');
+      toast({
+        title: "Please wait",
+        description: "Skills are still loading, please try again in a moment",
+        variant: "default"
+      });
+      return false;
+    }
+
+    // Validate that we have the necessary fields
+    if (!data.title || data.title.trim() === '') {
+      console.error('Missing required field: title');
+      toast({
+        title: "Missing Information",
+        description: "Course title is required",
+        variant: "destructive"
+      });
+      return false;
+    }
+
+    // Check if no skills are selected but we're expecting skills
+    if (!data.skillIds || data.skillIds.length === 0) {
+      // Store the data for later processing
+      setPendingSubmitData(data);
+      
+      // Ask for confirmation
+      if (confirm("No skills are selected for this course. Do you want to continue without adding skills?")) {
+        console.log("User confirmed - proceeding without skills");
+        setSkillsConfirmed(true);
+        // We'll process the form after state updates
+      } else {
+        console.log("Form submission canceled - no skills selected");
+        // Focus the skills section to draw user's attention
+        document.querySelector('[name="skillIds"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setPendingSubmitData(null);
+        return false; // Cancel form submission
+      }
+    } else {
+      // Skills are selected, proceed immediately
+      processAndSubmitForm(data);
+    }
     
     // Return false to prevent form submission from closing the dialog
     return false;
   };
+  
+  // Effect to process the form after skills confirmation
+  useEffect(() => {
+    if (skillsConfirmed && pendingSubmitData) {
+      console.log("Processing form after skills confirmation");
+      processAndSubmitForm(pendingSubmitData);
+      // Reset states
+      setSkillsConfirmed(false);
+      setPendingSubmitData(null);
+    }
+  }, [skillsConfirmed, pendingSubmitData]);
 
   // Create a separate function to handle dialog close request
   const handleCloseRequest = () => {
