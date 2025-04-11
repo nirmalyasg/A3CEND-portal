@@ -1550,8 +1550,15 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
     }
   });
 
-  const onSubmit = (data: any) => {
+  const onSubmit = (data: any, e?: React.BaseSyntheticEvent) => {
     console.log('Submitting form with data:', data);
+    
+    // Prevent default form submission behavior if event is provided
+    if (e) {
+      console.log('Preventing default form submission');
+      e.preventDefault();
+      e.stopPropagation();
+    }
     
     // Wait for skills to load if they haven't yet
     if (isLoadingSkills) {
@@ -1561,7 +1568,7 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
         description: "Skills are still loading, please try again in a moment",
         variant: "default"
       });
-      return;
+      return false;
     }
 
     // Ensure skillIds is an array of numbers and properly convert any string IDs
@@ -1583,7 +1590,7 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
         description: "Course title is required",
         variant: "destructive"
       });
-      return;
+      return false;
     }
     
     // Create the processed data with the correctly handled skillIds
@@ -1602,34 +1609,77 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
     };
     
     console.log('Processed form data:', processedData);
+    
+    // Show notification about the update
+    toast({
+      title: "Updating course",
+      description: "Please wait while we save your changes...",
+      variant: "default"
+    });
+    
+    // Start the mutation
     updateMutation.mutate(processedData);
+    
+    // Return false to prevent form submission from closing the dialog
+    return false;
   };
 
-  // Custom onOpenChange handler that prevents closing during update or when skills are loading
-  const handleDialogOpenChange = (open: boolean) => {
-    // If trying to close while mutation is in progress, prevent it
-    if (!open && updateMutation.isPending) {
+  // Create a separate function to handle dialog close request
+  const handleCloseRequest = () => {
+    console.log('Dialog close requested, checking conditions...');
+    
+    // If update is in progress, prevent closing
+    if (updateMutation.isPending) {
       console.log('Preventing dialog close while update is in progress');
       toast({
         title: "Please wait",
         description: "The course is still being updated",
-        variant: "default"
+        variant: "destructive" 
       });
-      return; // Don't change dialog state
+      return; // Don't close
     }
-
-    // If trying to open dialog but skills are not yet loaded, show toast
-    if (open && !skillsLoaded && isLoadingSkills) {
-      console.log('Skills still loading, showing toast...');
+    
+    // If skills are still loading, prevent closing
+    if (isLoadingSkills) {
+      console.log('Preventing dialog close while skills are loading');
       toast({
-        title: "Loading skills...",
-        description: "Please wait while skills are being loaded",
-        variant: "default"
+        title: "Please wait",
+        description: "Skills are still loading",
+        variant: "destructive"
       });
-      // Continue to open dialog, skills will show loading state
+      return; // Don't close
     }
+    
+    // If no blocking conditions, close the dialog
+    console.log('No blocking conditions, closing dialog');
+    setEditDialogOpen(false);
+  };
 
-    setEditDialogOpen(open);
+  // Custom onOpenChange handler that uses our handleCloseRequest logic
+  const handleDialogOpenChange = (open: boolean) => {
+    console.log('Dialog open state change requested:', open);
+    
+    // If trying to close, use our custom logic
+    if (!open) {
+      handleCloseRequest();
+      return; // Don't change dialog state automatically
+    }
+    
+    // If trying to open
+    if (open) {
+      // Check if skills are loaded before opening
+      if (!skillsLoaded && isLoadingSkills) {
+        console.log('Skills still loading, showing toast...');
+        toast({
+          title: "Loading skills...",
+          description: "Please wait while skills are being loaded",
+          variant: "default"
+        });
+      }
+      
+      // Always allow opening
+      setEditDialogOpen(true);
+    }
   };
 
   return (
@@ -1657,7 +1707,20 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
           <DialogTitle>Edit Course</DialogTitle>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form 
+            onSubmit={(e) => {
+              // Prevent default form submission behavior
+              e.preventDefault();
+              e.stopPropagation();
+              
+              // Use form.handleSubmit with our onSubmit function
+              const result = form.handleSubmit(onSubmit)(e);
+              
+              // Return false to prevent closing
+              return false;
+            }} 
+            className="space-y-4"
+          >
             <FormField
               control={form.control}
               name="title"
@@ -1775,18 +1838,48 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
                   ) : (
                     <>
                       <Select
-                        onValueChange={(value) => field.onChange([...field.value, parseInt(value)])}
+                        onValueChange={(value) => {
+                          // Prevent form submission/dialog closing when selecting skill
+                          event?.preventDefault?.();
+                          
+                          // Make sure we don't add duplicate skills
+                          const skillId = parseInt(value);
+                          if (!field.value.includes(skillId)) {
+                            console.log('Adding skill ID:', skillId);
+                            field.onChange([...field.value, skillId]);
+                          } else {
+                            console.log('Skill ID already exists:', skillId);
+                          }
+                          
+                          // Return false to prevent automatic form submission
+                          return false;
+                        }}
                         value={undefined}
                         disabled={isLoadingSkills}
                       >
                         <FormControl>
-                          <SelectTrigger>
+                          <SelectTrigger onClick={(e) => {
+                            // Prevent any event propagation that might close dialog
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}>
                             <SelectValue placeholder="Select skills" />
                           </SelectTrigger>
                         </FormControl>
-                        <SelectContent>
+                        <SelectContent onPointerDownOutside={(e) => {
+                          // Prevent closing when clicking outside the select dropdown
+                          e.preventDefault();
+                        }}>
                           {skills?.map((skill) => (
-                            <SelectItem key={skill.id} value={skill.id.toString()}>
+                            <SelectItem 
+                              key={skill.id} 
+                              value={skill.id.toString()}
+                              onSelect={(e) => {
+                                // Prevent dialog closing on selection
+                                e.preventDefault();
+                                e.stopPropagation();
+                              }}
+                            >
                               {skill.name}
                             </SelectItem>
                           ))}
@@ -1801,7 +1894,11 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
                                 key={skillId}
                                 variant="secondary"
                                 className="cursor-pointer"
-                                onClick={() => {
+                                onClick={(e) => {
+                                  // Prevent any event that might close the dialog
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  console.log('Removing skill ID:', skillId);
                                   field.onChange(field.value.filter((id) => id !== skillId));
                                 }}
                               >
