@@ -1138,7 +1138,7 @@ const SessionsTab: React.FC<{
             </p>
           </div>
           
-          <Link to={`/coaching-sessions/${session.id}`}>
+          <Link to={`/coaching/sessions/${session.id}`}>
             <Button variant="ghost" size="sm">
               <Eye className="h-4 w-4 mr-1" />
               Details
@@ -1156,9 +1156,11 @@ const SessionsTab: React.FC<{
           </div>
           
           {showJoin && !isPast && !isCancelled && (
-            <Button size="sm" variant="default">
-              <Video className="h-4 w-4 mr-1" />
-              Join Session
+            <Button size="sm" variant="default" asChild>
+              <Link to={`/coaching/sessions/${session.id}`}>
+                <Video className="h-4 w-4 mr-1" />
+                Join Session
+              </Link>
             </Button>
           )}
         </div>
