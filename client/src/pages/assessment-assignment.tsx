@@ -368,7 +368,7 @@ export default function AssessmentAssignmentPage() {
             </p>
           </div>
 
-          <div className="grid gap-6 md:grid-cols-3">
+          <div className={assignment.assessment?.type === "external" ? "grid gap-6 md:grid-cols-2" : "grid gap-6 md:grid-cols-3"}>
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-medium">Assigned To</CardTitle>
@@ -404,22 +404,25 @@ export default function AssessmentAssignmentPage() {
               </CardContent>
             </Card>
 
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Respondents</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-lg font-medium">
-                  {assignment.respondents?.length || 0} 
-                  {assignment.assessment?.maxRespondents 
-                    ? ` / ${assignment.assessment.maxRespondents}` 
-                    : ""}
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  {completedRespondents.length} completed, {pendingRespondents.length} pending
-                </p>
-              </CardContent>
-            </Card>
+            {/* Only display the Respondents card for non-external assessments */}
+            {assignment.assessment?.type !== "external" && (
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-medium">Respondents</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-lg font-medium">
+                    {assignment.respondents?.length || 0} 
+                    {assignment.assessment?.maxRespondents 
+                      ? ` / ${assignment.assessment.maxRespondents}` 
+                      : ""}
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    {completedRespondents.length} completed, {pendingRespondents.length} pending
+                  </p>
+                </CardContent>
+              </Card>
+            )}
           </div>
 
           <Tabs defaultValue="self-assessment" onValueChange={setActiveTab} value={activeTab}>
