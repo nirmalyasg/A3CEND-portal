@@ -17,6 +17,8 @@ interface User {
   email?: string;
   profileImage?: string;
   userType?: string;
+  // Adding name as an alternative to displayName for flexibility
+  name?: string;
 }
 
 interface Coach {
@@ -102,9 +104,17 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
     ? `/coaching/sessions/${session.id}` 
     : `/coaching-session-details/${session.id}`;
     
-  // For debugging only - make sure we're using the right URL format and ID
+  // Enhanced debugging information
   console.log(`Generated session details URL: ${detailsUrl} for session ID: ${session.id}, isCoach: ${isCoach}`);
   console.log(`Session meeting info - Type: ${session.meetingType}, URL: ${session.meetingUrl}, Can join: ${canJoinMeeting}`);
+  console.log('Learner info:', { 
+    userId: session.userId,
+    user: session.user,
+    learnerName: session.user?.displayName || session.user?.username || session.user?.email,
+    hasDisplayName: !!session.user?.displayName,
+    hasUsername: !!session.user?.username,
+    hasEmail: !!session.user?.email
+  });
 
   return (
     <Card className="overflow-hidden border border-gray-200 mb-4">
@@ -138,13 +148,14 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
                   <AvatarImage src={session.user?.profileImage} />
                   <AvatarFallback>
                     {session.user?.displayName ? session.user.displayName.charAt(0) : 
+                     session.user?.name ? session.user.name.charAt(0) :
                      session.user?.username ? session.user.username.charAt(0) : 
                      session.user?.email ? session.user.email.charAt(0) : 'L'}
                   </AvatarFallback>
                 </Avatar>
                 <div>
                   <div className="text-sm font-medium">
-                    {session.user?.displayName || session.user?.username || session.user?.email || 'Learner'}
+                    {session.user?.displayName || session.user?.name || session.user?.username || session.user?.email || 'Learner'}
                   </div>
                   <div className="text-xs text-gray-500">Learner</div>
                 </div>

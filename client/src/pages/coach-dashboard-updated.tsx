@@ -1412,14 +1412,13 @@ const SessionsTab: React.FC<{
                   user: session.learner ? {
                     id: session.learner.id,
                     displayName: session.learner.name || 'Unknown Learner',
-                    username: session.learner.username,
-                    email: session.learner.email,
+                    // Only add these properties if they exist in the data model
+                    ...(session.learner.email && { email: session.learner.email }),
                     profileImage: session.learner.profileImage
                   } : {
                     id: session.userId,
-                    displayName: session.learnerName || 'Unknown Learner',
-                    username: session.learnerUsername,
-                    email: session.learnerEmail
+                    displayName: session.learnerName || 'Unknown Learner'
+                    // Remove references to non-existent properties
                   },
                   coach: {
                     id: coachProfile?.id || 0,
