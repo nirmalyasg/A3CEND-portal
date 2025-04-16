@@ -892,7 +892,7 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                           variant="outline" 
                           size="sm" 
                           className="mr-2"
-                          onClick={() => setShowAddSlotDialog(true)}
+                          onClick={() => setShowNewSlotDialog(true)}
                         >
                           <Plus className="h-4 w-4 mr-1" />
                           Add New Slot
