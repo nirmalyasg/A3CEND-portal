@@ -2471,6 +2471,29 @@ export class DatabaseStorage implements IStorage {
     }
   }
   
+  async getAssessmentAssignmentsByAdminId(adminId: number): Promise<(AssessmentAssignment & {
+    assessment?: Assessment;
+    assignedToUser?: User;
+    assignedByUser?: User;
+  })[]> {
+    try {
+      console.log(`[Storage] Getting assessment assignments created by admin ID: ${adminId}`);
+      
+      return db.query.assessmentAssignments.findMany({
+        where: eq(assessmentAssignments.assignedByUserId, adminId),
+        with: {
+          assessment: true,
+          assignedToUser: true,
+          assignedByUser: true,
+        },
+        orderBy: desc(assessmentAssignments.createdAt),
+      });
+    } catch (error) {
+      console.error(`Error getting assignments created by admin ${adminId}:`, error);
+      throw error;
+    }
+  }
+  
   async getAssessmentAssignmentsByAssessmentId(assessmentId: number): Promise<(AssessmentAssignment & {
     assessment?: Assessment;
     assignedToUser?: User;
