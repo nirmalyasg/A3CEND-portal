@@ -173,22 +173,31 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
                 </div>
               </div>
 
-              {/* Always show Join Meeting button for scheduled sessions */}
-              <Button 
-                className="w-full mt-2 bg-green-600 hover:bg-green-700" 
-                size="sm"
-                asChild
-                disabled={!canJoinMeeting}
-              >
-                <a 
-                  href={canJoinMeeting ? (effectiveMeetingUrl || `https://meet.jit.si/a3cend-coaching-${session.id}`) : "#"} 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  onClick={(e) => !canJoinMeeting && e.preventDefault()}
+              {/* Split into two buttons based on meeting availability */}
+              {canJoinMeeting ? (
+                <Button 
+                  className="w-full mt-2 bg-green-600 hover:bg-green-700" 
+                  size="sm"
+                  asChild
                 >
-                  Join Meeting
-                </a>
-              </Button>
+                  <a 
+                    href={effectiveMeetingUrl || `https://meet.jit.si/a3cend-coaching-${session.id}`} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                  >
+                    Join Meeting
+                  </a>
+                </Button>
+              ) : (
+                <Button 
+                  className="w-full mt-2" 
+                  size="sm"
+                  variant="outline"
+                  disabled
+                >
+                  Meeting not yet available
+                </Button>
+              )}
             </div>
           )}
 

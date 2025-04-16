@@ -202,21 +202,23 @@ export default function CoachingSessionDetailsPage() {
               </p>
               
               {/* Prominent Meeting Link */}
-              {effectiveMeetingUrl && meetingLinkActive && (
+              {meetingLinkActive ? (
                 <Button asChild size="sm" className="mt-1">
-                  <a href={effectiveMeetingUrl} target="_blank" rel="noopener noreferrer">
+                  <a 
+                    href={effectiveMeetingUrl || `https://meet.jit.si/a3cend-coaching-${sessionData.id}`} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                  >
                     <Video className="h-4 w-4 mr-2" />
                     Join Meeting Now
                   </a>
                 </Button>
-              )}
-              
-              {effectiveMeetingUrl && !meetingLinkActive && !isPastSession && (
+              ) : !isPastSession ? (
                 <div className="text-sm flex items-center text-muted-foreground mt-1">
                   <Video className="h-4 w-4 mr-2" />
                   Meeting link will be available 10 minutes before the session
                 </div>
-              )}
+              ) : null}
             </div>
             
             <div className="flex items-center gap-2">
@@ -240,19 +242,26 @@ export default function CoachingSessionDetailsPage() {
                 </Badge>
               )}
               
-              {effectiveMeetingUrl && meetingLinkActive && (
+              {meetingLinkActive ? (
                 <Button asChild size="sm">
-                  <a href={effectiveMeetingUrl} target="_blank" rel="noopener noreferrer">
+                  <a 
+                    href={effectiveMeetingUrl || `https://meet.jit.si/a3cend-coaching-${sessionData.id}`} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                  >
                     <Video className="h-4 w-4 mr-1" />
                     Join Meeting
                   </a>
                 </Button>
-              )}
-              
-              {effectiveMeetingUrl && !meetingLinkActive && isPastSession && (
+              ) : isPastSession ? (
                 <Button disabled size="sm" variant="outline">
                   <Video className="h-4 w-4 mr-1" />
                   Meeting Expired
+                </Button>
+              ) : (
+                <Button disabled size="sm" variant="outline">
+                  <Video className="h-4 w-4 mr-1" />
+                  Not Yet Available
                 </Button>
               )}
             </div>
@@ -303,7 +312,7 @@ export default function CoachingSessionDetailsPage() {
                       <p className="font-medium">Meeting Link</p>
                       {meetingLinkActive ? (
                         <a 
-                          href={effectiveMeetingUrl} 
+                          href={effectiveMeetingUrl || `https://meet.jit.si/a3cend-coaching-${sessionData.id}`} 
                           target="_blank" 
                           rel="noopener noreferrer" 
                           className="text-blue-600 hover:text-blue-800 hover:underline"
