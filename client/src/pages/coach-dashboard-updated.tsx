@@ -777,7 +777,7 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                             const date = new Date();
                             const formattedDate = date.toISOString().split('T')[0];
                             
-                            // Open the date/time picker dialog
+                            // Open the dialog using the state variable passed through props
                             setShowNewSlotDialog(true);
                           }}
                         >
@@ -836,7 +836,7 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                           size="sm" 
                           className="mr-2"
                           onClick={() => {
-                            // Open the recurring availability dialog
+                            // Open the recurring availability dialog using the state variable passed as props
                             setShowRecurringSlotDialog(true);
                           }}
                         >
@@ -2136,7 +2136,10 @@ export default function CoachDashboard() {
         )}
         
         {activeTab === 'learners' && (
-          <CoacheesTab />
+          <CoacheesTab 
+            coachProfile={coachProfile}
+            coachSessions={coachSessions}
+          />
         )}
       </div>
 
