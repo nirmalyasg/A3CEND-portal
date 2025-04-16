@@ -1080,7 +1080,8 @@ const DashboardTab: React.FC<{
 const SessionsTab: React.FC<{
   coachSessions: CoachSession[] | null;
   formatDate: (dateString: string) => string;
-}> = ({ coachSessions, formatDate }) => {
+  coachProfile: CoachProfile | null;
+}> = ({ coachSessions, formatDate, coachProfile }) => {
   const [timeFilter, setTimeFilter] = useState<'upcoming' | 'past' | 'all'>('upcoming');
   const [statusFilter, setStatusFilter] = useState<'all' | 'confirmed' | 'cancelled'>('all');
   const [searchTerm, setSearchTerm] = useState('');
@@ -1229,9 +1230,9 @@ const SessionsTab: React.FC<{
                   scheduledAt: session.scheduledAt,
                   duration: session.duration,
                   status: session.status,
-                  notes: session.notes,
-                  meetingUrl: session.meetingUrl,
-                  meetingType: session.meetingType,
+                  notes: session.notes === null ? undefined : session.notes,
+                  meetingUrl: undefined, // The CoachSession interface doesn't have meetingUrl 
+                  meetingType: undefined, // The CoachSession interface doesn't have meetingType
                   userId: session.userId,
                   coachId: session.coachId,
                   user: session.learner ? {
@@ -2190,6 +2191,7 @@ export default function CoachDashboard() {
           <SessionsTab 
             coachSessions={coachSessions}
             formatDate={formatDate}
+            coachProfile={coachProfile}
           />
         )}
         
