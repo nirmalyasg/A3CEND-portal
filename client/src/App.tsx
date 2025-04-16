@@ -204,7 +204,7 @@ function AppRoutes() {
       <Route path="/admin/employees/:id" element={<ProtectedRoute>{withRouteParams(EmployeeDetail)()}</ProtectedRoute>} />
       <Route path="/admin/roles" element={<ProtectedRoute><RoleManagementPage /></ProtectedRoute>} />
       <Route path="/admin/roles/:id" element={<ProtectedRoute>{withRouteParams(RoleDetailsPage)()}</ProtectedRoute>} />
-      <Route path="/admin/assessment-assignments" element={<ProtectedRoute><AdminAssessmentAssignments /></ProtectedRoute>} />
+      <Route path="/admin-assessment-assignments" element={<ProtectedRoute><AdminAssessmentAssignments /></ProtectedRoute>} />
       <Route path="/employee-cohorts/create" element={<ProtectedRoute><EmployeeCohorts /></ProtectedRoute>} />
       <Route path="/employee-cohorts/:id" element={<ProtectedRoute>{withRouteParams(EmployeeCohortDetails)()}</ProtectedRoute>} />
       <Route path="/employee-cohorts" element={<ProtectedRoute><EmployeeCohorts /></ProtectedRoute>} />

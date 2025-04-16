@@ -91,7 +91,7 @@ export const getAdminNavigationSections = (): NavSection[] => {
       icon: Award,
       items: [
         { to: "/assessments", label: "Assessments", icon: Award },
-        { to: "/admin/assessment-assignments", label: "My Assigned Assessments", icon: FileText },
+        { to: "/admin-assessment-assignments", label: "My Assigned Assessments", icon: FileText },
         { to: "/development-plan", label: "Development Plan", icon: Target },
       ],
       to: "/assessments",
