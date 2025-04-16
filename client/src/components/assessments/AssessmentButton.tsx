@@ -78,23 +78,29 @@ export default function AssessmentButton({ assignment }: AssessmentButtonProps) 
     <div className="w-full">
       {/* External assessments get two buttons: Start Assessment and View Details */}
       {isExternalAssessment ? (
-        <div className="w-full flex flex-col sm:flex-row gap-2">
+        <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-2">
           <Button 
             variant="default" 
-            className="w-full bg-green-600 hover:bg-green-700"
+            className="w-full bg-green-600 hover:bg-green-700 flex items-center justify-center text-xs sm:text-sm"
             onClick={handleExternalClick}
+            size="sm"
           >
-            <ExternalLink className="h-4 w-4 mr-2" />
-            {isCompleted ? "Open External Link" : "Start Assessment"}
+            <ExternalLink className="h-3 w-3 mr-1 sm:h-4 sm:w-4 sm:mr-2" />
+            <span className="truncate">
+              {isCompleted ? "Open External Link" : "Start Assessment"}
+            </span>
           </Button>
           
           <Button 
             variant="outline" 
-            className="w-full"
+            className="w-full flex items-center justify-center text-xs sm:text-sm"
             onClick={handleDetailsClick}
+            size="sm"
           >
-            <FileText className="h-4 w-4 mr-2" />
-            {isCompleted ? "View Details" : "Mark Complete"}
+            <FileText className="h-3 w-3 mr-1 sm:h-4 sm:w-4 sm:mr-2" />
+            <span className="truncate">
+              {isCompleted ? "View Details" : "Mark Complete"}
+            </span>
           </Button>
         </div>
       ) : (
