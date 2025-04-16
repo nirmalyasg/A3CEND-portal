@@ -1713,6 +1713,14 @@ export default function CoachDashboard() {
   const [timezone, setTimezone] = useState("UTC");
   const [showEditProfile, setShowEditProfile] = useState(false);
   
+  // Dialog states for availability management
+  const [showNewSlotDialog, setShowNewSlotDialog] = useState(false);
+  const [showRecurringSlotDialog, setShowRecurringSlotDialog] = useState(false);
+  const [selectedDay, setSelectedDay] = useState<string>("Monday");
+  const [recurringStartTime, setRecurringStartTime] = useState("09:00");
+  const [recurringEndTime, setRecurringEndTime] = useState("17:00");
+  const [repeatWeekly, setRepeatWeekly] = useState(true);
+  
   // Determine if user is authenticated
   const isAuthenticated = !!user;
   
@@ -2174,6 +2182,186 @@ export default function CoachDashboard() {
           <CoacheesTab />
         )}
       </div>
+
+      {/* Add New Availability Slot Dialog */}
+      <Dialog open={showNewSlotDialog} onOpenChange={setShowNewSlotDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add New Availability Slot</DialogTitle>
+            <DialogDescription>
+              Set a new date and time when you are available for coaching sessions.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="date">Date</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className={cn(
+                      "w-full justify-start text-left font-normal",
+                      !selectedDate && "text-muted-foreground"
+                    )}
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {selectedDate ? format(selectedDate, "PPP") : "Select a date"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <CalendarComponent
+                    mode="single"
+                    selected={selectedDate}
+                    onSelect={setSelectedDate}
+                    initialFocus
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-2">
+                <Label htmlFor="startTime">Start Time</Label>
+                <Input
+                  id="startTime"
+                  type="time"
+                  value={startTime}
+                  onChange={(e) => setStartTime(e.target.value)}
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="endTime">End Time</Label>
+                <Input
+                  id="endTime"
+                  type="time"
+                  value={endTime}
+                  onChange={(e) => setEndTime(e.target.value)}
+                />
+              </div>
+            </div>
+          </div>
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowNewSlotDialog(false)}>Cancel</Button>
+            <Button 
+              onClick={() => {
+                handleAddAvailabilitySlot();
+                setShowNewSlotDialog(false);
+              }}
+              disabled={!selectedDate || startTime >= endTime}
+            >
+              Add Slot
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Recurring Availability Dialog */}
+      <Dialog open={showRecurringSlotDialog} onOpenChange={setShowRecurringSlotDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add Recurring Availability</DialogTitle>
+            <DialogDescription>
+              Set recurring time slots when you are regularly available for coaching sessions.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="day">Day of Week</Label>
+              <Select value={selectedDay} onValueChange={setSelectedDay}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select day" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Monday">Monday</SelectItem>
+                  <SelectItem value="Tuesday">Tuesday</SelectItem>
+                  <SelectItem value="Wednesday">Wednesday</SelectItem>
+                  <SelectItem value="Thursday">Thursday</SelectItem>
+                  <SelectItem value="Friday">Friday</SelectItem>
+                  <SelectItem value="Saturday">Saturday</SelectItem>
+                  <SelectItem value="Sunday">Sunday</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-2">
+                <Label htmlFor="recurringStartTime">Start Time</Label>
+                <Input
+                  id="recurringStartTime"
+                  type="time"
+                  value={recurringStartTime}
+                  onChange={(e) => setRecurringStartTime(e.target.value)}
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="recurringEndTime">End Time</Label>
+                <Input
+                  id="recurringEndTime"
+                  type="time"
+                  value={recurringEndTime}
+                  onChange={(e) => setRecurringEndTime(e.target.value)}
+                />
+              </div>
+            </div>
+            
+            <div className="flex items-center space-x-2">
+              <Checkbox 
+                id="repeatWeekly" 
+                checked={repeatWeekly} 
+                onCheckedChange={(checked) => setRepeatWeekly(!!checked)} 
+              />
+              <Label htmlFor="repeatWeekly">Repeat weekly</Label>
+            </div>
+          </div>
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowRecurringSlotDialog(false)}>Cancel</Button>
+            <Button 
+              onClick={() => {
+                // Handle adding recurring availability
+                const recurringAvailability = [...(coachProfile?.availability?.recurringAvailability || [])];
+                
+                // Check if we already have an entry for this day
+                const existingDayIndex = recurringAvailability.findIndex(item => item.day === selectedDay);
+                
+                if (existingDayIndex >= 0) {
+                  // Add to existing day
+                  recurringAvailability[existingDayIndex].slots.push({
+                    startTime: recurringStartTime,
+                    endTime: recurringEndTime
+                  });
+                } else {
+                  // Create new day entry
+                  recurringAvailability.push({
+                    day: selectedDay,
+                    slots: [{
+                      startTime: recurringStartTime,
+                      endTime: recurringEndTime
+                    }],
+                    repeatWeekly
+                  });
+                }
+                
+                // Update coach profile
+                addAvailabilityMutation.mutate({
+                  availability: {
+                    ...coachProfile?.availability,
+                    recurringAvailability
+                  }
+                });
+                
+                setShowRecurringSlotDialog(false);
+              }}
+              disabled={recurringStartTime >= recurringEndTime}
+            >
+              Add Recurring Slot
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </DashboardLayout>
   );
 }
