@@ -86,14 +86,19 @@ export default function ExternalAssessmentHandler({
   // Set initial state from metadata when it loads
   useEffect(() => {
     if (assignmentMetadata?.success && assignmentMetadata.data) {
+      console.log(`Loading metadata for assessment ${assessmentId}, assignment ${assignmentId}:`, assignmentMetadata.data);
+      
       if (assignmentMetadata.data.externalPartCompleted) {
+        console.log(`Setting external part completed for assessment ${assessmentId}`);
         setIsExternalPartCompleted(true);
       }
+      
       if (assignmentMetadata.data.documentPartCompleted) {
+        console.log(`Setting document part completed for assessment ${assessmentId}`);
         setIsDocumentPartCompleted(true);
       }
     }
-  }, [assignmentMetadata]);
+  }, [assignmentMetadata, assessmentId, assignmentId]);
 
   // Status update mutation for marking as complete
   const markCompleteStatusMutation = useMutation({
@@ -106,9 +111,19 @@ export default function ExternalAssessmentHandler({
       });
     },
     onSuccess: () => {
+      // Invalidate all related queries to ensure UI is up-to-date
+      // Individual assignment details
       queryClient.invalidateQueries({ queryKey: [`/api/assessments-360/assignments/${assignmentId}`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/assessments-360/assignments/${assignmentId}/metadata`] });
+      
+      // List queries for dashboard and assignment lists
       queryClient.invalidateQueries({ queryKey: ["/api/assessments/user"] });
       queryClient.invalidateQueries({ queryKey: ["/api/assessment-assignments"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/assessments-360/user/assignments"] });
+      
+      // Statistics and status badges
+      queryClient.invalidateQueries({ queryKey: ["/api/user-stats"] });
+      
       toast({
         title: "Success",
         description: "Assessment marked as completed successfully",
@@ -309,7 +324,7 @@ export default function ExternalAssessmentHandler({
       }, 1500);
       return () => clearTimeout(timer);
     }
-  }, [canMarkComplete, isMarkingComplete]);
+  }, [canMarkComplete, isMarkingComplete, handleMarkComplete, assignmentId]);
 
   if (isLoadingDocument) {
     return (
