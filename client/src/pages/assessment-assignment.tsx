@@ -425,8 +425,16 @@ export default function AssessmentAssignmentPage() {
           <Tabs defaultValue="self-assessment" onValueChange={setActiveTab} value={activeTab}>
             <TabsList>
               <TabsTrigger value="self-assessment">Self Assessment</TabsTrigger>
-              <TabsTrigger value="respondents">Respondents</TabsTrigger>
-              <TabsTrigger value="report" disabled={!isAssessmentCompleted && !isReportAvailable}>
+              <TabsTrigger 
+                value="respondents" 
+                disabled={assignment.assessment?.type === "external"}
+              >
+                Respondents
+              </TabsTrigger>
+              <TabsTrigger 
+                value="report" 
+                disabled={(assignment.assessment?.type === "external") || (!isAssessmentCompleted && !isReportAvailable)}
+              >
                 Report
               </TabsTrigger>
             </TabsList>
