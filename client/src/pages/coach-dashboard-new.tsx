@@ -1256,21 +1256,13 @@ export default function CoachDashboard() {
     );
   };
 
-  // Notes tab component - redirects to the notes-and-actions page for consistency
+  // Notes tab component - matching the learner notes and actions interface
   const NotesTab = () => {
-    // State for tabs
     const [activeTab, setActiveTab] = useState("all-notes");
     const [selectedAction, setSelectedAction] = useState<SessionNote | null>(null);
-    const [isEditingAction, setIsEditingAction] = useState(false);
-    const [selectedResource, setSelectedResource] = useState("");
-    const [editedContent, setEditedContent] = useState("");
-    const [editedDueDate, setEditedDueDate] = useState<Date | undefined>(undefined);
-    const [showAddContentForm, setShowAddContentForm] = useState(false);
-    const [additionalContent, setAdditionalContent] = useState("");
     const { toast } = useToast();
     const queryClient = useQueryClient();
     const navigate = useNavigate();
-    const isCoach = user?.userType === 'coach' || user?.isAdmin;
     
     // Helper function to determine if a date is within 7 days
     const isDateSoon = (date: Date): boolean => {
