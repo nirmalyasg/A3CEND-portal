@@ -271,8 +271,7 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
   const [profileTab, setProfileTab] = useState("professional");
   const { toast } = useToast();
   
-  // Dialog state
-  const [showAddSlotDialog, setShowAddSlotDialog] = useState(false);
+  // Dialog state - removed showAddSlotDialog as it's now managed in parent component
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
   const [startTime, setStartTime] = useState("09:00");
   const [endTime, setEndTime] = useState("10:00");
@@ -306,92 +305,12 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
       variant: "default"
     });
     
-    // Close the dialog
-    setShowAddSlotDialog(false);
+    // This would be handled in parent component now
   };
   
   return (
     <div className="space-y-6">
-      {/* Add New Availability Slot Dialog */}
-      <Dialog open={showAddSlotDialog} onOpenChange={setShowAddSlotDialog}>
-        <DialogContent className="sm:max-w-[425px]">
-          <DialogHeader>
-            <DialogTitle>Add Availability Slot</DialogTitle>
-            <DialogDescription>
-              Add a time slot when you'll be available for coaching sessions.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label htmlFor="date">Date</Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-left font-normal"
-                    id="date"
-                  >
-                    <CalendarDays className="mr-2 h-4 w-4" />
-                    {selectedDate ? format(selectedDate, 'PPP') : "Select a date"}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0">
-                  <CalendarComponent
-                    mode="single"
-                    selected={selectedDate}
-                    onSelect={setSelectedDate}
-                    initialFocus
-                  />
-                </PopoverContent>
-              </Popover>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="startTime">Start Time</Label>
-                <Select value={startTime} onValueChange={setStartTime}>
-                  <SelectTrigger id="startTime">
-                    <SelectValue placeholder="Select start time" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="09:00">09:00 AM</SelectItem>
-                    <SelectItem value="10:00">10:00 AM</SelectItem>
-                    <SelectItem value="11:00">11:00 AM</SelectItem>
-                    <SelectItem value="12:00">12:00 PM</SelectItem>
-                    <SelectItem value="13:00">01:00 PM</SelectItem>
-                    <SelectItem value="14:00">02:00 PM</SelectItem>
-                    <SelectItem value="15:00">03:00 PM</SelectItem>
-                    <SelectItem value="16:00">04:00 PM</SelectItem>
-                    <SelectItem value="17:00">05:00 PM</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="endTime">End Time</Label>
-                <Select value={endTime} onValueChange={setEndTime}>
-                  <SelectTrigger id="endTime">
-                    <SelectValue placeholder="Select end time" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="10:00">10:00 AM</SelectItem>
-                    <SelectItem value="11:00">11:00 AM</SelectItem>
-                    <SelectItem value="12:00">12:00 PM</SelectItem>
-                    <SelectItem value="13:00">01:00 PM</SelectItem>
-                    <SelectItem value="14:00">02:00 PM</SelectItem>
-                    <SelectItem value="15:00">03:00 PM</SelectItem>
-                    <SelectItem value="16:00">04:00 PM</SelectItem>
-                    <SelectItem value="17:00">05:00 PM</SelectItem>
-                    <SelectItem value="18:00">06:00 PM</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowAddSlotDialog(false)}>Cancel</Button>
-            <Button onClick={handleAddAvailabilitySlot}>Add Slot</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* The dialog for adding new availability slots has been moved to the parent component */}
       
       <div className="bg-white rounded-md shadow-sm border">
         {/* Coach profile header - similar to the admin view */}
