@@ -772,11 +772,11 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                           size="sm" 
                           className="mr-2"
                           onClick={() => {
+                            // Show dialog for adding a new time slot
+                            const date = new Date();
+                            const formattedDate = date.toISOString().split('T')[0];
+                            
                             if (showEditProfile) {
-                              // Show dialog for adding a new time slot
-                              const date = new Date();
-                              const formattedDate = date.toISOString().split('T')[0];
-                              
                               // Create a new slot using default values
                               const newSlot: AvailabilitySlot = {
                                 date: formattedDate,
@@ -802,10 +802,10 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                                 window.location.reload();
                               }, 1500);
                             } else {
+                              // Show availability slot dialog UI with option to choose date and time
                               toast({
-                                title: "Enable edit mode first",
-                                description: "Click 'Edit Profile' to add new availability slots",
-                                variant: "destructive"
+                                title: "Adding availability slot",
+                                description: "In a full implementation, this would open a date/time picker dialog."
                               });
                             }
                           }}
@@ -860,12 +860,12 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                     <div className="flex justify-between items-center mb-3">
                       <h4 className="font-medium">Recurring Availability</h4>
                       <div>
-                        {showEditProfile && (
-                          <Button 
-                            variant="outline" 
-                            size="sm" 
-                            className="mr-2"
-                            onClick={() => {
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className="mr-2"
+                          onClick={() => {
+                            if (showEditProfile) {
                               // Create a new recurring availability slot
                               const newRecurring = {
                                 day: 'Monday',
@@ -887,12 +887,18 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                               setTimeout(() => {
                                 window.location.reload();
                               }, 1500);
-                            }}
-                          >
-                            <Plus className="h-4 w-4 mr-1" />
-                            Add Recurring Slot
-                          </Button>
-                        )}
+                            } else {
+                              // Show dialog for adding recurring availability (simplified for demo)
+                              toast({
+                                title: "Adding recurring availability",
+                                description: "In a full implementation, this would open a day/time picker dialog."
+                              });
+                            }
+                          }}
+                        >
+                          <Plus className="h-4 w-4 mr-1" />
+                          Add Recurring Slot
+                        </Button>
                       </div>
                     </div>
                     
