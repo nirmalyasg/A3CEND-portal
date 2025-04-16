@@ -945,6 +945,17 @@ export const assessmentAssignments = pgTable("assessment_assignments", {
   status: text("status").$type<"pending" | "in_progress" | "completed" | "expired">().default("pending"),
   completedAt: timestamp("completed_at"),
   expiresAt: timestamp("expires_at"),
+  metadata: jsonb("metadata").$type<{
+    externalPartCompleted?: boolean;
+    documentPartCompleted?: boolean;
+    completedVia?: string;
+    completedAt?: string;
+    assessmentId?: number;
+    assessmentTitle?: string;
+    hasUploadedDocument?: boolean;
+    hasAnalyzedDocument?: boolean;
+    custom_fields?: Record<string, any>;
+  }>(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
 });

@@ -254,6 +254,81 @@ assessment360Router.get("/assignments/:id/self-assessment", requireAuth, async (
   }
 });
 
+// Add endpoint to get and update assignment metadata for external assessments
+assessment360Router.get("/assignments/:id/metadata", requireAuth, async (req: Request, res: Response) => {
+  try {
+    console.log(`[360 Router] GET metadata for assignment ID: ${req.params.id}, User: ${req.user?.id}`);
+    const assignmentId = parseInt(req.params.id);
+    const assignment = await storage.getAssessmentAssignment(assignmentId);
+    
+    if (!assignment) {
+      console.log(`[360 Router] Assignment not found: ${assignmentId}`);
+      return res.status(404).json({ success: false, error: "Assessment assignment not found" });
+    }
+    
+    // Check if the user is authorized to view/update this assignment
+    const userId = req.user?.id;
+    const isAdmin = req.user?.isAdmin;
+    const isAssignedUser = assignment.assignedToUserId === userId;
+    const isAssignedBy = assignment.assignedByUserId === userId;
+    
+    if (!isAdmin && !isAssignedUser && !isAssignedBy) {
+      console.log(`[360 Router] Authorization failed for User ${userId} to view metadata for assignment ${assignmentId}`);
+      return res.status(403).json({ success: false, error: "Not authorized to view this assessment's metadata" });
+    }
+    
+    // Get metadata from the assignment
+    const metadata = assignment.metadata || {};
+    console.log(`[360 Router] Retrieved metadata for assignment ${assignmentId}:`, metadata);
+    
+    res.json({ success: true, data: metadata });
+  } catch (error) {
+    console.error("Error getting assignment metadata:", error);
+    res.status(500).json({ success: false, error: "Failed to retrieve assignment metadata" });
+  }
+});
+
+// Add endpoint to update assignment metadata
+assessment360Router.patch("/assignments/:id/metadata", requireAuth, async (req: Request, res: Response) => {
+  try {
+    console.log(`[360 Router] PATCH metadata for assignment ID: ${req.params.id}, User: ${req.user?.id}`);
+    console.log(`[360 Router] Metadata update payload:`, req.body);
+    
+    const assignmentId = parseInt(req.params.id);
+    const assignment = await storage.getAssessmentAssignment(assignmentId);
+    
+    if (!assignment) {
+      console.log(`[360 Router] Assignment not found: ${assignmentId}`);
+      return res.status(404).json({ success: false, error: "Assessment assignment not found" });
+    }
+    
+    // Check if the user is authorized to update this assignment
+    const userId = req.user?.id;
+    const isAdmin = req.user?.isAdmin;
+    const isAssignedUser = assignment.assignedToUserId === userId;
+    
+    if (!isAdmin && !isAssignedUser) {
+      console.log(`[360 Router] Authorization failed for User ${userId} to update metadata for assignment ${assignmentId}`);
+      return res.status(403).json({ success: false, error: "Not authorized to update this assessment's metadata" });
+    }
+    
+    // Get existing metadata and merge with new data
+    const existingMetadata = assignment.metadata || {};
+    const newMetadata = { ...existingMetadata, ...req.body, updatedAt: new Date().toISOString() };
+    
+    console.log(`[360 Router] Updating metadata for assignment ${assignmentId}:`, newMetadata);
+    
+    // Update assignment metadata
+    const updatedAssignment = await storage.updateAssessmentMetadata(assignmentId, newMetadata);
+    
+    console.log(`[360 Router] Metadata updated successfully for assignment ${assignmentId}`);
+    res.json({ success: true, data: { metadata: updatedAssignment.metadata } });
+  } catch (error) {
+    console.error("Error updating assignment metadata:", error);
+    res.status(500).json({ success: false, error: "Failed to update assignment metadata" });
+  }
+});
+
 assessment360Router.get("/assignments/:id/report", requireAuth, async (req: Request, res: Response) => {
   try {
     const assignmentId = parseInt(req.params.id);
