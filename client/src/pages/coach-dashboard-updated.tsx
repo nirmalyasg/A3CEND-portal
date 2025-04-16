@@ -1315,14 +1315,12 @@ const SessionsTab: React.FC<{
           
           {showJoin && !isPast && !isCancelled && canJoinMeeting && (
             <Button size="sm" variant="default" asChild>
-              <a 
-                href={effectiveMeetingUrl || `https://meet.jit.si/a3cend-coaching-${session.id}`} 
-                target="_blank" 
-                rel="noopener noreferrer"
-              >
-                <Video className="h-4 w-4 mr-1" />
-                Join Session
-              </a>
+              <Link to={effectiveMeetingUrl}>
+                <span className="flex items-center gap-1">
+                  <Video className="h-4 w-4 mr-1" />
+                  Join Session
+                </span>
+              </Link>
             </Button>
           )}
         </div>
@@ -1391,9 +1389,8 @@ const SessionsTab: React.FC<{
                   duration: session.duration,
                   status: session.status,
                   notes: session.notes === null ? undefined : session.notes,
-                  // Add meetingUrl and meetingType from the API response if available
-                  // or use default Jitsi meeting URL construction
-                  meetingUrl: session.meetingUrl || `https://meet.jit.si/a3cend-coaching-${session.id}`,
+                  // Always use internal meeting URL format for consistency across the application
+                  meetingUrl: `/coaching/sessions/${session.id}/meeting`,
                   meetingType: session.meetingType || 'jitsi',
                   userId: session.userId,
                   coachId: session.coachId,
