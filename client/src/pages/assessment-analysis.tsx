@@ -1096,14 +1096,33 @@ export default function AssessmentAnalysisPage() {
                               </div>
                               
                               <div className="flex justify-between pt-2">
-                                <Button 
-                                  variant="secondary" 
-                                  size="sm"
-                                  onClick={() => openInsightsDialog(doc.id)}
-                                >
-                                  <Maximize2 className="h-4 w-4 mr-1" />
-                                  View Full Analysis
-                                </Button>
+                                <div className="flex gap-2">
+                                  <Button 
+                                    variant="secondary" 
+                                    size="sm"
+                                    onClick={() => openInsightsDialog(doc.id)}
+                                  >
+                                    <Maximize2 className="h-4 w-4 mr-1" />
+                                    View Full Analysis
+                                  </Button>
+                                  
+                                  <Button 
+                                    variant="destructive" 
+                                    size="sm"
+                                    onClick={() => {
+                                      if (window.confirm("Are you sure you want to delete this document and all its insights? This action cannot be undone.")) {
+                                        deleteDocumentMutation.mutate(doc.id);
+                                      }
+                                    }}
+                                    disabled={deleteDocumentMutation.isPending}
+                                  >
+                                    {deleteDocumentMutation.isPending ? (
+                                      <Loader2 className="h-4 w-4 animate-spin" />
+                                    ) : (
+                                      <Trash2 className="h-4 w-4" />
+                                    )}
+                                  </Button>
+                                </div>
                                 
                                 <a 
                                   href={doc.url} 
@@ -1207,6 +1226,24 @@ export default function AssessmentAnalysisPage() {
                                   <Download className="h-4 w-4" />
                                 </Button>
                               </a>
+                              
+                              <Button 
+                                variant="ghost" 
+                                size="sm"
+                                className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                                onClick={() => {
+                                  if (window.confirm("Are you sure you want to delete this document? This action cannot be undone.")) {
+                                    deleteDocumentMutation.mutate(doc.id);
+                                  }
+                                }}
+                                disabled={deleteDocumentMutation.isPending}
+                              >
+                                {deleteDocumentMutation.isPending ? (
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : (
+                                  <Trash2 className="h-4 w-4" />
+                                )}
+                              </Button>
                             </div>
                           </div>
                         ))}
