@@ -63,6 +63,37 @@ export default function ExternalAssessmentHandler({
     // Refresh every 5 seconds to check for document changes
     refetchInterval: 5000,
   });
+  
+  // Fetch assignment metadata to check completion status
+  const { data: assignmentMetadata, isLoading: isLoadingMetadata } = useQuery<{
+    success: boolean;
+    data: { 
+      externalPartCompleted?: boolean;
+      documentPartCompleted?: boolean;
+    };
+  }>({
+    queryKey: [`/api/assessments-360/assignments/${assignmentId}/metadata`],
+    queryFn: async () => {
+      const response = await fetch(`/api/assessments-360/assignments/${assignmentId}/metadata`);
+      if (!response.ok) {
+        // Metadata might not exist yet, which is okay
+        return { success: true, data: {} };
+      }
+      return response.json();
+    },
+  });
+  
+  // Set initial state from metadata when it loads
+  useEffect(() => {
+    if (assignmentMetadata?.success && assignmentMetadata.data) {
+      if (assignmentMetadata.data.externalPartCompleted) {
+        setIsExternalPartCompleted(true);
+      }
+      if (assignmentMetadata.data.documentPartCompleted) {
+        setIsDocumentPartCompleted(true);
+      }
+    }
+  }, [assignmentMetadata]);
 
   // Status update mutation for marking as complete
   const markCompleteStatusMutation = useMutation({
@@ -93,6 +124,70 @@ export default function ExternalAssessmentHandler({
         variant: "destructive",
       });
       setIsMarkingComplete(false);
+    }
+  });
+  
+  // Status update mutation for marking external part as complete in database
+  const markExternalPartCompleteMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest(`/api/assessments-360/assignments/${assignmentId}/metadata`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          externalPartCompleted: true
+        })
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/assessments-360/assignments/${assignmentId}`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/assessments-360/assignments/${assignmentId}/metadata`] });
+      setIsExternalPartCompleted(true);
+      setIsMarkingExternalComplete(false);
+      toast({
+        title: "Success",
+        description: "External assessment part marked as completed",
+        variant: "default",
+      });
+    },
+    onError: (error: Error) => {
+      console.error("Failed to mark external part as complete:", error);
+      toast({
+        title: "Error",
+        description: "Failed to mark external part as complete",
+        variant: "destructive",
+      });
+      setIsMarkingExternalComplete(false);
+    }
+  });
+  
+  // Status update mutation for marking document part as complete in database
+  const markDocumentPartCompleteMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest(`/api/assessments-360/assignments/${assignmentId}/metadata`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          documentPartCompleted: true
+        })
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/assessments-360/assignments/${assignmentId}`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/assessments-360/assignments/${assignmentId}/metadata`] });
+      setIsDocumentPartCompleted(true);
+      setIsManuallyMarkingDocumentComplete(false);
+      toast({
+        title: "Success",
+        description: "Document part marked as completed",
+        variant: "default",
+      });
+    },
+    onError: (error: Error) => {
+      console.error("Failed to mark document part as complete:", error);
+      toast({
+        title: "Error",
+        description: "Failed to mark document part as complete",
+        variant: "destructive",
+      });
+      setIsManuallyMarkingDocumentComplete(false);
     }
   });
 
@@ -155,31 +250,15 @@ export default function ExternalAssessmentHandler({
   // Handle manually marking external part as complete
   const handleMarkExternalComplete = () => {
     setIsMarkingExternalComplete(true);
-    // Here we're just setting a local state since we don't save this intermediate state to the server
-    setTimeout(() => {
-      setIsExternalPartCompleted(true);
-      setIsMarkingExternalComplete(false);
-      toast({
-        title: "Success",
-        description: "External assessment marked as completed",
-        variant: "default",
-      });
-    }, 1000);
+    // Save the completed status to the database
+    markExternalPartCompleteMutation.mutate();
   };
   
   // Handle manually marking document part as complete
   const handleMarkDocumentComplete = () => {
     setIsManuallyMarkingDocumentComplete(true);
-    // Just setting a local state to mark the document part as complete
-    setTimeout(() => {
-      setIsDocumentPartCompleted(true);
-      setIsManuallyMarkingDocumentComplete(false);
-      toast({
-        title: "Success",
-        description: "Document part marked as completed",
-        variant: "default",
-      });
-    }, 1000);
+    // Save the completed status to the database
+    markDocumentPartCompleteMutation.mutate();
   };
 
   // Handle marking the entire assessment as complete
