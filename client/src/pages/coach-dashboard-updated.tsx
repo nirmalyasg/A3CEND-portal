@@ -2074,7 +2074,6 @@ export default function CoachDashboard() {
     <DashboardLayout 
       navSections={coachNavSections}
       initialActiveSection={activeTab}
-      onTopMenuClick={handleTopMenuClick}
     >
       <div className="container mx-auto p-4 md:p-6">
         {activeTab === 'dashboard' && (
