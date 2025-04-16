@@ -87,6 +87,9 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
   const detailsUrl = isCoach 
     ? `/coaching/sessions/${session.id}` 
     : `/coaching-session-details/${session.id}`;
+    
+  // For debugging only - make sure we're using the right URL format and ID
+  console.log(`Generated session details URL: ${detailsUrl} for session ID: ${session.id}`);
 
   return (
     <Card className="overflow-hidden border border-gray-200 mb-4">

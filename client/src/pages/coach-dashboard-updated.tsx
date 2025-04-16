@@ -1225,14 +1225,16 @@ const SessionsTab: React.FC<{
               <CoachingSessionCard
                 key={session.id}
                 session={{
-                  id: session.id,
+                  id: typeof session.id === 'number' ? session.id : Number(session.id), // Make sure ID is number
                   topic: session.topic,
                   scheduledAt: session.scheduledAt,
                   duration: session.duration,
                   status: session.status,
                   notes: session.notes === null ? undefined : session.notes,
-                  meetingUrl: undefined, // The CoachSession interface doesn't have meetingUrl 
-                  meetingType: undefined, // The CoachSession interface doesn't have meetingType
+                  // Add meetingUrl and meetingType from the API response if available
+                  // or use default Jitsi meeting URL construction
+                  meetingUrl: session.meetingUrl || `https://meet.jit.si/a3cend-coaching-${session.id}`,
+                  meetingType: session.meetingType || 'jitsi',
                   userId: session.userId,
                   coachId: session.coachId,
                   user: session.learner ? {
