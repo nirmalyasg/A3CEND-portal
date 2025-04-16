@@ -111,8 +111,8 @@ export default function ExternalAssessmentHandler({
           status: 'completed',
           // Include additional completion data to help with debugging
           metadata: {
-            externalPartCompleted: isExternalPartCompleted,
-            documentPartCompleted: isDocumentPartCompleted,
+            isExternalCompleted: isExternalCompleted,
+            isDocumentCompleted: isDocumentCompleted,
             completedVia: 'ExternalAssessmentHandler',
             completedAt: new Date().toISOString(),
             assessmentId: assessmentId,
@@ -292,8 +292,8 @@ export default function ExternalAssessmentHandler({
     // Log diagnostic information
     console.log(`[${title || 'Assessment'} ID:${assessmentId}] Marking assessment as complete:`, {
       isStarted,
-      externalPartCompleted: isExternalPartCompleted,
-      documentPartCompleted: isDocumentPartCompleted,
+      isExternalCompleted,
+      isDocumentCompleted,
       isCompleted,
       canMarkComplete,
       status
