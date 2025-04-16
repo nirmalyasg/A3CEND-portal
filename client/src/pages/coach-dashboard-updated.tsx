@@ -1382,6 +1382,10 @@ const AvailabilityTab: React.FC<{
   addAvailabilityMutation: any;
   showEditProfile: boolean;
   setShowEditProfile: (value: boolean) => void;
+  showNewSlotDialog: boolean;
+  setShowNewSlotDialog: (value: boolean) => void;
+  showRecurringSlotDialog: boolean;
+  setShowRecurringSlotDialog: (value: boolean) => void;
 }> = ({
   coachProfile,
   selectedDate,
@@ -1398,7 +1402,11 @@ const AvailabilityTab: React.FC<{
   handleUpdateGeneralAvailability,
   addAvailabilityMutation,
   showEditProfile,
-  setShowEditProfile
+  setShowEditProfile,
+  showNewSlotDialog,
+  setShowNewSlotDialog,
+  showRecurringSlotDialog,
+  setShowRecurringSlotDialog
 }) => {
   // Add toast to component
   const { toast } = useToast();
@@ -2118,6 +2126,12 @@ export default function CoachDashboard() {
             handleAddAvailabilitySlot={handleAddAvailabilitySlot}
             handleUpdateGeneralAvailability={handleUpdateGeneralAvailability}
             addAvailabilityMutation={addAvailabilityMutation}
+            showEditProfile={showEditProfile}
+            setShowEditProfile={setShowEditProfile}
+            showNewSlotDialog={showNewSlotDialog}
+            setShowNewSlotDialog={setShowNewSlotDialog}
+            showRecurringSlotDialog={showRecurringSlotDialog}
+            setShowRecurringSlotDialog={setShowRecurringSlotDialog}
           />
         )}
         
