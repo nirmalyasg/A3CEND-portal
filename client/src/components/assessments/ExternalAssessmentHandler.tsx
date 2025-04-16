@@ -46,6 +46,8 @@ export default function ExternalAssessmentHandler({
   const [isMarkingComplete, setIsMarkingComplete] = useState(false);
   const [isMarkingExternalComplete, setIsMarkingExternalComplete] = useState(false);
   const [isExternalPartCompleted, setIsExternalPartCompleted] = useState(false);
+  const [isManuallyMarkingDocumentComplete, setIsManuallyMarkingDocumentComplete] = useState(false);
+  const [isDocumentPartCompleted, setIsDocumentPartCompleted] = useState(false);
   const navigate = useNavigate();
   
   // Fetch document data for external assessments with specific assessment ID
@@ -164,6 +166,21 @@ export default function ExternalAssessmentHandler({
       });
     }, 1000);
   };
+  
+  // Handle manually marking document part as complete
+  const handleMarkDocumentComplete = () => {
+    setIsManuallyMarkingDocumentComplete(true);
+    // Just setting a local state to mark the document part as complete
+    setTimeout(() => {
+      setIsDocumentPartCompleted(true);
+      setIsManuallyMarkingDocumentComplete(false);
+      toast({
+        title: "Success",
+        description: "Document part marked as completed",
+        variant: "default",
+      });
+    }, 1000);
+  };
 
   // Handle marking the entire assessment as complete
   const handleMarkComplete = () => {
@@ -196,9 +213,12 @@ export default function ExternalAssessmentHandler({
   // We'll consider the external part completed if the local state is set OR if the assessment is already fully completed
   const isExternalCompleted = isExternalPartCompleted || isCompleted;
   
+  // We'll consider the document part completed if the document is analyzed OR if the manual override is set
+  const isDocumentCompleted = hasAnalyzedDocument || isDocumentPartCompleted || isCompleted;
+  
   // Determine if the "Mark Complete" button should be enabled
-  // Both steps must be completed: external part marked complete and document analyzed
-  const canMarkComplete = isStarted && isExternalCompleted && hasAnalyzedDocument && !isCompleted;
+  // Both steps must be completed: external part marked complete and document part marked complete
+  const canMarkComplete = isStarted && isExternalCompleted && isDocumentCompleted && !isCompleted;
   
   // Auto-mark as complete when both steps are done
   useEffect(() => {
@@ -333,17 +353,17 @@ export default function ExternalAssessmentHandler({
       </Card>
 
       {/* Step 2: Upload & Analyze Assessment Report */}
-      <Card className={hasAnalyzedDocument ? "border-green-200" : "border-gray-200"}>
+      <Card className={isDocumentCompleted ? "border-green-200" : "border-gray-200"}>
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center">
               <span className="flex items-center justify-center w-6 h-6 rounded-full bg-gray-200 text-gray-700 mr-2">2</span>
               Upload Assessment Report
             </CardTitle>
-            {hasAnalyzedDocument && (
+            {isDocumentCompleted && (
               <Badge className="bg-green-500 text-white">Completed</Badge>
             )}
-            {hasUploadedDocument && !hasAnalyzedDocument && (
+            {hasUploadedDocument && !isDocumentCompleted && (
               <Badge variant="outline">Needs Analysis</Badge>
             )}
           </div>
@@ -381,15 +401,36 @@ export default function ExternalAssessmentHandler({
             )}
           </div>
         </CardContent>
-        <CardFooter className="pt-1">
+        <CardFooter className="pt-1 flex flex-col space-y-2">
           <Button
             className="w-full"
-            variant={hasAnalyzedDocument ? "outline" : "default"}
+            variant={isDocumentCompleted ? "outline" : "default"}
             onClick={handleNavigateToUpload}
           >
             <Upload className="h-4 w-4 mr-2" />
             {hasUploadedDocument ? "Manage" : "Upload"} Assessment Report
           </Button>
+          
+          {/* Manual completion for document part */}
+          {isStarted && !isDocumentCompleted && (
+            <Button 
+              className="w-full bg-green-600 hover:bg-green-700"
+              onClick={handleMarkDocumentComplete}
+              disabled={isManuallyMarkingDocumentComplete}
+            >
+              {isManuallyMarkingDocumentComplete ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Marking Complete...
+                </>
+              ) : (
+                <>
+                  <CheckCircle className="h-4 w-4 mr-2" />
+                  Mark Document Upload as Complete
+                </>
+              )}
+            </Button>
+          )}
         </CardFooter>
       </Card>
 
