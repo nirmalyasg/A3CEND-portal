@@ -350,7 +350,7 @@ router.delete("/:id", async (req, res) => {
 });
 
 // Check if user has uploaded and analyzed an assessment document
-router.get("/check-assessment-document", async (req, res) => {
+router.get("/check-assessment-document/:assessmentId?", async (req, res) => {
   try {
     if (!req.user?.id) {
       return res.status(401).json({
@@ -359,11 +359,43 @@ router.get("/check-assessment-document", async (req, res) => {
       });
     }
 
-    console.log("Checking assessment document status for user:", req.user.id);
+    // Get the assessment ID from the route parameter
+    const assessmentId = req.params.assessmentId ? parseInt(req.params.assessmentId) : undefined;
+    console.log(`Checking assessment document status for user: ${req.user.id}, assessmentId: ${assessmentId || 'not specified'}`);
     
     // Get user's documents of type 'assessment'
     const allUserDocuments = await storage.getUserDocuments(req.user.id);
-    const assessmentDocuments = allUserDocuments.filter(doc => doc.documentType === 'assessment');
+    let assessmentDocuments = allUserDocuments.filter(doc => doc.documentType === 'assessment');
+    
+    // If assessmentId is provided, filter documents by title or metadata that may contain assessment info
+    if (assessmentId) {
+      // Get assessment details to match with document title
+      try {
+        const assessment = await storage.getAssessment(assessmentId);
+        if (assessment) {
+          console.log(`Found assessment: ${assessment.title}`);
+          
+          // Look for documents that match this assessment by checking title or metadata
+          assessmentDocuments = assessmentDocuments.filter(doc => {
+            // Check if document title contains assessment title (case insensitive)
+            const titleMatch = doc.title && assessment.title && 
+              doc.title.toLowerCase().includes(assessment.title.toLowerCase());
+            
+            // Check if document metadata contains assessment ID
+            const metadataMatch = doc.metadata && 
+              (doc.metadata.assessmentId === assessmentId || 
+               doc.metadata.assessmentTitle === assessment.title);
+            
+            return titleMatch || metadataMatch;
+          });
+          
+          console.log(`Found ${assessmentDocuments.length} documents matching assessment ID ${assessmentId}`);
+        }
+      } catch (err) {
+        console.error(`Error getting assessment details for ID ${assessmentId}:`, err);
+        // Continue with all assessment documents if we can't get specific assessment details
+      }
+    }
     
     console.log(`Found ${assessmentDocuments.length} assessment documents for user:`, req.user.id);
     

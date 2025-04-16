@@ -48,9 +48,16 @@ export default function ExternalAssessmentHandler({
   const [isExternalPartCompleted, setIsExternalPartCompleted] = useState(false);
   const navigate = useNavigate();
   
-  // Fetch document data for external assessments
+  // Fetch document data for external assessments with specific assessment ID
   const { data: documentResponse, isLoading: isLoadingDocument, refetch: refetchDocuments } = useQuery<AssessmentDocumentResponse>({
-    queryKey: ['/api/documents/check-assessment-document'],
+    queryKey: ['/api/documents/check-assessment-document', assessmentId],
+    queryFn: async () => {
+      const response = await fetch(`/api/documents/check-assessment-document/${assessmentId}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch document status');
+      }
+      return response.json();
+    },
   });
 
   // Status update mutation for marking as complete
@@ -164,7 +171,11 @@ export default function ExternalAssessmentHandler({
 
   // Navigate to assessment analysis page for document upload
   const handleNavigateToUpload = () => {
-    navigate('/assessment-analysis');
+    // Pass assessment details as query parameters to help pre-fill the upload form
+    const params = new URLSearchParams();
+    params.append('assessmentId', assessmentId.toString());
+    params.append('assessmentTitle', title || 'External Assessment');
+    navigate(`/assessment-analysis?${params.toString()}`);
   };
 
   const isCompleted = status === "completed";
