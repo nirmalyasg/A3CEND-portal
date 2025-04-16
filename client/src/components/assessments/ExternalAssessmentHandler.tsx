@@ -175,7 +175,14 @@ export default function ExternalAssessmentHandler({
     const params = new URLSearchParams();
     params.append('assessmentId', assessmentId.toString());
     params.append('assessmentTitle', title || 'External Assessment');
+    params.append('documentType', 'assessment');
+    params.append('source', 'external');
     navigate(`/assessment-analysis?${params.toString()}`);
+    
+    // Also refetch document status after a delay to check if documents were uploaded
+    setTimeout(() => {
+      refetchDocuments();
+    }, 1000);
   };
 
   const isCompleted = status === "completed";
