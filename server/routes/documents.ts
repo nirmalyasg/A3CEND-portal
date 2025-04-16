@@ -823,6 +823,47 @@ router.get("/check-resume", async (req, res) => {
   }
 });
 
+// Add endpoint to check if user has an analyzed assessment document
+router.get("/check-assessment-document", async (req, res) => {
+  try {
+    if (!req.user?.id) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required"
+      });
+    }
+
+    // Get all documents for the user
+    const documents = await storage.getUserDocuments(req.user.id);
+    
+    // Find assessment documents
+    const assessmentDocs = documents.filter(doc => doc.documentType === 'assessment');
+    
+    // Check if any assessment document has been analyzed (has assessmentInsights in metadata)
+    const hasAnalyzedAssessment = assessmentDocs.some(doc => 
+      doc.metadata && 'assessmentInsights' in doc.metadata
+    );
+
+    // Get the analyzed document if exists
+    const analyzedDocument = hasAnalyzedAssessment 
+      ? assessmentDocs.find(doc => doc.metadata && 'assessmentInsights' in doc.metadata)
+      : null;
+
+    res.json({
+      success: true,
+      hasAssessmentDocument: assessmentDocs.length > 0,
+      hasAnalyzedAssessment,
+      assessmentDocument: analyzedDocument
+    });
+  } catch (error) {
+    console.error("Error checking assessment document:", error);
+    res.status(500).json({
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to check assessment document"
+    });
+  }
+});
+
 // Endpoint to save assessment insights from advanced PDF processing
 router.post("/:id/save-insights", async (req, res) => {
   try {

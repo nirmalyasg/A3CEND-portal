@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardFooter, CardTitle, CardDescription }
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ExternalLink, AlertCircle, Loader2 } from "lucide-react";
+import { ExternalLink, AlertCircle, Loader2, CheckCircle, Upload } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import PaginatedSelfAssessmentForm from "./PaginatedSelfAssessmentForm";
 
@@ -39,6 +39,13 @@ interface AssessmentData {
   is360Assessment?: boolean;
 }
 
+interface AssessmentDocumentResponse {
+  success: boolean;
+  hasAssessmentDocument: boolean;
+  hasAnalyzedAssessment: boolean;
+  assessmentDocument: any;
+}
+
 /**
  * A component that handles different types of assessments:
  * - External assessments: redirects to external URL
@@ -48,6 +55,7 @@ interface AssessmentData {
 export default function AssessmentTypeHandler({ assessmentId, assignmentId, status }: AssessmentTypeHandlerProps) {
   const { toast } = useToast();
   const [isRedirecting, setIsRedirecting] = useState(false);
+  const [isMarkingComplete, setIsMarkingComplete] = useState(false);
   const navigate = useNavigate();
   
   // Fetch assessment data
@@ -56,7 +64,13 @@ export default function AssessmentTypeHandler({ assessmentId, assignmentId, stat
     enabled: !!assignmentId,
   });
 
-  // Status update mutation
+  // Fetch document data for external assessments
+  const { data: documentResponse, isLoading: isLoadingDocument } = useQuery<AssessmentDocumentResponse>({
+    queryKey: ['/api/documents/check-assessment-document'],
+    enabled: assessmentResponse?.data?.type === "external",
+  });
+
+  // Status update mutation for starting assessment
   const updateStatusMutation = useMutation({
     mutationFn: async () => {
       return apiRequest(`/api/assessments-360/assignments/${assignmentId}`, {
@@ -71,6 +85,36 @@ export default function AssessmentTypeHandler({ assessmentId, assignmentId, stat
     },
     onError: (error: Error) => {
       console.error("Failed to update assessment status:", error);
+    }
+  });
+
+  // Status update mutation for marking as complete
+  const markCompleteStatusMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest(`/api/assessments-360/assignments/${assignmentId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          status: 'completed'
+        })
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/assessments-360/assignments/${assignmentId}`] });
+      toast({
+        title: "Success",
+        description: "Assessment marked as completed successfully",
+        variant: "default",
+      });
+      setIsMarkingComplete(false);
+    },
+    onError: (error: Error) => {
+      console.error("Failed to mark assessment as complete:", error);
+      toast({
+        title: "Error",
+        description: "Failed to mark assessment as complete",
+        variant: "destructive",
+      });
+      setIsMarkingComplete(false);
     }
   });
 
@@ -99,8 +143,26 @@ export default function AssessmentTypeHandler({ assessmentId, assignmentId, stat
     }
   };
 
-  // We don't need to automatically redirect to external assessments on component mount
-  // since we're now using the centralized redirection mechanism
+  // Handle marking external assessment as complete
+  const handleMarkComplete = () => {
+    // Check if document has been analyzed before allowing mark as complete
+    if (!documentResponse?.hasAnalyzedAssessment) {
+      toast({
+        title: "Document Required",
+        description: "Please upload and analyze your assessment report before marking as complete",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsMarkingComplete(true);
+    markCompleteStatusMutation.mutate();
+  };
+
+  // Navigate to assessment analysis page for document upload
+  const handleNavigateToUpload = () => {
+    navigate('/assessment-analysis');
+  };
 
   if (isLoading) {
     return (
@@ -124,6 +186,7 @@ export default function AssessmentTypeHandler({ assessmentId, assignmentId, stat
   }
 
   const assessment = assessmentResponse.data;
+  const isCompleted = status === "completed";
 
   // Handle external assessment type
   if (assessment.type === "external" && assessment.externalLink) {
@@ -158,33 +221,110 @@ export default function AssessmentTypeHandler({ assessmentId, assignmentId, stat
                 </a>
               </div>
             </div>
-            <Alert className="bg-blue-50 border-blue-200 mt-4">
-              <AlertCircle className="h-4 w-4" />
-              <AlertTitle>Important</AlertTitle>
-              <AlertDescription>
-                This assessment will open in a new browser tab. Make sure to complete it in one session.
-              </AlertDescription>
-            </Alert>
-          </div>
-        </CardContent>
-        <CardFooter>
-          <Button 
-            className="w-full bg-green-600 hover:bg-green-700"
-            onClick={handleRedirectToExternal}
-            disabled={isRedirecting}
-          >
-            {isRedirecting ? (
-              <>
-                <Loader2 className="h-5 w-5 mr-2 animate-spin" />
-                Redirecting...
-              </>
+            
+            {isCompleted ? (
+              <Alert className="bg-green-50 border-green-200 mt-4">
+                <CheckCircle className="h-4 w-4 text-green-600" />
+                <AlertTitle>Assessment Completed</AlertTitle>
+                <AlertDescription>
+                  You have successfully completed this assessment.
+                </AlertDescription>
+              </Alert>
             ) : (
               <>
-                <ExternalLink className="h-5 w-5 mr-2" />
-                Start Assessment
+                <Alert className="bg-blue-50 border-blue-200 mt-4">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertTitle>Important</AlertTitle>
+                  <AlertDescription>
+                    This assessment will open in a new browser tab. Make sure to complete it in one session.
+                  </AlertDescription>
+                </Alert>
+                
+                {/* Document Upload Status */}
+                {documentResponse && !isLoadingDocument && (
+                  <>
+                    {documentResponse.hasAnalyzedAssessment ? (
+                      <Alert className="bg-green-50 border-green-200 mt-2">
+                        <CheckCircle className="h-4 w-4 text-green-600" />
+                        <AlertTitle>Assessment Document Ready</AlertTitle>
+                        <AlertDescription>
+                          Your assessment document has been uploaded and analyzed. You can mark this assessment as complete.
+                        </AlertDescription>
+                      </Alert>
+                    ) : documentResponse.hasAssessmentDocument ? (
+                      <Alert className="bg-yellow-50 border-yellow-200 mt-2">
+                        <AlertCircle className="h-4 w-4 text-yellow-600" />
+                        <AlertTitle>Document Needs Analysis</AlertTitle>
+                        <AlertDescription>
+                          Your document is uploaded but not yet analyzed. Please complete the analysis before marking as complete.
+                        </AlertDescription>
+                      </Alert>
+                    ) : (
+                      <Alert className="bg-yellow-50 border-yellow-200 mt-2">
+                        <AlertCircle className="h-4 w-4 text-yellow-600" />
+                        <AlertTitle>Document Upload Required</AlertTitle>
+                        <AlertDescription>
+                          Please upload your assessment report to verify completion.
+                        </AlertDescription>
+                      </Alert>
+                    )}
+                  </>
+                )}
               </>
             )}
-          </Button>
+          </div>
+        </CardContent>
+        <CardFooter className="flex flex-col gap-3">
+          {!isCompleted && (
+            <div className="flex flex-col sm:flex-row w-full gap-3">
+              <Button 
+                className="w-full bg-green-600 hover:bg-green-700"
+                onClick={handleRedirectToExternal}
+                disabled={isRedirecting}
+              >
+                {isRedirecting ? (
+                  <>
+                    <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                    Redirecting...
+                  </>
+                ) : (
+                  <>
+                    <ExternalLink className="h-5 w-5 mr-2" />
+                    Start Assessment
+                  </>
+                )}
+              </Button>
+              
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={handleNavigateToUpload}
+              >
+                <Upload className="h-4 w-4 mr-2" />
+                Upload Assessment Report
+              </Button>
+            </div>
+          )}
+          
+          {!isCompleted && documentResponse?.hasAnalyzedAssessment && (
+            <Button 
+              className="w-full mt-2 bg-primary"
+              onClick={handleMarkComplete}
+              disabled={isMarkingComplete}
+            >
+              {isMarkingComplete ? (
+                <>
+                  <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                  Marking Complete...
+                </>
+              ) : (
+                <>
+                  <CheckCircle className="h-5 w-5 mr-2" />
+                  Mark Assessment as Complete
+                </>
+              )}
+            </Button>
+          )}
         </CardFooter>
       </Card>
     );
