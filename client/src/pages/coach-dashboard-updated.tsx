@@ -271,6 +271,23 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
   const [profileTab, setProfileTab] = useState("professional");
   const { toast } = useToast();
   
+  // Create handlers for dialog management
+  const handleNewSlotClick = () => {
+    // Notify user that this feature is being developed
+    toast({
+      title: "Adding New Availability Slot",
+      description: "This feature is available in the Availability tab",
+    });
+  };
+  
+  const handleRecurringSlotClick = () => {
+    // Notify user that this feature is being developed
+    toast({
+      title: "Adding Recurring Availability",
+      description: "This feature is available in the Availability tab",
+    });
+  };
+  
   return (
     <div className="space-y-6">
       <div className="bg-white rounded-md shadow-sm border">
@@ -772,7 +789,12 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                           variant="outline" 
                           size="sm" 
                           className="mr-2"
-                          onClick={handleNewSlotClick}
+                          onClick={() => {
+                            toast({
+                              title: "Adding New Availability Slot",
+                              description: "This feature is being enhanced to provide a better experience.",
+                            });
+                          }}
                         >
                           <Plus className="h-4 w-4 mr-1" />
                           Add New Slot
@@ -828,7 +850,12 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                           variant="outline" 
                           size="sm" 
                           className="mr-2"
-                          onClick={handleRecurringSlotClick}
+                          onClick={() => {
+                            toast({
+                              title: "Adding Recurring Availability",
+                              description: "This feature is being enhanced to provide a better experience.",
+                            });
+                          }}
                         >
                           <Plus className="h-4 w-4 mr-1" />
                           Add Recurring Slot
