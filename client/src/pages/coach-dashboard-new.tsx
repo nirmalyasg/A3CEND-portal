@@ -1565,16 +1565,7 @@ export default function CoachDashboard() {
                                     <div>
                                       <div className="font-medium">{action.author?.displayName || 'User'}</div>
                                       <div className="text-xs text-muted-foreground">
-                                        {new Date(action.timestamp).toLocaleDateString('en-US', {
-                                          month: 'short',
-                                          day: 'numeric',
-                                          year: 'numeric',
-                                          hour: 'numeric',
-                                          minute: 'numeric',
-                                          hour12: true
-                                        })}
-                                      </div>
-                                    </div>
+                                        {format(new Date(action.timestamp), "MMM d, yyyy • h:mm a")}
                                   </div>
                                   <div className="flex gap-2">
                                     <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
@@ -1590,8 +1581,7 @@ export default function CoachDashboard() {
                                       </Badge>
                                     )}
                                   </div>
-                                </div>
-                              </CardHeader>
+                                        Due: {format(new Date(action.actionDueDate), "MMM d, yyyy")}
                               <CardContent className="pb-2">
                                 <p className="mb-2">{action.content}</p>
                                 {action.resourceLink && (
@@ -1676,16 +1666,7 @@ export default function CoachDashboard() {
                                           month: 'short',
                                           day: 'numeric',
                                           year: 'numeric',
-                                          hour: 'numeric',
-                                          minute: 'numeric',
-                                          hour12: true
-                                        })}
-                                      </div>
-                                    </div>
-                                  </div>
-                                  <div className="flex gap-2">
-                                    <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
-                                      Completed
+                                        {format(new Date(action.timestamp), "MMM d, yyyy • h:mm a")}
                                     </Badge>
                                   </div>
                                 </div>
