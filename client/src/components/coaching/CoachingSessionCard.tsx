@@ -164,27 +164,31 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
                 <Video className="h-4 w-4 text-blue-600 mr-2" />
                 <div>
                   <p className="text-xs font-medium text-blue-700">
-                    Session joining available 15 minutes before start time
+                    {canJoinMeeting 
+                      ? "Session is ready to join now" 
+                      : "Session joining available 15 minutes before start time"
+                    }
                   </p>
                   <p className="text-xs text-blue-600">{timeRemainingText}</p>
                 </div>
               </div>
 
-              {canJoinMeeting && (
-                <Button 
-                  className="w-full mt-2 bg-green-600 hover:bg-green-700" 
-                  size="sm"
-                  asChild
+              {/* Always show Join Meeting button for scheduled sessions */}
+              <Button 
+                className="w-full mt-2 bg-green-600 hover:bg-green-700" 
+                size="sm"
+                asChild
+                disabled={!canJoinMeeting}
+              >
+                <a 
+                  href={canJoinMeeting ? (effectiveMeetingUrl || `https://meet.jit.si/a3cend-coaching-${session.id}`) : "#"} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  onClick={(e) => !canJoinMeeting && e.preventDefault()}
                 >
-                  <a 
-                    href={effectiveMeetingUrl || `https://meet.jit.si/a3cend-coaching-${session.id}`} 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                  >
-                    Join Meeting
-                  </a>
-                </Button>
-              )}
+                  Join Meeting
+                </a>
+              </Button>
             </div>
           )}
 

@@ -148,7 +148,9 @@ export default function CoachingSessionDetailsPage() {
   
   const sessionData = sessionResponse.data;
   const isSessionOwner = user?.id === sessionData.userId;
-  const isCoach = user?.id === sessionData.coachId;
+  // Check if the current user is the coach for this session
+  // Use coach.userId if available (better match), else fallback to direct coachId comparison
+  const isCoach = sessionData.coach?.userId === user?.id || user?.id === sessionData.coachId;
   
   // Debug permission status
   console.log("User permissions:", { 
