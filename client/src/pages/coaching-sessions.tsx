@@ -463,7 +463,7 @@ function SessionCard({ session, onEditSession }: {
             asChild 
             className="h-8 px-3 py-1 text-xs"
           >
-            <Link to={`/coaching-session-details/${session.id}`}>
+            <Link to={`/coaching/sessions/${session.id}`}>
               <span className="flex items-center gap-1">
                 <Eye className="h-3.5 w-3.5" />
                 View Details
@@ -492,7 +492,7 @@ function SessionCard({ session, onEditSession }: {
                   </span>
                 </a>
               ) : (
-                <Link to={`/coaching-session-details/${session.id}`}>
+                <Link to={`/coaching/sessions/${session.id}`}>
                   <span className="flex items-center gap-1">
                     <Video className="h-3.5 w-3.5" />
                     View Session
