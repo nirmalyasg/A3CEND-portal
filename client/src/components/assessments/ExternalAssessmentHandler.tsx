@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -58,6 +58,8 @@ export default function ExternalAssessmentHandler({
       }
       return response.json();
     },
+    // Refresh every 5 seconds to check for document changes
+    refetchInterval: 5000,
   });
 
   // Status update mutation for marking as complete
@@ -197,6 +199,18 @@ export default function ExternalAssessmentHandler({
   // Determine if the "Mark Complete" button should be enabled
   // Both steps must be completed: external part marked complete and document analyzed
   const canMarkComplete = isStarted && isExternalCompleted && hasAnalyzedDocument && !isCompleted;
+  
+  // Auto-mark as complete when both steps are done
+  useEffect(() => {
+    if (canMarkComplete && !isMarkingComplete) {
+      console.log("Auto-marking assessment as complete - both steps are done");
+      // Small delay to ensure UI updates first
+      const timer = setTimeout(() => {
+        handleMarkComplete();
+      }, 1500);
+      return () => clearTimeout(timer);
+    }
+  }, [canMarkComplete, isMarkingComplete]);
 
   if (isLoadingDocument) {
     return (
