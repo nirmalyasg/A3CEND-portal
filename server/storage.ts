@@ -174,6 +174,11 @@ export interface IStorage {
   getUserAssessmentAssignments(userId: number): Promise<(AssessmentAssignment & {
     assessment?: Assessment;
   })[]>;
+  getAssessmentAssignmentsByAdminId(adminId: number): Promise<(AssessmentAssignment & {
+    assessment?: Assessment;
+    assignedToUser?: User;
+    assignedByUser?: User;
+  })[]>;
   getAssessmentAssignmentsByAssessmentId(assessmentId: number): Promise<(AssessmentAssignment & {
     assessment?: Assessment;
     assignedToUser?: User;

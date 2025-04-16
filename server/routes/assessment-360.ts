@@ -48,6 +48,32 @@ assessment360Router.get("/assignments-by-assessment/:assessmentId", requireAuth,
   }
 });
 
+// Get all assignments created by the admin
+assessment360Router.get("/admin-assignments", requireAuth, requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const adminId = req.user?.id;
+    
+    if (!adminId) {
+      return res.status(401).json({ 
+        success: false, 
+        error: "User not authenticated or not an admin" 
+      });
+    }
+    
+    console.log(`[360 Assessment Router] Requested assignments created by admin ID: ${adminId}`);
+    
+    // Get all assignments created by this admin
+    const assignments = await storage.getAssessmentAssignmentsByAdminId(adminId);
+    
+    console.log(`[360 Assessment Router] Found ${assignments.length} assignments created by admin ID: ${adminId}`);
+    
+    res.json({ success: true, data: assignments });
+  } catch (error) {
+    console.error("Error getting admin assessment assignments:", error);
+    res.status(500).json({ success: false, error: "Failed to retrieve admin assessment assignments" });
+  }
+});
+
 // Get all assignments for a specific assessment
 assessment360Router.get("/:id/all-assignments", requireAuth, requireAdmin, async (req: Request, res: Response) => {
   try {
