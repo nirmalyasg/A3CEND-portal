@@ -64,6 +64,7 @@ export default function AssessmentAnalysisPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedDocumentInsights, setSelectedDocumentInsights] = useState<any>(null);
   const [selectedDocumentTitle, setSelectedDocumentTitle] = useState<string>("");
+  const [selectedDocumentId, setSelectedDocumentId] = useState<number | null>(null);
   
   const [isExpanded, setIsExpanded] = useState<{[key: string]: boolean}>({
     summary: true,
@@ -635,6 +636,7 @@ export default function AssessmentAnalysisPage() {
         if (foundDoc.metadata?.assessmentInsights) {
           setSelectedDocumentInsights(foundDoc.metadata.assessmentInsights);
           setSelectedDocumentTitle(foundDoc.title);
+          setSelectedDocumentId(docId);
           setIsDialogOpen(true);
         } else {
           // Show a toast notification if there are no insights
