@@ -1452,6 +1452,9 @@ const AvailabilityTab: React.FC<{
   handleUpdateGeneralAvailability,
   addAvailabilityMutation
 }) => {
+  // Add toast to component
+  const { toast } = useToast();
+  
   return (
     <div className="space-y-6">
       <div className="bg-white p-6 rounded-md shadow-sm border">
