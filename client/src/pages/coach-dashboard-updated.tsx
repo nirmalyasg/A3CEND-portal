@@ -2,29 +2,28 @@ import React, { useEffect, useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
-import { Progress } from '@/components/ui/progress';
+import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { format } from 'date-fns';
-import { Separator } from "@/components/ui/separator";
 import { 
   UserIcon, 
   CalendarIcon, 
   ClipboardListIcon, 
+  UsersIcon, 
   Clock, 
   CalendarDays, 
+  CalendarClock,
   PencilIcon,
   Plus,
   CheckCircle,
@@ -32,23 +31,40 @@ import {
   CheckSquare,
   AlertCircle,
   Home,
-  Menu,
-  Trash2,
-  Video,
-  Upload,
-  ChevronRight,
-  FileText,
-  BarChart,
-  MessageSquare,
-  Users,
-  Headphones,
   BookOpen,
   GraduationCap,
-  Award
+  HourglassIcon,
+  XCircle,
+  LifeBuoy,
+  Settings,
+  Menu,
+  LogOut,
+  Trash2,
+  Eye,
+  Video,
+  Search,
+  SearchX,
+  History,
+  X,
+  FileText,
+  MapPin,
+  Save,
+  Award,
+  ExternalLink,
+  Globe,
+  Compass,
+  Linkedin,
+  Star,
+  Briefcase,
+  Mail,
+  UserPlus,
+  User,
+  Users,
+  Loader2
 } from 'lucide-react';
 import DashboardLayout from '@/components/layout/dashboard-layout';
+import CoacheesTab from '@/components/coaching/coachees-tab';
 import { cn } from '@/lib/utils';
-import { getEmbedUrl, isVideoUrl } from "@/lib/video-utils";
 
 // Define types for the API responses
 interface ApiResponse<T> {
@@ -76,6 +92,20 @@ interface CoachProfile {
   };
   isActive: boolean;
   userId: number;
+  education?: EducationItem[];
+  certifications?: CertificationItem[];
+}
+
+interface EducationItem {
+  degree: string;
+  institution: string;
+  year: string;
+}
+
+interface CertificationItem {
+  name: string;
+  issuer: string;
+  year: string;
 }
 
 interface AvailabilitySlot {
@@ -105,9 +135,12 @@ interface CoachSession {
   createdAt: string;
   updatedAt: string;
   learner?: {
-    displayName: string;
+    id: number;
+    name: string;
+    email?: string;
     profileImage?: string;
   };
+  learnerName?: string;
 }
 
 interface SessionNote {
@@ -115,13 +148,11 @@ interface SessionNote {
   sessionId: number;
   authorId: number;
   content: string;
-  noteType?: 'note' | 'action_item' | 'feedback' | 'goal' | 'progress' | 'action_plan' | 'review';
-  progressStage?: string;
+  noteType?: 'note' | 'key_point' | 'action_item';
   timestamp: string;
   isPrivate: boolean;
   isAction?: boolean;
   actionDueDate?: string;
-  resourceLink?: string;
   actionCompleted?: boolean;
   author?: {
     id: number;
@@ -133,52 +164,107 @@ interface SessionNote {
     topic?: string;
     scheduledAt: string;
   };
-  createdAt?: string;
 }
 
 // Define the navigation section structure
-const createCoachNavSections = (setTabFn: (tab: string) => void) => [
-  {
-    id: "dashboard",
-    label: "Dashboard",
-    icon: Home,
-    items: [
-      { to: "#", onClick: () => setTabFn('dashboard'), label: "Coach Dashboard", icon: Home },
-    ]
-  },
-  {
-    id: "profile",
-    label: "Profile",
-    icon: UserIcon,
-    items: [
-      { to: "#", onClick: () => setTabFn('profile'), label: "My Profile", icon: UserIcon },
-    ]
-  },
-  {
-    id: "sessions",
-    label: "Sessions",
-    icon: CalendarIcon,
-    items: [
-      { to: "#", onClick: () => setTabFn('sessions'), label: "Upcoming Sessions", icon: CalendarIcon },
-    ]
-  },
-  {
-    id: "notes",
-    label: "Notes & Actions",
-    icon: ClipboardListIcon,
-    items: [
-      { to: "#", onClick: () => setTabFn('notes'), label: "Session Notes", icon: ClipboardListIcon },
-    ]
-  },
-  {
-    id: "availability",
-    label: "Availability",
-    icon: Clock,
-    items: [
-      { to: "#", onClick: () => setTabFn('availability'), label: "Manage Availability", icon: CalendarDays },
-    ]
-  },
-];
+// We create a function that returns the sections rather than a constant
+// This ensures that every time activeTab changes, the sections are updated properly
+const createCoachNavSections = (activeTab: string, setTabFn: (tab: string) => void) => {
+  // Return the navigation sections with updated active states
+  return [
+    {
+      id: "dashboard",
+      label: "Dashboard",
+      icon: Home,
+      items: [
+        { 
+          to: "#", 
+          onClick: () => setTabFn('dashboard'), 
+          label: "Coach Dashboard", 
+          icon: Home,
+          active: activeTab === 'dashboard'
+        },
+      ]
+    },
+    {
+      id: "profile",
+      label: "Profile",
+      icon: UserIcon,
+      items: [
+        { 
+          to: "#", 
+          onClick: () => setTabFn('profile'), 
+          label: "My Profile", 
+          icon: UserIcon,
+          active: activeTab === 'profile'
+        },
+      ]
+    },
+    {
+      id: "learners",
+      label: "My Coachees",
+      icon: UsersIcon,
+      items: [
+        { 
+          to: "#", 
+          onClick: () => setTabFn('learners'), 
+          label: "Assigned Coachees", 
+          icon: UsersIcon,
+          active: activeTab === 'learners'
+        },
+      ]
+    },
+    {
+      id: "sessions",
+      label: "Sessions",
+      icon: CalendarIcon,
+      items: [
+        { 
+          to: "#", 
+          onClick: () => setTabFn('sessions'), 
+          label: "Upcoming Sessions", 
+          icon: CalendarIcon,
+          active: activeTab === 'sessions'
+        },
+        { 
+          to: "#", 
+          onClick: () => setTabFn('learners'), 
+          label: "My Coachees", 
+          icon: UsersIcon,
+          active: activeTab === 'learners'
+        },
+      ]
+    },
+    {
+      id: "notes",
+      label: "Notes & Actions",
+      icon: ClipboardListIcon,
+      items: [
+        { 
+          to: "#", 
+          onClick: () => setTabFn('notes'), 
+          label: "Session Notes", 
+          icon: ClipboardListIcon,
+          active: activeTab === 'notes'
+        },
+      ]
+    },
+    {
+      id: "availability",
+      label: "Availability",
+      icon: Clock,
+      items: [
+        { 
+          to: "#", 
+          onClick: () => setTabFn('availability'), 
+          label: "Manage Availability", 
+          icon: CalendarDays,
+          active: activeTab === 'availability'
+        },
+      ]
+    },
+  ];
+};
 
 // Profile Tab Component type
 interface ProfileTabProps {
@@ -187,159 +273,1142 @@ interface ProfileTabProps {
   showEditProfile: boolean;
   setShowEditProfile: (value: boolean) => void;
   handleUpdateCoachProfile: () => void;
-  handleUploadClick: () => void;
-  fileInputRef: React.RefObject<HTMLInputElement>;
-  uploadProfileImage: (formData: FormData) => void;
 }
 
 // Tab Components
-const ProfileTab: React.FC<ProfileTabProps> = ({ 
-  coachProfile, 
-  user, 
-  showEditProfile, 
-  setShowEditProfile, 
-  handleUpdateCoachProfile,
-  handleUploadClick,
-  fileInputRef,
-  uploadProfileImage
-}) => {
-  // Handle file change for profile image
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditProfile, setShowEditProfile, handleUpdateCoachProfile }) => {
+  // Reference for file input
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const [profileTab, setProfileTab] = useState("professional");
+  
+  return (
+    <div className="space-y-6">
+      <div className="bg-white rounded-md shadow-sm border">
+        {/* Coach profile header - similar to the admin view */}
+        <div className="flex flex-col md:flex-row md:items-start p-4 md:p-6 gap-6 relative">
+          <div className="md:w-1/4 flex flex-col items-center md:items-start">
+            <div className="relative">
+              <Avatar className="h-28 w-28 mb-2">
+                <AvatarImage src={coachProfile?.profileImage || ''} alt={coachProfile?.name} />
+                <AvatarFallback className="text-3xl bg-primary/10 text-primary">{coachProfile?.name?.charAt(0) || user?.username?.charAt(0)}</AvatarFallback>
+              </Avatar>
+              {showEditProfile && (
+                <div className="absolute bottom-2 right-0 bg-primary text-white p-1 rounded-full cursor-pointer"
+                    onClick={() => fileInputRef.current?.click()}>
+                  <input 
+                    type="file" 
+                    ref={fileInputRef} 
+                    className="hidden" 
+                    accept="image/*" 
+                  />
+                  <PencilIcon className="h-4 w-4" />
+                </div>
+              )}
+            </div>
+            
+            <div className="mt-2 text-center md:text-left">
+              <h2 className="text-xl font-bold">{coachProfile?.name}</h2>
+              <div className="flex items-center mt-1 justify-center md:justify-start">
+                <Badge 
+                  variant="outline" 
+                  className={`${coachProfile?.isActive ? 'bg-green-50 text-green-700 border-green-200' : 'bg-red-50 text-red-700 border-red-200'} rounded-full`}
+                >
+                  {coachProfile?.isActive ? 'Active' : 'Inactive'}
+                </Badge>
+              </div>
+            </div>
+          </div>
+          
+          <div className="md:w-2/4 space-y-3">
+            <div className="flex items-center gap-2">
+              <MapPin className="h-4 w-4 text-primary/80 shrink-0" />
+              <span className="text-sm">{coachProfile?.location || 'Location not specified'}</span>
+            </div>
+            
+            <div className="flex items-center gap-2">
+              <Mail className="h-4 w-4 text-primary/80 shrink-0" />
+              <span className="text-sm">{coachProfile?.email}</span>
+            </div>
+            
+            {coachProfile?.expertiseAreas && coachProfile.expertiseAreas.length > 0 && (
+              <div className="flex items-start gap-2">
+                <Compass className="h-4 w-4 text-primary/80 shrink-0 mt-1" />
+                <div>
+                  <span className="text-sm font-medium">Areas of Expertise:</span>
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {coachProfile.expertiseAreas.map((area: string, index: number) => (
+                      <Badge key={index} variant="outline" className="bg-primary/5 hover:bg-primary/5 text-primary border-primary/20">
+                        {area}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+            
+            {coachProfile?.languages && coachProfile.languages.length > 0 && (
+              <div className="flex items-start gap-2">
+                <Globe className="h-4 w-4 text-primary/80 shrink-0 mt-1" />
+                <div>
+                  <span className="text-sm font-medium">Languages:</span>
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {coachProfile.languages.map((language: string, index: number) => (
+                      <Badge key={index} variant="outline" className="bg-blue-50 hover:bg-blue-50 text-blue-700 border-blue-200">
+                        {language}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+          
+          {/* Action buttons */}
+          <div className="md:w-1/4 flex md:justify-end mt-4 md:mt-0">
+            <Button 
+              variant="outline" 
+              onClick={() => setShowEditProfile(!showEditProfile)}
+              className="flex items-center gap-1"
+            >
+              <PencilIcon className="h-3.5 w-3.5" />
+              {showEditProfile ? 'Cancel Edit' : 'Edit Profile'}
+            </Button>
+          </div>
+        </div>
+        
+        {/* Tabs for different profile sections - similar to admin view */}
+        <div className="border-t">
+          <div className="flex border-b overflow-x-auto">
+            <button
+              className={`px-4 py-2 font-medium text-sm transition-colors relative whitespace-nowrap ${profileTab === 'professional' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
+              onClick={() => setProfileTab('professional')}
+            >
+              <FileText className="h-4 w-4 inline mr-1" />
+              Professional Profile
+            </button>
+            <button
+              className={`px-4 py-2 font-medium text-sm transition-colors relative whitespace-nowrap ${profileTab === 'expertise' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
+              onClick={() => setProfileTab('expertise')}
+            >
+              <Star className="h-4 w-4 inline mr-1" />
+              Areas of Expertise
+            </button>
+            <button
+              className={`px-4 py-2 font-medium text-sm transition-colors relative whitespace-nowrap ${profileTab === 'languages' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
+              onClick={() => setProfileTab('languages')}
+            >
+              <Globe className="h-4 w-4 inline mr-1" />
+              Languages
+            </button>
+            <button
+              className={`px-4 py-2 font-medium text-sm transition-colors relative whitespace-nowrap ${profileTab === 'certifications' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
+              onClick={() => setProfileTab('certifications')}
+            >
+              <Award className="h-4 w-4 inline mr-1" />
+              Certifications
+            </button>
+            <button
+              className={`px-4 py-2 font-medium text-sm transition-colors relative whitespace-nowrap ${profileTab === 'education' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
+              onClick={() => setProfileTab('education')}
+            >
+              <GraduationCap className="h-4 w-4 inline mr-1" />
+              Education
+            </button>
+          </div>
+        </div>
+        
+        {/* Tab content */}
+        <div className="p-6">
+          {profileTab === 'professional' && (
+            <div className="space-y-6">
+              {/* Professional Profile */}
+              <div className="rounded-md bg-slate-50 p-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <FileText className="h-5 w-5 text-primary" />
+                  <h3 className="font-medium">Professional Bio</h3>
+                </div>
+                
+                {showEditProfile ? (
+                  <div className="space-y-4">
+                    <Textarea 
+                      className="min-h-[150px]"
+                      placeholder="Enter your professional bio"
+                      defaultValue={coachProfile?.bio || ''}
+                      id="coach-bio"
+                    />
+                    <div className="flex justify-end">
+                      <Button 
+                        onClick={handleUpdateCoachProfile}
+                        className="flex items-center gap-1"
+                      >
+                        <Save className="h-4 w-4" />
+                        Save Changes
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="prose prose-sm max-w-none">
+                    <p>{coachProfile?.bio || 'No professional bio available.'}</p>
+                  </div>
+                )}
+              </div>
+              
+              {/* Brief Profile */}
+              <div className="rounded-md bg-slate-50 p-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <FileText className="h-5 w-5 text-primary" />
+                  <h3 className="font-medium">Brief Profile</h3>
+                </div>
+                
+                {showEditProfile ? (
+                  <div className="space-y-4">
+                    <Textarea 
+                      className="min-h-[100px]"
+                      placeholder="Enter a brief profile description"
+                      defaultValue={coachProfile?.briefProfile || ''}
+                      id="coach-brief-profile"
+                    />
+                    <div className="flex justify-end">
+                      <Button 
+                        onClick={handleUpdateCoachProfile}
+                        className="flex items-center gap-1"
+                      >
+                        <Save className="h-4 w-4" />
+                        Save Changes
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="prose prose-sm max-w-none">
+                    <p>{coachProfile?.briefProfile || 'No brief profile available.'}</p>
+                  </div>
+                )}
+              </div>
+              
+              {/* LinkedIn Profile */}
+              <div className="rounded-md bg-slate-50 p-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <Linkedin className="h-5 w-5 text-primary" />
+                  <h3 className="font-medium">LinkedIn Profile</h3>
+                </div>
+                
+                {showEditProfile ? (
+                  <div className="space-y-4">
+                    <Input 
+                      placeholder="Enter your LinkedIn profile URL"
+                      defaultValue={coachProfile?.linkedinProfile || ''}
+                      id="coach-linkedin"
+                    />
+                    <div className="flex justify-end">
+                      <Button 
+                        onClick={handleUpdateCoachProfile}
+                        className="flex items-center gap-1"
+                      >
+                        <Save className="h-4 w-4" />
+                        Save Changes
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center">
+                    {coachProfile?.linkedinProfile ? (
+                      <a 
+                        href={coachProfile.linkedinProfile} 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        className="text-primary hover:underline flex items-center"
+                      >
+                        View LinkedIn Profile <ExternalLink className="h-3.5 w-3.5 ml-1" />
+                      </a>
+                    ) : (
+                      <p className="text-muted-foreground">No LinkedIn profile provided.</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+          
+          {profileTab === 'expertise' && (
+            <div className="space-y-6">
+              <div className="rounded-md bg-slate-50 p-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <Compass className="h-5 w-5 text-primary" />
+                  <h3 className="font-medium">Areas of Expertise</h3>
+                </div>
+                
+                {showEditProfile ? (
+                  <div className="space-y-4">
+                    <Textarea 
+                      className="min-h-[100px]"
+                      placeholder="Enter your areas of expertise (comma-separated)"
+                      defaultValue={coachProfile?.expertiseAreas?.join(', ') || ''}
+                      id="coach-expertise"
+                    />
+                    <div className="flex justify-end">
+                      <Button 
+                        onClick={handleUpdateCoachProfile}
+                        className="flex items-center gap-1"
+                      >
+                        <Save className="h-4 w-4" />
+                        Save Changes
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {coachProfile?.expertiseAreas && coachProfile.expertiseAreas.length > 0 ? (
+                      coachProfile.expertiseAreas.map((area, index) => (
+                        <Badge key={index} className="bg-primary/10 text-primary hover:bg-primary/10 border-0">
+                          {area}
+                        </Badge>
+                      ))
+                    ) : (
+                      <p className="text-sm text-muted-foreground">No areas of expertise specified.</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+          
+          {profileTab === 'languages' && (
+            <div className="space-y-6">
+              <div className="rounded-md bg-slate-50 p-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <Globe className="h-5 w-5 text-primary" />
+                  <h3 className="font-medium">Languages</h3>
+                </div>
+                
+                {showEditProfile ? (
+                  <div className="space-y-4">
+                    <Textarea 
+                      className="min-h-[100px]"
+                      placeholder="Enter the languages you speak (comma-separated)"
+                      defaultValue={coachProfile?.languages?.join(', ') || ''}
+                      id="coach-languages"
+                    />
+                    <div className="flex justify-end">
+                      <Button 
+                        onClick={handleUpdateCoachProfile}
+                        className="flex items-center gap-1"
+                      >
+                        <Save className="h-4 w-4" />
+                        Save Changes
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {coachProfile?.languages && coachProfile.languages.length > 0 ? (
+                      coachProfile.languages.map((language, index) => (
+                        <Badge key={index} variant="outline" className="bg-blue-50 hover:bg-blue-50 text-blue-700 border-blue-200">
+                          {language}
+                        </Badge>
+                      ))
+                    ) : (
+                      <p className="text-sm text-muted-foreground">No languages specified.</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+          
+          {profileTab === 'certifications' && (
+            <div className="space-y-6">
+              <div className="rounded-md bg-slate-50 p-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <Award className="h-5 w-5 text-primary" />
+                  <h3 className="font-medium">Certifications</h3>
+                </div>
+                
+                {showEditProfile ? (
+                  <div className="space-y-4">
+                    {/* Simplified certification editing - this could be expanded with dynamic fields */}
+                    <Textarea 
+                      className="min-h-[100px]"
+                      placeholder="Enter your certifications (format: Name, Issuer, Year - one per line)"
+                      defaultValue={coachProfile?.certifications?.map(cert => `${cert.name}, ${cert.issuer}, ${cert.year}`).join('\n') || ''}
+                      id="coach-certifications"
+                    />
+                    <div className="flex justify-end">
+                      <Button 
+                        onClick={handleUpdateCoachProfile}
+                        className="flex items-center gap-1"
+                      >
+                        <Save className="h-4 w-4" />
+                        Save Changes
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {coachProfile?.certifications && coachProfile.certifications.length > 0 ? (
+                      coachProfile.certifications.map((cert, index) => (
+                        <div key={index} className="p-3 border rounded-md">
+                          <div className="flex items-center gap-2">
+                            <Award className="h-4 w-4 text-primary" />
+                            <h4 className="font-medium">{cert.name}</h4>
+                          </div>
+                          <div className="ml-6 text-sm text-muted-foreground">
+                            Issued by {cert.issuer} • {cert.year}
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-sm text-muted-foreground">No certifications specified.</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+          
+          {profileTab === 'education' && (
+            <div className="space-y-6">
+              <div className="rounded-md bg-slate-50 p-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <GraduationCap className="h-5 w-5 text-primary" />
+                  <h3 className="font-medium">Education</h3>
+                </div>
+                
+                {showEditProfile ? (
+                  <div className="space-y-4">
+                    {/* Simplified education editing - this could be expanded with dynamic fields */}
+                    <Textarea 
+                      className="min-h-[100px]"
+                      placeholder="Enter your education (format: Degree, Institution, Year - one per line)"
+                      defaultValue={coachProfile?.education?.map(edu => `${edu.degree}, ${edu.institution}, ${edu.year}`).join('\n') || ''}
+                      id="coach-education"
+                    />
+                    <div className="flex justify-end">
+                      <Button 
+                        onClick={handleUpdateCoachProfile}
+                        className="flex items-center gap-1"
+                      >
+                        <Save className="h-4 w-4" />
+                        Save Changes
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {coachProfile?.education && coachProfile.education.length > 0 ? (
+                      coachProfile.education.map((edu, index) => (
+                        <div key={index} className="p-3 border rounded-md">
+                          <div className="flex items-center gap-2">
+                            <GraduationCap className="h-4 w-4 text-primary" />
+                            <h4 className="font-medium">{edu.degree}</h4>
+                          </div>
+                          <div className="ml-6 text-sm text-muted-foreground">
+                            {edu.institution} • {edu.year}
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-sm text-muted-foreground">No education details specified.</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Dashboard Tab Component
+const DashboardTab: React.FC<{ 
+  coachProfile: CoachProfile | null; 
+  coachSessions: CoachSession[] | null;
+  activeTab: string;
+  setActiveTab: (tab: string) => void;
+}> = ({ coachProfile, coachSessions, activeTab, setActiveTab }) => {
+  return (
+    <div className="space-y-6">
+      {/* Welcome card */}
+      <Card className="border shadow-sm">
+        <CardContent className="pt-6">
+          <div className="flex items-center gap-4">
+            <Avatar className="h-12 w-12">
+              <AvatarImage src={coachProfile?.profileImage || ''} alt={coachProfile?.name} />
+              <AvatarFallback>{coachProfile?.name?.charAt(0)}</AvatarFallback>
+            </Avatar>
+            <div>
+              <h2 className="text-2xl font-bold">Welcome, {coachProfile?.name}</h2>
+              <p className="text-muted-foreground">Here's an overview of your coaching activities</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+      
+      {/* Coach Stats Card */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-lg">Coaching Stats</CardTitle>
+        </CardHeader>
+        <CardContent className="pt-2">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="bg-muted/30 p-4 rounded-lg">
+              <h3 className="text-sm font-medium text-muted-foreground">Total Sessions</h3>
+              <p className="text-2xl font-bold">{coachSessions?.length || 0}</p>
+            </div>
+            <div className="bg-muted/30 p-4 rounded-lg">
+              <h3 className="text-sm font-medium text-muted-foreground">Upcoming Sessions</h3>
+              <p className="text-2xl font-bold">
+                {coachSessions?.filter(s => new Date(s.scheduledAt) > new Date() && s.status !== 'cancelled').length || 0}
+              </p>
+            </div>
+            <div className="bg-muted/30 p-4 rounded-lg">
+              <h3 className="text-sm font-medium text-muted-foreground">Average Rating</h3>
+              <div className="flex items-center">
+                <span className="text-2xl font-bold mr-1">4.8</span>
+                <Star className="h-5 w-5 fill-yellow-400 text-yellow-400" />
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+      
+      {/* Upcoming sessions preview */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-lg">Upcoming Sessions</CardTitle>
+          <CardDescription>Your next coaching sessions</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {coachSessions?.filter(session => 
+            new Date(session.scheduledAt) > new Date() && 
+            session.status !== 'cancelled'
+          ).slice(0, 3).map(session => (
+            <div key={session.id} className="flex items-start gap-3 py-3 border-b last:border-0">
+              <div className="bg-primary/10 p-2 rounded-full">
+                <CalendarIcon className="h-5 w-5 text-primary" />
+              </div>
+              <div className="flex-1">
+                <h4 className="font-medium">{session.topic}</h4>
+                <p className="text-sm text-muted-foreground">
+                  {new Date(session.scheduledAt).toLocaleDateString()} • {new Date(session.scheduledAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                </p>
+                <p className="text-sm mt-1">
+                  With: {session.learner?.name || 'Unknown Learner'}
+                </p>
+              </div>
+              <Button variant="outline" size="sm" asChild>
+                <Link to={`/coaching-sessions/${session.id}`}>
+                  View Details
+                </Link>
+              </Button>
+            </div>
+          ))}
+          
+          {(!coachSessions || coachSessions.filter(session => 
+            new Date(session.scheduledAt) > new Date() && 
+            session.status !== 'cancelled'
+          ).length === 0) && (
+            <div className="text-center py-6">
+              <CalendarIcon className="h-10 w-10 text-muted-foreground/60 mx-auto mb-3" />
+              <p className="text-muted-foreground">No upcoming sessions scheduled</p>
+            </div>
+          )}
+          
+          {coachSessions && coachSessions.filter(session => 
+            new Date(session.scheduledAt) > new Date() && 
+            session.status !== 'cancelled'
+          ).length > 3 && (
+            <div className="flex justify-center mt-4">
+              <Button variant="link" onClick={() => setActiveTab('sessions')}>
+                View All Sessions
+              </Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+      
+      {/* Available quick actions */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-lg">Quick Actions</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+            <Button variant="outline" className="h-auto py-4 px-5 flex flex-col items-center justify-center" onClick={() => setActiveTab('profile')}>
+              <UserIcon className="h-5 w-5 mb-2" />
+              <span>Update Profile</span>
+            </Button>
+            
+            <Button variant="outline" className="h-auto py-4 px-5 flex flex-col items-center justify-center" onClick={() => setActiveTab('sessions')}>
+              <CalendarIcon className="h-5 w-5 mb-2" />
+              <span>Manage Sessions</span>
+            </Button>
+            
+            <Button variant="outline" className="h-auto py-4 px-5 flex flex-col items-center justify-center" onClick={() => setActiveTab('availability')}>
+              <CalendarClock className="h-5 w-5 mb-2" />
+              <span>Set Availability</span>
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+// Sessions Tab Component
+const SessionsTab: React.FC<{
+  coachSessions: CoachSession[] | null;
+  formatDate: (dateString: string) => string;
+}> = ({ coachSessions, formatDate }) => {
+  const [timeFilter, setTimeFilter] = useState<'upcoming' | 'past' | 'all'>('upcoming');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'confirmed' | 'cancelled'>('all');
+  const [searchTerm, setSearchTerm] = useState('');
+  
+  const filteredSessions = coachSessions?.filter(session => {
+    // Filter by time
+    const sessionDate = new Date(session.scheduledAt);
+    const now = new Date();
     
-    const formData = new FormData();
-    formData.append("file", file);
+    if (timeFilter === 'upcoming' && sessionDate < now) return false;
+    if (timeFilter === 'past' && sessionDate >= now) return false;
     
-    // Use the mutation to handle the upload
-    uploadProfileImage(formData);
+    // Filter by status
+    if (statusFilter === 'confirmed' && session.status === 'cancelled') return false;
+    if (statusFilter === 'cancelled' && session.status !== 'cancelled') return false;
+    
+    // Filter by search term (topic or learner name)
+    if (searchTerm && !session.topic.toLowerCase().includes(searchTerm.toLowerCase()) && 
+        !(session.learner?.name || '').toLowerCase().includes(searchTerm.toLowerCase())) {
+      return false;
+    }
+    
+    return true;
+  }).sort((a, b) => {
+    if (timeFilter === 'upcoming' || timeFilter === 'all') {
+      return new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime();
+    } else {
+      return new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime();
+    }
+  });
+  
+  // Render a session card
+  const renderSessionCard = (session: CoachSession, showJoin: boolean = false) => {
+    const sessionDate = new Date(session.scheduledAt);
+    const isPast = sessionDate < new Date();
+    const isCancelled = session.status === 'cancelled';
+    
+    return (
+      <div 
+        key={session.id} 
+        className={cn(
+          "border rounded-lg p-4 transition-all hover:border-primary/50", 
+          isCancelled ? "border-red-200 bg-red-50/50" : (isPast ? "border-gray-200" : "border-primary/20 bg-primary/5")
+        )}
+      >
+        <div className="flex items-start justify-between">
+          <div>
+            <div className="flex items-center gap-2">
+              <h4 className="font-medium">{session.topic}</h4>
+              {isCancelled && <Badge variant="destructive">Cancelled</Badge>}
+              {!isCancelled && isPast && <Badge variant="outline">Completed</Badge>}
+              {!isCancelled && !isPast && <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">Upcoming</Badge>}
+            </div>
+            <p className="text-sm text-muted-foreground mt-1">
+              {formatDate(session.scheduledAt)} • {session.duration} min
+            </p>
+          </div>
+          
+          <Link to={`/coaching-sessions/${session.id}`}>
+            <Button variant="ghost" size="sm">
+              <Eye className="h-4 w-4 mr-1" />
+              Details
+            </Button>
+          </Link>
+        </div>
+        
+        <div className="mt-3 pt-3 border-t flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Avatar className="h-6 w-6">
+              <AvatarImage src={session.learner?.profileImage || ''} alt={session.learner?.name || 'Learner'} />
+              <AvatarFallback>{(session.learner?.name || 'L').charAt(0)}</AvatarFallback>
+            </Avatar>
+            <span className="text-sm">{session.learner?.name || 'Unknown Learner'}</span>
+          </div>
+          
+          {showJoin && !isPast && !isCancelled && (
+            <Button size="sm" variant="default">
+              <Video className="h-4 w-4 mr-1" />
+              Join Session
+            </Button>
+          )}
+        </div>
+      </div>
+    );
   };
   
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold tracking-tight">My Profile</h1>
-        <Button 
-          variant="outline" 
-          size="sm" 
-          className="flex gap-1 items-center"
-          onClick={() => setShowEditProfile(!showEditProfile)}
-        >
-          {showEditProfile ? "Cancel" : (
-            <>
-              <PencilIcon className="h-4 w-4" />
-              Edit Profile
-            </>
-          )}
-        </Button>
-      </div>
-      
-      <Card className="overflow-hidden bg-white">
-        <CardHeader className="pb-4 pt-6 px-6 flex flex-row gap-4 items-start border-b">
-          <div className="relative">
-            <Avatar className="h-20 w-20 border-2 border-primary/10">
-              <AvatarImage src={coachProfile?.profileImage || ''} alt={coachProfile?.name} />
-              <AvatarFallback className="text-2xl bg-primary/5 text-primary">{coachProfile?.name?.charAt(0) || user?.username?.charAt(0)}</AvatarFallback>
-            </Avatar>
-            <Button 
-              variant="outline" 
-              size="icon" 
-              className="absolute -bottom-2 -right-2 rounded-full h-8 w-8 shadow-sm bg-white border-2" 
-              onClick={handleUploadClick}
-            >
-              <Upload className="h-4 w-4" />
-            </Button>
-            <input 
-              type="file" 
-              ref={fileInputRef} 
-              accept="image/*" 
-              onChange={handleFileChange} 
-              className="hidden" 
-            />
-          </div>
-          <div className="flex-1">
-            <div className="flex justify-between items-start">
-              <div>
-                <CardTitle className="text-2xl text-gray-900">{coachProfile?.name}</CardTitle>
-                <CardDescription className="text-lg mt-1">{coachProfile?.email}</CardDescription>
-                <div className="text-sm text-muted-foreground mt-1 flex items-center">
-                  <Users className="h-3.5 w-3.5 mr-1 text-primary/70" />
-                  {coachProfile?.location}
-                </div>
-              </div>
+      <div className="bg-white p-6 rounded-md shadow-sm border">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+          <h2 className="text-xl font-bold">Coaching Sessions</h2>
+          
+          <div className="flex flex-col sm:flex-row items-center gap-3">
+            <div className="flex items-center gap-2">
+              <Select value={timeFilter} onValueChange={(value) => setTimeFilter(value as any)}>
+                <SelectTrigger className="w-[130px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="upcoming">Upcoming</SelectItem>
+                  <SelectItem value="past">Past</SelectItem>
+                  <SelectItem value="all">All Sessions</SelectItem>
+                </SelectContent>
+              </Select>
+              
+              <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as any)}>
+                <SelectTrigger className="w-[130px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="confirmed">Confirmed</SelectItem>
+                  <SelectItem value="cancelled">Cancelled</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div className="relative w-full sm:w-auto">
+              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input 
+                placeholder="Search sessions..."
+                className="pl-8 w-full sm:w-[200px]"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+              {searchTerm && (
+                <X 
+                  className="absolute right-2 top-2.5 h-4 w-4 text-muted-foreground cursor-pointer hover:text-foreground" 
+                  onClick={() => setSearchTerm('')}
+                />
+              )}
             </div>
           </div>
-        </CardHeader>
-        <CardContent className="space-y-4 p-6">
-          {showEditProfile ? (
-            <div className="space-y-4">
-              <div>
-                <Label htmlFor="bio" className="text-sm font-medium">Bio</Label>
-                <Textarea 
-                  id="bio" 
-                  className="mt-1" 
-                  defaultValue={coachProfile?.bio}
-                  rows={5}
-                />
-              </div>
-              <div>
-                <Label htmlFor="expertiseAreas" className="text-sm font-medium">Areas of Expertise (comma separated)</Label>
-                <Input 
-                  id="expertiseAreas" 
-                  className="mt-1" 
-                  defaultValue={coachProfile?.expertiseAreas?.join(', ')}
-                />
-              </div>
-              <div>
-                <Label htmlFor="languages" className="text-sm font-medium">Languages (comma separated)</Label>
-                <Input 
-                  id="languages" 
-                  className="mt-1" 
-                  defaultValue={coachProfile?.languages?.join(', ')}
-                />
-              </div>
-              <div className="flex justify-end">
-                <Button onClick={handleUpdateCoachProfile} className="bg-primary hover:bg-primary/90">
-                  Save Changes
-                </Button>
-              </div>
-            </div>
+        </div>
+        
+        <div className="space-y-4">
+          {filteredSessions && filteredSessions.length > 0 ? (
+            filteredSessions.map(session => renderSessionCard(session, true))
           ) : (
-            <>
-              <div>
-                <h3 className="font-medium text-lg text-primary">Bio</h3>
-                <p className="mt-1 text-gray-700">{coachProfile?.bio}</p>
+            <div className="text-center py-12">
+              <SearchX className="h-12 w-12 text-muted-foreground/60 mx-auto mb-3" />
+              <h3 className="text-lg font-medium mb-1">No sessions found</h3>
+              <p className="text-muted-foreground">
+                {searchTerm 
+                  ? 'Try adjusting your search or filters' 
+                  : (timeFilter === 'upcoming' 
+                    ? 'You have no upcoming coaching sessions' 
+                    : 'No past sessions found')}
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Notes Tab Component
+const NotesTab: React.FC<{
+  sessionNotes: SessionNote[] | null;
+  toggleActionCompleteMutation: any;
+}> = ({ sessionNotes, toggleActionCompleteMutation }) => {
+  const [filter, setFilter] = useState<'all' | 'actions' | 'notes'>('all');
+  const [search, setSearch] = useState('');
+  
+  // Filter and sort notes
+  const filteredNotes = sessionNotes?.filter(note => {
+    if (filter === 'actions' && !note.isAction) return false;
+    if (filter === 'notes' && note.isAction) return false;
+    
+    // Search implementation
+    if (search) {
+      const searchLower = search.toLowerCase();
+      return note.content.toLowerCase().includes(searchLower) ||
+        note.session?.topic?.toLowerCase().includes(searchLower) ||
+        false;
+    }
+    
+    return true;
+  }).sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+  
+  // Handle toggling action completion status
+  const handleToggleActionComplete = (id: number, completed: boolean) => {
+    toggleActionCompleteMutation.mutate({ id, completed });
+  };
+  
+  return (
+    <div className="space-y-6">
+      <div className="bg-white p-6 rounded-md shadow-sm border">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+          <h2 className="text-xl font-bold">Session Notes & Action Items</h2>
+          
+          <div className="flex flex-col sm:flex-row items-center gap-3">
+            <Select value={filter} onValueChange={(value) => setFilter(value as any)}>
+              <SelectTrigger className="w-[140px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Items</SelectItem>
+                <SelectItem value="actions">Action Items</SelectItem>
+                <SelectItem value="notes">Notes Only</SelectItem>
+              </SelectContent>
+            </Select>
+            
+            <div className="relative w-full sm:w-auto">
+              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input 
+                placeholder="Search notes..."
+                className="pl-8 w-full sm:w-[200px]"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              {search && (
+                <X 
+                  className="absolute right-2 top-2.5 h-4 w-4 text-muted-foreground cursor-pointer hover:text-foreground" 
+                  onClick={() => setSearch('')}
+                />
+              )}
+            </div>
+          </div>
+        </div>
+        
+        <div className="space-y-4">
+          {filteredNotes && filteredNotes.length > 0 ? (
+            filteredNotes.map(note => (
+              <div 
+                key={note.id} 
+                className={cn(
+                  "border rounded-lg p-4 transition-all hover:border-primary/50",
+                  note.isAction ? "bg-yellow-50/50 border-yellow-200" : "bg-white"
+                )}
+              >
+                <div className="flex items-start">
+                  <div className={cn(
+                    "p-2 rounded-full mr-3",
+                    note.isAction ? "bg-yellow-100" : "bg-primary/10"
+                  )}>
+                    {note.isAction ? (
+                      note.actionCompleted ? (
+                        <CheckSquare className="h-5 w-5 text-green-600" />
+                      ) : (
+                        <ClipboardListIcon className="h-5 w-5 text-amber-600" />
+                      )
+                    ) : (
+                      <FileText className="h-5 w-5 text-primary" />
+                    )}
+                  </div>
+                  
+                  <div className="flex-1">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-1">
+                      <div className="flex items-center gap-2">
+                        <h4 className="font-medium">
+                          {note.noteType === 'key_point' ? 'Key Point' : 
+                           note.noteType === 'action_item' ? 'Action Item' : 
+                           'Session Note'}
+                        </h4>
+                        {note.isPrivate && (
+                          <Badge variant="outline" className="text-xs">Private</Badge>
+                        )}
+                      </div>
+                      
+                      <div className="text-sm text-muted-foreground flex items-center gap-1 mt-1 sm:mt-0">
+                        <History className="h-3.5 w-3.5" />
+                        {new Date(note.timestamp).toLocaleDateString()} at {new Date(note.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                      </div>
+                    </div>
+                    
+                    {note.session && (
+                      <Link to={`/coaching-sessions/${note.session.id}`} className="text-sm text-primary hover:underline block mb-2">
+                        {note.session.topic} ({new Date(note.session.scheduledAt).toLocaleDateString()})
+                      </Link>
+                    )}
+                    
+                    <p className="text-sm whitespace-pre-wrap">{note.content}</p>
+                    
+                    {note.isAction && (
+                      <div className="mt-3 pt-3 border-t flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          {note.actionDueDate && (
+                            <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                              <Calendar className="h-3.5 w-3.5" />
+                              Due: {new Date(note.actionDueDate).toLocaleDateString()}
+                            </div>
+                          )}
+                        </div>
+                        
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm text-muted-foreground">Mark as completed:</span>
+                          <Checkbox 
+                            id={`action-${note.id}`} 
+                            checked={note.actionCompleted} 
+                            onCheckedChange={() => handleToggleActionComplete(note.id, !note.actionCompleted)}
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))
+          ) : (
+            <div className="text-center py-12">
+              <SearchX className="h-12 w-12 text-muted-foreground/60 mx-auto mb-3" />
+              <h3 className="text-lg font-medium mb-1">No notes found</h3>
+              <p className="text-muted-foreground">
+                {search 
+                  ? 'Try adjusting your search or filters' 
+                  : (filter === 'actions' 
+                    ? 'No action items found' 
+                    : 'No notes found')}
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Availability Tab Component
+const AvailabilityTab: React.FC<{
+  coachProfile: CoachProfile | null;
+  selectedDate: Date | undefined;
+  setSelectedDate: (date: Date | undefined) => void;
+  startTime: string;
+  setStartTime: (time: string) => void;
+  endTime: string;
+  setEndTime: (time: string) => void;
+  generalAvailability: string;
+  setGeneralAvailability: (value: string) => void;
+  timezone: string;
+  setTimezone: (value: string) => void;
+  handleAddAvailabilitySlot: () => void;
+  handleUpdateGeneralAvailability: () => void;
+  addAvailabilityMutation: any;
+}> = ({
+  coachProfile,
+  selectedDate,
+  setSelectedDate,
+  startTime,
+  setStartTime,
+  endTime,
+  setEndTime,
+  generalAvailability,
+  setGeneralAvailability,
+  timezone,
+  setTimezone,
+  handleAddAvailabilitySlot,
+  handleUpdateGeneralAvailability,
+  addAvailabilityMutation
+}) => {
+  return (
+    <div className="space-y-6">
+      <div className="bg-white p-6 rounded-md shadow-sm border">
+        <h2 className="text-xl font-bold mb-4">Manage Availability</h2>
+        
+        <div className="grid md:grid-cols-2 gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">General Availability</CardTitle>
+              <CardDescription>Set your general availability information</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="general-availability">General availability notes</Label>
+                <Textarea 
+                  id="general-availability" 
+                  placeholder="E.g., Available weekdays between 9 AM - 5 PM EST" 
+                  value={generalAvailability}
+                  onChange={(e) => setGeneralAvailability(e.target.value)}
+                />
               </div>
               
-              {coachProfile?.expertiseAreas && coachProfile.expertiseAreas.length > 0 && (
-                <div>
-                  <h3 className="font-medium text-lg text-primary">Areas of Expertise</h3>
-                  <div className="flex flex-wrap gap-2 mt-1">
-                    {coachProfile.expertiseAreas.map((area: string, index: number) => (
-                      <span key={index} className="px-3 py-1 bg-primary/10 text-primary rounded-full text-sm">
-                        {area}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
+              <div className="space-y-2">
+                <Label htmlFor="timezone">Your primary timezone</Label>
+                <Select value={timezone} onValueChange={setTimezone}>
+                  <SelectTrigger id="timezone">
+                    <SelectValue placeholder="Select timezone" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="UTC">UTC (Coordinated Universal Time)</SelectItem>
+                    <SelectItem value="GMT">GMT (Greenwich Mean Time)</SelectItem>
+                    <SelectItem value="EST">EST (Eastern Standard Time)</SelectItem>
+                    <SelectItem value="CST">CST (Central Standard Time)</SelectItem>
+                    <SelectItem value="MST">MST (Mountain Standard Time)</SelectItem>
+                    <SelectItem value="PST">PST (Pacific Standard Time)</SelectItem>
+                    <SelectItem value="IST">IST (Indian Standard Time)</SelectItem>
+                    <SelectItem value="JST">JST (Japan Standard Time)</SelectItem>
+                    <SelectItem value="AEST">AEST (Australian Eastern Standard Time)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </CardContent>
+            <CardFooter>
+              <Button onClick={handleUpdateGeneralAvailability}>
+                Update General Availability
+              </Button>
+            </CardFooter>
+          </Card>
+          
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Add Availability Slot</CardTitle>
+              <CardDescription>Add specific time slots when you're available</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label>Date</Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="w-full justify-start text-left font-normal"
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {selectedDate ? format(selectedDate, "PPP") : "Select a date"}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0">
+                    <CalendarComponent
+                      mode="single"
+                      selected={selectedDate}
+                      onSelect={setSelectedDate}
+                      initialFocus
+                    />
+                  </PopoverContent>
+                </Popover>
+              </div>
               
-              {coachProfile?.languages && coachProfile.languages.length > 0 && (
-                <div>
-                  <h3 className="font-medium text-lg text-primary">Languages</h3>
-                  <div className="flex flex-wrap gap-2 mt-1">
-                    {coachProfile.languages.map((language: string, index: number) => (
-                      <span key={index} className="px-3 py-1 bg-primary/5 text-primary/90 rounded-full text-sm">
-                        {language}
-                      </span>
-                    ))}
-                  </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="start-time">Start Time</Label>
+                  <Select value={startTime} onValueChange={setStartTime}>
+                    <SelectTrigger id="start-time">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Array.from({ length: 24 }).map((_, hour) => (
+                        <React.Fragment key={hour}>
+                          <SelectItem value={`${hour.toString().padStart(2, '0')}:00`}>
+                            {hour.toString().padStart(2, '0')}:00
+                          </SelectItem>
+                          <SelectItem value={`${hour.toString().padStart(2, '0')}:30`}>
+                            {hour.toString().padStart(2, '0')}:30
+                          </SelectItem>
+                        </React.Fragment>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
-              )}
-            </>
-          )}
-        </CardContent>
-      </Card>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="end-time">End Time</Label>
+                  <Select value={endTime} onValueChange={setEndTime}>
+                    <SelectTrigger id="end-time">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Array.from({ length: 24 }).map((_, hour) => (
+                        <React.Fragment key={hour}>
+                          <SelectItem value={`${hour.toString().padStart(2, '0')}:00`}>
+                            {hour.toString().padStart(2, '0')}:00
+                          </SelectItem>
+                          <SelectItem value={`${hour.toString().padStart(2, '0')}:30`}>
+                            {hour.toString().padStart(2, '0')}:30
+                          </SelectItem>
+                        </React.Fragment>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </CardContent>
+            <CardFooter>
+              <Button onClick={handleAddAvailabilitySlot} disabled={addAvailabilityMutation.isPending}>
+                {addAvailabilityMutation.isPending ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Adding...
+                  </>
+                ) : (
+                  <>
+                    <Plus className="mr-2 h-4 w-4" />
+                    Add Availability
+                  </>
+                )}
+              </Button>
+            </CardFooter>
+          </Card>
+        </div>
+        
+        <div className="mt-8">
+          <h3 className="text-lg font-medium mb-4">Your Available Time Slots</h3>
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {coachProfile?.availability?.availabilitySlots?.length ? (
+              coachProfile.availability.availabilitySlots.map((slot, index) => {
+                const isBooked = slot.status === 'booked';
+                const isTentative = slot.status === 'tentative';
+                
+                return (
+                  <div 
+                    key={index} 
+                    className={cn(
+                      "border rounded-md p-4",
+                      isBooked ? "bg-blue-50 border-blue-200" : 
+                      isTentative ? "bg-amber-50 border-amber-200" : 
+                      "bg-green-50 border-green-200"
+                    )}
+                  >
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <div className="font-medium">{new Date(slot.date).toLocaleDateString()}</div>
+                        <div className="text-sm text-muted-foreground">{slot.startTime} - {slot.endTime}</div>
+                        
+                        <Badge 
+                          variant="outline" 
+                          className={cn(
+                            "mt-2",
+                            isBooked ? "bg-blue-100 text-blue-800 border-blue-200" : 
+                            isTentative ? "bg-amber-100 text-amber-800 border-amber-200" : 
+                            "bg-green-100 text-green-800 border-green-200"
+                          )}
+                        >
+                          {isBooked ? "Booked" : isTentative ? "Tentative" : "Available"}
+                        </Badge>
+                      </div>
+                      
+                      {(isBooked || isTentative) && slot.sessionId && (
+                        <Button variant="ghost" size="sm" asChild>
+                          <Link to={`/coaching-sessions/${slot.sessionId}`}>
+                            View Session
+                          </Link>
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="col-span-full text-center py-8">
+                <CalendarDays className="h-12 w-12 text-muted-foreground/60 mx-auto mb-3" />
+                <h4 className="text-lg font-medium mb-1">No availability slots set</h4>
+                <p className="text-muted-foreground mb-4">Add your available time slots above</p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
@@ -347,10 +1416,9 @@ const ProfileTab: React.FC<ProfileTabProps> = ({
 export default function CoachDashboard() {
   const { user, isLoading } = useAuth();
   const { toast } = useToast();
-  const navigate = useNavigate();
   const location = useLocation();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const fileInputRef = useRef<HTMLInputElement>(null);
   
   // Get the tab from URL query parameters if exists
   const searchParams = new URLSearchParams(location.search);
@@ -506,54 +1574,24 @@ export default function CoachDashboard() {
       });
     },
     onError: (error) => {
-      console.error('Error updating action item status:', error);
+      console.error("Error updating action item:", error);
       toast({
-        title: "Error",
-        description: "Failed to update action item status. Please try again.",
+        title: "Update failed",
+        description: "There was a problem updating the action item",
         variant: "destructive",
       });
     },
   });
-  
-  // Set up mutation for uploading profile image
-  const uploadProfileImageMutation = useMutation({
-    mutationFn: async (formData: FormData) => {
-      const response = await fetch('/api/coach/profile/image', {
-        method: 'POST',
-        body: formData,
-      });
-      
-      if (!response.ok) {
-        throw new Error('Failed to upload profile image');
-      }
-      
-      return response.json();
-    },
-    onSuccess: () => {
-      toast({
-        title: 'Success',
-        description: 'Your profile image has been updated',
-      });
-      queryClient.invalidateQueries({ queryKey: ['/api/coach/profile'] });
-    },
-    onError: (error) => {
-      toast({
-        title: 'Error',
-        description: `Failed to upload profile image: ${error instanceof Error ? error.message : 'Unknown error'}`,
-        variant: 'destructive',
-      });
-    },
-  });
-  
+
   // Set up mutation for adding availability slot
   const addAvailabilityMutation = useMutation({
-    mutationFn: async (data: { availability: any }) => {
-      const response = await fetch(`/api/coaches/${coachProfile?.id}/availability`, {
+    mutationFn: async (newAvailability: Partial<CoachProfile>) => {
+      const response = await fetch(`/api/coaches/${coachProfile?.id}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(data),
+        body: JSON.stringify(newAvailability),
       });
       
       if (!response.ok) {
@@ -568,7 +1606,11 @@ export default function CoachDashboard() {
         description: 'Availability updated successfully',
       });
       queryClient.invalidateQueries({ queryKey: ['/api/coach/profile'] });
+      
+      // Reset form inputs
       setSelectedDate(undefined);
+      setStartTime("09:00");
+      setEndTime("17:00");
     },
     onError: (error) => {
       toast({
@@ -587,13 +1629,36 @@ export default function CoachDashboard() {
     }
   }, [coachProfile]);
 
-  // Create the coach navigation sections with the actual setActiveTab function
-  const coachNavSections = createCoachNavSections(setActiveTab);
+  // Create the coach navigation sections with activeTab and setActiveTab
+  const coachNavSections = createCoachNavSections(activeTab, setActiveTab);
+  
+  // When a top menu item is clicked, select that section and update all UI components accordingly
+  const handleTopMenuClick = (tab: string) => {
+    console.log(`Top menu clicked: ${tab}`);
+    
+    // Update the URL query parameter to include the tab
+    const searchParams = new URLSearchParams(location.search);
+    searchParams.set('tab', tab);
+    
+    // Update the browser URL without reloading the page
+    navigate(`${location.pathname}?${searchParams.toString()}`);
+    
+    // Set the active tab - this will be passed to DashboardLayout via initialActiveSection
+    // and will synchronize the top menu with the sidebar navigation
+    setActiveTab(tab);
+    
+    // Re-initialize coachNavSections to ensure navigation is updated properly
+    // This is important to ensure that the sidebar and top menu stay synchronized
+    const updatedNavSections = createCoachNavSections(tab, setActiveTab);
+  };
 
   // Show loading state
   if (isLoading || profileLoading) {
     return (
-      <DashboardLayout navSections={coachNavSections}>
+      <DashboardLayout 
+        navSections={coachNavSections}
+        initialActiveSection={activeTab}
+      >
         <div className="flex items-center justify-center min-h-screen">
           <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
@@ -606,14 +1671,12 @@ export default function CoachDashboard() {
 
   // Redirect if not authenticated or not a coach
   if (!isLoading && !user) {
-    window.location.href = "/auth";
-    return null;
+    return <Navigate to="/auth" />;
   }
 
   // Handle coach access redirection
   if (!isLoading && user && user?.userType !== 'coach' && !user?.isAdmin) {
-    window.location.href = "/";
-    return null;
+    return <Navigate to="/" />;
   }
 
   // Format dates for display
@@ -662,729 +1725,174 @@ export default function CoachDashboard() {
       }
     });
   };
-  
+
+  // Handle updating general availability settings
+  const handleUpdateGeneralAvailability = () => {
+    updateCoachMutation.mutate({
+      availability: {
+        ...coachProfile?.availability,
+        generalAvailability,
+        timezone
+      }
+    });
+  };
+
   // Handle updating coach profile
   const handleUpdateCoachProfile = () => {
-    // Get updated values from the form
-    const bioElement = document.getElementById('bio') as HTMLTextAreaElement;
-    const expertiseAreasElement = document.getElementById('expertiseAreas') as HTMLInputElement;
-    const languagesElement = document.getElementById('languages') as HTMLInputElement;
+    const bioElement = document.getElementById('coach-bio') as HTMLTextAreaElement;
+    const briefProfileElement = document.getElementById('coach-brief-profile') as HTMLTextAreaElement;
+    const linkedinElement = document.getElementById('coach-linkedin') as HTMLInputElement;
+    const expertiseElement = document.getElementById('coach-expertise') as HTMLTextAreaElement;
+    const languagesElement = document.getElementById('coach-languages') as HTMLTextAreaElement;
+    const certificationsElement = document.getElementById('coach-certifications') as HTMLTextAreaElement;
+    const educationElement = document.getElementById('coach-education') as HTMLTextAreaElement;
     
-    // Extract actual values
-    const bio = bioElement?.value;
-    const expertiseAreas = expertiseAreasElement?.value.split(',').map(item => item.trim()).filter(item => item !== '');
-    const languages = languagesElement?.value.split(',').map(item => item.trim()).filter(item => item !== '');
+    // Prepare the update data
+    const updateData: Partial<CoachProfile> = {};
     
-    // Update coach profile
-    updateCoachMutation.mutate({
-      bio,
-      expertiseAreas,
-      languages
-    });
-  };
-  
-  // Handle clicking the upload button - trigger the hidden file input
-  const handleUploadClick = () => {
-    if (fileInputRef.current) {
-      fileInputRef.current.click();
+    // Bio updates
+    if (bioElement) {
+      updateData.bio = bioElement.value;
     }
-  };
-  
-  // Toggle action item completion
-  const toggleActionItemCompletion = (id: number, currentStatus: boolean) => {
-    toggleActionCompleteMutation.mutate({
-      id,
-      completed: !currentStatus
-    });
-  };
-  
-  // Organize sessions by status
-  const upcomingSessions = coachSessions ? 
-    coachSessions
-      .filter(session => new Date(session.scheduledAt) > new Date() && session.status !== 'cancelled')
-      .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime()) : 
-    [];
-  
-  const pastSessions = coachSessions ? 
-    coachSessions
-      .filter(session => new Date(session.scheduledAt) <= new Date() || session.status === 'completed')
-      .sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime()) : 
-    [];
     
-  // Organize notes by type
-  const actionItems = sessionNotes ? 
-    sessionNotes
-      .filter(note => note.isAction || note.noteType === 'action_item')
-      .sort((a, b) => {
-        if (a.actionCompleted === b.actionCompleted) {
-          return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
+    // Brief profile updates
+    if (briefProfileElement) {
+      updateData.briefProfile = briefProfileElement.value;
+    }
+    
+    // LinkedIn profile updates
+    if (linkedinElement) {
+      updateData.linkedinProfile = linkedinElement.value;
+    }
+    
+    // Expertise areas updates
+    if (expertiseElement) {
+      updateData.expertiseAreas = expertiseElement.value
+        .split(',')
+        .map(area => area.trim())
+        .filter(area => area.length > 0);
+    }
+    
+    // Languages updates
+    if (languagesElement) {
+      updateData.languages = languagesElement.value
+        .split(',')
+        .map(lang => lang.trim())
+        .filter(lang => lang.length > 0);
+    }
+    
+    // Certifications updates
+    if (certificationsElement) {
+      const certLines = certificationsElement.value
+        .split('\n')
+        .map(line => line.trim())
+        .filter(line => line.length > 0);
+      
+      const certifications: CertificationItem[] = [];
+      
+      for (const line of certLines) {
+        const parts = line.split(',').map(part => part.trim());
+        if (parts.length >= 2) {
+          certifications.push({
+            name: parts[0],
+            issuer: parts[1],
+            year: parts[2] || 'N/A'
+          });
         }
-        return a.actionCompleted ? 1 : -1;
-      }) : 
-    [];
-  
-  const regularNotes = sessionNotes ? 
-    sessionNotes
-      .filter(note => !note.isAction && note.noteType !== 'action_item')
-      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()) : 
-    [];
-
-  // Dashboard summary component
-  const DashboardSummary = () => {
-    const metrics = [
-      {
-        title: "Upcoming Sessions",
-        value: upcomingSessions.length,
-        icon: CalendarIcon,
-        color: "bg-blue-100",
-        iconColor: "text-blue-600"
-      },
-      {
-        title: "Completed Sessions",
-        value: pastSessions.filter(s => s.status === 'completed').length,
-        icon: CheckCircle,
-        color: "bg-green-100",
-        iconColor: "text-green-600"
-      },
-      {
-        title: "Action Items",
-        value: actionItems.length,
-        icon: ClipboardListIcon,
-        color: "bg-amber-100",
-        iconColor: "text-amber-600"
-      },
-      {
-        title: "Available Slots",
-        value: coachProfile?.availability?.availabilitySlots?.filter(slot => 
-          new Date(slot.date) > new Date() && slot.status === 'available'
-        ).length || 0,
-        icon: Clock,
-        color: "bg-purple-100", 
-        iconColor: "text-purple-600"
       }
-    ];
-
-    return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {metrics.map((metric, index) => (
-          <Card key={index} className="overflow-hidden bg-white">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-lg font-medium flex items-center gap-2">
-                <div className={cn("p-2 rounded-md", metric.color)}>
-                  <metric.icon className={cn("h-5 w-5", metric.iconColor)} />
-                </div>
-                {metric.title}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold">{metric.value}</div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-    );
-  };
-
-  // Sessions Tab Component
-  const SessionsTab = () => {
-    return (
-      <div className="space-y-6">
-        <div className="flex justify-between items-center">
-          <h1 className="text-2xl font-bold tracking-tight">Coaching Sessions</h1>
-        </div>
-        
-        <Tabs defaultValue="upcoming" className="space-y-4">
-          <TabsList>
-            <TabsTrigger value="upcoming">Upcoming ({upcomingSessions.length})</TabsTrigger>
-            <TabsTrigger value="past">Past ({pastSessions.length})</TabsTrigger>
-          </TabsList>
-          
-          <TabsContent value="upcoming" className="space-y-4">
-            {upcomingSessions.length === 0 ? (
-              <Card className="bg-white">
-                <CardContent className="p-6 text-center">
-                  <div className="mx-auto w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
-                    <CalendarIcon className="h-8 w-8 text-primary" />
-                  </div>
-                  <h3 className="text-lg font-medium mb-2">No upcoming sessions</h3>
-                  <p className="text-muted-foreground">You don't have any upcoming coaching sessions scheduled.</p>
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="space-y-4">
-                {upcomingSessions.map((session) => (
-                  <Card key={session.id} className="overflow-hidden bg-white">
-                    <div className="border-l-4 border-primary">
-                      <CardHeader className="p-4">
-                        <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-2">
-                          <div>
-                            <CardTitle className="text-lg">{session.topic}</CardTitle>
-                            <CardDescription className="flex items-center gap-1 mt-1">
-                              <CalendarIcon className="h-3.5 w-3.5 text-primary" /> 
-                              {format(new Date(session.scheduledAt), 'EEEE, MMMM d, yyyy')} at {format(new Date(session.scheduledAt), 'h:mm a')}
-                            </CardDescription>
-                          </div>
-                          <Badge className="w-fit">{session.status}</Badge>
-                        </div>
-                      </CardHeader>
-                      <CardContent className="p-4 pt-0">
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground mb-3">
-                          <Avatar className="h-6 w-6">
-                            <AvatarImage src={session.learner?.profileImage} />
-                            <AvatarFallback className="text-xs">{session.learner?.displayName?.[0] || '?'}</AvatarFallback>
-                          </Avatar>
-                          <span>Session with {session.learner?.displayName || 'Learner'}</span>
-                        </div>
-                        
-                        {session.description && (
-                          <p className="text-sm text-muted-foreground line-clamp-2">{session.description}</p>
-                        )}
-                      </CardContent>
-                      <CardFooter className="p-4 pt-0 flex justify-end gap-2">
-                        <Button variant="outline" size="sm" asChild>
-                          <Link to={`/coaching/sessions/${session.id}`}>
-                            View Details
-                          </Link>
-                        </Button>
-                        {new Date(session.scheduledAt) < new Date(Date.now() + 15 * 60 * 1000) && (
-                          <Button size="sm" asChild>
-                            <Link to={`/coaching/sessions/${session.id}/meeting`}>
-                              <Video className="h-4 w-4 mr-1" />
-                              Join Meeting
-                            </Link>
-                          </Button>
-                        )}
-                      </CardFooter>
-                    </div>
-                  </Card>
-                ))}
-              </div>
-            )}
-          </TabsContent>
-          
-          <TabsContent value="past" className="space-y-4">
-            {pastSessions.length === 0 ? (
-              <Card className="bg-white">
-                <CardContent className="p-6 text-center">
-                  <p className="text-muted-foreground">You don't have any past coaching sessions.</p>
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="space-y-4">
-                {pastSessions.map((session) => (
-                  <Card key={session.id} className="overflow-hidden bg-white">
-                    <CardHeader className="p-4">
-                      <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-2">
-                        <div>
-                          <CardTitle className="text-lg">{session.topic}</CardTitle>
-                          <CardDescription className="flex items-center gap-1 mt-1">
-                            <CalendarIcon className="h-3.5 w-3.5 text-muted-foreground" /> 
-                            {format(new Date(session.scheduledAt), 'EEEE, MMMM d, yyyy')} at {format(new Date(session.scheduledAt), 'h:mm a')}
-                          </CardDescription>
-                        </div>
-                        <Badge variant={session.status === 'completed' ? 'default' : 'secondary'} className="w-fit">
-                          {session.status}
-                        </Badge>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="p-4 pt-0">
-                      {session.description && (
-                        <p className="text-sm text-muted-foreground line-clamp-2">{session.description}</p>
-                      )}
-                    </CardContent>
-                    <CardFooter className="p-4 pt-0 flex justify-end">
-                      <Button variant="outline" size="sm" asChild>
-                        <Link to={`/coaching/sessions/${session.id}`}>
-                          View Details
-                        </Link>
-                      </Button>
-                    </CardFooter>
-                  </Card>
-                ))}
-              </div>
-            )}
-          </TabsContent>
-        </Tabs>
-      </div>
-    );
-  };
-
-  // Notes Tab Component
-  const NotesTab = () => {
-    return (
-      <div className="space-y-6">
-        <div className="flex justify-between items-center">
-          <h1 className="text-2xl font-bold tracking-tight">Notes & Action Items</h1>
-          <Button asChild>
-            <Link to="/coaching/sessions">
-              <Plus className="h-4 w-4 mr-2" />
-              Add New Note
-            </Link>
-          </Button>
-        </div>
-        
-        <Tabs defaultValue="action-items" className="space-y-4">
-          <TabsList>
-            <TabsTrigger value="action-items">Action Items ({actionItems.length})</TabsTrigger>
-            <TabsTrigger value="notes">General Notes ({regularNotes.length})</TabsTrigger>
-          </TabsList>
-          
-          <TabsContent value="action-items" className="space-y-4">
-            {actionItems.length === 0 ? (
-              <Card className="bg-white">
-                <CardContent className="p-6 text-center">
-                  <div className="mx-auto w-16 h-16 rounded-full bg-amber-100 flex items-center justify-center mb-4">
-                    <CheckSquare className="h-8 w-8 text-amber-600" />
-                  </div>
-                  <h3 className="text-lg font-medium mb-2">No action items</h3>
-                  <p className="text-muted-foreground">You don't have any action items from your coaching sessions.</p>
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="space-y-4">
-                {actionItems.map((item) => (
-                  <Card key={item.id} className={cn("overflow-hidden bg-white", 
-                    item.actionCompleted ? "border-green-200 bg-green-50/30" : "")}>
-                    <CardHeader className="p-4">
-                      <div className="flex justify-between items-start">
-                        <div className="flex items-start gap-2">
-                          <div>
-                            <Checkbox 
-                              checked={item.actionCompleted} 
-                              onCheckedChange={() => toggleActionItemCompletion(item.id, !!item.actionCompleted)}
-                              className={cn("mt-1", item.actionCompleted ? "bg-green-600 border-green-600" : "")}
-                            />
-                          </div>
-                          <div>
-                            <CardTitle className={cn("text-base", item.actionCompleted ? "line-through text-muted-foreground" : "")}>
-                              {item.content}
-                            </CardTitle>
-                            <CardDescription className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-                              {item.session && (
-                                <Link to={`/coaching/sessions/${item.session.id}`} className="text-xs flex items-center">
-                                  <MessageSquare className="h-3 w-3 mr-1 text-primary/70" />
-                                  <span>{item.session.topic || 'Coaching Session'}</span>
-                                </Link>
-                              )}
-                              {item.actionDueDate && (
-                                <span className={cn("text-xs flex items-center", 
-                                  new Date(item.actionDueDate) < new Date() && !item.actionCompleted 
-                                    ? "text-red-500" 
-                                    : "text-muted-foreground")}>
-                                  <CalendarDays className="h-3 w-3 mr-1" />
-                                  Due: {format(new Date(item.actionDueDate), 'MMM d, yyyy')}
-                                </span>
-                              )}
-                            </CardDescription>
-                          </div>
-                        </div>
-                        
-                        <Badge variant={item.actionCompleted ? 'outline' : 'default'} className="ml-2">
-                          {item.actionCompleted ? 'Completed' : 'Active'}
-                        </Badge>
-                      </div>
-                    </CardHeader>
-                  </Card>
-                ))}
-              </div>
-            )}
-          </TabsContent>
-          
-          <TabsContent value="notes" className="space-y-4">
-            {regularNotes.length === 0 ? (
-              <Card className="bg-white">
-                <CardContent className="p-6 text-center">
-                  <p className="text-muted-foreground">You don't have any notes from your coaching sessions.</p>
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="space-y-4">
-                {regularNotes.map((note) => (
-                  <Card key={note.id} className="overflow-hidden bg-white">
-                    <CardHeader className="pb-2">
-                      <div className="flex justify-between">
-                        <CardTitle className="text-base">
-                          {note.noteType && (
-                            <Badge variant="outline" className="mr-2">
-                              {note.noteType.replace('_', ' ')}
-                            </Badge>
-                          )}
-                          {note.session?.topic || 'Session Note'}
-                        </CardTitle>
-                        <span className="text-xs text-muted-foreground">
-                          {format(new Date(note.timestamp), 'MMM d, yyyy')}
-                        </span>
-                      </div>
-                    </CardHeader>
-                    <CardContent>
-                      <p className="text-sm">{note.content}</p>
-                    </CardContent>
-                    {note.session && (
-                      <CardFooter className="pt-0 flex justify-end">
-                        <Button variant="ghost" size="sm" asChild className="text-primary">
-                          <Link to={`/coaching/sessions/${note.session.id}`}>
-                            <ChevronRight className="h-4 w-4 ml-1" />
-                            View Session
-                          </Link>
-                        </Button>
-                      </CardFooter>
-                    )}
-                  </Card>
-                ))}
-              </div>
-            )}
-          </TabsContent>
-        </Tabs>
-      </div>
-    );
-  };
-
-  // Availability Tab Component
-  const AvailabilityTab = () => {
-    return (
-      <div className="space-y-6">
-        <div className="flex justify-between items-center">
-          <h1 className="text-2xl font-bold tracking-tight">Manage Availability</h1>
-        </div>
-        
-        <Card className="bg-white">
-          <CardHeader>
-            <CardTitle className="text-lg">Add New Availability Slot</CardTitle>
-            <CardDescription>Set your availability for coaching sessions</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-4">
-                <div>
-                  <Label htmlFor="date" className="text-sm font-medium">Date</Label>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        className="w-full justify-start text-left font-normal mt-1"
-                      >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {selectedDate ? format(selectedDate, "PPP") : "Select a date"}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0">
-                      <Calendar
-                        mode="single"
-                        selected={selectedDate}
-                        onSelect={setSelectedDate}
-                        initialFocus
-                        disabled={date => date < new Date()}
-                      />
-                    </PopoverContent>
-                  </Popover>
-                </div>
-                
-                <div>
-                  <Label htmlFor="timezone" className="text-sm font-medium">Timezone</Label>
-                  <Select
-                    value={timezone}
-                    onValueChange={setTimezone}
-                  >
-                    <SelectTrigger id="timezone" className="mt-1">
-                      <SelectValue placeholder="Select timezone" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="UTC">UTC</SelectItem>
-                      <SelectItem value="America/New_York">Eastern Time (ET)</SelectItem>
-                      <SelectItem value="America/Chicago">Central Time (CT)</SelectItem>
-                      <SelectItem value="America/Denver">Mountain Time (MT)</SelectItem>
-                      <SelectItem value="America/Los_Angeles">Pacific Time (PT)</SelectItem>
-                      <SelectItem value="Europe/London">London (GMT)</SelectItem>
-                      <SelectItem value="Asia/Kolkata">India (IST)</SelectItem>
-                      <SelectItem value="Asia/Singapore">Singapore (SGT)</SelectItem>
-                      <SelectItem value="Australia/Sydney">Sydney (AEST)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              
-              <div className="space-y-4">
-                <div>
-                  <Label htmlFor="startTime" className="text-sm font-medium">Start Time</Label>
-                  <Select value={startTime} onValueChange={setStartTime}>
-                    <SelectTrigger id="startTime" className="mt-1">
-                      <SelectValue placeholder="Select start time" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {Array.from({ length: 24 }).map((_, hour) => 
-                        [0, 30].map(minute => {
-                          const formattedHour = hour.toString().padStart(2, '0');
-                          const formattedMinute = minute.toString().padStart(2, '0');
-                          const time = `${formattedHour}:${formattedMinute}`;
-                          
-                          return (
-                            <SelectItem key={time} value={time}>
-                              {new Date(`2000-01-01T${time}`).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                            </SelectItem>
-                          );
-                        })
-                      )}
-                    </SelectContent>
-                  </Select>
-                </div>
-                
-                <div>
-                  <Label htmlFor="endTime" className="text-sm font-medium">End Time</Label>
-                  <Select value={endTime} onValueChange={setEndTime}>
-                    <SelectTrigger id="endTime" className="mt-1">
-                      <SelectValue placeholder="Select end time" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {Array.from({ length: 24 }).map((_, hour) => 
-                        [0, 30].map(minute => {
-                          const formattedHour = hour.toString().padStart(2, '0');
-                          const formattedMinute = minute.toString().padStart(2, '0');
-                          const time = `${formattedHour}:${formattedMinute}`;
-                          
-                          return (
-                            <SelectItem key={time} value={time}>
-                              {new Date(`2000-01-01T${time}`).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                            </SelectItem>
-                          );
-                        })
-                      )}
-                    </SelectContent>
-                  </Select>
-                </div>
-                
-                <div className="pt-4 flex justify-end">
-                  <Button 
-                    onClick={handleAddAvailabilitySlot} 
-                    disabled={!selectedDate || addAvailabilityMutation.isPending}
-                    className="mt-2"
-                  >
-                    {addAvailabilityMutation.isPending ? (
-                      <>
-                        <CalendarDays className="h-4 w-4 mr-2 animate-spin" />
-                        Adding...
-                      </>
-                    ) : (
-                      <>
-                        <Plus className="h-4 w-4 mr-2" />
-                        Add Availability Slot
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        
-        <Card className="bg-white">
-          <CardHeader>
-            <CardTitle className="text-lg">Your Availability Slots</CardTitle>
-            <CardDescription>Manage your specific availability time slots</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {coachProfile?.availability?.availabilitySlots && coachProfile.availability.availabilitySlots.length > 0 ? (
-              <div className="space-y-4">
-                {coachProfile.availability.availabilitySlots
-                  .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-                  .map((slot, index) => (
-                    <div 
-                      key={index} 
-                      className={cn(
-                        "flex justify-between items-center p-3 border rounded-md", 
-                        slot.status === 'booked' ? 'bg-muted' : '',
-                        new Date(`${slot.date}T${slot.endTime}`) < new Date() ? 'opacity-50' : ''
-                      )}
-                    >
-                      <div>
-                        <p className="font-medium">
-                          {format(new Date(slot.date), 'EEEE, MMMM d, yyyy')}
-                        </p>
-                        <div className="flex items-center text-sm text-muted-foreground mt-1">
-                          <Clock className="h-3 w-3 mr-1 text-primary/70" />
-                          <span>{slot.startTime} - {slot.endTime}</span>
-                        </div>
-                        <Badge className="mt-2" variant={slot.status === 'booked' ? 'default' : 'outline'}>
-                          {slot.status.charAt(0).toUpperCase() + slot.status.slice(1)}
-                        </Badge>
-                      </div>
-                      {slot.status !== 'booked' && (
-                        <Button variant="outline" size="sm">
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      )}
-                    </div>
-                  ))}
-              </div>
-            ) : (
-              <div className="text-center p-6 border border-dashed rounded-md">
-                <p className="text-muted-foreground">You haven't added any specific time slots yet</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-    );
+      
+      updateData.certifications = certifications;
+    }
+    
+    // Education updates
+    if (educationElement) {
+      const eduLines = educationElement.value
+        .split('\n')
+        .map(line => line.trim())
+        .filter(line => line.length > 0);
+      
+      const education: EducationItem[] = [];
+      
+      for (const line of eduLines) {
+        const parts = line.split(',').map(part => part.trim());
+        if (parts.length >= 2) {
+          education.push({
+            degree: parts[0],
+            institution: parts[1],
+            year: parts[2] || 'N/A'
+          });
+        }
+      }
+      
+      updateData.education = education;
+    }
+    
+    // Send the update
+    updateCoachMutation.mutate(updateData);
   };
 
   return (
-    <DashboardLayout navSections={coachNavSections}>
-      <div className="p-6 space-y-8 pb-10">
-        {/* Display content based on active tab */}
+    <DashboardLayout 
+      navSections={coachNavSections}
+      initialActiveSection={activeTab}
+      onTopMenuClick={handleTopMenuClick}
+    >
+      <div className="container mx-auto p-4 md:p-6">
         {activeTab === 'dashboard' && (
-          <>
-            <div>
-              <h1 className="text-3xl font-bold tracking-tight">Coach Dashboard</h1>
-              <p className="text-muted-foreground mt-2">Manage your coaching sessions and profile</p>
-            </div>
-            <DashboardSummary />
-            
-            <div className="mt-8">
-              <div className="flex justify-between items-center mb-4">
-                <h2 className="text-2xl font-semibold">Upcoming Sessions</h2>
-                <Button variant="outline" size="sm" asChild>
-                  <Link to="#" onClick={() => setActiveTab('sessions')}>
-                    View All
-                    <ChevronRight className="h-4 w-4 ml-1" />
-                  </Link>
-                </Button>
-              </div>
-              
-              {sessionsLoading ? (
-                <div className="animate-pulse space-y-4">
-                  {[1, 2, 3].map(i => (
-                    <div key={i} className="h-16 bg-muted rounded"></div>
-                  ))}
-                </div>
-              ) : upcomingSessions && upcomingSessions.length > 0 ? (
-                <div className="space-y-4">
-                  {upcomingSessions.slice(0, 3).map((session) => (
-                    <Card key={session.id} className="overflow-hidden bg-white">
-                      <div className="border-l-4 border-primary">
-                        <CardHeader className="p-4">
-                          <div className="flex justify-between">
-                            <CardTitle className="text-lg">{session.topic}</CardTitle>
-                            <Badge>{session.status}</Badge>
-                          </div>
-                          <CardDescription className="flex items-center gap-1 mt-1">
-                            <CalendarIcon className="h-3.5 w-3.5 text-primary/70" /> 
-                            {format(new Date(session.scheduledAt), 'EEEE, MMMM d, yyyy')} at {format(new Date(session.scheduledAt), 'h:mm a')}
-                          </CardDescription>
-                        </CardHeader>
-                        <CardFooter className="p-4 pt-0 flex justify-end gap-2">
-                          <Button variant="outline" size="sm" asChild>
-                            <Link to={`/coaching/sessions/${session.id}`}>
-                              View Details
-                            </Link>
-                          </Button>
-                          {new Date(session.scheduledAt) < new Date(Date.now() + 15 * 60 * 1000) && (
-                            <Button size="sm" asChild>
-                              <Link to={`/coaching/sessions/${session.id}/meeting`}>
-                                <Video className="h-4 w-4 mr-1" />
-                                Join Meeting
-                              </Link>
-                            </Button>
-                          )}
-                        </CardFooter>
-                      </div>
-                    </Card>
-                  ))}
-                </div>
-              ) : (
-                <Card className="bg-white">
-                  <CardContent className="p-6 text-center">
-                    <p className="text-muted-foreground">You don't have any upcoming coaching sessions scheduled.</p>
-                  </CardContent>
-                </Card>
-              )}
-            </div>
-            
-            <div className="mt-8">
-              <div className="flex justify-between items-center mb-4">
-                <h2 className="text-2xl font-semibold">Recent Action Items</h2>
-                <Button variant="outline" size="sm" asChild>
-                  <Link to="#" onClick={() => setActiveTab('notes')}>
-                    View All
-                    <ChevronRight className="h-4 w-4 ml-1" />
-                  </Link>
-                </Button>
-              </div>
-              
-              {notesLoading ? (
-                <div className="animate-pulse space-y-4">
-                  {[1, 2].map(i => (
-                    <div key={i} className="h-16 bg-muted rounded"></div>
-                  ))}
-                </div>
-              ) : actionItems && actionItems.length > 0 ? (
-                <div className="space-y-4">
-                  {actionItems.slice(0, 3).map((item) => (
-                    <Card key={item.id} className={cn("overflow-hidden bg-white", 
-                      item.actionCompleted ? "border-green-200 bg-green-50/30" : "")}>
-                      <CardHeader className="p-4">
-                        <div className="flex justify-between items-start">
-                          <div className="flex items-start gap-2">
-                            <div>
-                              <Checkbox 
-                                checked={item.actionCompleted} 
-                                onCheckedChange={() => toggleActionItemCompletion(item.id, !!item.actionCompleted)}
-                                className={cn("mt-1", item.actionCompleted ? "bg-green-600 border-green-600" : "")}
-                              />
-                            </div>
-                            <div>
-                              <CardTitle className={cn("text-base", item.actionCompleted ? "line-through text-muted-foreground" : "")}>
-                                {item.content}
-                              </CardTitle>
-                              <CardDescription className="mt-1">
-                                {item.actionDueDate && (
-                                  <span className={cn("text-xs flex items-center", 
-                                    new Date(item.actionDueDate) < new Date() && !item.actionCompleted 
-                                      ? "text-red-500" 
-                                      : "text-muted-foreground")}>
-                                    <CalendarDays className="h-3 w-3 mr-1" />
-                                    Due: {format(new Date(item.actionDueDate), 'MMM d, yyyy')}
-                                  </span>
-                                )}
-                              </CardDescription>
-                            </div>
-                          </div>
-                          
-                          <Badge variant={item.actionCompleted ? 'outline' : 'default'} className="ml-2">
-                            {item.actionCompleted ? 'Completed' : 'Active'}
-                          </Badge>
-                        </div>
-                      </CardHeader>
-                    </Card>
-                  ))}
-                </div>
-              ) : (
-                <Card className="bg-white">
-                  <CardContent className="p-6 text-center">
-                    <p className="text-muted-foreground">You don't have any action items.</p>
-                  </CardContent>
-                </Card>
-              )}
-            </div>
-          </>
+          <DashboardTab 
+            coachProfile={coachProfile} 
+            coachSessions={coachSessions}
+            activeTab={activeTab}
+            setActiveTab={setActiveTab}
+          />
         )}
         
         {activeTab === 'profile' && (
           <ProfileTab 
-            coachProfile={coachProfile} 
-            user={user} 
-            showEditProfile={showEditProfile} 
+            coachProfile={coachProfile}
+            user={user}
+            showEditProfile={showEditProfile}
             setShowEditProfile={setShowEditProfile}
             handleUpdateCoachProfile={handleUpdateCoachProfile}
-            handleUploadClick={handleUploadClick}
-            fileInputRef={fileInputRef}
-            uploadProfileImage={uploadProfileImageMutation.mutate}
           />
         )}
         
-        {activeTab === 'sessions' && <SessionsTab />}
+        {activeTab === 'sessions' && (
+          <SessionsTab 
+            coachSessions={coachSessions}
+            formatDate={formatDate}
+          />
+        )}
         
-        {activeTab === 'notes' && <NotesTab />}
+        {activeTab === 'notes' && (
+          <NotesTab 
+            sessionNotes={sessionNotes}
+            toggleActionCompleteMutation={toggleActionCompleteMutation}
+          />
+        )}
         
-        {activeTab === 'availability' && <AvailabilityTab />}
+        {activeTab === 'availability' && (
+          <AvailabilityTab 
+            coachProfile={coachProfile}
+            selectedDate={selectedDate}
+            setSelectedDate={setSelectedDate}
+            startTime={startTime}
+            setStartTime={setStartTime}
+            endTime={endTime}
+            setEndTime={setEndTime}
+            generalAvailability={generalAvailability}
+            setGeneralAvailability={setGeneralAvailability}
+            timezone={timezone}
+            setTimezone={setTimezone}
+            handleAddAvailabilitySlot={handleAddAvailabilitySlot}
+            handleUpdateGeneralAvailability={handleUpdateGeneralAvailability}
+            addAvailabilityMutation={addAvailabilityMutation}
+          />
+        )}
+        
+        {activeTab === 'learners' && (
+          <CoacheesTab />
+        )}
       </div>
     </DashboardLayout>
   );
