@@ -46,6 +46,7 @@ interface CoachingSession {
 interface CoachingSessionCardProps {
   session: CoachingSession;
   isCoach: boolean;
+  showJoin?: boolean;
   onEditClick?: (session: CoachingSession) => void;
   onCancelClick?: (sessionId: number) => void;
 }
@@ -53,6 +54,7 @@ interface CoachingSessionCardProps {
 const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
   session,
   isCoach,
+  showJoin = false,
   onEditClick,
   onCancelClick
 }) => {
@@ -242,6 +244,17 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
         </div>
         
         <CardFooter className="border-t border-gray-100 bg-gray-50 p-4 flex justify-end space-x-2">
+          {showJoin && session.status === 'scheduled' && (
+            <Button size="sm" variant="default" asChild>
+              <Link to={effectiveMeetingUrl}>
+                <span className="flex items-center gap-1">
+                  <Video className="h-4 w-4 mr-1" />
+                  Join Meeting
+                </span>
+              </Link>
+            </Button>
+          )}
+          
           <Button variant="outline" size="sm" asChild>
             <Link to={detailsUrl}>
               <Eye className="h-4 w-4 mr-1" />

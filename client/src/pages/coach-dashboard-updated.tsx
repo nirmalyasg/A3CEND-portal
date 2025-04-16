@@ -1408,6 +1408,7 @@ const SessionsTab: React.FC<{
                   }
                 }}
                 isCoach={true}
+                showJoin={true}
               />
             ))
           ) : (
