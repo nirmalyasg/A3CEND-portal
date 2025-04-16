@@ -167,19 +167,20 @@ export default function CoachingSessionDetailsPage() {
   const isScheduled = sessionData.status === 'scheduled';
   const isCompleted = sessionData.status === 'completed';
   
-  // Create a fallback meeting URL for Jitsi meetings if no URL is provided
-  // Always generate a fallback URL for Jitsi meetings to ensure a consistent experience
-  // The URL from the frontend: https://meet.jit.si/coaching-session-19-2-21 
-  // So we'll use that format if it's coming from the session data
+  // Instead of using external Jitsi URLs, we'll use our embedded JaaS meeting page
+  // This is the format the user wants: /coaching/sessions/id/meeting
+  const internalMeetingUrl = `/coaching/sessions/${sessionData.id}/meeting`;
+  
+  // Keep the fallback Jitsi URL for reference or future use
   const fallbackUrl = `https://meet.jit.si/coaching-session-${sessionData.id}`;
   
   // Check if the meetingUrl already contains a valid URL pattern
   const isValidUrl = sessionData.meetingUrl && 
     (sessionData.meetingUrl.startsWith('http://') || 
      sessionData.meetingUrl.startsWith('https://'));
-     
-  // Use the provided meeting URL if it's valid, otherwise use our fallback
-  const effectiveMeetingUrl = isValidUrl ? sessionData.meetingUrl : fallbackUrl;
+  
+  // Always use the internal meeting URL for navigation
+  const effectiveMeetingUrl = internalMeetingUrl;
   
   // Enhanced logging to help debug meeting URL issues
   console.log("Meeting URL debug:", {
@@ -233,14 +234,12 @@ export default function CoachingSessionDetailsPage() {
               {/* Prominent Meeting Link */}
               {meetingLinkActive ? (
                 <Button asChild size="sm" className="mt-1">
-                  <a 
-                    href={effectiveMeetingUrl || fallbackUrl} 
-                    target="_blank" 
-                    rel="noopener noreferrer"
+                  <Link 
+                    to={effectiveMeetingUrl || fallbackUrl}
                   >
                     <Video className="h-4 w-4 mr-2" />
                     Join Meeting Now
-                  </a>
+                  </Link>
                 </Button>
               ) : !isPastSession ? (
                 <div className="text-sm flex items-center text-muted-foreground mt-1">
@@ -279,14 +278,12 @@ export default function CoachingSessionDetailsPage() {
                 */}
               {(meetingLinkActive || (isCoach && !isPastSession)) ? (
                 <Button asChild size="sm">
-                  <a 
-                    href={effectiveMeetingUrl || fallbackUrl} 
-                    target="_blank" 
-                    rel="noopener noreferrer"
+                  <Link 
+                    to={effectiveMeetingUrl || fallbackUrl}
                   >
                     <Video className="h-4 w-4 mr-1" />
                     Join Meeting
-                  </a>
+                  </Link>
                 </Button>
               ) : isPastSession ? (
                 <Button disabled size="sm" variant="outline">
@@ -347,14 +344,12 @@ export default function CoachingSessionDetailsPage() {
                     <p className="font-medium">Meeting Link</p>
                     {meetingLinkActive ? (
                       <>
-                        <a 
-                          href={effectiveMeetingUrl || fallbackUrl} 
-                          target="_blank" 
-                          rel="noopener noreferrer" 
+                        <Link 
+                          to={effectiveMeetingUrl || fallbackUrl}
                           className="text-blue-600 hover:text-blue-800 hover:underline"
                         >
                           Join Meeting
-                        </a>
+                        </Link>
                         
                         {/* Display the actual meeting URL */}
                         <div className="mt-2 p-2 bg-gray-100 rounded text-xs font-mono break-all">
