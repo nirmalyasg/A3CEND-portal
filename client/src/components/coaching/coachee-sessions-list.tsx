@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatRelative } from 'date-fns';
 import { User } from '@shared/schema';
+import { Link } from 'react-router-dom';
 
 interface ApiResponse<T> {
   success: boolean;
@@ -184,16 +185,14 @@ export default function CoacheeSessionsList({
                     </div>
                   </div>
                   
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      // Implement navigation to session details
-                      // window.location.href = `/coaching/sessions/${session.id}`;
-                    }}
-                  >
-                    View Details
-                  </Button>
+                  <Link to={`/coaching/sessions/${session.id}`}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                    >
+                      View Details
+                    </Button>
+                  </Link>
                 </div>
               </div>
             ))}
@@ -202,17 +201,15 @@ export default function CoacheeSessionsList({
           // No sessions
           <div className="text-center py-8 text-muted-foreground">
             <p>No upcoming sessions with your assigned coachees.</p>
-            <Button 
-              variant="outline" 
-              size="sm" 
-              className="mt-4"
-              onClick={() => {
-                // Navigate to session creation
-                // window.location.href = '/coaching/sessions/new';
-              }}
-            >
-              Schedule a Session
-            </Button>
+            <Link to="/coaching/sessions/new">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="mt-4"
+              >
+                Schedule a Session
+              </Button>
+            </Link>
           </div>
         )}
       </CardContent>
