@@ -777,38 +777,8 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                             const date = new Date();
                             const formattedDate = date.toISOString().split('T')[0];
                             
-                            if (showEditProfile) {
-                              // Create a new slot using default values
-                              const newSlot: AvailabilitySlot = {
-                                date: formattedDate,
-                                startTime: '09:00',
-                                endTime: '17:00',
-                                status: 'available'
-                              };
-                              
-                              // Add to current slots or create new array
-                              const currentSlots = coachProfile?.availability?.availabilitySlots || [];
-                              const updatedSlots = [...currentSlots, newSlot];
-                              
-                              // We need to update the coach profile
-                              // This is a simplified approach - in a full implementation, 
-                              // you'd want to send this to the server and update the state properly
-                              toast({
-                                title: "New availability slot added",
-                                description: `Added slot for ${formattedDate} from 09:00 to 17:00`,
-                              });
-                              
-                              // This would be better done through a proper state update
-                              setTimeout(() => {
-                                window.location.reload();
-                              }, 1500);
-                            } else {
-                              // Show availability slot dialog UI with option to choose date and time
-                              toast({
-                                title: "Adding availability slot",
-                                description: "In a full implementation, this would open a date/time picker dialog."
-                              });
-                            }
+                            // Open the date/time picker dialog
+                            setShowNewSlotDialog(true);
                           }}
                         >
                           <Plus className="h-4 w-4 mr-1" />
