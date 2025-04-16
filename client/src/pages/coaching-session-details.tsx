@@ -97,27 +97,19 @@ export default function CoachingSessionDetailsPage() {
   });
   
   // Helper function to check if the meeting link should be active
-  // Modified to always allow access to meetings for testing purposes
   const isMeetingLinkActive = (scheduledDateTime: string, duration: number) => {
-    // For demo/testing purposes, always return true for scheduled sessions
-    // In production, we would use the time window check below
+    const now = new Date();
+    const sessionDate = new Date(scheduledDateTime);
     
-    // Original logic (commented out for testing):
-    // const now = new Date();
-    // const sessionDate = new Date(scheduledDateTime);
-    // 
-    // // Allow access 10 minutes before the session
-    // const sessionStartWindow = new Date(sessionDate);
-    // sessionStartWindow.setMinutes(sessionStartWindow.getMinutes() - 10);
-    // 
-    // // End access 30 minutes after the session ends
-    // const sessionEndWindow = new Date(sessionDate);
-    // sessionEndWindow.setMinutes(sessionEndWindow.getMinutes() + duration + 30);
-    // 
-    // return isAfter(now, sessionStartWindow) && !isAfter(now, sessionEndWindow);
+    // Allow access 10 minutes before the session
+    const sessionStartWindow = new Date(sessionDate);
+    sessionStartWindow.setMinutes(sessionStartWindow.getMinutes() - 10);
     
-    // Simplified logic for testing - always allow meetings to be joined
-    return true;
+    // End access 30 minutes after the session ends
+    const sessionEndWindow = new Date(sessionDate);
+    sessionEndWindow.setMinutes(sessionEndWindow.getMinutes() + duration + 30);
+    
+    return isAfter(now, sessionStartWindow) && !isAfter(now, sessionEndWindow);
   };
   
   if (isLoading) {
@@ -319,19 +311,36 @@ export default function CoachingSessionDetailsPage() {
                     <div>
                       <p className="font-medium">Meeting Link</p>
                       {meetingLinkActive ? (
-                        <a 
-                          href={effectiveMeetingUrl || `https://meet.jit.si/a3cend-coaching-${sessionData.id}`} 
-                          target="_blank" 
-                          rel="noopener noreferrer" 
-                          className="text-blue-600 hover:text-blue-800 hover:underline"
-                        >
-                          Join Meeting
-                        </a>
+                        <>
+                          <a 
+                            href={effectiveMeetingUrl || `https://meet.jit.si/a3cend-coaching-${sessionData.id}`} 
+                            target="_blank" 
+                            rel="noopener noreferrer" 
+                            className="text-blue-600 hover:text-blue-800 hover:underline"
+                          >
+                            Join Meeting
+                          </a>
+                          
+                          {/* Display the actual meeting URL */}
+                          <div className="mt-2 p-2 bg-gray-100 rounded text-xs font-mono break-all">
+                            {effectiveMeetingUrl || `https://meet.jit.si/a3cend-coaching-${sessionData.id}`}
+                          </div>
+                        </>
                       ) : (
                         isPastSession ? (
                           <p className="text-muted-foreground">Meeting link expired</p>
                         ) : (
-                          <p className="text-muted-foreground">Available 10 minutes before session</p>
+                          <>
+                            <p className="text-muted-foreground">Available 10 minutes before session</p>
+                            
+                            {/* Show the URL that will be used (for reference) */}
+                            <div className="mt-2 p-2 bg-gray-100 rounded text-xs font-mono break-all text-gray-400">
+                              {effectiveMeetingUrl || `https://meet.jit.si/a3cend-coaching-${sessionData.id}`}
+                              <span className="block mt-1 text-gray-500 italic">
+                                (Link will be active 10 min before session starts)
+                              </span>
+                            </div>
+                          </>
                         )
                       )}
                     </div>

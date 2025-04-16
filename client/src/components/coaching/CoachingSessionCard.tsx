@@ -59,23 +59,14 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
   const sessionDate = new Date(session.scheduledAt);
   const now = new Date();
   
-  // For testing purposes, we'll make meetings more accessible (always enabled)
-  // This helps with demonstrating and testing the functionality
+  // Check if session can be joined (15 min before to 30 min after end)
+  const meetingStartWindow = new Date(sessionDate);
+  meetingStartWindow.setMinutes(meetingStartWindow.getMinutes() - 15);
   
-  // Temporarily set the canJoinMeeting to true for all scheduled sessions regardless of time
-  // In production, we would use the time window check below
+  const meetingEndWindow = new Date(sessionDate);
+  meetingEndWindow.setMinutes(meetingEndWindow.getMinutes() + session.duration + 30);
   
-  // Original logic - Commented out for now to enable easier testing
-  // const meetingStartWindow = new Date(sessionDate);
-  // meetingStartWindow.setMinutes(meetingStartWindow.getMinutes() - 15);
-  
-  // const meetingEndWindow = new Date(sessionDate);
-  // meetingEndWindow.setMinutes(meetingEndWindow.getMinutes() + session.duration + 30);
-  
-  // const canJoinMeeting = now >= meetingStartWindow && now <= meetingEndWindow && session.status === 'scheduled';
-  
-  // Simplified logic for testing
-  const canJoinMeeting = session.status === 'scheduled';
+  const canJoinMeeting = now >= meetingStartWindow && now <= meetingEndWindow && session.status === 'scheduled';
   
   // Create a fallback meeting URL for Jitsi meetings if no URL is provided
   const effectiveMeetingUrl = session.meetingUrl || 
@@ -227,6 +218,18 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
               <p className="text-xs text-gray-500 mt-1">
                 Join the coaching session online
               </p>
+              
+              {/* Display the meeting URL (truncated for space reasons) */}
+              {effectiveMeetingUrl && (
+                <div className="mt-2 p-2 bg-gray-100 rounded overflow-hidden">
+                  <p className="text-xs text-gray-600 font-mono truncate" title={effectiveMeetingUrl}>
+                    {effectiveMeetingUrl.length > 40 
+                      ? `${effectiveMeetingUrl.substring(0, 40)}...` 
+                      : effectiveMeetingUrl
+                    }
+                  </p>
+                </div>
+              )}
             </div>
           )}
         </div>
