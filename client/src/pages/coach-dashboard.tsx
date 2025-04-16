@@ -45,7 +45,17 @@ import {
   Search,
   SearchX,
   History,
-  X
+  X,
+  FileText,
+  MapPin,
+  Mail,
+  UserPlus,
+  Briefcase,
+  Star,
+  Globe,
+  Loader2,
+  User,
+  Users
 } from 'lucide-react';
 import DashboardLayout from '@/components/layout/dashboard-layout';
 import CoacheesTab from '@/components/coaching/coachees-tab';
@@ -420,7 +430,7 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                 variant="outline" 
                 size="sm" 
                 className="mx-auto" 
-                onClick={() => setActiveTab('availability')}
+                onClick={() => setCurrentTab('availability')}
               >
                 <CalendarDays className="h-4 w-4 mr-2" />
                 Manage Your Availability
@@ -437,7 +447,7 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                 variant="outline" 
                 size="sm" 
                 className="mx-auto" 
-                onClick={() => setActiveTab('learners')}
+                onClick={() => setCurrentTab('learners')}
               >
                 <Users className="h-4 w-4 mr-2" />
                 View Assigned Learners
@@ -1004,6 +1014,23 @@ export default function CoachDashboard() {
     const [statusFilter, setStatusFilter] = useState("all_statuses");
     const [searchTerm, setSearchTerm] = useState("");
     const navigate = useNavigate();
+    
+    // Function to format the date in a user-friendly way
+    const formatDate = (dateString: string) => {
+      const date = new Date(dateString);
+      const today = new Date();
+      const tomorrow = new Date(today);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      
+      // Check if it's today or tomorrow
+      if (date.toDateString() === today.toDateString()) {
+        return `Today, ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+      } else if (date.toDateString() === tomorrow.toDateString()) {
+        return `Tomorrow, ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+      } else {
+        return `${date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}, ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+      }
+    };
     
     // Session card renderer for consistent UI
     const renderSessionCard = (session: CoachSession, showJoin: boolean = false) => {
