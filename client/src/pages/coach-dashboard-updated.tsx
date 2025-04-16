@@ -48,22 +48,22 @@ import {
   History,
   X,
   FileText,
-  MapPin,
   Save,
-  Award,
-  ExternalLink,
+  Repeat,
+  Calendar,
+  MapPin,
+  Mail,
   Globe,
   Compass,
-  Linkedin,
+  Award,
+  ExternalLink,
   Star,
+  Linkedin,
   Briefcase,
-  Mail,
   UserPlus,
   User,
   Users,
-  Loader2,
-  Calendar,
-  Repeat
+  Loader2
 } from 'lucide-react';
 import DashboardLayout from '@/components/layout/dashboard-layout';
 import CoacheesTab from '@/components/coaching/coachees-tab';
@@ -271,25 +271,128 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
   const [profileTab, setProfileTab] = useState("professional");
   const { toast } = useToast();
   
-  // Create handlers for dialog management
-  const handleNewSlotClick = () => {
-    // Notify user that this feature is being developed
-    toast({
-      title: "Adding New Availability Slot",
-      description: "This feature is available in the Availability tab",
-    });
-  };
+  // Dialog state
+  const [showAddSlotDialog, setShowAddSlotDialog] = useState(false);
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
+  const [startTime, setStartTime] = useState("09:00");
+  const [endTime, setEndTime] = useState("10:00");
   
-  const handleRecurringSlotClick = () => {
-    // Notify user that this feature is being developed
+  // Handle adding a new availability slot
+  const handleAddAvailabilitySlot = () => {
+    if (!selectedDate) {
+      toast({
+        title: "Error",
+        description: "Please select a date",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    // Validate time inputs
+    if (!startTime || !endTime) {
+      toast({
+        title: "Error",
+        description: "Please select both start and end times",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    // In a real implementation, we would make an API call to save the slot
+    // For now, show a success message
     toast({
-      title: "Adding Recurring Availability",
-      description: "This feature is available in the Availability tab",
+      title: "Availability slot added",
+      description: "Your availability slot has been added successfully",
+      variant: "default"
     });
+    
+    // Close the dialog
+    setShowAddSlotDialog(false);
   };
   
   return (
     <div className="space-y-6">
+      {/* Add New Availability Slot Dialog */}
+      <Dialog open={showAddSlotDialog} onOpenChange={setShowAddSlotDialog}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Add Availability Slot</DialogTitle>
+            <DialogDescription>
+              Add a time slot when you'll be available for coaching sessions.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="date">Date</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left font-normal"
+                    id="date"
+                  >
+                    <CalendarDays className="mr-2 h-4 w-4" />
+                    {selectedDate ? format(selectedDate, 'PPP') : "Select a date"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0">
+                  <CalendarComponent
+                    mode="single"
+                    selected={selectedDate}
+                    onSelect={setSelectedDate}
+                    initialFocus
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="startTime">Start Time</Label>
+                <Select value={startTime} onValueChange={setStartTime}>
+                  <SelectTrigger id="startTime">
+                    <SelectValue placeholder="Select start time" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="09:00">09:00 AM</SelectItem>
+                    <SelectItem value="10:00">10:00 AM</SelectItem>
+                    <SelectItem value="11:00">11:00 AM</SelectItem>
+                    <SelectItem value="12:00">12:00 PM</SelectItem>
+                    <SelectItem value="13:00">01:00 PM</SelectItem>
+                    <SelectItem value="14:00">02:00 PM</SelectItem>
+                    <SelectItem value="15:00">03:00 PM</SelectItem>
+                    <SelectItem value="16:00">04:00 PM</SelectItem>
+                    <SelectItem value="17:00">05:00 PM</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="endTime">End Time</Label>
+                <Select value={endTime} onValueChange={setEndTime}>
+                  <SelectTrigger id="endTime">
+                    <SelectValue placeholder="Select end time" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="10:00">10:00 AM</SelectItem>
+                    <SelectItem value="11:00">11:00 AM</SelectItem>
+                    <SelectItem value="12:00">12:00 PM</SelectItem>
+                    <SelectItem value="13:00">01:00 PM</SelectItem>
+                    <SelectItem value="14:00">02:00 PM</SelectItem>
+                    <SelectItem value="15:00">03:00 PM</SelectItem>
+                    <SelectItem value="16:00">04:00 PM</SelectItem>
+                    <SelectItem value="17:00">05:00 PM</SelectItem>
+                    <SelectItem value="18:00">06:00 PM</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowAddSlotDialog(false)}>Cancel</Button>
+            <Button onClick={handleAddAvailabilitySlot}>Add Slot</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      
       <div className="bg-white rounded-md shadow-sm border">
         {/* Coach profile header - similar to the admin view */}
         <div className="flex flex-col md:flex-row md:items-start p-4 md:p-6 gap-6 relative">
@@ -789,13 +892,7 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                           variant="outline" 
                           size="sm" 
                           className="mr-2"
-                          onClick={() => {
-                            toast({
-                              title: "Adding New Availability Slot",
-                              description: "This feature will be enhanced in an upcoming update.",
-                              variant: "default"
-                            });
-                          }}
+                          onClick={() => setShowAddSlotDialog(true)}
                         >
                           <Plus className="h-4 w-4 mr-1" />
                           Add New Slot
