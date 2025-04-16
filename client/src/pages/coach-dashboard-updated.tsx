@@ -792,7 +792,8 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                           onClick={() => {
                             toast({
                               title: "Adding New Availability Slot",
-                              description: "This feature is being enhanced to provide a better experience.",
+                              description: "This feature will be enhanced in an upcoming update.",
+                              variant: "default"
                             });
                           }}
                         >
@@ -853,7 +854,8 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                           onClick={() => {
                             toast({
                               title: "Adding Recurring Availability",
-                              description: "This feature is being enhanced to provide a better experience.",
+                              description: "This feature will be enhanced in an upcoming update.",
+                              variant: "default"
                             });
                           }}
                         >
