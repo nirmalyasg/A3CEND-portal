@@ -1210,9 +1210,14 @@ const SessionsTab: React.FC<{
                            now <= meetingEndWindow && 
                            session.status === 'scheduled';
     
-    // Create a fallback meeting URL for Jitsi meetings if no URL is provided
-    const effectiveMeetingUrl = session.meetingUrl || 
-      (session.meetingType === 'jitsi' ? `https://meet.jit.si/a3cend-coaching-${session.id}` : undefined);
+    // Always use the internal meeting URL for consistency
+    const internalMeetingUrl = `/coaching/sessions/${session.id}/meeting`;
+    
+    // Keep a fallback meeting URL for reference
+    const fallbackUrl = `https://meet.jit.si/a3cend-coaching-${session.id}`;
+    
+    // Always use the internal embedded JaaS meeting page
+    const effectiveMeetingUrl = internalMeetingUrl;
     
     return (
       <div 
@@ -1279,13 +1284,12 @@ const SessionsTab: React.FC<{
                 size="sm"
                 asChild
               >
-                <a 
-                  href={effectiveMeetingUrl || `https://meet.jit.si/a3cend-coaching-${session.id}`} 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                >
-                  Join Meeting
-                </a>
+                <Link to={effectiveMeetingUrl}>
+                  <span className="flex items-center justify-center gap-1">
+                    <Video className="h-3.5 w-3.5" />
+                    Join Meeting
+                  </span>
+                </Link>
               </Button>
             ) : (
               <Button 
