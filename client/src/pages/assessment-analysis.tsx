@@ -58,7 +58,23 @@ export default function AssessmentAnalysisPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const titleInputRef = useRef<HTMLInputElement>(null);
+  const descriptionInputRef = useRef<HTMLTextAreaElement>(null);
   const [activeTab, setActiveTab] = useState<string>("upload");
+  
+  // Parse URL query parameters for assessment info
+  const getQueryParams = () => {
+    const searchParams = new URLSearchParams(window.location.search);
+    return {
+      assessmentId: searchParams.get('assessmentId'),
+      assessmentTitle: searchParams.get('assessmentTitle'),
+      documentType: searchParams.get('documentType') || 'assessment',
+      source: searchParams.get('source') || 'external'
+    };
+  };
+
+  // Get query parameters
+  const queryParams = getQueryParams();
   
   // UI State for dialog and expanded sections
   const [isDialogOpen, setIsDialogOpen] = useState(false);
