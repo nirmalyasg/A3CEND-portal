@@ -389,10 +389,10 @@ router.get("/check-assessment-document", async (req, res) => {
       hasMetadata: !!latestAssessmentDocument.metadata
     });
     
-    // Check if the document has been analyzed (has assessmentInsights in metadata)
+    // Check if the document has been analyzed (has assessmentInsights or aiAnalysis in metadata)
     const hasAnalyzedAssessment = !!(
       latestAssessmentDocument.metadata && 
-      latestAssessmentDocument.metadata.assessmentInsights
+      (latestAssessmentDocument.metadata.assessmentInsights || latestAssessmentDocument.metadata.aiAnalysis)
     );
     
     return res.json({
