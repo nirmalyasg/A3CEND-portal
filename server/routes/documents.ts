@@ -349,6 +349,70 @@ router.delete("/:id", async (req, res) => {
   }
 });
 
+// Check if user has uploaded and analyzed an assessment document
+router.get("/check-assessment-document", async (req, res) => {
+  try {
+    if (!req.user?.id) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required"
+      });
+    }
+
+    console.log("Checking assessment document status for user:", req.user.id);
+    
+    // Get user's documents of type 'assessment'
+    const allUserDocuments = await storage.getUserDocuments(req.user.id);
+    const assessmentDocuments = allUserDocuments.filter(doc => doc.documentType === 'assessment');
+    
+    console.log(`Found ${assessmentDocuments.length} assessment documents for user:`, req.user.id);
+    
+    if (assessmentDocuments.length === 0) {
+      return res.json({
+        success: true,
+        hasAssessmentDocument: false,
+        hasAnalyzedAssessment: false,
+        assessmentDocument: null
+      });
+    }
+    
+    // Get the most recent assessment document
+    const latestAssessmentDocument = assessmentDocuments.sort((a, b) => {
+      const dateA = a.updatedAt || a.createdAt || new Date(); // Provide default date to avoid null
+      const dateB = b.updatedAt || b.createdAt || new Date(); // Provide default date to avoid null
+      return new Date(dateB).getTime() - new Date(dateA).getTime();
+    })[0];
+    
+    console.log("Latest assessment document:", {
+      id: latestAssessmentDocument.id,
+      title: latestAssessmentDocument.title,
+      hasMetadata: !!latestAssessmentDocument.metadata
+    });
+    
+    // Check if the document has been analyzed (has assessmentInsights in metadata)
+    const hasAnalyzedAssessment = !!(
+      latestAssessmentDocument.metadata && 
+      latestAssessmentDocument.metadata.assessmentInsights
+    );
+    
+    return res.json({
+      success: true,
+      hasAssessmentDocument: true,
+      hasAnalyzedAssessment,
+      assessmentDocument: latestAssessmentDocument
+    });
+    
+  } catch (error) {
+    console.error("Error checking assessment document:", error);
+    res.status(500).json({
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to check assessment document status",
+      hasAssessmentDocument: false,
+      hasAnalyzedAssessment: false
+    });
+  }
+});
+
 // Extract skills from a resume
 router.get("/:id/extract-skills", async (req, res) => {
   try {

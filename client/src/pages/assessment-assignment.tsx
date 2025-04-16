@@ -21,6 +21,7 @@ import { format } from "date-fns";
 import { Separator } from "@/components/ui/separator";
 import SelfAssessmentForm from "@/components/assessments/SelfAssessmentForm";
 import AssessmentTypeHandler from "@/components/assessments/AssessmentTypeHandler";
+import ExternalAssessmentHandler from "@/components/assessments/ExternalAssessmentHandler";
 import { RespondentForm } from "@/components/assessments/RespondentForm";
 import { RespondentList } from "@/components/assessments/RespondentList";
 import { SimpleAssessmentReport } from "@/components/assessments/SimpleAssessmentReport";
@@ -44,6 +45,7 @@ type AssessmentAssignment = {
     is360Assessment: boolean;
     maxRespondents: number;
     responseDeadline: Date | null;
+    externalLink?: string;  // Added externalLink for external assessments
   };
   assignedToUser?: {
     id: number;
@@ -456,11 +458,23 @@ export default function AssessmentAssignmentPage() {
                             </Alert>
                           )}
                           
-                          <AssessmentTypeHandler 
-                            assessmentId={assignment.assessmentId} 
-                            assignmentId={assignment.id}
-                            status={assignment.status}
-                          />
+                          {/* For external assessments, use the simplified handler */}
+                          {assignment.assessment?.type === "external" ? (
+                            <ExternalAssessmentHandler 
+                              assessmentId={assignment.assessmentId} 
+                              assignmentId={assignment.id}
+                              status={assignment.status}
+                              externalLink={assignment.assessment.externalLink}
+                              title={assignment.assessment.title}
+                              description={assignment.assessment.description}
+                            />
+                          ) : (
+                            <AssessmentTypeHandler 
+                              assessmentId={assignment.assessmentId} 
+                              assignmentId={assignment.id}
+                              status={assignment.status}
+                            />
+                          )}
                         </div>
                       )}
                     </div>
