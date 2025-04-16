@@ -310,10 +310,35 @@ router.delete("/:id", async (req, res) => {
       });
     }
 
+    // Delete the file from S3 if it exists
+    let s3DeleteResult = { success: true, message: "No S3 file to delete" };
+    if (document.fileKey) {
+      try {
+        const { deleteFileFromS3 } = await import("../utils/s3");
+        const deleted = await deleteFileFromS3(document.fileKey);
+        s3DeleteResult = {
+          success: deleted,
+          message: deleted 
+            ? `Successfully deleted file from S3: ${document.fileKey}` 
+            : `Failed to delete file from S3: ${document.fileKey}`
+        };
+        console.log("S3 file deletion result:", s3DeleteResult);
+      } catch (s3Error) {
+        console.error("Error deleting file from S3:", s3Error);
+        s3DeleteResult = {
+          success: false,
+          message: s3Error instanceof Error ? s3Error.message : "Unknown S3 deletion error"
+        };
+      }
+    }
+
+    // Delete the document record from the database
     await storage.deleteUserDocument(documentId);
+    
     res.json({
       success: true,
-      message: "Document deleted successfully"
+      message: "Document deleted successfully",
+      s3Result: s3DeleteResult
     });
   } catch (error) {
     console.error("Error deleting document:", error);

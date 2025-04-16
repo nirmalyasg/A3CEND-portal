@@ -1378,7 +1378,7 @@ export async function deleteFileFromS3(key: string): Promise<boolean> {
     
     console.log(`[S3 Delete] Deleting file with key: ${cleanKey}`);
     
-    const s3Client = getS3Client();
+    // Use the global s3Client instance
     
     // Create delete command
     const deleteCommand = new DeleteObjectCommand({
