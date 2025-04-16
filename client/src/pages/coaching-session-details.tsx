@@ -169,9 +169,17 @@ export default function CoachingSessionDetailsPage() {
   
   // Create a fallback meeting URL for Jitsi meetings if no URL is provided
   // Always generate a fallback URL for Jitsi meetings to ensure a consistent experience
-  const fallbackUrl = `https://meet.jit.si/a3cend-coaching-${sessionData.id}`;
-  const effectiveMeetingUrl = sessionData.meetingUrl || 
-    (sessionData.meetingType === 'jitsi' ? fallbackUrl : undefined);
+  // The URL from the frontend: https://meet.jit.si/coaching-session-19-2-21 
+  // So we'll use that format if it's coming from the session data
+  const fallbackUrl = `https://meet.jit.si/coaching-session-${sessionData.id}`;
+  
+  // Check if the meetingUrl already contains a valid URL pattern
+  const isValidUrl = sessionData.meetingUrl && 
+    (sessionData.meetingUrl.startsWith('http://') || 
+     sessionData.meetingUrl.startsWith('https://'));
+     
+  // Use the provided meeting URL if it's valid, otherwise use our fallback
+  const effectiveMeetingUrl = isValidUrl ? sessionData.meetingUrl : fallbackUrl;
   
   // Enhanced logging to help debug meeting URL issues
   console.log("Meeting URL debug:", {
@@ -189,9 +197,11 @@ export default function CoachingSessionDetailsPage() {
   const isTimeWindowActive = isMeetingLinkActive(sessionData.scheduledAt, sessionData.duration);
   
   // Enhanced meeting link availability logic
+  // For coaches: ALWAYS allow access to upcoming sessions regardless of time window
+  // This makes it easy for coaches to prepare for sessions
   const meetingLinkActive = isScheduled && 
-    // For coaches: Allow joining 15 minutes before, regardless of the normal window
-    ((isCoach && new Date() >= new Date(new Date(sessionData.scheduledAt).getTime() - 15 * 60000)) ||
+    // For coaches: Always allow joining for future sessions regardless of time
+    (isCoach || 
     // For regular users: Use the standard window logic
     (!isCoach && isTimeWindowActive));
   
@@ -235,7 +245,9 @@ export default function CoachingSessionDetailsPage() {
               ) : !isPastSession ? (
                 <div className="text-sm flex items-center text-muted-foreground mt-1">
                   <Video className="h-4 w-4 mr-2" />
-                  Meeting link will be available 10 minutes before the session
+                  {isCoach 
+                   ? "Meeting link is active - Join anytime"
+                   : "Meeting link will be available 10 minutes before the session"}
                 </div>
               ) : null}
             </div>
@@ -261,7 +273,11 @@ export default function CoachingSessionDetailsPage() {
                 </Badge>
               )}
               
-              {meetingLinkActive ? (
+              {/* Show Join Meeting button in these conditions:
+                  1. For all users during the active time window
+                  2. For coaches at any time (if not past session)
+                */}
+              {(meetingLinkActive || (isCoach && !isPastSession)) ? (
                 <Button asChild size="sm">
                   <a 
                     href={effectiveMeetingUrl || fallbackUrl} 
@@ -350,13 +366,19 @@ export default function CoachingSessionDetailsPage() {
                         <p className="text-muted-foreground">Meeting link expired</p>
                       ) : (
                         <>
-                          <p className="text-muted-foreground">Available 10 minutes before session</p>
+                          <p className="text-muted-foreground">
+                            {isCoach 
+                             ? "Meeting link is active - Join anytime" 
+                             : "Available 10 minutes before session"}
+                          </p>
                           
                           {/* Show the URL that will be used (for reference) */}
                           <div className="mt-2 p-2 bg-gray-100 rounded text-xs font-mono break-all text-gray-400">
                             {effectiveMeetingUrl || fallbackUrl}
                             <span className="block mt-1 text-gray-500 italic">
-                              (Link will be active 10 min before session starts)
+                              {isCoach 
+                               ? "(Link is always active for coaches)"
+                               : "(Link will be active 10 min before session starts)"}
                             </span>
                           </div>
                         </>
