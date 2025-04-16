@@ -70,7 +70,12 @@ interface CoachingSession {
 
 export default function CoachingSessionDetailsPage() {
   const { id } = useParams();
-  const sessionId = parseInt(id as string);
+  // Add validation to handle potential NaN situations with the ID
+  const sessionId = id ? parseInt(id as string) : 0;
+  
+  // Log debugging information about the parsed ID
+  console.log(`Coaching session details page - ID param: ${id}, parsed sessionId: ${sessionId}`);
+  
   const { user } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("overview");

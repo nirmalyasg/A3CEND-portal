@@ -138,6 +138,9 @@ interface CoachSession {
   notes: string | null;
   createdAt: string;
   updatedAt: string;
+  // Add meeting fields needed for the CoachingSessionCard component
+  meetingUrl?: string;
+  meetingType?: string;
   learner?: {
     id: number;
     name: string;
