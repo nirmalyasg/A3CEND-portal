@@ -29,8 +29,9 @@ interface AssessmentDocumentResponse {
  * A simplified component to handle external assessments
  * - Provides a clean UI with just an external link and document upload
  * - Handles starting assessment (opening external link)
- * - Handles document upload
- * - Handles marking as complete
+ * - Allows manually marking the external part as complete
+ * - Handles document upload and checks if it's been analyzed
+ * - Handles marking the entire assessment as complete when both steps are done
  */
 export default function ExternalAssessmentHandler({ 
   assessmentId, 
@@ -43,6 +44,8 @@ export default function ExternalAssessmentHandler({
   const { toast } = useToast();
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [isMarkingComplete, setIsMarkingComplete] = useState(false);
+  const [isMarkingExternalComplete, setIsMarkingExternalComplete] = useState(false);
+  const [isExternalPartCompleted, setIsExternalPartCompleted] = useState(false);
   const navigate = useNavigate();
   
   // Fetch document data for external assessments
@@ -138,18 +141,23 @@ export default function ExternalAssessmentHandler({
     }
   };
 
-  // Handle marking external assessment as complete
-  const handleMarkComplete = () => {
-    // Check if document has been analyzed before allowing mark as complete
-    if (!documentResponse?.hasAnalyzedAssessment) {
+  // Handle manually marking external part as complete
+  const handleMarkExternalComplete = () => {
+    setIsMarkingExternalComplete(true);
+    // Here we're just setting a local state since we don't save this intermediate state to the server
+    setTimeout(() => {
+      setIsExternalPartCompleted(true);
+      setIsMarkingExternalComplete(false);
       toast({
-        title: "Document Required",
-        description: "Please upload and analyze your assessment report before marking as complete",
-        variant: "destructive",
+        title: "Success",
+        description: "External assessment marked as completed",
+        variant: "default",
       });
-      return;
-    }
+    }, 1000);
+  };
 
+  // Handle marking the entire assessment as complete
+  const handleMarkComplete = () => {
     setIsMarkingComplete(true);
     markCompleteStatusMutation.mutate();
   };
@@ -161,13 +169,16 @@ export default function ExternalAssessmentHandler({
 
   const isCompleted = status === "completed";
   const isInProgress = status === "in_progress";
-  const isStarted = isInProgress || isCompleted;
+  const isStarted = isInProgress || isCompleted; 
   const hasUploadedDocument = documentResponse?.hasAssessmentDocument || false;
   const hasAnalyzedDocument = documentResponse?.hasAnalyzedAssessment || false;
 
+  // We'll consider the external part completed if the local state is set OR if the assessment is already fully completed
+  const isExternalCompleted = isExternalPartCompleted || isCompleted;
+  
   // Determine if the "Mark Complete" button should be enabled
-  // Both steps must be completed: starting the assessment and having an analyzed document
-  const canMarkComplete = isStarted && hasAnalyzedDocument && !isCompleted;
+  // Both steps must be completed: external part marked complete and document analyzed
+  const canMarkComplete = isStarted && isExternalCompleted && hasAnalyzedDocument && !isCompleted;
 
   if (isLoadingDocument) {
     return (
@@ -181,19 +192,22 @@ export default function ExternalAssessmentHandler({
   return (
     <div className="space-y-6">
       {/* Step 1: Start/Open the External Assessment */}
-      <Card className={isStarted ? "border-green-200" : "border-gray-200"}>
+      <Card className={isExternalCompleted ? "border-green-200" : "border-gray-200"}>
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center">
               <span className="flex items-center justify-center w-6 h-6 rounded-full bg-gray-200 text-gray-700 mr-2">1</span>
-              Start External Assessment
+              Complete External Assessment
             </CardTitle>
-            {isStarted && (
+            {isExternalCompleted && (
               <Badge className="bg-green-500 text-white">Completed</Badge>
+            )}
+            {isStarted && !isExternalCompleted && (
+              <Badge variant="outline">In Progress</Badge>
             )}
           </div>
           <CardDescription>
-            Complete the assessment by visiting the external website
+            Complete the assessment on the external website, then mark this step as done
           </CardDescription>
         </CardHeader>
         <CardContent className="pb-3">
@@ -222,20 +236,30 @@ export default function ExternalAssessmentHandler({
               </Alert>
             )}
             
-            {isStarted && (
+            {isStarted && !isExternalCompleted && (
+              <Alert className="bg-blue-50 border-blue-200 mt-2">
+                <AlertCircle className="h-4 w-4" />
+                <AlertTitle>Action Required</AlertTitle>
+                <AlertDescription className="text-sm">
+                  Please complete the assessment on the external website, then click "Mark as Complete" below.
+                </AlertDescription>
+              </Alert>
+            )}
+            
+            {isExternalCompleted && (
               <Alert className="bg-green-50 border-green-200 mt-2">
                 <CheckCircle className="h-4 w-4 text-green-600" />
                 <AlertTitle>Step Completed</AlertTitle>
                 <AlertDescription className="text-sm">
-                  You have started the assessment. You can reopen it anytime.
+                  You have completed the external assessment.
                 </AlertDescription>
               </Alert>
             )}
           </div>
         </CardContent>
-        <CardFooter className="pt-1">
+        <CardFooter className="pt-1 flex flex-col space-y-2">
           <Button 
-            className={`w-full ${isStarted ? "bg-gray-100 text-gray-700 hover:bg-gray-200" : "bg-blue-600 hover:bg-blue-700"}`}
+            className="w-full"
             onClick={handleStartAssessment}
             disabled={isRedirecting}
             variant={isStarted ? "outline" : "default"}
@@ -248,10 +272,31 @@ export default function ExternalAssessmentHandler({
             ) : (
               <>
                 <ExternalLink className="h-4 w-4 mr-2" />
-                {isStarted ? "Reopen Assessment" : "Start Assessment"}
+                {isStarted ? "Reopen External Assessment" : "Start Assessment"}
               </>
             )}
           </Button>
+          
+          {/* Manual completion for external part */}
+          {isStarted && !isExternalCompleted && (
+            <Button 
+              className="w-full bg-green-600 hover:bg-green-700"
+              onClick={handleMarkExternalComplete}
+              disabled={isMarkingExternalComplete}
+            >
+              {isMarkingExternalComplete ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Marking Complete...
+                </>
+              ) : (
+                <>
+                  <CheckCircle className="h-4 w-4 mr-2" />
+                  Mark External Assessment as Complete
+                </>
+              )}
+            </Button>
+          )}
         </CardFooter>
       </Card>
 
@@ -271,7 +316,7 @@ export default function ExternalAssessmentHandler({
             )}
           </div>
           <CardDescription>
-            Upload and analyze your assessment report to verify completion
+            Upload and analyze your assessment report
           </CardDescription>
         </CardHeader>
         <CardContent className="pb-3">
@@ -306,8 +351,8 @@ export default function ExternalAssessmentHandler({
         </CardContent>
         <CardFooter className="pt-1">
           <Button
+            className="w-full"
             variant={hasAnalyzedDocument ? "outline" : "default"}
-            className={`w-full ${hasAnalyzedDocument ? "bg-gray-100 text-gray-700 hover:bg-gray-200" : "bg-blue-600 hover:bg-blue-700"}`}
             onClick={handleNavigateToUpload}
           >
             <Upload className="h-4 w-4 mr-2" />
