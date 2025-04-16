@@ -7,6 +7,7 @@ import { useCoachCheck } from "@/components/coaching/coach-check";
 interface User {
   id: number;
   displayName: string;
+  username?: string;  // Added username field
   email?: string;
   profileImage?: string;
   userType?: string;
@@ -302,7 +303,7 @@ function SessionCard({ session, onEditSession }: {
             )}
             <div>
               <div className="text-sm font-medium">
-                {learner?.displayName || (
+                {learner?.displayName || learner?.username || learner?.email || (
                   <span className="opacity-70 italic">Unknown Learner</span>
                 )}
               </div>
@@ -320,10 +321,10 @@ function SessionCard({ session, onEditSession }: {
                 {isAdminScheduled ? (
                   <>
                     <span>{creator?.displayName || 'Admin'}</span>
-                    <span className="ml-1 text-xs text-amber-600">(for {learner?.displayName || 'Learner'})</span>
+                    <span className="ml-1 text-xs text-amber-600">(for {learner?.displayName || learner?.username || learner?.email || 'Learner'})</span>
                   </>
                 ) : (
-                  <>{creator?.displayName || learner?.displayName || 'Unknown'}</>
+                  <>{creator?.displayName || creator?.username || creator?.email || learner?.displayName || 'Unknown'}</>
                 )}
               </div>
               <div className="text-xs text-muted-foreground">Organizer</div>
