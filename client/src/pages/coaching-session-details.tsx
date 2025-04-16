@@ -77,18 +77,11 @@ export default function CoachingSessionDetailsPage() {
   
   // Fetch session details
   const { 
-    data: session, 
+    data: sessionResponse, 
     isLoading, 
     isError 
   } = useQuery<{ success: boolean, data: CoachingSession }>({
-    queryKey: [`/api/coaching-sessions/${sessionId}`],
-    onSuccess: (data) => {
-      console.log('Coaching session data:', data?.data);
-      // Debug all the different user roles in the data
-      console.log('User (learner):', data?.data?.user);
-      console.log('Coach:', data?.data?.coach);
-      console.log('Creator:', data?.data?.creator);
-    }
+    queryKey: [`/api/coaching-sessions/${sessionId}`]
   });
   
   // Helper function to check if the meeting link should be active
@@ -119,7 +112,7 @@ export default function CoachingSessionDetailsPage() {
     );
   }
   
-  if (isError || !session || !session.data) {
+  if (isError || !sessionResponse || !sessionResponse.data) {
     return (
       <DashboardLayout>
         <div className="container py-6">
@@ -141,7 +134,7 @@ export default function CoachingSessionDetailsPage() {
     );
   }
   
-  const sessionData = session.data;
+  const sessionData = sessionResponse.data;
   const isSessionOwner = user?.id === sessionData.userId;
   const isCoach = user?.id === sessionData.coachId;
   const sessionDate = new Date(sessionData.scheduledAt);
