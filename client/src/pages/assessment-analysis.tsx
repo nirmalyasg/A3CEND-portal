@@ -7,7 +7,7 @@ import {
   Loader2, ThumbsUp, Award, Lightbulb, Target, 
   CheckCircle, AlertCircle, Save, FileSearch, Info as InfoIcon, 
   FileText, Download, ChevronDown, ChevronUp, Library as LibraryIcon,
-  Maximize2, ExternalLink
+  Maximize2, ExternalLink, Trash2
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -215,6 +215,50 @@ export default function AssessmentAnalysisPage() {
     });
   };
   
+  // Delete document mutation
+  const deleteDocumentMutation = useMutation({
+    mutationFn: async (documentId: number) => {
+      const response = await fetch(`/api/documents/${documentId}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+        }
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to delete document');
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      // Close the dialog
+      setIsDialogOpen(false);
+      
+      // Reset selected document state
+      setSelectedDocumentInsights(null);
+      setSelectedDocumentTitle("");
+      setSelectedDocumentId(null);
+      
+      // Invalidate queries to refresh data
+      queryClient.invalidateQueries({ queryKey: ['/api/documents'] });
+      
+      // Show success toast
+      toast({
+        title: "Document Deleted",
+        description: "The document and its insights have been permanently deleted.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to Delete Document",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   // Save insights from assessment analysis
   const saveInsightsMutation = useMutation({
     mutationFn: async ({ documentId, insights }: { documentId: number, insights: any }) => {
@@ -1368,7 +1412,33 @@ export default function AssessmentAnalysisPage() {
             </div>
           )}
           
-          <DialogFooter>
+          <DialogFooter className="flex justify-between items-center">
+            <div>
+              {selectedDocumentId && (
+                <Button 
+                  variant="destructive" 
+                  size="sm"
+                  onClick={() => {
+                    if (window.confirm("Are you sure you want to delete this document and all its insights? This action cannot be undone.")) {
+                      deleteDocumentMutation.mutate(selectedDocumentId);
+                    }
+                  }}
+                  disabled={deleteDocumentMutation.isPending}
+                >
+                  {deleteDocumentMutation.isPending ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                      Deleting...
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="h-4 w-4 mr-2" />
+                      Delete Document
+                    </>
+                  )}
+                </Button>
+              )}
+            </div>
             <Button 
               variant="outline" 
               onClick={() => setIsDialogOpen(false)}
