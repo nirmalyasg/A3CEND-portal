@@ -772,14 +772,7 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                           variant="outline" 
                           size="sm" 
                           className="mr-2"
-                          onClick={() => {
-                            // Show dialog for adding a new time slot
-                            const date = new Date();
-                            const formattedDate = date.toISOString().split('T')[0];
-                            
-                            // Open the new slot dialog
-                            setShowNewSlotDialog(true);
-                          }}
+                          onClick={handleNewSlotClick}
                         >
                           <Plus className="h-4 w-4 mr-1" />
                           Add New Slot
@@ -835,10 +828,7 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                           variant="outline" 
                           size="sm" 
                           className="mr-2"
-                          onClick={() => {
-                            // Open the recurring slot dialog
-                            setShowRecurringSlotDialog(true);
-                          }}
+                          onClick={handleRecurringSlotClick}
                         >
                           <Plus className="h-4 w-4 mr-1" />
                           Add Recurring Slot
@@ -1410,6 +1400,21 @@ const AvailabilityTab: React.FC<{
 }) => {
   // Add toast to component
   const { toast } = useToast();
+  
+  // Create handlers for dialog management within this component
+  const handleNewSlotClick = () => {
+    // Prepare for adding a new time slot
+    const date = new Date();
+    const formattedDate = date.toISOString().split('T')[0];
+    
+    // Open the new slot dialog using the state variable passed through props
+    setShowNewSlotDialog(true);
+  };
+  
+  const handleRecurringSlotClick = () => {
+    // Open the recurring availability dialog using the state variable passed as props
+    setShowRecurringSlotDialog(true);
+  };
   
   return (
     <div className="space-y-6">
