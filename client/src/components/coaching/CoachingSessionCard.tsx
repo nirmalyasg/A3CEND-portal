@@ -68,9 +68,15 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
   
   const canJoinMeeting = now >= meetingStartWindow && now <= meetingEndWindow && session.status === 'scheduled';
   
-  // Create a fallback meeting URL for Jitsi meetings if no URL is provided
-  const effectiveMeetingUrl = session.meetingUrl || 
-    (session.meetingType === 'jitsi' ? `https://meet.jit.si/a3cend-coaching-${session.id}` : undefined);
+  // Create an internal meeting URL for embedded JaaS meetings
+  // Use the same format as in coaching-session-details.tsx: /coaching/sessions/{id}/meeting
+  const internalMeetingUrl = `/coaching/sessions/${session.id}/meeting`;
+  
+  // Keep the fallback Jitsi URL for reference or future use
+  const fallbackUrl = `https://meet.jit.si/a3cend-coaching-${session.id}`;
+  
+  // Always use internal meeting URL for navigation
+  const effectiveMeetingUrl = internalMeetingUrl;
   
   // Calculate time remaining
   const minutesRemaining = differenceInMinutes(sessionDate, now);
@@ -183,13 +189,11 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
                   size="sm"
                   asChild
                 >
-                  <a 
-                    href={effectiveMeetingUrl || `https://meet.jit.si/a3cend-coaching-${session.id}`} 
-                    target="_blank" 
-                    rel="noopener noreferrer"
+                  <Link 
+                    to={effectiveMeetingUrl || fallbackUrl}
                   >
                     Join Meeting
-                  </a>
+                  </Link>
                 </Button>
               ) : (
                 <Button 
