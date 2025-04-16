@@ -185,9 +185,15 @@ export default function CoachingSessionDetailsPage() {
   
   // Determine meeting link validity
   // Always allow joining for Jitsi meetings even if no explicit URL was provided
-  const meetingLinkActive = (effectiveMeetingUrl || sessionData.meetingType === 'jitsi') && 
-    isScheduled && 
-    isMeetingLinkActive(sessionData.scheduledAt, sessionData.duration);
+  // Coaches should always be able to join meetings a bit earlier to set up
+  const isTimeWindowActive = isMeetingLinkActive(sessionData.scheduledAt, sessionData.duration);
+  
+  // Enhanced meeting link availability logic
+  const meetingLinkActive = isScheduled && 
+    // For coaches: Allow joining 15 minutes before, regardless of the normal window
+    ((isCoach && new Date() >= new Date(new Date(sessionData.scheduledAt).getTime() - 15 * 60000)) ||
+    // For regular users: Use the standard window logic
+    (!isCoach && isTimeWindowActive));
   
   return (
     <DashboardLayout>
@@ -318,47 +324,46 @@ export default function CoachingSessionDetailsPage() {
                   </div>
                 </div>
                 
-                {(effectiveMeetingUrl || sessionData.meetingType === 'jitsi') && (
-                  <div className="flex items-start gap-3">
-                    <Video className="h-5 w-5 text-muted-foreground mt-0.5" />
-                    <div>
-                      <p className="font-medium">Meeting Link</p>
-                      {meetingLinkActive ? (
+                {/* Always show meeting section for both coaches and learners */}
+                <div className="flex items-start gap-3">
+                  <Video className="h-5 w-5 text-muted-foreground mt-0.5" />
+                  <div>
+                    <p className="font-medium">Meeting Link</p>
+                    {meetingLinkActive ? (
+                      <>
+                        <a 
+                          href={effectiveMeetingUrl || fallbackUrl} 
+                          target="_blank" 
+                          rel="noopener noreferrer" 
+                          className="text-blue-600 hover:text-blue-800 hover:underline"
+                        >
+                          Join Meeting
+                        </a>
+                        
+                        {/* Display the actual meeting URL */}
+                        <div className="mt-2 p-2 bg-gray-100 rounded text-xs font-mono break-all">
+                          {effectiveMeetingUrl || fallbackUrl}
+                        </div>
+                      </>
+                    ) : (
+                      isPastSession ? (
+                        <p className="text-muted-foreground">Meeting link expired</p>
+                      ) : (
                         <>
-                          <a 
-                            href={effectiveMeetingUrl || fallbackUrl} 
-                            target="_blank" 
-                            rel="noopener noreferrer" 
-                            className="text-blue-600 hover:text-blue-800 hover:underline"
-                          >
-                            Join Meeting
-                          </a>
+                          <p className="text-muted-foreground">Available 10 minutes before session</p>
                           
-                          {/* Display the actual meeting URL */}
-                          <div className="mt-2 p-2 bg-gray-100 rounded text-xs font-mono break-all">
+                          {/* Show the URL that will be used (for reference) */}
+                          <div className="mt-2 p-2 bg-gray-100 rounded text-xs font-mono break-all text-gray-400">
                             {effectiveMeetingUrl || fallbackUrl}
+                            <span className="block mt-1 text-gray-500 italic">
+                              (Link will be active 10 min before session starts)
+                            </span>
                           </div>
                         </>
-                      ) : (
-                        isPastSession ? (
-                          <p className="text-muted-foreground">Meeting link expired</p>
-                        ) : (
-                          <>
-                            <p className="text-muted-foreground">Available 10 minutes before session</p>
-                            
-                            {/* Show the URL that will be used (for reference) */}
-                            <div className="mt-2 p-2 bg-gray-100 rounded text-xs font-mono break-all text-gray-400">
-                              {effectiveMeetingUrl || fallbackUrl}
-                              <span className="block mt-1 text-gray-500 italic">
-                                (Link will be active 10 min before session starts)
-                              </span>
-                            </div>
-                          </>
-                        )
-                      )}
-                    </div>
+                      )
+                    )}
                   </div>
-                )}
+                </div>
               </CardContent>
             </Card>
             
