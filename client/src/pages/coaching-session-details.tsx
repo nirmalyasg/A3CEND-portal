@@ -149,6 +149,16 @@ export default function CoachingSessionDetailsPage() {
   const sessionData = sessionResponse.data;
   const isSessionOwner = user?.id === sessionData.userId;
   const isCoach = user?.id === sessionData.coachId;
+  
+  // Debug permission status
+  console.log("User permissions:", { 
+    userId: user?.id, 
+    sessionOwnerId: sessionData.userId,
+    coachId: sessionData.coachId,
+    isSessionOwner, 
+    isCoach
+  });
+  
   const sessionDate = new Date(sessionData.scheduledAt);
   const isPastSession = isPast(new Date(sessionDate.getTime() + sessionData.duration * 60000));
   const isCancelled = sessionData.status === 'cancelled';

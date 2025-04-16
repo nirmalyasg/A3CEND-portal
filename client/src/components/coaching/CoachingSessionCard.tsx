@@ -170,14 +170,18 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
                 </div>
               </div>
 
-              {canJoinMeeting && (effectiveMeetingUrl || session.meetingType === 'jitsi') && (
+              {canJoinMeeting && (
                 <Button 
                   className="w-full mt-2 bg-green-600 hover:bg-green-700" 
                   size="sm"
                   asChild
                 >
-                  <a href={effectiveMeetingUrl} target="_blank" rel="noopener noreferrer">
-                    Open Meeting
+                  <a 
+                    href={effectiveMeetingUrl || `https://meet.jit.si/a3cend-coaching-${session.id}`} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                  >
+                    Join Meeting
                   </a>
                 </Button>
               )}
