@@ -860,12 +860,12 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                     <div className="flex justify-between items-center mb-3">
                       <h4 className="font-medium">Recurring Availability</h4>
                       <div>
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
-                          className="mr-2"
-                          onClick={() => {
-                            if (showEditProfile) {
+                        {showEditProfile && (
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            className="mr-2"
+                            onClick={() => {
                               // Create a new recurring availability slot
                               const newRecurring = {
                                 day: 'Monday',
@@ -887,18 +887,12 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                               setTimeout(() => {
                                 window.location.reload();
                               }, 1500);
-                            } else {
-                              toast({
-                                title: "Enable edit mode first",
-                                description: "Click 'Edit Profile' to add recurring availability",
-                                variant: "destructive"
-                              });
-                            }
-                          }}
-                        >
-                          <Plus className="h-4 w-4 mr-1" />
-                          Add Recurring Slot
-                        </Button>
+                            }}
+                          >
+                            <Plus className="h-4 w-4 mr-1" />
+                            Add Recurring Slot
+                          </Button>
+                        )}
                       </div>
                     </div>
                     
@@ -1476,7 +1470,7 @@ const AvailabilityTab: React.FC<{
               </>
             ) : (
               <>
-                <Edit className="h-4 w-4 mr-1" />
+                <PencilIcon className="h-4 w-4 mr-1" />
                 Edit Profile
               </>
             )}
