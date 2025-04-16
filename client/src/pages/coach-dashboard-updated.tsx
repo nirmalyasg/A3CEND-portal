@@ -777,8 +777,8 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                             const date = new Date();
                             const formattedDate = date.toISOString().split('T')[0];
                             
-                            // Use the helper function to show the dialog
-                            handleOpenNewSlotDialog();
+                            // Open the new slot dialog
+                            setShowNewSlotDialog(true);
                           }}
                         >
                           <Plus className="h-4 w-4 mr-1" />
@@ -836,8 +836,8 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                           size="sm" 
                           className="mr-2"
                           onClick={() => {
-                            // Use the helper function to show the recurring slot dialog
-                            handleOpenRecurringSlotDialog();
+                            // Open the recurring slot dialog
+                            setShowRecurringSlotDialog(true);
                           }}
                         >
                           <Plus className="h-4 w-4 mr-1" />
