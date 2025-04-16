@@ -1396,10 +1396,13 @@ const SessionsTab: React.FC<{
                   coachId: session.coachId,
                   user: session.learner ? {
                     id: session.learner.id,
-                    displayName: session.learner.name,
+                    displayName: session.learner.name || 'Unknown Learner',
                     email: session.learner.email,
                     profileImage: session.learner.profileImage
-                  } : undefined,
+                  } : {
+                    id: session.userId,
+                    displayName: session.learnerName || 'Unknown Learner'
+                  },
                   coach: {
                     id: coachProfile?.id || 0,
                     name: coachProfile?.name || '',

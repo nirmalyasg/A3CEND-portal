@@ -135,7 +135,7 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
               <div className="flex items-center bg-gray-50 px-3 py-1.5 rounded-md">
                 <Avatar className="h-7 w-7 mr-2">
                   <AvatarImage src={session.user?.profileImage} />
-                  <AvatarFallback>L</AvatarFallback>
+                  <AvatarFallback>{(session.user?.displayName || 'L').charAt(0)}</AvatarFallback>
                 </Avatar>
                 <div>
                   <div className="text-sm font-medium">{session.user?.displayName || 'Learner'}</div>
@@ -143,18 +143,20 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
                 </div>
               </div>
 
-              {/* Organizer */}
-              <div className="flex items-center bg-gray-50 px-3 py-1.5 rounded-md">
-                <Avatar className="h-7 w-7 mr-2">
-                  <AvatarFallback>O</AvatarFallback>
-                </Avatar>
-                <div>
-                  <div className="text-sm font-medium">
-                    {session.creator?.displayName || session.user?.displayName || 'Organizer'}
+              {/* Only show organizer if different from learner */}
+              {session.creator && session.creator.id !== session.user?.id && (
+                <div className="flex items-center bg-gray-50 px-3 py-1.5 rounded-md">
+                  <Avatar className="h-7 w-7 mr-2">
+                    <AvatarFallback>{(session.creator.displayName || 'O').charAt(0)}</AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <div className="text-sm font-medium">
+                      {session.creator.displayName || 'Organizer'}
+                    </div>
+                    <div className="text-xs text-gray-500">Organizer</div>
                   </div>
-                  <div className="text-xs text-gray-500">Organizer</div>
                 </div>
-              </div>
+              )}
             </div>
           </div>
 
