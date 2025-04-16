@@ -374,12 +374,14 @@ export default function ExternalAssessmentHandler({
         <CardContent className="pb-3">
           <div className="space-y-3">
             {/* Document Upload Status Messages */}
-            {hasAnalyzedDocument ? (
+            {isDocumentCompleted ? (
               <Alert className="bg-green-50 border-green-200">
                 <CheckCircle className="h-4 w-4 text-green-600" />
                 <AlertTitle>Step Completed</AlertTitle>
                 <AlertDescription className="text-sm">
-                  Your assessment document has been uploaded and analyzed successfully.
+                  {hasAnalyzedDocument 
+                    ? "Your assessment document has been uploaded and analyzed successfully."
+                    : "This step has been manually marked as complete."}
                 </AlertDescription>
               </Alert>
             ) : hasUploadedDocument ? (
@@ -395,7 +397,7 @@ export default function ExternalAssessmentHandler({
                 <AlertCircle className="h-4 w-4 text-blue-600" />
                 <AlertTitle>Required Step</AlertTitle>
                 <AlertDescription className="text-sm">
-                  Upload your assessment report to complete this step.
+                  Upload your assessment report or mark this step as complete.
                 </AlertDescription>
               </Alert>
             )}
