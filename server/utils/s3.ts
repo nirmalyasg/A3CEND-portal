@@ -19,8 +19,17 @@ const s3ClientConfig = {
 
 // Get clean bucket name without any paths - removing any trailing slashes or paths
 const BUCKET_NAME = (process.env.S3_BUCKET_NAME || 'a3cendkb').split('/')[0];
+
 // Define bucket prefix for organizing content
-const BUCKET_PREFIX = 'Assessment Reports';
+// Extract prefix from S3_BUCKET_NAME if it exists (everything after the first slash)
+const ENV_PREFIX = process.env.S3_BUCKET_NAME && process.env.S3_BUCKET_NAME.includes('/')
+  ? process.env.S3_BUCKET_NAME.substring(BUCKET_NAME.length + 1)
+  : '';
+
+// Combine any environment prefix with our default assessment reports folder
+const BUCKET_PREFIX = ENV_PREFIX 
+  ? (ENV_PREFIX.endsWith('/') ? ENV_PREFIX : ENV_PREFIX + '/') + 'Assessment Reports' 
+  : 'Assessment Reports';
 
 // Debug the actual configuration being used
 console.log("S3 Configuration Details: ", {
