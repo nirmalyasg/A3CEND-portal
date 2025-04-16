@@ -249,20 +249,6 @@ const createCoachNavSections = (activeTab: string, setTabFn: (tab: string) => vo
         },
       ]
     },
-    {
-      id: "availability",
-      label: "Availability",
-      icon: Clock,
-      items: [
-        { 
-          to: "#", 
-          onClick: () => setTabFn('availability'), 
-          label: "Manage Availability", 
-          icon: CalendarDays,
-          active: activeTab === 'availability'
-        },
-      ]
-    },
   ];
 };
 
@@ -413,6 +399,13 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
             >
               <GraduationCap className="h-4 w-4 inline mr-1" />
               Education
+            </button>
+            <button
+              className={`px-4 py-2 font-medium text-sm transition-colors relative whitespace-nowrap ${profileTab === 'availability' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
+              onClick={() => setProfileTab('availability')}
+            >
+              <CalendarDays className="h-4 w-4 inline mr-1" />
+              Availability
             </button>
           </div>
         </div>
@@ -711,6 +704,173 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                     )}
                   </div>
                 )}
+              </div>
+            </div>
+          )}
+
+          {profileTab === 'availability' && (
+            <div className="space-y-6">
+              <div className="rounded-md bg-slate-50 p-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <CalendarDays className="h-5 w-5 text-primary" />
+                  <h3 className="font-medium">Manage Availability</h3>
+                </div>
+                
+                <div className="space-y-6">
+                  {/* Timezone Section */}
+                  <div className="border rounded-md p-4">
+                    <h4 className="font-medium mb-3">Your Timezone</h4>
+                    <div className="space-y-3">
+                      {showEditProfile ? (
+                        <div className="space-y-4">
+                          <Select defaultValue={coachProfile?.availability?.timezone || 'UTC'}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select your timezone" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="UTC">UTC (Coordinated Universal Time)</SelectItem>
+                              <SelectItem value="America/New_York">Eastern Time (ET)</SelectItem>
+                              <SelectItem value="America/Chicago">Central Time (CT)</SelectItem>
+                              <SelectItem value="America/Denver">Mountain Time (MT)</SelectItem>
+                              <SelectItem value="America/Los_Angeles">Pacific Time (PT)</SelectItem>
+                              <SelectItem value="Europe/London">London (GMT)</SelectItem>
+                              <SelectItem value="Europe/Paris">Central European Time (CET)</SelectItem>
+                              <SelectItem value="Asia/Tokyo">Japan Standard Time (JST)</SelectItem>
+                              <SelectItem value="Asia/Kolkata">India Standard Time (IST)</SelectItem>
+                              <SelectItem value="Australia/Sydney">Australian Eastern Time (AET)</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <div className="flex justify-end">
+                            <Button 
+                              onClick={handleUpdateCoachProfile}
+                              className="flex items-center gap-1"
+                            >
+                              <Save className="h-4 w-4" />
+                              Save Timezone
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-center">
+                          <Clock className="h-4 w-4 mr-2 text-muted-foreground" />
+                          <span>{coachProfile?.availability?.timezone || 'UTC (Coordinated Universal Time)'}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  
+                  {/* Available Time Slots */}
+                  <div className="border rounded-md p-4">
+                    <div className="flex justify-between items-center mb-3">
+                      <h4 className="font-medium">Your Available Time Slots</h4>
+                      <div>
+                        <Button variant="outline" size="sm" className="mr-2">
+                          <Plus className="h-4 w-4 mr-1" />
+                          Add New Slot
+                        </Button>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-3">
+                      {coachProfile?.availability?.availabilitySlots && coachProfile.availability.availabilitySlots.length > 0 ? (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                          {coachProfile.availability.availabilitySlots.map((slot, index) => (
+                            <div key={index} className="border rounded-md p-3 relative">
+                              <div className={`absolute top-2 right-2 px-2 py-1 text-xs rounded-full ${
+                                slot.status === 'available' ? 'bg-green-100 text-green-700' : 
+                                slot.status === 'booked' ? 'bg-red-100 text-red-700' : 
+                                'bg-amber-100 text-amber-700'
+                              }`}>
+                                {slot.status.charAt(0).toUpperCase() + slot.status.slice(1)}
+                              </div>
+                              <div className="mt-4">
+                                <p className="font-medium">{new Date(slot.date).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</p>
+                                <p className="text-sm text-muted-foreground">
+                                  {slot.startTime} - {slot.endTime}
+                                </p>
+                              </div>
+                              {showEditProfile && slot.status === 'available' && (
+                                <div className="mt-3 flex justify-end">
+                                  <Button variant="outline" size="sm" className="text-red-600 hover:text-red-700 text-xs">
+                                    <Trash2 className="h-3 w-3 mr-1" />
+                                    Remove
+                                  </Button>
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="text-center py-8 border border-dashed rounded-md bg-slate-50">
+                          <Calendar className="h-12 w-12 mx-auto text-slate-300" />
+                          <p className="mt-2 text-sm text-muted-foreground">No availability slots configured</p>
+                          <p className="text-xs text-muted-foreground">Add time slots when you're available for coaching sessions</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  
+                  {/* Recurring Availability */}
+                  <div className="border rounded-md p-4">
+                    <div className="flex justify-between items-center mb-3">
+                      <h4 className="font-medium">Recurring Availability</h4>
+                      <div>
+                        <Button variant="outline" size="sm" className="mr-2">
+                          <Plus className="h-4 w-4 mr-1" />
+                          Add Recurring Slot
+                        </Button>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-3">
+                      {coachProfile?.availability?.recurringAvailability && coachProfile.availability.recurringAvailability.length > 0 ? (
+                        <div className="space-y-4">
+                          {coachProfile.availability.recurringAvailability.map((recur, index) => (
+                            <div key={index} className="border rounded-md p-3">
+                              <div className="flex justify-between items-center">
+                                <p className="font-medium">{recur.day}</p>
+                                <Badge variant="outline" className={recur.repeatWeekly ? 'bg-blue-50 text-blue-700 border-blue-200' : ''}>
+                                  {recur.repeatWeekly ? 'Weekly' : 'Once'}
+                                </Badge>
+                              </div>
+                              <div className="mt-2 space-y-2">
+                                {recur.slots.map((timeSlot, idx) => (
+                                  <div key={idx} className="flex items-center text-sm">
+                                    <Clock className="h-3.5 w-3.5 mr-2 text-muted-foreground" />
+                                    <span>{timeSlot.startTime} - {timeSlot.endTime}</span>
+                                    {showEditProfile && (
+                                      <Button variant="ghost" size="sm" className="ml-auto h-6 w-6 p-0 text-red-600">
+                                        <X className="h-4 w-4" />
+                                      </Button>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                              {showEditProfile && (
+                                <div className="mt-3 flex justify-end gap-2">
+                                  <Button variant="outline" size="sm" className="text-xs">
+                                    <PencilIcon className="h-3 w-3 mr-1" />
+                                    Edit
+                                  </Button>
+                                  <Button variant="outline" size="sm" className="text-red-600 hover:text-red-700 text-xs">
+                                    <Trash2 className="h-3 w-3 mr-1" />
+                                    Remove
+                                  </Button>
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="text-center py-8 border border-dashed rounded-md bg-slate-50">
+                          <Repeat className="h-12 w-12 mx-auto text-slate-300" />
+                          <p className="mt-2 text-sm text-muted-foreground">No recurring availability configured</p>
+                          <p className="text-xs text-muted-foreground">Set up recurring weekly time slots when you're available</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           )}
