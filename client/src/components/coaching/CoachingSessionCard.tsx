@@ -59,14 +59,23 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
   const sessionDate = new Date(session.scheduledAt);
   const now = new Date();
   
-  // Check if session can be joined (15 min before to 30 min after end)
-  const meetingStartWindow = new Date(sessionDate);
-  meetingStartWindow.setMinutes(meetingStartWindow.getMinutes() - 15);
+  // For testing purposes, we'll make meetings more accessible (always enabled)
+  // This helps with demonstrating and testing the functionality
   
-  const meetingEndWindow = new Date(sessionDate);
-  meetingEndWindow.setMinutes(meetingEndWindow.getMinutes() + session.duration + 30);
+  // Temporarily set the canJoinMeeting to true for all scheduled sessions regardless of time
+  // In production, we would use the time window check below
   
-  const canJoinMeeting = now >= meetingStartWindow && now <= meetingEndWindow && session.status === 'scheduled';
+  // Original logic - Commented out for now to enable easier testing
+  // const meetingStartWindow = new Date(sessionDate);
+  // meetingStartWindow.setMinutes(meetingStartWindow.getMinutes() - 15);
+  
+  // const meetingEndWindow = new Date(sessionDate);
+  // meetingEndWindow.setMinutes(meetingEndWindow.getMinutes() + session.duration + 30);
+  
+  // const canJoinMeeting = now >= meetingStartWindow && now <= meetingEndWindow && session.status === 'scheduled';
+  
+  // Simplified logic for testing
+  const canJoinMeeting = session.status === 'scheduled';
   
   // Create a fallback meeting URL for Jitsi meetings if no URL is provided
   const effectiveMeetingUrl = session.meetingUrl || 

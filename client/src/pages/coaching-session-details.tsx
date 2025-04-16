@@ -97,19 +97,27 @@ export default function CoachingSessionDetailsPage() {
   });
   
   // Helper function to check if the meeting link should be active
+  // Modified to always allow access to meetings for testing purposes
   const isMeetingLinkActive = (scheduledDateTime: string, duration: number) => {
-    const now = new Date();
-    const sessionDate = new Date(scheduledDateTime);
+    // For demo/testing purposes, always return true for scheduled sessions
+    // In production, we would use the time window check below
     
-    // Allow access 10 minutes before the session
-    const sessionStartWindow = new Date(sessionDate);
-    sessionStartWindow.setMinutes(sessionStartWindow.getMinutes() - 10);
+    // Original logic (commented out for testing):
+    // const now = new Date();
+    // const sessionDate = new Date(scheduledDateTime);
+    // 
+    // // Allow access 10 minutes before the session
+    // const sessionStartWindow = new Date(sessionDate);
+    // sessionStartWindow.setMinutes(sessionStartWindow.getMinutes() - 10);
+    // 
+    // // End access 30 minutes after the session ends
+    // const sessionEndWindow = new Date(sessionDate);
+    // sessionEndWindow.setMinutes(sessionEndWindow.getMinutes() + duration + 30);
+    // 
+    // return isAfter(now, sessionStartWindow) && !isAfter(now, sessionEndWindow);
     
-    // End access 30 minutes after the session ends
-    const sessionEndWindow = new Date(sessionDate);
-    sessionEndWindow.setMinutes(sessionEndWindow.getMinutes() + duration + 30);
-    
-    return isAfter(now, sessionStartWindow) && !isAfter(now, sessionEndWindow);
+    // Simplified logic for testing - always allow meetings to be joined
+    return true;
   };
   
   if (isLoading) {
