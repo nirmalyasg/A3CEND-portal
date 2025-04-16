@@ -51,9 +51,9 @@ const AdminAssessmentAssignments: React.FC = () => {
   const { toast } = useToast();
   const [showFilters, setShowFilters] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('');
-  const [assessmentFilter, setAssessmentFilter] = useState<string>('');
-  const [learnerFilter, setLearnerFilter] = useState<string>('');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [assessmentFilter, setAssessmentFilter] = useState<string>('all');
+  const [learnerFilter, setLearnerFilter] = useState<string>('all');
   const [sortBy, setSortBy] = useState<string>('dateDesc');
   
   // Fetch assessment assignments made by the admin
@@ -97,14 +97,14 @@ const AdminAssessmentAssignments: React.FC = () => {
           (assignment.assignedToUser?.email || '').toLowerCase().includes(searchLower);
           
         // Filter by status
-        const matchesStatus = statusFilter === '' || assignment.status === statusFilter;
+        const matchesStatus = statusFilter === 'all' || assignment.status === statusFilter;
         
         // Filter by assessment
-        const matchesAssessment = assessmentFilter === '' || 
+        const matchesAssessment = assessmentFilter === 'all' || 
           assignment.assessment?.title === assessmentFilter;
           
         // Filter by learner
-        const matchesLearner = learnerFilter === '' ||
+        const matchesLearner = learnerFilter === 'all' ||
           assignment.assignedToUser?.displayName === learnerFilter ||
           assignment.assignedToUser?.email === learnerFilter;
           
@@ -163,9 +163,9 @@ const AdminAssessmentAssignments: React.FC = () => {
   // Reset all filters
   const resetFilters = () => {
     setSearchTerm('');
-    setStatusFilter('');
-    setAssessmentFilter('');
-    setLearnerFilter('');
+    setStatusFilter('all');
+    setAssessmentFilter('all');
+    setLearnerFilter('all');
     setSortBy('dateDesc');
   };
 
@@ -227,7 +227,7 @@ const AdminAssessmentAssignments: React.FC = () => {
                         <SelectValue placeholder="All Assessments" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">All Assessments</SelectItem>
+                        <SelectItem value="all">All Assessments</SelectItem>
                         {uniqueAssessments.map(assessment => (
                           <SelectItem key={assessment} value={assessment}>
                             {assessment}
@@ -244,7 +244,7 @@ const AdminAssessmentAssignments: React.FC = () => {
                         <SelectValue placeholder="All Learners" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">All Learners</SelectItem>
+                        <SelectItem value="all">All Learners</SelectItem>
                         {uniqueLearners.map(learner => (
                           <SelectItem key={learner} value={learner}>
                             {learner}
@@ -261,7 +261,7 @@ const AdminAssessmentAssignments: React.FC = () => {
                         <SelectValue placeholder="All Statuses" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">All Statuses</SelectItem>
+                        <SelectItem value="all">All Statuses</SelectItem>
                         <SelectItem value="pending">Pending</SelectItem>
                         <SelectItem value="in_progress">In Progress</SelectItem>
                         <SelectItem value="completed">Completed</SelectItem>
