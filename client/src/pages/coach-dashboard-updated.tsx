@@ -836,35 +836,8 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                           size="sm" 
                           className="mr-2"
                           onClick={() => {
-                            if (showEditProfile) {
-                              // Create a new recurring availability slot
-                              const newRecurring = {
-                                day: 'Monday',
-                                slots: [{ startTime: '09:00', endTime: '12:00' }],
-                                repeatWeekly: true
-                              };
-                              
-                              // Add to current recurring slots or create new array
-                              const currentRecurring = coachProfile?.availability?.recurringAvailability || [];
-                              const updatedRecurring = [...currentRecurring, newRecurring];
-                              
-                              // Show toast notification
-                              toast({
-                                title: "New recurring availability added",
-                                description: `Added recurring slot for Monday from 09:00 to 12:00`,
-                              });
-                              
-                              // Reload the page after a brief delay
-                              setTimeout(() => {
-                                window.location.reload();
-                              }, 1500);
-                            } else {
-                              // Show dialog for adding recurring availability (simplified for demo)
-                              toast({
-                                title: "Adding recurring availability",
-                                description: "In a full implementation, this would open a day/time picker dialog."
-                              });
-                            }
+                            // Open the recurring availability dialog
+                            setShowRecurringSlotDialog(true);
                           }}
                         >
                           <Plus className="h-4 w-4 mr-1" />
