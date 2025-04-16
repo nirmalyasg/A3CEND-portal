@@ -1017,7 +1017,7 @@ const DashboardTab: React.FC<{
                 </p>
               </div>
               <Button variant="outline" size="sm" asChild>
-                <Link to={`/coaching-sessions/${session.id}`}>
+                <Link to={`/coaching/sessions/${session.id}`}>
                   View Details
                 </Link>
               </Button>
@@ -1350,7 +1350,7 @@ const NotesTab: React.FC<{
                     </div>
                     
                     {note.session && (
-                      <Link to={`/coaching-sessions/${note.session.id}`} className="text-sm text-primary hover:underline block mb-2">
+                      <Link to={`/coaching/sessions/${note.session.id}`} className="text-sm text-primary hover:underline block mb-2">
                         {note.session.topic} ({new Date(note.session.scheduledAt).toLocaleDateString()})
                       </Link>
                     )}
@@ -1673,7 +1673,7 @@ const AvailabilityTab: React.FC<{
                       
                       {(isBooked || isTentative) && slot.sessionId && (
                         <Button variant="ghost" size="sm" asChild>
-                          <Link to={`/coaching-sessions/${slot.sessionId}`}>
+                          <Link to={`/coaching/sessions/${slot.sessionId}`}>
                             View Session
                           </Link>
                         </Button>
