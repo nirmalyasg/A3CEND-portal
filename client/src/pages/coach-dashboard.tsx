@@ -48,6 +48,14 @@ import {
   X,
   FileText,
   MapPin,
+  Save,
+  Award,
+  ExternalLink,
+  Globe,
+  Compass,
+  Linkedin,
+  Star,
+  Briefcase,
   Mail,
   UserPlus,
   Briefcase,
@@ -814,15 +822,12 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="bg-muted/30 p-4 rounded-lg">
               <h3 className="text-sm font-medium text-muted-foreground">Total Sessions</h3>
-              <p className="text-2xl font-bold">{coachSessionsResponse?.success ? coachSessionsResponse.data.length : 0}</p>
+              <p className="text-2xl font-bold">{coachSessions?.length || 0}</p>
             </div>
             <div className="bg-muted/30 p-4 rounded-lg">
               <h3 className="text-sm font-medium text-muted-foreground">Upcoming Sessions</h3>
               <p className="text-2xl font-bold">
-                {coachSessionsResponse?.success ? 
-                  coachSessionsResponse.data.filter((s: CoachSession) => new Date(s.scheduledAt) > new Date() && s.status !== 'cancelled').length 
-                  : 0
-                }
+                {coachSessions?.filter(s => new Date(s.scheduledAt) > new Date() && s.status !== 'cancelled').length || 0}
               </p>
             </div>
             <div className="bg-muted/30 p-4 rounded-lg">
