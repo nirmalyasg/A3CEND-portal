@@ -60,7 +60,9 @@ import {
   UserPlus,
   User,
   Users,
-  Loader2
+  Loader2,
+  Calendar,
+  Repeat
 } from 'lucide-react';
 import DashboardLayout from '@/components/layout/dashboard-layout';
 import CoacheesTab from '@/components/coaching/coachees-tab';
