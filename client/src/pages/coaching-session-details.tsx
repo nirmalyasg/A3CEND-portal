@@ -258,7 +258,7 @@ export default function CoachingSessionDetailsPage() {
               {meetingLinkActive ? (
                 <Button asChild size="sm">
                   <a 
-                    href={effectiveMeetingUrl || `https://meet.jit.si/a3cend-coaching-${sessionData.id}`} 
+                    href={effectiveMeetingUrl || fallbackUrl} 
                     target="_blank" 
                     rel="noopener noreferrer"
                   >
@@ -326,7 +326,7 @@ export default function CoachingSessionDetailsPage() {
                       {meetingLinkActive ? (
                         <>
                           <a 
-                            href={effectiveMeetingUrl || `https://meet.jit.si/a3cend-coaching-${sessionData.id}`} 
+                            href={effectiveMeetingUrl || fallbackUrl} 
                             target="_blank" 
                             rel="noopener noreferrer" 
                             className="text-blue-600 hover:text-blue-800 hover:underline"
@@ -336,7 +336,7 @@ export default function CoachingSessionDetailsPage() {
                           
                           {/* Display the actual meeting URL */}
                           <div className="mt-2 p-2 bg-gray-100 rounded text-xs font-mono break-all">
-                            {effectiveMeetingUrl || `https://meet.jit.si/a3cend-coaching-${sessionData.id}`}
+                            {effectiveMeetingUrl || fallbackUrl}
                           </div>
                         </>
                       ) : (
@@ -348,7 +348,7 @@ export default function CoachingSessionDetailsPage() {
                             
                             {/* Show the URL that will be used (for reference) */}
                             <div className="mt-2 p-2 bg-gray-100 rounded text-xs font-mono break-all text-gray-400">
-                              {effectiveMeetingUrl || `https://meet.jit.si/a3cend-coaching-${sessionData.id}`}
+                              {effectiveMeetingUrl || fallbackUrl}
                               <span className="block mt-1 text-gray-500 italic">
                                 (Link will be active 10 min before session starts)
                               </span>
