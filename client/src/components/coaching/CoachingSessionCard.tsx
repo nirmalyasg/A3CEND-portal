@@ -13,6 +13,7 @@ import { Eye, Edit, Video } from 'lucide-react';
 interface User {
   id: number;
   displayName: string;
+  username?: string;
   email?: string;
   profileImage?: string;
   userType?: string;
@@ -135,10 +136,16 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
               <div className="flex items-center bg-gray-50 px-3 py-1.5 rounded-md">
                 <Avatar className="h-7 w-7 mr-2">
                   <AvatarImage src={session.user?.profileImage} />
-                  <AvatarFallback>{(session.user?.displayName || 'L').charAt(0)}</AvatarFallback>
+                  <AvatarFallback>
+                    {session.user?.displayName ? session.user.displayName.charAt(0) : 
+                     session.user?.username ? session.user.username.charAt(0) : 
+                     session.user?.email ? session.user.email.charAt(0) : 'L'}
+                  </AvatarFallback>
                 </Avatar>
                 <div>
-                  <div className="text-sm font-medium">{session.user?.displayName || 'Learner'}</div>
+                  <div className="text-sm font-medium">
+                    {session.user?.displayName || session.user?.username || session.user?.email || 'Learner'}
+                  </div>
                   <div className="text-xs text-gray-500">Learner</div>
                 </div>
               </div>

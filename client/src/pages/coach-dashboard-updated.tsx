@@ -1412,11 +1412,14 @@ const SessionsTab: React.FC<{
                   user: session.learner ? {
                     id: session.learner.id,
                     displayName: session.learner.name || 'Unknown Learner',
+                    username: session.learner.username,
                     email: session.learner.email,
                     profileImage: session.learner.profileImage
                   } : {
                     id: session.userId,
-                    displayName: session.learnerName || 'Unknown Learner'
+                    displayName: session.learnerName || 'Unknown Learner',
+                    username: session.learnerUsername,
+                    email: session.learnerEmail
                   },
                   coach: {
                     id: coachProfile?.id || 0,
