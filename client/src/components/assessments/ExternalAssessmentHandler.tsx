@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -287,25 +287,8 @@ export default function ExternalAssessmentHandler({
     markDocumentPartCompleteMutation.mutate();
   };
 
-  const isCompleted = status === "completed";
-  const isInProgress = status === "in_progress";
-  const isStarted = isInProgress || isCompleted; 
-  const hasUploadedDocument = documentResponse?.hasAssessmentDocument || false;
-  const hasAnalyzedDocument = documentResponse?.hasAnalyzedAssessment || false;
-
-  // We'll consider the external part completed if the local state is set OR if the assessment is already fully completed
-  const isExternalCompleted = isExternalPartCompleted || isCompleted;
-  
-  // We'll consider the document part completed if the document is analyzed OR if the manual override is set
-  const isDocumentCompleted = hasAnalyzedDocument || isDocumentPartCompleted || isCompleted;
-  
-  // Determine if the "Mark Complete" button should be enabled
-  // Both steps must be completed: external part marked complete and document part marked complete
-  const canMarkComplete = isStarted && isExternalCompleted && isDocumentCompleted && !isCompleted;
-
   // Handle marking the entire assessment as complete
-  // Use useCallback to memoize this function to avoid recreating it on every render
-  const handleMarkComplete = useCallback(() => {
+  const handleMarkComplete = () => {
     // Log diagnostic information
     console.log(`[${title || 'Assessment'} ID:${assessmentId}] Marking assessment as complete:`, {
       isStarted,
@@ -320,18 +303,7 @@ export default function ExternalAssessmentHandler({
     
     // Force the assignment status to 'completed'
     markCompleteStatusMutation.mutate();
-  }, [
-    title, 
-    assessmentId, 
-    isStarted, 
-    isExternalPartCompleted, 
-    isDocumentPartCompleted, 
-    isCompleted, 
-    canMarkComplete, 
-    status, 
-    setIsMarkingComplete, 
-    markCompleteStatusMutation
-  ]);
+  };
 
   // Navigate to assessment analysis page for document upload
   const handleNavigateToUpload = () => {
@@ -348,31 +320,34 @@ export default function ExternalAssessmentHandler({
       refetchDocuments();
     }, 1000);
   };
-  
-  // Additional diagnostic logging for troubleshooting Big Five assessment completion
-  useEffect(() => {
-    console.log(`[${title || 'Assessment'} ID:${assessmentId}] Checking auto-completion conditions:`, {
-      isStarted,
-      externalCompleted: isExternalCompleted,
-      documentCompleted: isDocumentCompleted,
-      isCompleted,
-      canMarkComplete,
-      status,
-      isMarkingComplete
-    });
-  }, [title, assessmentId, isStarted, isExternalCompleted, isDocumentCompleted, isCompleted, canMarkComplete, status, isMarkingComplete]);
 
+  const isCompleted = status === "completed";
+  const isInProgress = status === "in_progress";
+  const isStarted = isInProgress || isCompleted; 
+  const hasUploadedDocument = documentResponse?.hasAssessmentDocument || false;
+  const hasAnalyzedDocument = documentResponse?.hasAnalyzedAssessment || false;
+
+  // We'll consider the external part completed if the local state is set OR if the assessment is already fully completed
+  const isExternalCompleted = isExternalPartCompleted || isCompleted;
+  
+  // We'll consider the document part completed if the document is analyzed OR if the manual override is set
+  const isDocumentCompleted = hasAnalyzedDocument || isDocumentPartCompleted || isCompleted;
+  
+  // Determine if the "Mark Complete" button should be enabled
+  // Both steps must be completed: external part marked complete and document part marked complete
+  const canMarkComplete = isStarted && isExternalCompleted && isDocumentCompleted && !isCompleted;
+  
   // Auto-mark as complete when both steps are done
   useEffect(() => {
     if (canMarkComplete && !isMarkingComplete) {
-      console.log(`[${title || 'Assessment'} ID:${assessmentId}] Auto-marking assessment as complete - both steps are done`);
+      console.log("Auto-marking assessment as complete - both steps are done");
       // Small delay to ensure UI updates first
       const timer = setTimeout(() => {
         handleMarkComplete();
       }, 1500);
       return () => clearTimeout(timer);
     }
-  }, [canMarkComplete, isMarkingComplete, handleMarkComplete, title, assessmentId]);
+  }, [canMarkComplete, isMarkingComplete, handleMarkComplete, assignmentId]);
 
   if (isLoadingDocument) {
     return (
