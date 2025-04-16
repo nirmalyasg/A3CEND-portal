@@ -278,7 +278,19 @@ export default function ExternalAssessmentHandler({
 
   // Handle marking the entire assessment as complete
   const handleMarkComplete = () => {
+    // Log diagnostic information
+    console.log(`[${title || 'Assessment'} ID:${assessmentId}] Marking assessment as complete:`, {
+      isStarted,
+      isExternalCompleted,
+      isDocumentCompleted,
+      isCompleted,
+      canMarkComplete,
+      status
+    });
+    
     setIsMarkingComplete(true);
+    
+    // Force the assignment status to 'completed'
     markCompleteStatusMutation.mutate();
   };
 
