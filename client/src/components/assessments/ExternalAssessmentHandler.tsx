@@ -103,10 +103,21 @@ export default function ExternalAssessmentHandler({
   // Status update mutation for marking as complete
   const markCompleteStatusMutation = useMutation({
     mutationFn: async () => {
+      console.log(`[${title || 'Assessment'} ID:${assessmentId}] Sending completion request to server for assignment ${assignmentId}`);
+      
       return apiRequest(`/api/assessments-360/assignments/${assignmentId}`, {
         method: 'PATCH',
         body: JSON.stringify({
-          status: 'completed'
+          status: 'completed',
+          // Include additional completion data to help with debugging
+          metadata: {
+            isExternalCompleted: isExternalCompleted,
+            isDocumentCompleted: isDocumentCompleted,
+            completedVia: 'ExternalAssessmentHandler',
+            completedAt: new Date().toISOString(),
+            assessmentId: assessmentId,
+            assessmentTitle: title
+          }
         })
       });
     },
