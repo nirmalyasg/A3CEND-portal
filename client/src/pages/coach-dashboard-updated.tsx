@@ -1036,7 +1036,7 @@ const DashboardTab: React.FC<{
                       {new Date(session.scheduledAt).toLocaleDateString()} • {new Date(session.scheduledAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
                     </p>
                     <p className="text-sm mt-1">
-                      With: {session.learner?.name || 'Unknown Learner'}
+                      With: {session.learner?.name || session.learnerName || 'Unknown Learner'}
                     </p>
                   </div>
                   <Button variant="outline" size="sm" asChild>
@@ -1178,9 +1178,15 @@ const SessionsTab: React.FC<{
     if (statusFilter === 'cancelled' && session.status !== 'cancelled') return false;
     
     // Filter by search term (topic or learner name)
-    if (searchTerm && !session.topic.toLowerCase().includes(searchTerm.toLowerCase()) && 
-        !(session.learner?.name || '').toLowerCase().includes(searchTerm.toLowerCase())) {
-      return false;
+    if (searchTerm) {
+      const searchLower = searchTerm.toLowerCase();
+      const learnerName = session.learner?.name || session.learnerName || '';
+      const matchesTopic = session.topic.toLowerCase().includes(searchLower);
+      const matchesLearner = learnerName.toLowerCase().includes(searchLower);
+      
+      if (!matchesTopic && !matchesLearner) {
+        return false;
+      }
     }
     
     return true;
@@ -1307,10 +1313,19 @@ const SessionsTab: React.FC<{
         <div className="mt-3 pt-3 border-t flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Avatar className="h-6 w-6">
-              <AvatarImage src={session.learner?.profileImage || ''} alt={session.learner?.name || 'Learner'} />
-              <AvatarFallback>{(session.learner?.name || 'L').charAt(0)}</AvatarFallback>
+              <AvatarImage src={session.learner?.profileImage || ''} alt={session.learner?.name || session.learnerName || 'Learner'} />
+              <AvatarFallback>
+                {session.learner?.name 
+                  ? session.learner.name.charAt(0)
+                  : session.learnerName 
+                    ? session.learnerName.charAt(0)
+                    : 'L'
+                }
+              </AvatarFallback>
             </Avatar>
-            <span className="text-sm">{session.learner?.name || 'Unknown Learner'}</span>
+            <span className="text-sm">
+              {session.learner?.name || session.learnerName || 'Unknown Learner'}
+            </span>
           </div>
           
           {showJoin && !isPast && !isCancelled && canJoinMeeting && (
