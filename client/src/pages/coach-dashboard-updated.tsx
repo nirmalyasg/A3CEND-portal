@@ -1436,6 +1436,8 @@ const AvailabilityTab: React.FC<{
   handleAddAvailabilitySlot: () => void;
   handleUpdateGeneralAvailability: () => void;
   addAvailabilityMutation: any;
+  showEditProfile: boolean;
+  setShowEditProfile: (value: boolean) => void;
 }> = ({
   coachProfile,
   selectedDate,
@@ -1450,7 +1452,9 @@ const AvailabilityTab: React.FC<{
   setTimezone,
   handleAddAvailabilitySlot,
   handleUpdateGeneralAvailability,
-  addAvailabilityMutation
+  addAvailabilityMutation,
+  showEditProfile,
+  setShowEditProfile
 }) => {
   // Add toast to component
   const { toast } = useToast();
@@ -1458,8 +1462,34 @@ const AvailabilityTab: React.FC<{
   return (
     <div className="space-y-6">
       <div className="bg-white p-6 rounded-md shadow-sm border">
-        <h2 className="text-xl font-bold mb-4">Manage Availability</h2>
-        
+        <div className="flex justify-between items-center mb-4">
+          <h2 className="text-xl font-bold">Manage Availability</h2>
+          <Button
+            variant="outline"
+            className="flex items-center gap-1"
+            onClick={() => setShowEditProfile(!showEditProfile)}
+          >
+            {showEditProfile ? (
+              <>
+                <X className="h-4 w-4 mr-1" />
+                Cancel Editing
+              </>
+            ) : (
+              <>
+                <Edit className="h-4 w-4 mr-1" />
+                Edit Profile
+              </>
+            )}
+          </Button>
+        </div>
+
+        {!showEditProfile && (
+          <div className="bg-amber-50 border border-amber-200 rounded-md p-4 mb-6 flex items-center text-amber-800">
+            <AlertCircle className="h-5 w-5 mr-2 flex-shrink-0" />
+            <p>Enable edit mode first - Click 'Edit Profile' to add new availability slots</p>
+          </div>
+        )}
+
         <div className="grid md:grid-cols-2 gap-6">
           <Card>
             <CardHeader>
@@ -1474,12 +1504,13 @@ const AvailabilityTab: React.FC<{
                   placeholder="E.g., Available weekdays between 9 AM - 5 PM EST" 
                   value={generalAvailability}
                   onChange={(e) => setGeneralAvailability(e.target.value)}
+                  disabled={!showEditProfile}
                 />
               </div>
               
               <div className="space-y-2">
                 <Label htmlFor="timezone">Your primary timezone</Label>
-                <Select value={timezone} onValueChange={setTimezone}>
+                <Select value={timezone} onValueChange={setTimezone} disabled={!showEditProfile}>
                   <SelectTrigger id="timezone">
                     <SelectValue placeholder="Select timezone" />
                   </SelectTrigger>
@@ -1498,101 +1529,106 @@ const AvailabilityTab: React.FC<{
               </div>
             </CardContent>
             <CardFooter>
-              <Button onClick={handleUpdateGeneralAvailability}>
+              <Button 
+                onClick={handleUpdateGeneralAvailability} 
+                disabled={!showEditProfile}
+              >
                 Update General Availability
               </Button>
             </CardFooter>
           </Card>
           
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Add Availability Slot</CardTitle>
-              <CardDescription>Add specific time slots when you're available</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label>Date</Label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className="w-full justify-start text-left font-normal"
-                    >
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {selectedDate ? format(selectedDate, "PPP") : "Select a date"}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0">
-                    <CalendarComponent
-                      mode="single"
-                      selected={selectedDate}
-                      onSelect={setSelectedDate}
-                      initialFocus
-                    />
-                  </PopoverContent>
-                </Popover>
-              </div>
-              
-              <div className="grid grid-cols-2 gap-4">
+          {showEditProfile && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Add Availability Slot</CardTitle>
+                <CardDescription>Add specific time slots when you're available</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="start-time">Start Time</Label>
-                  <Select value={startTime} onValueChange={setStartTime}>
-                    <SelectTrigger id="start-time">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {Array.from({ length: 24 }).map((_, hour) => (
-                        <React.Fragment key={hour}>
-                          <SelectItem value={`${hour.toString().padStart(2, '0')}:00`}>
-                            {hour.toString().padStart(2, '0')}:00
-                          </SelectItem>
-                          <SelectItem value={`${hour.toString().padStart(2, '0')}:30`}>
-                            {hour.toString().padStart(2, '0')}:30
-                          </SelectItem>
-                        </React.Fragment>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Label>Date</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className="w-full justify-start text-left font-normal"
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {selectedDate ? format(selectedDate, "PPP") : "Select a date"}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0">
+                      <CalendarComponent
+                        mode="single"
+                        selected={selectedDate}
+                        onSelect={setSelectedDate}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
                 </div>
                 
-                <div className="space-y-2">
-                  <Label htmlFor="end-time">End Time</Label>
-                  <Select value={endTime} onValueChange={setEndTime}>
-                    <SelectTrigger id="end-time">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {Array.from({ length: 24 }).map((_, hour) => (
-                        <React.Fragment key={hour}>
-                          <SelectItem value={`${hour.toString().padStart(2, '0')}:00`}>
-                            {hour.toString().padStart(2, '0')}:00
-                          </SelectItem>
-                          <SelectItem value={`${hour.toString().padStart(2, '0')}:30`}>
-                            {hour.toString().padStart(2, '0')}:30
-                          </SelectItem>
-                        </React.Fragment>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="start-time">Start Time</Label>
+                    <Select value={startTime} onValueChange={setStartTime}>
+                      <SelectTrigger id="start-time">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Array.from({ length: 24 }).map((_, hour) => (
+                          <React.Fragment key={hour}>
+                            <SelectItem value={`${hour.toString().padStart(2, '0')}:00`}>
+                              {hour.toString().padStart(2, '0')}:00
+                            </SelectItem>
+                            <SelectItem value={`${hour.toString().padStart(2, '0')}:30`}>
+                              {hour.toString().padStart(2, '0')}:30
+                            </SelectItem>
+                          </React.Fragment>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="end-time">End Time</Label>
+                    <Select value={endTime} onValueChange={setEndTime}>
+                      <SelectTrigger id="end-time">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Array.from({ length: 24 }).map((_, hour) => (
+                          <React.Fragment key={hour}>
+                            <SelectItem value={`${hour.toString().padStart(2, '0')}:00`}>
+                              {hour.toString().padStart(2, '0')}:00
+                            </SelectItem>
+                            <SelectItem value={`${hour.toString().padStart(2, '0')}:30`}>
+                              {hour.toString().padStart(2, '0')}:30
+                            </SelectItem>
+                          </React.Fragment>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
-              </div>
-            </CardContent>
-            <CardFooter>
-              <Button onClick={handleAddAvailabilitySlot} disabled={addAvailabilityMutation.isPending}>
-                {addAvailabilityMutation.isPending ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Adding...
-                  </>
-                ) : (
-                  <>
-                    <Plus className="mr-2 h-4 w-4" />
-                    Add Availability
-                  </>
-                )}
-              </Button>
-            </CardFooter>
-          </Card>
+              </CardContent>
+              <CardFooter>
+                <Button onClick={handleAddAvailabilitySlot} disabled={addAvailabilityMutation.isPending}>
+                  {addAvailabilityMutation.isPending ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Adding...
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="mr-2 h-4 w-4" />
+                      Add Availability
+                    </>
+                  )}
+                </Button>
+              </CardFooter>
+            </Card>
+          )}
         </div>
         
         <div className="mt-8">
