@@ -68,6 +68,10 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
   
   const canJoinMeeting = now >= meetingStartWindow && now <= meetingEndWindow && session.status === 'scheduled';
   
+  // Create a fallback meeting URL for Jitsi meetings if no URL is provided
+  const effectiveMeetingUrl = session.meetingUrl || 
+    (session.meetingType === 'jitsi' ? `https://meet.jit.si/a3cend-coaching-${session.id}` : undefined);
+  
   // Calculate time remaining
   const minutesRemaining = differenceInMinutes(sessionDate, now);
   const hoursRemaining = Math.floor(minutesRemaining / 60);
@@ -83,13 +87,12 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
     timeRemainingText = `${remainingMinutes} min remaining`;
   }
 
-  // Generate the correct detail URL based on whether user is coach or learner
-  const detailsUrl = isCoach 
-    ? `/coaching/sessions/${session.id}` 
-    : `/coaching-session-details/${session.id}`;
+  // Always use the standardized URL format for session details
+  const detailsUrl = `/coaching/sessions/${session.id}`;
     
   // For debugging only - make sure we're using the right URL format and ID
   console.log(`Generated session details URL: ${detailsUrl} for session ID: ${session.id}`);
+  console.log(`Session meeting info - Type: ${session.meetingType}, URL: ${session.meetingUrl}, Can join: ${canJoinMeeting}`);
 
   return (
     <Card className="overflow-hidden border border-gray-200 mb-4">
@@ -167,13 +170,13 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
                 </div>
               </div>
 
-              {canJoinMeeting && session.meetingUrl && (
+              {canJoinMeeting && (effectiveMeetingUrl || session.meetingType === 'jitsi') && (
                 <Button 
                   className="w-full mt-2 bg-green-600 hover:bg-green-700" 
                   size="sm"
                   asChild
                 >
-                  <a href={session.meetingUrl} target="_blank" rel="noopener noreferrer">
+                  <a href={effectiveMeetingUrl} target="_blank" rel="noopener noreferrer">
                     Open Meeting
                   </a>
                 </Button>

@@ -69,12 +69,19 @@ interface CoachingSession {
 }
 
 export default function CoachingSessionDetailsPage() {
-  const { id } = useParams();
+  const { id, sessionId: sessionIdParam } = useParams();
+  
+  // Handle different parameter naming depending on the route
+  // In App.tsx, we have two routes:
+  // - /coaching/sessions/:sessionId
+  // - /coaching-session-details/:id
+  const rawId = sessionIdParam || id;
+  
   // Add validation to handle potential NaN situations with the ID
-  const sessionId = id ? parseInt(id as string) : 0;
+  const sessionId = rawId ? parseInt(rawId as string) : 0;
   
   // Log debugging information about the parsed ID
-  console.log(`Coaching session details page - ID param: ${id}, parsed sessionId: ${sessionId}`);
+  console.log(`Coaching session details page - Raw ID param: ${rawId}, parsed sessionId: ${sessionId}`);
   
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -148,8 +155,12 @@ export default function CoachingSessionDetailsPage() {
   const isScheduled = sessionData.status === 'scheduled';
   const isCompleted = sessionData.status === 'completed';
   
+  // Create a fallback meeting URL for Jitsi meetings if no URL is provided
+  const effectiveMeetingUrl = sessionData.meetingUrl || 
+    (sessionData.meetingType === 'jitsi' ? `https://meet.jit.si/a3cend-coaching-${sessionData.id}` : undefined);
+  
   // Determine meeting link validity
-  const meetingLinkActive = sessionData.meetingUrl && 
+  const meetingLinkActive = (effectiveMeetingUrl || sessionData.meetingType === 'jitsi') && 
     isScheduled && 
     isMeetingLinkActive(sessionData.scheduledAt, sessionData.duration);
   
@@ -179,16 +190,16 @@ export default function CoachingSessionDetailsPage() {
               </p>
               
               {/* Prominent Meeting Link */}
-              {sessionData.meetingUrl && meetingLinkActive && (
+              {effectiveMeetingUrl && meetingLinkActive && (
                 <Button asChild size="sm" className="mt-1">
-                  <a href={sessionData.meetingUrl} target="_blank" rel="noopener noreferrer">
+                  <a href={effectiveMeetingUrl} target="_blank" rel="noopener noreferrer">
                     <Video className="h-4 w-4 mr-2" />
                     Join Meeting Now
                   </a>
                 </Button>
               )}
               
-              {sessionData.meetingUrl && !meetingLinkActive && !isPastSession && (
+              {effectiveMeetingUrl && !meetingLinkActive && !isPastSession && (
                 <div className="text-sm flex items-center text-muted-foreground mt-1">
                   <Video className="h-4 w-4 mr-2" />
                   Meeting link will be available 10 minutes before the session
@@ -217,16 +228,16 @@ export default function CoachingSessionDetailsPage() {
                 </Badge>
               )}
               
-              {sessionData.meetingUrl && meetingLinkActive && (
+              {effectiveMeetingUrl && meetingLinkActive && (
                 <Button asChild size="sm">
-                  <a href={sessionData.meetingUrl} target="_blank" rel="noopener noreferrer">
+                  <a href={effectiveMeetingUrl} target="_blank" rel="noopener noreferrer">
                     <Video className="h-4 w-4 mr-1" />
                     Join Meeting
                   </a>
                 </Button>
               )}
               
-              {sessionData.meetingUrl && !meetingLinkActive && isPastSession && (
+              {effectiveMeetingUrl && !meetingLinkActive && isPastSession && (
                 <Button disabled size="sm" variant="outline">
                   <Video className="h-4 w-4 mr-1" />
                   Meeting Expired
@@ -273,14 +284,14 @@ export default function CoachingSessionDetailsPage() {
                   </div>
                 </div>
                 
-                {sessionData.meetingUrl && (
+                {(effectiveMeetingUrl || sessionData.meetingType === 'jitsi') && (
                   <div className="flex items-start gap-3">
                     <Video className="h-5 w-5 text-muted-foreground mt-0.5" />
                     <div>
                       <p className="font-medium">Meeting Link</p>
                       {meetingLinkActive ? (
                         <a 
-                          href={sessionData.meetingUrl} 
+                          href={effectiveMeetingUrl} 
                           target="_blank" 
                           rel="noopener noreferrer" 
                           className="text-blue-600 hover:text-blue-800 hover:underline"
