@@ -1006,27 +1006,103 @@ const DashboardTab: React.FC<{
           {coachSessions?.filter(session => 
             new Date(session.scheduledAt) > new Date() && 
             session.status !== 'cancelled'
-          ).slice(0, 3).map(session => (
-            <div key={session.id} className="flex items-start gap-3 py-3 border-b last:border-0">
-              <div className="bg-primary/10 p-2 rounded-full">
-                <CalendarIcon className="h-5 w-5 text-primary" />
+          ).slice(0, 3).map(session => {
+            // Calculate if meeting is available to join (15 min before to 30 min after session end)
+            const sessionDate = new Date(session.scheduledAt);
+            const now = new Date();
+            const meetingStartWindow = new Date(sessionDate);
+            meetingStartWindow.setMinutes(meetingStartWindow.getMinutes() - 15);
+            
+            const meetingEndWindow = new Date(sessionDate);
+            meetingEndWindow.setMinutes(meetingEndWindow.getMinutes() + session.duration + 30);
+            
+            const canJoinMeeting = now >= meetingStartWindow && 
+                                  now <= meetingEndWindow && 
+                                  session.status === 'scheduled';
+            
+            // Create a fallback meeting URL for Jitsi meetings if no URL is provided
+            const effectiveMeetingUrl = session.meetingUrl || 
+              (session.meetingType === 'jitsi' ? `https://meet.jit.si/a3cend-coaching-${session.id}` : undefined);
+            
+            return (
+              <div key={session.id} className="flex flex-col gap-3 py-3 border-b last:border-0">
+                <div className="flex items-start gap-3">
+                  <div className="bg-primary/10 p-2 rounded-full">
+                    <CalendarIcon className="h-5 w-5 text-primary" />
+                  </div>
+                  <div className="flex-1">
+                    <h4 className="font-medium">{session.topic}</h4>
+                    <p className="text-sm text-muted-foreground">
+                      {new Date(session.scheduledAt).toLocaleDateString()} • {new Date(session.scheduledAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                    </p>
+                    <p className="text-sm mt-1">
+                      With: {session.learner?.name || 'Unknown Learner'}
+                    </p>
+                  </div>
+                  <Button variant="outline" size="sm" asChild>
+                    <Link to={`/coaching/sessions/${session.id}`}>
+                      View Details
+                    </Link>
+                  </Button>
+                </div>
+                
+                {/* Meeting URL and join button */}
+                {effectiveMeetingUrl && (
+                  <div className="ml-10 mr-2 mt-1 bg-blue-50 p-3 rounded-md">
+                    <p className="text-sm font-medium flex items-center">
+                      <Video className="h-4 w-4 text-blue-600 mr-2" />
+                      {session.meetingType === 'jitsi' 
+                        ? 'Jitsi Meeting'
+                        : session.meetingType === 'teams'
+                        ? 'Teams Meeting'
+                        : session.meetingType === 'zoom'
+                        ? 'Zoom Meeting'
+                        : session.meetingType === 'meet'
+                        ? 'Google Meet'
+                        : 'Virtual Meeting'
+                      }
+                    </p>
+                    
+                    {/* Display the meeting URL */}
+                    <div className="mt-2 p-2 bg-gray-100 rounded overflow-hidden">
+                      <p className="text-xs text-gray-600 font-mono truncate" title={effectiveMeetingUrl}>
+                        {effectiveMeetingUrl.length > 40 
+                          ? `${effectiveMeetingUrl.substring(0, 40)}...` 
+                          : effectiveMeetingUrl
+                        }
+                      </p>
+                    </div>
+                    
+                    {/* Join meeting button */}
+                    {canJoinMeeting ? (
+                      <Button 
+                        className="w-full mt-2 bg-green-600 hover:bg-green-700" 
+                        size="sm"
+                        asChild
+                      >
+                        <a 
+                          href={effectiveMeetingUrl} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                        >
+                          Join Meeting Now
+                        </a>
+                      </Button>
+                    ) : (
+                      <Button 
+                        className="w-full mt-2" 
+                        size="sm"
+                        variant="outline"
+                        disabled
+                      >
+                        Meeting not yet available
+                      </Button>
+                    )}
+                  </div>
+                )}
               </div>
-              <div className="flex-1">
-                <h4 className="font-medium">{session.topic}</h4>
-                <p className="text-sm text-muted-foreground">
-                  {new Date(session.scheduledAt).toLocaleDateString()} • {new Date(session.scheduledAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
-                </p>
-                <p className="text-sm mt-1">
-                  With: {session.learner?.name || 'Unknown Learner'}
-                </p>
-              </div>
-              <Button variant="outline" size="sm" asChild>
-                <Link to={`/coaching/sessions/${session.id}`}>
-                  View Details
-                </Link>
-              </Button>
-            </div>
-          ))}
+            );
+          })}
           
           {(!coachSessions || coachSessions.filter(session => 
             new Date(session.scheduledAt) > new Date() && 
