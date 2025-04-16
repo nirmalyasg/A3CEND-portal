@@ -1218,9 +1218,15 @@ function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSu
                         value: skill.id.toString(),
                         label: skill.name
                       })) || []}
-                      selected={field.value.map(id => id.toString())}
+                      selected={field.value.map(id => {
+                        const skill = skills?.find(s => s.id === id);
+                        return {
+                          value: id.toString(),
+                          label: skill?.name || id.toString()
+                        };
+                      })}
                       onChange={values => {
-                        field.onChange(values.map(v => parseInt(v)));
+                        field.onChange(values.map(v => parseInt(v.value)));
                       }}
                     />
                   </FormControl>
