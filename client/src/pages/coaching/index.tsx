@@ -221,10 +221,47 @@ function SessionCard({
           </div>
         )}
         
-        <div className="text-sm mt-3">
-          Meeting Type: {session.meetingType === 'jitsi' ? 'Jitsi Meeting' : 
-                         session.meetingType === 'teams' ? 'Teams Meeting' : 
-                         'Video Meeting'}
+        <div className="text-sm mt-3 p-2 bg-blue-50 rounded">
+          <div className="font-medium">
+            {session.meetingType === 'jitsi' ? 'Jitsi Meeting' : 
+             session.meetingType === 'teams' ? 'Teams Meeting' : 
+             session.meetingType === 'zoom' ? 'Zoom Meeting' :
+             session.meetingType === 'meet' ? 'Google Meet' :
+             'Video Meeting'}
+          </div>
+          <div className="text-xs text-gray-600 mt-1">
+            Join the coaching session online
+          </div>
+          
+          {/* Display meeting URL */}
+          {session.meetingUrl && (
+            <div className="mt-2 p-2 bg-white rounded overflow-hidden border border-blue-100">
+              <p className="text-xs text-gray-600 font-mono truncate" title={session.meetingUrl}>
+                {session.meetingUrl.length > 40 
+                  ? `${session.meetingUrl.substring(0, 40)}...` 
+                  : session.meetingUrl
+                }
+              </p>
+            </div>
+          )}
+          
+          {/* Join meeting button for upcoming sessions */}
+          {isUpcoming && (
+            <Button 
+              className="w-full mt-2 bg-green-600 hover:bg-green-700 text-white" 
+              size="sm"
+              asChild
+            >
+              <a 
+                href={session.meetingUrl || `https://meet.jit.si/a3cend-coaching-${session.id}`} 
+                target="_blank" 
+                rel="noopener noreferrer"
+              >
+                <Video className="mr-2 h-4 w-4" />
+                Join Meeting
+              </a>
+            </Button>
+          )}
         </div>
         
         <div className="flex mt-4 gap-2">
@@ -232,7 +269,7 @@ function SessionCard({
             variant="secondary"
             size="sm"
             className="flex-1 bg-[#04aac4] hover:bg-[#04aac4]/90 text-white"
-            onClick={() => navigate(`/coaching-session-details/${session.id}`)}
+            onClick={() => navigate(`/coaching/sessions/${session.id}`)}
           >
             <Eye className="mr-2 h-4 w-4" />
             View Details

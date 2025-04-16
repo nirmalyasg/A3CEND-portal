@@ -402,6 +402,16 @@ function SessionCard({ session, onEditSession }: {
                      session.meetingType === 'meet' ? 'Google Meet' : 'Online Meeting'}
                   </p>
                   <p className="text-xs text-muted-foreground mt-1">Join this coaching session online</p>
+                  
+                  {/* Display the meeting URL in a format similar to learner views */}
+                  <div className="mt-2 p-2 bg-white rounded overflow-hidden border border-blue-100">
+                    <p className="text-xs text-gray-600 font-mono truncate" title={session.meetingUrl}>
+                      {session.meetingUrl.length > 40 
+                        ? `${session.meetingUrl.substring(0, 40)}...` 
+                        : session.meetingUrl
+                      }
+                    </p>
+                  </div>
                 </div>
                 <div className="flex gap-2">
                   {/* For Teams meetings, only show "Join Meeting" button */}
