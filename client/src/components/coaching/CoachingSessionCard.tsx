@@ -87,11 +87,14 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
     timeRemainingText = `${remainingMinutes} min remaining`;
   }
 
-  // Always use the standardized URL format for session details
-  const detailsUrl = `/coaching/sessions/${session.id}`;
+  // Use different URL formats based on whether the user is a coach or a learner
+  // Coaches use /coaching/sessions/:id route, while learners use /coaching-session-details/:id
+  const detailsUrl = isCoach 
+    ? `/coaching/sessions/${session.id}` 
+    : `/coaching-session-details/${session.id}`;
     
   // For debugging only - make sure we're using the right URL format and ID
-  console.log(`Generated session details URL: ${detailsUrl} for session ID: ${session.id}`);
+  console.log(`Generated session details URL: ${detailsUrl} for session ID: ${session.id}, isCoach: ${isCoach}`);
   console.log(`Session meeting info - Type: ${session.meetingType}, URL: ${session.meetingUrl}, Can join: ${canJoinMeeting}`);
 
   return (
