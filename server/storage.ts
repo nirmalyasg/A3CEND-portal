@@ -180,7 +180,6 @@ export interface IStorage {
     assignedByUser?: User;
   })[]>;
   updateAssessmentAssignmentStatus(id: number, status: "pending" | "in_progress" | "completed" | "expired"): Promise<AssessmentAssignment>;
-  updateAssessmentMetadata(id: number, metadata: any): Promise<AssessmentAssignment>;
   
   // 360 Assessment Respondents
   addAssessmentRespondent(respondent: Omit<AssessmentRespondent, "id" | "invitationToken">): Promise<AssessmentRespondent>;
@@ -2527,101 +2526,6 @@ export class DatabaseStorage implements IStorage {
       return updated;
     } catch (error) {
       console.error(`[Storage] Error updating assessment assignment ${id} to status ${status}:`, error);
-      throw error;
-    }
-  }
-  
-  /**
-   * Update metadata for an assessment assignment
-   * Used to track completion steps for external assignments
-   */
-  async updateAssessmentMetadata(
-    id: number,
-    metadata: any
-  ): Promise<AssessmentAssignment> {
-    console.log(`[Storage] Updating assessment assignment ${id} metadata:`, metadata);
-    
-    try {
-      // Check if assignment exists first
-      const existingAssignment = await this.getAssessmentAssignment(id);
-      if (!existingAssignment) {
-        throw new Error(`Assignment with ID ${id} not found`);
-      }
-      
-      // If there's no existing metadata column in the schema yet, we'll add it to a custom jsonb field
-      // This approach allows us to add the metadata without schema migrations
-      // First check if we can use an existing metadata column
-      let useMetadataColumn = false;
-      try {
-        await db
-          .update(assessmentAssignments)
-          .set({ metadata: metadata })
-          .where(eq(assessmentAssignments.id, id))
-          .returning();
-        useMetadataColumn = true;
-      } catch (e) {
-        console.log('[Storage] Metadata column not available on assessmentAssignments, using custom_fields instead');
-        useMetadataColumn = false;
-      }
-      
-      // If metadata column exists, use it
-      if (useMetadataColumn) {
-        const [updated] = await db
-          .update(assessmentAssignments)
-          .set({ 
-            metadata: metadata,
-            updatedAt: new Date() 
-          })
-          .where(eq(assessmentAssignments.id, id))
-          .returning();
-          
-        console.log(`[Storage] Assignment ${id} metadata updated successfully`);
-        return updated;
-      } 
-      // Otherwise, use the custom_fields field which is a jsonb column
-      else {
-        // We'll try to use the custom_fields column which should be a jsonb type
-        try {
-          const result = await db.execute(
-            sql`UPDATE assessment_assignments 
-                SET custom_fields = COALESCE(custom_fields, '{}') || ${JSON.stringify(metadata)}::jsonb,
-                    updated_at = NOW()
-                WHERE id = ${id}
-                RETURNING *`
-          );
-          
-          if (result && result.rows && result.rows.length > 0) {
-            const updated = result.rows[0];
-            console.log(`[Storage] Assignment ${id} metadata stored in custom_fields successfully`);
-            
-            // Convert the row to our expected format
-            return {
-              id: updated.id,
-              assessmentId: updated.assessment_id,
-              assignedToUserId: updated.assigned_to_user_id,
-              assignedByUserId: updated.assigned_by_user_id,
-              status: updated.status,
-              completedAt: updated.completed_at,
-              expiresAt: updated.expires_at,
-              createdAt: updated.created_at,
-              updatedAt: updated.updated_at,
-              metadata: updated.custom_fields || metadata // Use the stored metadata or what we tried to save
-            } as AssessmentAssignment;
-          }
-        } catch (sqlError) {
-          console.error('[Storage] Error storing metadata in custom_fields:', sqlError);
-        }
-        
-        // If we get here, we couldn't save the metadata in either column
-        // Just return the existing assignment to avoid breaking the app
-        console.warn(`[Storage] Could not store metadata for assignment ${id}, returning existing assignment`);
-        return {
-          ...existingAssignment,
-          metadata: metadata // Just attach the metadata to the return value even if not stored
-        } as AssessmentAssignment;
-      }
-    } catch (error) {
-      console.error(`[Storage] Error updating assessment assignment ${id} metadata:`, error);
       throw error;
     }
   }
