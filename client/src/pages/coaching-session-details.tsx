@@ -168,10 +168,23 @@ export default function CoachingSessionDetailsPage() {
   const isCompleted = sessionData.status === 'completed';
   
   // Create a fallback meeting URL for Jitsi meetings if no URL is provided
+  // Always generate a fallback URL for Jitsi meetings to ensure a consistent experience
+  const fallbackUrl = `https://meet.jit.si/a3cend-coaching-${sessionData.id}`;
   const effectiveMeetingUrl = sessionData.meetingUrl || 
-    (sessionData.meetingType === 'jitsi' ? `https://meet.jit.si/a3cend-coaching-${sessionData.id}` : undefined);
+    (sessionData.meetingType === 'jitsi' ? fallbackUrl : undefined);
+  
+  // Enhanced logging to help debug meeting URL issues
+  console.log("Meeting URL debug:", {
+    original: sessionData.meetingUrl,
+    meetingType: sessionData.meetingType,
+    effective: effectiveMeetingUrl,
+    fallback: fallbackUrl,
+    sessionId: sessionData.id,
+    isCoach
+  });
   
   // Determine meeting link validity
+  // Always allow joining for Jitsi meetings even if no explicit URL was provided
   const meetingLinkActive = (effectiveMeetingUrl || sessionData.meetingType === 'jitsi') && 
     isScheduled && 
     isMeetingLinkActive(sessionData.scheduledAt, sessionData.duration);
@@ -186,9 +199,9 @@ export default function CoachingSessionDetailsPage() {
             asChild 
             className="mb-4"
           >
-            <Link to="/coaching/sessions">
+            <Link to={isCoach ? "/coaching/sessions" : "/coaching"}>
               <ChevronLeft className="h-4 w-4 mr-1" />
-              Back to All Sessions
+              Back to {isCoach ? "All Sessions" : "Dashboard"}
             </Link>
           </Button>
           
@@ -205,7 +218,7 @@ export default function CoachingSessionDetailsPage() {
               {meetingLinkActive ? (
                 <Button asChild size="sm" className="mt-1">
                   <a 
-                    href={effectiveMeetingUrl || `https://meet.jit.si/a3cend-coaching-${sessionData.id}`} 
+                    href={effectiveMeetingUrl || fallbackUrl} 
                     target="_blank" 
                     rel="noopener noreferrer"
                   >
