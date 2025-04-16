@@ -991,7 +991,7 @@ function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSu
       presenterId: webinar.presenterId,
       skillIds: webinar.skillIds || [9],
       duration: webinar.duration,
-      maxParticipants: webinar.maxParticipants,
+      maxParticipants: webinar.maxParticipants ? Number(webinar.maxParticipants) : undefined,
       scheduledAt: formattedScheduledDate,
       attendees: attendeeIds,
       cohorts: cohortIds,
@@ -1246,8 +1246,16 @@ function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSu
                   <FormControl>
                     <MultiSelect
                       options={employeeOptions}
-                      selected={field.value}
-                      onChange={field.onChange}
+                      selected={field.value.map(id => {
+                        const employee = employeeOptions.find(emp => emp.value === id);
+                        return {
+                          value: id,
+                          label: employee?.label || id
+                        };
+                      })}
+                      onChange={selectedOptions => {
+                        field.onChange(selectedOptions.map(option => option.value));
+                      }}
                     />
                   </FormControl>
                   <FormMessage />
