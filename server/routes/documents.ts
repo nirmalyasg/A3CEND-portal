@@ -89,8 +89,19 @@ router.post("/upload", async (req, res) => {
       tempFilePath: file.tempFilePath
     });
 
-    const { title, documentType, description, courseId } = req.body;
-    console.log("Document metadata:", { title, documentType, description, courseId });
+    const { title, documentType, description, courseId, metadata: metadataStr } = req.body;
+    console.log("Document metadata:", { title, documentType, description, courseId, metadata: metadataStr });
+
+    // Parse custom metadata if provided as a string
+    let customMetadata = {};
+    if (metadataStr) {
+      try {
+        customMetadata = JSON.parse(metadataStr);
+        console.log("Parsed custom metadata:", customMetadata);
+      } catch (err) {
+        console.error("Failed to parse custom metadata:", err);
+      }
+    }
 
     // Validate input
     const validatedData = insertUserDocumentSchema.parse({
@@ -102,6 +113,7 @@ router.post("/upload", async (req, res) => {
         mimeType: file.mimetype,
         description,
         uploadedAt: new Date().toISOString(),
+        ...customMetadata, // Add assessment ID and other metadata if provided
       },
       isActive: true,
     });
