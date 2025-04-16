@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import CoachingSessionCard from '@/components/coaching/CoachingSessionCard';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
@@ -1219,7 +1220,36 @@ const SessionsTab: React.FC<{
         
         <div className="space-y-4">
           {filteredSessions && filteredSessions.length > 0 ? (
-            filteredSessions.map(session => renderSessionCard(session, true))
+            filteredSessions.map(session => (
+              <CoachingSessionCard
+                key={session.id}
+                session={{
+                  id: session.id,
+                  topic: session.topic,
+                  scheduledAt: session.scheduledAt,
+                  duration: session.duration,
+                  status: session.status,
+                  notes: session.notes,
+                  meetingUrl: session.meetingUrl,
+                  meetingType: session.meetingType,
+                  userId: session.userId,
+                  coachId: session.coachId,
+                  user: session.learner ? {
+                    id: session.learner.id,
+                    displayName: session.learner.name,
+                    email: session.learner.email,
+                    profileImage: session.learner.profileImage
+                  } : undefined,
+                  coach: {
+                    id: coachProfile?.id || 0,
+                    name: coachProfile?.name || '',
+                    userId: coachProfile?.userId || 0,
+                    profileImage: coachProfile?.profileImage || undefined
+                  }
+                }}
+                isCoach={true}
+              />
+            ))
           ) : (
             <div className="text-center py-12">
               <SearchX className="h-12 w-12 text-muted-foreground/60 mx-auto mb-3" />
