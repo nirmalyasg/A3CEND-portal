@@ -1013,17 +1013,29 @@ function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSu
       const attendeeIds = data.attendees.map(id => parseInt(id));
       const cohortIds = data.cohorts.map(id => parseInt(id));
       
+      // Log what we're sending to the API
+      console.log('Sending data to API:', {
+        webinarId: webinar.id, 
+        skillIds: data.skillIds,
+        attendees: attendeeIds,
+        cohorts: cohortIds
+      });
+      
+      const requestBody = {
+        ...data,
+        attendees: attendeeIds,
+        cohorts: cohortIds,
+        scheduledAt: new Date(data.scheduledAt).toISOString(),
+      };
+      
+      console.log('Full request body:', requestBody);
+      
       const response = await fetch(`/api/webinars/${webinar.id}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({
-          ...data,
-          attendees: attendeeIds,
-          cohorts: cohortIds,
-          scheduledAt: new Date(data.scheduledAt).toISOString(),
-        })
+        body: JSON.stringify(requestBody)
       });
       
       if (!response.ok) {
@@ -1045,6 +1057,15 @@ function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSu
   });
 
   const onSubmit = (data: WebinarUpdateInput) => {
+    // Add detailed logging to debug form submission
+    console.log('Submitting webinar update with data:', {
+      ...data,
+      title: data.title,
+      skillIds: data.skillIds,
+      attendees: data.attendees,
+      cohorts: data.cohorts
+    });
+    
     updateMutation.mutate(data);
   };
   
@@ -1264,6 +1285,36 @@ function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSu
             />
           </div>
 
+          <div className="col-span-2">
+            <FormField
+              control={form.control}
+              name="cohorts"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Cohorts</FormLabel>
+                  <FormControl>
+                    <MultiSelect
+                      options={cohortOptions}
+                      selected={field.value.map(id => {
+                        const cohort = cohortOptions.find(c => c.value === id);
+                        return {
+                          value: id,
+                          label: cohort?.label || id
+                        };
+                      })}
+                      onChange={selectedOptions => {
+                        field.onChange(selectedOptions.map(option => option.value));
+                      }}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    Select cohorts to include all members
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
 
 
           <div className="col-span-2">
