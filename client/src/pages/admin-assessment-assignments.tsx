@@ -1,15 +1,15 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { LoadingSpinner } from '@/components/ui/loading-spinner';
-import { Badge } from '@/components/ui/badge';
-import { useToast } from '@/hooks/use-toast';
-import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table';
+import { LoadingSpinner } from '../components/ui/loading-spinner';
+import { Badge } from '../components/ui/badge';
+import { useToast } from '../hooks/use-toast';
+import { Button } from '../components/ui/button';
 import { EyeIcon, FileTextIcon } from 'lucide-react';
-import { Link } from 'wouter';
-import DashboardLayout from '@/components/layout/dashboard-layout';
+import { Link } from 'react-router-dom';
+import DashboardLayout from '../components/layout/dashboard-layout';
 
 // Define types for our assessment data
 type AssessmentAssignment = {
@@ -127,13 +127,13 @@ const AdminAssessmentAssignments: React.FC = () => {
                         <TableCell>{getStatusBadge(assignment.status)}</TableCell>
                         <TableCell>
                           <div className="flex space-x-2">
-                            <Link href={`/assessments/assignments/${assignment.id}`}>
+                            <Link to={`/assessment-assignments/${assignment.id}`}>
                               <Button size="sm" variant="outline" className="flex items-center">
                                 <EyeIcon className="w-4 h-4 mr-1" /> View
                               </Button>
                             </Link>
                             {assignment.status === 'completed' && (
-                              <Link href={`/assessments/assignments/${assignment.id}/report`}>
+                              <Link to={`/assessments/report/${assignment.id}`}>
                                 <Button size="sm" variant="outline" className="flex items-center">
                                   <FileTextIcon className="w-4 h-4 mr-1" /> Report
                                 </Button>
@@ -149,7 +149,7 @@ const AdminAssessmentAssignments: React.FC = () => {
             ) : (
               <div className="text-center py-8 text-gray-500">
                 <p>No assessment assignments found. Assign an assessment to see it here.</p>
-                <Link href="/assessments">
+                <Link to="/assessments">
                   <Button className="mt-4">Go to Assessments</Button>
                 </Link>
               </div>
