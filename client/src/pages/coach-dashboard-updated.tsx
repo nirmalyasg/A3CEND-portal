@@ -777,8 +777,8 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                             const date = new Date();
                             const formattedDate = date.toISOString().split('T')[0];
                             
-                            // Open the dialog using the state variable passed through props
-                            setShowNewSlotDialog(true);
+                            // Use the helper function to show the dialog
+                            handleOpenNewSlotDialog();
                           }}
                         >
                           <Plus className="h-4 w-4 mr-1" />
@@ -836,8 +836,8 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                           size="sm" 
                           className="mr-2"
                           onClick={() => {
-                            // Open the recurring availability dialog using the state variable passed as props
-                            setShowRecurringSlotDialog(true);
+                            // Use the helper function to show the recurring slot dialog
+                            handleOpenRecurringSlotDialog();
                           }}
                         >
                           <Plus className="h-4 w-4 mr-1" />
@@ -1671,6 +1671,15 @@ export default function CoachDashboard() {
   const [recurringStartTime, setRecurringStartTime] = useState("09:00");
   const [recurringEndTime, setRecurringEndTime] = useState("17:00");
   const [repeatWeekly, setRepeatWeekly] = useState(true);
+  
+  // Dialog management helper functions for availability management
+  const handleOpenNewSlotDialog = () => {
+    setShowNewSlotDialog(true);
+  };
+  
+  const handleOpenRecurringSlotDialog = () => {
+    setShowRecurringSlotDialog(true);
+  };
   
   // Determine if user is authenticated
   const isAuthenticated = !!user;
