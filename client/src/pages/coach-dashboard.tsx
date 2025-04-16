@@ -248,113 +248,233 @@ interface ProfileTabProps {
 
 // Tab Components
 const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditProfile, setShowEditProfile, handleUpdateCoachProfile }) => {
+  // Reference for file input
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const [currentTab, setCurrentTab] = useState("profile");
+  
   return (
-    <Card>
-      <CardHeader className="flex flex-row gap-4 items-start">
-        <Avatar className="h-20 w-20">
-          <AvatarImage src={coachProfile?.profileImage || ''} alt={coachProfile?.name} />
-          <AvatarFallback className="text-2xl">{coachProfile?.name?.charAt(0) || user?.username?.charAt(0)}</AvatarFallback>
-        </Avatar>
-        <div className="flex-1">
-          <div className="flex justify-between items-start">
-            <div>
-              <CardTitle className="text-2xl">{coachProfile?.name}</CardTitle>
-              <CardDescription className="text-lg">{coachProfile?.email}</CardDescription>
-              <div className="text-sm text-muted-foreground mt-1">
-                {coachProfile?.location}
+    <div className="space-y-6">
+      <div className="bg-white rounded-md shadow-sm border relative pb-20">
+        {/* Profile header with image and basic info */}
+        <div className="flex flex-col items-center px-4 py-6 relative">
+          <div className="relative">
+            <Avatar className="h-28 w-28 mb-2">
+              <AvatarImage src={coachProfile?.profileImage || ''} alt={coachProfile?.name} />
+              <AvatarFallback className="text-3xl bg-primary/10 text-primary">{coachProfile?.name?.charAt(0) || user?.username?.charAt(0)}</AvatarFallback>
+            </Avatar>
+            {showEditProfile && (
+              <div className="absolute bottom-2 right-0 bg-primary text-white p-1 rounded-full cursor-pointer"
+                  onClick={() => fileInputRef.current?.click()}>
+                <input 
+                  type="file" 
+                  ref={fileInputRef} 
+                  className="hidden" 
+                  accept="image/*" 
+                />
+                <PencilIcon className="h-4 w-4" />
+              </div>
+            )}
+          </div>
+          
+          <h1 className="text-2xl font-bold mt-2">{coachProfile?.name}</h1>
+          <div className="text-sm font-medium text-muted-foreground mt-1 flex items-center">
+            <Badge 
+              variant="outline" 
+              className="bg-green-50 text-green-700 hover:bg-green-50 border-green-200 rounded-full mr-2"
+            >
+              Active
+            </Badge>
+            <span>Top Coach</span>
+          </div>
+          
+          <div className="flex items-center mt-3 text-sm text-muted-foreground">
+            <MapPin className="h-4 w-4 mr-1 text-primary/80" />
+            {coachProfile?.location}
+          </div>
+          
+          <div className="flex items-center mt-2 text-sm text-muted-foreground">
+            <Mail className="h-4 w-4 mr-1 text-primary/80" />
+            {coachProfile?.email}
+          </div>
+          
+          {/* Areas of Expertise */}
+          {coachProfile?.expertiseAreas && coachProfile.expertiseAreas.length > 0 && (
+            <div className="mt-4 w-full">
+              <h3 className="text-sm font-medium mb-2">Areas of Expertise</h3>
+              <div className="flex flex-wrap gap-1">
+                {coachProfile.expertiseAreas.map((area: string, index: number) => (
+                  <Badge key={index} variant="outline" className="bg-primary/5 hover:bg-primary/5 text-primary border-primary/20">
+                    {area}
+                  </Badge>
+                ))}
               </div>
             </div>
+          )}
+          
+          {/* Bio section */}
+          <div className="mt-4 w-full">
+            <h3 className="text-sm font-medium mb-1">Bio</h3>
+            <p className="text-sm text-muted-foreground">
+              {coachProfile?.bio || 'No bio available.'}
+            </p>
+          </div>
+          
+          {/* Action buttons */}
+          <div className="absolute right-4 top-4 flex space-x-2">
             <Button 
-              variant="outline" 
               size="sm" 
-              className="flex gap-1 items-center"
+              variant="outline" 
               onClick={() => setShowEditProfile(!showEditProfile)}
+              className="flex items-center gap-1"
             >
-              {showEditProfile ? "Cancel" : (
-                <>
-                  <PencilIcon className="h-4 w-4" />
-                  Edit Profile
-                </>
-              )}
+              <PencilIcon className="h-3.5 w-3.5" />
+              Edit Profile
             </Button>
+            {!user?.isLearner && (
+              <Button 
+                size="sm" 
+                variant="outline" 
+                className="flex items-center gap-1"
+              >
+                <UserPlus className="h-3.5 w-3.5" />
+                Assign Learners
+              </Button>
+            )}
           </div>
         </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {showEditProfile ? (
-          <div className="space-y-4">
-            <div>
-              <Label htmlFor="bio">Bio</Label>
-              <Textarea 
-                id="bio" 
-                className="mt-1" 
-                defaultValue={coachProfile?.bio}
-                rows={5}
-              />
+        
+        {/* Tabs navigation */}
+        <div className="border-t">
+          <div className="flex border-b">
+            <button
+              className={`px-4 py-2 font-medium text-sm transition-colors relative ${currentTab === 'profile' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
+              onClick={() => setCurrentTab('profile')}
+            >
+              Professional Profile
+            </button>
+            <button
+              className={`px-4 py-2 font-medium text-sm transition-colors relative ${currentTab === 'availability' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
+              onClick={() => setCurrentTab('availability')}
+            >
+              Availability
+            </button>
+            <button
+              className={`px-4 py-2 font-medium text-sm transition-colors relative ${currentTab === 'learners' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
+              onClick={() => setCurrentTab('learners')}
+            >
+              Assigned Learners
+            </button>
+          </div>
+        </div>
+        
+        {/* Tab content */}
+        <div className="p-4">
+          {currentTab === 'profile' && (
+            <div className="space-y-6">
+              {/* Experience */}
+              <div className="bg-slate-50 rounded-md p-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <Briefcase className="h-5 w-5 text-primary" />
+                  <h3 className="font-medium">Experience</h3>
+                </div>
+                <p className="text-sm text-muted-foreground">Top Coach</p>
+              </div>
+              
+              {/* Areas of Expertise */}
+              <div className="bg-slate-50 rounded-md p-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <Star className="h-5 w-5 text-primary" />
+                  <h3 className="font-medium">Areas of Expertise</h3>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {coachProfile?.expertiseAreas?.map((area: string, index: number) => (
+                    <Badge key={index} className="bg-primary/10 text-primary hover:bg-primary/10 border-0">
+                      {area}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+              
+              {/* Languages */}
+              {coachProfile?.languages && coachProfile.languages.length > 0 && (
+                <div className="bg-slate-50 rounded-md p-4">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Globe className="h-5 w-5 text-primary" />
+                    <h3 className="font-medium">Languages</h3>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {coachProfile.languages.map((language: string, index: number) => (
+                      <Badge key={index} variant="outline" className="bg-blue-50 hover:bg-blue-50 text-blue-700 border-blue-200">
+                        {language}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
-            <div>
-              <Label htmlFor="expertiseAreas">Areas of Expertise (comma separated)</Label>
-              <Input 
-                id="expertiseAreas" 
-                className="mt-1" 
-                defaultValue={coachProfile?.expertiseAreas?.join(', ')}
-              />
+          )}
+          
+          {currentTab === 'availability' && (
+            <div className="text-center py-8">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="mx-auto" 
+                onClick={() => setActiveTab('availability')}
+              >
+                <CalendarDays className="h-4 w-4 mr-2" />
+                Manage Your Availability
+              </Button>
+              <p className="text-sm text-muted-foreground mt-2">
+                {coachProfile?.availability?.generalAvailability || 'No general availability information set.'}
+              </p>
             </div>
-            <div>
-              <Label htmlFor="languages">Languages (comma separated)</Label>
-              <Input 
-                id="languages" 
-                className="mt-1" 
-                defaultValue={coachProfile?.languages?.join(', ')}
-              />
-            </div>
-            <div className="flex justify-end">
-              <Button onClick={handleUpdateCoachProfile}>
-                Save Changes
+          )}
+          
+          {currentTab === 'learners' && (
+            <div className="text-center py-8">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="mx-auto" 
+                onClick={() => setActiveTab('learners')}
+              >
+                <Users className="h-4 w-4 mr-2" />
+                View Assigned Learners
               </Button>
             </div>
-          </div>
-        ) : (
-          <>
-            <div>
-              <h3 className="font-medium text-lg">Bio</h3>
-              <p className="mt-1">{coachProfile?.bio}</p>
+          )}
+        </div>
+      </div>
+      
+      {/* Coach Stats Card */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-lg">Coaching Stats</CardTitle>
+        </CardHeader>
+        <CardContent className="pt-2">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="bg-muted/30 p-4 rounded-lg">
+              <h3 className="text-sm font-medium text-muted-foreground">Total Sessions</h3>
+              <p className="text-2xl font-bold">{coachSessions?.length || 0}</p>
             </div>
-            
-            {coachProfile?.expertiseAreas && coachProfile.expertiseAreas.length > 0 && (
-              <div>
-                <h3 className="font-medium text-lg">Areas of Expertise</h3>
-                <div className="flex flex-wrap gap-2 mt-1">
-                  {coachProfile.expertiseAreas.map((area: string, index: number) => (
-                    <span key={index} className="px-3 py-1 bg-secondary text-secondary-foreground rounded-full text-sm">
-                      {area}
-                    </span>
-                  ))}
-                </div>
+            <div className="bg-muted/30 p-4 rounded-lg">
+              <h3 className="text-sm font-medium text-muted-foreground">Upcoming Sessions</h3>
+              <p className="text-2xl font-bold">
+                {coachSessions?.filter(s => new Date(s.scheduledAt) > new Date() && s.status !== 'cancelled').length || 0}
+              </p>
+            </div>
+            <div className="bg-muted/30 p-4 rounded-lg">
+              <h3 className="text-sm font-medium text-muted-foreground">Average Rating</h3>
+              <div className="flex items-center">
+                <span className="text-2xl font-bold mr-1">4.8</span>
+                <Star className="h-5 w-5 fill-yellow-400 text-yellow-400" />
               </div>
-            )}
-            
-            {coachProfile?.languages && coachProfile.languages.length > 0 && (
-              <div>
-                <h3 className="font-medium text-lg">Languages</h3>
-                <div className="flex flex-wrap gap-2 mt-1">
-                  {coachProfile.languages.map((language: string, index: number) => (
-                    <span key={index} className="px-3 py-1 bg-secondary/50 text-secondary-foreground rounded-full text-sm">
-                      {language}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-          </>
-        )}
-      </CardContent>
-      {!showEditProfile && (
-        <CardFooter className="flex justify-end">
-          <Button variant="outline" onClick={() => setShowEditProfile(true)}>Edit Profile</Button>
-        </CardFooter>
-      )}
-    </Card>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
   );
 };
 
@@ -882,8 +1002,8 @@ export default function CoachDashboard() {
     // State for filtering sessions
     const [sessionView, setSessionView] = useState("upcoming");
     const [statusFilter, setStatusFilter] = useState("all_statuses");
-    const [timeFilter, setTimeFilter] = useState("recent");
     const [searchTerm, setSearchTerm] = useState("");
+    const navigate = useNavigate();
     
     // Session card renderer for consistent UI
     const renderSessionCard = (session: CoachSession, showJoin: boolean = false) => {
