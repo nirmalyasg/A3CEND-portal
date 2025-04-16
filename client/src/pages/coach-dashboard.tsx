@@ -260,144 +260,492 @@ interface ProfileTabProps {
 const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditProfile, setShowEditProfile, handleUpdateCoachProfile }) => {
   // Reference for file input
   const fileInputRef = React.useRef<HTMLInputElement>(null);
-  const [currentTab, setCurrentTab] = useState("profile");
+  const [profileTab, setProfileTab] = useState("professional");
   
   return (
     <div className="space-y-6">
-      <div className="bg-white rounded-md shadow-sm border relative pb-20">
-        {/* Profile header with image and basic info */}
-        <div className="flex flex-col items-center px-4 py-6 relative">
-          <div className="relative">
-            <Avatar className="h-28 w-28 mb-2">
-              <AvatarImage src={coachProfile?.profileImage || ''} alt={coachProfile?.name} />
-              <AvatarFallback className="text-3xl bg-primary/10 text-primary">{coachProfile?.name?.charAt(0) || user?.username?.charAt(0)}</AvatarFallback>
-            </Avatar>
-            {showEditProfile && (
-              <div className="absolute bottom-2 right-0 bg-primary text-white p-1 rounded-full cursor-pointer"
-                  onClick={() => fileInputRef.current?.click()}>
-                <input 
-                  type="file" 
-                  ref={fileInputRef} 
-                  className="hidden" 
-                  accept="image/*" 
-                />
-                <PencilIcon className="h-4 w-4" />
+      <div className="bg-white rounded-md shadow-sm border">
+        {/* Coach profile header - similar to the admin view */}
+        <div className="flex flex-col md:flex-row md:items-start p-4 md:p-6 gap-6 relative">
+          <div className="md:w-1/4 flex flex-col items-center md:items-start">
+            <div className="relative">
+              <Avatar className="h-28 w-28 mb-2">
+                <AvatarImage src={coachProfile?.profileImage || ''} alt={coachProfile?.name} />
+                <AvatarFallback className="text-3xl bg-primary/10 text-primary">{coachProfile?.name?.charAt(0) || user?.username?.charAt(0)}</AvatarFallback>
+              </Avatar>
+              {showEditProfile && (
+                <div className="absolute bottom-2 right-0 bg-primary text-white p-1 rounded-full cursor-pointer"
+                    onClick={() => fileInputRef.current?.click()}>
+                  <input 
+                    type="file" 
+                    ref={fileInputRef} 
+                    className="hidden" 
+                    accept="image/*" 
+                  />
+                  <PencilIcon className="h-4 w-4" />
+                </div>
+              )}
+            </div>
+            
+            <div className="mt-2 text-center md:text-left">
+              <h2 className="text-xl font-bold">{coachProfile?.name}</h2>
+              <div className="flex items-center mt-1 justify-center md:justify-start">
+                <Badge 
+                  variant="outline" 
+                  className={`${coachProfile?.isActive ? 'bg-green-50 text-green-700 border-green-200' : 'bg-red-50 text-red-700 border-red-200'} rounded-full`}
+                >
+                  {coachProfile?.isActive ? 'Active' : 'Inactive'}
+                </Badge>
+              </div>
+            </div>
+          </div>
+          
+          <div className="md:w-2/4 space-y-3">
+            <div className="flex items-center gap-2">
+              <MapPin className="h-4 w-4 text-primary/80 shrink-0" />
+              <span className="text-sm">{coachProfile?.location || 'Location not specified'}</span>
+            </div>
+            
+            <div className="flex items-center gap-2">
+              <Mail className="h-4 w-4 text-primary/80 shrink-0" />
+              <span className="text-sm">{coachProfile?.email}</span>
+            </div>
+            
+            {coachProfile?.expertiseAreas && coachProfile.expertiseAreas.length > 0 && (
+              <div className="flex items-start gap-2">
+                <Compass className="h-4 w-4 text-primary/80 shrink-0 mt-1" />
+                <div>
+                  <span className="text-sm font-medium">Areas of Expertise:</span>
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {coachProfile.expertiseAreas.map((area: string, index: number) => (
+                      <Badge key={index} variant="outline" className="bg-primary/5 hover:bg-primary/5 text-primary border-primary/20">
+                        {area}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+            
+            {coachProfile?.languages && coachProfile.languages.length > 0 && (
+              <div className="flex items-start gap-2">
+                <Globe className="h-4 w-4 text-primary/80 shrink-0 mt-1" />
+                <div>
+                  <span className="text-sm font-medium">Languages:</span>
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {coachProfile.languages.map((language: string, index: number) => (
+                      <Badge key={index} variant="outline" className="bg-blue-50 hover:bg-blue-50 text-blue-700 border-blue-200">
+                        {language}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
               </div>
             )}
           </div>
           
-          <h1 className="text-2xl font-bold mt-2">{coachProfile?.name}</h1>
-          <div className="text-sm font-medium text-muted-foreground mt-1 flex items-center">
-            <Badge 
-              variant="outline" 
-              className="bg-green-50 text-green-700 hover:bg-green-50 border-green-200 rounded-full mr-2"
-            >
-              Active
-            </Badge>
-            <span>Top Coach</span>
-          </div>
-          
-          <div className="flex items-center mt-3 text-sm text-muted-foreground">
-            <MapPin className="h-4 w-4 mr-1 text-primary/80" />
-            {coachProfile?.location}
-          </div>
-          
-          <div className="flex items-center mt-2 text-sm text-muted-foreground">
-            <Mail className="h-4 w-4 mr-1 text-primary/80" />
-            {coachProfile?.email}
-          </div>
-          
-          {/* Areas of Expertise */}
-          {coachProfile?.expertiseAreas && coachProfile.expertiseAreas.length > 0 && (
-            <div className="mt-4 w-full">
-              <h3 className="text-sm font-medium mb-2">Areas of Expertise</h3>
-              <div className="flex flex-wrap gap-1">
-                {coachProfile.expertiseAreas.map((area: string, index: number) => (
-                  <Badge key={index} variant="outline" className="bg-primary/5 hover:bg-primary/5 text-primary border-primary/20">
-                    {area}
-                  </Badge>
-                ))}
-              </div>
-            </div>
-          )}
-          
-          {/* Bio section */}
-          <div className="mt-4 w-full">
-            <h3 className="text-sm font-medium mb-1">Bio</h3>
-            <p className="text-sm text-muted-foreground">
-              {coachProfile?.bio || 'No bio available.'}
-            </p>
-          </div>
-          
           {/* Action buttons */}
-          <div className="absolute right-4 top-4 flex space-x-2">
+          <div className="md:w-1/4 flex md:justify-end mt-4 md:mt-0">
             <Button 
-              size="sm" 
               variant="outline" 
               onClick={() => setShowEditProfile(!showEditProfile)}
               className="flex items-center gap-1"
             >
               <PencilIcon className="h-3.5 w-3.5" />
-              Edit Profile
+              {showEditProfile ? 'Cancel Edit' : 'Edit Profile'}
             </Button>
-            {!user?.isLearner && (
-              <Button 
-                size="sm" 
-                variant="outline" 
-                className="flex items-center gap-1"
-              >
-                <UserPlus className="h-3.5 w-3.5" />
-                Assign Learners
-              </Button>
-            )}
           </div>
         </div>
         
-        {/* Tabs navigation */}
+        {/* Tabs for different profile sections - similar to admin view */}
         <div className="border-t">
-          <div className="flex border-b">
+          <div className="flex border-b overflow-x-auto">
             <button
-              className={`px-4 py-2 font-medium text-sm transition-colors relative ${currentTab === 'profile' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
-              onClick={() => setCurrentTab('profile')}
+              className={`px-4 py-2 font-medium text-sm transition-colors relative whitespace-nowrap ${profileTab === 'professional' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
+              onClick={() => setProfileTab('professional')}
             >
+              <FileText className="h-4 w-4 inline mr-1" />
               Professional Profile
             </button>
             <button
-              className={`px-4 py-2 font-medium text-sm transition-colors relative ${currentTab === 'availability' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
-              onClick={() => setCurrentTab('availability')}
+              className={`px-4 py-2 font-medium text-sm transition-colors relative whitespace-nowrap ${profileTab === 'expertise' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
+              onClick={() => setProfileTab('expertise')}
             >
-              Availability
+              <Star className="h-4 w-4 inline mr-1" />
+              Areas of Expertise
             </button>
             <button
-              className={`px-4 py-2 font-medium text-sm transition-colors relative ${currentTab === 'learners' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
-              onClick={() => setCurrentTab('learners')}
+              className={`px-4 py-2 font-medium text-sm transition-colors relative whitespace-nowrap ${profileTab === 'languages' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
+              onClick={() => setProfileTab('languages')}
             >
-              Assigned Learners
+              <Globe className="h-4 w-4 inline mr-1" />
+              Languages
+            </button>
+            <button
+              className={`px-4 py-2 font-medium text-sm transition-colors relative whitespace-nowrap ${profileTab === 'certifications' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
+              onClick={() => setProfileTab('certifications')}
+            >
+              <Award className="h-4 w-4 inline mr-1" />
+              Certifications
+            </button>
+            <button
+              className={`px-4 py-2 font-medium text-sm transition-colors relative whitespace-nowrap ${profileTab === 'education' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
+              onClick={() => setProfileTab('education')}
+            >
+              <GraduationCap className="h-4 w-4 inline mr-1" />
+              Education
             </button>
           </div>
         </div>
         
         {/* Tab content */}
-        <div className="p-4">
-          {currentTab === 'profile' && (
+        <div className="p-6">
+          {profileTab === 'professional' && (
             <div className="space-y-6">
-              {/* Experience */}
-              <div className="bg-slate-50 rounded-md p-4">
-                <div className="flex items-center gap-2 mb-2">
-                  <Briefcase className="h-5 w-5 text-primary" />
-                  <h3 className="font-medium">Experience</h3>
+              {/* Professional Profile */}
+              <div className="rounded-md bg-slate-50 p-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <FileText className="h-5 w-5 text-primary" />
+                  <h3 className="font-medium">Professional Bio</h3>
                 </div>
-                <p className="text-sm text-muted-foreground">Top Coach</p>
+                
+                {showEditProfile ? (
+                  <div className="space-y-4">
+                    <Textarea 
+                      className="min-h-[150px]"
+                      placeholder="Enter your professional bio"
+                      defaultValue={coachProfile?.bio || ''}
+                      id="coach-bio"
+                    />
+                    <div className="flex justify-end">
+                      <Button 
+                        onClick={handleUpdateCoachProfile}
+                        className="flex items-center gap-1"
+                      >
+                        <Save className="h-4 w-4" />
+                        Save Changes
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="prose prose-sm max-w-none">
+                    <p>{coachProfile?.bio || 'No professional bio available.'}</p>
+                  </div>
+                )}
               </div>
               
+              {/* Brief Profile */}
+              <div className="rounded-md bg-slate-50 p-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <FileText className="h-5 w-5 text-primary" />
+                  <h3 className="font-medium">Brief Profile</h3>
+                </div>
+                
+                {showEditProfile ? (
+                  <div className="space-y-4">
+                    <Textarea 
+                      className="min-h-[100px]"
+                      placeholder="Enter a brief profile description"
+                      defaultValue={coachProfile?.briefProfile || ''}
+                      id="coach-brief-profile"
+                    />
+                    <div className="flex justify-end">
+                      <Button 
+                        onClick={handleUpdateCoachProfile}
+                        className="flex items-center gap-1"
+                      >
+                        <Save className="h-4 w-4" />
+                        Save Changes
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="prose prose-sm max-w-none">
+                    <p>{coachProfile?.briefProfile || 'No brief profile available.'}</p>
+                  </div>
+                )}
+              </div>
+              
+              {/* LinkedIn Profile */}
+              <div className="rounded-md bg-slate-50 p-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <Linkedin className="h-5 w-5 text-primary" />
+                  <h3 className="font-medium">LinkedIn Profile</h3>
+                </div>
+                
+                {showEditProfile ? (
+                  <div className="space-y-4">
+                    <Input 
+                      placeholder="Enter your LinkedIn profile URL"
+                      defaultValue={coachProfile?.linkedinProfile || ''}
+                      id="coach-linkedin"
+                    />
+                    <div className="flex justify-end">
+                      <Button 
+                        onClick={handleUpdateCoachProfile}
+                        className="flex items-center gap-1"
+                      >
+                        <Save className="h-4 w-4" />
+                        Save Changes
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="prose prose-sm max-w-none">
+                    {coachProfile?.linkedinProfile ? (
+                      <a href={coachProfile.linkedinProfile} target="_blank" rel="noopener noreferrer" className="text-primary flex items-center gap-1">
+                        <ExternalLink className="h-4 w-4" />
+                        {coachProfile.linkedinProfile}
+                      </a>
+                    ) : (
+                      <p>No LinkedIn profile available.</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+          
+          {profileTab === 'expertise' && (
+            <div className="space-y-6">
               {/* Areas of Expertise */}
-              <div className="bg-slate-50 rounded-md p-4">
-                <div className="flex items-center gap-2 mb-2">
+              <div className="rounded-md bg-slate-50 p-5">
+                <div className="flex items-center gap-2 mb-3">
                   <Star className="h-5 w-5 text-primary" />
                   <h3 className="font-medium">Areas of Expertise</h3>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {coachProfile?.expertiseAreas?.map((area: string, index: number) => (
+                
+                {showEditProfile ? (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {['Leadership', 'Management', 'Strategy', 'Communication', 'Personal Development', 'Team Building', 'Career Growth', 'Executive Coaching'].map((area, index) => (
+                        <div key={index} className="flex items-center space-x-2">
+                          <Checkbox 
+                            id={`expertise-${index}`} 
+                            checked={coachProfile?.expertiseAreas?.includes(area)} 
+                          />
+                          <label
+                            htmlFor={`expertise-${index}`}
+                            className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                          >
+                            {area}
+                          </label>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="pt-4 border-t">
+                      <label className="text-sm font-medium">Add Custom Expertise Area</label>
+                      <div className="flex gap-2 mt-2">
+                        <Input placeholder="Enter expertise area" />
+                        <Button variant="outline" size="sm">Add</Button>
+                      </div>
+                    </div>
+                    <div className="flex justify-end">
+                      <Button 
+                        onClick={handleUpdateCoachProfile}
+                        className="flex items-center gap-1"
+                      >
+                        <Save className="h-4 w-4" />
+                        Save Changes
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {coachProfile?.expertiseAreas?.length > 0 ? (
+                      coachProfile.expertiseAreas.map((area, index) => (
+                        <Badge key={index} variant="outline" className="bg-primary/5 hover:bg-primary/5 text-primary border-primary/20">
+                          {area}
+                        </Badge>
+                      ))
+                    ) : (
+                      <p className="text-sm text-muted-foreground">No areas of expertise specified.</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+          
+          {profileTab === 'languages' && (
+            <div className="space-y-6">
+              {/* Languages */}
+              <div className="rounded-md bg-slate-50 p-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <Globe className="h-5 w-5 text-primary" />
+                  <h3 className="font-medium">Languages</h3>
+                </div>
+                
+                {showEditProfile ? (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      {['English', 'Spanish', 'French', 'German', 'Chinese', 'Japanese', 'Portuguese', 'Russian', 'Hindi', 'Bengali'].map((language, index) => (
+                        <div key={index} className="flex items-center space-x-2">
+                          <Checkbox 
+                            id={`language-${index}`} 
+                            checked={coachProfile?.languages?.includes(language)} 
+                          />
+                          <label
+                            htmlFor={`language-${index}`}
+                            className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                          >
+                            {language}
+                          </label>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="pt-4 border-t">
+                      <label className="text-sm font-medium">Add Custom Language</label>
+                      <div className="flex gap-2 mt-2">
+                        <Input placeholder="Enter language" />
+                        <Button variant="outline" size="sm">Add</Button>
+                      </div>
+                    </div>
+                    <div className="flex justify-end">
+                      <Button 
+                        onClick={handleUpdateCoachProfile}
+                        className="flex items-center gap-1"
+                      >
+                        <Save className="h-4 w-4" />
+                        Save Changes
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {coachProfile?.languages?.length > 0 ? (
+                      coachProfile.languages.map((language, index) => (
+                        <Badge key={index} variant="outline" className="bg-blue-50 hover:bg-blue-50 text-blue-700 border-blue-200">
+                          {language}
+                        </Badge>
+                      ))
+                    ) : (
+                      <p className="text-sm text-muted-foreground">No languages specified.</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+          
+          {profileTab === 'certifications' && (
+            <div className="space-y-6">
+              {/* Certifications */}
+              <div className="rounded-md bg-slate-50 p-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <Award className="h-5 w-5 text-primary" />
+                  <h3 className="font-medium">Certifications</h3>
+                </div>
+                
+                {showEditProfile ? (
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      {(coachProfile?.certifications?.length > 0 ? coachProfile.certifications : ['']).map((cert, index) => (
+                        <div key={index} className="flex gap-2">
+                          <Input 
+                            placeholder="Enter certification" 
+                            defaultValue={cert} 
+                            className="flex-1"
+                          />
+                          <Button variant="outline" size="sm">
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                    <Button variant="outline" size="sm" className="flex items-center gap-1">
+                      <Plus className="h-4 w-4" />
+                      Add Certification
+                    </Button>
+                    <div className="flex justify-end pt-4">
+                      <Button 
+                        onClick={handleUpdateCoachProfile}
+                        className="flex items-center gap-1"
+                      >
+                        <Save className="h-4 w-4" />
+                        Save Changes
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {coachProfile?.certifications?.length > 0 ? (
+                      coachProfile.certifications.map((cert, index) => (
+                        <div key={index} className="flex items-center gap-2">
+                          <Award className="h-4 w-4 text-yellow-500" />
+                          <span>{cert}</span>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-sm text-muted-foreground">No certifications specified.</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+          
+          {profileTab === 'education' && (
+            <div className="space-y-6">
+              {/* Education */}
+              <div className="rounded-md bg-slate-50 p-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <GraduationCap className="h-5 w-5 text-primary" />
+                  <h3 className="font-medium">Education</h3>
+                </div>
+                
+                {showEditProfile ? (
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      {(coachProfile?.education?.length > 0 ? coachProfile.education : ['']).map((edu, index) => (
+                        <div key={index} className="flex gap-2">
+                          <Input 
+                            placeholder="Enter education details" 
+                            defaultValue={edu} 
+                            className="flex-1"
+                          />
+                          <Button variant="outline" size="sm">
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                    <Button variant="outline" size="sm" className="flex items-center gap-1">
+                      <Plus className="h-4 w-4" />
+                      Add Education
+                    </Button>
+                    <div className="flex justify-end pt-4">
+                      <Button 
+                        onClick={handleUpdateCoachProfile}
+                        className="flex items-center gap-1"
+                      >
+                        <Save className="h-4 w-4" />
+                        Save Changes
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {coachProfile?.education?.length > 0 ? (
+                      coachProfile.education.map((edu, index) => (
+                        <div key={index} className="flex items-center gap-2">
+                          <GraduationCap className="h-4 w-4 text-blue-500" />
+                          <span>{edu}</span>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-sm text-muted-foreground">No education details specified.</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
                     <Badge key={index} className="bg-primary/10 text-primary hover:bg-primary/10 border-0">
                       {area}
                     </Badge>
@@ -466,12 +814,15 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="bg-muted/30 p-4 rounded-lg">
               <h3 className="text-sm font-medium text-muted-foreground">Total Sessions</h3>
-              <p className="text-2xl font-bold">{coachSessions?.length || 0}</p>
+              <p className="text-2xl font-bold">{coachSessionsResponse?.success ? coachSessionsResponse.data.length : 0}</p>
             </div>
             <div className="bg-muted/30 p-4 rounded-lg">
               <h3 className="text-sm font-medium text-muted-foreground">Upcoming Sessions</h3>
               <p className="text-2xl font-bold">
-                {coachSessions?.filter(s => new Date(s.scheduledAt) > new Date() && s.status !== 'cancelled').length || 0}
+                {coachSessionsResponse?.success ? 
+                  coachSessionsResponse.data.filter((s: CoachSession) => new Date(s.scheduledAt) > new Date() && s.status !== 'cancelled').length 
+                  : 0
+                }
               </p>
             </div>
             <div className="bg-muted/30 p-4 rounded-lg">
@@ -1012,6 +1363,7 @@ export default function CoachDashboard() {
     // State for filtering sessions
     const [sessionView, setSessionView] = useState("upcoming");
     const [statusFilter, setStatusFilter] = useState("all_statuses");
+    const [timeFilter, setTimeFilter] = useState("recent");
     const [searchTerm, setSearchTerm] = useState("");
     const navigate = useNavigate();
     
