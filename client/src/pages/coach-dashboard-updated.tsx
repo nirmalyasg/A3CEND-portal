@@ -1122,6 +1122,22 @@ const SessionsTab: React.FC<{
     const isPast = sessionDate < new Date();
     const isCancelled = session.status === 'cancelled';
     
+    // For sessions that will appear in the top section
+    const now = new Date();
+    const meetingStartWindow = new Date(sessionDate);
+    meetingStartWindow.setMinutes(meetingStartWindow.getMinutes() - 15);
+    
+    const meetingEndWindow = new Date(sessionDate);
+    meetingEndWindow.setMinutes(meetingEndWindow.getMinutes() + session.duration + 30);
+    
+    const canJoinMeeting = now >= meetingStartWindow && 
+                           now <= meetingEndWindow && 
+                           session.status === 'scheduled';
+    
+    // Create a fallback meeting URL for Jitsi meetings if no URL is provided
+    const effectiveMeetingUrl = session.meetingUrl || 
+      (session.meetingType === 'jitsi' ? `https://meet.jit.si/a3cend-coaching-${session.id}` : undefined);
+    
     return (
       <div 
         key={session.id} 
@@ -1151,6 +1167,63 @@ const SessionsTab: React.FC<{
           </Link>
         </div>
         
+        {/* Meeting information section */}
+        {session.status === 'scheduled' && !isPast && (
+          <div className="mt-3 bg-blue-50 p-3 rounded-md">
+            <p className="text-sm font-medium flex items-center">
+              <Video className="h-4 w-4 text-blue-600 mr-2" />
+              {session.meetingType === 'jitsi' 
+                ? 'Jitsi Meeting'
+                : session.meetingType === 'teams'
+                ? 'Teams Meeting'
+                : session.meetingType === 'zoom'
+                ? 'Zoom Meeting'
+                : session.meetingType === 'meet'
+                ? 'Google Meet'
+                : 'Virtual Meeting'
+              }
+            </p>
+            
+            {/* Display the meeting URL */}
+            {effectiveMeetingUrl && (
+              <div className="mt-2 p-2 bg-gray-100 rounded overflow-hidden">
+                <p className="text-xs text-gray-600 font-mono truncate" title={effectiveMeetingUrl}>
+                  {effectiveMeetingUrl.length > 40 
+                    ? `${effectiveMeetingUrl.substring(0, 40)}...` 
+                    : effectiveMeetingUrl
+                  }
+                </p>
+              </div>
+            )}
+            
+            {/* Join meeting button for available sessions */}
+            {canJoinMeeting ? (
+              <Button 
+                className="w-full mt-2 bg-green-600 hover:bg-green-700" 
+                size="sm"
+                asChild
+              >
+                <a 
+                  href={effectiveMeetingUrl || `https://meet.jit.si/a3cend-coaching-${session.id}`} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                >
+                  Join Meeting
+                </a>
+              </Button>
+            ) : (
+              <Button 
+                className="w-full mt-2" 
+                size="sm"
+                variant="outline"
+                disabled
+              >
+                Meeting not yet available
+              </Button>
+            )}
+          </div>
+        )}
+        
         <div className="mt-3 pt-3 border-t flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Avatar className="h-6 w-6">
@@ -1160,12 +1233,16 @@ const SessionsTab: React.FC<{
             <span className="text-sm">{session.learner?.name || 'Unknown Learner'}</span>
           </div>
           
-          {showJoin && !isPast && !isCancelled && (
+          {showJoin && !isPast && !isCancelled && canJoinMeeting && (
             <Button size="sm" variant="default" asChild>
-              <Link to={`/coaching/sessions/${session.id}`}>
+              <a 
+                href={effectiveMeetingUrl || `https://meet.jit.si/a3cend-coaching-${session.id}`} 
+                target="_blank" 
+                rel="noopener noreferrer"
+              >
                 <Video className="h-4 w-4 mr-1" />
                 Join Session
-              </Link>
+              </a>
             </Button>
           )}
         </div>
