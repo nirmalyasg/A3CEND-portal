@@ -345,7 +345,7 @@ export default function WebinarsPage() {
       presenterId: user?.id || 0,
       skillIds: [9], // Adding a default skill ID to meet validation requirements
       duration: 60,
-      maxParticipants: 100,
+
       scheduledAt: new Date().toISOString().slice(0, 16),
       attendees: [],
       cohorts: [],
@@ -586,23 +586,7 @@ export default function WebinarsPage() {
                           </FormItem>
                         )}
                       />
-                      <FormField
-                        control={form.control}
-                        name="maxParticipants"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Maximum Participants</FormLabel>
-                            <FormControl>
-                              <Input
-                                type="number"
-                                {...field}
-                                onChange={(e) => field.onChange(parseInt(e.target.value))}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+
                       
                       <FormField
                         control={form.control}
