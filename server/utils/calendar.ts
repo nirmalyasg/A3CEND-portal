@@ -46,8 +46,11 @@ export function generateICalendarEvent(
       url: event.url
     });
     
-    // Set a unique ID for the event
-    calendarEvent.uid(`lms-meeting-${Date.now()}@lms.example.com`);
+    // Generate a deterministic UID based on event details
+    // This ensures the same UID is used when cancelling the meeting later
+    const eventKey = `${event.title}-${event.startTime.toISOString()}`;
+    const deterministicUid = Buffer.from(eventKey).toString('base64').replace(/[^a-zA-Z0-9]/g, '');
+    calendarEvent.uid(`lms-meeting-${deterministicUid}@lms.example.com`);
     
     // Add organizer
     calendarEvent.organizer({
@@ -115,7 +118,7 @@ PRODID:-//LMS//Learning Management System//EN
 CALSCALE:GREGORIAN
 METHOD:REQUEST
 BEGIN:VEVENT
-UID:lms-meeting-${Date.now()}@lms.example.com
+UID:lms-meeting-${Buffer.from(`${event.title}-${event.startTime.toISOString()}`).toString('base64').replace(/[^a-zA-Z0-9]/g, '')}@lms.example.com
 DTSTAMP:${new Date().toISOString().replace(/[-:.]/g, '')}
 DTSTART:${event.startTime.toISOString().replace(/[-:.]/g, '')}
 DTEND:${event.endTime.toISOString().replace(/[-:.]/g, '')}
@@ -148,21 +151,29 @@ export async function sendCalendarCancellation(
     // Generate cancellation iCalendar file (METHOD:CANCEL)
     const calendar = ical({ name: 'Learning Management System Calendar' });
     
-    // Create the event with basic properties
+    // IMPORTANT: For proper calendar cancellation, we need to use a consistent UID
+    // Generate a deterministic UID based on the event details that matches the one used in the original invitation
+    const eventKey = `${event.title}-${event.startTime.toISOString()}`;
+    const deterministicUid = Buffer.from(eventKey).toString('base64').replace(/[^a-zA-Z0-9]/g, '');
+    
+    // Create the event with basic properties - make it clear this is a cancellation
     const calendarEvent = calendar.createEvent({
       start: event.startTime,
       end: event.endTime,
-      summary: event.title,
-      description: `${event.description}\n\n[CANCELLED] ${reason}`,
+      summary: `[CANCELLED] ${event.title}`,
+      description: `${event.description}\n\n[CANCELLED] ${reason}\n\nThis meeting has been cancelled/updated. A new meeting invite will be sent shortly.`,
       location: event.location,
       url: event.url
     });
     
-    // Set a unique ID for the event
-    calendarEvent.uid(`lms-meeting-cancelled-${Date.now()}@lms.example.com`);
+    // Set the SAME UID for the event to ensure clients recognize it as an update to the original
+    calendarEvent.uid(`lms-meeting-${deterministicUid}@lms.example.com`);
     
-    // Set the event status to cancelled - use the enum value
+    // Set the event status to cancelled - this is critical for proper calendar integration
     calendarEvent.status('CANCELLED' as any);
+    
+    // Add sequence number higher than the original to ensure it's processed as an update
+    calendarEvent.sequence(2);
     
     // Add organizer
     calendarEvent.organizer({
@@ -181,7 +192,7 @@ export async function sendCalendarCancellation(
       ]);
     });
     
-    // Get the ical content
+    // Get the ical content with METHOD:CANCEL to ensure proper handling
     const icalContent = calendar.toString().replace('BEGIN:VCALENDAR', 'BEGIN:VCALENDAR\r\nMETHOD:CANCEL');
     
     // Verify SMTP configuration
