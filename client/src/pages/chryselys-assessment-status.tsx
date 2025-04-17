@@ -81,6 +81,7 @@ const ChrysleysAssessmentStatus: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [assessmentFilter, setAssessmentFilter] = useState<string>('all');
   const [departmentFilter, setDepartmentFilter] = useState<string>('all');
+  const [companyFilter, setCompanyFilter] = useState<string>('all');
   const [sortField, setSortField] = useState<SortField>('');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
   
@@ -126,6 +127,17 @@ const ChrysleysAssessmentStatus: React.FC = () => {
         self.indexOf(value) === index
       ) as string[];
     return departments.sort();
+  }, [chryselysEmployees]);
+
+  // Extract unique companies for filter dropdown
+  const companies = useMemo(() => {
+    const companies = chryselysEmployees
+      .map(emp => emp.companyName)
+      .filter((value, index, self) => 
+        value !== null && 
+        self.indexOf(value) === index
+      ) as string[];
+    return companies.sort();
   }, [chryselysEmployees]);
 
   // Extract unique assessments for filter dropdown
@@ -201,6 +213,10 @@ const ChrysleysAssessmentStatus: React.FC = () => {
       // Filter by department
       const matchesDepartment = departmentFilter === 'all' || 
         employee.department === departmentFilter;
+
+      // Filter by company
+      const matchesCompany = companyFilter === 'all' || 
+        employee.companyName === companyFilter;
       
       // Filter assessments by status and assessment type
       const filteredAssessments = assessments.filter(assignment => {
@@ -215,7 +231,7 @@ const ChrysleysAssessmentStatus: React.FC = () => {
       const hasMatchingAssessments = filteredAssessments.length > 0;
       const noAssessmentFilters = statusFilter === 'all' && assessmentFilter === 'all';
       
-      return matchesSearch && matchesDepartment && (hasMatchingAssessments || noAssessmentFilters);
+      return matchesSearch && matchesDepartment && matchesCompany && (hasMatchingAssessments || noAssessmentFilters);
     });
 
     // Apply sorting if a sort field is selected
@@ -425,13 +441,49 @@ const ChrysleysAssessmentStatus: React.FC = () => {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Employee</TableHead>
-                      <TableHead>Department</TableHead>
+                      <TableHead 
+                        className="cursor-pointer hover:bg-gray-50"
+                        onClick={() => toggleSort('name')}
+                      >
+                        <div className="flex items-center">
+                          Employee {getSortIcon('name')}
+                        </div>
+                      </TableHead>
+                      <TableHead 
+                        className="cursor-pointer hover:bg-gray-50"
+                        onClick={() => toggleSort('company')}
+                      >
+                        <div className="flex items-center">
+                          Company {getSortIcon('company')}
+                        </div>
+                      </TableHead>
+                      <TableHead 
+                        className="cursor-pointer hover:bg-gray-50"
+                        onClick={() => toggleSort('department')}
+                      >
+                        <div className="flex items-center">
+                          Department {getSortIcon('department')}
+                        </div>
+                      </TableHead>
                       <TableHead>Job Title</TableHead>
                       <TableHead>Assessment</TableHead>
                       <TableHead>Assigned Date</TableHead>
-                      <TableHead>Due Date</TableHead>
-                      <TableHead>Status</TableHead>
+                      <TableHead 
+                        className="cursor-pointer hover:bg-gray-50"
+                        onClick={() => toggleSort('dueDate')}
+                      >
+                        <div className="flex items-center">
+                          Due Date {getSortIcon('dueDate')}
+                        </div>
+                      </TableHead>
+                      <TableHead 
+                        className="cursor-pointer hover:bg-gray-50"
+                        onClick={() => toggleSort('status')}
+                      >
+                        <div className="flex items-center">
+                          Status {getSortIcon('status')}
+                        </div>
+                      </TableHead>
                       <TableHead>Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -444,6 +496,7 @@ const ChrysleysAssessmentStatus: React.FC = () => {
                             <TableCell className="font-medium">
                               {employee.firstName} {employee.lastName}
                             </TableCell>
+                            <TableCell>{employee.companyName || "Chryselys"}</TableCell>
                             <TableCell>{employee.department || "N/A"}</TableCell>
                             <TableCell>{employee.jobTitle || "N/A"}</TableCell>
                             <TableCell colSpan={3} className="text-center text-muted-foreground italic">
@@ -479,6 +532,7 @@ const ChrysleysAssessmentStatus: React.FC = () => {
                             <TableCell className="font-medium">
                               {index === 0 ? `${employee.firstName} ${employee.lastName}` : ''}
                             </TableCell>
+                            <TableCell>{index === 0 ? employee.companyName || "Chryselys" : ''}</TableCell>
                             <TableCell>{index === 0 ? employee.department || "N/A" : ''}</TableCell>
                             <TableCell>{index === 0 ? employee.jobTitle || "N/A" : ''}</TableCell>
                             <TableCell>
