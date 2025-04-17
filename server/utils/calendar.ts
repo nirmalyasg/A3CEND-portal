@@ -131,6 +131,218 @@ END:VCALENDAR`;
 }
 
 /**
+ * Send a cancellation for a previously sent calendar invite
+ * @param event The event details - same as the original event
+ * @param reason Optional reason for cancellation
+ */
+export async function sendCalendarCancellation(
+  event: CalendarEvent,
+  reason: string = "Event has been updated or cancelled"
+): Promise<{ success: boolean; message: string; details?: any }> {
+  try {
+    console.log(`==== CALENDAR CANCELLATION DEBUG START ====`);
+    console.log(`Calendar cancellation requested for: ${event.title}`);
+    console.log(`Reason: ${reason}`);
+    console.log(`==== CALENDAR CANCELLATION DEBUG END ====`);
+    
+    // Generate cancellation iCalendar file (METHOD:CANCEL)
+    const calendar = ical({ name: 'Learning Management System Calendar' });
+    
+    // Create the event with basic properties
+    const calendarEvent = calendar.createEvent({
+      start: event.startTime,
+      end: event.endTime,
+      summary: event.title,
+      description: `${event.description}\n\n[CANCELLED] ${reason}`,
+      location: event.location,
+      url: event.url
+    });
+    
+    // Set a unique ID for the event
+    calendarEvent.uid(`lms-meeting-cancelled-${Date.now()}@lms.example.com`);
+    
+    // Set the event status to cancelled
+    calendarEvent.status('CANCELLED');
+    
+    // Add organizer
+    calendarEvent.organizer({
+      name: event.organizer.name,
+      email: event.organizer.email
+    });
+    
+    // Add attendees
+    event.attendees.forEach(attendee => {
+      calendarEvent.attendees([
+        {
+          name: attendee.name,
+          email: attendee.email,
+          role: 'REQ-PARTICIPANT'
+        }
+      ]);
+    });
+    
+    // Get the ical content
+    const icalContent = calendar.toString().replace('BEGIN:VCALENDAR', 'BEGIN:VCALENDAR\r\nMETHOD:CANCEL');
+    
+    // Verify SMTP configuration
+    if (!process.env.GMAIL_USER || !process.env.GMAIL_PASSWORD) {
+      console.warn("Missing Gmail configuration. Calendar cancellation won't be sent.");
+      return {
+        success: false, 
+        message: "Gmail configuration missing. Cannot send cancellation emails."
+      };
+    }
+    
+    // Hard-coded fixed recipients for better control (per application logic)
+    const fixedRecipients = [
+      "nirmalya@smartgenlearn.com",
+      "nirmalya.sengupta@a3cend.com",
+      "academy@chryselys.com"
+    ];
+    
+    console.log("==== EMAIL DEBUG INFO START ====");
+    console.log(`Calendar has ${event.attendees.length} attendees: ${event.attendees.map(a => a.email).join(", ")}`);
+    console.log(`But sending calendar cancellations ONLY to fixed recipients: ${fixedRecipients.join(", ")}`);
+    console.log(`FROM: "${event.organizer.name}" <${process.env.GMAIL_USER}>"`);
+    
+    console.log("Gmail SMTP Config:", {
+      host: 'smtp.gmail.com',
+      port: 587,
+      user: process.env.GMAIL_USER,
+      passProvided: Boolean(process.env.GMAIL_PASSWORD)
+    });
+    
+    console.log("Calendar Event Title:", event.title);
+    console.log("Calendar Event Start:", event.startTime);
+    console.log("Calendar Event End:", event.endTime);
+    console.log("Calendar Event Location:", event.location);
+    console.log("Calendar Event URL:", event.url || "Not available");
+    console.log("==== EMAIL DEBUG INFO END ====");
+    
+    // Initialize nodemailer with Gmail
+    const transporter = nodemailer.createTransport({
+      host: 'smtp.gmail.com',
+      port: 587,
+      secure: false, // true for 465, false for other ports
+      auth: {
+        user: process.env.GMAIL_USER,
+        pass: process.env.GMAIL_PASSWORD
+      }
+    });
+    
+    // Verify SMTP connection
+    await transporter.verify();
+    console.log("SMTP connection verified successfully");
+    
+    // Send email with calendar cancellation
+    try {
+      // Use GMAIL_USER as the sender address (for Gmail authentication)
+      const mailOptions = {
+        from: `"${event.organizer.name}" <${process.env.GMAIL_USER}>`,
+        replyTo: event.organizer.email,
+        to: fixedRecipients.join(", "), // FIXED: Send only to the fixed recipients
+        subject: `CANCELLED: ${event.title} (${event.startTime.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} at ${event.startTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} IST)`,
+        priority: "high" as const,
+        headers: {
+          'X-Priority': '1',
+          'X-MSMail-Priority': 'High',
+          'Importance': 'High',
+          'X-Mailer': 'Learning Management System',
+          'X-Content-Type-Options': 'nosniff',
+          'X-Auto-Response-Suppress': 'OOF, DR, RN, NRN, AutoReply',
+        },
+        text: `
+====== MEETING CANCELLATION: ${event.title} ======
+
+This is to inform you that the following meeting has been cancelled:
+
+Date: ${event.startTime.toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+Time: ${event.startTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} - ${event.endTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} (IST)
+Location: ${event.location}
+
+Reason for cancellation: ${reason}
+
+NOTE: This cancellation has been sent from the Learning Management System. Please mark this sender as safe to ensure you receive future communications.
+        `,
+        html: `
+<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+  <h2 style="color: #dc2626;">Meeting Cancelled: ${event.title}</h2>
+  
+  <div style="background-color: #fee2e2; padding: 15px; border-radius: 6px; margin: 15px 0; border-left: 4px solid #dc2626;">
+    <p style="margin: 0; font-size: 16px; color: #dc2626;"><strong>This meeting has been cancelled.</strong></p>
+    <p style="margin-top: 10px;"><strong>Reason:</strong> ${reason}</p>
+  </div>
+  
+  <!-- Time information -->
+  <div style="background-color: #f8f9fa; padding: 15px; border-radius: 6px; margin: 15px 0;">
+    <div style="display: flex; align-items: center; margin-bottom: 10px;">
+      <img src="https://img.icons8.com/color/48/000000/calendar--v1.png" alt="Date" style="height: 20px; margin-right: 10px;">
+      <strong>Original Date:</strong> ${event.startTime.toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+    </div>
+    <div style="display: flex; align-items: center;">
+      <img src="https://img.icons8.com/color/48/000000/clock--v1.png" alt="Time" style="height: 20px; margin-right: 10px;">
+      <strong>Original Time:</strong> ${event.startTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} - ${event.endTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} (IST)
+    </div>
+  </div>
+  
+  <p style="color: #666; font-size: 12px; margin-top: 30px;">
+    This cancellation has been sent from the Learning Management System.<br>
+    Please mark this sender as safe to ensure you receive future communications.
+  </p>
+</div>
+        `,
+        attachments: [
+          {
+            filename: 'cancellation.ics',
+            content: Buffer.from(icalContent),
+            contentType: 'text/calendar; method=CANCEL'
+          }
+        ]
+      };
+
+      const info = await transporter.sendMail(mailOptions);
+      
+      console.log("==== CANCELLATION EMAIL SENT SUCCESSFULLY ====");
+      console.log("Cancellation email details:", JSON.stringify({
+        messageId: info.messageId,
+        accepted: info.accepted,
+        rejected: info.rejected,
+        response: info.response,
+        envelope: info.envelope
+      }, null, 2));
+
+      return {
+        success: true,
+        message: "Calendar cancellation sent successfully",
+        details: {
+          emailSent: true,
+          emailInfo: JSON.stringify(info)
+        }
+      };
+    } catch (emailError) {
+      console.error("Error sending calendar cancellation email:", emailError);
+      
+      return {
+        success: false,
+        message: "Failed to send cancellation emails",
+        details: {
+          emailError: (emailError as Error).message
+        }
+      };
+    }
+  } catch (error) {
+    console.error("Error in calendar cancellation processing:", error);
+    return {
+      success: false,
+      message: "Could not process calendar cancellation",
+      details: {
+        error: (error as Error).message
+      }
+    };
+  }
+}
+
+/**
  * Send calendar invitation via email
  */
 export async function sendCalendarInvite(

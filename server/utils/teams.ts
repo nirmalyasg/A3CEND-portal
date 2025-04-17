@@ -177,6 +177,81 @@ export async function createMockTeamsMeeting(
   };
 }
 
+/**
+ * Cancel a Microsoft Teams meeting by its ID
+ * @param meetingId The ID of the meeting to cancel
+ */
+export async function cancelTeamsMeeting(meetingId: string): Promise<boolean> {
+  try {
+    console.log(`Attempting to cancel Teams meeting: ${meetingId}`);
+    
+    // Verify required environment variables
+    if (!process.env.MICROSOFT_TENANT_ID || 
+        !process.env.MICROSOFT_CLIENT_ID || 
+        !process.env.MICROSOFT_CLIENT_SECRET) {
+      console.error("Missing required Microsoft Teams configuration");
+      throw new Error("Microsoft Teams integration is not properly configured. Please check MICROSOFT_CLIENT_ID, MICROSOFT_CLIENT_SECRET, and MICROSOFT_TENANT_ID environment variables.");
+    }
+    
+    // Initialize Graph client with application permissions
+    const graphClient = initializeAppOnlyGraphClient();
+    
+    // For application permissions, we need to get users by ID or UPN
+    const specificEmail = "nirmalya.sengupta@a3cend.com";
+    console.log(`Looking for specific user: ${specificEmail} to cancel meeting`);
+    
+    let userResponse;
+    try {
+      const specificUserResponse = await graphClient
+        .api("/users")
+        .filter(`mail eq '${specificEmail}' or userPrincipalName eq '${specificEmail}'`)
+        .select("id,displayName,mail,userPrincipalName")
+        .get();
+        
+      if (specificUserResponse.value && specificUserResponse.value.length > 0) {
+        userResponse = specificUserResponse.value[0];
+        console.log("Found specific user for meeting cancellation:", {
+          id: userResponse.id,
+          displayName: userResponse.displayName,
+          email: userResponse.mail || userResponse.userPrincipalName
+        });
+      } else {
+        console.log(`Specific user ${specificEmail} not found, falling back to first available user`);
+        
+        // Fallback to getting any user
+        const usersResponse = await graphClient
+          .api("/users")
+          .select("id,displayName,mail,userPrincipalName")
+          .top(1)
+          .get();
+        
+        if (!usersResponse.value || usersResponse.value.length === 0) {
+          throw new Error("No users found in the organization");
+        }
+        
+        userResponse = usersResponse.value[0];
+        console.log("Using fallback user for meeting cancellation:", userResponse);
+      }
+    } catch (specificUserError) {
+      console.error("Error finding specific user for meeting cancellation:", specificUserError);
+      throw new Error(`Error finding user to cancel meeting: ${(specificUserError as Error).message}`);
+    }
+    
+    // Delete the meeting
+    console.log(`Deleting Teams meeting ${meetingId} for user ${userResponse.id}`);
+    await graphClient
+      .api(`/users/${userResponse.id}/onlineMeetings/${meetingId}`)
+      .delete();
+    
+    console.log("Teams meeting cancelled successfully:", meetingId);
+    return true;
+  } catch (error) {
+    console.error("Error cancelling Teams meeting:", error);
+    // Don't throw an error - we want to continue with the process even if we can't cancel the meeting
+    return false;
+  }
+}
+
 export async function createTeamsMeeting(
   title: string,
   description: string,
