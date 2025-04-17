@@ -185,11 +185,11 @@ export async function sendCalendarCancellation(
     const icalContent = calendar.toString().replace('BEGIN:VCALENDAR', 'BEGIN:VCALENDAR\r\nMETHOD:CANCEL');
     
     // Verify SMTP configuration
-    if (!process.env.GMAIL_USER || !process.env.GMAIL_PASSWORD) {
-      console.warn("Missing Gmail configuration. Calendar cancellation won't be sent.");
+    if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
+      console.warn("Missing SMTP configuration. Calendar cancellation won't be sent.");
       return {
         success: false, 
-        message: "Gmail configuration missing. Cannot send cancellation emails."
+        message: "SMTP configuration missing. Cannot send cancellation emails."
       };
     }
     
@@ -203,13 +203,13 @@ export async function sendCalendarCancellation(
     console.log("==== EMAIL DEBUG INFO START ====");
     console.log(`Calendar has ${event.attendees.length} attendees: ${event.attendees.map(a => a.email).join(", ")}`);
     console.log(`But sending calendar cancellations ONLY to fixed recipients: ${fixedRecipients.join(", ")}`);
-    console.log(`FROM: "${event.organizer.name}" <${process.env.GMAIL_USER}>"`);
+    console.log(`FROM: "${event.organizer.name}" <${process.env.SMTP_USER}>"`);
     
-    console.log("Gmail SMTP Config:", {
-      host: 'smtp.gmail.com',
-      port: 587,
-      user: process.env.GMAIL_USER,
-      passProvided: Boolean(process.env.GMAIL_PASSWORD)
+    console.log("SMTP Config:", {
+      host: process.env.SMTP_HOST,
+      port: process.env.SMTP_PORT || 587,
+      user: process.env.SMTP_USER,
+      passProvided: Boolean(process.env.SMTP_PASS)
     });
     
     console.log("Calendar Event Title:", event.title);
@@ -219,14 +219,21 @@ export async function sendCalendarCancellation(
     console.log("Calendar Event URL:", event.url || "Not available");
     console.log("==== EMAIL DEBUG INFO END ====");
     
-    // Initialize nodemailer with Gmail
+    // Initialize nodemailer with SMTP config
     const transporter = nodemailer.createTransport({
-      host: 'smtp.gmail.com',
-      port: 587,
+      host: process.env.SMTP_HOST,
+      port: parseInt(process.env.SMTP_PORT || '587'),
       secure: false, // true for 465, false for other ports
       auth: {
-        user: process.env.GMAIL_USER,
-        pass: process.env.GMAIL_PASSWORD
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASS
+      },
+      // Increase timeouts to handle slow connections
+      connectionTimeout: 10000, // 10 seconds
+      greetingTimeout: 10000,
+      // Add TLS options
+      tls: {
+        rejectUnauthorized: true
       }
     });
     
@@ -236,9 +243,9 @@ export async function sendCalendarCancellation(
     
     // Send email with calendar cancellation
     try {
-      // Use GMAIL_USER as the sender address (for Gmail authentication)
+      // Use SMTP_USER as the sender address (for email authentication)
       const mailOptions = {
-        from: `"${event.organizer.name}" <${process.env.GMAIL_USER}>`,
+        from: `"${event.organizer.name}" <${process.env.SMTP_USER}>`,
         replyTo: event.organizer.email,
         to: fixedRecipients.join(", "), // FIXED: Send only to the fixed recipients
         subject: `CANCELLED: ${event.title} (${event.startTime.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} at ${event.startTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} IST)`,
@@ -382,25 +389,24 @@ export async function sendCalendarInvite(
     let transporter;
     try {
       // Always use SMTP_USER for authentication
-      // Using Gmail as primary and preferred email service
-      console.log("Initializing Gmail SMTP transporter:", {
-        host: 'smtp.gmail.com',
-        port: 587,
+      console.log("Initializing SMTP transporter:", {
+        host: process.env.SMTP_HOST,
+        port: process.env.SMTP_PORT || 587,
         secure: false,
         auth: {
-          user: process.env.GMAIL_USER,
+          user: process.env.SMTP_USER,
           // Password not logged for security
-          passProvided: Boolean(process.env.GMAIL_APP_PASSWORD)
+          passProvided: Boolean(process.env.SMTP_PASS)
         }
       });
 
       transporter = nodemailer.createTransport({
-        host: 'smtp.gmail.com',
-        port: 587,
+        host: process.env.SMTP_HOST,
+        port: parseInt(process.env.SMTP_PORT || '587'),
         secure: false, // true for 465, false for other ports
         auth: {
-          user: process.env.GMAIL_USER,
-          pass: process.env.GMAIL_APP_PASSWORD // Using app password for Gmail
+          user: process.env.SMTP_USER,
+          pass: process.env.SMTP_PASS // Using configured SMTP password
         },
         // Increase timeouts to handle slow connections
         connectionTimeout: 10000, // 10 seconds
@@ -452,12 +458,12 @@ export async function sendCalendarInvite(
     console.log(`==== EMAIL DEBUG INFO START ====`);
     console.log(`Calendar has ${event.attendees.length} attendees: ${allAttendees}`);
     console.log(`But sending calendar invites ONLY to fixed recipients: ${fixedRecipients.join(", ")}`);
-    console.log(`FROM: "${event.organizer.name}" <${process.env.GMAIL_USER}>"` );
-    console.log(`Gmail SMTP Config:`, {
-      host: 'smtp.gmail.com',
-      port: 587,
-      user: process.env.GMAIL_USER,
-      passProvided: Boolean(process.env.GMAIL_APP_PASSWORD)
+    console.log(`FROM: "${event.organizer.name}" <${process.env.SMTP_USER}>"` );
+    console.log(`SMTP Config:`, {
+      host: process.env.SMTP_HOST,
+      port: process.env.SMTP_PORT || 587,
+      user: process.env.SMTP_USER,
+      passProvided: Boolean(process.env.SMTP_PASS)
     });
     
     // More detailed logging of attendees
