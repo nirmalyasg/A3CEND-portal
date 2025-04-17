@@ -1299,7 +1299,7 @@ const SessionsTab: React.FC<{
               </AvatarFallback>
             </Avatar>
             <span className="text-sm">
-              {session.learner?.name || session.learnerName || 'Unknown Learner'}
+              {session.learner?.displayName || session.user?.displayName || session.learnerName || 'Unknown Learner'}
             </span>
           </div>
           
@@ -1386,7 +1386,7 @@ const SessionsTab: React.FC<{
                   coachId: session.coachId,
                   user: session.learner ? {
                     id: session.learner.id,
-                    displayName: session.learner.name || 'Unknown Learner',
+                    displayName: session.learner.displayName || 'Unknown Learner',
                     // Only add these properties if they exist in the data model
                     ...(session.learner.email && { email: session.learner.email }),
                     profileImage: session.learner.profileImage
