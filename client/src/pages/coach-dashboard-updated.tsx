@@ -1503,7 +1503,6 @@ const NotesTab: React.FC<{
               sessionToLearner[session.session.id] = {
                 id: assignedLearner.learner.id,
                 name: assignedLearner.learner.displayName || `Learner ${assignedLearner.learner.id}`,
-                displayName: assignedLearner.learner.displayName || `Learner ${assignedLearner.learner.id}`,
                 email: assignedLearner.learner.email,
                 profileImage: assignedLearner.learner.profileImage
               };
@@ -1895,7 +1894,7 @@ const NotesTab: React.FC<{
                                       <span className="ml-2 flex items-center">
                                         <User className="h-3.5 w-3.5 mr-1" />
                                         <span className="font-medium">Learner:</span> 
-                                        {sessionToLearner[action.session.id].displayName || sessionToLearner[action.session.id].name}
+                                        {sessionToLearner[action.session.id].name}
                                       </span>
                                     )}
                                   </div>
@@ -2007,7 +2006,7 @@ const NotesTab: React.FC<{
                                       <span className="ml-2 flex items-center">
                                         <User className="h-3.5 w-3.5 mr-1" />
                                         <span className="font-medium">Learner:</span> 
-                                        {sessionToLearner[action.session.id].displayName || sessionToLearner[action.session.id].name}
+                                        {sessionToLearner[action.session.id].name}
                                       </span>
                                     )}
                                   </div>
@@ -2128,7 +2127,7 @@ const NotesTab: React.FC<{
                               <span className="ml-2 flex items-center">
                                 <User className="h-3.5 w-3.5 mr-1" />
                                 <span className="font-medium">Learner:</span> 
-                                {sessionToLearner[action.session.id].displayName || sessionToLearner[action.session.id].name}
+                                {sessionToLearner[action.session.id].name}
                               </span>
                             )}
                           </div>
