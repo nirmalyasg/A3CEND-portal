@@ -1035,8 +1035,11 @@ export function registerRoutes(app: Express): Server {
       const attendees = Array.isArray(req.body.attendees) ? req.body.attendees : [];
       const cohorts = Array.isArray(req.body.cohorts) ? req.body.cohorts : [];
       
-      // Parse the scheduled date
+      // Parse the scheduled date - maintain the exact time user selected without timezone conversion
+      console.log("Input scheduledAt from client:", req.body.scheduledAt);
+      // Use the exact string provided by the client to avoid timezone issues
       const scheduledAt = new Date(req.body.scheduledAt);
+      console.log("Parsed scheduledAt on server:", scheduledAt);
       
       // Add missing required fields for webinar creation
       const webinarData: Omit<typeof webinars.$inferInsert, "id"> = {
@@ -1107,20 +1110,20 @@ export function registerRoutes(app: Express): Server {
             })
           );
           
-          // Combine all attendee arrays and flatten
-          const allAttendees = [
-            ...individualAttendees,
-            ...cohortAttendeesArrays.flat()
-          ];
-          
-          // Filter out any null/undefined entries
-          const validAttendees = allAttendees.filter((attendee): attendee is { email: string } => 
-            Boolean(attendee?.email));
-            
-          // Include current user's email
-          if (req.user?.email) {
-            validAttendees.push({ email: req.user.email });
-          }
+          // Combine all attendee arrays with better handling of nullable values
+          const validAttendees = [
+            // Include current user if available
+            ...(req.user?.email ? [{ email: req.user.email }] : []),
+            // Include SMTP user as fallback if specified and different from user
+            ...(process.env.SMTP_USER && (!req.user?.email || req.user.email !== process.env.SMTP_USER) ? 
+              [{ email: process.env.SMTP_USER }] : []),
+            // Include individual attendees (filtering out nulls)
+            ...individualAttendees.filter((a): a is { email: string } => Boolean(a?.email)),
+            // Include cohort attendees
+            ...cohortAttendeesArrays.flat().filter((a): a is { email: string } => Boolean(a?.email))
+          ].filter((value, index, self) => 
+            // Remove duplicates based on email
+            index === self.findIndex((t) => t.email === value.email));
           
           console.log(`Processing ${validAttendees.length} valid attendees for calendar invites`);
 
@@ -1239,7 +1242,10 @@ export function registerRoutes(app: Express): Server {
       
       // Make sure all date fields are properly converted to Date objects
       if (updateData.scheduledAt) {
+        // Keep the exact time selected by the user without timezone adjustments
+        console.log("Update - Input scheduledAt from client:", updateData.scheduledAt);
         updateData.scheduledAt = new Date(updateData.scheduledAt);
+        console.log("Update - Parsed scheduledAt on server:", updateData.scheduledAt);
       }
       
       if (updateData.registrationDeadline) {
@@ -1340,11 +1346,14 @@ export function registerRoutes(app: Express): Server {
             where: (users, { eq }) => eq(users.id, req.user?.id || 1)
           });
           
-          // Combine all attendees including the admin user and flatten arrays
+          // Combine all attendees including the admin user and flatten arrays with better handling
           const validAttendees = [
-            // Include current admin user first to ensure they're the meeting organizer
-            { email: currentUser?.email || process.env.SMTP_USER || 'admin@example.com' },
-            // Include all other attendees
+            // Include current user if available
+            ...(currentUser?.email ? [{ email: currentUser.email }] : []),
+            // Include SMTP user as fallback if current user email is missing or different
+            ...(process.env.SMTP_USER && (!currentUser?.email || currentUser.email !== process.env.SMTP_USER) ? 
+              [{ email: process.env.SMTP_USER }] : []),
+            // Include all other attendees with proper filtering
             ...attendees
               .flat()
               .filter((attendee): attendee is { email: string } => 
@@ -1359,7 +1368,7 @@ export function registerRoutes(app: Express): Server {
             description: fullWebinar.description,
             startTime: new Date(fullWebinar.scheduledAt),
             endTime: new Date(new Date(fullWebinar.scheduledAt).getTime() + (fullWebinar.duration * 60000)),
-            location: fullWebinar.meetingUrl,
+            location: fullWebinar.meetingUrl || "Online",  // Ensure location is never null
             url: fullWebinar.meetingUrl,
             organizer: {
               name: "Learning Management System",

@@ -92,8 +92,10 @@ calendarRouter.post('/webinar/:id/calendar-invite', checkCalendarCredentials, as
     
     // Combine all attendees including the admin user
     const validAttendees = [
-      // Include current admin user if available
-      { email: currentUser?.email || process.env.SMTP_USER },
+      // Include current admin user if available, but only if email is defined
+      ...(currentUser?.email ? [{ email: currentUser.email }] : []),
+      // Include SMTP user as fallback if specified
+      ...(process.env.SMTP_USER && (!currentUser?.email || currentUser.email !== process.env.SMTP_USER) ? [{ email: process.env.SMTP_USER }] : []),
       // Include all other attendees
       ...attendees
         .flat()
@@ -282,14 +284,16 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
     
     // Ensure all relevant people are included in the meeting
     const attendees = [
-      // Include the necessary participants
-      { email: currentUser.email || process.env.SMTP_USER },
-      { email: coach.email },
-      { email: user.email }
-    ].filter((a): a is { email: string } => Boolean(a.email))
-     .filter((value, index, self) => 
-       // Remove duplicates based on email
-       index === self.findIndex((t) => t.email === value.email));
+      // Include current user if available
+      ...(currentUser.email ? [{ email: currentUser.email }] : []),
+      // Include SMTP user as fallback if current user email is missing or different
+      ...(process.env.SMTP_USER && (!currentUser.email || currentUser.email !== process.env.SMTP_USER) ? [{ email: process.env.SMTP_USER }] : []),
+      // Include coach and user (learner)
+      ...(coach.email ? [{ email: coach.email }] : []),
+      ...(user.email ? [{ email: user.email }] : [])
+    ].filter((value, index, self) => 
+      // Remove duplicates based on email
+      index === self.findIndex((t) => t.email === value.email));
 
     console.log(`Creating coaching session meeting with ${attendees.length} attendees`);
 
