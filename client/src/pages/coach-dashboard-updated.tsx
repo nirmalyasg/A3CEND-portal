@@ -18,6 +18,25 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { format } from 'date-fns';
+
+// Define coach-learner assignment interface for type checking
+interface CoachLearnerAssignment {
+  id: number;
+  coachId: number;
+  learnerId: number;
+  assignedById: number;
+  status: string;
+  notes?: string;
+  assignedAt: string;
+  updatedAt: string;
+  learner?: {
+    id: number;
+    username?: string;
+    displayName?: string;
+    email?: string;
+    profileImage?: string;
+  };
+}
 import { 
   UserIcon, 
   CalendarIcon, 
@@ -1590,10 +1609,10 @@ const NotesTab: React.FC<{
     };
   });
   
-  // Create a list of assigned learner IDs
+  // Create a list of assigned learner IDs - make sure to properly extract them
   const assignedLearnerIds = assignedLearners?.filter(assignment => assignment.learner)
     .map(assignment => assignment.learner?.id)
-    .filter(id => id !== undefined) || [];
+    .filter((id): id is number => id !== undefined && id !== null) || [];
     
   // Log the learner IDs for debugging
   console.log('Assigned learner IDs:', assignedLearnerIds);
@@ -1697,7 +1716,7 @@ const NotesTab: React.FC<{
                             key={assignment.learner.id} 
                             value={assignment.learner.id.toString()}
                           >
-                            {assignment.learner.displayName || assignment.learner.username || `Learner ${assignment.learner.id}`}
+                            {assignment.learner.displayName || assignment.learner.username || assignment.learner.email || `Learner ${assignment.learner.id}`}
                           </SelectItem>
                         )
                       )
@@ -2523,7 +2542,7 @@ export default function CoachDashboard() {
     data: assignedLearnersResponse,
     isLoading: learnersLoading,
     error: learnersError
-  } = useQuery({
+  } = useQuery<ApiResponse<(CoachLearnerAssignment & { learner?: User })[]>>({
     queryKey: ['/api/coach-learner-assignments/coach', coachProfile?.id],
     enabled: isAuthenticated && !!coachProfile?.id && (user?.userType === 'coach' || user?.isAdmin)
   });
