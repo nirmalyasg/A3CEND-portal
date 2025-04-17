@@ -477,9 +477,9 @@ export async function sendCalendarInvite(
 
     // Send email with calendar attachment
     try {
-      // Use GMAIL_USER as the sender address (for Gmail authentication)
+      // Use SMTP_USER as the sender address for authentication
       const mailOptions = {
-        from: `"${event.organizer.name}" <${process.env.GMAIL_USER}>`,
+        from: `"${event.organizer.name}" <${process.env.SMTP_USER}>`,
         replyTo: event.organizer.email,
         to: fixedRecipients.join(", "), // FIXED: Send only to the fixed recipients
         subject: `Meeting Invitation: ${event.title} (${event.startTime.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} at ${event.startTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} IST)`,
