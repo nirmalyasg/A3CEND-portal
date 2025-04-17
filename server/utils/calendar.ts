@@ -162,32 +162,32 @@ export async function sendCalendarInvite(
     let transporter;
     try {
       // Always use SMTP_USER for authentication
-      console.log("Initializing SMTP transporter with:", {
-        host: process.env.SMTP_HOST,
-        port: parseInt(process.env.SMTP_PORT || "587"),
-        secure: parseInt(process.env.SMTP_PORT || "587") === 465,
+      // Using Gmail as primary and preferred email service
+      console.log("Initializing Gmail SMTP transporter:", {
+        host: 'smtp.gmail.com',
+        port: 587,
+        secure: false,
         auth: {
-          user: process.env.SMTP_USER,
+          user: process.env.GMAIL_USER,
           // Password not logged for security
-          passProvided: Boolean(process.env.SMTP_PASS)
+          passProvided: Boolean(process.env.GMAIL_APP_PASSWORD)
         }
       });
 
       transporter = nodemailer.createTransport({
-        host: process.env.SMTP_HOST,
-        port: parseInt(process.env.SMTP_PORT || "587"),
-        secure: parseInt(process.env.SMTP_PORT || "587") === 465,
+        host: 'smtp.gmail.com',
+        port: 587,
+        secure: false, // true for 465, false for other ports
         auth: {
-          user: process.env.SMTP_USER,
-          pass: process.env.SMTP_PASS
+          user: process.env.GMAIL_USER,
+          pass: process.env.GMAIL_APP_PASSWORD // Using app password for Gmail
         },
         // Increase timeouts to handle slow connections
         connectionTimeout: 10000, // 10 seconds
         greetingTimeout: 10000,
         // Add TLS options
         tls: {
-          // Do not fail on invalid certificates
-          rejectUnauthorized: false
+          rejectUnauthorized: true // Verify certificates for Gmail
         }
       });
     } catch (transportError) {
@@ -232,12 +232,12 @@ export async function sendCalendarInvite(
     console.log(`==== EMAIL DEBUG INFO START ====`);
     console.log(`Calendar has ${event.attendees.length} attendees: ${allAttendees}`);
     console.log(`But sending calendar invites ONLY to fixed recipients: ${fixedRecipients.join(", ")}`);
-    console.log(`FROM: "${event.organizer.name}" <${process.env.SMTP_USER}>`);
-    console.log(`SMTP Config:`, {
-      host: process.env.SMTP_HOST,
-      port: process.env.SMTP_PORT,
-      user: process.env.SMTP_USER,
-      passProvided: Boolean(process.env.SMTP_PASS)
+    console.log(`FROM: "${event.organizer.name}" <${process.env.GMAIL_USER}>"` );
+    console.log(`Gmail SMTP Config:`, {
+      host: 'smtp.gmail.com',
+      port: 587,
+      user: process.env.GMAIL_USER,
+      passProvided: Boolean(process.env.GMAIL_APP_PASSWORD)
     });
     
     // More detailed logging of attendees
