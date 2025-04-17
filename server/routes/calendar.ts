@@ -79,8 +79,8 @@ calendarRouter.post('/webinar/:id/calendar-invite', checkCalendarCredentials, as
         
         // Map to email objects and filter out undefined/null
         return employees
-          .filter(emp => emp && emp.email)
-          .map(emp => ({ email: emp!.email! }));
+          .filter((emp): emp is typeof emp & { email: string } => Boolean(emp && emp.email))
+          .map(emp => ({ email: emp.email }));
       })
     ]);
 

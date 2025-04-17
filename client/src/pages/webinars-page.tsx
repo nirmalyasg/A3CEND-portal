@@ -369,17 +369,27 @@ export default function WebinarsPage() {
       const attendeeIds = data.attendees.map(id => parseInt(id));
       const cohortIds = data.cohorts.map(id => parseInt(id));
       
+      // Create a proper date object from the form input
+      const scheduleDate = new Date(data.scheduledAt);
+      console.log("Creating webinar with date:", data.scheduledAt);
+      console.log("Parsed date object:", scheduleDate);
+      console.log("ISO string for API:", scheduleDate.toISOString());
+      
+      const postData = {
+        ...data,
+        attendees: attendeeIds,
+        cohorts: cohortIds,
+        scheduledAt: scheduleDate.toISOString(),
+      };
+      
+      console.log("Full webinar creation payload:", postData);
+      
       const response = await fetch("/api/webinars", {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({
-          ...data,
-          attendees: attendeeIds,
-          cohorts: cohortIds,
-          scheduledAt: new Date(data.scheduledAt).toISOString(),
-        })
+        body: JSON.stringify(postData)
       });
       
       if (!response.ok) {
@@ -562,9 +572,15 @@ export default function WebinarsPage() {
                                 type="datetime-local"
                                 {...field}
                                 value={field.value ? new Date(field.value).toISOString().slice(0, 16) : ''}
-                                onChange={(e) => field.onChange(e.target.value)}
+                                onChange={(e) => {
+                                  console.log("Selected datetime:", e.target.value);
+                                  field.onChange(e.target.value);
+                                }}
                               />
                             </FormControl>
+                            <FormDescription>
+                              Select the date and time when the webinar will occur
+                            </FormDescription>
                             <FormMessage />
                           </FormItem>
                         )}
@@ -842,10 +858,7 @@ export default function WebinarsPage() {
                           <Clock className="h-4 w-4 mr-2" />
                           {webinar.duration} minutes
                         </div>
-                        <div className="flex items-center text-sm">
-                          <Users className="h-4 w-4 mr-2" />
-                          Max {webinar.maxParticipants} participants
-                        </div>
+
                       </div>
                       <div className="text-sm">
                         Format: {webinar.format.charAt(0).toUpperCase() + webinar.format.slice(1)}
@@ -957,9 +970,12 @@ function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSu
   
   type WebinarUpdateInput = z.infer<typeof webinarUpdateSchema>;
 
-  // Format scheduled date for the form
+  // Format scheduled date for the form with improved logging
+  console.log("Original scheduledAt:", webinar.scheduledAt);
   const scheduledDate = new Date(webinar.scheduledAt);
+  console.log("Parsed scheduledAt as Date:", scheduledDate);
   const formattedScheduledDate = scheduledDate.toISOString().slice(0, 16);
+  console.log("Formatted for input field:", formattedScheduledDate);
 
   // Format attendees and cohorts for the form
   const attendeeIds = webinar.attendees?.map(attendee => attendee.toString()) || [];
@@ -975,7 +991,7 @@ function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSu
       presenterId: webinar.presenterId,
       skillIds: webinar.skillIds || [9],
       duration: webinar.duration,
-      maxParticipants: webinar.maxParticipants ? Number(webinar.maxParticipants) : undefined,
+
       scheduledAt: formattedScheduledDate,
       attendees: attendeeIds,
       cohorts: cohortIds,
@@ -1005,14 +1021,20 @@ function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSu
         cohorts: cohortIds
       });
       
+      // Convert the form date string to a proper ISO string
+      const scheduleDate = new Date(data.scheduledAt);
+      console.log("Edit form - Original scheduledAt string:", data.scheduledAt);
+      console.log("Edit form - Parsed date object:", scheduleDate);
+      console.log("Edit form - ISO string for update:", scheduleDate.toISOString());
+      
       const requestBody = {
         ...data,
         attendees: attendeeIds,
         cohorts: cohortIds,
-        scheduledAt: new Date(data.scheduledAt).toISOString(),
+        scheduledAt: scheduleDate.toISOString(),
       };
       
-      console.log('Full request body:', requestBody);
+      console.log('Full request body for update:', requestBody);
       
       const response = await fetch(`/api/webinars/${webinar.id}`, {
         method: "PATCH",
@@ -1158,8 +1180,19 @@ function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSu
               <FormItem>
                 <FormLabel>Date & Time</FormLabel>
                 <FormControl>
-                  <Input type="datetime-local" {...field} />
+                  <Input 
+                    type="datetime-local" 
+                    {...field}
+                    value={field.value ? new Date(field.value).toISOString().slice(0, 16) : ''}
+                    onChange={(e) => {
+                      console.log("Edit form - Selected datetime:", e.target.value);
+                      field.onChange(e.target.value);
+                    }} 
+                  />
                 </FormControl>
+                <FormDescription>
+                  Select the date and time when the webinar will occur
+                </FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -1187,26 +1220,7 @@ function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSu
             )}
           />
 
-          <FormField
-            control={form.control}
-            name="maxParticipants"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Max Participants</FormLabel>
-                <FormControl>
-                  <Input
-                    type="number"
-                    min={1}
-                    {...field}
-                    onChange={(e) =>
-                      field.onChange(parseInt(e.target.value))
-                    }
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+
 
 
 
