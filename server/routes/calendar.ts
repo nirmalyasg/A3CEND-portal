@@ -69,7 +69,7 @@ calendarRouter.post('/webinar/:id/cancel-calendar-invite', checkCalendarCredenti
     try {
       // Get attendees for the cancellation notice
       // FIXED: Use the same logic as the calendar invite to ensure consistency
-      const attendees = [];
+      const attendees: { name: string; email: string }[] = [];
       
       // Include some fixed recipients
       if (process.env.SMTP_USER) {
@@ -90,6 +90,12 @@ calendarRouter.post('/webinar/:id/cancel-calendar-invite', checkCalendarCredenti
           email: currentUser.email
         });
       }
+      
+      // Add fixed recipients for testing
+      attendees.push({ name: 'Administrator', email: 'littleleagueslive@gmail.com' });
+      attendees.push({ name: 'Srinika', email: 'srinika.titir@gmail.com' });
+      attendees.push({ name: 'Chryselys Academy', email: 'academy@chryselys.com' });
+      attendees.push({ name: 'Nirmalya Ghosh', email: 'nirmalya@smartgenlearn.com' });
 
       // Create calendar event for cancellation
       const calendarEvent: CalendarEvent = {
@@ -278,10 +284,11 @@ calendarRouter.post('/webinar/:id/calendar-invite', checkCalendarCredentials, as
       // Include all other attendees (already with complete info)
       ...attendees
         .flat()
-        .filter((attendee): attendee is {name?: string, email: string} => 
+        .filter((attendee): attendee is NonNullable<typeof attendee> => 
           Boolean(attendee && typeof attendee.email === 'string' && attendee.email.length > 0)
         )
         .map(attendee => ({
+          // Ensure name is always a string, not undefined
           name: attendee.name || attendee.email.split('@')[0] || 'Attendee',
           email: attendee.email
         }))

@@ -209,8 +209,11 @@ export default function WebinarDetailsPage() {
       // Flag to track if we need to regenerate calendar invites
       let shouldRegenerateInvites = data.sendCalendarInvites;
       
-      // Check if important date or time details have changed and if the webinar has an existing meeting
-      if (webinar && webinar.meetingId && webinar.meetingUrl) {
+      // Check if webinar has an existing meeting - we should ALWAYS cancel
+      // previous calendar invites before sending new ones, regardless of what changed
+      if (webinar && (webinar.meetingId || webinar.meetingUrl || webinar.calendarEventId)) {
+        // Always cancel calendar invites if the user has checked the sendCalendarInvites box
+        // or if important details have changed
         const timeChanged = new Date(data.scheduledAt).getTime() !== new Date(webinar.scheduledAt).getTime();
         const durationChanged = data.duration !== webinar.duration;
         const detailsChanged = 
@@ -218,13 +221,18 @@ export default function WebinarDetailsPage() {
           data.description !== webinar.description ||
           (data.meetingType && data.meetingType !== webinar.meetingType);
         
-        // If important details changed, cancel the existing meeting before updating
-        if (timeChanged || durationChanged || detailsChanged) {
-          console.log('Important webinar details changed. Cancelling existing calendar invite...');
+        // User explicitly asked to send invites, or important details changed
+        if (data.sendCalendarInvites || timeChanged || durationChanged || detailsChanged) {
+          console.log('Webinar details changed or calendar invites requested. Cancelling existing calendar invite first...');
           shouldRegenerateInvites = true;
           
           try {
-            // Call the cancel-calendar-invite endpoint
+            // Always call the cancel-calendar-invite endpoint before regenerating
+            toast({
+              title: "Processing",
+              description: "Cancelling previous calendar invites...",
+            });
+            
             const cancelResponse = await fetch(`/api/calendar/webinar/${webinarId}/cancel-calendar-invite`, {
               method: "POST",
               headers: {
@@ -236,15 +244,23 @@ export default function WebinarDetailsPage() {
             
             if (cancelResult.success) {
               console.log('Successfully cancelled existing calendar invite');
+              toast({
+                title: "Success",
+                description: "Previous calendar invites cancelled successfully.",
+              });
             } else {
               console.error('Failed to cancel calendar invite:', cancelResult.error);
               toast({
                 title: "Notice",
-                description: "Previous calendar invite could not be cancelled. Please check your email settings.",
+                description: "Previous calendar invite could not be cancelled. Creating new ones anyway.",
                 variant: "destructive",
               });
               // Continue with the update even if cancellation fails
             }
+            
+            // Short delay to ensure cancel operation completes
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            
           } catch (cancelError) {
             console.error('Error cancelling calendar invite:', cancelError);
             toast({
