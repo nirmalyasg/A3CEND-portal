@@ -241,21 +241,16 @@ export async function deleteUserAndRelatedData(userId: number): Promise<boolean>
           
           try {
             // Try to update the reference to NULL first
-            await db.execute(sql`
-              UPDATE ${sql.identifier(tableName)} 
-              SET ${sql.identifier(columnName)} = NULL 
-              WHERE ${sql.identifier(columnName)} = ${userId}
-            `);
+            const query = `UPDATE "${tableName}" SET "${columnName}" = NULL WHERE "${columnName}" = ${userId}`;
+            await db.execute(query);
             console.log(`[User Deletion Direct] Nullified references in ${tableName}.${columnName}`);
           } catch (refError: any) {
             console.log(`[User Deletion Direct] Error nullifying references in ${tableName}.${columnName}: ${refError.message}`);
             
             try {
               // If nullification fails, try to delete the records
-              await db.execute(sql`
-                DELETE FROM ${sql.identifier(tableName)} 
-                WHERE ${sql.identifier(columnName)} = ${userId}
-              `);
+              const deleteQuery = `DELETE FROM "${tableName}" WHERE "${columnName}" = ${userId}`;
+              await db.execute(deleteQuery);
               console.log(`[User Deletion Direct] Deleted references in ${tableName}.${columnName}`);
             } catch (deleteError: any) {
               console.log(`[User Deletion Direct] Error deleting references in ${tableName}.${columnName}: ${deleteError.message}`);
