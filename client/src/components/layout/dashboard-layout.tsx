@@ -241,6 +241,14 @@ const getNavigationConfig = (user: any) => {
     navSections = [
       dashboardSection,
       {
+        id: "profile",
+        label: "Profile",
+        icon: User,
+        items: [
+          { to: "/user-profile", label: "My Profile", icon: User },
+        ],
+      },
+      {
         id: "sessions",
         label: "Sessions",
         icon: Calendar,
