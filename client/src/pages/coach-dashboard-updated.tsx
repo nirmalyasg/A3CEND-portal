@@ -2141,27 +2141,26 @@ export default function CoachDashboard() {
     }
   }, [coachProfile]);
 
-  // Create the coach navigation sections with activeTab and setActiveTab
-  const coachNavSections = createCoachNavSections(activeTab, setActiveTab);
+  // Function to handle tab changes and update URL
+  const handleTabChange = (tab: string) => {
+    // Update the active tab state
+    setActiveTab(tab);
+    
+    // Update the URL with the new tab parameter
+    const newSearchParams = new URLSearchParams(location.search);
+    newSearchParams.set('tab', tab);
+    navigate({ search: newSearchParams.toString() });
+  };
+  
+  // Create the coach navigation sections with activeTab and our tab change handler
+  const coachNavSections = createCoachNavSections(activeTab, handleTabChange);
   
   // When a top menu item is clicked, select that section and update all UI components accordingly
   const handleTopMenuClick = (tab: string) => {
     console.log(`Top menu clicked: ${tab}`);
     
-    // Update the URL query parameter to include the tab
-    const searchParams = new URLSearchParams(location.search);
-    searchParams.set('tab', tab);
-    
-    // Update the browser URL without reloading the page
-    navigate(`${location.pathname}?${searchParams.toString()}`);
-    
-    // Set the active tab - this will be passed to DashboardLayout via initialActiveSection
-    // and will synchronize the top menu with the sidebar navigation
-    setActiveTab(tab);
-    
-    // Re-initialize coachNavSections to ensure navigation is updated properly
-    // This is important to ensure that the sidebar and top menu stay synchronized
-    const updatedNavSections = createCoachNavSections(tab, setActiveTab);
+    // Use our new handleTabChange function to update both state and URL
+    handleTabChange(tab);
   };
 
   // Show loading state
@@ -2354,7 +2353,7 @@ export default function CoachDashboard() {
             coachProfile={coachProfile} 
             coachSessions={coachSessions}
             activeTab={activeTab}
-            setActiveTab={setActiveTab}
+            setActiveTab={handleTabChange}
           />
         )}
         
