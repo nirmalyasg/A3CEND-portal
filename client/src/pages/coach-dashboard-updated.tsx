@@ -2342,21 +2342,10 @@ const AvailabilityTab: React.FC<{
         <div className="grid md:grid-cols-2 gap-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">General Availability</CardTitle>
-              <CardDescription>Set your general availability information</CardDescription>
+              <CardTitle className="text-lg">Your Timezone</CardTitle>
+              <CardDescription>Set your primary timezone for scheduling</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="general-availability">General availability notes</Label>
-                <Textarea 
-                  id="general-availability" 
-                  placeholder="E.g., Available weekdays between 9 AM - 5 PM EST" 
-                  value={generalAvailability}
-                  onChange={(e) => setGeneralAvailability(e.target.value)}
-                  disabled={!showEditProfile}
-                />
-              </div>
-              
               <div className="space-y-2">
                 <Label htmlFor="timezone">Your primary timezone</Label>
                 <Select value={timezone} onValueChange={setTimezone} disabled={!showEditProfile}>
@@ -2382,7 +2371,7 @@ const AvailabilityTab: React.FC<{
                 onClick={handleUpdateGeneralAvailability} 
                 disabled={!showEditProfile}
               >
-                Update General Availability
+                Update Timezone
               </Button>
             </CardFooter>
           </Card>
