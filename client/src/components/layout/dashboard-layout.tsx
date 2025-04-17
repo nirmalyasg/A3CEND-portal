@@ -307,8 +307,15 @@ export default function DashboardLayout({
     if ((pathname.startsWith('/coaching/profile/') || pathname.startsWith('/coaching/schedule/')) && 
         !pathname.startsWith('/coaching/sessions/')) return "coaching";
     
-    // Special handling for the coach dashboard - always map to "coachees" section
-    if (pathname === '/coach-dashboard') return "coachees";
+    // Special handling for the coach dashboard without tab param - map to "coachees" section
+    if (pathname === '/coach-dashboard' || pathname.startsWith('/coach-dashboard?')) {
+      // Check if there's a tab parameter in the URL
+      const url = new URL(pathname, 'http://example.com');
+      const tabParam = url.searchParams.get('tab');
+      
+      // Return the tab parameter if it exists, otherwise default to "coachees"
+      return tabParam || "coachees";
+    }
     
     for (const section of navSections) {
       if (section.items && section.items.some(item => {
@@ -374,9 +381,14 @@ export default function DashboardLayout({
       return;
     }
     
-    // Special case for coach dashboard - always set to "coachees" section
-    if (location.pathname === '/coach-dashboard') {
-      setActiveSection('coachees');
+    // Special case for coach dashboard - check URL param first
+    if (location.pathname === '/coach-dashboard' || location.pathname.startsWith('/coach-dashboard?')) {
+      // Get tab parameter from URL if exists
+      const searchParams = new URLSearchParams(location.search);
+      const tabParam = searchParams.get('tab');
+      
+      // Set active section based on tab parameter, or default to "coachees"
+      setActiveSection(tabParam || 'coachees');
       return;
     }
     
