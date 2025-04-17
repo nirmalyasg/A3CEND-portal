@@ -281,17 +281,23 @@ calendarRouter.post('/webinar/:id/calendar-invite', checkCalendarCredentials, as
         name: 'System Account',
         email: process.env.SMTP_USER 
       }] : []),
-      // Include all other attendees (already with complete info)
+      // Process all other attendees from the flattened array
       ...attendees
         .flat()
-        .filter((attendee): attendee is NonNullable<typeof attendee> => 
-          Boolean(attendee && typeof attendee.email === 'string' && attendee.email.length > 0)
-        )
-        .map(attendee => ({
-          // Ensure name is always a string, not undefined
-          name: attendee.name || attendee.email.split('@')[0] || 'Attendee',
-          email: attendee.email
-        }))
+        .filter(Boolean) // Remove any null/undefined entries
+        .filter(attendee => typeof attendee?.email === 'string' && attendee.email.length > 0)
+        .map(attendee => {
+          // Safely extract the email username for the name if needed
+          const emailUsername = attendee?.email && typeof attendee.email === 'string' 
+            ? attendee.email.split('@')[0] 
+            : '';
+            
+          return {
+            // Ensure name is always a string, never undefined
+            name: String(attendee?.name || emailUsername || 'Attendee'),
+            email: String(attendee?.email || '')
+          };
+        })
     ].filter((value, index, self) => 
       // Remove duplicates based on email
       index === self.findIndex((t) => t.email === value.email));
