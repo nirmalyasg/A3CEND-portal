@@ -224,20 +224,6 @@ const createCoachNavSections = (activeTab: string, setTabFn: (tab: string) => vo
       ]
     },
     {
-      id: "profile",
-      label: "Profile",
-      icon: User,
-      items: [
-        { 
-          to: "#", 
-          onClick: () => setTabFn('profile'), 
-          label: "My Profile", 
-          icon: User,
-          active: activeTab === 'profile'
-        },
-      ]
-    },
-    {
       id: "availability",
       label: "Availability",
       icon: Clock,
