@@ -190,6 +190,20 @@ const createCoachNavSections = (activeTab: string, setTabFn: (tab: string) => vo
       ]
     },
     {
+      id: "availability",
+      label: "Availability",
+      icon: Clock,
+      items: [
+        { 
+          to: "#", 
+          onClick: () => setTabFn('availability'), 
+          label: "Manage Availability", 
+          icon: CalendarDays,
+          active: activeTab === 'availability'
+        },
+      ]
+    },
+    {
       id: "learners",
       label: "My Coachees",
       icon: UsersIcon,
@@ -235,20 +249,6 @@ const createCoachNavSections = (activeTab: string, setTabFn: (tab: string) => vo
           label: "Session Notes", 
           icon: ClipboardListIcon,
           active: activeTab === 'notes'
-        },
-      ]
-    },
-    {
-      id: "availability",
-      label: "Availability",
-      icon: Clock,
-      items: [
-        { 
-          to: "#", 
-          onClick: () => setTabFn('availability'), 
-          label: "Manage Availability", 
-          icon: CalendarDays,
-          active: activeTab === 'availability'
         },
       ]
     },
