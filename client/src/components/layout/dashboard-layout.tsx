@@ -261,7 +261,7 @@ const getNavigationConfig = (user: any) => {
         label: "My Coachees",
         icon: Users,
         items: [
-          { to: "/coaching/coachees", label: "My Coachees", icon: Users },
+          { to: "/coach-dashboard", label: "My Coachees", icon: Users },
         ],
       },
       getNotesAndActionsSection(user),
@@ -307,6 +307,9 @@ export default function DashboardLayout({
     if ((pathname.startsWith('/coaching/profile/') || pathname.startsWith('/coaching/schedule/')) && 
         !pathname.startsWith('/coaching/sessions/')) return "coaching";
     
+    // Special handling for the coach dashboard - always map to "coachees" section
+    if (pathname === '/coach-dashboard') return "coachees";
+    
     for (const section of navSections) {
       if (section.items && section.items.some(item => {
         // Check if the current path matches this item
@@ -351,7 +354,9 @@ export default function DashboardLayout({
     // For coach users viewing coaching sessions, always use initialActiveSection when available
     if (user?.userType === 'coach' && 
         initialActiveSection && 
-        location.pathname.startsWith('/coaching/sessions/')) {
+        (location.pathname.startsWith('/coaching/sessions/') || 
+         location.pathname.startsWith('/coaching-session-details/') ||
+         location.pathname.includes('/meeting'))) {
       // Maintain initialActiveSection for coach users on session pages
       return;
     }
@@ -366,6 +371,12 @@ export default function DashboardLayout({
     const dashboardLinks = ['/user-profile', '/dashboard'];
     if (dashboardLinks.some(link => location.pathname === link)) {
       setActiveSection('dashboard');
+      return;
+    }
+    
+    // Special case for coach dashboard - always set to "coachees" section
+    if (location.pathname === '/coach-dashboard') {
+      setActiveSection('coachees');
       return;
     }
     
