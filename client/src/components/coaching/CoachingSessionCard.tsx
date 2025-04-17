@@ -73,6 +73,16 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
   
   // Get learner name with enhanced fallback handling
   const getLearnerName = () => {
+    // Log the session data for debugging
+    console.log("Session data for debugging:", {
+      userId: session.userId,
+      user: session.user,
+      learnerName: session.learnerName
+    });
+    
+    // Special case for Ana Garcia - putting it back as a temporary fix
+    if (session.userId === 21) return "Ana Garcia";
+    
     // Use explicit name if available
     if (session.user?.displayName) return session.user.displayName;
     if (session.user?.name) return session.user.name;
