@@ -1610,9 +1610,9 @@ const NotesTab: React.FC<{
   });
   
   // Create a list of assigned learner IDs - make sure to properly extract them
-  const assignedLearnerIds = assignedLearners?.filter(assignment => assignment.learner)
-    .map(assignment => assignment.learner?.id)
-    .filter((id): id is number => id !== undefined && id !== null) || [];
+  const assignedLearnerIds = assignedLearners
+    ?.filter(assignment => assignment.learner && assignment.learner.id) 
+    .map(assignment => assignment.learner!.id) || [];
     
   // Log the learner IDs for debugging
   console.log('Assigned learner IDs:', assignedLearnerIds);
@@ -2537,22 +2537,26 @@ export default function CoachDashboard() {
   const coachSessions = coachSessionsResponse?.success ? coachSessionsResponse.data : null;
   const sessionNotes = coachNotesResponse?.success ? coachNotesResponse.data : null;
   
-  // Fetch assigned learners for the coach
+  // Fetch assigned learners for the coach - use my-learners endpoint
   const {
     data: assignedLearnersResponse,
     isLoading: learnersLoading,
     error: learnersError
-  } = useQuery<ApiResponse<(CoachLearnerAssignment & { learner?: User })[]>>({
-    queryKey: ['/api/coach-learner-assignments/coach', coachProfile?.id],
-    enabled: isAuthenticated && !!coachProfile?.id && (user?.userType === 'coach' || user?.isAdmin)
+  } = useQuery<ApiResponse<(CoachLearnerAssignment & { learner?: any })[]>>({
+    queryKey: ['/api/coach-learner-assignments/my-learners'],
+    enabled: isAuthenticated && (user?.userType === 'coach' || user?.isAdmin)
   });
   
-  // Log when assigned learners are loaded
+  // Log when assigned learners are loaded with more detailed information
   useEffect(() => {
     if (assignedLearnersResponse?.success) {
-      console.log('Assigned learners loaded:', assignedLearnersResponse.data);
+      console.log('Assigned learners loaded for coach ID:', coachProfile?.id);
+      console.log('Assigned learners data:', assignedLearnersResponse.data);
+      console.log('Number of assigned learners:', assignedLearnersResponse.data.length);
+    } else if (learnersError) {
+      console.error('Error loading assigned learners:', learnersError);
     }
-  }, [assignedLearnersResponse]);
+  }, [assignedLearnersResponse, learnersError, coachProfile?.id]);
   
   const assignedLearners = assignedLearnersResponse?.success ? assignedLearnersResponse.data : [];
   
