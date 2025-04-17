@@ -722,7 +722,7 @@ export default function CoachingSessionPage() {
   // Handle loading and error states
   if (isLoading) {
     return (
-      <DashboardLayout initialActiveSection="coaching">
+      <DashboardLayout initialActiveSection="sessions">
         <div className="flex justify-center items-center min-h-screen">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
@@ -732,7 +732,7 @@ export default function CoachingSessionPage() {
 
   if (error || !sessionData?.success) {
     return (
-      <DashboardLayout initialActiveSection="coaching">
+      <DashboardLayout initialActiveSection="sessions">
         <div className="p-6">
           <Card>
             <CardHeader>
@@ -757,7 +757,7 @@ export default function CoachingSessionPage() {
 
   if (!session?.meetingUrl) {
     return (
-      <DashboardLayout initialActiveSection="coaching">
+      <DashboardLayout initialActiveSection="sessions">
         <div className="p-6">
           <Card>
             <CardHeader>
@@ -782,7 +782,7 @@ export default function CoachingSessionPage() {
 
   return (
     <DashboardLayout 
-      initialActiveSection="coaching">
+      initialActiveSection="sessions">
       <div className="h-[calc(100vh-4rem)] overflow-hidden flex flex-col bg-muted/5">
         {/* Header with session info */}
         <div className="flex items-center justify-between p-4 bg-white border-b shadow-sm">

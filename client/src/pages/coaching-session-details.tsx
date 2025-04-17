@@ -114,7 +114,7 @@ export default function CoachingSessionDetailsPage() {
   
   if (isLoading) {
     return (
-      <DashboardLayout>
+      <DashboardLayout initialActiveSection="sessions">
         <div className="container py-6">
           <div className="flex justify-center items-center min-h-[400px]">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -207,7 +207,7 @@ export default function CoachingSessionDetailsPage() {
     (!isCoach && isTimeWindowActive));
   
   return (
-    <DashboardLayout>
+    <DashboardLayout initialActiveSection="sessions">
       <div className="container py-6">
         <div className="mb-6">
           <Button 
