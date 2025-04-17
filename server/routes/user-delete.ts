@@ -7,6 +7,51 @@ import { requireAuth, requireAdmin } from "../middleware/auth";
 
 const router = Router();
 
+// Define all tables to clean up in order (respecting foreign key constraints)
+const relatedTables = [
+  { table: 'user_achievements', column: 'user_id' },
+  { table: 'analytics', column: 'user_id' },
+  { table: 'event_registrations', column: 'user_id' },
+  { table: 'discussion_replies', column: 'user_id' },
+  { table: 'discussions', column: 'user_id' },
+  { table: 'development_goals', column: 'user_id' },
+  { table: 'user_documents', column: 'user_id' },
+  { table: 'coach_learner_assignments', column: 'coach_id' },
+  { table: 'coach_learner_assignments', column: 'learner_id' },
+  { table: 'coaching_sessions', column: 'coach_id' },
+  { table: 'coaching_sessions', column: 'learner_id' },
+  { table: 'session_notes', column: 'user_id' },
+  { table: 'assessment_assignments', column: 'assigned_to_user_id' },
+  { table: 'assessment_assignments', column: 'assigned_by_user_id' },
+  { table: 'assessment_responses', column: 'respondent_id' },
+  { table: 'development_plans', column: 'user_id' },
+  { table: 'learning_path_component_progress', column: 'user_id' },
+  { table: 'course_enrollments', column: 'user_id' },
+  { table: 'webinar_enrollments', column: 'user_id' },
+  { table: 'hrms_profiles', column: 'user_id' },
+  { table: 'coaches', column: 'user_id' }
+];
+
+// Helper function to delete all related data for a user
+async function deleteUserRelatedData(tx: any, userId: number) {
+  // Delete from each related table with error handling
+  for (const entry of relatedTables) {
+    try {
+      await tx.execute(sql`
+        DELETE FROM ${sql.identifier([entry.table])} 
+        WHERE ${sql.identifier([entry.column])} = ${userId}
+      `);
+      console.log(`Deleted from ${entry.table} where ${entry.column} = ${userId}`);
+    } catch (error) {
+      // Skip tables that don't exist or columns that don't exist
+      console.log(`Skipping ${entry.table}.${entry.column}: ${error.message}`);
+    }
+  }
+  
+  // Finally delete the user
+  await tx.execute(sql`DELETE FROM users WHERE id = ${userId}`);
+}
+
 // Delete user endpoint - requires admin authentication
 router.delete("/:id", requireAuth, requireAdmin, async (req: Request, res: Response) => {
   try {
@@ -34,113 +79,7 @@ router.delete("/:id", requireAuth, requireAdmin, async (req: Request, res: Respo
     // Delete user and all related records within a transaction
     await db.transaction(async (tx) => {
       console.log(`[User Deletion] Starting transaction to delete user ${userId} and related records`);
-      
-      // Delete user's related records in dependent tables
-      // The order matters to respect foreign key constraints
-      
-      // Delete user_achievements
-      await tx.execute(sql`
-        DELETE FROM user_achievements WHERE user_id = ${userId}
-      `);
-      
-      // Delete analytics
-      await tx.execute(sql`
-        DELETE FROM analytics WHERE user_id = ${userId}
-      `);
-      
-      // Delete event registrations
-      await tx.execute(sql`
-        DELETE FROM event_registrations WHERE user_id = ${userId}
-      `);
-      
-      // Delete discussion replies
-      await tx.execute(sql`
-        DELETE FROM discussion_replies WHERE user_id = ${userId}
-      `);
-      
-      // Delete discussions
-      await tx.execute(sql`
-        DELETE FROM discussions WHERE user_id = ${userId}
-      `);
-      
-      // Delete development goals (instead of user_goals)
-      await tx.execute(sql`
-        DELETE FROM development_goals WHERE user_id = ${userId}
-      `);
-      
-      // Delete user documents
-      await tx.execute(sql`
-        DELETE FROM user_documents WHERE user_id = ${userId}
-      `);
-      
-      // Delete coach-learner assignments if user is a coach or learner
-      await tx.execute(sql`
-        DELETE FROM coach_learner_assignments WHERE coach_id = ${userId}
-      `);
-      await tx.execute(sql`
-        DELETE FROM coach_learner_assignments WHERE learner_id = ${userId}
-      `);
-      
-      // Delete coaching sessions
-      await tx.execute(sql`
-        DELETE FROM coaching_sessions WHERE coach_id = ${userId}
-      `);
-      await tx.execute(sql`
-        DELETE FROM coaching_sessions WHERE learner_id = ${userId}
-      `);
-      
-      // Delete session notes
-      await tx.execute(sql`
-        DELETE FROM session_notes WHERE user_id = ${userId}
-      `);
-      
-      // Delete assessment assignments
-      await tx.execute(sql`
-        DELETE FROM assessment_assignments WHERE assigned_to_user_id = ${userId}
-      `);
-      await tx.execute(sql`
-        DELETE FROM assessment_assignments WHERE assigned_by_user_id = ${userId}
-      `);
-      
-      // Delete assessment responses
-      await tx.execute(sql`
-        DELETE FROM assessment_responses WHERE respondent_id = ${userId}
-      `);
-      
-      // Delete development plans
-      await tx.execute(sql`
-        DELETE FROM development_plans WHERE user_id = ${userId}
-      `);
-      
-      // Delete learning path progress records
-      await tx.execute(sql`
-        DELETE FROM learning_path_component_progress WHERE user_id = ${userId}
-      `);
-      
-      // Delete course enrollments
-      await tx.execute(sql`
-        DELETE FROM course_enrollments WHERE user_id = ${userId}
-      `);
-      
-      // Delete webinar enrollments
-      await tx.execute(sql`
-        DELETE FROM webinar_enrollments WHERE user_id = ${userId}
-      `);
-      
-      // Delete HRMS profiles if they exist
-      await tx.execute(sql`
-        DELETE FROM hrms_profiles WHERE user_id = ${userId}
-      `);
-      
-      // Delete coach records if they exist
-      await tx.execute(sql`
-        DELETE FROM coaches WHERE user_id = ${userId}
-      `);
-      
-      // Finally, delete the user
-      await tx.execute(sql`
-        DELETE FROM users WHERE id = ${userId}
-      `);
+      await deleteUserRelatedData(tx, userId);
     });
     
     console.log(`[User Deletion] Successfully deleted user ${user.username} (ID: ${userId})`);
@@ -180,113 +119,7 @@ router.delete("/email/:email", requireAuth, requireAdmin, async (req: Request, r
     // Delete user and all related records (reusing same transaction logic)
     await db.transaction(async (tx) => {
       console.log(`[User Deletion] Starting transaction to delete user ${userId} and related records`);
-      
-      // Delete user's related records in dependent tables
-      // The order matters to respect foreign key constraints
-      
-      // Delete user_achievements
-      await tx.execute(sql`
-        DELETE FROM user_achievements WHERE user_id = ${userId}
-      `);
-      
-      // Delete analytics
-      await tx.execute(sql`
-        DELETE FROM analytics WHERE user_id = ${userId}
-      `);
-      
-      // Delete event registrations
-      await tx.execute(sql`
-        DELETE FROM event_registrations WHERE user_id = ${userId}
-      `);
-      
-      // Delete discussion replies
-      await tx.execute(sql`
-        DELETE FROM discussion_replies WHERE user_id = ${userId}
-      `);
-      
-      // Delete discussions
-      await tx.execute(sql`
-        DELETE FROM discussions WHERE user_id = ${userId}
-      `);
-      
-      // Delete development goals (instead of user_goals)
-      await tx.execute(sql`
-        DELETE FROM development_goals WHERE user_id = ${userId}
-      `);
-      
-      // Delete user documents
-      await tx.execute(sql`
-        DELETE FROM user_documents WHERE user_id = ${userId}
-      `);
-      
-      // Delete coach-learner assignments if user is a coach or learner
-      await tx.execute(sql`
-        DELETE FROM coach_learner_assignments WHERE coach_id = ${userId}
-      `);
-      await tx.execute(sql`
-        DELETE FROM coach_learner_assignments WHERE learner_id = ${userId}
-      `);
-      
-      // Delete coaching sessions
-      await tx.execute(sql`
-        DELETE FROM coaching_sessions WHERE coach_id = ${userId}
-      `);
-      await tx.execute(sql`
-        DELETE FROM coaching_sessions WHERE learner_id = ${userId}
-      `);
-      
-      // Delete session notes
-      await tx.execute(sql`
-        DELETE FROM session_notes WHERE user_id = ${userId}
-      `);
-      
-      // Delete assessment assignments
-      await tx.execute(sql`
-        DELETE FROM assessment_assignments WHERE assigned_to_user_id = ${userId}
-      `);
-      await tx.execute(sql`
-        DELETE FROM assessment_assignments WHERE assigned_by_user_id = ${userId}
-      `);
-      
-      // Delete assessment responses
-      await tx.execute(sql`
-        DELETE FROM assessment_responses WHERE respondent_id = ${userId}
-      `);
-      
-      // Delete development plans
-      await tx.execute(sql`
-        DELETE FROM development_plans WHERE user_id = ${userId}
-      `);
-      
-      // Delete learning path progress records
-      await tx.execute(sql`
-        DELETE FROM learning_path_component_progress WHERE user_id = ${userId}
-      `);
-      
-      // Delete course enrollments
-      await tx.execute(sql`
-        DELETE FROM course_enrollments WHERE user_id = ${userId}
-      `);
-      
-      // Delete webinar enrollments
-      await tx.execute(sql`
-        DELETE FROM webinar_enrollments WHERE user_id = ${userId}
-      `);
-      
-      // Delete HRMS profiles if they exist
-      await tx.execute(sql`
-        DELETE FROM hrms_profiles WHERE user_id = ${userId}
-      `);
-      
-      // Delete coach records if they exist
-      await tx.execute(sql`
-        DELETE FROM coaches WHERE user_id = ${userId}
-      `);
-      
-      // Finally, delete the user
-      await tx.execute(sql`
-        DELETE FROM users WHERE id = ${userId}
-      `);
+      await deleteUserRelatedData(tx, userId);
     });
     
     console.log(`[User Deletion] Successfully deleted user with email ${email} (ID: ${userId})`);
