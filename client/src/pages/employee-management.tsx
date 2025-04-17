@@ -33,7 +33,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Plus, Users } from "lucide-react";
+import { Loader2, Plus, Trash, Users } from "lucide-react";
 import { useLocation } from "wouter";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -86,6 +86,29 @@ export default function EmployeeManagementPage() {
 
   const { data: employees, isLoading: employeesLoading } = useQuery<EmployeeProfile[]>({
     queryKey: ["/api/employees"],
+  });
+  
+  const deleteUserMutation = useMutation({
+    mutationFn: async (email: string) => {
+      const response = await apiRequest("DELETE", `/api/users/email/${email}`);
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => null);
+        throw new Error(errorData?.message || 'Failed to delete user');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/employees"] });
+      toast({ title: "User deleted successfully" });
+    },
+    onError: (error: Error) => {
+      console.error("Delete user error:", error);
+      toast({
+        title: "Failed to delete user",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
   });
 
   const { data: skills, isLoading: skillsLoading } = useQuery<Skill[]>({
@@ -259,6 +282,29 @@ export default function EmployeeManagementPage() {
           <Badge variant={rating >= 4 ? "default" : "secondary"}>
             {rating.toFixed(1)}
           </Badge>
+        );
+      },
+    },
+    {
+      id: "actions",
+      cell: ({ row }: { row: any }) => {
+        const employee = row.original;
+        
+        return (
+          <div className="flex items-center justify-end" onClick={(e) => e.stopPropagation()}>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => {
+                if (confirm(`Are you sure you want to delete user ${employee.firstName} ${employee.lastName}?`)) {
+                  deleteUserMutation.mutate(employee.email);
+                }
+              }}
+              title="Delete User"
+            >
+              <Trash className="h-4 w-4 text-red-500" />
+            </Button>
+          </div>
         );
       },
     },
