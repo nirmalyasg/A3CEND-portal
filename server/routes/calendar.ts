@@ -29,18 +29,25 @@ function checkCalendarCredentials(req: Request, res: Response, next: Function) {
 // This endpoint is called when a webinar is updated and the calendar invite needs to be cancelled
 calendarRouter.post('/webinar/:id/cancel-calendar-invite', checkCalendarCredentials, async (req: Request, res: Response) => {
   try {
+    console.log(`==== WEBINAR CALENDAR CANCELLATION REQUEST START ====`);
     const webinarId = parseInt(req.params.id);
+    console.log(`Cancelling calendar invite for webinar ID: ${webinarId}`);
+    
     const webinar = await db.query.webinars.findFirst({
       where: (webinars, { eq }) => eq(webinars.id, webinarId)
     });
 
     if (!webinar) {
+      console.log(`Webinar not found with ID: ${webinarId}`);
       return res.status(404).json({ 
         success: false, 
         error: "Webinar not found" 
       });
     }
 
+    console.log(`Webinar found: ${webinar.title}`);
+    console.log(`Current meeting details: ID=${webinar.meetingId || 'None'}, URL=${webinar.meetingUrl || 'None'}, Calendar=${webinar.calendarEventId || 'None'}`);
+    
     // Check if the webinar has a meeting ID, but don't fail if it doesn't
     // We want to allow cancellation even if the meeting ID is missing to reset database state
     if (!webinar.meetingId && !webinar.calendarEventId && !webinar.meetingUrl) {
@@ -53,6 +60,9 @@ calendarRouter.post('/webinar/:id/cancel-calendar-invite', checkCalendarCredenti
         calendarEventId: null
       }).where(eq(webinars.id, webinarId));
       
+      console.log(`Database updated to clear meeting details for webinar ${webinarId}`);
+      console.log(`==== WEBINAR CALENDAR CANCELLATION REQUEST END ====`);
+      
       return res.json({
         success: true,
         message: "No meetings found to cancel, but database cleared for new meeting creation",
@@ -61,20 +71,22 @@ calendarRouter.post('/webinar/:id/cancel-calendar-invite', checkCalendarCredenti
       });
     }
 
-    console.log(`Cancelling Teams meeting for webinar ${webinarId} with meeting ID ${webinar.meetingId}`);
+    console.log(`Cancelling Teams meeting for webinar ${webinarId} with meeting ID ${webinar.meetingId || 'None'}`);
 
     // First, try to cancel the Teams meeting
     let teamsCancellationResult = false;
     try {
       // Make sure we only pass non-null meeting IDs to the cancellation function
       if (webinar.meetingId) {
+        console.log(`Attempting to cancel Teams meeting with ID: ${webinar.meetingId}`);
         teamsCancellationResult = await cancelTeamsMeeting(webinar.meetingId);
         console.log(`Teams meeting cancellation result: ${teamsCancellationResult ? 'Success' : 'Failed'}`);
       } else {
-        console.log("No valid meeting ID to cancel");
+        console.log("No valid meeting ID to cancel - skipping Teams cancellation API call");
       }
     } catch (teamsError) {
       console.error("Error cancelling Teams meeting:", teamsError);
+      console.log(`Teams cancellation failed with error: ${(teamsError as Error).message}`);
       // Continue even if Teams cancellation fails
     }
 
@@ -130,17 +142,33 @@ calendarRouter.post('/webinar/:id/cancel-calendar-invite', checkCalendarCredenti
       };
 
       // Send cancellation emails
+      console.log("Preparing to send calendar cancellation emails");
+      console.log(`Event details: ${calendarEvent.title}, starting at ${calendarEvent.startTime.toISOString()}`);
+      console.log(`Number of attendees for cancellation: ${calendarEvent.attendees.length}`);
+      
       const cancellationResult = await sendCalendarCancellation(
         calendarEvent, 
         "Webinar details have been updated. A new calendar invite will be sent shortly."
       );
+      
+      console.log(`Calendar cancellation email result: ${cancellationResult.success ? 'Success' : 'Failed'}`);
+      if (!cancellationResult.success) {
+        console.log(`Cancellation error: ${cancellationResult.message}`);
+        if (cancellationResult.details) {
+          console.log(`Cancellation details: ${JSON.stringify(cancellationResult.details)}`);
+        }
+      }
 
       // Update webinar to remove meeting details
+      console.log(`Updating database to clear meeting details for webinar ${webinarId}`);
       await db.update(webinars).set({
         meetingUrl: null,
         meetingId: null,
         calendarEventId: null
       }).where(eq(webinars.id, webinarId));
+      
+      console.log(`Database updated successfully - meeting details cleared for webinar ${webinarId}`);
+      console.log(`==== WEBINAR CALENDAR CANCELLATION REQUEST END ====`);
 
       return res.json({
         success: true,
