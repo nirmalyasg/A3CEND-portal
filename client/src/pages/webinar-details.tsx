@@ -227,12 +227,13 @@ export default function WebinarDetailsPage() {
           shouldRegenerateInvites = true;
           
           try {
-            // Always call the cancel-calendar-invite endpoint before regenerating
+            // Always display a message to inform the user of the cancellation process
             toast({
               title: "Processing",
-              description: "Cancelling previous calendar invites...",
+              description: "Step 1/2: Cancelling previous calendar invites...",
             });
             
+            // Call the cancel-calendar-invite endpoint before regenerating
             const cancelResponse = await fetch(`/api/calendar/webinar/${webinarId}/cancel-calendar-invite`, {
               method: "POST",
               headers: {
@@ -240,35 +241,44 @@ export default function WebinarDetailsPage() {
               }
             });
             
+            if (!cancelResponse.ok) {
+              throw new Error(`Cancellation API returned status: ${cancelResponse.status}`);
+            }
+            
             const cancelResult = await cancelResponse.json();
             
             if (cancelResult.success) {
               console.log('Successfully cancelled existing calendar invite');
               toast({
                 title: "Success",
-                description: "Previous calendar invites cancelled successfully.",
+                description: "Step 1/2 complete: Previous calendar invites cancelled.",
               });
+              
+              // Wait 2 seconds to ensure Microsoft Graph API has processed the cancellation
+              // and make it clear to the user we're doing a two-step process
+              await new Promise(resolve => setTimeout(resolve, 2000));
+              
             } else {
               console.error('Failed to cancel calendar invite:', cancelResult.error);
               toast({
                 title: "Notice",
-                description: "Previous calendar invite could not be cancelled. Creating new ones anyway.",
+                description: "Previous calendar invite could not be cancelled: " + (cancelResult.error || "Unknown error"),
                 variant: "destructive",
               });
-              // Continue with the update even if cancellation fails
+              
+              // Still wait to give any background processes time to complete
+              await new Promise(resolve => setTimeout(resolve, 2000));
             }
-            
-            // Short delay to ensure cancel operation completes
-            await new Promise(resolve => setTimeout(resolve, 1000));
-            
           } catch (cancelError) {
             console.error('Error cancelling calendar invite:', cancelError);
             toast({
               title: "Notice",
-              description: "There was an error cancelling the previous calendar invite.",
+              description: "Error during invite cancellation: " + (cancelError instanceof Error ? cancelError.message : "Unknown error"),
               variant: "destructive",
             });
-            // Continue with the update even if cancellation fails
+            
+            // Still wait to give any background processes time to complete
+            await new Promise(resolve => setTimeout(resolve, 2000));
           }
         }
       }
@@ -300,6 +310,12 @@ export default function WebinarDetailsPage() {
         try {
           console.log('Regenerating calendar invites after update...');
           
+          // Show a progress toast for step 2
+          toast({
+            title: "Processing",
+            description: "Step 2/2: Creating new calendar invites and sending to participants..."
+          });
+          
           // Create or update Teams meeting and send invites
           const calendarResponse = await fetch(`/api/calendar/webinar/${webinarId}/calendar-invite`, {
             method: "POST",
@@ -308,19 +324,23 @@ export default function WebinarDetailsPage() {
             }
           });
           
+          if (!calendarResponse.ok) {
+            throw new Error(`Calendar invite API returned status: ${calendarResponse.status}`);
+          }
+          
           const calendarResult = await calendarResponse.json();
           
           if (calendarResult.success) {
             console.log('Successfully sent new calendar invites');
             toast({
-              title: "Calendar invites sent",
-              description: "New calendar invites have been sent to all participants.",
+              title: "Success",
+              description: "Step 2/2 complete: New calendar invites have been created and sent to all participants.",
             });
           } else {
             console.error('Failed to send calendar invites:', calendarResult.error);
             toast({
               title: "Notice",
-              description: "Webinar updated but calendar invites could not be sent. Please check your email settings.",
+              description: "Webinar updated but calendar invites could not be sent: " + (calendarResult.error || "Unknown error"),
               variant: "destructive",
             });
           }
@@ -328,7 +348,8 @@ export default function WebinarDetailsPage() {
           console.error('Error sending calendar invites:', calendarError);
           toast({
             title: "Notice",
-            description: "Webinar updated but there was an error sending calendar invites.",
+            description: "Webinar updated but there was an error sending calendar invites: " + 
+              (calendarError instanceof Error ? calendarError.message : "Unknown error"),
             variant: "destructive",
           });
         }

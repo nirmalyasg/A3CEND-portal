@@ -41,11 +41,23 @@ calendarRouter.post('/webinar/:id/cancel-calendar-invite', checkCalendarCredenti
       });
     }
 
-    // Check if the webinar has a meeting ID
-    if (!webinar.meetingId) {
-      return res.status(400).json({
-        success: false,
-        error: "No meeting associated with this webinar"
+    // Check if the webinar has a meeting ID, but don't fail if it doesn't
+    // We want to allow cancellation even if the meeting ID is missing to reset database state
+    if (!webinar.meetingId && !webinar.calendarEventId && !webinar.meetingUrl) {
+      console.log(`No meeting details found for webinar ${webinarId}. Clearing meeting fields anyway.`);
+      
+      // Update webinar to remove any meeting details just to be safe
+      await db.update(webinars).set({
+        meetingUrl: null,
+        meetingId: null,
+        calendarEventId: null
+      }).where(eq(webinars.id, webinarId));
+      
+      return res.json({
+        success: true,
+        message: "No meetings found to cancel, but database cleared for new meeting creation",
+        teamsCancellation: false,
+        emailCancellation: false
       });
     }
 
@@ -54,8 +66,13 @@ calendarRouter.post('/webinar/:id/cancel-calendar-invite', checkCalendarCredenti
     // First, try to cancel the Teams meeting
     let teamsCancellationResult = false;
     try {
-      teamsCancellationResult = await cancelTeamsMeeting(webinar.meetingId);
-      console.log(`Teams meeting cancellation result: ${teamsCancellationResult ? 'Success' : 'Failed'}`);
+      // Make sure we only pass non-null meeting IDs to the cancellation function
+      if (webinar.meetingId) {
+        teamsCancellationResult = await cancelTeamsMeeting(webinar.meetingId);
+        console.log(`Teams meeting cancellation result: ${teamsCancellationResult ? 'Success' : 'Failed'}`);
+      } else {
+        console.log("No valid meeting ID to cancel");
+      }
     } catch (teamsError) {
       console.error("Error cancelling Teams meeting:", teamsError);
       // Continue even if Teams cancellation fails
@@ -308,6 +325,22 @@ calendarRouter.post('/webinar/:id/calendar-invite', checkCalendarCredentials, as
       console.log(`Attendee ${index + 1}: ${attendee.name} <${attendee.email}>`);
     });
 
+    // Make sure webinar doesn't have existing meeting details
+    // This is a final safety check to ensure we don't create duplicate meetings
+    if (webinar.meetingId || webinar.meetingUrl || webinar.calendarEventId) {
+      console.log(`WARNING: Webinar ${webinarId} already has meeting details but cancel endpoint wasn't called first.`);
+      console.log(`Existing meeting ID: ${webinar.meetingId}, URL: ${webinar.meetingUrl}`);
+      
+      // Update webinar to remove meeting details just to be safe
+      await db.update(webinars).set({
+        meetingUrl: null,
+        meetingId: null,
+        calendarEventId: null
+      }).where(eq(webinars.id, webinarId));
+      
+      console.log("Cleared existing meeting details from database before creating new meeting");
+    }
+    
     try {
       // Create Teams meeting
       // Ensure all attendees have valid emails before creating Teams meeting
@@ -316,6 +349,7 @@ calendarRouter.post('/webinar/:id/calendar-invite', checkCalendarCredentials, as
           typeof attendee.email === 'string' && attendee.email.length > 0
         );
         
+      console.log(`Starting Teams meeting creation for webinar ${webinarId}`);
       const meeting = await createTeamsMeeting(
         webinar.title,
         webinar.description || "",
