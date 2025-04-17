@@ -57,6 +57,7 @@ import { courseDeleteRouter } from "./routes/course-delete"; // Course deletion 
 import { webinarDeleteRouter } from "./routes/webinar-delete"; // Webinar deletion router
 import { assessmentDeleteRouter } from "./routes/assessment-delete"; // Assessment deletion router
 import { coachDeleteRouter } from "./routes/coach-delete"; // Coach deletion router
+import { userDeleteRouter } from "./routes/user-delete"; // User deletion router
 
 import { createKnowledgeBase, testKnowledgeBase } from "./utils/bedrock";
 import { BUCKET_NAME } from "./config"; 
@@ -552,6 +553,7 @@ export function registerRoutes(app: Express): Server {
   app.use('/api/webinars', webinarDeleteRouter);
   app.use('/api/assessments', assessmentDeleteRouter);
   app.use('/api/coaches', coachDeleteRouter);
+  app.use('/api/users', userDeleteRouter);
   
   // Register Jitsi token verification routes
   app.use(jitsiVerificationRouter);
