@@ -490,13 +490,6 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
               <GraduationCap className="h-4 w-4 inline mr-1" />
               Education
             </button>
-            <button
-              className={`px-4 py-2 font-medium text-sm transition-colors relative whitespace-nowrap ${profileTab === 'availability' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
-              onClick={() => setProfileTab('availability')}
-            >
-              <CalendarDays className="h-4 w-4 inline mr-1" />
-              Availability
-            </button>
           </div>
         </div>
         
