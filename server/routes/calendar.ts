@@ -48,12 +48,34 @@ calendarRouter.post('/webinar/:id/calendar-invite', checkCalendarCredentials, as
       userConfigured: Boolean(process.env.SMTP_USER)
     });
 
+    // Log attendees for debugging
+    console.log("Webinar attendees IDs:", webinar.attendees);
+    console.log("Webinar cohorts IDs:", webinar.cohorts);
+    
     const attendees = await Promise.all([
-      // Get individual attendees
+      // Get individual attendees - these are employee IDs, not user IDs
       ...(webinar.attendees || []).map(async (id) => {
+        // First try to find in hrmsProfiles (employees)
+        const employee = await db.query.hrmsProfiles.findFirst({
+          where: (profiles, { eq }) => eq(profiles.id, id)
+        });
+        
+        if (employee?.email) {
+          console.log(`Found employee ${id} with email: ${employee.email}`);
+          return { email: employee.email };
+        }
+        
+        // Fallback to users table if not found in hrmsProfiles
         const user = await db.query.users.findFirst({
           where: (users, { eq }) => eq(users.id, id)
         });
+        
+        if (user?.email) {
+          console.log(`Found user ${id} with email: ${user.email}`);
+        } else {
+          console.log(`⚠️ Could not find email for attendee ID: ${id}`);
+        }
+        
         return { email: user?.email };
       }),
       // Get cohort attendees by getting the cohort with employeeIds
