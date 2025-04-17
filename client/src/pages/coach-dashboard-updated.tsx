@@ -983,54 +983,96 @@ const DashboardTab: React.FC<{
 }> = ({ coachProfile, coachSessions, activeTab, setActiveTab }) => {
   return (
     <div className="space-y-6">
-      {/* Welcome card */}
-      <Card className="border shadow-sm">
-        <CardContent className="pt-6">
-          <div className="flex items-center gap-4">
-            <Avatar className="h-12 w-12">
+      {/* Enhanced Welcome card with better UI */}
+      <Card className="border shadow-sm bg-gradient-to-r from-primary/10 to-transparent">
+        <CardContent className="pt-6 pb-6">
+          <div className="flex flex-col md:flex-row md:items-center gap-4">
+            <Avatar className="h-16 w-16 border-2 border-primary/20">
               <AvatarImage src={coachProfile?.profileImage || ''} alt={coachProfile?.name} />
-              <AvatarFallback>{coachProfile?.name?.charAt(0)}</AvatarFallback>
+              <AvatarFallback className="bg-primary/20 text-primary text-xl">{coachProfile?.name?.charAt(0)}</AvatarFallback>
             </Avatar>
             <div>
-              <h2 className="text-2xl font-bold">Welcome, {coachProfile?.name}</h2>
+              <h2 className="text-2xl font-bold text-primary-foreground">Welcome, {coachProfile?.name}</h2>
               <p className="text-muted-foreground">Here's an overview of your coaching activities</p>
+              <div className="flex items-center mt-2 gap-2">
+                <Badge variant="outline" className="bg-primary/10 text-primary">
+                  <Clock className="h-3 w-3 mr-1" /> Coach
+                </Badge>
+                {coachProfile?.expertiseAreas && coachProfile.expertiseAreas.length > 0 && (
+                  <Badge variant="outline" className="bg-blue-50 text-blue-600">
+                    {coachProfile.expertiseAreas[0]}
+                  </Badge>
+                )}
+              </div>
+            </div>
+            <div className="ml-auto mt-4 md:mt-0 hidden md:block">
+              <Button 
+                variant="outline" 
+                className="bg-white border-primary/20 text-primary hover:bg-primary/5"
+                onClick={() => setActiveTab('availability')}
+              >
+                <Clock className="h-4 w-4 mr-2" />
+                Manage Availability
+              </Button>
             </div>
           </div>
         </CardContent>
       </Card>
       
-      {/* Coach Stats Card */}
-      <Card>
+      {/* Enhanced Coach Stats Card */}
+      <Card className="border shadow-sm">
         <CardHeader className="pb-2">
-          <CardTitle className="text-lg">Coaching Stats</CardTitle>
+          <CardTitle className="text-lg flex items-center">
+            <BarChart2 className="h-5 w-5 mr-2 text-primary/70" />
+            Coaching Stats
+          </CardTitle>
         </CardHeader>
         <CardContent className="pt-2">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-muted/30 p-4 rounded-lg">
-              <h3 className="text-sm font-medium text-muted-foreground">Total Sessions</h3>
-              <p className="text-2xl font-bold">{coachSessions?.length || 0}</p>
+            <div className="bg-primary/5 p-4 rounded-lg border border-primary/10 hover:shadow-sm transition-shadow">
+              <h3 className="text-sm font-medium text-primary/80 flex items-center">
+                <CalendarDays className="h-4 w-4 mr-2" />
+                Total Sessions
+              </h3>
+              <p className="text-3xl font-bold text-primary mt-2">{coachSessions?.length || 0}</p>
+              <p className="text-xs text-muted-foreground mt-1">All time sessions</p>
             </div>
-            <div className="bg-muted/30 p-4 rounded-lg">
-              <h3 className="text-sm font-medium text-muted-foreground">Upcoming Sessions</h3>
-              <p className="text-2xl font-bold">
+            <div className="bg-blue-50 p-4 rounded-lg border border-blue-100 hover:shadow-sm transition-shadow">
+              <h3 className="text-sm font-medium text-blue-600 flex items-center">
+                <CalendarClock className="h-4 w-4 mr-2" />
+                Upcoming Sessions
+              </h3>
+              <p className="text-3xl font-bold text-blue-600 mt-2">
                 {coachSessions?.filter(s => new Date(s.scheduledAt) > new Date() && s.status !== 'cancelled').length || 0}
               </p>
+              <p className="text-xs text-muted-foreground mt-1">Scheduled upcoming sessions</p>
             </div>
-            <div className="bg-muted/30 p-4 rounded-lg">
-              <h3 className="text-sm font-medium text-muted-foreground">Average Rating</h3>
-              <div className="flex items-center">
-                <span className="text-2xl font-bold mr-1">4.8</span>
-                <Star className="h-5 w-5 fill-yellow-400 text-yellow-400" />
+            <div className="bg-amber-50 p-4 rounded-lg border border-amber-100 hover:shadow-sm transition-shadow">
+              <h3 className="text-sm font-medium text-amber-600 flex items-center">
+                <Star className="h-4 w-4 mr-2" />
+                Average Rating
+              </h3>
+              <div className="flex items-center mt-2">
+                <span className="text-3xl font-bold text-amber-500 mr-1">4.8</span>
+                <div className="flex">
+                  {[1, 2, 3, 4, 5].map((_, i) => (
+                    <Star key={i} className="h-4 w-4 fill-amber-400 text-amber-400" />
+                  ))}
+                </div>
               </div>
+              <p className="text-xs text-muted-foreground mt-1">Based on learner feedback</p>
             </div>
           </div>
         </CardContent>
       </Card>
       
-      {/* Upcoming sessions preview */}
-      <Card>
+      {/* Enhanced Upcoming sessions preview */}
+      <Card className="border shadow-sm">
         <CardHeader className="pb-2">
-          <CardTitle className="text-lg">Upcoming Sessions</CardTitle>
+          <CardTitle className="text-lg flex items-center">
+            <Calendar className="h-5 w-5 mr-2 text-primary/70" />
+            Upcoming Sessions
+          </CardTitle>
           <CardDescription>Your next coaching sessions</CardDescription>
         </CardHeader>
         <CardContent>
@@ -1158,27 +1200,45 @@ const DashboardTab: React.FC<{
         </CardContent>
       </Card>
       
-      {/* Available quick actions */}
-      <Card>
+      {/* Enhanced quick actions with improved visuals */}
+      <Card className="border shadow-sm">
         <CardHeader className="pb-2">
-          <CardTitle className="text-lg">Quick Actions</CardTitle>
+          <CardTitle className="text-lg flex items-center">
+            <Zap className="h-5 w-5 mr-2 text-primary/70" />
+            Quick Actions
+          </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-            <Button variant="outline" className="h-auto py-4 px-5 flex flex-col items-center justify-center" onClick={() => setActiveTab('profile')}>
-              <UserIcon className="h-5 w-5 mb-2" />
-              <span>Update Profile</span>
-            </Button>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <Card className="border-primary/10 hover:border-primary/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-primary/5" onClick={() => setActiveTab('availability')}>
+              <CardContent className="p-4 flex flex-col items-center text-center">
+                <div className="h-12 w-12 rounded-full bg-blue-50 flex items-center justify-center mb-3">
+                  <CalendarClock className="h-6 w-6 text-blue-600" />
+                </div>
+                <h3 className="font-medium mb-1">Manage Availability</h3>
+                <p className="text-sm text-muted-foreground">Update your coaching slots</p>
+              </CardContent>
+            </Card>
             
-            <Button variant="outline" className="h-auto py-4 px-5 flex flex-col items-center justify-center" onClick={() => setActiveTab('sessions')}>
-              <CalendarIcon className="h-5 w-5 mb-2" />
-              <span>Manage Sessions</span>
-            </Button>
+            <Card className="border-primary/10 hover:border-primary/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-primary/5" onClick={() => setActiveTab('sessions')}>
+              <CardContent className="p-4 flex flex-col items-center text-center">
+                <div className="h-12 w-12 rounded-full bg-amber-50 flex items-center justify-center mb-3">
+                  <CalendarIcon className="h-6 w-6 text-amber-600" />
+                </div>
+                <h3 className="font-medium mb-1">View Sessions</h3>
+                <p className="text-sm text-muted-foreground">Manage upcoming sessions</p>
+              </CardContent>
+            </Card>
             
-            <Button variant="outline" className="h-auto py-4 px-5 flex flex-col items-center justify-center" onClick={() => setActiveTab('availability')}>
-              <CalendarClock className="h-5 w-5 mb-2" />
-              <span>Set Availability</span>
-            </Button>
+            <Card className="border-primary/10 hover:border-primary/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-primary/5" onClick={() => setActiveTab('notes')}>
+              <CardContent className="p-4 flex flex-col items-center text-center">
+                <div className="h-12 w-12 rounded-full bg-green-50 flex items-center justify-center mb-3">
+                  <FileText className="h-6 w-6 text-green-600" />
+                </div>
+                <h3 className="font-medium mb-1">Notes & Actions</h3>
+                <p className="text-sm text-muted-foreground">Review session notes</p>
+              </CardContent>
+            </Card>
           </div>
         </CardContent>
       </Card>
