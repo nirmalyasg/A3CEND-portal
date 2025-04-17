@@ -12,6 +12,7 @@ import {
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -205,6 +206,9 @@ export default function WebinarDetailsPage() {
       console.log('Sending to API with attendees:', attendeeIds);
       console.log('Sending to API with cohorts:', cohortIds);
       
+      // Flag to track if we need to regenerate calendar invites
+      let shouldRegenerateInvites = data.sendCalendarInvites;
+      
       // Check if important date or time details have changed and if the webinar has an existing meeting
       if (webinar && webinar.meetingId && webinar.meetingUrl) {
         const timeChanged = new Date(data.scheduledAt).getTime() !== new Date(webinar.scheduledAt).getTime();
@@ -217,6 +221,8 @@ export default function WebinarDetailsPage() {
         // If important details changed, cancel the existing meeting before updating
         if (timeChanged || durationChanged || detailsChanged) {
           console.log('Important webinar details changed. Cancelling existing calendar invite...');
+          shouldRegenerateInvites = true;
+          
           try {
             // Call the cancel-calendar-invite endpoint
             const cancelResponse = await fetch(`/api/calendar/webinar/${webinarId}/cancel-calendar-invite`, {
@@ -232,15 +238,26 @@ export default function WebinarDetailsPage() {
               console.log('Successfully cancelled existing calendar invite');
             } else {
               console.error('Failed to cancel calendar invite:', cancelResult.error);
+              toast({
+                title: "Notice",
+                description: "Previous calendar invite could not be cancelled. Please check your email settings.",
+                variant: "destructive",
+              });
               // Continue with the update even if cancellation fails
             }
           } catch (cancelError) {
             console.error('Error cancelling calendar invite:', cancelError);
+            toast({
+              title: "Notice",
+              description: "There was an error cancelling the previous calendar invite.",
+              variant: "destructive",
+            });
             // Continue with the update even if cancellation fails
           }
         }
       }
       
+      // First update the webinar details
       const response = await fetch(`/api/webinars/${webinarId}`, {
         method: "PATCH",
         headers: {
@@ -259,7 +276,49 @@ export default function WebinarDetailsPage() {
         const error = await response.json();
         throw new Error(error.message || "Failed to update webinar");
       }
-      return response.json();
+      
+      const updatedWebinar = await response.json();
+      
+      // Check if we need to regenerate calendar invites
+      if (shouldRegenerateInvites) {
+        try {
+          console.log('Regenerating calendar invites after update...');
+          
+          // Create or update Teams meeting and send invites
+          const calendarResponse = await fetch(`/api/calendar/webinar/${webinarId}/calendar-invite`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            }
+          });
+          
+          const calendarResult = await calendarResponse.json();
+          
+          if (calendarResult.success) {
+            console.log('Successfully sent new calendar invites');
+            toast({
+              title: "Calendar invites sent",
+              description: "New calendar invites have been sent to all participants.",
+            });
+          } else {
+            console.error('Failed to send calendar invites:', calendarResult.error);
+            toast({
+              title: "Notice",
+              description: "Webinar updated but calendar invites could not be sent. Please check your email settings.",
+              variant: "destructive",
+            });
+          }
+        } catch (calendarError) {
+          console.error('Error sending calendar invites:', calendarError);
+          toast({
+            title: "Notice",
+            description: "Webinar updated but there was an error sending calendar invites.",
+            variant: "destructive",
+          });
+        }
+      }
+      
+      return updatedWebinar;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/webinars/${webinarId}`] });
@@ -733,6 +792,27 @@ export default function WebinarDetailsPage() {
                                 </div>
                               </div>
                               <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        
+                        <FormField
+                          control={form.control}
+                          name="sendCalendarInvites"
+                          render={({ field }) => (
+                            <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border p-4 my-4">
+                              <FormControl>
+                                <Checkbox
+                                  checked={field.value}
+                                  onCheckedChange={field.onChange}
+                                />
+                              </FormControl>
+                              <div className="space-y-1 leading-none">
+                                <FormLabel>Send new calendar invites</FormLabel>
+                                <FormDescription>
+                                  Check this to regenerate calendar invites with updated information even if not needed
+                                </FormDescription>
+                              </div>
                             </FormItem>
                           )}
                         />
