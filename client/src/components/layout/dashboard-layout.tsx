@@ -245,7 +245,7 @@ const getNavigationConfig = (user: any) => {
         label: "Profile",
         icon: User,
         items: [
-          { to: "/user-profile", label: "My Profile", icon: User },
+          { to: "/coach-dashboard?tab=profile", label: "My Profile", icon: User },
         ],
       },
       {
