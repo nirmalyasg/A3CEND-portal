@@ -271,7 +271,7 @@ const createCoachNavSections = (activeTab: string, setTabFn: (tab: string) => vo
         { 
           to: "/coach-dashboard?tab=sessions", 
           onClick: (e) => {
-            e.preventDefault();
+            if (e) e.preventDefault();
             setTabFn('sessions');
           }, 
           label: "Upcoming Sessions", 
@@ -281,7 +281,7 @@ const createCoachNavSections = (activeTab: string, setTabFn: (tab: string) => vo
         { 
           to: "/coach-dashboard?tab=coachees", 
           onClick: (e) => {
-            e.preventDefault();
+            if (e) e.preventDefault();
             setTabFn('coachees');
           }, 
           label: "My Coachees", 
@@ -298,7 +298,7 @@ const createCoachNavSections = (activeTab: string, setTabFn: (tab: string) => vo
         { 
           to: "/coach-dashboard?tab=notes", 
           onClick: (e) => {
-            e.preventDefault();
+            if (e) e.preventDefault();
             setTabFn('notes');
           }, 
           label: "Session Notes", 
