@@ -207,7 +207,7 @@ interface SessionNote {
 // We create a function that returns the sections rather than a constant
 // This ensures that every time activeTab changes, the sections are updated properly
 const createCoachNavSections = (activeTab: string, setTabFn: (tab: string) => void) => {
-  // Return the navigation sections with updated active states - removing My Profile and My Development plan
+  // Return the navigation sections with updated active states
   return [
     {
       id: "dashboard",
@@ -220,6 +220,20 @@ const createCoachNavSections = (activeTab: string, setTabFn: (tab: string) => vo
           label: "Coach Dashboard", 
           icon: Home,
           active: activeTab === 'dashboard'
+        },
+      ]
+    },
+    {
+      id: "profile",
+      label: "Profile",
+      icon: User,
+      items: [
+        { 
+          to: "#", 
+          onClick: () => setTabFn('profile'), 
+          label: "My Profile", 
+          icon: User,
+          active: activeTab === 'profile'
         },
       ]
     },
