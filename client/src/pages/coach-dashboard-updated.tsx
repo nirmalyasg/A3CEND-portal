@@ -1510,7 +1510,13 @@ const NotesTab: React.FC<{
   
   // Group notes by learner and status
   const getNotesByLearnerAndSession = () => {
-    if (!sessionNotes) return { notesByLearner: {}, sessionToLearner: {} };
+    console.log('Creating notes mapping - session notes count:', sessionNotes?.length || 0);
+    console.log('Creating notes mapping - assigned learners count:', assignedLearners?.length || 0);
+    
+    if (!sessionNotes) {
+      console.log('No session notes available');
+      return { notesByLearner: {}, sessionToLearner: {} };
+    }
     
     // Create a map of session IDs to learner IDs
     const sessionToLearner: Record<number, { id: number, name: string, email?: string, profileImage?: string }> = {};
@@ -1528,6 +1534,9 @@ const NotesTab: React.FC<{
             email: session.learner.email,
             profileImage: session.learner.profileImage
           };
+          console.log(`Mapped session ${note.session.id} to learner ID ${session.learner.id}`);
+        } else {
+          console.log(`No learner found for session ${note.session.id}`);
         }
       }
     }
@@ -1644,26 +1653,31 @@ const NotesTab: React.FC<{
   const pendingActions = allActionItems.filter(action => !action.actionCompleted);
   const completedActions = allActionItems.filter(action => action.actionCompleted);
   
+  // Log additional debugging info
+  if (selectedLearner !== 'all') {
+    console.log("Debugging selected learner:", selectedLearner);
+    console.log("Total action items before filtering:", allActionItems.length);
+    console.log("Session to learner mapping:", Object.keys(sessionToLearner).map(sessionId => ({
+      sessionId,
+      learnerId: sessionToLearner[sessionId]?.id
+    })));
+  }
+  
   // Filter by learner if one is selected
   const filteredActionItems = allActionItems.filter(action => {
     if (selectedLearner === 'all') return true;
     
-    console.log("Filtering action item for learner:", selectedLearner, "Action item:", action.id);
-    
     // Check if the action has a direct learner association
     if (action.learner && action.learner.id) {
-      console.log("  - Action has direct learner:", action.learner.id);
       return action.learner.id.toString() === selectedLearner;
     }
     
     // Check if the action has a session with a learner
     const sessionId = action.session?.id;
     if (sessionId && sessionToLearner[sessionId]) {
-      console.log("  - Action has session with learner:", sessionToLearner[sessionId].id);
       return sessionToLearner[sessionId].id.toString() === selectedLearner;
     }
     
-    console.log("  - Action has no learner association");
     return false;
   });
   
