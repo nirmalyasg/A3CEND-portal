@@ -1588,13 +1588,41 @@ const NotesTab: React.FC<{
     return { notesByLearner, sessionToLearner };
   };
 
-  // Define the types explicitly to avoid type errors
+  // Define explicit type interfaces to avoid errors
+  type LearnerInfo = { id: number, name: string, email?: string, profileImage?: string };
+  
+  // Initialize with empty objects to ensure they are never undefined
   const result = getNotesByLearnerAndSession();
   const notesByLearner: Record<string, SessionNote[]> = result.notesByLearner || {};
-  const sessionToLearner: Record<string, { id: number, name: string, email?: string, profileImage?: string }> = result.sessionToLearner || {};
+  const sessionToLearner: Record<string, LearnerInfo> = result.sessionToLearner || {};
+  
+  // Create a list of assigned learner IDs - make sure to properly extract them
+  const assignedLearnerIds = assignedLearners
+    ?.filter(assignment => assignment.learner && assignment.learner.id) 
+    .map(assignment => assignment.learner!.id) || [];
+    
+  // Log the learner IDs for debugging
+  console.log('Assigned learner IDs:', assignedLearnerIds);
+  console.log('Session to learner mapping:', sessionToLearner);
+  console.log('Session notes count:', sessionNotes?.length || 0);
+
+  // Initialize filteredNotes before using it
+  const filteredNotes: SessionNote[] = (sessionNotes || []).filter(note => {
+    // If there's a direct learner association
+    if (note.learner && note.learner.id) {
+      return assignedLearnerIds.includes(note.learner.id);
+    }
+    
+    // If there's an indirect learner association through the session
+    if (note.session && note.session.id && sessionToLearner[note.session.id]) {
+      return assignedLearnerIds.includes(sessionToLearner[note.session.id].id);
+    }
+    
+    return false;
+  });
   
   // Get a list of learners with notes
-  const learnersWithNotes = Object.keys(notesByLearner || {}).map(learnerId => {
+  const learnersWithNotes = Object.keys(notesByLearner).map(learnerId => {
     const learnerNotes = notesByLearner[learnerId] || [];
     const learnerSession = learnerNotes[0]?.session;
     const sessionId = learnerSession?.id;
@@ -1619,31 +1647,6 @@ const NotesTab: React.FC<{
       totalNotes: learnerNotes.length
     };
   });
-  
-  // Create a list of assigned learner IDs - make sure to properly extract them
-  const assignedLearnerIds = assignedLearners
-    ?.filter(assignment => assignment.learner && assignment.learner.id) 
-    .map(assignment => assignment.learner!.id) || [];
-    
-  // Log the learner IDs for debugging
-  console.log('Assigned learner IDs:', assignedLearnerIds);
-  console.log('Session to learner mapping:', sessionToLearner);
-  console.log('Session notes count:', sessionNotes?.length || 0);
-
-  // Filter notes to only include those related to assigned learners
-  const filteredNotes = sessionNotes?.filter(note => {
-    // If there's a direct learner association
-    if (note.learner && note.learner.id) {
-      return assignedLearnerIds.includes(note.learner.id);
-    }
-    
-    // If there's an indirect learner association through the session
-    if (note.session && note.session.id && sessionToLearner[note.session.id]) {
-      return assignedLearnerIds.includes(sessionToLearner[note.session.id].id);
-    }
-    
-    return false;
-  }) || [];
   
   // Filter for all action items from filtered notes
   const allActionItems = filteredNotes.filter(note => 
