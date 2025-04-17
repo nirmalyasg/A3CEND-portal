@@ -184,6 +184,12 @@ export interface IStorage {
     assignedToUser?: User;
     assignedByUser?: User;
   })[]>;
+  getAllAssessmentAssignmentsWithDetails(): Promise<(AssessmentAssignment & {
+    assessment?: Assessment;
+    assignedToUser?: User;
+    assignedByUser?: User;
+    respondents?: AssessmentRespondent[];
+  })[]>;
   updateAssessmentAssignmentStatus(id: number, status: "pending" | "in_progress" | "completed" | "expired"): Promise<AssessmentAssignment>;
   
   // 360 Assessment Respondents

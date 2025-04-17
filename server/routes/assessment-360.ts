@@ -74,6 +74,23 @@ assessment360Router.get("/admin-assignments", requireAuth, requireAdmin, async (
   }
 });
 
+// Get all 360 assessment assignments for admin dashboard with respondent details
+assessment360Router.get("/all-assignments", requireAuth, requireAdmin, async (req: Request, res: Response) => {
+  try {
+    console.log('[360 Assessment Router] Requested all assignments for admin dashboard');
+    
+    // Get all assignments with detailed information
+    const assignments = await storage.getAllAssessmentAssignmentsWithDetails();
+    
+    console.log(`[360 Assessment Router] Found ${assignments.length} total assessment assignments`);
+    
+    res.json({ success: true, data: assignments });
+  } catch (error) {
+    console.error("Error getting all assessment assignments:", error);
+    res.status(500).json({ success: false, error: "Failed to retrieve assessment assignments" });
+  }
+});
+
 // Get all assignments for a specific assessment
 assessment360Router.get("/:id/all-assignments", requireAuth, requireAdmin, async (req: Request, res: Response) => {
   try {
