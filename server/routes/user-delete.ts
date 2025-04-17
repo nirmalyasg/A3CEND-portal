@@ -1,7 +1,7 @@
 import { Router, Request, Response } from "express";
 import { storage } from "../storage";
 import { db } from "../db";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { users } from "../../shared/schema";
 import { requireAuth, requireAdmin } from "../middleware/auth";
 
@@ -39,103 +39,103 @@ router.delete("/:id", requireAuth, requireAdmin, async (req: Request, res: Respo
       // The order matters to respect foreign key constraints
       
       // Delete user_achievements
-      await tx.execute(
-        db.delete('user_achievements').where(eq(db.dynamic.ref('user_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM user_achievements WHERE user_id = ${userId}
+      `);
       
       // Delete analytics
-      await tx.execute(
-        db.delete('analytics').where(eq(db.dynamic.ref('user_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM analytics WHERE user_id = ${userId}
+      `);
       
       // Delete event registrations
-      await tx.execute(
-        db.delete('event_registrations').where(eq(db.dynamic.ref('user_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM event_registrations WHERE user_id = ${userId}
+      `);
       
       // Delete discussion replies
-      await tx.execute(
-        db.delete('discussion_replies').where(eq(db.dynamic.ref('user_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM discussion_replies WHERE user_id = ${userId}
+      `);
       
       // Delete discussions
-      await tx.execute(
-        db.delete('discussions').where(eq(db.dynamic.ref('user_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM discussions WHERE user_id = ${userId}
+      `);
       
       // Delete user goals
-      await tx.execute(
-        db.delete('user_goals').where(eq(db.dynamic.ref('user_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM user_goals WHERE user_id = ${userId}
+      `);
       
       // Delete user documents
-      await tx.execute(
-        db.delete('user_documents').where(eq(db.dynamic.ref('user_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM user_documents WHERE user_id = ${userId}
+      `);
       
       // Delete coach-learner assignments if user is a coach or learner
-      await tx.execute(
-        db.delete('coach_learner_assignments').where(eq(db.dynamic.ref('coach_id'), userId))
-      );
-      await tx.execute(
-        db.delete('coach_learner_assignments').where(eq(db.dynamic.ref('learner_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM coach_learner_assignments WHERE coach_id = ${userId}
+      `);
+      await tx.execute(sql`
+        DELETE FROM coach_learner_assignments WHERE learner_id = ${userId}
+      `);
       
       // Delete coaching sessions
-      await tx.execute(
-        db.delete('coaching_sessions').where(eq(db.dynamic.ref('coach_id'), userId))
-      );
-      await tx.execute(
-        db.delete('coaching_sessions').where(eq(db.dynamic.ref('learner_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM coaching_sessions WHERE coach_id = ${userId}
+      `);
+      await tx.execute(sql`
+        DELETE FROM coaching_sessions WHERE learner_id = ${userId}
+      `);
       
       // Delete coaching session notes
-      await tx.execute(
-        db.delete('session_notes').where(eq(db.dynamic.ref('user_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM session_notes WHERE user_id = ${userId}
+      `);
       
       // Delete assessment assignments
-      await tx.execute(
-        db.delete('assessment_assignments').where(eq(db.dynamic.ref('assigned_to_user_id'), userId))
-      );
-      await tx.execute(
-        db.delete('assessment_assignments').where(eq(db.dynamic.ref('assigned_by_user_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM assessment_assignments WHERE assigned_to_user_id = ${userId}
+      `);
+      await tx.execute(sql`
+        DELETE FROM assessment_assignments WHERE assigned_by_user_id = ${userId}
+      `);
       
       // Delete assessment responses
-      await tx.execute(
-        db.delete('assessment_responses').where(eq(db.dynamic.ref('respondent_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM assessment_responses WHERE respondent_id = ${userId}
+      `);
       
       // Delete development plans
-      await tx.execute(
-        db.delete('development_plans').where(eq(db.dynamic.ref('user_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM development_plans WHERE user_id = ${userId}
+      `);
       
       // Delete learning path progress records
-      await tx.execute(
-        db.delete('learning_path_progress').where(eq(db.dynamic.ref('user_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM learning_path_progress WHERE user_id = ${userId}
+      `);
       
       // Delete course enrollments
-      await tx.execute(
-        db.delete('course_enrollments').where(eq(db.dynamic.ref('user_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM course_enrollments WHERE user_id = ${userId}
+      `);
       
       // Delete employee records if they exist
-      await tx.execute(
-        db.delete('employees').where(eq(db.dynamic.ref('user_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM employees WHERE user_id = ${userId}
+      `);
       
       // Delete coach records if they exist
-      await tx.execute(
-        db.delete('coaches').where(eq(db.dynamic.ref('user_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM coaches WHERE user_id = ${userId}
+      `);
       
       // Finally, delete the user
-      await tx.execute(
-        db.delete('users').where(eq(db.dynamic.ref('id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM users WHERE id = ${userId}
+      `);
     });
     
     console.log(`[User Deletion] Successfully deleted user ${user.username} (ID: ${userId})`);
@@ -180,103 +180,103 @@ router.delete("/email/:email", requireAuth, requireAdmin, async (req: Request, r
       // The order matters to respect foreign key constraints
       
       // Delete user_achievements
-      await tx.execute(
-        db.delete('user_achievements').where(eq(db.dynamic.ref('user_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM user_achievements WHERE user_id = ${userId}
+      `);
       
       // Delete analytics
-      await tx.execute(
-        db.delete('analytics').where(eq(db.dynamic.ref('user_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM analytics WHERE user_id = ${userId}
+      `);
       
       // Delete event registrations
-      await tx.execute(
-        db.delete('event_registrations').where(eq(db.dynamic.ref('user_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM event_registrations WHERE user_id = ${userId}
+      `);
       
       // Delete discussion replies
-      await tx.execute(
-        db.delete('discussion_replies').where(eq(db.dynamic.ref('user_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM discussion_replies WHERE user_id = ${userId}
+      `);
       
       // Delete discussions
-      await tx.execute(
-        db.delete('discussions').where(eq(db.dynamic.ref('user_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM discussions WHERE user_id = ${userId}
+      `);
       
       // Delete user goals
-      await tx.execute(
-        db.delete('user_goals').where(eq(db.dynamic.ref('user_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM user_goals WHERE user_id = ${userId}
+      `);
       
       // Delete user documents
-      await tx.execute(
-        db.delete('user_documents').where(eq(db.dynamic.ref('user_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM user_documents WHERE user_id = ${userId}
+      `);
       
       // Delete coach-learner assignments if user is a coach or learner
-      await tx.execute(
-        db.delete('coach_learner_assignments').where(eq(db.dynamic.ref('coach_id'), userId))
-      );
-      await tx.execute(
-        db.delete('coach_learner_assignments').where(eq(db.dynamic.ref('learner_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM coach_learner_assignments WHERE coach_id = ${userId}
+      `);
+      await tx.execute(sql`
+        DELETE FROM coach_learner_assignments WHERE learner_id = ${userId}
+      `);
       
       // Delete coaching sessions
-      await tx.execute(
-        db.delete('coaching_sessions').where(eq(db.dynamic.ref('coach_id'), userId))
-      );
-      await tx.execute(
-        db.delete('coaching_sessions').where(eq(db.dynamic.ref('learner_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM coaching_sessions WHERE coach_id = ${userId}
+      `);
+      await tx.execute(sql`
+        DELETE FROM coaching_sessions WHERE learner_id = ${userId}
+      `);
       
       // Delete coaching session notes
-      await tx.execute(
-        db.delete('session_notes').where(eq(db.dynamic.ref('user_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM session_notes WHERE user_id = ${userId}
+      `);
       
       // Delete assessment assignments
-      await tx.execute(
-        db.delete('assessment_assignments').where(eq(db.dynamic.ref('assigned_to_user_id'), userId))
-      );
-      await tx.execute(
-        db.delete('assessment_assignments').where(eq(db.dynamic.ref('assigned_by_user_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM assessment_assignments WHERE assigned_to_user_id = ${userId}
+      `);
+      await tx.execute(sql`
+        DELETE FROM assessment_assignments WHERE assigned_by_user_id = ${userId}
+      `);
       
       // Delete assessment responses
-      await tx.execute(
-        db.delete('assessment_responses').where(eq(db.dynamic.ref('respondent_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM assessment_responses WHERE respondent_id = ${userId}
+      `);
       
       // Delete development plans
-      await tx.execute(
-        db.delete('development_plans').where(eq(db.dynamic.ref('user_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM development_plans WHERE user_id = ${userId}
+      `);
       
       // Delete learning path progress records
-      await tx.execute(
-        db.delete('learning_path_progress').where(eq(db.dynamic.ref('user_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM learning_path_progress WHERE user_id = ${userId}
+      `);
       
       // Delete course enrollments
-      await tx.execute(
-        db.delete('course_enrollments').where(eq(db.dynamic.ref('user_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM course_enrollments WHERE user_id = ${userId}
+      `);
       
       // Delete employee records if they exist
-      await tx.execute(
-        db.delete('employees').where(eq(db.dynamic.ref('user_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM employees WHERE user_id = ${userId}
+      `);
       
       // Delete coach records if they exist
-      await tx.execute(
-        db.delete('coaches').where(eq(db.dynamic.ref('user_id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM coaches WHERE user_id = ${userId}
+      `);
       
       // Finally, delete the user
-      await tx.execute(
-        db.delete('users').where(eq(db.dynamic.ref('id'), userId))
-      );
+      await tx.execute(sql`
+        DELETE FROM users WHERE id = ${userId}
+      `);
     });
     
     console.log(`[User Deletion] Successfully deleted user with email ${email} (ID: ${userId})`);
