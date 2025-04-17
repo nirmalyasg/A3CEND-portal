@@ -327,11 +327,27 @@ export default function DashboardLayout({
     if (location.pathname === '/' || initialActiveSection === 'dashboard') {
       return 'dashboard';
     }
+
+    // Special case for coaches: For session routes, prioritize initialActiveSection
+    if (user?.userType === 'coach' && 
+        initialActiveSection &&
+        location.pathname.startsWith('/coaching/sessions/')) {
+      return initialActiveSection;
+    }
+
     return initialActiveSection || getActiveSectionFromPath(location.pathname);
   });
   
   // Update active section when route changes
   useEffect(() => {
+    // For coach users viewing coaching sessions, always use initialActiveSection when available
+    if (user?.userType === 'coach' && 
+        initialActiveSection && 
+        location.pathname.startsWith('/coaching/sessions/')) {
+      // Maintain initialActiveSection for coach users on session pages
+      return;
+    }
+    
     // Special handling for root path - always set to dashboard
     if (location.pathname === '/') {
       setActiveSection('dashboard');
@@ -348,7 +364,7 @@ export default function DashboardLayout({
     // Otherwise use path detection for other sections
     const detectedSection = getActiveSectionFromPath(location.pathname);
     setActiveSection(detectedSection);
-  }, [location]);
+  }, [location, user, initialActiveSection]);
   
   // Use the standardized logout function from useAuth hook
   const handleLogout = () => {
