@@ -208,16 +208,16 @@ const createCoachNavSections = (activeTab: string, setTabFn: (tab: string) => vo
       ]
     },
     {
-      id: "learners",
+      id: "coachees",
       label: "My Coachees",
       icon: UsersIcon,
       items: [
         { 
           to: "#", 
-          onClick: () => setTabFn('learners'), 
+          onClick: () => setTabFn('coachees'), 
           label: "Assigned Coachees", 
           icon: UsersIcon,
-          active: activeTab === 'learners'
+          active: activeTab === 'coachees'
         },
       ]
     },
@@ -235,10 +235,10 @@ const createCoachNavSections = (activeTab: string, setTabFn: (tab: string) => vo
         },
         { 
           to: "#", 
-          onClick: () => setTabFn('learners'), 
+          onClick: () => setTabFn('coachees'), 
           label: "My Coachees", 
           icon: UsersIcon,
-          active: activeTab === 'learners'
+          active: activeTab === 'coachees'
         },
       ]
     },
@@ -2408,7 +2408,7 @@ export default function CoachDashboard() {
           />
         )}
         
-        {activeTab === 'learners' && (
+        {activeTab === 'coachees' && (
           <CoacheesTab 
             coachProfile={coachProfile}
             coachSessions={coachSessions}
