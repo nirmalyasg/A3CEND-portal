@@ -743,7 +743,7 @@ export default function CoachingSessionPage() {
                 There was an error loading the coaching session. Please try again or contact support.
               </p>
               <Button asChild className="mt-4">
-                <Link to="/coaching/sessions">
+                <Link to="/coach-dashboard?tab=sessions">
                   <ArrowLeft className="mr-2 h-4 w-4" />
                   Return to Sessions
                 </Link>
@@ -768,7 +768,7 @@ export default function CoachingSessionPage() {
                 This coaching session doesn't have a meeting link yet. You can set up a meeting in the coaching sessions dashboard.
               </p>
               <Button asChild className="mt-4">
-                <Link to="/coaching/sessions">
+                <Link to="/coach-dashboard?tab=sessions">
                   <ArrowLeft className="mr-2 h-4 w-4" />
                   Return to Sessions
                 </Link>
@@ -873,7 +873,7 @@ export default function CoachingSessionPage() {
                       onClick={() => {
                         if (window.confirm("Are you sure you want to end this meeting? This will disconnect all participants.")) {
                           // Redirect back to sessions page
-                          window.location.href = "/coaching/sessions";
+                          window.location.href = "/coach-dashboard?tab=sessions";
                         }
                       }}
                     >
@@ -925,7 +925,7 @@ export default function CoachingSessionPage() {
                       onClick={() => {
                         if (window.confirm("Are you sure you want to end this meeting? This will disconnect all participants.")) {
                           // Redirect back to sessions page
-                          window.location.href = "/coaching/sessions";
+                          window.location.href = "/coach-dashboard?tab=sessions";
                         }
                       }}
                     >

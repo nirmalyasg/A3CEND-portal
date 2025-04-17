@@ -254,19 +254,19 @@ const getNavigationConfig = (user: any) => {
         ],
       },
       {
-        id: "sessions",
-        label: "Sessions",
-        icon: Calendar,
-        items: [
-          { to: "/coaching/sessions", label: "My Sessions", icon: Calendar },
-        ],
-      },
-      {
         id: "coachees",
         label: "My Coachees",
         icon: Users,
         items: [
           { to: "/coach-dashboard", label: "My Coachees", icon: Users },
+        ],
+      },
+      {
+        id: "sessions",
+        label: "Sessions",
+        icon: Calendar,
+        items: [
+          { to: "/coach-dashboard?tab=sessions", label: "My Sessions", icon: Calendar },
         ],
       },
       getNotesAndActionsSection(user),

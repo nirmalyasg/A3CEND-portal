@@ -135,7 +135,7 @@ export default function CoachingSessionDetailsPage() {
               The coaching session you're looking for doesn't exist or you don't have permission to view it.
             </p>
             <Button asChild>
-              <Link to="/coaching/sessions">
+              <Link to="/coach-dashboard?tab=sessions">
                 <ChevronLeft className="h-4 w-4 mr-2" />
                 Back to Sessions
               </Link>
