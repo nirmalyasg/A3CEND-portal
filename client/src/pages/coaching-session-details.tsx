@@ -216,7 +216,7 @@ export default function CoachingSessionDetailsPage() {
             asChild 
             className="mb-4"
           >
-            <Link to={isCoach ? "/coaching/sessions" : "/coaching"}>
+            <Link to={isCoach ? "/coach-dashboard?tab=sessions" : "/coaching"}>
               <ChevronLeft className="h-4 w-4 mr-1" />
               Back to {isCoach ? "All Sessions" : "Dashboard"}
             </Link>
