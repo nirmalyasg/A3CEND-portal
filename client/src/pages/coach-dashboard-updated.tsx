@@ -1755,6 +1755,113 @@ const NotesTab: React.FC<{
                       : 'This learner has no pending action items'}
                   </p>
                 </div>
+              ) : selectedLearner === 'all' ? (
+                // Group by learner when "All Learners" is selected
+                <div className="space-y-8">
+                  {/* Create accordion sections by learner */}
+                  <Accordion type="multiple" className="w-full space-y-4">
+                    {assignedLearners
+                      .filter(assignment => assignment.learner)
+                      .map(assignment => {
+                        // Get actions for this learner
+                        const learnerActions = displayedActionItems.filter(action => {
+                          if (action.learner && action.learner.id === assignment.learner?.id) {
+                            return true;
+                          }
+                          if (action.session?.id && sessionToLearner[action.session.id]?.id === assignment.learner?.id) {
+                            return true;
+                          }
+                          return false;
+                        });
+                          
+                        if (learnerActions.length === 0) return null;
+                        
+                        return (
+                          <AccordionItem key={assignment.learner?.id} value={assignment.learner?.id.toString()} className="border rounded-lg p-2">
+                            <AccordionTrigger className="px-4 py-2 hover:no-underline">
+                              <div className="flex items-center gap-2">
+                                <Avatar className="h-8 w-8">
+                                  <AvatarImage src={assignment.learner?.profileImage || undefined} />
+                                  <AvatarFallback>{getInitials(assignment.learner?.displayName || 'U')}</AvatarFallback>
+                                </Avatar>
+                                <div>
+                                  <div>{assignment.learner?.displayName || assignment.learner?.username || assignment.learner?.email || `Learner ${assignment.learner?.id}`}</div>
+                                  <div className="text-xs text-muted-foreground">{learnerActions.length} action items</div>
+                                </div>
+                              </div>
+                            </AccordionTrigger>
+                            <AccordionContent className="px-4 pt-2">
+                              <div className="space-y-4">
+                                {learnerActions.map(action => (
+                                  <Card 
+                                    key={action.id} 
+                                    className="border-l-4 border-l-blue-500 cursor-pointer hover:bg-gray-50 transition-colors"
+                                    onClick={() => navigate(`/coaching/actions/${action.id}`)}
+                                  >
+                                    <CardHeader className="pb-2">
+                                      <div className="flex justify-between items-start">
+                                        <div className="flex items-center">
+                                          <Avatar className="h-8 w-8 mr-2">
+                                            <AvatarImage src={action.author?.profileImage || undefined} />
+                                            <AvatarFallback>{getInitials(action.author?.displayName || 'User')}</AvatarFallback>
+                                          </Avatar>
+                                          <div>
+                                            <div className="font-medium">{action.author?.displayName || 'User'}</div>
+                                            <div className="text-xs text-muted-foreground">
+                                              {format(new Date(action.timestamp), 'MMM d, yyyy • h:mm a')}
+                                            </div>
+                                          </div>
+                                        </div>
+                                        <div className="flex gap-2">
+                                          <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+                                            Pending
+                                          </Badge>
+                                        </div>
+                                      </div>
+                                    </CardHeader>
+                                    <CardContent>
+                                      <p className="whitespace-pre-wrap">{action.content}</p>
+                                      
+                                      {/* Date information */}
+                                      <div className="mt-3 space-y-1">
+                                        {action.actionDueDate && (
+                                          <div className="text-sm flex items-center bg-blue-50 text-blue-700 rounded-md px-2 py-1 w-fit">
+                                            <Calendar className="h-4 w-4 mr-1.5" />
+                                            Due: {format(new Date(action.actionDueDate), 'MMM d, yyyy')}
+                                          </div>
+                                        )}
+                                      </div>
+                                    </CardContent>
+                                    <CardFooter className="pt-0 pb-3 flex justify-between">
+                                      <div className="text-xs text-muted-foreground flex items-center">
+                                        <Link to={`/coaching/sessions/${action.sessionId}`} className="flex items-center hover:underline">
+                                          <Video className="h-3.5 w-3.5 mr-1" />
+                                          {action.session?.topic || `Session ${action.sessionId}`}
+                                        </Link>
+                                      </div>
+                                      <Button 
+                                        size="sm"
+                                        variant="outline" 
+                                        className="bg-green-50 hover:bg-green-100 border-green-200 text-green-700"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleToggleComplete(action.id, !action.actionCompleted);
+                                        }}
+                                        disabled={toggleActionCompleteMutation.isPending}
+                                      >
+                                        <CheckCircle className="h-4 w-4 mr-1" />
+                                        Mark Complete
+                                      </Button>
+                                    </CardFooter>
+                                  </Card>
+                                ))}
+                              </div>
+                            </AccordionContent>
+                          </AccordionItem>
+                        );
+                      })}
+                  </Accordion>
+                </div>
               ) : (
                 <div className="space-y-8">
                   {/* Due Soon */}
