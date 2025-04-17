@@ -98,30 +98,24 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
     : `/coaching-session-details/${session.id}`;
 
   return (
-    <Card className="overflow-hidden border border-gray-200 mb-4">
+    <Card className="shadow-sm hover:shadow-md transition-all mb-4">
       <div className="bg-white">
         <div className="flex justify-between items-center p-4 border-b border-gray-100">
           <h3 className="font-semibold text-lg">{session.topic || 'Coaching Session'}</h3>
-          <div className="bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded">
+          <div className={`${
+            session.status === 'completed' ? 'bg-green-100 text-green-800' :
+            session.status === 'cancelled' ? 'bg-red-100 text-red-800' :
+            'bg-blue-100 text-blue-800'
+          } text-xs font-medium px-2.5 py-0.5 rounded`}>
             {session.status.charAt(0).toUpperCase() + session.status.slice(1)}
           </div>
         </div>
         
-        <div className="p-4">
+        <div className="p-5">
           <div className="mb-4">
             <p className="text-sm text-gray-500 mb-2">Participants</p>
             <div className="flex flex-wrap gap-2">
-              {/* Coach */}
-              <div className="flex items-center bg-gray-50 px-3 py-1.5 rounded-md">
-                <Avatar className="h-7 w-7 mr-2">
-                  <AvatarImage src={session.coach?.profileImage} />
-                  <AvatarFallback>C</AvatarFallback>
-                </Avatar>
-                <div>
-                  <div className="text-sm font-medium">{session.coach?.name || 'Coach'}</div>
-                  <div className="text-xs text-gray-500">Coach</div>
-                </div>
-              </div>
+              {/* We're only showing the learner as requested */}
 
               {/* Learner - improved to show consistent name */}
               <div className="flex items-center bg-gray-50 px-3 py-1.5 rounded-md">
@@ -158,58 +152,41 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
           </div>
 
           <div className="flex flex-col mb-4">
-            <div className="text-base mb-1">
+            <div className="text-lg mb-3">
               <span className="font-medium text-gray-700">Date:</span> 
-              <span className="font-semibold text-gray-800 ml-1">
+              <span className="font-semibold text-gray-800 ml-2 text-lg">
                 {format(sessionDate, "EEEE, MMMM d, yyyy")}
               </span>
             </div>
-            <div className="flex items-center">
-              <div className="text-base">
+            <div className="flex flex-wrap items-center">
+              <div className="text-lg mr-6 mb-1">
                 <span className="font-medium text-gray-700">Time:</span> 
-                <span className="font-semibold text-primary ml-1">
+                <span className="font-bold text-primary ml-2 text-lg">
                   {format(sessionDate, "h:mm a")} - {format(addMinutes(sessionDate, session.duration), "h:mm a")}
                 </span>
               </div>
-              <div className="mx-3 text-gray-300">|</div>
-              <div className="text-base">
+              <div className="text-lg">
                 <span className="font-medium text-gray-700">Duration:</span> 
-                <span className="font-semibold text-gray-800 ml-1">{session.duration} minutes</span>
+                <span className="font-semibold text-gray-800 ml-2">{session.duration} minutes</span>
               </div>
             </div>
           </div>
           
-          {/* Session joining information - removed as requested */}
-
+          {/* Meeting type - simplified */}
           {session.meetingType && (
-            <div className="bg-gray-50 p-3 rounded-md mb-4">
-              <p className="text-sm font-medium">
+            <div className="p-2 mb-2">
+              <p className="text-sm font-medium text-gray-600">
                 {session.meetingType === 'jitsi' 
-                  ? 'Jitsi Meeting'
+                  ? 'Online Meeting (Jitsi)'
                   : session.meetingType === 'teams'
-                  ? 'Teams Meeting'
+                  ? 'Online Meeting (Teams)'
                   : session.meetingType === 'zoom'
-                  ? 'Zoom Meeting'
+                  ? 'Online Meeting (Zoom)'
                   : session.meetingType === 'meet'
-                  ? 'Google Meet'
+                  ? 'Online Meeting (Google Meet)'
                   : 'Virtual Meeting'
                 }
               </p>
-              <p className="text-xs text-gray-500 mt-1">
-                Join the coaching session online
-              </p>
-              
-              {/* Display the meeting URL (truncated for space reasons) */}
-              {effectiveMeetingUrl && (
-                <div className="mt-2 p-2 bg-gray-100 rounded overflow-hidden">
-                  <p className="text-xs text-gray-600 font-mono truncate" title={effectiveMeetingUrl}>
-                    {effectiveMeetingUrl.length > 40 
-                      ? `${effectiveMeetingUrl.substring(0, 40)}...` 
-                      : effectiveMeetingUrl
-                    }
-                  </p>
-                </div>
-              )}
             </div>
           )}
         </div>
