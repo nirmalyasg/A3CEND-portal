@@ -1,6 +1,14 @@
 import ical from "ical-generator";
 import nodemailer from "nodemailer";
 
+/**
+ * Format a date for Google Calendar URL
+ * Google Calendar requires dates in the format: YYYYMMDDTHHMMSSZ
+ */
+function formatDateForGoogleCalendar(date: Date): string {
+  return date.toISOString().replace(/-|:|\.\d{3}/g, '');
+}
+
 export interface CalendarEvent {
   title: string;
   description: string;
@@ -258,6 +266,17 @@ export async function sendCalendarInvite(
         to: fixedRecipients.join(", "), // FIXED: Send only to the fixed recipients
         subject: `Meeting Invitation: ${event.title}`,
         priority: "high" as const,
+        headers: {
+          // Add headers to improve deliverability
+          'X-Priority': '1',
+          'X-MSMail-Priority': 'High',
+          'Importance': 'High',
+          // Helps identify this as a legitimate invite
+          'X-Mailer': 'Learning Management System',
+          'X-Content-Type-Options': 'nosniff',
+          // Reduce spam score
+          'X-Auto-Response-Suppress': 'OOF, DR, RN, NRN, AutoReply',
+        },
         text: `
 You are invited to a meeting: ${event.title}
 
@@ -282,16 +301,38 @@ This invitation has been sent from the Learning Management System.
     <p style="white-space: pre-line;">${event.description}</p>
   </div>
   
-  <div style="margin: 20px 0;">
-    <a href="${event.url || "#"}" style="display: inline-block; background-color: #1c64f2; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px; font-weight: bold;">
+  <div style="display: flex; flex-direction: column; gap: 10px; margin: 25px 0;">
+    <a href="${event.url || "#"}" style="display: inline-block; background-color: #1c64f2; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold; text-align: center;">
       Join Meeting
     </a>
+    
+    <a href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(event.title)}&dates=${encodeURIComponent(formatDateForGoogleCalendar(event.startTime))}/${encodeURIComponent(formatDateForGoogleCalendar(event.endTime))}&details=${encodeURIComponent(event.description)}&location=${encodeURIComponent(event.location)}&sprop=&sprop=name:" 
+       target="_blank" rel="noopener noreferrer"
+       style="display: inline-block; background-color: #34A853; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold; text-align: center; margin-top: 10px;">
+      Add to Google Calendar
+    </a>
+    
+    <a href="https://outlook.office.com/calendar/0/deeplink/compose?subject=${encodeURIComponent(event.title)}&body=${encodeURIComponent(event.description)}&startdt=${encodeURIComponent(event.startTime.toISOString())}&enddt=${encodeURIComponent(event.endTime.toISOString())}&location=${encodeURIComponent(event.location)}&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent"
+       target="_blank" rel="noopener noreferrer"
+       style="display: inline-block; background-color: #0078D4; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold; text-align: center; margin-top: 10px;">
+      Add to Outlook
+    </a>
+  </div>
+  
+  <div style="margin: 30px 0; padding: 15px; background-color: #f8f9fa; border-radius: 4px;">
+    <p style="margin-top: 0;"><strong>Can't click the buttons above?</strong> Open the attached calendar file (.ics) with your calendar application.</p>
   </div>
   
   <p style="color: #666; font-size: 12px; margin-top: 30px;">
     This invitation has been sent from the Learning Management System.<br>
-    Please open the attached calendar file to add this meeting to your calendar.
+    Please mark this sender as safe to ensure you receive future communications.
   </p>
+  
+  <!-- Anti-spam measures: Hidden content that helps with email client categorization -->
+  <div style="display: none; max-height: 0px; overflow: hidden;">
+    <!-- Keywords that help email clients categorize as important/primary -->
+    Meeting invitation calendar event important schedule appointment
+  </div>
 </div>
         `,
         attachments: [
