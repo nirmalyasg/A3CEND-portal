@@ -60,7 +60,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { DataTable } from "@/components/ui/data-table";
 
@@ -307,15 +306,14 @@ export default function EmployeeManagementPage() {
         return (
           <div className="flex items-center justify-end" onClick={(e) => e.stopPropagation()}>
             <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
-              <AlertDialogTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  title="Delete User"
-                >
-                  <Trash className="h-4 w-4 text-red-500" />
-                </Button>
-              </AlertDialogTrigger>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setIsAlertOpen(true)}
+                title="Delete User"
+              >
+                <Trash className="h-4 w-4 text-red-500" />
+              </Button>
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
@@ -543,6 +541,12 @@ export default function EmployeeManagementPage() {
               data={filteredEmployees || []}
               pagination
               onRowClick={handleRowClick}
+              state={{
+                rowSelection: selectedEmployeeIds.reduce((acc, id) => {
+                  acc[id] = true;
+                  return acc;
+                }, {} as Record<number, boolean>),
+              }}
             />
           </CardContent>
         </Card>
