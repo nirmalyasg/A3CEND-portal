@@ -84,7 +84,9 @@ import {
   UserPlus,
   User,
   Users,
-  Loader2
+  Loader2,
+  BarChart2,
+  Zap
 } from 'lucide-react';
 import DashboardLayout from '@/components/layout/dashboard-layout';
 import CoacheesTab from '@/components/coaching/coachees-tab';
