@@ -1591,9 +1591,13 @@ const NotesTab: React.FC<{
   });
   
   // Create a list of assigned learner IDs
-  const assignedLearnerIds = assignedLearners?.map(learner => 
-    learner.learner?.id
-  ) || [];
+  const assignedLearnerIds = assignedLearners?.filter(assignment => assignment.learner)
+    .map(assignment => assignment.learner?.id)
+    .filter(id => id !== undefined) || [];
+    
+  // Log the learner IDs for debugging
+  console.log('Assigned learner IDs:', assignedLearnerIds);
+  console.log('Session to learner mapping:', sessionToLearner);
 
   // Filter notes to only include those related to assigned learners
   const filteredNotes = sessionNotes?.filter(note => {
@@ -1693,7 +1697,7 @@ const NotesTab: React.FC<{
                             key={assignment.learner.id} 
                             value={assignment.learner.id.toString()}
                           >
-                            {assignment.learner.displayName || `Learner ${assignment.learner.id}`}
+                            {assignment.learner.displayName || assignment.learner.username || `Learner ${assignment.learner.id}`}
                           </SelectItem>
                         )
                       )
@@ -2519,10 +2523,17 @@ export default function CoachDashboard() {
     data: assignedLearnersResponse,
     isLoading: learnersLoading,
     error: learnersError
-  } = useQuery<ApiResponse<any[]>>({
+  } = useQuery({
     queryKey: ['/api/coach-learner-assignments/coach', coachProfile?.id],
     enabled: isAuthenticated && !!coachProfile?.id && (user?.userType === 'coach' || user?.isAdmin)
   });
+  
+  // Log when assigned learners are loaded
+  useEffect(() => {
+    if (assignedLearnersResponse?.success) {
+      console.log('Assigned learners loaded:', assignedLearnersResponse.data);
+    }
+  }, [assignedLearnersResponse]);
   
   const assignedLearners = assignedLearnersResponse?.success ? assignedLearnersResponse.data : [];
   
