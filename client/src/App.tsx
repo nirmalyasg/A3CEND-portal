@@ -100,6 +100,7 @@ import MulterTestPage from "@/pages/multer-test-page";
 import StandaloneUploadPage from "@/pages/standalone-upload-page";
 import AdminDashboard from "@/pages/admin/admin-dashboard";
 import AdminAssessmentAssignments from "@/pages/admin-assessment-assignments";
+import ChrysleysAssessmentStatus from "@/pages/chryselys-assessment-status";
 
 function AppRoutes() {
   // Removed debug log
@@ -207,6 +208,7 @@ function AppRoutes() {
       <Route path="/admin/roles" element={<ProtectedRoute><RoleManagementPage /></ProtectedRoute>} />
       <Route path="/admin/roles/:id" element={<ProtectedRoute>{withRouteParams(RoleDetailsPage)()}</ProtectedRoute>} />
       <Route path="/admin-assessment-assignments" element={<ProtectedRoute><AdminAssessmentAssignments /></ProtectedRoute>} />
+      <Route path="/chryselys-assessment-status" element={<ProtectedRoute><ChrysleysAssessmentStatus /></ProtectedRoute>} />
       <Route path="/employee-cohorts/create" element={<ProtectedRoute><EmployeeCohorts /></ProtectedRoute>} />
       <Route path="/employee-cohorts/:id" element={<ProtectedRoute>{withRouteParams(EmployeeCohortDetails)()}</ProtectedRoute>} />
       <Route path="/employee-cohorts" element={<ProtectedRoute><EmployeeCohorts /></ProtectedRoute>} />

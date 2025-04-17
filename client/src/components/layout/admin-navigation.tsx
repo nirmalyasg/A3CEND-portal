@@ -12,7 +12,8 @@ import {
   Settings,
   Network,
   Home,
-  User
+  User,
+  Building2
 } from 'lucide-react';
 
 // Define NavSection interface
@@ -92,6 +93,7 @@ export const getAdminNavigationSections = (): NavSection[] => {
       items: [
         { to: "/assessments", label: "Assessments", icon: Award },
         { to: "/admin-assessment-assignments", label: "My Assigned Assessments", icon: FileText },
+        { to: "/chryselys-assessment-status", label: "Chryselys Assessment Status", icon: Users },
         { to: "/development-plan", label: "Development Plan", icon: Target },
       ],
       to: "/assessments",
