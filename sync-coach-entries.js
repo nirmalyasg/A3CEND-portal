@@ -5,28 +5,32 @@
  * 2. Create entries for them in the coaches table
  */
 
-import { db, pool } from './server/db';
-import { users, coaches } from './shared/schema';
-import { eq, sql } from 'drizzle-orm';
+// ES module imports
+import { Pool } from '@neondatabase/serverless';
 import ws from 'ws';
+import { neonConfig } from '@neondatabase/serverless';
 
 // Configure Neon to use WebSockets
-import { neonConfig } from '@neondatabase/serverless';
 neonConfig.webSocketConstructor = ws;
 
 async function syncCoachEntries() {
   console.log('Starting coach entries synchronization...');
   
+  // Create database connection outside the try block so we can reference it in finally
+  const connectionString = process.env.DATABASE_URL;
+  const pool = new Pool({ connectionString });
+  
   try {
-    // Get all users with type 'coach'
-    const coachUsers = await db.query.users.findMany({
-      where: eq(users.user_type, 'coach')
-    });
+    
+    // Execute raw SQL queries to get users and coaches
+    const usersResult = await pool.query('SELECT * FROM users WHERE user_type = \'coach\'');
+    const coachUsers = usersResult.rows;
     
     console.log(`Found ${coachUsers.length} users with user_type='coach'`);
     
     // Get all coaches with their user_id values
-    const existingCoaches = await db.query.coaches.findMany();
+    const coachesResult = await pool.query('SELECT * FROM coaches');
+    const existingCoaches = coachesResult.rows;
     const existingCoachUserIds = existingCoaches.map(coach => coach.user_id);
     
     console.log(`Found ${existingCoaches.length} existing entries in coaches table`);
@@ -66,9 +70,9 @@ async function syncCoachEntries() {
         `INSERT INTO coaches (
           user_id, name, email, bio, location, 
           expertise_areas, languages, certifications, 
-          is_active, availability, created_at, updated_at
+          is_active, availability
         ) VALUES (
-          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12
+          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10
         ) RETURNING id`,
         [
           newCoach.user_id,
@@ -80,9 +84,7 @@ async function syncCoachEntries() {
           newCoach.languages,
           newCoach.certifications,
           newCoach.is_active,
-          JSON.stringify(newCoach.availability),
-          newCoach.created_at,
-          newCoach.updated_at
+          JSON.stringify(newCoach.availability)
         ]
       );
       
