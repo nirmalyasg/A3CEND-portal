@@ -205,6 +205,42 @@ export default function WebinarDetailsPage() {
       console.log('Sending to API with attendees:', attendeeIds);
       console.log('Sending to API with cohorts:', cohortIds);
       
+      // Check if important date or time details have changed and if the webinar has an existing meeting
+      if (webinar && webinar.meetingId && webinar.meetingUrl) {
+        const timeChanged = new Date(data.scheduledAt).getTime() !== new Date(webinar.scheduledAt).getTime();
+        const durationChanged = data.duration !== webinar.duration;
+        const detailsChanged = 
+          data.title !== webinar.title || 
+          data.description !== webinar.description ||
+          (data.meetingType && data.meetingType !== webinar.meetingType);
+        
+        // If important details changed, cancel the existing meeting before updating
+        if (timeChanged || durationChanged || detailsChanged) {
+          console.log('Important webinar details changed. Cancelling existing calendar invite...');
+          try {
+            // Call the cancel-calendar-invite endpoint
+            const cancelResponse = await fetch(`/api/calendar/webinar/${webinarId}/cancel-calendar-invite`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json"
+              }
+            });
+            
+            const cancelResult = await cancelResponse.json();
+            
+            if (cancelResult.success) {
+              console.log('Successfully cancelled existing calendar invite');
+            } else {
+              console.error('Failed to cancel calendar invite:', cancelResult.error);
+              // Continue with the update even if cancellation fails
+            }
+          } catch (cancelError) {
+            console.error('Error cancelling calendar invite:', cancelError);
+            // Continue with the update even if cancellation fails
+          }
+        }
+      }
+      
       const response = await fetch(`/api/webinars/${webinarId}`, {
         method: "PATCH",
         headers: {

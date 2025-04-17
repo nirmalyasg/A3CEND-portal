@@ -94,11 +94,11 @@ calendarRouter.post('/webinar/:id/cancel-calendar-invite', checkCalendarCredenti
       // Create calendar event for cancellation
       const calendarEvent: CalendarEvent = {
         title: webinar.title,
-        description: webinar.description,
+        description: webinar.description || "",
         startTime,
         endTime,
         location: webinar.meetingUrl || "Online Meeting",
-        url: webinar.meetingUrl,
+        url: webinar.meetingUrl || undefined,
         organizer: {
           name: "Learning Management System",
           email: process.env.SMTP_USER || "noreply@example.com"
@@ -278,9 +278,11 @@ calendarRouter.post('/webinar/:id/calendar-invite', checkCalendarCredentials, as
       // Include all other attendees (already with complete info)
       ...attendees
         .flat()
-        .filter((attendee) => Boolean(attendee && attendee.email))
+        .filter((attendee): attendee is {name?: string, email: string} => 
+          Boolean(attendee && typeof attendee.email === 'string' && attendee.email.length > 0)
+        )
         .map(attendee => ({
-          name: attendee.name || attendee.email.split('@')[0],
+          name: attendee.name || attendee.email.split('@')[0] || 'Attendee',
           email: attendee.email
         }))
     ].filter((value, index, self) => 
@@ -295,18 +297,24 @@ calendarRouter.post('/webinar/:id/calendar-invite', checkCalendarCredentials, as
 
     try {
       // Create Teams meeting
+      // Ensure all attendees have valid emails before creating Teams meeting
+      const validTeamsAttendees = validAttendees
+        .filter((attendee): attendee is {name: string, email: string} => 
+          typeof attendee.email === 'string' && attendee.email.length > 0
+        );
+        
       const meeting = await createTeamsMeeting(
         webinar.title,
-        webinar.description,
+        webinar.description || "",
         new Date(webinar.scheduledAt),
         new Date(new Date(webinar.scheduledAt).getTime() + (webinar.duration * 60000)),
-        validAttendees
+        validTeamsAttendees
       );
 
       // Create calendar event
       const calendarEvent: CalendarEvent = {
         title: webinar.title,
-        description: webinar.description,
+        description: webinar.description || "",
         startTime: new Date(webinar.scheduledAt),
         endTime: new Date(new Date(webinar.scheduledAt).getTime() + (webinar.duration * 60000)),
         location: meeting.meetingJoinUrl,
@@ -315,8 +323,8 @@ calendarRouter.post('/webinar/:id/calendar-invite', checkCalendarCredentials, as
           name: "Learning Management System",
           email: process.env.SMTP_USER || "noreply@example.com" 
         },
-        attendees: validAttendees.map(a => ({ 
-          name: a.email.split('@')[0],
+        attendees: validTeamsAttendees.map(a => ({ 
+          name: a.name,
           email: a.email 
         }))
       };
