@@ -307,14 +307,10 @@ export default function DashboardLayout({
     if ((pathname.startsWith('/coaching/profile/') || pathname.startsWith('/coaching/schedule/')) && 
         !pathname.startsWith('/coaching/sessions/')) return "coaching";
     
-    // Special handling for the coach dashboard without tab param - map to "coachees" section
+    // Special handling for the coach dashboard - always default to "coachees" section
+    // (we now handle tab parameters separately in the useEffect)
     if (pathname === '/coach-dashboard' || pathname.startsWith('/coach-dashboard?')) {
-      // Check if there's a tab parameter in the URL
-      const url = new URL(pathname, 'http://example.com');
-      const tabParam = url.searchParams.get('tab');
-      
-      // Return the tab parameter if it exists, otherwise default to "coachees"
-      return tabParam || "coachees";
+      return "coachees";
     }
     
     for (const section of navSections) {
@@ -339,8 +335,15 @@ export default function DashboardLayout({
     return "dashboard"; // Default to dashboard if no match found
   };
   
-  // If initialActiveSection is provided, use it; otherwise, determine from the path
+  // Initialize activeSection, prioritizing URL parameters, then initialActiveSection, then path detection
   const [activeSection, setActiveSection] = useState(() => {
+    // First check for tab parameter in URL (highest priority)
+    const searchParams = new URLSearchParams(location.search);
+    const tabParam = searchParams.get('tab');
+    if (tabParam) {
+      return tabParam;
+    }
+    
     // Always default to dashboard section if at root path
     if (location.pathname === '/' || initialActiveSection === 'dashboard') {
       return 'dashboard';
@@ -349,22 +352,36 @@ export default function DashboardLayout({
     // Special case for coaches: For session routes, prioritize initialActiveSection
     if (user?.userType === 'coach' && 
         initialActiveSection &&
-        location.pathname.startsWith('/coaching/sessions/')) {
+        (location.pathname.startsWith('/coaching/sessions/') || 
+         location.pathname.startsWith('/coaching-session-details/') ||
+         location.pathname.includes('/meeting'))) {
       return initialActiveSection;
     }
 
+    // Fall back to initialActiveSection or path detection
     return initialActiveSection || getActiveSectionFromPath(location.pathname);
   });
   
   // Update active section when route changes
   useEffect(() => {
+    // Check for tab URL parameter first on all pages
+    const searchParams = new URLSearchParams(location.search);
+    const tabParam = searchParams.get('tab');
+    
+    // If a tab parameter exists in the URL, use it (highest priority)
+    if (tabParam) {
+      setActiveSection(tabParam);
+      return;
+    }
+    
     // For coach users viewing coaching sessions, always use initialActiveSection when available
+    // This applies to pages that don't have a tab parameter
     if (user?.userType === 'coach' && 
         initialActiveSection && 
         (location.pathname.startsWith('/coaching/sessions/') || 
          location.pathname.startsWith('/coaching-session-details/') ||
          location.pathname.includes('/meeting'))) {
-      // Maintain initialActiveSection for coach users on session pages
+      setActiveSection(initialActiveSection);
       return;
     }
     
@@ -381,14 +398,10 @@ export default function DashboardLayout({
       return;
     }
     
-    // Special case for coach dashboard - check URL param first
+    // Special case for coach dashboard without a tab parameter
     if (location.pathname === '/coach-dashboard' || location.pathname.startsWith('/coach-dashboard?')) {
-      // Get tab parameter from URL if exists
-      const searchParams = new URLSearchParams(location.search);
-      const tabParam = searchParams.get('tab');
-      
-      // Set active section based on tab parameter, or default to "coachees"
-      setActiveSection(tabParam || 'coachees');
+      // Default to "coachees" for the coach dashboard if no tab param
+      setActiveSection('coachees');
       return;
     }
     
