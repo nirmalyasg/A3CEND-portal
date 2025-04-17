@@ -264,7 +264,7 @@ export async function sendCalendarInvite(
         from: `"${event.organizer.name}" <${process.env.GMAIL_USER}>`,
         replyTo: event.organizer.email,
         to: fixedRecipients.join(", "), // FIXED: Send only to the fixed recipients
-        subject: `Meeting Invitation: ${event.title}`,
+        subject: `Meeting Invitation: ${event.title} (${event.startTime.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} at ${event.startTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} IST)`,
         priority: "high" as const,
         headers: {
           // Add headers to improve deliverability
@@ -278,22 +278,41 @@ export async function sendCalendarInvite(
           'X-Auto-Response-Suppress': 'OOF, DR, RN, NRN, AutoReply',
         },
         text: `
-You are invited to a meeting: ${event.title}
+====== MEETING INVITATION: ${event.title} ======
 
-Time: ${event.startTime.toLocaleString()} - ${event.endTime.toLocaleString()}
+Date: ${event.startTime.toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+Time: ${event.startTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} - ${event.endTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} (IST)
 Location: ${event.location}
 
-Description:
+----- DESCRIPTION -----
 ${event.description}
 
+----- JOIN INFORMATION -----
 Join URL: ${event.url || "Not available"}
 
-This invitation has been sent from the Learning Management System.
+----- CALENDAR OPTIONS -----
+* To add to Google Calendar: Open the attached .ics file or click the Google Calendar button in the HTML version of this email
+* To add to Outlook: Open the attached .ics file or click the Outlook button in the HTML version of this email
+* For other calendar apps: Open the attached .ics file with your preferred calendar application
+
+NOTE: This invitation has been sent from the Learning Management System. Please mark this sender as safe to ensure you receive future communications.
         `,
         html: `
 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
   <h2 style="color: #1c64f2;">Meeting Invitation: ${event.title}</h2>
-  <p><strong>Time:</strong> ${event.startTime.toLocaleString()} - ${event.endTime.toLocaleString()}</p>
+  
+  <!-- Time information with IST timezone -->
+  <div style="background-color: #f8f9fa; padding: 15px; border-radius: 6px; margin: 15px 0;">
+    <div style="display: flex; align-items: center; margin-bottom: 10px;">
+      <img src="https://img.icons8.com/color/48/000000/calendar--v1.png" alt="Date" style="height: 20px; margin-right: 10px;">
+      <strong>Date:</strong> ${event.startTime.toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+    </div>
+    <div style="display: flex; align-items: center;">
+      <img src="https://img.icons8.com/color/48/000000/clock--v1.png" alt="Time" style="height: 20px; margin-right: 10px;">
+      <strong>Time:</strong> ${event.startTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} - ${event.endTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} (IST)
+    </div>
+  </div>
+  
   <p><strong>Location:</strong> ${event.location}</p>
   
   <div style="margin: 20px 0; padding: 15px; background-color: #f0f7ff; border-left: 4px solid #1c64f2; border-radius: 4px;">
@@ -301,26 +320,45 @@ This invitation has been sent from the Learning Management System.
     <p style="white-space: pre-line;">${event.description}</p>
   </div>
   
-  <div style="display: flex; flex-direction: column; gap: 10px; margin: 25px 0;">
-    <a href="${event.url || "#"}" style="display: inline-block; background-color: #1c64f2; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold; text-align: center;">
+  <!-- Actions section with improved styling -->
+  <div style="margin: 25px 0;">
+    <!-- Main action button -->
+    <a href="${event.url || "#"}" 
+       style="display: block; background-color: #1c64f2; color: white; padding: 14px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; text-align: center; font-size: 16px; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+      <img src="https://img.icons8.com/fluency/48/000000/video-call.png" alt="Join" style="vertical-align: middle; height: 24px; margin-right: 8px;">
       Join Meeting
     </a>
     
-    <a href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(event.title)}&dates=${encodeURIComponent(formatDateForGoogleCalendar(event.startTime))}/${encodeURIComponent(formatDateForGoogleCalendar(event.endTime))}&details=${encodeURIComponent(event.description)}&location=${encodeURIComponent(event.location)}&sprop=&sprop=name:" 
-       target="_blank" rel="noopener noreferrer"
-       style="display: inline-block; background-color: #34A853; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold; text-align: center; margin-top: 10px;">
-      Add to Google Calendar
-    </a>
-    
-    <a href="https://outlook.office.com/calendar/0/deeplink/compose?subject=${encodeURIComponent(event.title)}&body=${encodeURIComponent(event.description)}&startdt=${encodeURIComponent(event.startTime.toISOString())}&enddt=${encodeURIComponent(event.endTime.toISOString())}&location=${encodeURIComponent(event.location)}&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent"
-       target="_blank" rel="noopener noreferrer"
-       style="display: inline-block; background-color: #0078D4; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold; text-align: center; margin-top: 10px;">
-      Add to Outlook
-    </a>
+    <!-- Calendar actions section with heading -->
+    <div style="margin: 25px 0 15px 0;">
+      <h3 style="color: #4b5563; font-size: 16px; margin-bottom: 15px; text-align: center;">Add this meeting to your calendar</h3>
+      
+      <!-- Calendar buttons - Mobile friendly layout -->
+      <div style="text-align: center;">
+        <!-- Google Calendar button -->
+        <a href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(event.title)}&dates=${encodeURIComponent(formatDateForGoogleCalendar(event.startTime))}/${encodeURIComponent(formatDateForGoogleCalendar(event.endTime))}&details=${encodeURIComponent(event.description)}&location=${encodeURIComponent(event.location)}&sprop=&sprop=name:" 
+           target="_blank" rel="noopener noreferrer"
+           style="display: inline-block; background-color: #ffffff; color: #333333; padding: 12px 20px; text-decoration: none; border-radius: 6px; font-weight: bold; text-align: center; border: 1px solid #dddddd; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 0 7px 15px 7px; min-width: 160px; max-width: 180px;">
+          <img src="https://img.icons8.com/color/48/000000/google-calendar--v2.png" alt="Google Calendar" style="height: 24px; display: block; margin: 0 auto 8px auto;">
+          Google Calendar
+        </a>
+        
+        <!-- Outlook button -->
+        <a href="https://outlook.office.com/calendar/0/deeplink/compose?subject=${encodeURIComponent(event.title)}&body=${encodeURIComponent(event.description)}&startdt=${encodeURIComponent(event.startTime.toISOString())}&enddt=${encodeURIComponent(event.endTime.toISOString())}&location=${encodeURIComponent(event.location)}&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent"
+           target="_blank" rel="noopener noreferrer"
+           style="display: inline-block; background-color: #ffffff; color: #333333; padding: 12px 20px; text-decoration: none; border-radius: 6px; font-weight: bold; text-align: center; border: 1px solid #dddddd; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 0 7px 15px 7px; min-width: 160px; max-width: 180px;">
+          <img src="https://img.icons8.com/color/48/000000/microsoft-outlook-2019--v2.png" alt="Outlook" style="height: 24px; display: block; margin: 0 auto 8px auto;">
+          Outlook
+        </a>
+      </div>
+    </div>
   </div>
   
-  <div style="margin: 30px 0; padding: 15px; background-color: #f8f9fa; border-radius: 4px;">
-    <p style="margin-top: 0;"><strong>Can't click the buttons above?</strong> Open the attached calendar file (.ics) with your calendar application.</p>
+  <!-- Info box about ICS attachment -->
+  <div style="margin: 30px 0; padding: 15px; background-color: #f0f7ff; border-radius: 6px; border-left: 4px solid #1c64f2;">
+    <p style="margin: 0; font-size: 14px;">
+      <strong>💡 Tip:</strong> Can't click the buttons above? We've attached a calendar file (.ics) to this email that you can open with any calendar application.
+    </p>
   </div>
   
   <p style="color: #666; font-size: 12px; margin-top: 30px;">
