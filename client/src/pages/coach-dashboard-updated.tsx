@@ -1519,7 +1519,7 @@ const NotesTab: React.FC<{
     }
     
     // Create a map of session IDs to learner IDs
-    const sessionToLearner: Record<number, { id: number, name: string, email?: string, profileImage?: string }> = {};
+    const sessionToLearner: Record<string, { id: number, name: string, email?: string, profileImage?: string }> = {};
     
     // Populate the session-to-learner map from notes and assigned learners
     for (const note of sessionNotes) {
@@ -1588,9 +1588,10 @@ const NotesTab: React.FC<{
     return { notesByLearner, sessionToLearner };
   };
 
+  // Define the types explicitly to avoid type errors
   const result = getNotesByLearnerAndSession();
-  const notesByLearner = result.notesByLearner || {};
-  const sessionToLearner = result.sessionToLearner || {};
+  const notesByLearner: Record<string, SessionNote[]> = result.notesByLearner || {};
+  const sessionToLearner: Record<string, { id: number, name: string, email?: string, profileImage?: string }> = result.sessionToLearner || {};
   
   // Get a list of learners with notes
   const learnersWithNotes = Object.keys(notesByLearner || {}).map(learnerId => {
