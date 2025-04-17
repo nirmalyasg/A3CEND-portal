@@ -63,9 +63,9 @@ router.delete("/:id", requireAuth, requireAdmin, async (req: Request, res: Respo
         DELETE FROM discussions WHERE user_id = ${userId}
       `);
       
-      // Delete user goals
+      // Delete development goals (instead of user_goals)
       await tx.execute(sql`
-        DELETE FROM user_goals WHERE user_id = ${userId}
+        DELETE FROM development_goals WHERE user_id = ${userId}
       `);
       
       // Delete user documents
@@ -89,7 +89,7 @@ router.delete("/:id", requireAuth, requireAdmin, async (req: Request, res: Respo
         DELETE FROM coaching_sessions WHERE learner_id = ${userId}
       `);
       
-      // Delete coaching session notes
+      // Delete session notes
       await tx.execute(sql`
         DELETE FROM session_notes WHERE user_id = ${userId}
       `);
@@ -114,7 +114,7 @@ router.delete("/:id", requireAuth, requireAdmin, async (req: Request, res: Respo
       
       // Delete learning path progress records
       await tx.execute(sql`
-        DELETE FROM learning_path_progress WHERE user_id = ${userId}
+        DELETE FROM learning_path_component_progress WHERE user_id = ${userId}
       `);
       
       // Delete course enrollments
@@ -122,9 +122,14 @@ router.delete("/:id", requireAuth, requireAdmin, async (req: Request, res: Respo
         DELETE FROM course_enrollments WHERE user_id = ${userId}
       `);
       
-      // Delete employee records if they exist
+      // Delete webinar enrollments
       await tx.execute(sql`
-        DELETE FROM employees WHERE user_id = ${userId}
+        DELETE FROM webinar_enrollments WHERE user_id = ${userId}
+      `);
+      
+      // Delete HRMS profiles if they exist
+      await tx.execute(sql`
+        DELETE FROM hrms_profiles WHERE user_id = ${userId}
       `);
       
       // Delete coach records if they exist
@@ -204,9 +209,9 @@ router.delete("/email/:email", requireAuth, requireAdmin, async (req: Request, r
         DELETE FROM discussions WHERE user_id = ${userId}
       `);
       
-      // Delete user goals
+      // Delete development goals (instead of user_goals)
       await tx.execute(sql`
-        DELETE FROM user_goals WHERE user_id = ${userId}
+        DELETE FROM development_goals WHERE user_id = ${userId}
       `);
       
       // Delete user documents
@@ -230,7 +235,7 @@ router.delete("/email/:email", requireAuth, requireAdmin, async (req: Request, r
         DELETE FROM coaching_sessions WHERE learner_id = ${userId}
       `);
       
-      // Delete coaching session notes
+      // Delete session notes
       await tx.execute(sql`
         DELETE FROM session_notes WHERE user_id = ${userId}
       `);
@@ -255,7 +260,7 @@ router.delete("/email/:email", requireAuth, requireAdmin, async (req: Request, r
       
       // Delete learning path progress records
       await tx.execute(sql`
-        DELETE FROM learning_path_progress WHERE user_id = ${userId}
+        DELETE FROM learning_path_component_progress WHERE user_id = ${userId}
       `);
       
       // Delete course enrollments
@@ -263,9 +268,14 @@ router.delete("/email/:email", requireAuth, requireAdmin, async (req: Request, r
         DELETE FROM course_enrollments WHERE user_id = ${userId}
       `);
       
-      // Delete employee records if they exist
+      // Delete webinar enrollments
       await tx.execute(sql`
-        DELETE FROM employees WHERE user_id = ${userId}
+        DELETE FROM webinar_enrollments WHERE user_id = ${userId}
+      `);
+      
+      // Delete HRMS profiles if they exist
+      await tx.execute(sql`
+        DELETE FROM hrms_profiles WHERE user_id = ${userId}
       `);
       
       // Delete coach records if they exist
