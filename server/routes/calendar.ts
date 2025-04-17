@@ -52,32 +52,55 @@ calendarRouter.post('/webinar/:id/calendar-invite', checkCalendarCredentials, as
     console.log("Webinar attendees IDs:", webinar.attendees);
     console.log("Webinar cohorts IDs:", webinar.cohorts);
     
+    // FIXED: Improved attendee lookup from hrmsProfiles and user tables
     const attendees = await Promise.all([
-      // Get individual attendees - these are employee IDs, not user IDs
+      // Get individual attendees - could be either employeeIds or userIds
       ...(webinar.attendees || []).map(async (id) => {
-        // First try to find in hrmsProfiles (employees)
-        const employee = await db.query.hrmsProfiles.findFirst({
+        // Try multiple ways to find the attendee's email
+        
+        // 1. First try to find in hrmsProfiles by ID (most likely)
+        const employeeById = await db.query.hrmsProfiles.findFirst({
           where: (profiles, { eq }) => eq(profiles.id, id)
         });
         
-        if (employee?.email) {
-          console.log(`Found employee ${id} with email: ${employee.email}`);
-          return { email: employee.email };
+        if (employeeById?.email) {
+          console.log(`Found employee by ID ${id} with email: ${employeeById.email}`);
+          return { 
+            name: `${employeeById.firstName} ${employeeById.lastName}`.trim(),
+            email: employeeById.email 
+          };
         }
         
-        // Fallback to users table if not found in hrmsProfiles
+        // 2. Try looking by employeeId string
+        const employeeByEmployeeId = await db.query.hrmsProfiles.findFirst({
+          where: (profiles, { eq }) => eq(profiles.employeeId, id.toString())
+        });
+        
+        if (employeeByEmployeeId?.email) {
+          console.log(`Found employee by employeeId ${id} with email: ${employeeByEmployeeId.email}`);
+          return { 
+            name: `${employeeByEmployeeId.firstName} ${employeeByEmployeeId.lastName}`.trim(),
+            email: employeeByEmployeeId.email 
+          };
+        }
+        
+        // 3. Fallback to users table if not found in hrmsProfiles
         const user = await db.query.users.findFirst({
           where: (users, { eq }) => eq(users.id, id)
         });
         
         if (user?.email) {
           console.log(`Found user ${id} with email: ${user.email}`);
-        } else {
-          console.log(`⚠️ Could not find email for attendee ID: ${id}`);
-        }
+          return { 
+            name: user.displayName || user.email.split('@')[0],
+            email: user.email 
+          };
+        } 
         
-        return { email: user?.email };
+        console.log(`⚠️ Could not find email for attendee ID: ${id}`);
+        return null;
       }),
+      
       // Get cohort attendees by getting the cohort with employeeIds
       ...(webinar.cohorts || []).map(async (cohortId) => {
         // Get the employee cohort record with its employeeIds array
@@ -90,6 +113,8 @@ calendarRouter.post('/webinar/:id/calendar-invite', checkCalendarCredentials, as
           return [];
         }
         
+        console.log(`Fetching ${cohort.employeeIds.length} employees from cohort ${cohortId}`);
+        
         // Fetch the employee profiles for those IDs
         const employees = await Promise.all(
           cohort.employeeIds.map(async (employeeId) => {
@@ -99,10 +124,16 @@ calendarRouter.post('/webinar/:id/calendar-invite', checkCalendarCredentials, as
           })
         );
         
-        // Map to email objects and filter out undefined/null
-        return employees
-          .filter((emp): emp is typeof emp & { email: string } => Boolean(emp && emp.email))
-          .map(emp => ({ email: emp.email }));
+        // Map to complete attendee objects and filter out undefined/null
+        const cohortAttendees = employees
+          .filter((emp): emp is NonNullable<typeof emp> => Boolean(emp && emp.email))
+          .map(emp => ({ 
+            name: `${emp.firstName} ${emp.lastName}`.trim(),
+            email: emp.email
+          }));
+          
+        console.log(`Found ${cohortAttendees.length} valid emails from cohort ${cohortId}`);
+        return cohortAttendees;
       })
     ]);
 
@@ -112,22 +143,35 @@ calendarRouter.post('/webinar/:id/calendar-invite', checkCalendarCredentials, as
       where: (users, { eq }) => eq(users.id, (req.session as SessionData).userId || 1)
     });
     
-    // Combine all attendees including the admin user
+    // FIXED: Combine all attendees including the admin user with proper name handling
     const validAttendees = [
       // Include current admin user if available, but only if email is defined
-      ...(currentUser?.email ? [{ email: currentUser.email }] : []),
+      ...(currentUser?.email ? [{ 
+        name: currentUser.displayName || 'Admin User',
+        email: currentUser.email 
+      }] : []),
       // Include SMTP user as fallback if specified
-      ...(process.env.SMTP_USER && (!currentUser?.email || currentUser.email !== process.env.SMTP_USER) ? [{ email: process.env.SMTP_USER }] : []),
-      // Include all other attendees
+      ...(process.env.SMTP_USER && (!currentUser?.email || currentUser.email !== process.env.SMTP_USER) ? [{ 
+        name: 'System Account',
+        email: process.env.SMTP_USER 
+      }] : []),
+      // Include all other attendees (already with complete info)
       ...attendees
         .flat()
-        .filter((attendee): attendee is { email: string } => 
-          Boolean(attendee?.email))
+        .filter((attendee) => Boolean(attendee && attendee.email))
+        .map(attendee => ({
+          name: attendee.name || attendee.email.split('@')[0],
+          email: attendee.email
+        }))
     ].filter((value, index, self) => 
       // Remove duplicates based on email
       index === self.findIndex((t) => t.email === value.email));
 
     console.log(`Creating meeting for webinar with ${validAttendees.length} attendees`);
+    // Log detailed attendee information for troubleshooting
+    validAttendees.forEach((attendee, index) => {
+      console.log(`Attendee ${index + 1}: ${attendee.name} <${attendee.email}>`);
+    });
 
     try {
       // Create Teams meeting
@@ -304,15 +348,27 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
     console.log(`Session scheduled at: ${session.scheduledAt}`);
     console.log(`=============================================`);
     
-    // Ensure all relevant people are included in the meeting
+    // FIXED: Ensure all relevant people are included in the meeting but use fixed recipients for email
     const attendees = [
       // Include current user if available
-      ...(currentUser.email ? [{ email: currentUser.email }] : []),
+      ...(currentUser.email ? [{ 
+        name: currentUser.displayName || 'Admin User',
+        email: currentUser.email 
+      }] : []),
       // Include SMTP user as fallback if current user email is missing or different
-      ...(process.env.SMTP_USER && (!currentUser.email || currentUser.email !== process.env.SMTP_USER) ? [{ email: process.env.SMTP_USER }] : []),
+      ...(process.env.SMTP_USER && (!currentUser.email || currentUser.email !== process.env.SMTP_USER) ? [{ 
+        name: 'System Account',
+        email: process.env.SMTP_USER 
+      }] : []),
       // Include coach and user (learner)
-      ...(coach.email ? [{ email: coach.email }] : []),
-      ...(user.email ? [{ email: user.email }] : [])
+      ...(coach.email ? [{ 
+        name: coach.displayName || coach.name || coach.email.split('@')[0],
+        email: coach.email 
+      }] : []),
+      ...(user.email ? [{ 
+        name: user.displayName || user.email.split('@')[0],
+        email: user.email 
+      }] : [])
     ].filter((value, index, self) => 
       // Remove duplicates based on email
       index === self.findIndex((t) => t.email === value.email));

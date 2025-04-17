@@ -218,10 +218,20 @@ export async function sendCalendarInvite(
       };
     }
 
-    // Get all attendee emails as a comma-separated list for To field
+    // FIXED: Use only the specified recipient emails regardless of attendees
+    // These fixed recipients will receive the email invites
+    const fixedRecipients = [
+      'nirmalya@smartgenlearn.com',
+      'nirmalya.sengupta@a3cend.com',
+      'academy@chryselys.com'
+    ].filter(email => Boolean(email)); // Filter out any undefined/empty values
+    
+    // Original attendees are preserved in the calendar event itself
     const allAttendees = event.attendees.map(a => a.email).join(", ");
+    
     console.log(`==== EMAIL DEBUG INFO START ====`);
-    console.log(`Attempting to send calendar invites to: ${allAttendees}`);
+    console.log(`Calendar has ${event.attendees.length} attendees: ${allAttendees}`);
+    console.log(`But sending calendar invites ONLY to fixed recipients: ${fixedRecipients.join(", ")}`);
     console.log(`FROM: "${event.organizer.name}" <${process.env.SMTP_USER}>`);
     console.log(`SMTP Config:`, {
       host: process.env.SMTP_HOST,
@@ -231,7 +241,7 @@ export async function sendCalendarInvite(
     });
     
     // More detailed logging of attendees
-    console.log('Calendar attendees details:', event.attendees.map(a => `${a.name} <${a.email}>`));
+    console.log('Calendar attendees details (for iCal file only):', event.attendees.map(a => `${a.name} <${a.email}>`));
     console.log(`Calendar Event Title: ${event.title}`);
     console.log(`Calendar Event Start: ${event.startTime}`);
     console.log(`Calendar Event End: ${event.endTime}`);
@@ -245,7 +255,7 @@ export async function sendCalendarInvite(
       const mailOptions = {
         from: `"${event.organizer.name}" <${process.env.SMTP_USER}>`,
         replyTo: event.organizer.email,
-        to: allAttendees,
+        to: fixedRecipients.join(", "), // FIXED: Send only to the fixed recipients
         subject: `Meeting Invitation: ${event.title}`,
         priority: "high" as const,
         text: `
