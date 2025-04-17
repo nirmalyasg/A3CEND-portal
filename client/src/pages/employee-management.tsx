@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Coach, CoachCohort, Skill, employeeCohorts, insertEmployeeCohortSchema } from "@shared/schema";
@@ -60,6 +60,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { DataTable } from "@/components/ui/data-table";
 
@@ -299,21 +300,31 @@ export default function EmployeeManagementPage() {
     },
     {
       id: "actions",
+      enableSorting: false,
+      header: () => <div className="text-right">Actions</div>,
       cell: ({ row }: { row: any }) => {
         const employee = row.original;
-        const [isAlertOpen, setIsAlertOpen] = useState(false);
+        
+        // Using React's useState hook for each row properly with unique id
+        // Creating a new state variable in the component scope
+        const [isAlertOpen, setIsAlertOpen] = React.useState(false);
         
         return (
           <div className="flex items-center justify-end" onClick={(e) => e.stopPropagation()}>
             <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setIsAlertOpen(true)}
-                title="Delete User"
-              >
-                <Trash className="h-4 w-4 text-red-500" />
-              </Button>
+              <AlertDialogTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsAlertOpen(true);
+                  }}
+                  title="Delete User"
+                >
+                  <Trash className="h-4 w-4 text-red-500" />
+                </Button>
+              </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
