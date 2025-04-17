@@ -2311,6 +2311,7 @@ export default function CoachDashboard() {
     <DashboardLayout 
       navSections={coachNavSections}
       initialActiveSection={activeTab}
+      hideTopMenu={true}
     >
       {/* Top navigation bar consistent with image */}
       <div className="border-b">
