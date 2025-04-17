@@ -985,23 +985,23 @@ const DashboardTab: React.FC<{
 }> = ({ coachProfile, coachSessions, activeTab, setActiveTab }) => {
   return (
     <div className="space-y-6">
-      {/* Enhanced Welcome card with better UI */}
-      <Card className="border shadow-sm bg-gradient-to-r from-primary/10 to-transparent">
+      {/* Enhanced Welcome card with the specified color theme */}
+      <Card className="border shadow-sm bg-gradient-to-r from-[#fa6793]/15 to-[#04aac4]/5">
         <CardContent className="pt-6 pb-6">
           <div className="flex flex-col md:flex-row md:items-center gap-4">
-            <Avatar className="h-16 w-16 border-2 border-primary/20">
+            <Avatar className="h-16 w-16 border-2 border-[#fa6793]/30">
               <AvatarImage src={coachProfile?.profileImage || ''} alt={coachProfile?.name} />
-              <AvatarFallback className="bg-primary/20 text-primary text-xl">{coachProfile?.name?.charAt(0)}</AvatarFallback>
+              <AvatarFallback className="bg-[#fa6793]/20 text-[#fa6793] text-xl">{coachProfile?.name?.charAt(0)}</AvatarFallback>
             </Avatar>
             <div>
-              <h2 className="text-2xl font-bold text-primary-foreground">Welcome, {coachProfile?.name}</h2>
+              <h2 className="text-2xl font-bold text-[#028096]">Welcome, {coachProfile?.name}</h2>
               <p className="text-muted-foreground">Here's an overview of your coaching activities</p>
               <div className="flex items-center mt-2 gap-2">
-                <Badge variant="outline" className="bg-primary/10 text-primary">
+                <Badge variant="outline" className="bg-[#fa6793]/10 text-[#fa6793] border-[#fa6793]/30">
                   <Clock className="h-3 w-3 mr-1" /> Coach
                 </Badge>
                 {coachProfile?.expertiseAreas && coachProfile.expertiseAreas.length > 0 && (
-                  <Badge variant="outline" className="bg-blue-50 text-blue-600">
+                  <Badge variant="outline" className="bg-[#04aac4]/10 text-[#04aac4] border-[#04aac4]/30">
                     {coachProfile.expertiseAreas[0]}
                   </Badge>
                 )}
@@ -1010,7 +1010,7 @@ const DashboardTab: React.FC<{
             <div className="ml-auto mt-4 md:mt-0 hidden md:block">
               <Button 
                 variant="outline" 
-                className="bg-white border-primary/20 text-primary hover:bg-primary/5"
+                className="bg-white border-[#fa6793]/30 text-[#fa6793] hover:bg-[#fa6793]/5"
                 onClick={() => setActiveTab('availability')}
               >
                 <Clock className="h-4 w-4 mr-2" />
@@ -1021,44 +1021,44 @@ const DashboardTab: React.FC<{
         </CardContent>
       </Card>
       
-      {/* Enhanced Coach Stats Card */}
+      {/* Enhanced Coach Stats Card with theme colors */}
       <Card className="border shadow-sm">
         <CardHeader className="pb-2">
           <CardTitle className="text-lg flex items-center">
-            <BarChart2 className="h-5 w-5 mr-2 text-primary/70" />
+            <BarChart2 className="h-5 w-5 mr-2 text-[#fa6793]" />
             Coaching Stats
           </CardTitle>
         </CardHeader>
         <CardContent className="pt-2">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-primary/5 p-4 rounded-lg border border-primary/10 hover:shadow-sm transition-shadow">
-              <h3 className="text-sm font-medium text-primary/80 flex items-center">
+            <div className="bg-[#fa6793]/10 p-4 rounded-lg border border-[#fa6793]/20 hover:shadow-sm transition-shadow">
+              <h3 className="text-sm font-medium text-[#fa6793] flex items-center">
                 <CalendarDays className="h-4 w-4 mr-2" />
                 Total Sessions
               </h3>
-              <p className="text-3xl font-bold text-primary mt-2">{coachSessions?.length || 0}</p>
+              <p className="text-3xl font-bold text-[#fa6793] mt-2">{coachSessions?.length || 0}</p>
               <p className="text-xs text-muted-foreground mt-1">All time sessions</p>
             </div>
-            <div className="bg-blue-50 p-4 rounded-lg border border-blue-100 hover:shadow-sm transition-shadow">
-              <h3 className="text-sm font-medium text-blue-600 flex items-center">
+            <div className="bg-[#04aac4]/10 p-4 rounded-lg border border-[#04aac4]/20 hover:shadow-sm transition-shadow">
+              <h3 className="text-sm font-medium text-[#04aac4] flex items-center">
                 <CalendarClock className="h-4 w-4 mr-2" />
                 Upcoming Sessions
               </h3>
-              <p className="text-3xl font-bold text-blue-600 mt-2">
+              <p className="text-3xl font-bold text-[#04aac4] mt-2">
                 {coachSessions?.filter(s => new Date(s.scheduledAt) > new Date() && s.status !== 'cancelled').length || 0}
               </p>
               <p className="text-xs text-muted-foreground mt-1">Scheduled upcoming sessions</p>
             </div>
-            <div className="bg-amber-50 p-4 rounded-lg border border-amber-100 hover:shadow-sm transition-shadow">
-              <h3 className="text-sm font-medium text-amber-600 flex items-center">
+            <div className="bg-[#ff97a6]/15 p-4 rounded-lg border border-[#ff97a6]/30 hover:shadow-sm transition-shadow">
+              <h3 className="text-sm font-medium text-[#fa6793] flex items-center">
                 <Star className="h-4 w-4 mr-2" />
                 Average Rating
               </h3>
               <div className="flex items-center mt-2">
-                <span className="text-3xl font-bold text-amber-500 mr-1">4.8</span>
+                <span className="text-3xl font-bold text-[#fa6793] mr-1">4.8</span>
                 <div className="flex">
                   {[1, 2, 3, 4, 5].map((_, i) => (
-                    <Star key={i} className="h-4 w-4 fill-amber-400 text-amber-400" />
+                    <Star key={i} className="h-4 w-4 fill-[#fa6793] text-[#fa6793]" />
                   ))}
                 </div>
               </div>
@@ -1068,90 +1068,66 @@ const DashboardTab: React.FC<{
         </CardContent>
       </Card>
       
-      {/* Enhanced Upcoming sessions preview */}
-      <Card className="border shadow-sm">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-lg flex items-center">
-            <Calendar className="h-5 w-5 mr-2 text-primary/70" />
-            Upcoming Sessions
-          </CardTitle>
-          <CardDescription>Your next coaching sessions</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {coachSessions?.filter(session => 
-            new Date(session.scheduledAt) > new Date() && 
-            session.status !== 'cancelled'
-          ).slice(0, 3).map(session => {
-            // Calculate if meeting is available to join (15 min before to 30 min after session end)
-            const sessionDate = new Date(session.scheduledAt);
-            const now = new Date();
-            const meetingStartWindow = new Date(sessionDate);
-            meetingStartWindow.setMinutes(meetingStartWindow.getMinutes() - 15);
-            
-            const meetingEndWindow = new Date(sessionDate);
-            meetingEndWindow.setMinutes(meetingEndWindow.getMinutes() + session.duration + 30);
-            
-            const canJoinMeeting = now >= meetingStartWindow && 
-                                  now <= meetingEndWindow && 
-                                  session.status === 'scheduled';
-            
-            // Create a fallback meeting URL for Jitsi meetings if no URL is provided
-            const effectiveMeetingUrl = session.meetingUrl || 
-              (session.meetingType === 'jitsi' ? `https://meet.jit.si/a3cend-coaching-${session.id}` : undefined);
-            
-            return (
-              <div key={session.id} className="flex flex-col gap-3 py-3 border-b last:border-0">
-                <div className="flex items-start gap-3">
-                  <div className="bg-primary/10 p-2 rounded-full">
-                    <CalendarIcon className="h-5 w-5 text-primary" />
-                  </div>
-                  <div className="flex-1">
-                    <h4 className="font-medium">{session.topic}</h4>
-                    <p className="text-sm text-muted-foreground">
-                      {new Date(session.scheduledAt).toLocaleDateString()} • {new Date(session.scheduledAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
-                    </p>
-                    <p className="text-sm mt-1">
-                      With: {session.learner?.name || session.learnerName || 'Unknown Learner'}
-                    </p>
-                  </div>
-                  <Button variant="outline" size="sm" asChild>
-                    <Link to={`/coaching/sessions/${session.id}`}>
-                      View Details
-                    </Link>
-                  </Button>
-                </div>
-                
-                {/* Meeting URL and join button */}
-                {effectiveMeetingUrl && (
-                  <div className="ml-10 mr-2 mt-1 bg-blue-50 p-3 rounded-md">
-                    <p className="text-sm font-medium flex items-center">
-                      <Video className="h-4 w-4 text-blue-600 mr-2" />
-                      {session.meetingType === 'jitsi' 
-                        ? 'Jitsi Meeting'
-                        : session.meetingType === 'teams'
-                        ? 'Teams Meeting'
-                        : session.meetingType === 'zoom'
-                        ? 'Zoom Meeting'
-                        : session.meetingType === 'meet'
-                        ? 'Google Meet'
-                        : 'Virtual Meeting'
-                      }
-                    </p>
-                    
-                    {/* Display the meeting URL */}
-                    <div className="mt-2 p-2 bg-gray-100 rounded overflow-hidden">
-                      <p className="text-xs text-gray-600 font-mono truncate" title={effectiveMeetingUrl}>
-                        {effectiveMeetingUrl.length > 40 
-                          ? `${effectiveMeetingUrl.substring(0, 40)}...` 
-                          : effectiveMeetingUrl
-                        }
+      {/* Grid layout for side-by-side cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Enhanced Upcoming sessions preview with theme colors */}
+        <Card className="border shadow-sm">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-lg flex items-center">
+              <Calendar className="h-5 w-5 mr-2 text-[#fa6793]" />
+              Upcoming Sessions
+            </CardTitle>
+            <CardDescription>Your next coaching sessions</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {coachSessions?.filter(session => 
+              new Date(session.scheduledAt) > new Date() && 
+              session.status !== 'cancelled'
+            ).slice(0, 2).map(session => {
+              // Calculate if meeting is available to join (15 min before to 30 min after session end)
+              const sessionDate = new Date(session.scheduledAt);
+              const now = new Date();
+              const meetingStartWindow = new Date(sessionDate);
+              meetingStartWindow.setMinutes(meetingStartWindow.getMinutes() - 15);
+              
+              const meetingEndWindow = new Date(sessionDate);
+              meetingEndWindow.setMinutes(meetingEndWindow.getMinutes() + session.duration + 30);
+              
+              const canJoinMeeting = now >= meetingStartWindow && 
+                                    now <= meetingEndWindow && 
+                                    session.status === 'scheduled';
+              
+              // Create a fallback meeting URL for Jitsi meetings if no URL is provided
+              const effectiveMeetingUrl = session.meetingUrl || 
+                (session.meetingType === 'jitsi' ? `https://meet.jit.si/a3cend-coaching-${session.id}` : undefined);
+              
+              return (
+                <div key={session.id} className="flex flex-col gap-3 py-3 border-b last:border-0">
+                  <div className="flex items-start gap-3">
+                    <div className="bg-[#fa6793]/10 p-2 rounded-full">
+                      <CalendarIcon className="h-5 w-5 text-[#fa6793]" />
+                    </div>
+                    <div className="flex-1">
+                      <h4 className="font-medium">{session.topic}</h4>
+                      <p className="text-sm text-muted-foreground">
+                        {new Date(session.scheduledAt).toLocaleDateString()} • {new Date(session.scheduledAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                      </p>
+                      <p className="text-sm mt-1">
+                        With: {session.learner?.name || session.learnerName || 'Unknown Learner'}
                       </p>
                     </div>
-                    
-                    {/* Join meeting button */}
-                    {canJoinMeeting ? (
+                    <Button variant="outline" size="sm" className="border-[#fa6793]/30 text-[#fa6793] hover:bg-[#fa6793]/5" asChild>
+                      <Link to={`/coaching/sessions/${session.id}`}>
+                        View
+                      </Link>
+                    </Button>
+                  </div>
+                  
+                  {/* Join meeting button - simplified for side layout */}
+                  {effectiveMeetingUrl && canJoinMeeting && (
+                    <div className="mt-1 ml-10">
                       <Button 
-                        className="w-full mt-2 bg-green-600 hover:bg-green-700" 
+                        className="bg-[#028096] hover:bg-[#04aac4]" 
                         size="sm"
                         asChild
                       >
@@ -1160,90 +1136,88 @@ const DashboardTab: React.FC<{
                           target="_blank" 
                           rel="noopener noreferrer"
                         >
+                          <Video className="h-4 w-4 mr-2" />
                           Join Meeting Now
                         </a>
                       </Button>
-                    ) : (
-                      <Button 
-                        className="w-full mt-2" 
-                        size="sm"
-                        variant="outline"
-                        disabled
-                      >
-                        Meeting not yet available
-                      </Button>
-                    )}
-                  </div>
-                )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            
+            {(!coachSessions || coachSessions.filter(session => 
+              new Date(session.scheduledAt) > new Date() && 
+              session.status !== 'cancelled'
+            ).length === 0) && (
+              <div className="text-center py-6">
+                <CalendarIcon className="h-10 w-10 text-muted-foreground/60 mx-auto mb-3" />
+                <p className="text-muted-foreground">No upcoming sessions</p>
               </div>
-            );
-          })}
-          
-          {(!coachSessions || coachSessions.filter(session => 
-            new Date(session.scheduledAt) > new Date() && 
-            session.status !== 'cancelled'
-          ).length === 0) && (
-            <div className="text-center py-6">
-              <CalendarIcon className="h-10 w-10 text-muted-foreground/60 mx-auto mb-3" />
-              <p className="text-muted-foreground">No upcoming sessions scheduled</p>
-            </div>
-          )}
-          
-          {coachSessions && coachSessions.filter(session => 
-            new Date(session.scheduledAt) > new Date() && 
-            session.status !== 'cancelled'
-          ).length > 3 && (
-            <div className="flex justify-center mt-4">
-              <Button variant="link" onClick={() => setActiveTab('sessions')}>
-                View All Sessions
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-      
-      {/* Enhanced quick actions with improved visuals */}
-      <Card className="border shadow-sm">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-lg flex items-center">
-            <Zap className="h-5 w-5 mr-2 text-primary/70" />
-            Quick Actions
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <Card className="border-primary/10 hover:border-primary/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-primary/5" onClick={() => setActiveTab('availability')}>
-              <CardContent className="p-4 flex flex-col items-center text-center">
-                <div className="h-12 w-12 rounded-full bg-blue-50 flex items-center justify-center mb-3">
-                  <CalendarClock className="h-6 w-6 text-blue-600" />
-                </div>
-                <h3 className="font-medium mb-1">Manage Availability</h3>
-                <p className="text-sm text-muted-foreground">Update your coaching slots</p>
-              </CardContent>
-            </Card>
+            )}
             
-            <Card className="border-primary/10 hover:border-primary/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-primary/5" onClick={() => setActiveTab('sessions')}>
-              <CardContent className="p-4 flex flex-col items-center text-center">
-                <div className="h-12 w-12 rounded-full bg-amber-50 flex items-center justify-center mb-3">
-                  <CalendarIcon className="h-6 w-6 text-amber-600" />
-                </div>
-                <h3 className="font-medium mb-1">View Sessions</h3>
-                <p className="text-sm text-muted-foreground">Manage upcoming sessions</p>
-              </CardContent>
-            </Card>
-            
-            <Card className="border-primary/10 hover:border-primary/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-primary/5" onClick={() => setActiveTab('notes')}>
-              <CardContent className="p-4 flex flex-col items-center text-center">
-                <div className="h-12 w-12 rounded-full bg-green-50 flex items-center justify-center mb-3">
-                  <FileText className="h-6 w-6 text-green-600" />
-                </div>
-                <h3 className="font-medium mb-1">Notes & Actions</h3>
-                <p className="text-sm text-muted-foreground">Review session notes</p>
-              </CardContent>
-            </Card>
-          </div>
-        </CardContent>
-      </Card>
+            {coachSessions && coachSessions.filter(session => 
+              new Date(session.scheduledAt) > new Date() && 
+              session.status !== 'cancelled'
+            ).length > 2 && (
+              <div className="flex justify-center mt-4">
+                <Button variant="link" className="text-[#fa6793] hover:text-[#fa6793]/80" onClick={() => setActiveTab('sessions')}>
+                  View All
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+        
+        {/* Enhanced quick actions with theme colors */}
+        <Card className="border shadow-sm">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-lg flex items-center">
+              <Zap className="h-5 w-5 mr-2 text-[#fa6793]" />
+              Quick Actions
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 gap-4">
+              <Card className="border-[#fa6793]/10 hover:border-[#fa6793]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#fa6793]/5" onClick={() => setActiveTab('availability')}>
+                <CardContent className="p-4 flex items-center">
+                  <div className="h-12 w-12 rounded-full bg-[#fa6793]/10 flex items-center justify-center mr-4">
+                    <CalendarClock className="h-6 w-6 text-[#fa6793]" />
+                  </div>
+                  <div>
+                    <h3 className="font-medium mb-1">Manage Availability</h3>
+                    <p className="text-sm text-muted-foreground">Update your coaching slots</p>
+                  </div>
+                </CardContent>
+              </Card>
+              
+              <Card className="border-[#04aac4]/10 hover:border-[#04aac4]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#04aac4]/5" onClick={() => setActiveTab('sessions')}>
+                <CardContent className="p-4 flex items-center">
+                  <div className="h-12 w-12 rounded-full bg-[#04aac4]/10 flex items-center justify-center mr-4">
+                    <CalendarIcon className="h-6 w-6 text-[#04aac4]" />
+                  </div>
+                  <div>
+                    <h3 className="font-medium mb-1">View Sessions</h3>
+                    <p className="text-sm text-muted-foreground">Manage upcoming sessions</p>
+                  </div>
+                </CardContent>
+              </Card>
+              
+              <Card className="border-[#028096]/10 hover:border-[#028096]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#028096]/5" onClick={() => setActiveTab('notes')}>
+                <CardContent className="p-4 flex items-center">
+                  <div className="h-12 w-12 rounded-full bg-[#028096]/10 flex items-center justify-center mr-4">
+                    <FileText className="h-6 w-6 text-[#028096]" />
+                  </div>
+                  <div>
+                    <h3 className="font-medium mb-1">Notes & Actions</h3>
+                    <p className="text-sm text-muted-foreground">Review session notes</p>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 };
