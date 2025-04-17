@@ -1,0 +1,43 @@
+--- coaching-session.tsx
++++ coaching-session.tsx
+@@ -746,7 +746,7 @@
+                <Button asChild className="mt-4">
+-                <Link to="/coaching/sessions">
++                <Link to="/coach-dashboard?tab=sessions">
+                   <ArrowLeft className="mr-2 h-4 w-4" />
+                   Return to Sessions
+                 </Link>
+@@ -771,7 +771,7 @@
+               </p>
+               <Button asChild className="mt-4">
+-                <Link to="/coaching/sessions">
++                <Link to="/coach-dashboard?tab=sessions">
+                   <ArrowLeft className="mr-2 h-4 w-4" />
+                   Return to Sessions
+                 </Link>
+@@ -791,7 +791,7 @@
+           <div className="flex items-center">
+             <Button asChild variant="ghost" size="sm" className="mr-4 rounded-full">
+-              <Link to="/coaching/sessions">
++              <Link to="/coach-dashboard?tab=sessions">
+                 <ArrowLeft className="mr-2 h-4 w-4" />
+                 Back
+               </Link>
+@@ -876,7 +876,7 @@
+                       onClick={() => {
+                         if (window.confirm("Are you sure you want to end this meeting? This will disconnect all participants.")) {
+                           // Redirect back to sessions page
+-                          window.location.href = "/coaching/sessions";
++                          window.location.href = "/coach-dashboard?tab=sessions";
+                         }
+                       }}
+                     >
+@@ -928,7 +928,7 @@
+                       onClick={() => {
+                         if (window.confirm("Are you sure you want to end this meeting? This will disconnect all participants.")) {
+                           // Redirect back to sessions page
+-                          window.location.href = "/coaching/sessions";
++                          window.location.href = "/coach-dashboard?tab=sessions";
+                         }
+                       }}
+                     >
