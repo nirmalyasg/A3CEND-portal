@@ -5,10 +5,12 @@ import session from "express-session";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
 import { storage } from "./storage";
-import { User as SelectUser } from "@shared/schema";
+import { User as SelectUser, coaches } from "@shared/schema";
 import { generateResetToken, validatePassword, isTokenValid } from "./utils/auth-utils";
 // Use the multi-provider email service with fallback capability
 import { MultiProviderEmail } from "./utils/multi-provider-email";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
 
 declare global {
   namespace Express {
@@ -255,6 +257,49 @@ export function setupAuth(app: Express) {
         } catch (profileError) {
           console.error("[Auth] Error creating profiles for learner:", profileError);
           // Continue even if profile creation fails
+        }
+      } else if (req.body.userType === 'coach') {
+        try {
+          // Create a coach entry for this user
+          console.log("[Auth] Creating coach profile for user:", user.id);
+          
+          // Check if a coach entry already exists
+          const existingCoach = await db.query.coaches.findFirst({
+            where: eq(coaches.userId, user.id)
+          });
+          
+          if (!existingCoach) {
+            // Create coach entry
+            await storage.createCoach({
+              userId: user.id,
+              name: user.displayName || user.username,
+              email: user.email,
+              bio: `Coach profile for ${user.displayName || user.username}`,
+              location: "Remote",
+              expertiseAreas: ["Coaching", "Professional Development"],
+              languages: ["English"],
+              certifications: [],
+              specializations: [],
+              education: [],
+              isActive: true,
+              currency: "USD",
+              availability: {
+                availabilitySlots: [],
+                recurringAvailability: [],
+                generalAvailability: "Available upon request",
+                timezone: "UTC"
+              },
+              createdAt: new Date(),
+              updatedAt: new Date()
+            });
+            
+            console.log("[Auth] Successfully created coach profile for user:", user.id);
+          } else {
+            console.log("[Auth] Coach profile already exists for user:", user.id);
+          }
+        } catch (coachProfileError) {
+          console.error("[Auth] Error creating coach profile:", coachProfileError);
+          // Continue even if coach profile creation fails
         }
       }
 
