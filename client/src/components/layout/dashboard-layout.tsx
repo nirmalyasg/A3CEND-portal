@@ -23,7 +23,8 @@ import {
   FileText,
   LogOut,
   Menu,
-  User
+  User,
+  Clock
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "../../components/ui/avatar";
 import { Button } from "../../components/ui/button";
@@ -251,6 +252,14 @@ const getNavigationConfig = (user: any) => {
         icon: User,
         items: [
           { to: "/coach-dashboard?tab=profile", label: "My Profile", icon: User },
+        ],
+      },
+      {
+        id: "availability",
+        label: "Availability",
+        icon: Clock,
+        items: [
+          { to: "/coach-dashboard?tab=availability", label: "Manage Availability", icon: Clock },
         ],
       },
       {
