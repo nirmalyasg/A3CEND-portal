@@ -2156,10 +2156,61 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getCoachingSessions(coachId: number): Promise<CoachingSession[]> {
-    return db
-      .select()
-      .from(coachingSessions)
-      .where(eq(coachingSessions.coachId, coachId));
+    // Use a detailed query similar to getUserCoachingSessions to fetch coaching sessions with learner info
+    const results = await db.execute(sql`
+      SELECT 
+        cs.*,
+        c.name AS coach_name,
+        c.profile_image AS coach_profile_image,
+        u.display_name AS user_display_name,
+        u.email AS user_email,
+        u.profile_image AS user_profile_image,
+        u.username AS user_username
+      FROM coaching_sessions cs
+      LEFT JOIN coaches c ON cs.coach_id = c.id
+      LEFT JOIN users u ON cs.user_id = u.id
+      WHERE cs.coach_id = ${coachId}
+      ORDER BY cs.scheduled_at DESC
+    `);
+    
+    // Map the raw results to properly shaped objects including user info
+    return results.rows.map(row => ({
+      id: row.id,
+      coachId: row.coach_id,
+      userId: row.user_id,
+      scheduledAt: row.scheduled_at,
+      duration: row.duration,
+      status: row.status,
+      topic: row.topic || null,
+      notes: row.notes || null,
+      meetingType: row.meeting_type || 'jitsi',
+      meetingUrl: row.meeting_url || null,
+      meetingId: row.meeting_id || null,
+      meetingPassword: row.meeting_password || null,
+      calendarEventId: row.calendar_event_id || null,
+      calendarInviteSent: row.calendar_invite_sent || false,
+      meetingNeedsUpdate: row.meeting_needs_update || false,
+      embeddedView: row.embedded_view !== false,
+      transcriptionEnabled: row.transcription_enabled !== false,
+      transcriptionMethod: row.transcription_method || 'web_speech',
+      hasTranscript: row.has_transcript || false,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+      // Include coach information
+      coach: row.coach_id ? {
+        id: row.coach_id,
+        name: row.coach_name || 'Coach',
+        profileImage: row.coach_profile_image
+      } : undefined,
+      // Include learner/user information
+      user: row.user_id ? {
+        id: row.user_id,
+        displayName: row.user_display_name || null,
+        email: row.user_email || null,
+        profileImage: row.user_profile_image || null,
+        username: row.user_username || null
+      } : undefined
+    }));
   }
 
   async getUserCoachingSessions(userId: number): Promise<CoachingSession[]> {
