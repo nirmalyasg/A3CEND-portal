@@ -1476,7 +1476,7 @@ const NotesTab: React.FC<{
           // Create a learner object with the required properties
           sessionToLearner[note.session.id] = {
             id: session.learner.id,
-            name: session.learner.name || "Unknown Learner",
+            name: session.learner.displayName || "Unknown Learner",
             email: session.learner.email,
             profileImage: session.learner.profileImage
           };
@@ -1535,7 +1535,7 @@ const NotesTab: React.FC<{
   };
 
   // Define explicit type interfaces to avoid errors
-  type LearnerInfo = { id: number, name: string, email?: string, profileImage?: string };
+  type LearnerInfo = { id: number, name: string, displayName?: string, email?: string, profileImage?: string };
   
   // Initialize with empty objects to ensure they are never undefined
   const result = getNotesByLearnerAndSession();
