@@ -1590,10 +1590,30 @@ const NotesTab: React.FC<{
     };
   });
   
-  // Filter for all action items
-  const allActionItems = sessionNotes?.filter(note => 
-    note.isAction || note.noteType === 'action_item'
+  // Create a list of assigned learner IDs
+  const assignedLearnerIds = assignedLearners?.map(learner => 
+    learner.learner?.id
   ) || [];
+
+  // Filter notes to only include those related to assigned learners
+  const filteredNotes = sessionNotes?.filter(note => {
+    // If there's a direct learner association
+    if (note.learner && note.learner.id) {
+      return assignedLearnerIds.includes(note.learner.id);
+    }
+    
+    // If there's an indirect learner association through the session
+    if (note.session && note.session.id && sessionToLearner[note.session.id]) {
+      return assignedLearnerIds.includes(sessionToLearner[note.session.id].id);
+    }
+    
+    return false;
+  }) || [];
+  
+  // Filter for all action items from filtered notes
+  const allActionItems = filteredNotes.filter(note => 
+    note.isAction || note.noteType === 'action_item'
+  );
   
   // Filter action items by completion status
   const pendingActions = allActionItems.filter(action => !action.actionCompleted);
@@ -1603,11 +1623,18 @@ const NotesTab: React.FC<{
   const filteredActionItems = allActionItems.filter(action => {
     if (selectedLearner === 'all') return true;
     
-    const sessionId = action.session?.id;
-    if (!sessionId) return false;
+    // Check if the action has a direct learner association
+    if (action.learner && action.learner.id) {
+      return action.learner.id.toString() === selectedLearner;
+    }
     
-    const learnerInfo = sessionToLearner[sessionId];
-    return learnerInfo?.id.toString() === selectedLearner;
+    // Check if the action has a session with a learner
+    const sessionId = action.session?.id;
+    if (sessionId && sessionToLearner[sessionId]) {
+      return sessionToLearner[sessionId].id.toString() === selectedLearner;
+    }
+    
+    return false;
   });
   
   // Apply additional filters for pending/completed status
@@ -1659,11 +1686,20 @@ const NotesTab: React.FC<{
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Learners</SelectItem>
-                    {learnersWithNotes.map(learner => (
-                      <SelectItem key={learner.id} value={learner.id.toString()}>
-                        {learner.name}
-                      </SelectItem>
-                    ))}
+                    {assignedLearners && assignedLearners.length > 0 ? (
+                      assignedLearners.map(assignment => 
+                        assignment.learner && (
+                          <SelectItem 
+                            key={assignment.learner.id} 
+                            value={assignment.learner.id.toString()}
+                          >
+                            {assignment.learner.displayName || `Learner ${assignment.learner.id}`}
+                          </SelectItem>
+                        )
+                      )
+                    ) : (
+                      <SelectItem value="none" disabled>No learners assigned</SelectItem>
+                    )}
                   </SelectContent>
                 </Select>
               </div>
