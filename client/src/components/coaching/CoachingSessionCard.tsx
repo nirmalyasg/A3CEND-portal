@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { differenceInMinutes } from 'date-fns';
+import { differenceInMinutes, format, addMinutes } from 'date-fns';
 import { 
   Card, 
   CardContent,
@@ -44,6 +44,8 @@ interface CoachingSession {
   user?: User;
   coach?: Coach;
   creator?: User;
+  // Computed property from logs for better name display
+  learnerName?: string;
 }
 
 interface CoachingSessionCardProps {
@@ -142,20 +144,27 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
                 </div>
               </div>
 
-              {/* Learner */}
+              {/* Learner - improved to show consistent name */}
               <div className="flex items-center bg-gray-50 px-3 py-1.5 rounded-md">
                 <Avatar className="h-7 w-7 mr-2">
                   <AvatarImage src={session.user?.profileImage} />
                   <AvatarFallback>
-                    {session.user?.displayName ? session.user.displayName.charAt(0) : 
-                     session.user?.name ? session.user.name.charAt(0) :
-                     session.user?.username ? session.user.username.charAt(0) : 
-                     session.user?.email ? session.user.email.charAt(0) : 'L'}
+                    {/* Use multiple fallback sources for avatar initials */}
+                    {(session.user?.displayName || 
+                      session.user?.name || 
+                      session.userId && `L${session.userId}` || 
+                      'L').charAt(0).toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
                 <div>
                   <div className="text-sm font-medium">
-                    {session.user?.displayName || session.user?.name || session.user?.username || session.user?.email || 'Learner'}
+                    {/* Enhanced learner name display with better fallbacks */}
+                    {session.user?.displayName || 
+                     session.user?.name || 
+                     (session.learnerName && session.learnerName !== "Unknown Learner" ? session.learnerName : null) ||
+                     session.user?.username || 
+                     session.user?.email || 
+                     (session.userId ? `Learner ID: ${session.userId}` : 'Learner')}
                   </div>
                   <div className="text-xs text-gray-500">Learner</div>
                 </div>
@@ -178,13 +187,25 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center mb-4">
-            <div className="text-sm">
-              <span className="font-medium">Date & Time:</span> {sessionDate.toLocaleDateString()} {sessionDate.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+          <div className="flex flex-col mb-4">
+            <div className="text-base mb-1">
+              <span className="font-medium text-gray-700">Date:</span> 
+              <span className="font-semibold text-gray-800 ml-1">
+                {format(sessionDate, "EEEE, MMMM d, yyyy")}
+              </span>
             </div>
-            <div className="mx-3 text-gray-300">|</div>
-            <div className="text-sm">
-              <span className="font-medium">Duration:</span> {session.duration} minutes
+            <div className="flex items-center">
+              <div className="text-base">
+                <span className="font-medium text-gray-700">Time:</span> 
+                <span className="font-semibold text-primary ml-1">
+                  {format(sessionDate, "h:mm a")} - {format(addMinutes(sessionDate, session.duration), "h:mm a")}
+                </span>
+              </div>
+              <div className="mx-3 text-gray-300">|</div>
+              <div className="text-base">
+                <span className="font-medium text-gray-700">Duration:</span> 
+                <span className="font-semibold text-gray-800 ml-1">{session.duration} minutes</span>
+              </div>
             </div>
           </div>
           
