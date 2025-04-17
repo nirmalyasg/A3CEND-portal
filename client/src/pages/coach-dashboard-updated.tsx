@@ -1283,61 +1283,7 @@ const SessionsTab: React.FC<{
           </Link>
         </div>
         
-        {/* Meeting information section */}
-        {session.status === 'scheduled' && !isPast && (
-          <div className="mt-3 bg-blue-50 p-3 rounded-md">
-            <p className="text-sm font-medium flex items-center">
-              <Video className="h-4 w-4 text-blue-600 mr-2" />
-              {session.meetingType === 'jitsi' 
-                ? 'Jitsi Meeting'
-                : session.meetingType === 'teams'
-                ? 'Teams Meeting'
-                : session.meetingType === 'zoom'
-                ? 'Zoom Meeting'
-                : session.meetingType === 'meet'
-                ? 'Google Meet'
-                : 'Virtual Meeting'
-              }
-            </p>
-            
-            {/* Display the meeting URL */}
-            {effectiveMeetingUrl && (
-              <div className="mt-2 p-2 bg-gray-100 rounded overflow-hidden">
-                <p className="text-xs text-gray-600 font-mono truncate" title={effectiveMeetingUrl}>
-                  {effectiveMeetingUrl.length > 40 
-                    ? `${effectiveMeetingUrl.substring(0, 40)}...` 
-                    : effectiveMeetingUrl
-                  }
-                </p>
-              </div>
-            )}
-            
-            {/* Join meeting button for available sessions */}
-            {canJoinMeeting ? (
-              <Button 
-                className="w-full mt-2 bg-green-600 hover:bg-green-700" 
-                size="sm"
-                asChild
-              >
-                <Link to={effectiveMeetingUrl}>
-                  <span className="flex items-center justify-center gap-1">
-                    <Video className="h-3.5 w-3.5" />
-                    Join Meeting
-                  </span>
-                </Link>
-              </Button>
-            ) : (
-              <Button 
-                className="w-full mt-2" 
-                size="sm"
-                variant="outline"
-                disabled
-              >
-                Meeting not yet available
-              </Button>
-            )}
-          </div>
-        )}
+        {/* Meeting information section - removed as requested */}
         
         <div className="mt-3 pt-3 border-t flex items-center justify-between">
           <div className="flex items-center gap-2">

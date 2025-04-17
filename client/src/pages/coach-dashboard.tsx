@@ -1435,20 +1435,7 @@ export default function CoachDashboard() {
                     </div>
                   </div>
                   
-                  {/* Session status information */}
-                  {session.status === 'scheduled' && isUpcoming && (
-                    <div className="flex items-center mt-2 mb-3 bg-blue-50 p-2.5 rounded-md">
-                      <Video className="h-4 w-4 text-blue-600 mr-2.5" />
-                      <div className="flex-1">
-                        <div className="text-xs font-medium text-blue-700">
-                          {canJoin ? 'Join session now' : 'Session joining available 15 minutes before start time'}
-                        </div>
-                        <div className="text-xs text-blue-600 mt-0.5">
-                          {getTimeRemaining()}
-                        </div>
-                      </div>
-                    </div>
-                  )}
+                  {/* Session status information - removed as requested */}
                   
                   {session.status === 'completed' && (
                     <div className="flex items-center mt-2 mb-3 bg-green-50 p-2.5 rounded-md">

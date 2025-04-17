@@ -188,47 +188,7 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
             </div>
           </div>
           
-          {/* Session joining information */}
-          {session.status === 'scheduled' && (
-            <div className="bg-blue-50 p-3 rounded-md mb-4">
-              <div className="flex items-center">
-                <Video className="h-4 w-4 text-blue-600 mr-2" />
-                <div>
-                  <p className="text-xs font-medium text-blue-700">
-                    {canJoinMeeting 
-                      ? "Session is ready to join now" 
-                      : "Session joining available 15 minutes before start time"
-                    }
-                  </p>
-                  <p className="text-xs text-blue-600">{timeRemainingText}</p>
-                </div>
-              </div>
-
-              {/* Split into two buttons based on meeting availability */}
-              {canJoinMeeting ? (
-                <Button 
-                  className="w-full mt-2 bg-green-600 hover:bg-green-700" 
-                  size="sm"
-                  asChild
-                >
-                  <Link 
-                    to={effectiveMeetingUrl || fallbackUrl}
-                  >
-                    Join Meeting
-                  </Link>
-                </Button>
-              ) : (
-                <Button 
-                  className="w-full mt-2" 
-                  size="sm"
-                  variant="outline"
-                  disabled
-                >
-                  Meeting not yet available
-                </Button>
-              )}
-            </div>
-          )}
+          {/* Session joining information - removed as requested */}
 
           {session.meetingType && (
             <div className="bg-gray-50 p-3 rounded-md mb-4">
