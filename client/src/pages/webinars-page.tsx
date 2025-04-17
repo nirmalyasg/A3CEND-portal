@@ -347,7 +347,8 @@ export default function WebinarsPage() {
       skillIds: [9], // Adding a default skill ID to meet validation requirements
       duration: 60,
 
-      scheduledAt: new Date().toISOString().slice(0, 16),
+      // Use IST timezone for default date (India Standard Time UTC+5:30)
+      scheduledAt: formatDateForDateTimeInput(new Date()),
       attendees: [],
       cohorts: [],
       sendCalendarInvites: true,
@@ -370,17 +371,17 @@ export default function WebinarsPage() {
       const attendeeIds = data.attendees.map(id => parseInt(id));
       const cohortIds = data.cohorts.map(id => parseInt(id));
       
-      // Create a proper date object from the form input
-      const scheduleDate = new Date(data.scheduledAt);
-      console.log("Creating webinar with date:", data.scheduledAt);
-      console.log("Parsed date object:", scheduleDate);
-      console.log("ISO string for API:", scheduleDate.toISOString());
+      // Parse the date from input and convert from IST to UTC for storage
+      const parsedDate = parseDateFromDateTimeInput(data.scheduledAt, true);
+      console.log("Creating webinar with IST date:", data.scheduledAt);
+      console.log("Parsed and converted to UTC:", parsedDate);
+      console.log("ISO string for API:", parsedDate.toISOString());
       
       const postData = {
         ...data,
         attendees: attendeeIds,
         cohorts: cohortIds,
-        scheduledAt: scheduleDate.toISOString(),
+        scheduledAt: parsedDate.toISOString(),
       };
       
       console.log("Full webinar creation payload:", postData);
@@ -572,9 +573,9 @@ export default function WebinarsPage() {
                               <Input
                                 type="datetime-local"
                                 {...field}
-                                value={field.value ? new Date(field.value).toISOString().slice(0, 16) : ''}
+                                value={field.value ? formatDateForDateTimeInput(new Date(field.value)) : ''}
                                 onChange={(e) => {
-                                  console.log("Selected datetime:", e.target.value);
+                                  console.log("Selected datetime (IST):", e.target.value);
                                   field.onChange(e.target.value);
                                 }}
                               />
@@ -847,11 +848,11 @@ export default function WebinarsPage() {
                       <div className="flex items-center gap-4">
                         <div className="flex items-center text-sm">
                           <Calendar className="h-4 w-4 mr-2" />
-                          {format(new Date(webinar.scheduledAt), "PPP")}
+                          {format(convertToIST(new Date(webinar.scheduledAt)), "PPP")}
                         </div>
                         <div className="flex items-center text-sm">
                           <Clock className="h-4 w-4 mr-2" />
-                          {format(new Date(webinar.scheduledAt), "p")}
+                          {format(convertToIST(new Date(webinar.scheduledAt)), "p")} IST
                         </div>
                       </div>
                       <div className="flex items-center gap-4">
@@ -971,12 +972,13 @@ function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSu
   
   type WebinarUpdateInput = z.infer<typeof webinarUpdateSchema>;
 
-  // Format scheduled date for the form with improved logging
+  // Format scheduled date for the form in IST with improved logging
   console.log("Original scheduledAt:", webinar.scheduledAt);
   const scheduledDate = new Date(webinar.scheduledAt);
   console.log("Parsed scheduledAt as Date:", scheduledDate);
-  const formattedScheduledDate = scheduledDate.toISOString().slice(0, 16);
-  console.log("Formatted for input field:", formattedScheduledDate);
+  // Format the date for IST timezone
+  const formattedScheduledDate = formatDateForDateTimeInput(scheduledDate);
+  console.log("Formatted for input field (IST):", formattedScheduledDate);
 
   // Format attendees and cohorts for the form
   const attendeeIds = webinar.attendees?.map(attendee => attendee.toString()) || [];
@@ -1022,17 +1024,17 @@ function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSu
         cohorts: cohortIds
       });
       
-      // Convert the form date string to a proper ISO string
-      const scheduleDate = new Date(data.scheduledAt);
-      console.log("Edit form - Original scheduledAt string:", data.scheduledAt);
-      console.log("Edit form - Parsed date object:", scheduleDate);
-      console.log("Edit form - ISO string for update:", scheduleDate.toISOString());
+      // Parse the date from input and convert from IST to UTC for storage
+      const parsedDate = parseDateFromDateTimeInput(data.scheduledAt, true);
+      console.log("Edit form - Original scheduledAt string (IST):", data.scheduledAt);
+      console.log("Edit form - Parsed and converted to UTC:", parsedDate);
+      console.log("Edit form - ISO string for update:", parsedDate.toISOString());
       
       const requestBody = {
         ...data,
         attendees: attendeeIds,
         cohorts: cohortIds,
-        scheduledAt: scheduleDate.toISOString(),
+        scheduledAt: parsedDate.toISOString(),
       };
       
       console.log('Full request body for update:', requestBody);
@@ -1184,9 +1186,9 @@ function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSu
                   <Input 
                     type="datetime-local" 
                     {...field}
-                    value={field.value ? new Date(field.value).toISOString().slice(0, 16) : ''}
+                    value={field.value ? formatDateForDateTimeInput(new Date(field.value)) : ''}
                     onChange={(e) => {
-                      console.log("Edit form - Selected datetime:", e.target.value);
+                      console.log("Edit form - Selected datetime (IST):", e.target.value);
                       field.onChange(e.target.value);
                     }} 
                   />
