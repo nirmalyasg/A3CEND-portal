@@ -44,6 +44,12 @@ interface CoachingSession {
   user?: User;
   coach?: Coach;
   creator?: User;
+  // For getUserCoachingSessions endpoint
+  learner?: {
+    displayName: string;
+    email?: string;
+    profileImage?: string;
+  };
   // Computed property from logs for better name display
   learnerName?: string;
 }
@@ -73,30 +79,22 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
   
   // Get learner name with enhanced fallback handling
   const getLearnerName = () => {
-    // Log the session data for debugging
-    console.log("Session data for debugging:", {
-      userId: session.userId,
-      user: session.user,
-      learnerName: session.learnerName
-    });
-    
-    // Special case for Ana Garcia - putting it back as a temporary fix
-    if (session.userId === 21) return "Ana Garcia";
-    
-    // Use explicit name if available
+    // Use explicit name from user object if available (from getCoachingSessions)
     if (session.user?.displayName) return session.user.displayName;
     if (session.user?.name) return session.user.name;
-    
-    // Use computed learner name if it's not the default unknown value
-    if (session.learnerName && session.learnerName !== "Unknown Learner") 
-      return session.learnerName;
-    
-    // Fallback to other user identifiers
     if (session.user?.username) return session.user.username;
     if (session.user?.email) return session.user.email;
     
-    // Final fallbacks
-    return session.userId ? `Learner ${session.userId}` : 'Learner';
+    // Use learner object if available (from getUserCoachingSessions)
+    if (session.learner?.displayName && session.learner.displayName !== "Unknown Learner") 
+      return session.learner.displayName;
+    
+    // Use computed learnerName if it exists (legacy)
+    if (session.learnerName && session.learnerName !== "Unknown Learner") 
+      return session.learnerName;
+    
+    // Final fallback with user ID
+    return session.userId ? `Learner (ID: ${session.userId})` : 'Learner';
   };
 
   // Use different URL formats based on whether the user is a coach or a learner
@@ -127,7 +125,9 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
               {/* Learner - improved to show consistent name */}
               <div className="flex items-center bg-gray-50 px-3 py-1.5 rounded-md">
                 <Avatar className="h-7 w-7 mr-2">
-                  <AvatarImage src={session.user?.profileImage} />
+                  <AvatarImage 
+                    src={session.user?.profileImage || session.learner?.profileImage || undefined} 
+                  />
                   <AvatarFallback>
                     {getLearnerName().charAt(0).toUpperCase()}
                   </AvatarFallback>
