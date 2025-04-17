@@ -1463,6 +1463,7 @@ export default function CoachingSessionsPage({ params }: { params?: { id: string
   
   // For consistent coach experience, always use "sessions" as the active section 
   // when the user is a coach, regardless of how the page is accessed
+  const isCoach = user?.userType === 'coach';
   const activeSection = isCoach ? "sessions" : (coachId ? "coaching" : "sessions");
 
   if (loadingSessions) {
