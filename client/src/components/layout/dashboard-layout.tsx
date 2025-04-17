@@ -156,9 +156,14 @@ const MobileNavigation = ({
 const getNavigationConfig = (user: any) => {
   // Create dashboard items based on user role
   const getDashboardItems = () => {
+    // Profile link handling for different user types
+    const profileLink = user?.userType === 'coach' 
+      ? { to: "/coach-dashboard?tab=profile", label: "My Profile", icon: User }
+      : { to: "/user-profile", label: "My Profile", icon: User };
+      
     const baseItems = [
       { to: "/", label: "My Dashboard", icon: Home },
-      { to: "/user-profile", label: "My Profile", icon: User },
+      profileLink,
     ];
     
     // Add Development Plan only for non-admin users
@@ -419,9 +424,14 @@ export default function DashboardLayout({
   
   // Create dashboard items based on user role
   const getDashboardItems = () => {
+    // Profile link handling for different user types
+    const profileLink = user?.userType === 'coach' 
+      ? { to: "/coach-dashboard?tab=profile", label: "My Profile", icon: User }
+      : { to: "/user-profile", label: "My Profile", icon: User };
+      
     const baseItems = [
       { to: "/", label: "My Dashboard", icon: Home },
-      { to: "/user-profile", label: "My Profile", icon: User },
+      profileLink,
     ];
     
     // Add Development Plan only for non-admin users
