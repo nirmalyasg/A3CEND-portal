@@ -305,9 +305,9 @@ export default function EmployeeManagementPage() {
       cell: ({ row }: { row: any }) => {
         const employee = row.original;
         
-        // Using React's useState hook for each row properly with unique id
+        // Using useState hook for each row properly with unique id
         // Creating a new state variable in the component scope
-        const [isAlertOpen, setIsAlertOpen] = React.useState(false);
+        const [isAlertOpen, setIsAlertOpen] = useState(false);
         
         return (
           <div className="flex items-center justify-end" onClick={(e) => e.stopPropagation()}>
