@@ -161,6 +161,8 @@ interface SessionNote {
   isAction?: boolean;
   actionDueDate?: string;
   actionCompleted?: boolean;
+  resourceLink?: string; // Add resource link for action items
+  actionAssignee?: string; // Add assignee for action items
   author?: {
     id: number;
     displayName: string;
@@ -170,6 +172,12 @@ interface SessionNote {
     id: number;
     topic?: string;
     scheduledAt: string;
+  };
+  learner?: {
+    id: number;
+    name: string;
+    email?: string;
+    profileImage?: string;
   };
 }
 
@@ -1454,159 +1462,627 @@ const SessionsTab: React.FC<{
 const NotesTab: React.FC<{
   sessionNotes: SessionNote[] | null;
   toggleActionCompleteMutation: any;
-}> = ({ sessionNotes, toggleActionCompleteMutation }) => {
+  assignedLearners?: any[];
+}> = ({ sessionNotes, toggleActionCompleteMutation, assignedLearners = [] }) => {
   const [filter, setFilter] = useState<'all' | 'actions' | 'notes'>('all');
   const [search, setSearch] = useState('');
+  const [selectedLearner, setSelectedLearner] = useState<string>('all');
+  const [selectedTab, setSelectedTab] = useState('pending');
+  const navigate = useNavigate();
   
-  // Filter and sort notes
-  const filteredNotes = sessionNotes?.filter(note => {
-    if (filter === 'actions' && !note.isAction) return false;
-    if (filter === 'notes' && note.isAction) return false;
+  // Helper function to determine if a date is within 7 days
+  const isDateSoon = (date: Date): boolean => {
+    const today = new Date();
+    const nextWeek = new Date(today);
+    nextWeek.setDate(today.getDate() + 7);
+    return date > today && date < nextWeek;
+  };
+  
+  // Helper function to get initials from a name
+  const getInitials = (name: string): string => {
+    return name
+      .split(" ")
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase();
+  };
+  
+  // Group notes by learner and status
+  const getNotesByLearnerAndSession = () => {
+    if (!sessionNotes) return { notesByLearner: {}, sessionToLearner: {} };
     
-    // Search implementation
-    if (search) {
-      const searchLower = search.toLowerCase();
-      return note.content.toLowerCase().includes(searchLower) ||
-        note.session?.topic?.toLowerCase().includes(searchLower) ||
-        false;
+    // Create a map of session IDs to learner IDs
+    const sessionToLearner: Record<number, { id: number, name: string, email?: string, profileImage?: string }> = {};
+    
+    // Populate the session-to-learner map from notes and assigned learners
+    for (const note of sessionNotes) {
+      if (note.session && !sessionToLearner[note.session.id]) {
+        // Try to find the session in the coach's sessions to get learner info
+        const session = sessionNotes.find(n => n.session?.id === note.session?.id);
+        if (session && session.learner) {
+          sessionToLearner[note.session.id] = session.learner;
+        }
+      }
     }
     
+    // Also use assigned learners to enhance our data
+    if (assignedLearners && assignedLearners.length > 0) {
+      // Add any missing learner info
+      for (const assignedLearner of assignedLearners) {
+        if (assignedLearner.learner) {
+          // Find sessions associated with this learner
+          const sessions = sessionNotes?.filter(note => 
+            note.session && note.learner && note.learner.id === assignedLearner.learner.id
+          );
+          
+          for (const session of (sessions || [])) {
+            if (session.session && session.session.id) {
+              sessionToLearner[session.session.id] = {
+                id: assignedLearner.learner.id,
+                name: assignedLearner.learner.displayName || `Learner ${assignedLearner.learner.id}`,
+                email: assignedLearner.learner.email,
+                profileImage: assignedLearner.learner.profileImage
+              };
+            }
+          }
+        }
+      }
+    }
+    
+    // Group notes by learner
+    const notesByLearner: Record<string, SessionNote[]> = {};
+    
+    for (const note of sessionNotes) {
+      if (!note.session) continue;
+      
+      let learnerId = 'unknown';
+      if (note.learner && note.learner.id) {
+        learnerId = note.learner.id.toString();
+      } else if (note.session.id && sessionToLearner[note.session.id]) {
+        learnerId = sessionToLearner[note.session.id].id.toString();
+      }
+      
+      if (!notesByLearner[learnerId]) {
+        notesByLearner[learnerId] = [];
+      }
+      
+      notesByLearner[learnerId].push(note);
+    }
+    
+    return { notesByLearner, sessionToLearner };
+  };
+
+  const result = getNotesByLearnerAndSession();
+  const notesByLearner = result.notesByLearner || {};
+  const sessionToLearner = result.sessionToLearner || {};
+  
+  // Get a list of learners with notes
+  const learnersWithNotes = Object.keys(notesByLearner || {}).map(learnerId => {
+    const learnerNotes = notesByLearner[learnerId] || [];
+    const learnerSession = learnerNotes[0]?.session;
+    const sessionId = learnerSession?.id;
+    
+    const learnerInfo = sessionId && sessionToLearner[sessionId] ? sessionToLearner[sessionId] : null;
+    
+    const pendingActions = learnerNotes.filter(note => 
+      note.isAction && !note.actionCompleted
+    );
+    
+    const completedActions = learnerNotes.filter(note => 
+      note.isAction && note.actionCompleted
+    );
+    
+    return {
+      id: learnerId,
+      name: learnerInfo?.name || `Learner ${learnerId}`,
+      email: learnerInfo?.email || undefined,
+      profileImage: learnerInfo?.profileImage,
+      pendingActionCount: pendingActions.length,
+      completedActionCount: completedActions.length,
+      totalNotes: learnerNotes.length
+    };
+  });
+  
+  // Filter for all action items
+  const allActionItems = sessionNotes?.filter(note => 
+    note.isAction || note.noteType === 'action_item'
+  ) || [];
+  
+  // Filter action items by completion status
+  const pendingActions = allActionItems.filter(action => !action.actionCompleted);
+  const completedActions = allActionItems.filter(action => action.actionCompleted);
+  
+  // Filter by learner if one is selected
+  const filteredActionItems = allActionItems.filter(action => {
+    if (selectedLearner === 'all') return true;
+    
+    const sessionId = action.session?.id;
+    if (!sessionId) return false;
+    
+    const learnerInfo = sessionToLearner[sessionId];
+    return learnerInfo?.id.toString() === selectedLearner;
+  });
+  
+  // Apply additional filters for pending/completed status
+  const displayedActionItems = filteredActionItems.filter(action => {
+    if (selectedTab === 'pending') return !action.actionCompleted;
+    if (selectedTab === 'completed') return action.actionCompleted;
     return true;
-  }).sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+  }).sort((a, b) => {
+    // Sort by due date for pending actions (closest first)
+    if (selectedTab === 'pending' && a.actionDueDate && b.actionDueDate) {
+      return new Date(a.actionDueDate).getTime() - new Date(b.actionDueDate).getTime();
+    }
+    // Sort by timestamp for completed actions (most recent first)
+    return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
+  });
   
   // Handle toggling action completion status
-  const handleToggleActionComplete = (id: number, completed: boolean) => {
+  const handleToggleComplete = (id: number, completed: boolean) => {
     toggleActionCompleteMutation.mutate({ id, completed });
   };
   
   return (
     <div className="space-y-6">
-      <div className="bg-white p-6 rounded-md shadow-sm border">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-          <h2 className="text-xl font-bold">Session Notes & Action Items</h2>
-          
-          <div className="flex flex-col sm:flex-row items-center gap-3">
-            <Select value={filter} onValueChange={(value) => setFilter(value as any)}>
-              <SelectTrigger className="w-[140px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Items</SelectItem>
-                <SelectItem value="actions">Action Items</SelectItem>
-                <SelectItem value="notes">Notes Only</SelectItem>
-              </SelectContent>
-            </Select>
-            
-            <div className="relative w-full sm:w-auto">
-              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input 
-                placeholder="Search notes..."
-                className="pl-8 w-full sm:w-[200px]"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-              {search && (
-                <X 
-                  className="absolute right-2 top-2.5 h-4 w-4 text-muted-foreground cursor-pointer hover:text-foreground" 
-                  onClick={() => setSearch('')}
-                />
-              )}
-            </div>
-          </div>
+      <div className="bg-white rounded-lg border shadow-sm">
+        <div className="p-6 pb-3">
+          <h2 className="text-xl font-bold mb-2">Notes & Action Items</h2>
+          <p className="text-muted-foreground">
+            View and manage notes and action items for your coaching sessions
+          </p>
         </div>
         
-        <div className="space-y-4">
-          {filteredNotes && filteredNotes.length > 0 ? (
-            filteredNotes.map(note => (
-              <div 
-                key={note.id} 
-                className={cn(
-                  "border rounded-lg p-4 transition-all hover:border-primary/50",
-                  note.isAction ? "bg-yellow-50/50 border-yellow-200" : "bg-white"
+        <Tabs defaultValue="pending" value={selectedTab} onValueChange={setSelectedTab} className="w-full">
+          <div className="px-6">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="pending">Pending Items</TabsTrigger>
+              <TabsTrigger value="completed">Completed Items</TabsTrigger>
+            </TabsList>
+          </div>
+          
+          <div className="p-6 border-t mt-3">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+              <div className="flex items-center gap-2">
+                <Select 
+                  value={selectedLearner} 
+                  onValueChange={setSelectedLearner}
+                >
+                  <SelectTrigger className="w-[180px]">
+                    <SelectValue placeholder="Select Learner" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Learners</SelectItem>
+                    {learnersWithNotes.map(learner => (
+                      <SelectItem key={learner.id} value={learner.id.toString()}>
+                        {learner.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              <div className="relative w-full md:w-auto">
+                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input 
+                  placeholder="Search notes..."
+                  className="pl-8 w-full md:w-[250px]"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+                {search && (
+                  <X 
+                    className="absolute right-2 top-2.5 h-4 w-4 text-muted-foreground cursor-pointer hover:text-foreground" 
+                    onClick={() => setSearch('')}
+                  />
                 )}
-              >
-                <div className="flex items-start">
-                  <div className={cn(
-                    "p-2 rounded-full mr-3",
-                    note.isAction ? "bg-yellow-100" : "bg-primary/10"
-                  )}>
-                    {note.isAction ? (
-                      note.actionCompleted ? (
-                        <CheckSquare className="h-5 w-5 text-green-600" />
-                      ) : (
-                        <ClipboardListIcon className="h-5 w-5 text-amber-600" />
-                      )
-                    ) : (
-                      <FileText className="h-5 w-5 text-primary" />
-                    )}
-                  </div>
+              </div>
+            </div>
+            
+            <TabsContent value="pending" className="mt-0">
+              {displayedActionItems.length === 0 ? (
+                <div className="text-center py-12">
+                  <ClipboardListIcon className="h-12 w-12 text-muted-foreground/60 mx-auto mb-3" />
+                  <h3 className="text-lg font-medium mb-1">No pending action items</h3>
+                  <p className="text-muted-foreground mb-4">
+                    {selectedLearner === 'all' 
+                      ? 'There are no pending action items for any of your learners' 
+                      : 'This learner has no pending action items'}
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-8">
+                  {/* Due Soon */}
+                  {displayedActionItems.filter(a => a.actionDueDate && isDateSoon(new Date(a.actionDueDate))).length > 0 && (
+                    <>
+                      <h3 className="text-md font-medium text-red-500 flex items-center">
+                        <AlertCircle className="h-4 w-4 mr-2" />
+                        Due Soon
+                      </h3>
+                      <div className="space-y-3">
+                        {displayedActionItems
+                          .filter(a => a.actionDueDate && isDateSoon(new Date(a.actionDueDate)))
+                          .map(action => (
+                            <Card 
+                              key={action.id} 
+                              className="border-l-4 border-l-red-500 cursor-pointer hover:bg-gray-50 transition-colors"
+                              onClick={() => navigate(`/coaching/actions/${action.id}`)}
+                            >
+                              <CardHeader className="pb-2">
+                                <div className="flex justify-between items-start">
+                                  <div className="flex items-center">
+                                    <Avatar className="h-8 w-8 mr-2">
+                                      <AvatarImage src={action.author?.profileImage || undefined} />
+                                      <AvatarFallback>{getInitials(action.author?.displayName || 'User')}</AvatarFallback>
+                                    </Avatar>
+                                    <div>
+                                      <div className="font-medium">{action.author?.displayName || 'User'}</div>
+                                      <div className="text-xs text-muted-foreground">
+                                        {format(new Date(action.timestamp), 'MMM d, yyyy • h:mm a')}
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div className="flex gap-2">
+                                    <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200">
+                                      Due Soon
+                                    </Badge>
+                                  </div>
+                                </div>
+                              </CardHeader>
+                              <CardContent>
+                                <p className="whitespace-pre-wrap">{action.content}</p>
+                                
+                                {/* Session info for coach to know which learner this is for */}
+                                {action.session && (
+                                  <div className="mt-2 text-sm flex items-center gap-1 text-muted-foreground">
+                                    <Video className="h-3.5 w-3.5 mr-1" />
+                                    <span className="font-medium">Session:</span> 
+                                    {action.session.topic}
+                                    
+                                    {/* Show learner info if available */}
+                                    {action.session.id && sessionToLearner[action.session.id] && (
+                                      <span className="ml-2 flex items-center">
+                                        <User className="h-3.5 w-3.5 mr-1" />
+                                        <span className="font-medium">Learner:</span> 
+                                        {sessionToLearner[action.session.id].name}
+                                      </span>
+                                    )}
+                                  </div>
+                                )}
+                                
+                                {/* Date information */}
+                                <div className="mt-3 space-y-1">
+                                  {action.actionDueDate && (
+                                    <div className="text-sm flex items-center bg-red-50 text-red-700 rounded-md px-2 py-1 w-fit">
+                                      <Calendar className="h-4 w-4 mr-1.5" />
+                                      Due: {format(new Date(action.actionDueDate), 'MMM d, yyyy')}
+                                    </div>
+                                  )}
+                                  
+                                  {/* Resource link */}
+                                  {action.resourceLink && (
+                                    <div className="text-sm flex items-center text-muted-foreground">
+                                      <ExternalLink className="h-4 w-4 mr-1.5" />
+                                      <a 
+                                        href={action.resourceLink} 
+                                        target="_blank" 
+                                        rel="noopener noreferrer"
+                                        className="text-primary hover:underline truncate max-w-[300px]"
+                                      >
+                                        {action.resourceLink}
+                                      </a>
+                                    </div>
+                                  )}
+                                </div>
+                              </CardContent>
+                              <CardFooter className="pt-0 pb-3 flex justify-between">
+                                <div className="text-xs text-muted-foreground flex items-center">
+                                  <Link to={`/coaching/sessions/${action.sessionId}`} className="flex items-center hover:underline">
+                                    <Video className="h-3.5 w-3.5 mr-1" />
+                                    {action.session?.topic || `Session ${action.sessionId}`}
+                                  </Link>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <Button 
+                                    size="sm"
+                                    variant="outline" 
+                                    className="bg-green-50 hover:bg-green-100 border-green-200 text-green-700"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleToggleComplete(action.id, !action.actionCompleted);
+                                    }}
+                                    disabled={toggleActionCompleteMutation.isPending}
+                                  >
+                                    <CheckCircle className="h-4 w-4 mr-1" />
+                                    Mark Complete
+                                  </Button>
+                                  <Link to={`/coaching/sessions/${action.sessionId}`}>
+                                    <Button size="sm" variant="outline">View Session</Button>
+                                  </Link>
+                                </div>
+                              </CardFooter>
+                            </Card>
+                          ))}
+                      </div>
+                    </>
+                  )}
                   
-                  <div className="flex-1">
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-1">
-                      <div className="flex items-center gap-2">
-                        <h4 className="font-medium">
-                          {note.noteType === 'key_point' ? 'Key Point' : 
-                           note.noteType === 'action_item' ? 'Action Item' : 
-                           'Session Note'}
-                        </h4>
-                        {note.isPrivate && (
-                          <Badge variant="outline" className="text-xs">Private</Badge>
+                  {/* Upcoming/Regular */}
+                  {displayedActionItems.filter(a => !a.actionDueDate || !isDateSoon(new Date(a.actionDueDate))).length > 0 && (
+                    <>
+                      <h3 className="text-md font-medium text-muted-foreground mt-8">Upcoming</h3>
+                      <div className="space-y-3">
+                        {displayedActionItems
+                          .filter(a => !a.actionDueDate || !isDateSoon(new Date(a.actionDueDate)))
+                          .map(action => (
+                            <Card 
+                              key={action.id} 
+                              className="border-l-4 border-l-blue-500 cursor-pointer hover:bg-gray-50 transition-colors"
+                              onClick={() => navigate(`/coaching/actions/${action.id}`)}
+                            >
+                              <CardHeader className="pb-2">
+                                <div className="flex justify-between items-start">
+                                  <div className="flex items-center">
+                                    <Avatar className="h-8 w-8 mr-2">
+                                      <AvatarImage src={action.author?.profileImage || undefined} />
+                                      <AvatarFallback>{getInitials(action.author?.displayName || 'User')}</AvatarFallback>
+                                    </Avatar>
+                                    <div>
+                                      <div className="font-medium">{action.author?.displayName || 'User'}</div>
+                                      <div className="text-xs text-muted-foreground">
+                                        {format(new Date(action.timestamp), 'MMM d, yyyy • h:mm a')}
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div className="flex gap-2">
+                                    <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+                                      Pending
+                                    </Badge>
+                                  </div>
+                                </div>
+                              </CardHeader>
+                              <CardContent>
+                                <p className="whitespace-pre-wrap">{action.content}</p>
+                                
+                                {/* Session info for coach to know which learner this is for */}
+                                {action.session && (
+                                  <div className="mt-2 text-sm flex items-center gap-1 text-muted-foreground">
+                                    <Video className="h-3.5 w-3.5 mr-1" />
+                                    <span className="font-medium">Session:</span> 
+                                    {action.session.topic}
+                                    
+                                    {/* Show learner info if available */}
+                                    {action.session.id && sessionToLearner[action.session.id] && (
+                                      <span className="ml-2 flex items-center">
+                                        <User className="h-3.5 w-3.5 mr-1" />
+                                        <span className="font-medium">Learner:</span> 
+                                        {sessionToLearner[action.session.id].name}
+                                      </span>
+                                    )}
+                                  </div>
+                                )}
+                                
+                                {/* Date information */}
+                                <div className="mt-3 space-y-1">
+                                  {action.actionDueDate && (
+                                    <div className="text-sm flex items-center bg-gray-100 text-muted-foreground rounded-md px-2 py-1 w-fit">
+                                      <Calendar className="h-4 w-4 mr-1.5" />
+                                      Due: {format(new Date(action.actionDueDate), 'MMM d, yyyy')}
+                                    </div>
+                                  )}
+                                  
+                                  {/* Resource link */}
+                                  {action.resourceLink && (
+                                    <div className="text-sm flex items-center text-muted-foreground">
+                                      <ExternalLink className="h-4 w-4 mr-1.5" />
+                                      <a 
+                                        href={action.resourceLink} 
+                                        target="_blank" 
+                                        rel="noopener noreferrer"
+                                        className="text-primary hover:underline truncate max-w-[300px]"
+                                      >
+                                        {action.resourceLink}
+                                      </a>
+                                    </div>
+                                  )}
+                                </div>
+                              </CardContent>
+                              <CardFooter className="pt-0 pb-3 flex justify-between">
+                                <div className="text-xs text-muted-foreground flex items-center">
+                                  <Link to={`/coaching/sessions/${action.sessionId}`} className="flex items-center hover:underline">
+                                    <Video className="h-3.5 w-3.5 mr-1" />
+                                    {action.session?.topic || `Session ${action.sessionId}`}
+                                  </Link>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <Button 
+                                    size="sm"
+                                    variant="outline" 
+                                    className="bg-green-50 hover:bg-green-100 border-green-200 text-green-700"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleToggleComplete(action.id, !action.actionCompleted);
+                                    }}
+                                    disabled={toggleActionCompleteMutation.isPending}
+                                  >
+                                    <CheckCircle className="h-4 w-4 mr-1" />
+                                    Mark Complete
+                                  </Button>
+                                  <Link to={`/coaching/sessions/${action.sessionId}`}>
+                                    <Button size="sm" variant="outline">View Session</Button>
+                                  </Link>
+                                </div>
+                              </CardFooter>
+                            </Card>
+                          ))}
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+            </TabsContent>
+            
+            <TabsContent value="completed" className="mt-0">
+              {displayedActionItems.length === 0 ? (
+                <div className="text-center py-12">
+                  <CheckCircle className="h-12 w-12 text-muted-foreground/60 mx-auto mb-3" />
+                  <h3 className="text-lg font-medium mb-1">No completed action items</h3>
+                  <p className="text-muted-foreground mb-4">
+                    {selectedLearner === 'all' 
+                      ? 'There are no completed action items for any of your learners' 
+                      : 'This learner has no completed action items'}
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {displayedActionItems.map(action => (
+                    <Card 
+                      key={action.id} 
+                      className="border-l-4 border-l-green-500 opacity-80 cursor-pointer hover:bg-gray-50 transition-colors"
+                      onClick={() => navigate(`/coaching/actions/${action.id}`)}
+                    >
+                      <CardHeader className="pb-2">
+                        <div className="flex justify-between items-start">
+                          <div className="flex items-center">
+                            <Avatar className="h-8 w-8 mr-2">
+                              <AvatarImage src={action.author?.profileImage || undefined} />
+                              <AvatarFallback>{getInitials(action.author?.displayName || 'User')}</AvatarFallback>
+                            </Avatar>
+                            <div>
+                              <div className="font-medium">{action.author?.displayName || 'User'}</div>
+                              <div className="text-xs text-muted-foreground">
+                                {format(new Date(action.timestamp), 'MMM d, yyyy • h:mm a')}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex gap-2">
+                            <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                              Completed
+                            </Badge>
+                          </div>
+                        </div>
+                      </CardHeader>
+                      <CardContent>
+                        <p className="whitespace-pre-wrap line-through text-muted-foreground">{action.content}</p>
+                        
+                        {/* Session info for coach to know which learner this is for */}
+                        {action.session && (
+                          <div className="mt-2 text-sm flex items-center gap-1 text-muted-foreground">
+                            <Video className="h-3.5 w-3.5 mr-1" />
+                            <span className="font-medium">Session:</span> 
+                            {action.session.topic}
+                            
+                            {/* Show learner info if available */}
+                            {action.session.id && sessionToLearner[action.session.id] && (
+                              <span className="ml-2 flex items-center">
+                                <User className="h-3.5 w-3.5 mr-1" />
+                                <span className="font-medium">Learner:</span> 
+                                {sessionToLearner[action.session.id].name}
+                              </span>
+                            )}
+                          </div>
                         )}
-                      </div>
-                      
-                      <div className="text-sm text-muted-foreground flex items-center gap-1 mt-1 sm:mt-0">
-                        <History className="h-3.5 w-3.5" />
-                        {new Date(note.timestamp).toLocaleDateString()} at {new Date(note.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
-                      </div>
-                    </div>
-                    
-                    {note.session && (
-                      <Link to={`/coaching/sessions/${note.session.id}`} className="text-sm text-primary hover:underline block mb-2">
-                        {note.session.topic} ({new Date(note.session.scheduledAt).toLocaleDateString()})
-                      </Link>
-                    )}
-                    
-                    <p className="text-sm whitespace-pre-wrap">{note.content}</p>
-                    
-                    {note.isAction && (
-                      <div className="mt-3 pt-3 border-t flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          {note.actionDueDate && (
-                            <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                              <Calendar className="h-3.5 w-3.5" />
-                              Due: {new Date(note.actionDueDate).toLocaleDateString()}
+                        
+                        {/* Date information */}
+                        <div className="mt-3 space-y-1">
+                          {action.actionDueDate && (
+                            <div className="text-sm flex items-center bg-gray-100 text-muted-foreground line-through rounded-md px-2 py-1 w-fit">
+                              <Calendar className="h-4 w-4 mr-1.5" />
+                              Due: {format(new Date(action.actionDueDate), 'MMM d, yyyy')}
+                            </div>
+                          )}
+                          
+                          {/* Resource link */}
+                          {action.resourceLink && (
+                            <div className="text-sm flex items-center text-muted-foreground">
+                              <ExternalLink className="h-4 w-4 mr-1.5" />
+                              <a 
+                                href={action.resourceLink} 
+                                target="_blank" 
+                                rel="noopener noreferrer"
+                                className="text-primary hover:underline truncate max-w-[300px] line-through"
+                              >
+                                {action.resourceLink}
+                              </a>
                             </div>
                           )}
                         </div>
-                        
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm text-muted-foreground">Mark as completed:</span>
-                          <Checkbox 
-                            id={`action-${note.id}`} 
-                            checked={note.actionCompleted} 
-                            onCheckedChange={() => handleToggleActionComplete(note.id, !note.actionCompleted)}
-                          />
+                      </CardContent>
+                      <CardFooter className="pt-0 pb-3 flex justify-between">
+                        <div className="text-xs text-muted-foreground flex items-center">
+                          <Link to={`/coaching/sessions/${action.sessionId}`} className="flex items-center hover:underline">
+                            <Video className="h-3.5 w-3.5 mr-1" />
+                            {action.session?.topic || `Session ${action.sessionId}`}
+                          </Link>
                         </div>
-                      </div>
-                    )}
-                  </div>
+                        <Button 
+                          size="sm"
+                          variant="outline" 
+                          className="bg-blue-50 hover:bg-blue-100 border-blue-200 text-blue-700"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleToggleComplete(action.id, !action.actionCompleted);
+                          }}
+                          disabled={toggleActionCompleteMutation.isPending}
+                        >
+                          <X className="h-4 w-4 mr-1" />
+                          Mark Incomplete
+                        </Button>
+                      </CardFooter>
+                    </Card>
+                  ))}
                 </div>
-              </div>
-            ))
-          ) : (
-            <div className="text-center py-12">
-              <SearchX className="h-12 w-12 text-muted-foreground/60 mx-auto mb-3" />
-              <h3 className="text-lg font-medium mb-1">No notes found</h3>
-              <p className="text-muted-foreground">
-                {search 
-                  ? 'Try adjusting your search or filters' 
-                  : (filter === 'actions' 
-                    ? 'No action items found' 
-                    : 'No notes found')}
-              </p>
+              )}
+            </TabsContent>
+          </div>
+        </Tabs>
+        
+        {/* Learner Summary Section */}
+        {selectedLearner === 'all' && (
+          <div className="p-6 border-t mt-4">
+            <h3 className="text-md font-medium mb-4">Learner Summaries</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {learnersWithNotes.map(learner => (
+                <Card key={learner.id} className="hover:border-primary/50 transition-colors cursor-pointer"
+                  onClick={() => setSelectedLearner(learner.id.toString())}>
+                  <CardHeader className="pb-2">
+                    <div className="flex items-center">
+                      <Avatar className="h-8 w-8 mr-2">
+                        <AvatarImage src={learner.profileImage || undefined} />
+                        <AvatarFallback>{getInitials(learner.name)}</AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <div className="font-medium">{learner.name}</div>
+                        <div className="text-xs text-muted-foreground">{learner.email}</div>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="pb-4">
+                    <div className="grid grid-cols-2 gap-2 text-sm">
+                      <div className="flex items-center gap-1.5">
+                        <div className="p-1.5 rounded-full bg-blue-50">
+                          <ClipboardListIcon className="h-3.5 w-3.5 text-blue-700" />
+                        </div>
+                        <span>Pending: {learner.pendingActionCount}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <div className="p-1.5 rounded-full bg-green-50">
+                          <CheckCircle className="h-3.5 w-3.5 text-green-700" />
+                        </div>
+                        <span>Completed: {learner.completedActionCount}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 col-span-2">
+                        <div className="p-1.5 rounded-full bg-gray-100">
+                          <FileText className="h-3.5 w-3.5 text-gray-700" />
+                        </div>
+                        <span>Total Notes: {learner.totalNotes}</span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -1995,6 +2471,18 @@ export default function CoachDashboard() {
   const coachSessions = coachSessionsResponse?.success ? coachSessionsResponse.data : null;
   const sessionNotes = coachNotesResponse?.success ? coachNotesResponse.data : null;
   
+  // Fetch assigned learners for the coach
+  const {
+    data: assignedLearnersResponse,
+    isLoading: learnersLoading,
+    error: learnersError
+  } = useQuery<ApiResponse<any[]>>({
+    queryKey: ['/api/coach-learner-assignments/coach', coachProfile?.id],
+    enabled: isAuthenticated && !!coachProfile?.id && (user?.userType === 'coach' || user?.isAdmin)
+  });
+  
+  const assignedLearners = assignedLearnersResponse?.success ? assignedLearnersResponse.data : [];
+  
   // Handle errors with useEffect to avoid re-renders
   useEffect(() => {
     if (profileError) {
@@ -2379,6 +2867,7 @@ export default function CoachDashboard() {
           <NotesTab 
             sessionNotes={sessionNotes}
             toggleActionCompleteMutation={toggleActionCompleteMutation}
+            assignedLearners={assignedLearners}
           />
         )}
         
