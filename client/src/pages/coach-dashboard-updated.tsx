@@ -236,6 +236,20 @@ const createCoachNavSections = (activeTab: string, setTabFn: (tab: string) => vo
       ]
     },
     {
+      id: "availability",
+      label: "Availability",
+      icon: Clock,
+      items: [
+        {
+          to: "#",
+          onClick: () => setTabFn('availability'),
+          label: "Manage Availability",
+          icon: Clock,
+          active: activeTab === 'availability'
+        },
+      ]
+    },
+    {
       id: "coachees",
       label: "My Coachees",
       icon: UsersIcon,
