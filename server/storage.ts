@@ -2576,6 +2576,47 @@ export class DatabaseStorage implements IStorage {
       throw error;
     }
   }
+  
+  async getAllAssessmentAssignmentsWithDetails(): Promise<(AssessmentAssignment & {
+    assessment?: Assessment;
+    assignedToUser?: User;
+    assignedByUser?: User;
+    respondents?: AssessmentRespondent[];
+  })[]> {
+    try {
+      console.log("[Storage] Getting all assessment assignments with details");
+      
+      // First, get all assessment assignments with basic relations
+      const assignments = await db.query.assessmentAssignments.findMany({
+        with: {
+          assessment: true,
+          assignedToUser: true,
+          assignedByUser: true,
+        },
+        orderBy: desc(assessmentAssignments.createdAt),
+      });
+      
+      // For each assignment, get its respondents
+      const assignmentsWithRespondents = await Promise.all(
+        assignments.map(async (assignment) => {
+          const respondents = await db.query.assessmentRespondents.findMany({
+            where: eq(assessmentRespondents.assessmentAssignmentId, assignment.id),
+          });
+          
+          return {
+            ...assignment,
+            respondents,
+          };
+        })
+      );
+      
+      console.log(`[Storage] Found ${assignmentsWithRespondents.length} assessment assignments with respondent details`);
+      return assignmentsWithRespondents;
+    } catch (error) {
+      console.error("Error getting all assessment assignments with details:", error);
+      throw error;
+    }
+  }
 
   async updateAssessmentAssignmentStatus(
     id: number, 
