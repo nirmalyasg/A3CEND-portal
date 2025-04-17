@@ -1461,9 +1461,9 @@ export default function CoachingSessionsPage({ params }: { params?: { id: string
   // We don't need custom navigation since the DashboardLayout already has
   // the My Coachees link in both Sessions and Coaching sections
   
-  // Use "coaching" as the active section when accessed via /coaching/schedule/:id route
-  // Otherwise use "sessions" for normal access
-  const activeSection = coachId ? "coaching" : "sessions";
+  // For consistent coach experience, always use "sessions" as the active section 
+  // when the user is a coach, regardless of how the page is accessed
+  const activeSection = isCoach ? "sessions" : (coachId ? "coaching" : "sessions");
 
   if (loadingSessions) {
     return (
