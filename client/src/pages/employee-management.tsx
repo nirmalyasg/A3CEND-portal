@@ -1,7 +1,15 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import DashboardLayout from "@/components/layout/dashboard-layout";
-import { Coach, CoachCohort,  Skill, EmployeeCohort, insertEmployeeCohortSchema } from "@shared/schema";
+import { Coach, CoachCohort, Skill, employeeCohorts, insertEmployeeCohortSchema } from "@shared/schema";
+
+interface EmployeeCohort {
+  id: number;
+  name: string;
+  description: string;
+  locationPreference: string;
+  employeeIds: number[];
+}
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -43,6 +51,16 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { DataTable } from "@/components/ui/data-table";
 
 interface EmployeeProfile {
@@ -90,12 +108,9 @@ export default function EmployeeManagementPage() {
   
   const deleteUserMutation = useMutation({
     mutationFn: async (email: string) => {
-      const response = await apiRequest("DELETE", `/api/users/email/${email}`);
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => null);
-        throw new Error(errorData?.message || 'Failed to delete user');
-      }
-      return response.json();
+      return await apiRequest(`/api/users/email/${email}`, {
+        method: "DELETE"
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/employees"] });
@@ -136,13 +151,10 @@ export default function EmployeeManagementPage() {
         employeeIds: selectedEmployeeIds,
       };
 
-      const response = await apiRequest("POST", "/api/employee-cohorts", cohortData);
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => null);
-        throw new Error(errorData?.message || 'Failed to create cohort');
-      }
-
-      return response.json();
+      return await apiRequest("/api/employee-cohorts", {
+        method: "POST", 
+        body: JSON.stringify(cohortData)
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/employee-cohorts"] });
@@ -289,21 +301,40 @@ export default function EmployeeManagementPage() {
       id: "actions",
       cell: ({ row }: { row: any }) => {
         const employee = row.original;
+        const [isAlertOpen, setIsAlertOpen] = useState(false);
         
         return (
           <div className="flex items-center justify-end" onClick={(e) => e.stopPropagation()}>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => {
-                if (confirm(`Are you sure you want to delete user ${employee.firstName} ${employee.lastName}?`)) {
-                  deleteUserMutation.mutate(employee.email);
-                }
-              }}
-              title="Delete User"
-            >
-              <Trash className="h-4 w-4 text-red-500" />
-            </Button>
+            <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setIsAlertOpen(true)}
+                title="Delete User"
+              >
+                <Trash className="h-4 w-4 text-red-500" />
+              </Button>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This will permanently delete the user <strong>{employee.firstName} {employee.lastName}</strong> ({employee.email}) 
+                    and all associated data. This action cannot be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={() => {
+                      deleteUserMutation.mutate(employee.email);
+                    }}
+                    className="bg-red-600 hover:bg-red-700"
+                  >
+                    Delete User
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
         );
       },
