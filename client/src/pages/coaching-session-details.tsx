@@ -126,7 +126,7 @@ export default function CoachingSessionDetailsPage() {
   
   if (isError || !sessionResponse || !sessionResponse.data) {
     return (
-      <DashboardLayout>
+      <DashboardLayout initialActiveSection="sessions">
         <div className="container py-6">
           <div className="flex flex-col items-center justify-center min-h-[400px] text-center max-w-md mx-auto">
             <AlertTriangle className="h-12 w-12 text-red-500 mb-4" />
