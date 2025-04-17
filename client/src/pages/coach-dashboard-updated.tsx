@@ -1919,7 +1919,8 @@ export default function CoachDashboard() {
   const tabFromUrl = searchParams.get('tab');
   
   // State for tabs and forms
-  const [activeTab, setActiveTab] = useState(tabFromUrl || "dashboard");
+  // Default to "coachees" instead of "dashboard" since coach dashboard displays the coachees view
+  const [activeTab, setActiveTab] = useState(tabFromUrl || "coachees");
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   const [startTime, setStartTime] = useState("09:00");
   const [endTime, setEndTime] = useState("17:00");
