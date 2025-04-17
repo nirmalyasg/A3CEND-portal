@@ -274,10 +274,11 @@ interface ProfileTabProps {
   showEditProfile: boolean;
   setShowEditProfile: (value: boolean) => void;
   handleUpdateCoachProfile: () => void;
+  setShowNewSlotDialog?: (value: boolean) => void;
 }
 
 // Tab Components
-const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditProfile, setShowEditProfile, handleUpdateCoachProfile }) => {
+const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditProfile, setShowEditProfile, handleUpdateCoachProfile, setShowNewSlotDialog }) => {
   // Reference for file input
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [profileTab, setProfileTab] = useState("professional");
@@ -823,7 +824,7 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                           variant="outline" 
                           size="sm" 
                           className="mr-2"
-                          onClick={() => setShowNewSlotDialog(true)}
+                          onClick={() => setShowNewSlotDialog && setShowNewSlotDialog(true)}
                         >
                           <Plus className="h-4 w-4 mr-1" />
                           Add New Slot
@@ -1496,11 +1497,17 @@ const NotesTab: React.FC<{
     
     // Populate the session-to-learner map from notes and assigned learners
     for (const note of sessionNotes) {
-      if (note.session && !sessionToLearner[note.session.id]) {
+      if (note.session && note.session.id && !sessionToLearner[note.session.id]) {
         // Try to find the session in the coach's sessions to get learner info
         const session = sessionNotes.find(n => n.session?.id === note.session?.id);
         if (session && session.learner) {
-          sessionToLearner[note.session.id] = session.learner;
+          // Create a learner object with the required properties
+          sessionToLearner[note.session.id] = {
+            id: session.learner.id,
+            name: session.learner.name || "Unknown Learner",
+            email: session.learner.email,
+            profileImage: session.learner.profileImage
+          };
         }
       }
     }
