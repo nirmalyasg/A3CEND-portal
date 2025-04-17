@@ -23,7 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { MultiSelect, type Option } from "@/components/ui/multi-select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { formatDateForDateTimeInput, parseDateFromDateTimeInput, formatISTDateTime } from "@shared/timezone";
+import { formatDateForDateTimeInput, parseDateFromDateTimeInput, formatISTDateTime, convertToIST } from "@shared/timezone";
 import {
   AlertDialog,
   AlertDialogAction,
