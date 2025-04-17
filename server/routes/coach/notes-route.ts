@@ -41,13 +41,19 @@ router.get('/notes', requireCoach, async (req, res) => {
         u.display_name as author_display_name,
         u.profile_image as author_profile_image,
         cs.topic as session_topic,
-        cs.scheduled_at as session_scheduled_at
+        cs.scheduled_at as session_scheduled_at,
+        cs.user_id as learner_id,
+        lu.display_name as learner_display_name,
+        lu.email as learner_email,
+        lu.profile_image as learner_profile_image
       FROM 
         session_notes sn
       LEFT JOIN 
         users u ON sn.author_id = u.id
       LEFT JOIN 
         coaching_sessions cs ON sn.session_id = cs.id
+      LEFT JOIN
+        users lu ON cs.user_id = lu.id
       WHERE 
         sn.session_id IN (${sql.join(sessionIds, sql`, `)})
       ORDER BY 
@@ -74,7 +80,13 @@ router.get('/notes', requireCoach, async (req, res) => {
         id: row.session_id,
         topic: row.session_topic,
         scheduledAt: row.session_scheduled_at
-      }
+      },
+      learner: row.learner_id ? {
+        id: row.learner_id,
+        name: row.learner_display_name,
+        email: row.learner_email,
+        profileImage: row.learner_profile_image
+      } : undefined
     }));
     
     return res.json({
