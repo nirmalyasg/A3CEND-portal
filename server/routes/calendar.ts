@@ -25,6 +25,126 @@ function checkCalendarCredentials(req: Request, res: Response, next: Function) {
   next();
 }
 
+// Cancel calendar invite for a webinar
+// This endpoint is called when a webinar is updated and the calendar invite needs to be cancelled
+calendarRouter.post('/webinar/:id/cancel-calendar-invite', checkCalendarCredentials, async (req: Request, res: Response) => {
+  try {
+    const webinarId = parseInt(req.params.id);
+    const webinar = await db.query.webinars.findFirst({
+      where: (webinars, { eq }) => eq(webinars.id, webinarId)
+    });
+
+    if (!webinar) {
+      return res.status(404).json({ 
+        success: false, 
+        error: "Webinar not found" 
+      });
+    }
+
+    // Check if the webinar has a meeting ID
+    if (!webinar.meetingId) {
+      return res.status(400).json({
+        success: false,
+        error: "No meeting associated with this webinar"
+      });
+    }
+
+    console.log(`Cancelling Teams meeting for webinar ${webinarId} with meeting ID ${webinar.meetingId}`);
+
+    // First, try to cancel the Teams meeting
+    let teamsCancellationResult = false;
+    try {
+      teamsCancellationResult = await cancelTeamsMeeting(webinar.meetingId);
+      console.log(`Teams meeting cancellation result: ${teamsCancellationResult ? 'Success' : 'Failed'}`);
+    } catch (teamsError) {
+      console.error("Error cancelling Teams meeting:", teamsError);
+      // Continue even if Teams cancellation fails
+    }
+
+    // Create calendar event for cancellation notification
+    const startTime = new Date(webinar.scheduledAt);
+    const endTime = new Date(new Date(webinar.scheduledAt).getTime() + (webinar.duration * 60000));
+
+    // Attempt to send cancellation emails
+    try {
+      // Get attendees for the cancellation notice
+      // FIXED: Use the same logic as the calendar invite to ensure consistency
+      const attendees = [];
+      
+      // Include some fixed recipients
+      if (process.env.SMTP_USER) {
+        attendees.push({
+          name: 'System Account',
+          email: process.env.SMTP_USER
+        });
+      }
+      
+      // Include admin user if available
+      const currentUser = await db.query.users.findFirst({
+        where: (users, { eq }) => eq(users.id, (req.session as SessionData).userId || 1)
+      });
+      
+      if (currentUser?.email) {
+        attendees.push({
+          name: currentUser.displayName || 'Admin User',
+          email: currentUser.email
+        });
+      }
+
+      // Create calendar event for cancellation
+      const calendarEvent: CalendarEvent = {
+        title: webinar.title,
+        description: webinar.description,
+        startTime,
+        endTime,
+        location: webinar.meetingUrl || "Online Meeting",
+        url: webinar.meetingUrl,
+        organizer: {
+          name: "Learning Management System",
+          email: process.env.SMTP_USER || "noreply@example.com"
+        },
+        attendees
+      };
+
+      // Send cancellation emails
+      const cancellationResult = await sendCalendarCancellation(
+        calendarEvent, 
+        "Webinar details have been updated. A new calendar invite will be sent shortly."
+      );
+
+      // Update webinar to remove meeting details
+      await db.update(webinars).set({
+        meetingUrl: null,
+        meetingId: null,
+        calendarEventId: null
+      }).where(eq(webinars.id, webinarId));
+
+      return res.json({
+        success: true,
+        teamsCancellation: teamsCancellationResult,
+        emailCancellation: cancellationResult.success,
+        message: "Calendar invite cancelled successfully"
+      });
+    } catch (error) {
+      console.error("Error sending calendar cancellation:", error);
+      
+      return res.status(500).json({
+        success: false,
+        error: "Failed to send calendar cancellation",
+        details: (error as Error).message
+      });
+    }
+  } catch (error) {
+    console.error("Error cancelling calendar invite:", error);
+    
+    return res.status(500).json({
+      success: false,
+      error: "Failed to cancel calendar invite",
+      details: (error as Error).message
+    });
+  }
+});
+
 // Send calendar invite for a webinar
 // Use custom auth check to handle direct API calls that might come from other endpoints
 calendarRouter.post('/webinar/:id/calendar-invite', checkCalendarCredentials, async (req: Request, res: Response) => {

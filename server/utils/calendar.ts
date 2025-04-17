@@ -161,8 +161,8 @@ export async function sendCalendarCancellation(
     // Set a unique ID for the event
     calendarEvent.uid(`lms-meeting-cancelled-${Date.now()}@lms.example.com`);
     
-    // Set the event status to cancelled
-    calendarEvent.status('CANCELLED');
+    // Set the event status to cancelled - use the enum value
+    calendarEvent.status('CANCELLED' as any);
     
     // Add organizer
     calendarEvent.organizer({
@@ -170,13 +170,13 @@ export async function sendCalendarCancellation(
       email: event.organizer.email
     });
     
-    // Add attendees
+    // Add attendees - use the correct role format
     event.attendees.forEach(attendee => {
       calendarEvent.attendees([
         {
           name: attendee.name,
           email: attendee.email,
-          role: 'REQ-PARTICIPANT'
+          role: 'req-participant' as any
         }
       ]);
     });
