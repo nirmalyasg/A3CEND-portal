@@ -21,7 +21,6 @@ interface DataTableProps<TData> {
   data: TData[];
   pagination?: boolean;
   onRowClick?: (row: any) => void;
-  state?: any;
 }
 
 export function DataTable<TData>({
@@ -29,12 +28,10 @@ export function DataTable<TData>({
   data,
   pagination = false,
   onRowClick,
-  state,
 }: DataTableProps<TData>) {
   const table = useReactTable({
     data,
     columns,
-    state: state || {},
     getCoreRowModel: getCoreRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
   });

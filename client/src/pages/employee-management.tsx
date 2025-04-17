@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Coach, CoachCohort, Skill, employeeCohorts, insertEmployeeCohortSchema } from "@shared/schema";
@@ -60,7 +60,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { DataTable } from "@/components/ui/data-table";
 
@@ -92,8 +91,6 @@ const PERFORMANCE_RANGES = [
 ];
 
 type UpdateCohortInput = z.infer<typeof insertEmployeeCohortSchema>;
-
-
 
 export default function EmployeeManagementPage() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -302,40 +299,50 @@ export default function EmployeeManagementPage() {
     },
     {
       id: "actions",
-      enableSorting: false,
-      header: () => <div className="text-right">Actions</div>,
       cell: ({ row }: { row: any }) => {
         const employee = row.original;
+        const [isAlertOpen, setIsAlertOpen] = useState(false);
         
         return (
           <div className="flex items-center justify-end" onClick={(e) => e.stopPropagation()}>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={(e) => {
-                e.stopPropagation();
-                if (confirm(`Are you sure you want to delete ${employee.firstName} ${employee.lastName}?`)) {
-                  deleteUserMutation.mutate(employee.email);
-                }
-              }}
-              title="Delete User"
-            >
-              <Trash className="h-4 w-4 text-red-500" />
-            </Button>
+            <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setIsAlertOpen(true)}
+                title="Delete User"
+              >
+                <Trash className="h-4 w-4 text-red-500" />
+              </Button>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This will permanently delete the user <strong>{employee.firstName} {employee.lastName}</strong> ({employee.email}) 
+                    and all associated data. This action cannot be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={() => {
+                      deleteUserMutation.mutate(employee.email);
+                    }}
+                    className="bg-red-600 hover:bg-red-700"
+                  >
+                    Delete User
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
         );
       },
     },
   ];
 
-  // Navigate to employee details page only if a non-interactive element is clicked
   const handleRowClick = (row: any) => {
-    // Don't navigate when checkbox, delete button, or other interactive elements are clicked
     console.log("Clicked employee row:", row.original);
-    
-    // This event has already happened, so we can't prevent it here
-    // The e.stopPropagation() calls in our interactive elements are what
-    // actually prevent this from happening when buttons/checkboxes are clicked
     setLocation(`/admin/employees/${row.original.id}`);
   };
 
