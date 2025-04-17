@@ -788,7 +788,7 @@ export default function CoachingSessionPage() {
         <div className="flex items-center justify-between p-4 bg-white border-b shadow-sm">
           <div className="flex items-center">
             <Button asChild variant="ghost" size="sm" className="mr-4 rounded-full">
-              <Link to="/coaching/sessions">
+              <Link to="/coach-dashboard?tab=sessions">
                 <ArrowLeft className="mr-2 h-4 w-4" />
                 Back
               </Link>
