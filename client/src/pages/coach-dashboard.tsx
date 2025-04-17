@@ -2330,6 +2330,13 @@ export default function CoachDashboard() {
             Profile
           </Link>
           <Link 
+            to="/coach-dashboard?tab=availability" 
+            className={`px-4 py-2 font-medium text-sm transition-colors relative ${activeTab === 'availability' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
+            onClick={() => handleTopMenuClick('availability')}
+          >
+            Availability
+          </Link>
+          <Link 
             to="/coach-dashboard?tab=learners" 
             className={`px-4 py-2 font-medium text-sm transition-colors relative ${activeTab === 'learners' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
             onClick={() => handleTopMenuClick('learners')}
@@ -2349,13 +2356,6 @@ export default function CoachDashboard() {
             onClick={() => handleTopMenuClick('notes')}
           >
             Notes & Actions
-          </Link>
-          <Link 
-            to="/coach-dashboard?tab=availability" 
-            className={`px-4 py-2 font-medium text-sm transition-colors relative ${activeTab === 'availability' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
-            onClick={() => handleTopMenuClick('availability')}
-          >
-            Availability
           </Link>
         </div>
       </div>
