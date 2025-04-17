@@ -269,15 +269,21 @@ const createCoachNavSections = (activeTab: string, setTabFn: (tab: string) => vo
       icon: CalendarIcon,
       items: [
         { 
-          to: "#", 
-          onClick: () => setTabFn('sessions'), 
+          to: "/coach-dashboard?tab=sessions", 
+          onClick: (e) => {
+            e.preventDefault();
+            setTabFn('sessions');
+          }, 
           label: "Upcoming Sessions", 
           icon: CalendarIcon,
           active: activeTab === 'sessions'
         },
         { 
-          to: "#", 
-          onClick: () => setTabFn('coachees'), 
+          to: "/coach-dashboard?tab=coachees", 
+          onClick: (e) => {
+            e.preventDefault();
+            setTabFn('coachees');
+          }, 
           label: "My Coachees", 
           icon: UsersIcon,
           active: activeTab === 'coachees'
@@ -290,8 +296,11 @@ const createCoachNavSections = (activeTab: string, setTabFn: (tab: string) => vo
       icon: ClipboardListIcon,
       items: [
         { 
-          to: "#", 
-          onClick: () => setTabFn('notes'), 
+          to: "/coach-dashboard?tab=notes", 
+          onClick: (e) => {
+            e.preventDefault();
+            setTabFn('notes');
+          }, 
           label: "Session Notes", 
           icon: ClipboardListIcon,
           active: activeTab === 'notes'
