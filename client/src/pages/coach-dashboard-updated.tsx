@@ -6,6 +6,7 @@ import { Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
@@ -1617,6 +1618,7 @@ const NotesTab: React.FC<{
   // Log the learner IDs for debugging
   console.log('Assigned learner IDs:', assignedLearnerIds);
   console.log('Session to learner mapping:', sessionToLearner);
+  console.log('Session notes count:', sessionNotes?.length || 0);
 
   // Filter notes to only include those related to assigned learners
   const filteredNotes = sessionNotes?.filter(note => {
@@ -1646,17 +1648,22 @@ const NotesTab: React.FC<{
   const filteredActionItems = allActionItems.filter(action => {
     if (selectedLearner === 'all') return true;
     
+    console.log("Filtering action item for learner:", selectedLearner, "Action item:", action.id);
+    
     // Check if the action has a direct learner association
     if (action.learner && action.learner.id) {
+      console.log("  - Action has direct learner:", action.learner.id);
       return action.learner.id.toString() === selectedLearner;
     }
     
     // Check if the action has a session with a learner
     const sessionId = action.session?.id;
     if (sessionId && sessionToLearner[sessionId]) {
+      console.log("  - Action has session with learner:", sessionToLearner[sessionId].id);
       return sessionToLearner[sessionId].id.toString() === selectedLearner;
     }
     
+    console.log("  - Action has no learner association");
     return false;
   });
   
