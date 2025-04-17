@@ -309,13 +309,13 @@ export default function CoachingSessionDetailsPage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-start gap-3">
-                  <Calendar className="h-5 w-5 text-muted-foreground mt-0.5" />
+                  <Calendar className="h-6 w-6 text-primary mt-0.5" />
                   <div>
-                    <p className="font-medium">Date & Time</p>
-                    <p className="text-muted-foreground">
+                    <p className="font-medium text-lg mb-1">Date & Time</p>
+                    <p className="text-gray-800 font-medium text-base">
                       {format(sessionDate, "EEEE, MMMM d, yyyy")}
                     </p>
-                    <p className="text-muted-foreground">
+                    <p className="text-primary font-medium text-base">
                       {format(sessionDate, "h:mm a")} - {format(new Date(sessionDate.getTime() + sessionData.duration * 60000), "h:mm a")}
                     </p>
                   </div>
@@ -419,15 +419,26 @@ export default function CoachingSessionDetailsPage() {
               <CardContent>
                 <div className="flex items-center gap-4">
                   <Avatar className="h-16 w-16">
-                    <AvatarImage src={sessionData.user?.profileImage} />
+                    <AvatarImage src={sessionData.user?.profileImage || sessionData.learner?.profileImage} />
                     <AvatarFallback>
-                      <User className="h-8 w-8" />
+                      {(sessionData.user?.displayName || sessionData.learner?.displayName || "")
+                        .split(" ")
+                        .map(name => name[0])
+                        .join("")
+                        .toUpperCase() || <User className="h-8 w-8" />}
                     </AvatarFallback>
                   </Avatar>
                   <div>
                     <p className="font-medium text-lg">
-                      {sessionData.user?.displayName}
+                      {/* Use all available data sources to find the learner name */}
+                      {sessionData.user?.displayName || 
+                       sessionData.learner?.displayName || 
+                       sessionData.learner?.name || 
+                       (typeof sessionData.userId === 'number' ? `Learner ID: ${sessionData.userId}` : null)}
                     </p>
+                    {sessionData.user?.email && (
+                      <p className="text-muted-foreground text-sm">{sessionData.user.email}</p>
+                    )}
                   </div>
                 </div>
               </CardContent>
