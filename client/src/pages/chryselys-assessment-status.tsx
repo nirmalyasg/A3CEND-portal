@@ -280,7 +280,7 @@ const ChrysleysAssessmentStatus: React.FC = () => {
     }
 
     return result;
-  }, [employeeAssessments, searchTerm, departmentFilter, statusFilter, assessmentFilter, sortField, sortDirection]);
+  }, [employeeAssessments, searchTerm, departmentFilter, companyFilter, statusFilter, assessmentFilter, sortField, sortDirection]);
 
   // Get status badge with color coding
   const getStatusBadge = (status: string) => {
@@ -310,6 +310,7 @@ const ChrysleysAssessmentStatus: React.FC = () => {
     setStatusFilter('all');
     setAssessmentFilter('all');
     setDepartmentFilter('all');
+    setCompanyFilter('all');
   };
 
   if (loadingEmployees || loadingAssignments) {
@@ -368,6 +369,23 @@ const ChrysleysAssessmentStatus: React.FC = () => {
                 </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  <div>
+                    <label className="text-sm font-medium mb-1 block">Company</label>
+                    <Select value={companyFilter} onValueChange={setCompanyFilter}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="All Companies" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Companies</SelectItem>
+                        {companies.map(company => (
+                          <SelectItem key={company} value={company}>
+                            {company}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
                   <div>
                     <label className="text-sm font-medium mb-1 block">Department</label>
                     <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
