@@ -426,15 +426,22 @@ export default function DashboardLayout({
     items: getDashboardItems()
   };
   
+  // Get the tab from URL query parameters if exists - this overrides initialActiveSection
+  const searchParams = new URLSearchParams(location.search);
+  const tabFromUrl = searchParams.get('tab');
+  
+  // Use URL parameter or fall back to activeSection state
+  const effectiveActiveSection = tabFromUrl || activeSection;
+  
   // Get current active section
-  // If activeSection is 'dashboard', always use the default dashboard section
+  // If effectiveActiveSection is 'dashboard', always use the default dashboard section
   // This guarantees the dashboard menu is always available
   let currentSection;
-  if (activeSection === 'dashboard') {
+  if (effectiveActiveSection === 'dashboard') {
     currentSection = defaultDashboardSection;
   } else {
     // For other sections, try to find them in the navSections array
-    currentSection = navSections.find(section => section.id === activeSection) || defaultDashboardSection;
+    currentSection = navSections.find(section => section.id === effectiveActiveSection) || defaultDashboardSection;
   }
 
   return (
@@ -483,15 +490,22 @@ export default function DashboardLayout({
                   icon: Home,
                   items: getDashboardItems()
                 }}
-                isActive={activeSection === "dashboard"}
+                isActive={effectiveActiveSection === "dashboard"}
                 onClick={() => {
+                  // Update both state and URL with the dashboard section
                   setActiveSection("dashboard");
+                  
+                  // Update URL query parameter
+                  const newSearchParams = new URLSearchParams(location.search);
+                  newSearchParams.set('tab', 'dashboard');
+                  
                   // For custom navigation, check if the dashboard item has an onClick handler
                   const firstItem = navSections.find(s => s.id === "dashboard")?.items[0];
                   if (firstItem?.onClick) {
                     firstItem.onClick();
                   } else {
-                    navigate("/");
+                    // Navigate with the updated query parameter
+                    navigate(`/?${newSearchParams.toString()}`);
                   }
                 }}
               />
@@ -501,15 +515,28 @@ export default function DashboardLayout({
                 <SectionButton
                   key={section.id}
                   section={section}
-                  isActive={activeSection === section.id}
+                  isActive={effectiveActiveSection === section.id}
                   onClick={() => {
+                    // Update both state and URL with the section ID
                     setActiveSection(section.id);
+                    
+                    // Update URL query parameter
+                    const newSearchParams = new URLSearchParams(location.search);
+                    newSearchParams.set('tab', section.id);
+                    
                     // If the first item has an onClick handler, use that instead of navigating
                     if (section.items && section.items.length > 0) {
                       if (section.items[0].onClick) {
                         section.items[0].onClick();
                       } else {
-                        navigate(section.items[0].to);
+                        // Navigate with the updated query parameter
+                        const baseUrl = section.items[0].to;
+                        // Append the query string if it's not already there
+                        const hasQuery = baseUrl.includes('?');
+                        const targetUrl = hasQuery 
+                          ? `${baseUrl}&${newSearchParams.toString()}`
+                          : `${baseUrl}?${newSearchParams.toString()}`;
+                        navigate(targetUrl);
                       }
                     }
                   }}
