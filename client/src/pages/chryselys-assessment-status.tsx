@@ -7,7 +7,17 @@ import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
-import { EyeIcon, FileTextIcon, Search, SlidersHorizontal, FilterX, Building2 } from 'lucide-react';
+import { 
+  EyeIcon, 
+  FileTextIcon, 
+  Search, 
+  SlidersHorizontal, 
+  FilterX, 
+  Building2,
+  ArrowUpDown,
+  ChevronDown,
+  ChevronUp
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
 import { 
@@ -61,6 +71,9 @@ type AssessmentAssignment = {
   };
 };
 
+type SortField = 'name' | 'company' | 'department' | 'status' | 'dueDate' | '';
+type SortDirection = 'asc' | 'desc';
+
 const ChrysleysAssessmentStatus: React.FC = () => {
   const { toast } = useToast();
   const [showFilters, setShowFilters] = useState(false);
@@ -68,6 +81,8 @@ const ChrysleysAssessmentStatus: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [assessmentFilter, setAssessmentFilter] = useState<string>('all');
   const [departmentFilter, setDepartmentFilter] = useState<string>('all');
+  const [sortField, setSortField] = useState<SortField>('');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
   
   // Fetch all employees
   const { data: employeesData, isLoading: loadingEmployees } = useQuery<EmployeeProfile[]>({
@@ -150,9 +165,31 @@ const ChrysleysAssessmentStatus: React.FC = () => {
       });
   }, [chryselysEmployees, assignments, loadingEmployees, loadingAssignments, employeesData]);
 
+  // Handle sorting toggle
+  const toggleSort = (field: SortField) => {
+    if (sortField === field) {
+      // Toggle direction if already sorting by this field
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      // Set new sort field and reset direction to ascending
+      setSortField(field);
+      setSortDirection('asc');
+    }
+  };
+
+  // Get sort icon for table headers
+  const getSortIcon = (field: SortField) => {
+    if (sortField !== field) {
+      return <ArrowUpDown className="ml-1 h-4 w-4 inline-block opacity-50" />;
+    }
+    return sortDirection === 'asc' 
+      ? <ChevronUp className="ml-1 h-4 w-4 inline-block" />
+      : <ChevronDown className="ml-1 h-4 w-4 inline-block" />;
+  };
+
   // Apply filters to the employee assessments
   const filteredEmployeeAssessments = useMemo(() => {
-    return employeeAssessments.filter(({ employee, assessments }) => {
+    let result = employeeAssessments.filter(({ employee, assessments }) => {
       // Filter by search term (case-insensitive)
       const searchLower = searchTerm.toLowerCase();
       const matchesSearch = searchTerm === '' || 
@@ -180,7 +217,54 @@ const ChrysleysAssessmentStatus: React.FC = () => {
       
       return matchesSearch && matchesDepartment && (hasMatchingAssessments || noAssessmentFilters);
     });
-  }, [employeeAssessments, searchTerm, departmentFilter, statusFilter, assessmentFilter]);
+
+    // Apply sorting if a sort field is selected
+    if (sortField) {
+      result.sort((a, b) => {
+        let valueA, valueB;
+
+        switch (sortField) {
+          case 'name':
+            valueA = `${a.employee.firstName} ${a.employee.lastName}`.toLowerCase();
+            valueB = `${b.employee.firstName} ${b.employee.lastName}`.toLowerCase();
+            break;
+          case 'company':
+            valueA = (a.employee.companyName || '').toLowerCase();
+            valueB = (b.employee.companyName || '').toLowerCase();
+            break;
+          case 'department':
+            valueA = (a.employee.department || '').toLowerCase();
+            valueB = (b.employee.department || '').toLowerCase();
+            break;
+          case 'status':
+            // Sort by the status of the first assessment or 'not assigned' if no assessments
+            valueA = a.assessments.length > 0 ? a.assessments[0].status : 'not_assigned';
+            valueB = b.assessments.length > 0 ? b.assessments[0].status : 'not_assigned';
+            break;
+          case 'dueDate':
+            // Sort by the due date of the first assessment or 'no date' if no assessments or due date
+            valueA = a.assessments.length > 0 && a.assessments[0].expiresAt 
+              ? new Date(a.assessments[0].expiresAt).getTime() 
+              : Number.MAX_SAFE_INTEGER; // Push items with no due date to the end
+            valueB = b.assessments.length > 0 && b.assessments[0].expiresAt 
+              ? new Date(b.assessments[0].expiresAt).getTime() 
+              : Number.MAX_SAFE_INTEGER;
+            break;
+          default:
+            return 0;
+        }
+
+        // Handle comparison based on sort direction
+        if (sortDirection === 'asc') {
+          return valueA < valueB ? -1 : valueA > valueB ? 1 : 0;
+        } else {
+          return valueA > valueB ? -1 : valueA < valueB ? 1 : 0;
+        }
+      });
+    }
+
+    return result;
+  }, [employeeAssessments, searchTerm, departmentFilter, statusFilter, assessmentFilter, sortField, sortDirection]);
 
   // Get status badge with color coding
   const getStatusBadge = (status: string) => {
