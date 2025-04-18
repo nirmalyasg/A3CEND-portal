@@ -12,39 +12,7 @@ import { ArrowLeft, Save, Copy, FileText, Clock, Video, Calendar, ClipboardList 
 import JitsiMeeting from './JitsiMeeting';
 import StructuredSessionNotesForm from './StructuredSessionNotesForm';
 import StructuredSessionNotesList from './StructuredSessionNotesList';
-
-/**
- * Standardizes meeting URLs to ensure they route through the application
- * @param url Original meeting URL
- * @param sessionId Coaching session ID
- * @param forceAppUrl Whether to force app URL for Teams meetings
- * @returns Standardized meeting URL
- */
-function getStandardizedMeetingUrl(url: string, sessionId?: number, forceAppUrl?: boolean): string {
-  // If no URL provided, but we have a session ID, use the in-app URL format
-  if (!url && sessionId) {
-    return `/coaching/sessions/${sessionId}/meeting`;
-  }
-  
-  // If URL is already in the app format, return it as is
-  if (url && (url.includes('/coaching/sessions/') || url.includes('coaching-session'))) {
-    return url;
-  }
-  
-  // For Teams meetings, unless forceAppUrl is true, return the direct URL
-  // Teams meetings need to redirect to teams.microsoft.com
-  if (url && url.includes('teams.microsoft.com') && !forceAppUrl) {
-    return url;
-  }
-  
-  // For Jitsi or other meeting types, if we have a session ID, use the in-app URL
-  if (sessionId) {
-    return `/coaching/sessions/${sessionId}/meeting`;
-  }
-  
-  // Default fallback to the original URL
-  return url;
-}
+import { getStandardizedMeetingUrl, getStandardJitsiRoomName } from '@/lib/meetingUrl';
 
 // Types for coaching session data
 interface CoachingSession {
@@ -182,9 +150,8 @@ export default function CoachingSessionMeeting() {
     );
   }
 
-  // Generate a room name for Jitsi
-  // This combines the session ID with a secure random string to ensure uniqueness
-  const roomName = `coaching-session-${sessionId}-${session.coachId}-${session.userId}`;
+  // Generate a standardized room name for Jitsi
+  const roomName = getStandardJitsiRoomName(sessionId || 0, session.coachId, session.userId);
 
   // Get the user's display name (in a real app, this would come from auth context)
   const displayName = 'User';

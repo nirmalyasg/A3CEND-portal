@@ -1,86 +1,114 @@
-# Meeting URL Standardization Implementation
+# Meeting URL Standardization Guide
 
 ## Overview
-This document summarizes the changes made to standardize meeting URLs across the Ascend Learning platform. The goal was to ensure that all meeting links route through the application rather than directly to meeting platforms, improving security, tracking, and user experience.
 
-## Changes Made
+This document outlines the approach used in the Learning Management System for standardizing meeting URLs across the application. The system supports multiple meeting platforms (Jitsi, Microsoft Teams, etc.) and needs to ensure consistent URL handling for improved security and user experience.
 
-### 1. Standardized URL Helper Function
-Added a `getStandardizedMeetingUrl` helper function in `server/utils/calendar.ts` that:
-- Ensures consistency in URL format across the application
-- Routes all meeting links through the in-app interface
-- Handles both Jitsi and Microsoft Teams meeting platforms
-- Preserves direct Teams URLs when needed for calendar applications
+## Core Principle
 
-```typescript
-export function getStandardizedMeetingUrl(url: string, sessionId?: number, forceAppUrl?: boolean): string {
-  // If no URL provided, but we have a session ID, use the in-app URL format
-  if (!url && sessionId) {
-    return `/coaching/sessions/${sessionId}/meeting`;
-  }
-  
-  // If URL is already in the app format, return it as is
-  if (url && (url.includes('/coaching/sessions/') || url.includes('coaching-session'))) {
-    return url;
-  }
-  
-  // For Teams meetings, unless forceAppUrl is true, return the direct URL
-  // Teams meetings need to redirect to teams.microsoft.com
-  if (url && url.includes('teams.microsoft.com') && !forceAppUrl) {
-    return url;
-  }
-  
-  // For Jitsi or other meeting types, if we have a session ID, use the in-app URL
-  if (sessionId) {
-    return `/coaching/sessions/${sessionId}/meeting`;
-  }
-  
-  // Default fallback to the original URL
-  return url;
-}
+Instead of directly linking users to external meeting platforms, we route them through our application first using the format:
+
+```
+/coaching/sessions/{sessionId}/meeting
 ```
 
-### 2. Updated Calendar Routes
-Modified the calendar routes in `server/routes/calendar.ts` to use the standardized URL approach:
-- Updated the Jitsi meeting URL handling to use the standardized URL helper
-- Updated the Teams meeting URL handling for consistency
-- Ensured all calendar invites use the standardized URLs
+This approach provides several benefits:
+- Better security by keeping users within our application ecosystem
+- Ability to track meeting participation
+- Enhanced user experience with a consistent interface
+- Support for both embedded meetings (Jitsi) and external redirects (Teams)
 
-### 3. Test Files Created
-Created test files to validate the URL standardization:
-- `test-meeting-redirect.cjs`: Tests that calendar invites correctly use in-app URLs
-- `test-standardized-urls.cjs`: Tests the URL standardization function with various inputs
+## Implementation
 
-## Implementation Details
+The standardization process involves two main components:
 
-### For Jitsi Meetings:
-- Jitsi meetings now exclusively use in-app URLs in both calendar invites and email notifications
-- The pattern used is `/coaching/sessions/${sessionId}/meeting`
-- The client-side Jitsi component is embedded within this route
+### 1. Client-Side Utility (`client/src/lib/meetingUrl.ts`)
 
-### For Teams Meetings:
-- Teams meetings use in-app URLs in the user interface: `/coaching/sessions/${sessionId}/meeting`
-- For technical reasons, calendar entries for Teams meetings may include both the in-app URL and the direct Teams URL
-- The client-side meeting page automatically redirects to the Teams URL when needed
+This shared utility provides standardized URL handling functions that are used across the application:
+
+```typescript
+// Get a standardized meeting URL
+function getStandardizedMeetingUrl(url: string, sessionId?: number, forceAppUrl?: boolean): string
+
+// Create a standard Jitsi room name
+function getStandardJitsiRoomName(sessionId: number, coachId: number, learnerId: number): string
+
+// Check if a URL is a direct platform URL
+function isDirectPlatformUrl(url: string): boolean
+
+// Get the meeting platform type from a URL
+function getMeetingPlatformType(url: string): string
+```
+
+### 2. Server-Side Handling (`server/utils/calendar.ts`)
+
+The calendar utility ensures that all calendar invites use the standardized URL format:
+
+```typescript
+// Ensure meeting URLs route through the app
+function getStandardizedMeetingUrl(url: string, sessionId?: number, forceAppUrl?: boolean): string
+```
+
+## URL Flow
+
+1. When a coaching session is created, the direct meeting URL (e.g., a Jitsi or Teams URL) is stored in the database.
+2. When generating calendar invites or displaying meeting links in the UI, we convert these direct URLs to our standardized app-based format.
+3. When a user clicks the standardized URL, they are taken to an app page that either:
+   - Embeds the meeting directly (for Jitsi meetings)
+   - Redirects to the external platform (for Teams meetings)
+
+## Platform-Specific Handling
+
+Different meeting platforms require different handling approaches:
+
+- **Jitsi**: Meetings are embedded directly in our application via the Jitsi Meet API.
+- **Microsoft Teams**: Users are redirected to the Teams platform after clicking the in-app URL.
+- **Other platforms**: Standardized to maintain consistency but may redirect to external URLs.
 
 ## Testing
-All URL standardization functionality has been tested:
-- URL standardization function passes all test cases
-- Calendar generation correctly uses in-app URLs
-- Attendee emails are correctly included in all invites
 
-## Manual Testing Instructions
-1. Login as admin
-2. Create a coaching session between a coach and learner
-3. Verify both coach and learner receive email invites with calendar attachments
-4. Check that the meeting link in emails and calendar invites is the in-app URL:
-   `/coaching/sessions/{sessionId}/meeting`
-5. When clicking this link, verify you're directed to the meeting page
-6. For Teams meetings, the in-app page should redirect to Teams
-7. For Jitsi meetings, the in-app page should show the embedded Jitsi meeting
+Automated tests verify that:
+1. Direct platform URLs are correctly converted to app URLs
+2. Calendar invites include the standardized URL format
+3. Both coach and learner emails are included in calendar invites
 
-## Benefits
-- Improved security by routing all meeting access through the application
-- Better tracking of meeting attendance and participation
-- Consistent user experience across different meeting platforms
-- More reliable email delivery by avoiding direct platform links that may be flagged
+Run the test scripts with:
+```
+node test-standardized-urls.cjs
+node test-meeting-redirect.cjs
+```
+
+## Implementation Examples
+
+### Client-Side Component
+
+```tsx
+// CoachingSessionMeeting.tsx
+import { getStandardizedMeetingUrl } from '@/lib/meetingUrl';
+
+// When displaying a meeting link
+<a href={getStandardizedMeetingUrl(session.meetingUrl, session.id)}>
+  Join Meeting
+</a>
+```
+
+### Server-Side Calendar Generation
+
+```typescript
+// calendar.ts
+import { getStandardizedMeetingUrl } from '../utils/url-helpers';
+
+// When creating a calendar event
+const event = {
+  title: 'Coaching Session',
+  location: getStandardizedMeetingUrl(meetingUrl, sessionId),
+  // ...other properties
+};
+```
+
+## Best Practices
+
+1. Always use the shared utility functions rather than constructing URLs manually
+2. Maintain consistency between client and server implementations
+3. For Teams meetings, respect the forceAppUrl parameter to allow direct linking when needed
+4. Use the standardized Jitsi room naming convention for consistency

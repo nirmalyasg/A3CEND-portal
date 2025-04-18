@@ -9,6 +9,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Eye, Edit, Video } from 'lucide-react';
+import { getStandardizedMeetingUrl } from '@/lib/meetingUrl';
 
 interface User {
   id: number;
@@ -71,11 +72,8 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
 }) => {
   const sessionDate = new Date(session.scheduledAt);
   
-  // Create an internal meeting URL for embedded JaaS meetings
-  const internalMeetingUrl = `/coaching/sessions/${session.id}/meeting`;
-  
-  // Always use internal meeting URL for navigation
-  const effectiveMeetingUrl = internalMeetingUrl;
+  // Create a standardized meeting URL that will route through the application
+  const effectiveMeetingUrl = getStandardizedMeetingUrl(session.meetingUrl || '', session.id);
   
   // Get learner name with enhanced fallback handling
   const getLearnerName = () => {

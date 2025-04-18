@@ -6,12 +6,12 @@
 
 /**
  * Standardizes meeting URLs to ensure they route through the application
- * @param url Original meeting URL
+ * @param url Original meeting URL (can be undefined)
  * @param sessionId Coaching session ID
  * @param forceAppUrl Whether to force app URL for Teams meetings
  * @returns Standardized meeting URL
  */
-export function getStandardizedMeetingUrl(url: string, sessionId?: number, forceAppUrl?: boolean): string {
+export function getStandardizedMeetingUrl(url?: string | null, sessionId?: number, forceAppUrl?: boolean): string {
   // If no URL provided, but we have a session ID, use the in-app URL format
   if (!url && sessionId) {
     return `/coaching/sessions/${sessionId}/meeting`;
