@@ -22,7 +22,7 @@ interface EmailAttachment {
 
 interface EmailAddress {
   name?: string;
-  address: string;
+  email: string;  // Changed from 'address' to 'email' to match SendGrid's format
 }
 
 interface EmailOptions {
@@ -50,10 +50,33 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
       return false;
     }
 
+    // Always ensure 'from' is a properly formatted string (SendGrid-specific format)
+    let fromField: string | { name?: string; email: string };
+    
+    if (typeof options.from === 'string') {
+      // If it's already a string, use it as is
+      fromField = options.from;
+    } else if (typeof options.from === 'object' && options.from !== null) {
+      // If it's an object, reformat it to SendGrid's format
+      if (options.from.name) {
+        // Use both name and email
+        fromField = {
+          name: options.from.name,
+          email: options.from.email || options.from.address || (process.env.EMAIL_FROM || 'noreply@a3cend.com')
+        };
+      } else {
+        // Just use the email address
+        fromField = options.from.email || options.from.address || (process.env.EMAIL_FROM || 'noreply@a3cend.com');
+      }
+    } else {
+      // Default fallback
+      fromField = process.env.EMAIL_FROM || 'noreply@a3cend.com';
+    }
+
     // Convert options to SendGrid format
     const message: any = {
       to: options.to,
-      from: options.from,
+      from: fromField,
       subject: options.subject,
       text: options.text,
       html: options.html,

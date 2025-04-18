@@ -4622,8 +4622,8 @@ export function registerRoutes(app: Express): Server {
         location: "Virtual Meeting",
         url: "https://example.com/meeting-test",
         organizer: {
-          name: "Test Coach",
-          email: testEmail
+          name: "A3CEND Learning Portal",
+          email: "noreply@a3cend.com"
         },
         attendees: [
           {
