@@ -4354,6 +4354,68 @@ export function registerRoutes(app: Express): Server {
           // First, send a cancellation for the old meeting time
           const { sendCalendarCancellation, sendCalendarInvite, CalendarEvent } = await import('./utils/calendar');
           
+          // Debug logging to see what data we're working with
+          console.log(`==== CALENDAR UPDATE DEBUG INFO ====`);
+          console.log(`Session ID: ${session.id}`);
+          console.log(`Coach Info:`, {
+            id: session.coach.id,
+            name: session.coach.name,
+            userId: session.coach.userId,
+            userInfo: session.coach.user ? {
+              id: session.coach.user.id,
+              email: session.coach.user.email,
+              displayName: session.coach.user.displayName
+            } : 'No user info'
+          });
+          
+          console.log(`User/Learner Info:`, {
+            id: session.user?.id,
+            email: session.user?.email,
+            displayName: session.user?.displayName
+          });
+          
+          // If user email or coach email is missing, try to fetch directly
+          if (!session.user?.email || !session.coach.user?.email) {
+            console.log(`Attempting to fetch missing email information directly from database...`);
+            try {
+              const { pool } = await import('./db');
+              
+              // Get coach email if missing
+              if (!session.coach.user?.email && session.coach.userId) {
+                const coachUserResult = await pool.query(`
+                  SELECT email, display_name as "displayName" FROM users WHERE id = $1
+                `, [session.coach.userId]);
+                
+                if (coachUserResult?.rows?.length) {
+                  console.log(`Found coach email directly: ${coachUserResult.rows[0].email}`);
+                  if (!session.coach.user) session.coach.user = {} as any;
+                  session.coach.user.email = coachUserResult.rows[0].email;
+                  session.coach.user.displayName = coachUserResult.rows[0].displayName;
+                }
+              }
+              
+              // Get learner email if missing
+              if (!session.user?.email && session.userId) {
+                const userResult = await pool.query(`
+                  SELECT email, display_name as "displayName" FROM users WHERE id = $1
+                `, [session.userId]);
+                
+                if (userResult?.rows?.length) {
+                  console.log(`Found learner email directly: ${userResult.rows[0].email}`);
+                  if (!session.user) session.user = {} as any;
+                  session.user.email = userResult.rows[0].email;
+                  session.user.displayName = userResult.rows[0].displayName;
+                }
+              }
+            } catch (dbError) {
+              console.error(`Error fetching missing email information:`, dbError);
+            }
+          }
+          
+          console.log(`Coach Email: ${session.coach.user?.email || 'MISSING'}`);
+          console.log(`Learner Email: ${session.user?.email || 'MISSING'}`);
+          console.log(`==== END CALENDAR UPDATE DEBUG INFO ====`);
+          
           // Create the calendar event object for the cancellation
           const oldCalendarEvent: CalendarEvent = {
             title: `Coaching Session: ${session.topic || 'General Coaching'}`,

@@ -298,8 +298,9 @@ NOTE: This cancellation has been sent from the Learning Management System. Pleas
           attachments: [
             {
               filename: 'cancellation.ics',
-              content: Buffer.from(icalContent),
-              contentType: 'text/calendar; method=CANCEL'
+              content: Buffer.from(icalContent).toString('base64'),
+              contentType: 'text/calendar; method=CANCEL',
+              disposition: 'attachment'
             }
           ]
         });
@@ -528,8 +529,9 @@ NOTE: This invitation was sent from the Learning Management System. Please mark 
           attachments: [
             {
               filename: 'invite.ics',
-              content: Buffer.from(icalContent),
-              contentType: 'text/calendar; method=REQUEST'
+              content: Buffer.from(icalContent).toString('base64'),
+              contentType: 'text/calendar; method=REQUEST',
+              disposition: 'attachment'
             }
           ]
         });
