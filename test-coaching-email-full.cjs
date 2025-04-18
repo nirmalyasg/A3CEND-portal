@@ -83,14 +83,18 @@ async function login() {
       password: 'admin'
     });
   
-  if (!loginResponse.ok) {
-    throw new Error(`Login failed with status: ${loginResponse.status}`);
+    if (!loginResponse.ok) {
+      throw new Error(`Login failed with status: ${loginResponse.statusCode}`);
+    }
+    
+    const loginData = await loginResponse.json();
+    console.log("Login successful:", loginData.success);
+    
+    return loginResponse.headers['set-cookie'];
+  } catch (error) {
+    console.error("Login error:", error.message);
+    throw error;
   }
-  
-  const loginData = await loginResponse.json();
-  console.log("Login successful:", loginData.success);
-  
-  return loginResponse.headers['set-cookie'];
 }
 
 // Create a test coaching session
@@ -182,6 +186,13 @@ async function testCalendarInvite(cookies, sessionId) {
 async function runTest() {
   try {
     console.log("=== COMPREHENSIVE COACHING SESSION EMAIL TEST ===");
+    
+    // First check if server is running
+    const serverRunning = await checkServerStatus();
+    if (!serverRunning) {
+      console.log("Please make sure the server is running and try again.");
+      return;
+    }
     
     // Login first
     const cookies = await login();
