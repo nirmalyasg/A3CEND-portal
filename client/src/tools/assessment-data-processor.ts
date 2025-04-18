@@ -109,48 +109,90 @@ export function processAssessmentInsights(insights: any) {
   }
   
   // Ensure strengths is an array of objects with correct structure
-  const strengths = Array.isArray(insights.strengths) 
-    ? insights.strengths.map((s: any) => {
+  let strengths = [];
+  try {
+    if (Array.isArray(insights.strengths)) {
+      strengths = insights.strengths.map((s: any) => {
         // Handle string items
         if (typeof s === 'string') {
           return { competency: s, description: s };
         }
+        // Handle undefined or null
+        if (!s) {
+          return { competency: "Unnamed Strength", description: "No description available" };
+        }
         // Handle object items with missing properties
-        return {
-          competency: s.competency || s.name || "Unnamed Strength",
-          description: s.description || s.competency || s.name || "No description available"
-        };
-      })
-    : [];
+        if (typeof s === 'object') {
+          return {
+            competency: s.competency || s.name || "Unnamed Strength",
+            description: s.description || s.competency || s.name || "No description available"
+          };
+        }
+        // Handle any other case
+        return { competency: String(s), description: String(s) };
+      });
+    }
+  } catch (error) {
+    console.error("Error processing strengths:", error);
+    strengths = [];
+  }
     
   // Ensure developmentAreas is an array of objects with correct structure
-  const developmentAreas = Array.isArray(insights.developmentAreas)
-    ? insights.developmentAreas.map((d: any) => {
+  let developmentAreas = [];
+  try {
+    if (Array.isArray(insights.developmentAreas)) {
+      developmentAreas = insights.developmentAreas.map((d: any) => {
         // Handle string items
         if (typeof d === 'string') {
           return { competency: d, description: d };
         }
+        // Handle undefined or null
+        if (!d) {
+          return { competency: "Unnamed Development Area", description: "No description available" };
+        }
         // Handle object items with missing properties
-        return {
-          competency: d.competency || d.name || "Unnamed Development Area",
-          description: d.description || d.competency || d.name || "No description available"
-        };
-      })
-    : [];
+        if (typeof d === 'object') {
+          return {
+            competency: d.competency || d.name || "Unnamed Development Area",
+            description: d.description || d.competency || d.name || "No description available"
+          };
+        }
+        // Handle any other case
+        return { competency: String(d), description: String(d) };
+      });
+    }
+  } catch (error) {
+    console.error("Error processing development areas:", error);
+    developmentAreas = [];
+  }
     
   // Ensure recommendations is an array of objects with correct structure
-  const recommendations = Array.isArray(insights.recommendations)
-    ? insights.recommendations.map((r: any) => {
+  let recommendations = [];
+  try {
+    if (Array.isArray(insights.recommendations)) {
+      recommendations = insights.recommendations.map((r: any) => {
         // Handle string items
         if (typeof r === 'string') {
           return { text: r };
         }
+        // Handle undefined or null
+        if (!r) {
+          return { text: "No recommendation text available" };
+        }
         // Handle object items with missing properties
-        return {
-          text: r.text || r.recommendation || "No recommendation text available"
-        };
-      })
-    : [];
+        if (typeof r === 'object') {
+          return {
+            text: r.text || r.recommendation || "No recommendation text available"
+          };
+        }
+        // Handle any other case
+        return { text: String(r) };
+      });
+    }
+  } catch (error) {
+    console.error("Error processing recommendations:", error);
+    recommendations = [];
+  }
   
   // Return sanitized object
   return {
