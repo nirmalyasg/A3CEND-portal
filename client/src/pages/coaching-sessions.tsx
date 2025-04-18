@@ -397,10 +397,8 @@ function SessionCard({ session, onEditSession }: {
               <div className="flex items-start justify-between">
                 <div>
                   <p className="font-medium text-blue-800">
-                    {session.meetingType === 'teams' ? 'Teams Meeting' : 
-                     session.meetingType === 'jitsi' ? 'Jitsi Meeting' : 
-                     session.meetingType === 'zoom' ? 'Zoom Meeting' :
-                     session.meetingType === 'meet' ? 'Google Meet' : 'Online Meeting'}
+                    {session.meetingType === 'teams' ? 'Microsoft Teams Meeting' : 
+                     session.meetingType === 'jitsi' ? 'In-App Meeting' : 'Online Meeting'}
                   </p>
                   <p className="text-xs text-muted-foreground mt-1">Join this coaching session online</p>
                   
