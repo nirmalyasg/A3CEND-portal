@@ -1,129 +1,80 @@
-import { Router, Request, Response } from "express";
-import { testSmtpConnection, sendTestEmail } from "../utils/email-tester";
-import { sendAssessmentInvitation, sendAssessmentReminder } from "../utils/email";
-import { requireAuth, requireAdmin } from "../middleware/auth";
+/**
+ * Email testing routes
+ * Provides endpoints for testing email functionality
+ */
 
-export const emailTestRouter = Router();
+import express, { Request, Response, Router } from 'express';
+import { MultiProviderEmail } from '../utils/multi-provider-email';
 
-// Route to test SMTP connection
-emailTestRouter.get("/test-connection", requireAuth, requireAdmin, async (req: Request, res: Response) => {
-  try {
-    const result = await testSmtpConnection();
-    return res.json(result);
-  } catch (error) {
-    console.error("Error testing SMTP connection:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Error testing SMTP connection",
-      error: (error as Error).message
-    });
-  }
-});
+const router: Router = express.Router();
 
 // Route to send a test email
-emailTestRouter.post("/send-test", requireAuth, requireAdmin, async (req: Request, res: Response) => {
+router.post('/send-email', async (req: Request, res: Response) => {
+  // Check if user is authenticated
+  if (!req.isAuthenticated || !req.isAuthenticated()) {
+    return res.status(401).json({
+      success: false,
+      message: 'Unauthorized - You must be logged in to use this endpoint'
+    });
+  }
   try {
-    const { recipient } = req.body;
+    const { email, subject, message } = req.body;
     
-    if (!recipient) {
+    if (!email || !subject || !message) {
       return res.status(400).json({
         success: false,
-        message: "Recipient email is required"
+        message: 'Email, subject, and message are required'
       });
     }
     
-    const result = await sendTestEmail(recipient);
-    return res.json(result);
+    // Create HTML content
+    const htmlContent = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 5px;">
+        <h2>${subject}</h2>
+        <p>${message}</p>
+        <p style="margin-top: 20px; font-size: 12px; color: #666;">
+          This is a test email sent from the A3CEND Learning Platform at ${new Date().toISOString()}
+        </p>
+      </div>
+    `;
+    
+    // Send the email
+    console.log(`[Email Test] Sending test email to ${email}`);
+    
+    // Using raw email sending to test the provider order
+    const emailResult = await MultiProviderEmail.sendEmail({
+      to: email,
+      subject: subject,
+      html: htmlContent,
+      text: message
+    });
+    
+    if (emailResult) {
+      console.log(`[Email Test] Email sent successfully to ${email}`);
+      return res.status(200).json({
+        success: true,
+        message: 'Test email sent successfully',
+        details: {
+          provider: 'Using configured provider order: Gmail primary, Office 365 fallback',
+          email: email,
+          time: new Date().toISOString()
+        }
+      });
+    } else {
+      console.error(`[Email Test] Failed to send email to ${email}`);
+      return res.status(500).json({
+        success: false,
+        message: 'Failed to send test email'
+      });
+    }
   } catch (error) {
-    console.error("Error sending test email:", error);
+    console.error('[Email Test] Error:', error instanceof Error ? error.message : 'Unknown error');
     return res.status(500).json({
       success: false,
-      message: "Error sending test email",
-      error: (error as Error).message
+      message: 'Error sending test email',
+      error: error instanceof Error ? error.message : 'Unknown error'
     });
   }
 });
 
-// Route to test assessment invitation email
-emailTestRouter.post("/test-assessment-invitation", requireAuth, requireAdmin, async (req: Request, res: Response) => {
-  try {
-    const { 
-      name, 
-      email, 
-      relationship, 
-      assessmentTitle, 
-      assesseeName,
-      invitationToken
-    } = req.body;
-    
-    if (!name || !email || !relationship || !assessmentTitle || !assesseeName) {
-      return res.status(400).json({
-        success: false,
-        message: "Missing required fields"
-      });
-    }
-    
-    // Build the invitation URL
-    const baseUrl = process.env.BASE_URL || "http://localhost:5000";
-    const invitationLink = `${baseUrl}/respond/${invitationToken || 'test-token-123'}`;
-    
-    const result = await sendAssessmentInvitation(
-      name,
-      email,
-      relationship,
-      assessmentTitle,
-      assesseeName,
-      invitationLink
-    );
-    
-    return res.json(result);
-  } catch (error) {
-    console.error("Error sending assessment invitation:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Error sending assessment invitation",
-      error: (error as Error).message
-    });
-  }
-});
-
-// Route to test assessment reminder email
-emailTestRouter.post("/test-assessment-reminder", requireAuth, requireAdmin, async (req: Request, res: Response) => {
-  try {
-    const { 
-      name, 
-      email, 
-      assessmentTitle, 
-      assesseeName,
-      invitationToken
-    } = req.body;
-    
-    if (!name || !email || !assessmentTitle || !assesseeName) {
-      return res.status(400).json({
-        success: false,
-        message: "Missing required fields"
-      });
-    }
-    
-    // Build the invitation URL
-    const baseUrl = process.env.BASE_URL || "http://localhost:5000";
-    const invitationLink = `${baseUrl}/respond/${invitationToken || 'test-token-123'}`;
-    
-    const result = await sendAssessmentReminder(
-      name,
-      email,
-      assessmentTitle,
-      assesseeName,
-      invitationLink
-    );
-    
-    return res.json(result);
-  } catch (error) {
-    console.error("Error sending assessment reminder:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Error sending assessment reminder",
-      error: (error as Error).message
-    });
-  }
-});
+export default router;

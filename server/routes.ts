@@ -21,7 +21,7 @@ import { insertCourseContentSchema } from "@shared/schema";
 import { linkedInRouter } from "./routes/linkedin";
 import { calendarRouter } from "./routes/calendar";
 import { sendCalendarInvite } from "./utils/calendar";
-import { emailTestRouter } from "./routes/email-test"; // New email testing routes
+import emailTestRouter from "./routes/email-test"; // Email testing routes
 import { lomingerRouter } from "./routes/lominger-competencies"; // Lominger competencies import
 import { coachProfileImageRouter } from "./routes/coach-profile-image"; // Coach profile image upload routes
 import { userProfileImageRouter } from "./routes/user-profile-image"; // User profile image upload routes
