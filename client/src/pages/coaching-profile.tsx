@@ -235,7 +235,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
       duration: 60,
       topic: "",
       notes: "",
-      meetingType: "jitsi"
+      meetingType: "teams"
     }
   });
   
@@ -1085,7 +1085,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                                     
                                     scheduleForm.setValue('duration', standardDuration);
                                     scheduleForm.setValue('topic', `Coaching Session with ${coach.name}`);
-                                    scheduleForm.setValue('meetingType', 'jitsi' as const); // Default to Jitsi
+                                    scheduleForm.setValue('meetingType', 'teams' as const); // Default to Teams
                                     setIsScheduleDialogOpen(true);
                                   }}
                                 >
@@ -1227,7 +1227,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                             
                             scheduleForm.setValue('duration', standardDuration);
                             scheduleForm.setValue('topic', `Coaching Session with ${coach.name}`);
-                            scheduleForm.setValue('meetingType', 'jitsi' as const); // Default to Jitsi
+                            scheduleForm.setValue('meetingType', 'teams' as const); // Default to Teams
                           }
                         }
                       }}
