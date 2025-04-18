@@ -128,13 +128,32 @@ export class MultiProviderEmail {
         if (process.env.SENDGRID_API_KEY) {
           console.log(`[Email] Attempting to send email via SendGrid (primary provider)`);
           
+          // Ensure 'from' is properly typed for SendGrid
+          const fromAddress = typeof mailOptions.from === 'string' 
+            ? mailOptions.from
+            : {
+                name: mailOptions.from.name || 'A3CEND Learning Portal',
+                address: mailOptions.from.address || 'noreply@a3cend.com'
+              };
+          
+          // Convert headers to a simple Record<string, string> if they exist
+          const headers: Record<string, string> = {};
+          if (mailOptions.headers) {
+            Object.keys(mailOptions.headers).forEach(key => {
+              const value = mailOptions.headers?.[key];
+              if (typeof value === 'string') {
+                headers[key] = value;
+              }
+            });
+          }
+          
           const sendgridResult = await sendGridEmail({
             to: mailOptions.to,
-            from: mailOptions.from,
+            from: fromAddress,
             subject: mailOptions.subject,
-            text: mailOptions.text,
+            text: mailOptions.text || '',
             html: mailOptions.html,
-            headers: mailOptions.headers,
+            headers: headers,
             // SendGrid supports attachments in a compatible format
             attachments: mailOptions.attachments
           });
