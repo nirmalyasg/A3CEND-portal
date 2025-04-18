@@ -426,12 +426,12 @@ export default function ExternalAssessmentHandler({
             )}
           </div>
         </CardContent>
-        <CardFooter className="pt-1 flex flex-col space-y-2">
+        <CardFooter className="pt-1">
           <Button 
-            className="w-full"
             onClick={handleStartAssessment}
             disabled={isRedirecting}
-            variant={isStarted ? "outline" : "default"}
+            variant={isCompleted ? "secondary" : "default"}
+            className={`w-full ${isCompleted ? "bg-blue-600 hover:bg-blue-700 text-white" : "bg-green-600 hover:bg-green-700 text-white"}`}
           >
             {isRedirecting ? (
               <>
@@ -441,31 +441,10 @@ export default function ExternalAssessmentHandler({
             ) : (
               <>
                 <ExternalLink className="h-4 w-4 mr-2" />
-                {isStarted ? "Reopen External Assessment" : "Start Assessment"}
+                {isCompleted ? "View Assessment" : "Start Assessment"}
               </>
             )}
           </Button>
-          
-          {/* Manual completion for external part */}
-          {isStarted && !isExternalCompleted && (
-            <Button 
-              className="w-full bg-green-600 hover:bg-green-700"
-              onClick={handleMarkExternalComplete}
-              disabled={isMarkingExternalComplete}
-            >
-              {isMarkingExternalComplete ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Marking Complete...
-                </>
-              ) : (
-                <>
-                  <CheckCircle className="h-4 w-4 mr-2" />
-                  Mark External Assessment as Complete
-                </>
-              )}
-            </Button>
-          )}
         </CardFooter>
       </Card>
 
@@ -520,36 +499,23 @@ export default function ExternalAssessmentHandler({
             )}
           </div>
         </CardContent>
-        <CardFooter className="pt-1 flex flex-col space-y-2">
+        <CardFooter className="pt-1">
           <Button
-            className="w-full"
-            variant={isDocumentCompleted ? "outline" : "default"}
             onClick={handleNavigateToUpload}
+            className={`w-full ${isDocumentCompleted ? "bg-blue-600 hover:bg-blue-700 text-white" : "bg-green-600 hover:bg-green-700 text-white"}`}
           >
-            <Upload className="h-4 w-4 mr-2" />
-            {hasUploadedDocument ? "Manage" : "Upload"} Assessment Report
+            {isDocumentCompleted ? (
+              <>
+                <CheckCircle className="h-4 w-4 mr-2" />
+                View Document
+              </>
+            ) : (
+              <>
+                <Upload className="h-4 w-4 mr-2" />
+                Upload Assessment Report
+              </>
+            )}
           </Button>
-          
-          {/* Manual completion for document part */}
-          {isStarted && !isDocumentCompleted && (
-            <Button 
-              className="w-full bg-green-600 hover:bg-green-700"
-              onClick={handleMarkDocumentComplete}
-              disabled={isManuallyMarkingDocumentComplete}
-            >
-              {isManuallyMarkingDocumentComplete ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Marking Complete...
-                </>
-              ) : (
-                <>
-                  <CheckCircle className="h-4 w-4 mr-2" />
-                  Mark Document Upload as Complete
-                </>
-              )}
-            </Button>
-          )}
         </CardFooter>
       </Card>
 
@@ -566,7 +532,7 @@ export default function ExternalAssessmentHandler({
                 </p>
               </div>
               <Button 
-                className="w-full bg-green-600 hover:bg-green-700"
+                className="w-full bg-green-600 hover:bg-green-700 text-white"
                 onClick={handleMarkComplete}
                 disabled={isMarkingComplete}
               >
