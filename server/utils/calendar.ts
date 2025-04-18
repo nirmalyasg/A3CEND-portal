@@ -41,7 +41,7 @@ export function generateICalendarEvent(
       start: event.startTime,
       end: event.endTime,
       summary: event.title,
-      description: `${event.description}\n\nJoin URL: ${event.url || 'No meeting link provided'}`,
+      description: event.description, // Don't append URL to description, it's already included properly
       location: event.location,
       url: event.url
     });
@@ -99,7 +99,9 @@ export function generateICalendarEvent(
         start: event.startTime,
         end: event.endTime,
         summary: event.title,
-        description: `${event.description}\n\nJoin URL: ${event.url || ''}`
+        description: event.description,
+        location: event.location,
+        url: event.url
       });
       
       // Manually add method
@@ -123,7 +125,7 @@ DTSTAMP:${new Date().toISOString().replace(/[-:.]/g, '')}
 DTSTART:${event.startTime.toISOString().replace(/[-:.]/g, '')}
 DTEND:${event.endTime.toISOString().replace(/[-:.]/g, '')}
 SUMMARY:${event.title}
-DESCRIPTION:${event.description.replace(/\n/g, '\\n')}\\n\\nJoin URL: ${event.url || 'Not available'}
+DESCRIPTION:${event.description.replace(/\n/g, '\\n')}
 LOCATION:${event.location || 'Online'}
 ORGANIZER;CN=${event.organizer.name}:mailto:${event.organizer.email}
 ${event.attendees.map(a => `ATTENDEE;RSVP=TRUE;CN=${a.name}:mailto:${a.email}`).join('\n')}
