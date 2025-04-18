@@ -288,7 +288,7 @@ export default function AssessmentAssignmentPage() {
   
   if (isLoading) {
     return (
-      <DashboardLayout>
+      <DashboardLayout initialActiveSection="assessments">
         <div className="flex justify-center items-center min-h-[50vh]">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
@@ -298,7 +298,7 @@ export default function AssessmentAssignmentPage() {
 
   if (!assignment) {
     return (
-      <DashboardLayout>
+      <DashboardLayout initialActiveSection="assessments">
         <div className="p-6">
           <Button
             variant="ghost"
@@ -346,7 +346,7 @@ export default function AssessmentAssignmentPage() {
   });
 
   return (
-    <DashboardLayout>
+    <DashboardLayout initialActiveSection="assessments">
       <div className="p-6">
         <div className="flex justify-between items-center mb-6">
           <Button
