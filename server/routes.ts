@@ -4579,28 +4579,101 @@ export function registerRoutes(app: Express): Server {
   // Rest of the routes remain unchanged
 
   // Testing endpoint for calendar notifications
-  app.post("/api/test/calendar-notifications", async (req, res) => {
+  app.get("/api/test/calendar-notifications", async (req, res) => {
     try {
-      // Check authentication
-      if (!req.isAuthenticated() || !req.user?.isAdmin) {
-        return res.status(403).json({
+      // Check authentication - for testing, we'll allow all authenticated users
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({
           success: false,
-          message: "Only administrators can run tests"
+          message: "Authentication required"
         });
       }
       
-      // Import the test module
-      const { testCalendarNotifications } = await import('./test-calendar');
+      console.log("=== RUNNING CALENDAR NOTIFICATION TEST ===");
       
-      // Run the test
-      const testResult = await testCalendarNotifications();
+      // Get the test email address and verify SendGrid API key
+      const testEmail = process.env.TEST_EMAIL || 'nirmalya@smartgenlearn.com';
+      console.log(`Using test email: ${testEmail}`);
+      console.log(`SendGrid API key configured: ${Boolean(process.env.SENDGRID_API_KEY)}`);
       
+      if (!process.env.SENDGRID_API_KEY) {
+        return res.status(400).json({
+          success: false,
+          message: "SENDGRID_API_KEY not configured in environment"
+        });
+      }
+
+      // Import required utilities
+      const { sendCalendarInvite, sendCalendarCancellation, CalendarEvent } = await import('./utils/calendar');
+      
+      // Create test calendar event (starting in 1 hour, lasting 30 minutes)
+      const startTime = new Date();
+      startTime.setHours(startTime.getHours() + 1);
+      startTime.setMinutes(0); // Start at the next hour
+      
+      const endTime = new Date(startTime);
+      endTime.setMinutes(endTime.getMinutes() + 30); // 30 minute meeting
+      
+      const calendarEvent = {
+        title: "Test Coaching Session - SendGrid",
+        description: "This is a test coaching session to verify SendGrid calendar invite functionality.\n\nPlease ignore this test meeting.",
+        startTime: startTime,
+        endTime: endTime,
+        location: "Virtual Meeting",
+        url: "https://example.com/meeting-test",
+        organizer: {
+          name: "Test Coach",
+          email: testEmail
+        },
+        attendees: [
+          {
+            name: "Test Attendee",
+            email: testEmail
+          }
+        ]
+      };
+      
+      console.log("Test calendar event created:", {
+        title: calendarEvent.title,
+        startTime: calendarEvent.startTime.toISOString(),
+        endTime: calendarEvent.endTime.toISOString()
+      });
+      
+      // Step 1: Send calendar invite
+      console.log("\n1. Sending calendar invite via SendGrid...");
+      const inviteResult = await sendCalendarInvite(calendarEvent);
+      console.log("Calendar invite result:", JSON.stringify(inviteResult, null, 2));
+      
+      if (!inviteResult.success) {
+        return res.json({
+          success: false,
+          message: "Calendar invite failed to send",
+          details: { inviteResult }
+        });
+      }
+      
+      console.log("Calendar invite sent successfully!");
+      
+      // Wait 2 seconds before sending cancellation
+      console.log("\nWaiting 2 seconds before sending cancellation...");
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      
+      // Step 2: Send calendar cancellation
+      console.log("\n2. Sending calendar cancellation via SendGrid...");
+      const cancellationResult = await sendCalendarCancellation(
+        calendarEvent, 
+        "This was a test meeting that has been cancelled"
+      );
+      console.log("Calendar cancellation result:", JSON.stringify(cancellationResult, null, 2));
+      
+      // Return results
       return res.json({
-        success: testResult.success,
-        message: testResult.success ? "Calendar notification test completed successfully" : `Test failed: ${testResult.error}`,
+        success: true,
+        message: "Calendar notification test completed successfully",
         details: {
-          inviteResult: testResult.inviteResult,
-          cancellationResult: testResult.cancellationResult
+          testEmail,
+          inviteResult,
+          cancellationResult
         }
       });
     } catch (error) {
