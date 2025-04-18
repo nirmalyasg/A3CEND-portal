@@ -224,10 +224,8 @@ function SessionCard({
         <div className="text-sm mt-3 p-2 bg-blue-50 rounded">
           <div className="font-medium">
             {session.meetingType === 'jitsi' ? 'In-App Meeting' : 
-             session.meetingType === 'teams' ? 'Teams Meeting' : 
-             session.meetingType === 'zoom' ? 'Zoom Meeting' :
-             session.meetingType === 'meet' ? 'Google Meet' :
-             'Video Meeting'}
+             session.meetingType === 'teams' ? 'Microsoft Teams Meeting' : 
+             'Online Meeting'}
           </div>
           <div className="text-xs text-gray-600 mt-1">
             Join the coaching session online
