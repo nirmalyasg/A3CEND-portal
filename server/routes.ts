@@ -4578,6 +4578,41 @@ export function registerRoutes(app: Express): Server {
 
   // Rest of the routes remain unchanged
 
+  // Testing endpoint for calendar notifications
+  app.post("/api/test/calendar-notifications", async (req, res) => {
+    try {
+      // Check authentication
+      if (!req.isAuthenticated() || !req.user?.isAdmin) {
+        return res.status(403).json({
+          success: false,
+          message: "Only administrators can run tests"
+        });
+      }
+      
+      // Import the test module
+      const { testCalendarNotifications } = await import('./test-calendar');
+      
+      // Run the test
+      const testResult = await testCalendarNotifications();
+      
+      return res.json({
+        success: testResult.success,
+        message: testResult.success ? "Calendar notification test completed successfully" : `Test failed: ${testResult.error}`,
+        details: {
+          inviteResult: testResult.inviteResult,
+          cancellationResult: testResult.cancellationResult
+        }
+      });
+    } catch (error) {
+      console.error("Error running calendar test:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Error running calendar test",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
