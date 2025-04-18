@@ -25,7 +25,7 @@ interface ScheduleSessionFormValues {
   duration: number;
   topic: string;
   notes: string;
-  meetingType: "jitsi" | "teams" | "zoom" | "meet" | "in-person";
+  meetingType: "jitsi" | "teams";
 }
 
 // Interface for available time slots
