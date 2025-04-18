@@ -551,30 +551,37 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
     console.log(`Session scheduled at: ${session.scheduledAt}`);
     console.log(`=============================================`);
     
-    // FIXED: Ensure all relevant people are included in the meeting but use fixed recipients for email
+    // Ensure all relevant people are included in the meeting
+    // Priority: coach and learner MUST get notifications, then admin users
     const attendees = [
-      // Include current user if available
-      ...(currentUser.email ? [{ 
+      // Always include the coach - this is critical
+      { 
+        name: coach.displayName || coach.name || coach.email.split('@')[0],
+        email: coach.email 
+      },
+      // Always include the learner/user - this is critical
+      { 
+        name: user.displayName || user.email.split('@')[0],
+        email: user.email 
+      },
+      // Include current user (admin) if available and different from coach/user
+      ...(currentUser.email && 
+         currentUser.email !== coach.email && 
+         currentUser.email !== user.email ? [{ 
         name: currentUser.displayName || 'Admin User',
         email: currentUser.email 
       }] : []),
-      // Include SMTP user as fallback if current user email is missing or different
-      ...(process.env.SMTP_USER && (!currentUser.email || currentUser.email !== process.env.SMTP_USER) ? [{ 
+      // Include SMTP user only if it's configured and not already in the list
+      ...(process.env.SMTP_USER && 
+         process.env.SMTP_USER !== coach.email && 
+         process.env.SMTP_USER !== user.email && 
+         (!currentUser.email || currentUser.email !== process.env.SMTP_USER) ? [{ 
         name: 'System Account',
         email: process.env.SMTP_USER 
-      }] : []),
-      // Include coach and user (learner)
-      ...(coach.email ? [{ 
-        name: coach.displayName || coach.name || coach.email.split('@')[0],
-        email: coach.email 
-      }] : []),
-      ...(user.email ? [{ 
-        name: user.displayName || user.email.split('@')[0],
-        email: user.email 
       }] : [])
     ].filter((value, index, self) => 
       // Remove duplicates based on email
-      index === self.findIndex((t) => t.email === value.email));
+      index === self.findIndex((t) => t.email === value.email && t.email));
 
     console.log(`Creating coaching session meeting with ${attendees.length} attendees`);
 
@@ -674,14 +681,19 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
           attendees
         );
 
-        // Create calendar event
+        // Create in-app meeting URL that routes back to our application for Teams as well
+        // Using the baseUrl from the request to handle different environments
+        const baseUrl = `${req.protocol}://${req.get('host')}`;
+        const appMeetingUrl = `${baseUrl}/coaching/sessions/${sessionId}/meeting`;
+        
+        // Create calendar event - use in-app URL for primary link but keep Teams URL in description
         const calendarEvent: CalendarEvent = {
           title: `Coaching Session: ${session.topic || 'General Coaching'}`,
-          description: session.notes || '',
+          description: `${session.notes || ''}\n\nJoin In-App Meeting: ${appMeetingUrl}\n\nAlternatively, you can join directly via Teams: ${meeting.meetingJoinUrl}`,
           startTime: new Date(session.scheduledAt),
           endTime: new Date(new Date(session.scheduledAt).getTime() + (session.duration * 60000)),
-          location: meeting.meetingJoinUrl,
-          url: meeting.meetingJoinUrl,
+          location: appMeetingUrl, // Use in-app URL as primary location
+          url: appMeetingUrl, // Use in-app URL as primary URL
           organizer: {
             name: coach.displayName || coach.email.split('@')[0],
             email: process.env.SMTP_USER || "noreply@example.com"  // Use SMTP_USER as the organizer email
@@ -693,19 +705,22 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
         };
 
         // Update coaching session with meeting details using direct SQL query
+        // Store both the Teams meeting details and the in-app URL
         await pool.query(`
           UPDATE coaching_sessions
           SET 
             meeting_url = $1,
             meeting_id = $2,
             calendar_event_id = $3,
+            teams_meeting_url = $4,
             calendar_invite_sent = true,
             meeting_needs_update = false
-          WHERE id = $4
+          WHERE id = $5
         `, [
-          meeting.meetingJoinUrl,
-          meeting.meetingId, 
+          appMeetingUrl,
+          meeting.meetingId,
           meeting.conferenceId,
+          meeting.meetingJoinUrl,
           sessionId
         ]);
 
@@ -715,8 +730,9 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
         return res.json({
           success: true,
           meeting: {
-            meetingUrl: meeting.meetingJoinUrl,
-            meetingId: meeting.meetingId
+            meetingUrl: appMeetingUrl,
+            meetingId: meeting.meetingId,
+            teamsMeetingUrl: meeting.meetingJoinUrl
           },
           calendarInvite: result
         });
