@@ -372,7 +372,7 @@ export default function AssessmentDetailsPage() {
 
   if (!assessment) {
     return (
-      <DashboardLayout>
+      <DashboardLayout initialActiveSection="assessments">
         <div className="p-6">
           <Button
             variant="ghost"
