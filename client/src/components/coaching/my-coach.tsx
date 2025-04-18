@@ -81,7 +81,7 @@ export default function MyCoach({ userId }: MyCoachProps) {
       duration: 30,
       topic: "",
       notes: "",
-      meetingType: "jitsi" // Default to Jitsi Meet for convenience
+      meetingType: "jitsi" // Default to In-App Meeting for convenience
     },
     mode: "onTouched", // Enable validation on field touch
     shouldFocusError: true // Automatically focus on the first error field

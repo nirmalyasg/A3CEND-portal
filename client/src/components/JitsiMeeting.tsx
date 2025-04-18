@@ -690,7 +690,7 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
           <AlertCircle className="h-5 w-5" />
           <AlertTitle>Configuration Error</AlertTitle>
           <AlertDescription className="mt-2">
-            The Jitsi Meeting integration is not properly configured. The application is missing the VITE_JAAS_APP_ID environment variable.
+            The In-App Meeting integration is not properly configured. The application is missing the VITE_JAAS_APP_ID environment variable.
           </AlertDescription>
         </Alert>
         
@@ -793,7 +793,7 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
         <div className="flex flex-col items-center justify-center h-full">
           <Loader2 className="h-10 w-10 animate-spin mb-4 text-primary" />
           <p className="text-lg font-medium">Loading meeting room...</p>
-          <p className="text-sm text-muted-foreground mt-2">Please wait while we connect to Jitsi Meet</p>
+          <p className="text-sm text-muted-foreground mt-2">Please wait while we connect to the In-App Meeting</p>
         </div>
       )}
 

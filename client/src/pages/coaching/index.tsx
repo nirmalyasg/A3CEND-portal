@@ -223,7 +223,7 @@ function SessionCard({
         
         <div className="text-sm mt-3 p-2 bg-blue-50 rounded">
           <div className="font-medium">
-            {session.meetingType === 'jitsi' ? 'Jitsi Meeting' : 
+            {session.meetingType === 'jitsi' ? 'In-App Meeting' : 
              session.meetingType === 'teams' ? 'Teams Meeting' : 
              session.meetingType === 'zoom' ? 'Zoom Meeting' :
              session.meetingType === 'meet' ? 'Google Meet' :
