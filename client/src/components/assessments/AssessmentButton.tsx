@@ -53,13 +53,23 @@ export default function AssessmentButton({ assignment }: AssessmentButtonProps) 
   return (
     <div className="w-full">
       {/* All assessments now get a single button with consistent behavior */}
-      <Button 
-        variant="default" 
-        className="w-full bg-green-600 hover:bg-green-700"
-        onClick={isExternalAssessment ? handleExternalClick : handleClick}
-      >
-        {assignment.status === "pending" ? "Start Assessment" : "View Assessment"}
-      </Button>
+      {assignment.status === "completed" ? (
+        <Button 
+          variant="default" 
+          className="w-full bg-blue-600 hover:bg-blue-700"
+          onClick={isExternalAssessment ? handleExternalClick : handleClick}
+        >
+          View Assessment
+        </Button>
+      ) : (
+        <Button 
+          variant="default" 
+          className="w-full bg-green-600 hover:bg-green-700"
+          onClick={isExternalAssessment ? handleExternalClick : handleClick}
+        >
+          Start Assessment
+        </Button>
+      )}
     </div>
   );
 }
