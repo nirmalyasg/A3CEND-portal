@@ -9,6 +9,41 @@ function formatDateForGoogleCalendar(date: Date): string {
   return date.toISOString().replace(/-|:|\.\d{3}/g, '');
 }
 
+/**
+ * Ensure meeting URLs route through the app
+ * This allows us to control and track the meeting experience
+ * 
+ * @param url The original meeting URL
+ * @param sessionId The session ID for coaching sessions
+ * @param forceAppUrl Whether to force using the app URL even for Teams meetings
+ * @returns A properly formatted meeting URL
+ */
+export function getStandardizedMeetingUrl(url: string, sessionId?: number, forceAppUrl?: boolean): string {
+  // If no URL provided, but we have a session ID, use the in-app URL format
+  if (!url && sessionId) {
+    return `/coaching/sessions/${sessionId}/meeting`;
+  }
+  
+  // If URL is already in the app format, return it as is
+  if (url && (url.includes('/coaching/sessions/') || url.includes('coaching-session'))) {
+    return url;
+  }
+  
+  // For Teams meetings, unless forceAppUrl is true, return the direct URL
+  // Teams meetings need to redirect to teams.microsoft.com
+  if (url && url.includes('teams.microsoft.com') && !forceAppUrl) {
+    return url;
+  }
+  
+  // For Jitsi or other meeting types, if we have a session ID, use the in-app URL
+  if (sessionId) {
+    return `/coaching/sessions/${sessionId}/meeting`;
+  }
+  
+  // Default fallback to the original URL
+  return url;
+}
+
 export interface CalendarEvent {
   title: string;
   description: string;

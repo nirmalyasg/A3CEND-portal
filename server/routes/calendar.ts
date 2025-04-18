@@ -647,14 +647,20 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
         // Instead, we always route through our application's meeting interface
         // This includes both the email notifications and calendar invites
         
+        // Import the standardized URL helper function
+        const { getStandardizedMeetingUrl } = await import('../utils/calendar');
+        
+        // Use the standardized URL helper to ensure consistent URL handling
+        const standardizedUrl = getStandardizedMeetingUrl(appMeetingUrl, sessionId);
+        
         // Create calendar event for Jitsi, using ONLY the in-app meeting URL
         const calendarEvent: CalendarEvent = {
           title: `Coaching Session: ${session.topic || 'General Coaching'}`,
-          description: `${session.notes || ''}\n\nJoin In-App Meeting: ${appMeetingUrl}\n\nPlease use this in-app link instead of connecting to Jitsi directly.`,
+          description: `${session.notes || ''}\n\nJoin In-App Meeting: ${standardizedUrl}\n\nPlease use this in-app link instead of connecting to Jitsi directly.`,
           startTime: new Date(session.scheduledAt),
           endTime: new Date(new Date(session.scheduledAt).getTime() + (session.duration * 60000)),
-          location: appMeetingUrl, // Location field must use in-app URL
-          url: appMeetingUrl, // URL field must use in-app URL
+          location: standardizedUrl, // Location field must use in-app URL
+          url: standardizedUrl, // URL field must use in-app URL
           organizer: {
             name: coach.displayName || coach.email.split('@')[0],
             email: process.env.SMTP_USER || "noreply@example.com"
@@ -750,14 +756,21 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
             console.log(`[Teams] Generated new in-app meeting URL: ${appMeetingUrl}`);
         }
         
+        // Import the standardized URL helper function
+        const { getStandardizedMeetingUrl } = await import('../utils/calendar');
+        
+        // Use the standardized URL helper to ensure consistent URL handling
+        // For Teams, we still want the Teams meeting URL in the description for direct access
+        const standardizedUrl = getStandardizedMeetingUrl(appMeetingUrl, sessionId);
+        
         // Create calendar event - use in-app URL for primary link but keep Teams URL in description
         const calendarEvent: CalendarEvent = {
           title: `Coaching Session: ${session.topic || 'General Coaching'}`,
-          description: `${session.notes || ''}\n\nJoin In-App Meeting: ${appMeetingUrl}\n\nAlternatively, you can join directly via Teams: ${meeting.meetingJoinUrl}`,
+          description: `${session.notes || ''}\n\nJoin In-App Meeting: ${standardizedUrl}\n\nAlternatively, you can join directly via Teams: ${meeting.meetingJoinUrl}`,
           startTime: new Date(session.scheduledAt),
           endTime: new Date(new Date(session.scheduledAt).getTime() + (session.duration * 60000)),
-          location: appMeetingUrl, // Use in-app URL as primary location
-          url: appMeetingUrl, // Use in-app URL as primary URL
+          location: standardizedUrl, // Use in-app URL as primary location
+          url: standardizedUrl, // Use in-app URL as primary URL
           organizer: {
             name: coach.displayName || coach.email.split('@')[0],
             email: process.env.SMTP_USER || "noreply@example.com"  // Use SMTP_USER as the organizer email
