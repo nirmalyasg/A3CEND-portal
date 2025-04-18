@@ -1687,10 +1687,11 @@ export const insertCoachingSessionSchema = createInsertSchema(coachingSessions).
   notes: z.string().nullable(),
   topic: z.string().nullable(),
   meetingType: z.enum(['teams', 'jitsi']).default('teams'),
-  meetingUrl: z.string().url("Must be a valid URL").nullable(),
+  meetingUrl: z.string().url("Must be a valid URL").nullable(), // In-app meeting URL
   meetingId: z.string().nullable(),
   meetingPassword: z.string().nullable(),
   calendarEventId: z.string().nullable(),
+  teamsMeetingUrl: z.string().url("Must be a valid URL").nullable(), // Direct Teams meeting URL
   calendarInviteSent: z.boolean().default(false),
   meetingNeedsUpdate: z.boolean().default(false),
   embeddedView: z.boolean().default(false),
