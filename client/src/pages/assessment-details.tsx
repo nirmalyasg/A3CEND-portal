@@ -376,7 +376,7 @@ export default function AssessmentDetailsPage() {
         <div className="p-6">
           <Button
             variant="ghost"
-            onClick={() => navigate("/assessments")}
+            onClick={() => navigate("/assessments?tab=assessments")}
             className="mb-4"
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
@@ -426,7 +426,7 @@ export default function AssessmentDetailsPage() {
         <div className="flex justify-between items-center mb-6">
           <Button
             variant="ghost"
-            onClick={() => navigate("/assessments")}
+            onClick={() => navigate("/assessments?tab=assessments")}
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Assessments
