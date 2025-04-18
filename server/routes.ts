@@ -4216,7 +4216,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       const sessionId = parseInt(req.params.id);
-      const { status, notes } = req.body;
+      const { status, notes, scheduledAt, duration } = req.body;
 
       if (isNaN(sessionId)) {
         return res.status(400).json({
@@ -4225,9 +4225,17 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      // Get the session to verify ownership
+      // Get the session with related user/coach data to verify ownership and for email notifications
       const session = await db.query.coachingSessions.findFirst({
-        where: eq(coachingSessions.id, sessionId)
+        where: eq(coachingSessions.id, sessionId),
+        with: {
+          user: true,
+          coach: {
+            with: {
+              user: true
+            }
+          }
+        }
       });
 
       if (!session) {
@@ -4238,23 +4246,180 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Only allow users to update their own sessions or admins to update any session
-      if (session.userId !== req.user.id && !req.user.isAdmin) {
+      if (session.userId !== req.user.id && session.coach.userId !== req.user.id && !req.user.isAdmin) {
         return res.status(403).json({
           success: false,
           message: "You do not have permission to update this session"
         });
       }
 
+      // Check if this is a cancellation (status change to 'cancelled')
+      const isCancellation = status === 'cancelled' && session.status !== 'cancelled';
+      
+      // Check if this is a rescheduling (scheduledAt or duration change)
+      const isRescheduling = 
+        (scheduledAt && new Date(scheduledAt).getTime() !== new Date(session.scheduledAt).getTime()) || 
+        (duration && duration !== session.duration);
+
+      // Flag to track if we need to send calendar updates
+      const needsCalendarUpdate = isCancellation || isRescheduling;
+      
+      // First update the session in the database
+      const updateData: any = {
+        updatedAt: new Date()
+      };
+      
+      if (status) updateData.status = status;
+      if (notes !== undefined) updateData.notes = notes;
+      if (scheduledAt) updateData.scheduledAt = new Date(scheduledAt);
+      if (duration) updateData.duration = duration;
+      
+      // If this is a reschedule, mark that a meeting update is needed
+      if (isRescheduling && !isCancellation) {
+        updateData.meetingNeedsUpdate = true;
+      }
+
       // Update the session
       const updatedSession = await db.update(coachingSessions)
-        .set({ 
-          status: status || session.status,
-          notes: notes !== undefined ? notes : session.notes,
-          updatedAt: new Date()
-        })
+        .set(updateData)
         .where(eq(coachingSessions.id, sessionId))
         .returning();
-
+      
+      // If this was a cancellation and we have calendar invite information, send a cancellation
+      if (isCancellation && session.calendarInviteSent && session.meetingUrl) {
+        try {
+          // Import the calendar utility
+          const { sendCalendarCancellation, CalendarEvent } = await import('./utils/calendar');
+          
+          // Create the calendar event object for the cancellation
+          const calendarEvent: CalendarEvent = {
+            title: `Coaching Session: ${session.topic || 'General Coaching'}`,
+            description: session.notes || '',
+            startTime: new Date(session.scheduledAt),
+            endTime: new Date(new Date(session.scheduledAt).getTime() + (session.duration * 60000)),
+            location: session.meetingUrl,
+            url: session.meetingUrl,
+            organizer: {
+              name: session.coach.user?.displayName || session.coach.name || 'Coach',
+              email: session.coach.user?.email || 'noreply@a3cend.com'
+            },
+            attendees: [
+              // Add coach
+              {
+                name: session.coach.user?.displayName || session.coach.name || 'Coach',
+                email: session.coach.user?.email || 'noreply@a3cend.com'
+              },
+              // Add learner
+              {
+                name: session.user?.displayName || 'Learner',
+                email: session.user?.email || 'noreply@a3cend.com'
+              }
+            ].filter(a => Boolean(a.email) && a.email.includes('@')) // Filter out any invalid emails
+          };
+          
+          // Send the cancellation
+          const cancellationResult = await sendCalendarCancellation(
+            calendarEvent, 
+            "The coaching session has been cancelled"
+          );
+          
+          console.log("Calendar cancellation result:", cancellationResult);
+          
+          // Return with cancellation information
+          return res.json({
+            success: true,
+            data: updatedSession[0],
+            calendar: {
+              cancelled: true,
+              result: cancellationResult
+            }
+          });
+        } catch (calendarError) {
+          console.error("Error sending calendar cancellation:", calendarError);
+          // Still return success as the session was updated in the database
+          return res.json({
+            success: true,
+            data: updatedSession[0],
+            calendar: {
+              cancelled: false,
+              error: calendarError instanceof Error ? calendarError.message : 'Unknown error'
+            }
+          });
+        }
+      }
+      
+      // For non-cancellation updates with existing calendar invites, update meeting invites
+      if (isRescheduling && session.calendarInviteSent && session.meetingUrl) {
+        try {
+          // First, send a cancellation for the old meeting time
+          const { sendCalendarCancellation, sendCalendarInvite, CalendarEvent } = await import('./utils/calendar');
+          
+          // Create the calendar event object for the cancellation
+          const oldCalendarEvent: CalendarEvent = {
+            title: `Coaching Session: ${session.topic || 'General Coaching'}`,
+            description: session.notes || '',
+            startTime: new Date(session.scheduledAt),
+            endTime: new Date(new Date(session.scheduledAt).getTime() + (session.duration * 60000)),
+            location: session.meetingUrl,
+            url: session.meetingUrl,
+            organizer: {
+              name: session.coach.user?.displayName || session.coach.name || 'Coach',
+              email: session.coach.user?.email || 'noreply@a3cend.com'
+            },
+            attendees: [
+              // Add coach
+              {
+                name: session.coach.user?.displayName || session.coach.name || 'Coach',
+                email: session.coach.user?.email || 'noreply@a3cend.com'
+              },
+              // Add learner
+              {
+                name: session.user?.displayName || 'Learner',
+                email: session.user?.email || 'noreply@a3cend.com'
+              }
+            ].filter(a => Boolean(a.email) && a.email.includes('@')) // Filter out any invalid emails
+          };
+          
+          // Send the cancellation
+          await sendCalendarCancellation(
+            oldCalendarEvent, 
+            "The coaching session has been rescheduled"
+          );
+          
+          // Now create a new calendar event for the updated time
+          const newCalendarEvent: CalendarEvent = {
+            ...oldCalendarEvent,
+            startTime: new Date(updatedSession[0].scheduledAt),
+            endTime: new Date(new Date(updatedSession[0].scheduledAt).getTime() + (updatedSession[0].duration * 60000))
+          };
+          
+          // Send the new invite
+          const inviteResult = await sendCalendarInvite(newCalendarEvent);
+          
+          // Return with calendar update information
+          return res.json({
+            success: true,
+            data: updatedSession[0],
+            calendar: {
+              updated: true,
+              result: inviteResult
+            }
+          });
+        } catch (calendarError) {
+          console.error("Error updating calendar invite:", calendarError);
+          // Still return success as the session was updated in the database
+          return res.json({
+            success: true,
+            data: updatedSession[0],
+            calendar: {
+              updated: false,
+              error: calendarError instanceof Error ? calendarError.message : 'Unknown error'
+            }
+          });
+        }
+      }
+      
+      // If we don't need to handle calendar changes, just return the updated session
       return res.json({
         success: true,
         data: updatedSession[0]

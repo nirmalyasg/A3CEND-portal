@@ -136,7 +136,7 @@ END:VCALENDAR`;
 }
 
 /**
- * Send a cancellation for a previously sent calendar invite
+ * Send a cancellation for a previously sent calendar invite using SendGrid
  * @param event The event details - same as the original event
  * @param reason Optional reason for cancellation
  */
@@ -149,6 +149,18 @@ export async function sendCalendarCancellation(
     console.log(`Calendar cancellation requested for: ${event.title}`);
     console.log(`Reason: ${reason}`);
     console.log(`==== CALENDAR CANCELLATION DEBUG END ====`);
+    
+    // Import SendGrid email utility
+    const { sendEmail } = await import('./sendgrid');
+    
+    // Check for SendGrid API key
+    if (!process.env.SENDGRID_API_KEY) {
+      console.warn("Missing SendGrid API key. Calendar cancellation won't be sent.");
+      return {
+        success: false, 
+        message: "SendGrid API key missing. Cannot send cancellation emails."
+      };
+    }
     
     // Generate cancellation iCalendar file (METHOD:CANCEL)
     const calendar = ical({ name: 'Learning Management System Calendar' });
@@ -163,7 +175,7 @@ export async function sendCalendarCancellation(
       start: event.startTime,
       end: event.endTime,
       summary: `[CANCELLED] ${event.title}`,
-      description: `${event.description}\n\n[CANCELLED] ${reason}\n\nThis meeting has been cancelled/updated. A new meeting invite will be sent shortly.`,
+      description: `${event.description}\n\n[CANCELLED] ${reason}\n\nThis meeting has been cancelled/updated. A new meeting invite will be sent shortly if needed.`,
       location: event.location,
       url: event.url
     });
@@ -197,38 +209,15 @@ export async function sendCalendarCancellation(
     // Get the ical content with METHOD:CANCEL to ensure proper handling
     const icalContent = calendar.toString().replace('BEGIN:VCALENDAR', 'BEGIN:VCALENDAR\r\nMETHOD:CANCEL');
     
-    // Verify SMTP configuration
-    if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASSWORD) {
-      console.warn("Missing SMTP configuration. Calendar cancellation won't be sent.");
-      return {
-        success: false, 
-        message: "SMTP configuration missing. Cannot send cancellation emails."
-      };
-    }
-    
-    // Hard-coded fixed recipients for better control (per application logic)
-    const fixedRecipients = [
-      "nirmalya@smartgenlearn.com",
-      "nirmalya.sengupta@a3cend.com",
-      "academy@chryselys.com"
-    ];
-
     // Create an array of actual attendee emails from the event
-    const attendeeEmails = event.attendees.map(attendee => attendee.email);
-    // Use fixed recipients and add all attendees
-    const recipientEmails = [...fixedRecipients, ...attendeeEmails];
+    const attendeeEmails = event.attendees
+      .map(attendee => attendee.email)
+      .filter(email => Boolean(email) && email.includes('@')); // Filter out any invalid emails
     
     console.log("==== EMAIL DEBUG INFO START ====");
-    console.log(`Calendar has ${event.attendees.length} attendees: ${event.attendees.map(a => a.email).join(", ")}`);
-    console.log(`Sending calendar cancellations to: ${recipientEmails.join(", ")}`);
-    console.log(`FROM: "${event.organizer.name}" <${process.env.SMTP_USER}>"`);
-    
-    console.log("SMTP Config:", {
-      host: process.env.SMTP_HOST,
-      port: process.env.SMTP_PORT || 587,
-      user: process.env.SMTP_USER,
-      passProvided: Boolean(process.env.SMTP_PASSWORD)
-    });
+    console.log(`Calendar has ${attendeeEmails.length} attendees: ${attendeeEmails.join(", ")}`);
+    console.log(`FROM: "${event.organizer.name}" <${process.env.GMAIL_USER || 'noreply@a3cend.com'}>"` );
+    console.log(`SendGrid API key configured: ${Boolean(process.env.SENDGRID_API_KEY)}`);
     
     console.log("Calendar Event Title:", event.title);
     console.log("Calendar Event Start:", event.startTime);
@@ -237,59 +226,14 @@ export async function sendCalendarCancellation(
     console.log("Calendar Event URL:", event.url || "Not available");
     console.log("==== EMAIL DEBUG INFO END ====");
     
-    // Initialize nodemailer with SMTP config
-    const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: parseInt(process.env.SMTP_PORT || '587'),
-      secure: false, // true for 465, false for other ports
-      auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASSWORD
-      },
-      // Increase timeouts to handle slow connections
-      connectionTimeout: 10000, // 10 seconds
-      greetingTimeout: 10000,
-      // Add TLS options
-      tls: {
-        rejectUnauthorized: true
-      }
-    });
-    
-    // Verify SMTP connection
-    await transporter.verify();
-    console.log("SMTP connection verified successfully");
-    
-    // Send email with calendar cancellation
-    try {
-      // Use SMTP_USER as the sender address (for email authentication)
-      const mailOptions = {
-        from: `"${event.organizer.name}" <${process.env.SMTP_USER}>`,
-        replyTo: event.organizer.email,
-        to: recipientEmails.join(", "), // Send to all attendees of the session
-        subject: `CANCELLED: ${event.title} (${event.startTime.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} at ${event.startTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} IST)`,
-        priority: "high" as const,
-        headers: {
-          'X-Priority': '1',
-          'X-MSMail-Priority': 'High',
-          'Importance': 'High',
-          'X-Mailer': 'Learning Management System',
-          'X-Content-Type-Options': 'nosniff',
-          'X-Auto-Response-Suppress': 'OOF, DR, RN, NRN, AutoReply',
-        },
-        text: `
-====== MEETING CANCELLATION: ${event.title} ======
-
-This is to inform you that the following meeting has been cancelled:
-
-Date: ${event.startTime.toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-Time: ${event.startTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} - ${event.endTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} (IST)
-Location: ${event.location}
-
-Reason for cancellation: ${reason}
-
-NOTE: This cancellation has been sent from the Learning Management System. Please mark this sender as safe to ensure you receive future communications.
-        `,
-        html: `
+    // Send individual emails to each attendee
+    const emailPromises = attendeeEmails.map(async (recipientEmail) => {
+      try {
+        // Email details
+        const emailSubject = `CANCELLED: ${event.title} (${event.startTime.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} at ${event.startTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} IST)`;
+        
+        // HTML email content
+        const htmlContent = `
 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
   <h2 style="color: #dc2626;">Meeting Cancelled: ${event.title}</h2>
   
@@ -314,44 +258,80 @@ NOTE: This cancellation has been sent from the Learning Management System. Pleas
     This cancellation has been sent from the Learning Management System.<br>
     Please mark this sender as safe to ensure you receive future communications.
   </p>
-</div>
-        `,
-        attachments: [
-          {
-            filename: 'cancellation.ics',
-            content: Buffer.from(icalContent),
-            contentType: 'text/calendar; method=CANCEL'
-          }
-        ]
-      };
+</div>`;
 
-      const info = await transporter.sendMail(mailOptions);
-      
-      console.log("==== CANCELLATION EMAIL SENT SUCCESSFULLY ====");
-      console.log("Cancellation email details:", JSON.stringify({
-        messageId: info.messageId,
-        accepted: info.accepted,
-        rejected: info.rejected,
-        response: info.response,
-        envelope: info.envelope
-      }, null, 2));
+        // Plain text version
+        const textContent = `
+====== MEETING CANCELLATION: ${event.title} ======
 
+This is to inform you that the following meeting has been cancelled:
+
+Date: ${event.startTime.toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+Time: ${event.startTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} - ${event.endTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} (IST)
+Location: ${event.location}
+
+Reason for cancellation: ${reason}
+
+NOTE: This cancellation has been sent from the Learning Management System. Please mark this sender as safe to ensure you receive future communications.`;
+
+        // Headers for email
+        const headers: Record<string, string> = {
+          'X-Priority': '1',
+          'X-MSMail-Priority': 'High',
+          'Importance': 'High',
+          'X-Mailer': 'Learning Management System',
+          'X-Content-Type-Options': 'nosniff',
+          'X-Auto-Response-Suppress': 'OOF, DR, RN, NRN, AutoReply',
+        };
+
+        // Send email using SendGrid
+        return await sendEmail({
+          to: recipientEmail,
+          from: {
+            name: event.organizer.name || 'A3CEND Learning Portal',
+            address: process.env.GMAIL_USER || 'noreply@a3cend.com',
+          },
+          subject: emailSubject,
+          text: textContent,
+          html: htmlContent,
+          headers: headers,
+          attachments: [
+            {
+              filename: 'cancellation.ics',
+              content: Buffer.from(icalContent),
+              contentType: 'text/calendar; method=CANCEL'
+            }
+          ]
+        });
+      } catch (emailError) {
+        console.error(`Error sending calendar cancellation to ${recipientEmail}:`, emailError);
+        return false;
+      }
+    });
+
+    // Wait for all emails to be sent
+    const emailResults = await Promise.all(emailPromises);
+    const successCount = emailResults.filter(result => result).length;
+    const failureCount = emailResults.length - successCount;
+
+    console.log(`Successfully sent ${successCount} of ${emailResults.length} calendar cancellations`);
+    
+    if (successCount > 0) {
       return {
         success: true,
-        message: "Calendar cancellation sent successfully",
+        message: `Calendar cancellation sent successfully to ${successCount} recipient(s)${failureCount > 0 ? ` (${failureCount} failed)` : ''}.`,
         details: {
           emailSent: true,
-          emailInfo: JSON.stringify(info)
+          cancellationsSent: successCount,
+          cancellationsFailed: failureCount
         }
       };
-    } catch (emailError) {
-      console.error("Error sending calendar cancellation email:", emailError);
-      
+    } else {
       return {
         success: false,
-        message: "Failed to send cancellation emails",
+        message: "Failed to send any calendar cancellation emails.",
         details: {
-          emailError: (emailError as Error).message
+          emailSent: false
         }
       };
     }
@@ -368,7 +348,7 @@ NOTE: This cancellation has been sent from the Learning Management System. Pleas
 }
 
 /**
- * Send calendar invitation via email
+ * Send calendar invitation via email using SendGrid
  */
 export async function sendCalendarInvite(
   event: CalendarEvent
@@ -386,78 +366,17 @@ export async function sendCalendarInvite(
     // Always return the meeting URL even if email sending fails
     const meetingUrl = event.url || "";
 
-    // Verify SMTP configuration
-    if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASSWORD) {
-      console.warn("Missing SMTP configuration. Calendar invite will be created but emails won't be sent.");
-      console.log("SMTP Configuration missing:", {
-        host: process.env.SMTP_HOST ? "Set" : "Missing",
-        user: process.env.SMTP_USER ? "Set" : "Missing",
-        pass: process.env.SMTP_PASSWORD ? "Set" : "Missing"
-      });
+    // Import SendGrid email utility
+    const { sendEmail } = await import('./sendgrid');
+
+    // Check for SendGrid API key
+    if (!process.env.SENDGRID_API_KEY) {
+      console.warn("Missing SendGrid API key. Calendar invite will be created but emails won't be sent.");
       return {
         success: true, 
-        message: "Teams meeting created but emails could not be sent due to missing SMTP configuration.",
+        message: "Meeting created but emails could not be sent due to missing SendGrid configuration.",
         details: {
           meetingUrl: meetingUrl
-        }
-      };
-    }
-
-    // Create transport with retries
-    let transporter;
-    try {
-      // Always use SMTP_USER for authentication
-      console.log("Initializing SMTP transporter:", {
-        host: process.env.SMTP_HOST,
-        port: process.env.SMTP_PORT || 587,
-        secure: false,
-        auth: {
-          user: process.env.SMTP_USER,
-          // Password not logged for security
-          passProvided: Boolean(process.env.SMTP_PASSWORD)
-        }
-      });
-
-      transporter = nodemailer.createTransport({
-        host: process.env.SMTP_HOST,
-        port: parseInt(process.env.SMTP_PORT || '587'),
-        secure: false, // true for 465, false for other ports
-        auth: {
-          user: process.env.SMTP_USER,
-          pass: process.env.SMTP_PASSWORD // Using configured SMTP password
-        },
-        // Increase timeouts to handle slow connections
-        connectionTimeout: 10000, // 10 seconds
-        greetingTimeout: 10000,
-        // Add TLS options
-        tls: {
-          rejectUnauthorized: true // Verify certificates for Gmail
-        }
-      });
-    } catch (transportError) {
-      console.error("Error creating SMTP transport:", transportError);
-      return {
-        success: true,
-        message: "Teams meeting created but email transport could not be initialized.",
-        details: {
-          meetingUrl: meetingUrl,
-          error: (transportError as Error).message
-        }
-      };
-    }
-
-    // Verify SMTP connection
-    try {
-      await transporter.verify();
-      console.log("SMTP connection verified successfully");
-    } catch (verifyError) {
-      console.error("SMTP verification failed:", verifyError);
-      return {
-        success: true,
-        message: "Teams meeting created but SMTP verification failed. Please check your email configuration.",
-        details: {
-          meetingUrl: meetingUrl,
-          error: (verifyError as Error).message
         }
       };
     }
@@ -468,22 +387,10 @@ export async function sendCalendarInvite(
       .map(a => a.email)
       .filter(email => Boolean(email) && email.includes('@')); // Filter out any invalid emails
     
-    // For backwards compatibility, also include fixed recipients if in development mode
-    let recipientEmails = [...attendeeEmails];
-    
-    // Original attendees list for logging
-    const allAttendees = attendeeEmails.join(", ");
-    
     console.log(`==== EMAIL DEBUG INFO START ====`);
-    console.log(`Calendar has ${attendeeEmails.length} attendees: ${allAttendees}`);
-    console.log(`Sending calendar invites to all attendees: ${allAttendees}`);
-    console.log(`FROM: "${event.organizer.name}" <${process.env.SMTP_USER}>"` );
-    console.log(`SMTP Config:`, {
-      host: process.env.SMTP_HOST,
-      port: process.env.SMTP_PORT || 587,
-      user: process.env.SMTP_USER,
-      passProvided: Boolean(process.env.SMTP_PASSWORD)
-    });
+    console.log(`Calendar has ${attendeeEmails.length} attendees: ${attendeeEmails.join(", ")}`);
+    console.log(`FROM: "${event.organizer.name}" <${process.env.GMAIL_USER || 'noreply@a3cend.com'}>"` );
+    console.log(`SendGrid API key configured: ${Boolean(process.env.SENDGRID_API_KEY)}`);
     
     // More detailed logging of attendees
     console.log('Calendar attendees details (for iCal file only):', event.attendees.map(a => `${a.name} <${a.email}>`));
@@ -494,47 +401,14 @@ export async function sendCalendarInvite(
     console.log(`Calendar Event URL: ${event.url || "Not available"}`);
     console.log(`==== EMAIL DEBUG INFO END ====`);
 
-    // Send email with calendar attachment
-    try {
-      // Use SMTP_USER as the sender address for authentication
-      const mailOptions = {
-        from: `"${event.organizer.name}" <${process.env.SMTP_USER}>`,
-        replyTo: event.organizer.email,
-        to: recipientEmails.join(", "), // Send to all attendees of the session
-        subject: `Meeting Invitation: ${event.title} (${event.startTime.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} at ${event.startTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} IST)`,
-        priority: "high" as const,
-        headers: {
-          // Add headers to improve deliverability
-          'X-Priority': '1',
-          'X-MSMail-Priority': 'High',
-          'Importance': 'High',
-          // Helps identify this as a legitimate invite
-          'X-Mailer': 'Learning Management System',
-          'X-Content-Type-Options': 'nosniff',
-          // Reduce spam score
-          'X-Auto-Response-Suppress': 'OOF, DR, RN, NRN, AutoReply',
-        },
-        text: `
-====== MEETING INVITATION: ${event.title} ======
-
-Date: ${event.startTime.toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-Time: ${event.startTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} - ${event.endTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} (IST)
-Location: ${event.location}
-
------ DESCRIPTION -----
-${event.description}
-
------ JOIN INFORMATION -----
-Join URL: ${event.url || "Not available"}
-
------ CALENDAR OPTIONS -----
-* To add to Google Calendar: Open the attached .ics file or click the Google Calendar button in the HTML version of this email
-* To add to Outlook: Open the attached .ics file or click the Outlook button in the HTML version of this email
-* For other calendar apps: Open the attached .ics file with your preferred calendar application
-
-NOTE: This invitation has been sent from the Learning Management System. Please mark this sender as safe to ensure you receive future communications.
-        `,
-        html: `
+    // Send individual emails to each attendee
+    const emailPromises = attendeeEmails.map(async (recipientEmail) => {
+      try {
+        // Email details
+        const emailSubject = `Meeting Invitation: ${event.title} (${event.startTime.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} at ${event.startTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} IST)`;
+        
+        // HTML email content
+        const htmlContent = `
 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
   <h2 style="color: #1c64f2;">Meeting Invitation: ${event.title}</h2>
   
@@ -608,53 +482,94 @@ NOTE: This invitation has been sent from the Learning Management System. Please 
     <!-- Keywords that help email clients categorize as important/primary -->
     Meeting invitation calendar event important schedule appointment
   </div>
-</div>
-        `,
-        attachments: [
-          {
-            filename: 'meeting.ics',
-            content: Buffer.from(
-              // Ensure METHOD:REQUEST is in the calendar content
-              icalContent.includes('METHOD:REQUEST') 
-                ? icalContent 
-                : icalContent.replace('BEGIN:VCALENDAR', 'BEGIN:VCALENDAR\r\nMETHOD:REQUEST')
-            ),
-            contentType: 'text/calendar; method=REQUEST'
-          }
-        ]
-      };
+</div>`;
 
-      const info = await transporter.sendMail(mailOptions);
-      
-      // Log but avoid direct property access in case info structure changes
-      console.log("==== EMAIL SENT SUCCESSFULLY ====");
-      console.log("Calendar invite email details:", JSON.stringify({
-        messageId: info.messageId,
-        accepted: info.accepted,
-        rejected: info.rejected,
-        response: info.response,
-        envelope: info.envelope
-      }, null, 2));
+        // Plain text version
+        const textContent = `
+====== MEETING INVITATION: ${event.title} ======
 
+Date: ${event.startTime.toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+Time: ${event.startTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} - ${event.endTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} (IST)
+Location: ${event.location}
+
+----- DESCRIPTION -----
+${event.description}
+
+----- JOIN INFORMATION -----
+Join URL: ${event.url || "Not available"}
+
+----- CALENDAR OPTIONS -----
+* To add to Google Calendar: Open the attached .ics file or click the Google Calendar button in the HTML version of this email
+* To add to Outlook: Open the attached .ics file or click the Outlook button in the HTML version of this email
+* For other calendar apps: Open the attached .ics file with your preferred calendar application
+
+NOTE: This invitation has been sent from the Learning Management System. Please mark this sender as safe to ensure you receive future communications.`;
+
+        // Ensure METHOD:REQUEST is in the calendar content
+        const finalIcalContent = icalContent.includes('METHOD:REQUEST') 
+          ? icalContent 
+          : icalContent.replace('BEGIN:VCALENDAR', 'BEGIN:VCALENDAR\r\nMETHOD:REQUEST');
+
+        // Headers for email
+        const headers: Record<string, string> = {
+          'X-Priority': '1',
+          'X-MSMail-Priority': 'High',
+          'Importance': 'High',
+          'X-Mailer': 'Learning Management System',
+          'X-Content-Type-Options': 'nosniff',
+          'X-Auto-Response-Suppress': 'OOF, DR, RN, NRN, AutoReply',
+        };
+
+        // Send email using SendGrid
+        return await sendEmail({
+          to: recipientEmail,
+          from: {
+            name: event.organizer.name || 'A3CEND Learning Portal',
+            address: process.env.GMAIL_USER || 'noreply@a3cend.com',
+          },
+          subject: emailSubject,
+          text: textContent,
+          html: htmlContent,
+          headers: headers,
+          attachments: [
+            {
+              filename: 'meeting.ics',
+              content: Buffer.from(finalIcalContent),
+              contentType: 'text/calendar; method=REQUEST'
+            }
+          ]
+        });
+      } catch (emailError) {
+        console.error(`Error sending calendar invite to ${recipientEmail}:`, emailError);
+        return false;
+      }
+    });
+
+    // Wait for all emails to be sent
+    const emailResults = await Promise.all(emailPromises);
+    const successCount = emailResults.filter(result => result).length;
+    const failureCount = emailResults.length - successCount;
+
+    console.log(`Successfully sent ${successCount} of ${emailResults.length} calendar invites`);
+    
+    if (successCount > 0) {
       return {
         success: true,
-        message: "Teams meeting created and calendar invites sent successfully.",
+        message: `Meeting created and calendar invites sent successfully to ${successCount} recipient(s)${failureCount > 0 ? ` (${failureCount} failed)` : ''}.`,
         details: {
           meetingUrl: meetingUrl,
           emailSent: true,
-          emailInfo: JSON.stringify(info)
+          invitesSent: successCount,
+          invitesFailed: failureCount
         }
       };
-    } catch (emailError) {
-      console.error("Error sending calendar invite email:", emailError);
-      
-      // Return success since we still have the meeting URL
+    } else {
       return {
         success: true,
-        message: "Teams meeting created but failed to send email invitations. Meeting URL is available below.",
+        message: "Meeting created but failed to send any email invitations. Meeting URL is available below.",
         details: {
           meetingUrl: meetingUrl,
-          emailError: (emailError as Error).message
+          emailSent: false
         }
       };
     }
@@ -663,7 +578,7 @@ NOTE: This invitation has been sent from the Learning Management System. Please 
     // Return success:true since we want to show the meeting URL even if emails failed
     return {
       success: true,
-      message: "Teams meeting created but could not process calendar invites",
+      message: "Meeting created but could not process calendar invites",
       details: {
         meetingUrl: event.url || "",
         error: (error as Error).message
