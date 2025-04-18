@@ -363,10 +363,7 @@ No coaches are currently available in the system
                                       </FormControl>
                                       <SelectContent>
                                         <SelectItem value="teams">Microsoft Teams</SelectItem>
-                                        <SelectItem value="zoom">Zoom</SelectItem>
-                                        <SelectItem value="meet">Google Meet</SelectItem>
-                                        <SelectItem value="in-person">In Person</SelectItem>
-                                        <SelectItem value="jitsi">Jitsi Meet</SelectItem>
+                                        <SelectItem value="jitsi">In-App Meeting</SelectItem>
                                       </SelectContent>
                                     </Select>
                                     <p className="text-sm text-muted-foreground mt-1">
