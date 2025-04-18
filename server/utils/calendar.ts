@@ -216,7 +216,7 @@ export async function sendCalendarCancellation(
     
     console.log("==== EMAIL DEBUG INFO START ====");
     console.log(`Calendar has ${attendeeEmails.length} attendees: ${attendeeEmails.join(", ")}`);
-    console.log(`FROM: "${event.organizer.name}" <${process.env.GMAIL_USER || 'noreply@a3cend.com'}>"` );
+    console.log(`FROM: "${event.organizer.name}" <${process.env.EMAIL_FROM || 'noreply@a3cend.com'}>"` );
     console.log(`SendGrid API key configured: ${Boolean(process.env.SENDGRID_API_KEY)}`);
     
     console.log("Calendar Event Title:", event.title);
@@ -289,7 +289,7 @@ NOTE: This cancellation has been sent from the Learning Management System. Pleas
           to: recipientEmail,
           from: {
             name: event.organizer.name || 'A3CEND Learning Portal',
-            address: process.env.GMAIL_USER || 'noreply@a3cend.com',
+            email: process.env.EMAIL_FROM || 'noreply@a3cend.com',
           },
           subject: emailSubject,
           text: textContent,
@@ -389,7 +389,7 @@ export async function sendCalendarInvite(
     
     console.log(`==== EMAIL DEBUG INFO START ====`);
     console.log(`Calendar has ${attendeeEmails.length} attendees: ${attendeeEmails.join(", ")}`);
-    console.log(`FROM: "${event.organizer.name}" <${process.env.GMAIL_USER || 'noreply@a3cend.com'}>"` );
+    console.log(`FROM: "${event.organizer.name}" <${process.env.EMAIL_FROM || 'noreply@a3cend.com'}>"` );
     console.log(`SendGrid API key configured: ${Boolean(process.env.SENDGRID_API_KEY)}`);
     
     // More detailed logging of attendees
@@ -401,18 +401,36 @@ export async function sendCalendarInvite(
     console.log(`Calendar Event URL: ${event.url || "Not available"}`);
     console.log(`==== EMAIL DEBUG INFO END ====`);
 
-    // Send individual emails to each attendee
+    // Send individual emails to each attendee (and the organizer)
+    // Make sure organizer also gets a copy if they're not already in the attendees list
+    if (!attendeeEmails.includes(event.organizer.email) && 
+        event.organizer.email && 
+        event.organizer.email.includes('@')) {
+      attendeeEmails.push(event.organizer.email);
+    }
+
+    // Send the emails
     const emailPromises = attendeeEmails.map(async (recipientEmail) => {
       try {
-        // Email details
-        const emailSubject = `Meeting Invitation: ${event.title} (${event.startTime.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} at ${event.startTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} IST)`;
+        // Email details - customize for the specific recipient
+        const isOrganizer = recipientEmail === event.organizer.email;
+        
+        // Customize the subject line based on if the recipient is the organizer or an attendee
+        // This helps people identify the email in their inbox
+        const emailSubject = `${isOrganizer ? 'Meeting scheduled: ' : 'Invitation: '}${event.title} (${event.startTime.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} at ${event.startTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} IST)`;
         
         // HTML email content
         const htmlContent = `
 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-  <h2 style="color: #1c64f2;">Meeting Invitation: ${event.title}</h2>
+  <h2 style="color: #0f766e;">Meeting Invitation: ${event.title}</h2>
   
-  <!-- Time information with IST timezone -->
+  <!-- Meeting details -->
+  <div style="background-color: #f0fdfa; padding: 15px; border-radius: 6px; margin: 15px 0; border-left: 4px solid #0f766e;">
+    <p style="margin-top: 0;"><strong>You're invited to a meeting.</strong></p>
+    <p>${event.description}</p>
+  </div>
+  
+  <!-- Time information -->
   <div style="background-color: #f8f9fa; padding: 15px; border-radius: 6px; margin: 15px 0;">
     <div style="display: flex; align-items: center; margin-bottom: 10px;">
       <img src="https://img.icons8.com/color/48/000000/calendar--v1.png" alt="Date" style="height: 20px; margin-right: 10px;">
@@ -424,91 +442,67 @@ export async function sendCalendarInvite(
     </div>
   </div>
   
-  <p><strong>Location:</strong> ${event.location}</p>
-  
-  <div style="margin: 20px 0; padding: 15px; background-color: #f0f7ff; border-left: 4px solid #1c64f2; border-radius: 4px;">
-    <h3 style="margin-top: 0;">Description</h3>
-    <p style="white-space: pre-line;">${event.description}</p>
-  </div>
-  
-  <!-- Actions section with improved styling -->
-  <div style="margin: 25px 0;">
-    <!-- Main action button -->
-    <a href="${event.url || "#"}" 
-       style="display: block; background-color: #1c64f2; color: white; padding: 14px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; text-align: center; font-size: 16px; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-      <img src="https://img.icons8.com/fluency/48/000000/video-call.png" alt="Join" style="vertical-align: middle; height: 24px; margin-right: 8px;">
-      Join Meeting
-    </a>
-    
-    <!-- Calendar actions section with heading -->
-    <div style="margin: 25px 0 15px 0;">
-      <h3 style="color: #4b5563; font-size: 16px; margin-bottom: 15px; text-align: center;">Add this meeting to your calendar</h3>
-      
-      <!-- Calendar buttons - Mobile friendly layout -->
-      <div style="text-align: center;">
-        <!-- Google Calendar button -->
-        <a href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(event.title)}&dates=${encodeURIComponent(formatDateForGoogleCalendar(event.startTime))}/${encodeURIComponent(formatDateForGoogleCalendar(event.endTime))}&details=${encodeURIComponent(event.description)}&location=${encodeURIComponent(event.location)}&sprop=&sprop=name:" 
-           target="_blank" rel="noopener noreferrer"
-           style="display: inline-block; background-color: #ffffff; color: #333333; padding: 12px 20px; text-decoration: none; border-radius: 6px; font-weight: bold; text-align: center; border: 1px solid #dddddd; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 0 7px 15px 7px; min-width: 160px; max-width: 180px;">
-          <img src="https://img.icons8.com/color/48/000000/google-calendar--v2.png" alt="Google Calendar" style="height: 24px; display: block; margin: 0 auto 8px auto;">
-          Google Calendar
-        </a>
-        
-        <!-- Outlook button -->
-        <a href="https://outlook.office.com/calendar/0/deeplink/compose?subject=${encodeURIComponent(event.title)}&body=${encodeURIComponent(event.description)}&startdt=${encodeURIComponent(event.startTime.toISOString())}&enddt=${encodeURIComponent(event.endTime.toISOString())}&location=${encodeURIComponent(event.location)}&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent"
-           target="_blank" rel="noopener noreferrer"
-           style="display: inline-block; background-color: #ffffff; color: #333333; padding: 12px 20px; text-decoration: none; border-radius: 6px; font-weight: bold; text-align: center; border: 1px solid #dddddd; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 0 7px 15px 7px; min-width: 160px; max-width: 180px;">
-          <img src="https://img.icons8.com/color/48/000000/microsoft-outlook-2019--v2.png" alt="Outlook" style="height: 24px; display: block; margin: 0 auto 8px auto;">
-          Outlook
-        </a>
-      </div>
+  <!-- Location and join meeting info -->
+  <div style="background-color: #f0fdfa; padding: 15px; border-radius: 6px; margin: 15px 0;">
+    <div style="display: flex; align-items: center; margin-bottom: 10px;">
+      <img src="https://img.icons8.com/color/48/000000/marker--v1.png" alt="Location" style="height: 20px; margin-right: 10px;">
+      <strong>Location:</strong> ${event.location}
     </div>
+    ${event.url ? `
+    <div style="margin-top: 15px;">
+      <a href="${event.url}" style="display: inline-block; background-color: #0f766e; color: white; padding: 10px 15px; text-decoration: none; border-radius: 4px; font-weight: bold;">
+        Join Meeting
+      </a>
+      <p style="font-size: 12px; color: #666; margin-top: 5px;">
+        Or copy this link: <a href="${event.url}" style="color: #0f766e; word-break: break-all;">${event.url}</a>
+      </p>
+    </div>
+    ` : ''}
   </div>
   
-  <!-- Info box about ICS attachment -->
-  <div style="margin: 30px 0; padding: 15px; background-color: #f0f7ff; border-radius: 6px; border-left: 4px solid #1c64f2;">
-    <p style="margin: 0; font-size: 14px;">
-      <strong>💡 Tip:</strong> Can't click the buttons above? We've attached a calendar file (.ics) to this email that you can open with any calendar application.
-    </p>
+  <!-- Organizer and attendees -->
+  <div style="background-color: #f8f9fa; padding: 15px; border-radius: 6px; margin: 15px 0;">
+    <div style="margin-bottom: 10px;">
+      <strong>Organizer:</strong> ${event.organizer.name} <a href="mailto:${event.organizer.email}" style="color: #0f766e;">${event.organizer.email}</a>
+    </div>
+    ${event.attendees.length > 0 ? `
+    <div>
+      <strong>Attendees:</strong>
+      <ul style="margin-top: 5px;">
+        ${event.attendees.map(attendee => `
+          <li>${attendee.name} <a href="mailto:${attendee.email}" style="color: #0f766e;">${attendee.email}</a></li>
+        `).join('')}
+      </ul>
+    </div>
+    ` : ''}
   </div>
   
   <p style="color: #666; font-size: 12px; margin-top: 30px;">
-    This invitation has been sent from the Learning Management System.<br>
+    This invitation was sent from the Learning Management System.<br>
     Please mark this sender as safe to ensure you receive future communications.
   </p>
-  
-  <!-- Anti-spam measures: Hidden content that helps with email client categorization -->
-  <div style="display: none; max-height: 0px; overflow: hidden;">
-    <!-- Keywords that help email clients categorize as important/primary -->
-    Meeting invitation calendar event important schedule appointment
-  </div>
 </div>`;
 
-        // Plain text version
+        // Plain text version for non-HTML email clients
         const textContent = `
 ====== MEETING INVITATION: ${event.title} ======
+
+You're invited to the following meeting:
 
 Date: ${event.startTime.toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
 Time: ${event.startTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} - ${event.endTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} (IST)
 Location: ${event.location}
+${event.url ? `Meeting Link: ${event.url}` : ''}
 
------ DESCRIPTION -----
+Description:
 ${event.description}
 
------ JOIN INFORMATION -----
-Join URL: ${event.url || "Not available"}
+Organizer: ${event.organizer.name} (${event.organizer.email})
 
------ CALENDAR OPTIONS -----
-* To add to Google Calendar: Open the attached .ics file or click the Google Calendar button in the HTML version of this email
-* To add to Outlook: Open the attached .ics file or click the Outlook button in the HTML version of this email
-* For other calendar apps: Open the attached .ics file with your preferred calendar application
+Attendees:
+${event.attendees.map(a => `- ${a.name} (${a.email})`).join('\n')}
 
-NOTE: This invitation has been sent from the Learning Management System. Please mark this sender as safe to ensure you receive future communications.`;
-
-        // Ensure METHOD:REQUEST is in the calendar content
-        const finalIcalContent = icalContent.includes('METHOD:REQUEST') 
-          ? icalContent 
-          : icalContent.replace('BEGIN:VCALENDAR', 'BEGIN:VCALENDAR\r\nMETHOD:REQUEST');
+NOTE: This invitation was sent from the Learning Management System. Please mark this sender as safe to ensure you receive future communications.`;
 
         // Headers for email
         const headers: Record<string, string> = {
@@ -525,7 +519,7 @@ NOTE: This invitation has been sent from the Learning Management System. Please 
           to: recipientEmail,
           from: {
             name: event.organizer.name || 'A3CEND Learning Portal',
-            address: process.env.GMAIL_USER || 'noreply@a3cend.com',
+            email: process.env.EMAIL_FROM || 'noreply@a3cend.com',
           },
           subject: emailSubject,
           text: textContent,
@@ -533,14 +527,14 @@ NOTE: This invitation has been sent from the Learning Management System. Please 
           headers: headers,
           attachments: [
             {
-              filename: 'meeting.ics',
-              content: Buffer.from(finalIcalContent),
+              filename: 'invite.ics',
+              content: Buffer.from(icalContent),
               contentType: 'text/calendar; method=REQUEST'
             }
           ]
         });
       } catch (emailError) {
-        console.error(`Error sending calendar invite to ${recipientEmail}:`, emailError);
+        console.error(`Error sending calendar invitation to ${recipientEmail}:`, emailError);
         return false;
       }
     });
@@ -549,40 +543,56 @@ NOTE: This invitation has been sent from the Learning Management System. Please 
     const emailResults = await Promise.all(emailPromises);
     const successCount = emailResults.filter(result => result).length;
     const failureCount = emailResults.length - successCount;
-
+    
     console.log(`Successfully sent ${successCount} of ${emailResults.length} calendar invites`);
     
-    if (successCount > 0) {
-      return {
-        success: true,
-        message: `Meeting created and calendar invites sent successfully to ${successCount} recipient(s)${failureCount > 0 ? ` (${failureCount} failed)` : ''}.`,
-        details: {
-          meetingUrl: meetingUrl,
-          emailSent: true,
-          invitesSent: successCount,
-          invitesFailed: failureCount
-        }
-      };
-    } else {
-      return {
-        success: true,
-        message: "Meeting created but failed to send any email invitations. Meeting URL is available below.",
-        details: {
-          meetingUrl: meetingUrl,
-          emailSent: false
-        }
-      };
-    }
+    return {
+      success: successCount > 0,
+      message: successCount > 0 
+        ? `Calendar invites sent successfully to ${successCount} recipient(s)${failureCount > 0 ? ` (${failureCount} failed)` : ''}.` 
+        : "Failed to send any calendar invites.",
+      details: {
+        emailSent: successCount > 0,
+        meetingUrl: meetingUrl,
+        invitesSent: successCount,
+        invitesFailed: failureCount
+      }
+    };
   } catch (error) {
     console.error("Error in calendar invite processing:", error);
-    // Return success:true since we want to show the meeting URL even if emails failed
     return {
-      success: true,
-      message: "Meeting created but could not process calendar invites",
+      success: false,
+      message: "Could not process calendar invite",
       details: {
-        meetingUrl: event.url || "",
         error: (error as Error).message
       }
     };
+  }
+}
+
+/**
+ * Generate a Google Calendar URL for the event
+ * This allows users to add the event to their Google Calendar with a click
+ */
+export function createGoogleCalendarUrl(event: CalendarEvent): string {
+  try {
+    const baseUrl = 'https://calendar.google.com/calendar/render';
+    const action = 'TEMPLATE';
+    const text = encodeURIComponent(event.title);
+    const dates = `${formatDateForGoogleCalendar(event.startTime)}/${formatDateForGoogleCalendar(event.endTime)}`;
+    const details = encodeURIComponent(event.description);
+    const location = encodeURIComponent(event.location);
+    
+    // Add attendees if any
+    const attendees = event.attendees
+      .map(a => encodeURIComponent(a.email))
+      .join('&add=');
+    
+    const attendeesParam = attendees ? `&add=${attendees}` : '';
+    
+    return `${baseUrl}?action=${action}&text=${text}&dates=${dates}&details=${details}&location=${location}${attendeesParam}`;
+  } catch (error) {
+    console.error("Error creating Google Calendar URL:", error);
+    return "";
   }
 }

@@ -22,7 +22,7 @@ interface EmailAttachment {
 
 interface EmailAddress {
   name?: string;
-  email: string;  // Changed from 'address' to 'email' to match SendGrid's format
+  email: string;  // SendGrid requires 'email' not 'address'
 }
 
 interface EmailOptions {
@@ -50,36 +50,61 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
       return false;
     }
 
-    // Always ensure 'from' is a properly formatted string (SendGrid-specific format)
-    let fromField: string | { name?: string; email: string };
+    console.log("SendGrid email send requested with options:", {
+      to: typeof options.to === 'string' ? options.to : Array.isArray(options.to) ? `${options.to.length} recipients` : 'Complex recipient',
+      subject: options.subject,
+      hasText: !!options.text,
+      hasHtml: !!options.html,
+      hasAttachments: !!options.attachments
+    });
+
+    // Process the 'from' field to ensure it's in the correct format for SendGrid
+    let fromField: any;
     
     if (typeof options.from === 'string') {
-      // If it's already a string, use it as is
+      // If it's a string, use it directly
       fromField = options.from;
+      console.log("Using string from address:", fromField);
     } else if (typeof options.from === 'object' && options.from !== null) {
-      // If it's an object, reformat it to SendGrid's format
-      if (options.from.name) {
-        // Use both name and email
+      // If it's an object, ensure it has the 'email' property (not 'address')
+      if (options.from.email) {
+        // Already has correct property
         fromField = {
-          name: options.from.name,
-          email: options.from.email || options.from.address || (process.env.EMAIL_FROM || 'noreply@a3cend.com')
+          name: options.from.name || 'Learning Portal',
+          email: options.from.email
+        };
+      } else if ('address' in options.from) {
+        // Has the wrong property name ('address' instead of 'email')
+        // This is a TS error but we handle it at runtime
+        const addressValue = (options.from as any).address;
+        fromField = {
+          name: options.from.name || 'Learning Portal',
+          email: addressValue
         };
       } else {
-        // Just use the email address
-        fromField = options.from.email || options.from.address || (process.env.EMAIL_FROM || 'noreply@a3cend.com');
+        // Neither property exists, use default
+        fromField = {
+          name: options.from.name || 'Learning Portal',
+          email: process.env.EMAIL_FROM || 'noreply@a3cend.com'
+        };
       }
+      console.log("Using object from address:", JSON.stringify(fromField));
     } else {
-      // Default fallback
-      fromField = process.env.EMAIL_FROM || 'noreply@a3cend.com';
+      // Default fallback if from is not provided correctly
+      fromField = {
+        name: 'Learning Portal',
+        email: process.env.EMAIL_FROM || 'noreply@a3cend.com'
+      };
+      console.log("Using default from address:", JSON.stringify(fromField));
     }
 
-    // Convert options to SendGrid format
+    // Prepare the message for SendGrid
     const message: any = {
       to: options.to,
-      from: fromField,
+      from: fromField, // Now properly formatted
       subject: options.subject,
-      text: options.text,
-      html: options.html,
+      text: options.text || '',
+      html: options.html || '',
     };
 
     // Add optional fields if provided
@@ -89,6 +114,8 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
     if (options.bcc) message.bcc = options.bcc;
     if (options.replyTo) message.replyTo = options.replyTo;
 
+    console.log("Sending email with SendGrid...");
+    
     // Send the email
     await mailService.send(message);
     
@@ -102,8 +129,11 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
     console.log(`Successfully sent email via SendGrid to ${recipientInfo}, subject: ${options.subject}`);
     return true;
   } catch (error) {
-    // Log error but don't expose sensitive details
+    // Log error details for debugging
     console.error('SendGrid email error:', error);
+    if (error.response) {
+      console.error('SendGrid API error details:', error.response.body);
+    }
     return false;
   }
 }
