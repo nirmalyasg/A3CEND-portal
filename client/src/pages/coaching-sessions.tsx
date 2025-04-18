@@ -609,7 +609,7 @@ const sessionFormSchema = z.object({
     .max(180, "Duration cannot exceed 3 hours"),
   notes: z.string().optional(),
   topic: z.string().optional(),
-  meetingType: z.enum(["teams", "zoom", "meet", "in-person", "jitsi"])
+  meetingType: z.enum(["teams", "jitsi"])
 });
 
 type SessionFormValues = z.infer<typeof sessionFormSchema>;
@@ -1144,7 +1144,7 @@ const editSessionSchema = z.object({
     .max(180, "Duration cannot exceed 3 hours"),
   notes: z.string().optional(),
   topic: z.string().optional(),
-  meetingType: z.enum(["teams", "zoom", "meet", "in-person", "jitsi"]),
+  meetingType: z.enum(["teams", "jitsi"]),
   status: z.enum(["scheduled", "completed", "cancelled"])
 });
 

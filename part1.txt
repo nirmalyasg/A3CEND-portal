@@ -1,0 +1,1150 @@
+import { useState, useEffect } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { CoachingSession as BaseCoachingSession, Coach as SchemaCoach } from "@shared/schema";
+import { useCoachCheck } from "@/components/coaching/coach-check";
+
+// Define User interface for client-side operations
+interface User {
+  id: number;
+  displayName: string;
+  username?: string;  // Added username field
+  email?: string;
+  profileImage?: string;
+  userType?: string;
+  isAdmin?: boolean;
+}
+
+// Extend CoachingSession to include the user-related fields that come from server joins
+interface CoachingSession extends BaseCoachingSession {
+  user?: User;
+  creator?: User;
+  coach?: {
+    id: number;
+    name: string;
+    userId: number;
+    user?: User;
+  };
+}
+import { useAuth } from "@/hooks/use-auth";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import DashboardLayout from "@/components/layout/dashboard-layout";
+import { 
+  Calendar, 
+  Clock, 
+  Edit, 
+  Loader2, 
+  AlertTriangle, 
+  AlertCircle, 
+  CheckCircle, 
+  Video, 
+  Eye, 
+  ClipboardList, 
+  User 
+} from "lucide-react";
+import { format, parseISO, isFuture, isPast } from "date-fns";
+import { z } from "zod";
+import { Link, useParams } from "react-router-dom";
+
+function getStatusColor(status: string) {
+  switch (status.toLowerCase()) {
+    case "scheduled":
+      return "bg-blue-100 text-blue-800";
+    case "completed":
+      return "bg-green-100 text-green-800";
+    case "cancelled":
+      return "bg-red-100 text-red-800";
+    default:
+      return "bg-gray-100 text-gray-800";
+  }
+}
+
+function TeamsSetupAlert() {
+  return (
+    <Alert className="mb-4 bg-amber-50 border-amber-200 text-amber-800">
+      <AlertTriangle className="h-4 w-4" />
+      <AlertTitle>Microsoft Teams Not Configured</AlertTitle>
+      <AlertDescription>
+        Calendar invites and meeting links require Microsoft Teams configuration.{" "}
+        <Link to="/teams-config" className="font-medium underline">
+          Configure Teams
+        </Link>
+      </AlertDescription>
+    </Alert>
+  );
+}
+
+function CalendarInviteButton({ sessionId, needsUpdate = false }: { sessionId: number, needsUpdate?: boolean }) {
+  const { toast } = useToast();
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleSendInvite = async () => {
+    setIsLoading(true);
+    try {
+      const response = await fetch(`/api/calendar/coaching-session/${sessionId}/calendar-invite`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        }
+      });
+      
+      const result = await response.json();
+      
+      if (result.success) {
+        toast({
+          title: needsUpdate ? "Calendar invite updated" : "Calendar invite sent",
+          description: needsUpdate 
+            ? "Teams meeting has been updated and new calendar invites have been sent" 
+            : "Teams meeting has been created and calendar invites have been sent",
+        });
+        queryClient.invalidateQueries({ queryKey: ["/api/coaching-sessions"] });
+      } else {
+        throw new Error(result.error || "Failed to create calendar invite");
+      }
+    } catch (error) {
+      console.error("Calendar invite error:", error);
+      toast({
+        title: `Failed to ${needsUpdate ? 'update' : 'send'} calendar invite`,
+        description: error instanceof Error ? error.message : "Unknown error occurred",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <Button 
+      size="sm" 
+      variant={needsUpdate ? "default" : "outline"}
+      className={`w-full ${needsUpdate ? 'bg-blue-600 hover:bg-blue-700' : ''}`}
+      onClick={handleSendInvite}
+      disabled={isLoading}
+    >
+      {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+      {needsUpdate ? "Update Calendar Invite" : "Generate Meeting Link"}
+    </Button>
+  );
+}
+
+// User interface is already defined above
+
+function SessionCard({ session, onEditSession }: { 
+  session: CoachingSession, 
+  onEditSession?: (session: CoachingSession) => void 
+}) {
+  const { data: coaches } = useQuery<Coach[]>({
+    queryKey: ["/api/coaches"],
+  });
+  
+  // User information from the session directly (coming from server)
+  const learner = session.user;
+  
+  // Creator information from the session directly if it exists
+  const creator = session.creator;
+  
+  // Enhanced debugging to understand how admin scheduling is detected
+  console.log("Session details:", { 
+    sessionId: session.id, 
+    userId: session.userId,
+    createdBy: session.createdBy,
+    user: session.user, 
+    creator: session.creator,
+    learner: learner,
+    isLearnerCreated: creator?.id === session.userId,
+    isAdminCreated: creator?.userType === 'admin',
+    creatorDifferentFromUser: creator && creator.id !== session.userId
+  });
+  // Determine if this was admin-scheduled by checking ONLY if creator exists and is an admin
+  // We need to be strict about what qualifies as "admin-scheduled"
+  const isAdminScheduled = creator?.userType === 'admin';
+  
+  // For display purposes, we'll show creator info based on availability
+  const creatorDisplayName = creator?.displayName || (isAdminScheduled ? 'Admin' : learner?.displayName || 'Unknown');
+  
+  // Display different text based on whether session was scheduled by admin or learner
+  const organizerLabel = isAdminScheduled 
+    ? `Admin (on behalf of ${learner?.displayName || 'learner'})`
+    : (creator?.displayName || learner?.displayName || 'Unknown');
+  const { toast } = useToast();
+  
+  // Create a mutation for quick cancellation
+  const cancelMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest(`/api/coaching-sessions/${session.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: "cancelled" }),
+      });
+      
+      if (!response.success) {
+        throw new Error(response.message || "Failed to cancel session");
+      }
+      
+      return response;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/coaching-sessions"] });
+      toast({ title: "Session cancelled successfully" });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to cancel session",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const getCoachName = (coachId: number) => {
+    const coach = coaches?.find((c) => c.id === coachId);
+    return coach ? coach.name || `Coach ${coach.userId}` : "Unknown Coach";
+  };
+
+  // Only show edit/cancel options for upcoming sessions
+  const isUpcoming = isFuture(new Date(session.scheduledAt));
+  const isPastSession = isPast(new Date(session.scheduledAt));
+  const isCancelled = session.status === "cancelled";
+  const isCompleted = session.status === "completed";
+  
+  // Check if session is within 15 minutes of start time or is in progress
+  const sessionDate = new Date(session.scheduledAt);
+  const now = new Date();
+  const fifteenMinBefore = new Date(sessionDate.getTime() - 15 * 60000);
+  const thirtyMinAfter = new Date(sessionDate.getTime() + session.duration * 60000 + 30 * 60000);
+  const canJoin = isUpcoming && now >= fifteenMinBefore && now <= thirtyMinAfter;
+  
+  // Get time remaining for upcoming sessions
+  const getTimeRemaining = () => {
+    if (!isUpcoming) return null;
+    
+    const diffMs = sessionDate.getTime() - now.getTime();
+    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    const diffHours = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    const diffMinutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+    
+    if (diffDays > 0) {
+      return `${diffDays} day${diffDays > 1 ? 's' : ''} ${diffHours} hr${diffHours > 1 ? 's' : ''} remaining`;
+    } else if (diffHours > 0) {
+      return `${diffHours} hr${diffHours > 1 ? 's' : ''} ${diffMinutes} min remaining`;
+    } else if (diffMinutes > 0) {
+      return `${diffMinutes} min remaining`;
+    } else {
+      return "Starting now";
+    }
+  };
+  
+  const handleCancel = () => {
+    if (confirm("Are you sure you want to cancel this coaching session?")) {
+      cancelMutation.mutate();
+    }
+  };
+  
+  return (
+    <Card key={session.id} className={`flex flex-col ${isUpcoming ? 'border-l-4 border-primary' : isCompleted ? 'border-l-4 border-green-500' : isCancelled ? 'border-l-4 border-red-500' : 'border-l-4 border-muted'}`}>
+      <CardHeader className="pb-2">
+        {/* TITLE - First row */}
+        <div className="flex justify-between items-start">
+          <CardTitle>{session.topic || `Session with ${getCoachName(session.coachId)}`}</CardTitle>
+          <div className="flex items-center space-x-2">
+            <span className={`text-xs px-2 py-1 rounded-full font-medium ${getStatusColor(session.status)}`}>
+              {session.status.charAt(0).toUpperCase() + session.status.slice(1)}
+            </span>
+            {session.meetingNeedsUpdate && (
+              <div className="group relative cursor-help">
+                <AlertCircle className="h-5 w-5 text-red-500" />
+                <span className="absolute hidden group-hover:inline-block bg-black text-white text-xs rounded px-2 py-1 -mt-1 ml-5 z-10">
+                  Calendar invite needs to be updated
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+        
+        {/* PARTICIPANTS - Second row */}
+        <div className="mt-2 text-xs text-muted-foreground mb-1">Participants</div>
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Coach information */}
+          <div className="flex items-center bg-slate-50 px-3 py-1.5 rounded-md">
+            <div className="h-6 w-6 rounded-full bg-primary/10 text-primary flex items-center justify-center mr-2">
+              <span className="font-medium">C</span>
+            </div>
+            <div>
+              <div className="text-sm font-medium">
+                {getCoachName(session.coachId)}
+              </div>
+              <div className="text-xs text-muted-foreground">Coach</div>
+            </div>
+          </div>
+          
+          {/* Learner information - always show, even if we have to display placeholder */}
+          <div className="flex items-center bg-slate-50 px-3 py-1.5 rounded-md">
+            {learner?.profileImage ? (
+              <img 
+                src={learner.profileImage} 
+                alt={learner.displayName || 'Learner'} 
+                className="h-6 w-6 rounded-full mr-2 object-cover"
+              />
+            ) : (
+              <div className="h-6 w-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mr-2">
+                <span className="font-medium">{learner?.displayName ? learner.displayName.charAt(0) : 'L'}</span>
+              </div>
+            )}
+            <div>
+              <div className="text-sm font-medium">
+                {learner?.displayName || learner?.username || learner?.email || (
+                  <span className="opacity-70 italic">Unknown Learner</span>
+                )}
+              </div>
+              <div className="text-xs text-muted-foreground">Learner</div>
+            </div>
+          </div>
+          
+          {/* Organizer information */}
+          <div className="flex items-center bg-slate-50 px-3 py-1.5 rounded-md">
+            <div className="h-6 w-6 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mr-2">
+              <span className="font-medium">O</span>
+            </div>
+            <div>
+              <div className="text-sm font-medium">
+                {isAdminScheduled ? (
+                  <>
+                    <span>{creator?.displayName || 'Admin'}</span>
+                    <span className="ml-1 text-xs text-amber-600">(for {learner?.displayName || learner?.username || learner?.email || 'Learner'})</span>
+                  </>
+                ) : (
+                  <>{creator?.displayName || creator?.username || creator?.email || learner?.displayName || 'Unknown'}</>
+                )}
+              </div>
+              <div className="text-xs text-muted-foreground">Organizer</div>
+            </div>
+          </div>
+        </div>
+        
+        {/* DATE AND TIME - Third row */}
+        <div className="mt-2 flex items-center gap-4">
+          <div className="flex items-center text-sm">
+            <Calendar className="h-4 w-4 mr-2 text-muted-foreground" />
+            {format(new Date(session.scheduledAt), "PPP p")}
+          </div>
+          <div className="flex items-center text-sm">
+            <Clock className="h-4 w-4 mr-2 text-muted-foreground" />
+            {session.duration} minutes
+          </div>
+        </div>
+      </CardHeader>
+      
+      <CardContent className="flex-1 pt-0">
+        <div className="space-y-3">
+          {/* Session notes if available */}
+          {session.notes && (
+            <div className="text-sm mt-2 text-muted-foreground">
+              <p>{session.notes}</p>
+            </div>
+          )}
+          
+          {/* Session status information */}
+          {session.status === 'scheduled' && isUpcoming && (
+            <div className="flex items-center mt-2 mb-2 bg-blue-50 p-2.5 rounded-md">
+              <Video className="h-4 w-4 text-blue-600 mr-2.5" />
+              <div className="flex-1">
+                <div className="text-xs font-medium text-blue-700">
+                  {canJoin ? 'Join session now' : 'Session joining available 15 minutes before start time'}
+                </div>
+                <div className="text-xs text-blue-600 mt-0.5">
+                  {getTimeRemaining()}
+                </div>
+              </div>
+            </div>
+          )}
+          
+          {session.status === 'completed' && (
+            <div className="flex items-center mt-2 mb-2 bg-green-50 p-2.5 rounded-md">
+              <CheckCircle className="h-4 w-4 text-green-600 mr-2.5" />
+              <div className="text-xs text-green-700">
+                <span className="font-medium">
+                  Session completed on {format(new Date(session.scheduledAt), "PPP")}
+                </span>
+              </div>
+            </div>
+          )}
+          
+          {session.status === 'cancelled' && (
+            <div className="flex items-center mt-2 mb-2 bg-red-50 p-2.5 rounded-md">
+              <AlertCircle className="h-4 w-4 text-red-600 mr-2.5" />
+              <div className="text-xs text-red-700">
+                <span className="font-medium">
+                  Session cancelled
+                </span>
+              </div>
+            </div>
+          )}
+          
+          {/* MEETING INFORMATION - Fourth row */}
+          {session.meetingUrl && (
+            <div className="mt-2 p-3 bg-blue-50 border border-blue-100 rounded-md">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="font-medium text-blue-800">
+                    {session.meetingType === 'teams' ? 'Teams Meeting' : 
+                     session.meetingType === 'jitsi' ? 'Jitsi Meeting' : 
+                     session.meetingType === 'zoom' ? 'Zoom Meeting' :
+                     session.meetingType === 'meet' ? 'Google Meet' : 'Online Meeting'}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">Join this coaching session online</p>
+                  
+                  {/* Display the meeting URL in a format similar to learner views */}
+                  <div className="mt-2 p-2 bg-white rounded overflow-hidden border border-blue-100">
+                    <p className="text-xs text-gray-600 font-mono truncate" title={session.meetingUrl}>
+                      {session.meetingUrl.length > 40 
+                        ? `${session.meetingUrl.substring(0, 40)}...` 
+                        : session.meetingUrl
+                      }
+                    </p>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  {/* For Teams meetings, only show "Join Meeting" button */}
+                  {/* Handle different meeting types appropriately */}
+                  {session.meetingType === 'jitsi' ? (
+                    <Link
+                      to={`/coaching/sessions/${session.id}/meeting`}
+                      className="inline-flex h-8 items-center justify-center rounded-md bg-green-600 px-3 py-1 text-xs font-medium text-white hover:bg-green-700 focus-visible:outline-none"
+                    >
+                      Open Meeting
+                    </Link>
+                  ) : session.meetingUrl ? (
+                    <a 
+                      href={session.meetingUrl} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="inline-flex h-8 items-center justify-center rounded-md bg-blue-600 px-3 py-1 text-xs font-medium text-white hover:bg-blue-700 focus-visible:outline-none"
+                    >
+                      Join Meeting
+                    </a>
+                  ) : (
+                    <Link
+                      to={`/coaching-session-details/${session.id}`}
+                      className="inline-flex h-8 items-center justify-center rounded-md bg-green-600 px-3 py-1 text-xs font-medium text-white hover:bg-green-700 focus-visible:outline-none"
+                    >
+                      View Details
+                    </Link>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </CardContent>
+      
+      {/* ACTIONS - Last row */}
+      <CardFooter className="flex flex-col gap-3 pt-4">
+        <div className="flex justify-end gap-2 w-full">
+          {/* View Notes button for completed or cancelled sessions */}
+          {(isCompleted || isCancelled) && (
+            <Button 
+              variant="outline" 
+              size="sm" 
+              asChild 
+              className="h-8 px-3 py-1 text-xs"
+            >
+              <Link to={`/coaching/notes-and-actions?session=${session.id}`}>
+                <span className="flex items-center gap-1">
+                  <ClipboardList className="h-3.5 w-3.5" />
+                  View Notes
+                </span>
+              </Link>
+            </Button>
+          )}
+          
+          <Button 
+            variant="outline" 
+            size="sm" 
+            asChild 
+            className="h-8 px-3 py-1 text-xs"
+          >
+            <Link to={`/coaching/sessions/${session.id}`}>
+              <span className="flex items-center gap-1">
+                <Eye className="h-3.5 w-3.5" />
+                View Details
+              </span>
+            </Link>
+          </Button>
+          
+          {canJoin && (
+            <Button 
+              size="sm" 
+              asChild 
+              className="h-8 px-3 py-1 text-xs bg-primary hover:bg-primary/90"
+            >
+              {session.meetingType === 'jitsi' ? (
+                <Link to={`/coaching/sessions/${session.id}/meeting`}>
+                  <span className="flex items-center gap-1">
+                    <Video className="h-3.5 w-3.5" />
+                    Open Meeting
+                  </span>
+                </Link>
+              ) : session.meetingUrl ? (
+                <a href={session.meetingUrl} target="_blank" rel="noopener noreferrer">
+                  <span className="flex items-center gap-1">
+                    <Video className="h-3.5 w-3.5" />
+                    Join Meeting
+                  </span>
+                </a>
+              ) : (
+                <Link to={`/coaching/sessions/${session.id}`}>
+                  <span className="flex items-center gap-1">
+                    <Video className="h-3.5 w-3.5" />
+                    View Session
+                  </span>
+                </Link>
+              )}
+            </Button>
+          )}
+        </div>
+        
+        {isUpcoming && !isCancelled && (
+          <div className="flex gap-2 w-full">
+            {onEditSession && (
+              <Button 
+                variant="outline" 
+                className="flex-1 flex items-center gap-2"
+                onClick={() => onEditSession(session)}
+              >
+                <Edit className="h-4 w-4" />
+                Edit Details
+              </Button>
+            )}
+            <Button 
+              variant="outline" 
+              className="flex-1 text-red-600 hover:text-red-700 border-red-200 hover:bg-red-50"
+              onClick={handleCancel}
+              disabled={cancelMutation.isPending}
+            >
+              {cancelMutation.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              ) : (
+                <span>Cancel Session</span>
+              )}
+            </Button>
+          </div>
+        )}
+        
+        {/* If no meeting URL exists, show the generate button */}
+        {!session.meetingUrl && isUpcoming && !isCancelled && (
+          <CalendarInviteButton sessionId={session.id} />
+        )}
+        
+        {/* If meeting exists and needs update, show the update button */}
+        {session.meetingUrl && session.meetingNeedsUpdate && isUpcoming && !isCancelled && (
+          <CalendarInviteButton sessionId={session.id} needsUpdate={true} />
+        )}
+      </CardFooter>
+    </Card>
+  );
+}
+
+// Coach availability slot interface
+interface AvailabilitySlot {
+  date: string;
+  startTime: string;
+  endTime: string;
+}
+
+// Coach recurring availability interface
+interface RecurringAvailability {
+  day: string; // Monday, Tuesday, etc.
+  slots: { start: string; end: string }[];
+}
+
+// Complete coach availability interface
+interface CoachAvailability {
+  availabilitySlots: AvailabilitySlot[];
+  recurringAvailability: RecurringAvailability[];
+  generalAvailability: string;
+  timezone: string;
+}
+
+interface Coach {
+  id: number;
+  userId: number;
+  name: string;
+  bio: string;
+  expertiseAreas: string[];
+  languages: string[];
+  location: string;
+  hourlyRate: number;
+  currency: string;
+  availability?: CoachAvailability;
+  isActive: boolean;
+  user?: {
+    id: number;
+    username: string;
+    email: string;
+    displayName: string;
+  };
+}
+
+const sessionFormSchema = z.object({
+  scheduledAt: z.string()
+    .refine(val => {
+      const date = new Date(val);
+      return !isNaN(date.getTime()) && date > new Date();
+    }, {
+      message: "Session must be scheduled in the future"
+    }),
+  duration: z.number()
+    .min(15, "Duration must be at least 15 minutes")
+    .max(180, "Duration cannot exceed 3 hours"),
+  notes: z.string().optional(),
+  topic: z.string().optional(),
+  meetingType: z.enum(["teams", "jitsi"])
+});
+
+type SessionFormValues = z.infer<typeof sessionFormSchema>;
+
+export function ScheduleSessionForm({ onScheduled, initialCoachId }: { onScheduled: () => void, initialCoachId?: string }) {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [selectedCoach, setSelectedCoach] = useState<number | null>(initialCoachId ? parseInt(initialCoachId) : null);
+  const [selectedLearner, setSelectedLearner] = useState<number | null>(null);
+  const [availableTimeSlots, setAvailableTimeSlots] = useState<string[]>([]);
+  const [isTimeSlotValid, setIsTimeSlotValid] = useState<boolean>(true);
+  
+  // Check if the current user is an admin
+  const isAdmin = user?.userType === 'admin';
+  
+  // Get assigned coach information using the useCoachCheck hook
+  const { hasAssignedCoach, assignedCoaches, isLoading: loadingAssignedCoaches } = useCoachCheck();
+  
+  // Fetch all coaches to get their details
+  const { data: allCoaches, isLoading: loadingAllCoaches } = useQuery<Coach[]>({
+    queryKey: ["/api/coaches"],
+    // We need this regardless of admin status to get coach details
+  });
+  
+  // If user has an assigned coach and no coach is selected, auto-select their assigned coach
+  useEffect(() => {
+    if (!isAdmin && hasAssignedCoach && assignedCoaches?.length > 0 && !selectedCoach) {
+      // Select the first assigned coach
+      setSelectedCoach(assignedCoaches[0].coachId);
+    }
+  }, [hasAssignedCoach, assignedCoaches, selectedCoach, isAdmin]);
+  
+  // Form setup
+  const form = useForm<SessionFormValues>({
+    resolver: zodResolver(sessionFormSchema),
+    defaultValues: {
+      scheduledAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 16),
+      duration: 60,
+      notes: "",
+      topic: "",
+      meetingType: "jitsi",
+    },
+  });
+  
+  // Fetch the list of coaches (only for admin users)
+  const { data: coaches, isLoading: loadingCoaches } = useQuery<Coach[]>({
+    queryKey: ["/api/coaches"],
+    enabled: isAdmin, // Only fetch all coaches if user is admin
+  });
+  
+  // Fetch the list of learners (only for admin users)
+  const { data: learnersResponse, isLoading: loadingLearners } = useQuery({
+    queryKey: ["/api/users", "learner"],
+    queryFn: async () => {
+      const response = await fetch("/api/users?userType=learner");
+      return response.json();
+    },
+    enabled: isAdmin, // Only fetch if user is admin
+  });
+  
+  // Extract learners from response
+  const learners = learnersResponse?.success ? learnersResponse.data : [];
+  
+  // Fetch the selected coach's availability
+  const { data: coachAvailability, isLoading: loadingAvailability } = useQuery<{success: boolean, data: CoachAvailability}>({
+    queryKey: [`/api/coaches/${selectedCoach}/availability`],
+    enabled: !!selectedCoach, // Only run this query when a coach is selected
+  });
+  
+  // Process coach availability to generate time slots
+  useEffect(() => {
+    if (coachAvailability?.success && coachAvailability.data) {
+      const availability = coachAvailability.data;
+      const availableSlots: string[] = [];
+      
+      // Process specific date slots (availabilitySlots)
+      if (availability.availabilitySlots && availability.availabilitySlots.length > 0) {
+        availability.availabilitySlots.forEach(slot => {
+          const dateStr = slot.date;
+          const startTime = slot.startTime;
+          // Create datetime string in format YYYY-MM-DDThh:mm
+          const datetimeStr = `${dateStr}T${startTime}`;
+          availableSlots.push(datetimeStr);
+        });
+      }
+      
+      // Process recurring weekly slots (recurringAvailability)
+      if (availability.recurringAvailability && availability.recurringAvailability.length > 0) {
+        // Get next 4 weeks of dates
+        const today = new Date();
+        const next4Weeks = new Date(today);
+        next4Weeks.setDate(today.getDate() + 28);
+        
+        const dayMapping: {[key: string]: number} = {
+          "Monday": 1,
+          "Tuesday": 2,
+          "Wednesday": 3,
+          "Thursday": 4,
+          "Friday": 5,
+          "Saturday": 6,
+          "Sunday": 0
+        };
+        
+        // For each day in recurring availability
+        availability.recurringAvailability.forEach(recurring => {
+          const dayOfWeek = dayMapping[recurring.day];
+          if (dayOfWeek !== undefined && recurring.slots.length > 0) {
+            // Generate dates for the next 4 weeks for this day
+            let currentDate = new Date(today);
+            while (currentDate <= next4Weeks) {
+              if (currentDate.getDay() === dayOfWeek && currentDate > today) {
+                const dateStr = currentDate.toISOString().split('T')[0];
+                
+                // Add each time slot for this day
+                recurring.slots.forEach(slot => {
+                  const datetimeStr = `${dateStr}T${slot.start}`;
+                  availableSlots.push(datetimeStr);
+                });
+              }
+              currentDate.setDate(currentDate.getDate() + 1);
+            }
+          }
+        });
+      }
+      
+      // Sort the slots chronologically
+      availableSlots.sort();
+      
+      // Filter out past slots
+      const now = new Date();
+      const validSlots = availableSlots.filter(slot => new Date(slot) > now);
+      
+      setAvailableTimeSlots(validSlots);
+    }
+  }, [coachAvailability]);
+  
+  // Validate that the selected time is within available slots
+  useEffect(() => {
+    if (!form || !selectedCoach || availableTimeSlots.length === 0) {
+      // If no coach is selected or no slots available, any time is valid
+      setIsTimeSlotValid(true);
+      return;
+    }
+    
+    try {
+      const scheduledAt = form.getValues("scheduledAt");
+      
+      // If no time is selected yet, use the first available slot
+      if (!scheduledAt && availableTimeSlots.length > 0) {
+        form.setValue("scheduledAt", availableTimeSlots[0]);
+        setIsTimeSlotValid(true);
+        return;
+      }
+      
+      // Check if selected time is in available slots
+      const isValid = availableTimeSlots.some(slot => {
+        const slotTime = new Date(slot).getTime();
+        const selectedTime = new Date(scheduledAt).getTime();
+        // Allow a 5-minute window for matching
+        return Math.abs(slotTime - selectedTime) < 5 * 60 * 1000;
+      });
+      
+      setIsTimeSlotValid(isValid);
+    } catch (error) {
+      console.error("Error validating time slot:", error);
+      setIsTimeSlotValid(true); // Fallback to allowing any time
+    }
+  }, [selectedCoach, availableTimeSlots, form]);
+
+  const createMutation = useMutation({
+    mutationFn: async (data: SessionFormValues & { userId?: number }) => {
+      try {
+        const response = await fetch("/api/coaching-sessions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            ...data,
+            coachId: selectedCoach,
+            status: "scheduled",
+            ...(isAdmin && selectedLearner ? { userId: selectedLearner } : {})
+          }),
+        });
+        
+        const result = await response.json();
+        
+        if (!response.ok) {
+          throw new Error(result.message || "Failed to schedule session");
+        }
+        
+        return result;
+      } catch (error) {
+        console.error("Session scheduling error:", error);
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/coaching-sessions"] });
+      toast({ title: "Session scheduled successfully" });
+      form.reset();
+      onScheduled();
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to schedule session",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onSubmit = (data: SessionFormValues) => {
+    if (!selectedCoach) {
+      toast({
+        title: "Please select a coach",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    if (isAdmin && !selectedLearner) {
+      toast({
+        title: "Please select a learner",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // The userId is now handled in the JSON.stringify of the request body
+    createMutation.mutate(data);
+  };
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" onClick={(e) => e.stopPropagation()}>
+        <div className="mb-4">
+          <label className="block text-sm font-medium mb-2">Select Coach</label>
+          
+          {/* Loading state */}
+          {(loadingCoaches || loadingAssignedCoaches) && (
+            <Skeleton className="h-10 w-full" />
+          )}
+          
+          {/* Admin view - show all coaches */}
+          {!loadingCoaches && isAdmin && (
+            <div className="grid gap-2 grid-cols-1 sm:grid-cols-2">
+              {coaches?.map((coach) => (
+                <div 
+                  key={coach.id}
+                  onClick={() => setSelectedCoach(coach.id)} 
+                  className={`
+                    border rounded-md p-3 cursor-pointer transition-colors
+                    ${selectedCoach === coach.id ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}
+                  `}
+                >
+                  <div className="font-medium">{coach.name}</div>
+                  <div className="text-xs text-muted-foreground mt-1">{coach.expertiseAreas?.join(", ")}</div>
+                </div>
+              ))}
+              {(!coaches || coaches.length === 0) && (
+                <div className="text-muted-foreground text-sm">No coaches available</div>
+              )}
+            </div>
+          )}
+          
+          {/* Learner view - show only assigned coaches */}
+          {!loadingAssignedCoaches && !isAdmin && (
+            <>
+              {hasAssignedCoach ? (
+                <div className="grid gap-2 grid-cols-1 sm:grid-cols-1">
+                  {assignedCoaches.map((assignment) => {
+                    // Get coach ID from the assignment
+                    const coachId = assignment.coachId;
+                    
+                    // Find coach details in the allCoaches array
+                    const coachDetails = allCoaches?.find(coach => coach.id === coachId);
+                    
+                    // Use coach name from details if available, otherwise fallback to a default
+                    const coachName = coachDetails?.name || `Coach ${coachId}`;
+                    
+                    return (
+                      <div 
+                        key={coachId}
+                        onClick={() => setSelectedCoach(coachId)} 
+                        className={`
+                          border rounded-md p-3 cursor-pointer transition-colors
+                          ${selectedCoach === coachId ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}
+                        `}
+                      >
+                        <div className="font-medium">{coachName}</div>
+                        <div className="text-xs text-muted-foreground mt-1">
+                          Your assigned coach
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="p-4 bg-amber-50 border border-amber-200 rounded-md">
+                  <p className="text-amber-800">You have not been assigned a coach yet.</p>
+                  <p className="text-sm text-amber-700 mt-1">Please contact an administrator to get a coach assigned to you.</p>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+        
+        {isAdmin && (
+          <div className="mb-4">
+            <label className="block text-sm font-medium mb-2">Select Learner (Admin Only)</label>
+            {loadingLearners ? (
+              <Skeleton className="h-10 w-full" />
+            ) : (
+              <Select 
+                value={selectedLearner?.toString() || ""}
+                onValueChange={(value) => setSelectedLearner(parseInt(value))}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a learner" />
+                </SelectTrigger>
+                <SelectContent>
+                  {learners?.map((learner) => (
+                    <SelectItem key={learner.id} value={learner.id.toString()}>
+                      {learner.displayName || learner.username} ({learner.email})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+            {!loadingLearners && (!learners || learners.length === 0) && (
+              <div className="text-muted-foreground text-sm">No learners available</div>
+            )}
+            <p className="text-xs text-muted-foreground mt-1">
+              As an admin, you can schedule sessions on behalf of learners
+            </p>
+          </div>
+        )}
+
+        <FormField
+          control={form.control}
+          name="scheduledAt"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Date and Time</FormLabel>
+              {selectedCoach && !loadingAvailability ? (
+                <>
+                  {availableTimeSlots.length > 0 ? (
+                    <>
+                      <FormControl>
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Select an available time slot" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {availableTimeSlots.map((slot, index) => {
+                              const date = new Date(slot);
+                              return (
+                                <SelectItem key={index} value={slot}>
+                                  {format(date, "PPP p")}
+                                </SelectItem>
+                              );
+                            })}
+                          </SelectContent>
+                        </Select>
+                      </FormControl>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        Please select from the coach's available time slots
+                      </p>
+                    </>
+                  ) : (
+                    <div className="p-4 border border-amber-200 bg-amber-50 rounded-md">
+                      <p className="text-amber-800">
+                        This coach has no available time slots in the next 4 weeks.
+                        Please select a different coach or contact them directly to arrange a time.
+                      </p>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  <FormControl>
+                    {selectedCoach && availableTimeSlots.length > 0 ? (
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        disabled={!selectedCoach}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select an available time slot" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {availableTimeSlots.map((slot, index) => {
+                            const date = new Date(slot);
+                            return (
+                              <SelectItem key={index} value={slot}>
+                                {format(date, "PPP p")} ({date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})})
+                              </SelectItem>
+                            );
+                          })}
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <Input
+                        type="datetime-local"
+                        {...field}
+                        value={field.value ? new Date(field.value).toISOString().slice(0, 16) : ''}
+                        onChange={(e) => field.onChange(e.target.value)}
+                        disabled={!selectedCoach} // Disable the field when no coach is selected
+                      />
+                    )}
+                  </FormControl>
+                  {selectedCoach && loadingAvailability && (
+                    <div className="flex items-center space-x-2 mt-2">
+                      <Loader2 className="h-4 w-4 text-muted-foreground animate-spin" />
+                      <p className="text-sm text-muted-foreground">Loading coach's availability...</p>
+                    </div>
+                  )}
+                  {!selectedCoach && (
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Select a coach to see their available time slots
+                    </p>
+                  )}
+                </>
+              )}
+              {selectedCoach && !isTimeSlotValid && (
+                <p className="text-sm text-red-500 mt-1">
+                  The selected time is not available. Please choose from the available slots.
+                </p>
+              )}
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="duration"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Duration (minutes)</FormLabel>
+              <FormControl>
+                <Input
+                  type="number"
+                  {...field}
+                  onChange={(e) => field.onChange(parseInt(e.target.value))}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="topic"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Topic</FormLabel>
+              <FormControl>
+                <Input {...field} placeholder="Meeting topic" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="notes"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Session Notes</FormLabel>
+              <FormControl>
+                <Textarea {...field} placeholder="What would you like to discuss?" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="meetingType"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Meeting Type</FormLabel>
+              <Select
+                value={field.value}
+                onValueChange={field.onChange}
+              >
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select meeting type" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="jitsi">Jitsi Meet</SelectItem>
+                  <SelectItem value="teams">Microsoft Teams</SelectItem>
+                  <SelectItem value="zoom">Zoom</SelectItem>
+                  <SelectItem value="meet">Google Meet</SelectItem>
+                  <SelectItem value="in-person">In Person</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-sm text-muted-foreground mt-1">
+                Calendar invites will be generated for online meetings
+              </p>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <Button type="submit" disabled={createMutation.isPending || !selectedCoach}>
+          {createMutation.isPending && (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          )}
+          Schedule Session
+        </Button>
+      </form>
+    </Form>
+  );
+}
+
+const editSessionSchema = z.object({
+  scheduledAt: z.string()
+    .refine(val => {
+      const date = new Date(val);
+      return !isNaN(date.getTime()) && date > new Date();
+    }, {
+      message: "Session must be scheduled in the future"
+    }),
+  duration: z.number()
+    .min(15, "Duration must be at least 15 minutes")
+    .max(180, "Duration cannot exceed 3 hours"),
+  notes: z.string().optional(),
+  topic: z.string().optional(),
+  meetingType: z.enum(["teams", "jitsi"]),
+  status: z.enum(["scheduled", "completed", "cancelled"])
+});
+

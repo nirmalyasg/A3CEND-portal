@@ -1,0 +1,482 @@
+function EditSessionForm({ session, onUpdated, onCancel }: { 
+  session: CoachingSession, 
+  onUpdated: () => void, 
+  onCancel: () => void 
+}) {
+  const { toast } = useToast();
+  
+  type EditSessionValues = z.infer<typeof editSessionSchema>;
+  
+  const form = useForm<EditSessionValues>({
+    resolver: zodResolver(editSessionSchema),
+    defaultValues: {
+      scheduledAt: new Date(session.scheduledAt).toISOString().slice(0, 16),
+      duration: session.duration,
+      notes: session.notes || "",
+      topic: session.topic || "",
+      meetingType: session.meetingType as any,
+      status: session.status as any
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async (data: EditSessionValues) => {
+      const response = await apiRequest(`/api/coaching-sessions/${session.id}`, {
+        method: "PATCH",
+        body: JSON.stringify(data),
+      });
+      
+      if (!response.success) {
+        throw new Error(response.message || "Failed to update session");
+      }
+      
+      return response;
+    },
+    onSuccess: (response) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/coaching-sessions"] });
+      
+      // Check if calendar was updated automatically
+      if (response.calendarUpdate?.success) {
+        toast({ 
+          title: "Session updated successfully", 
+          description: "Calendar invites have been updated and sent to participants",
+        });
+      } else if (response.message?.includes('Calendar')) {
+        toast({ 
+          title: "Session updated successfully", 
+          description: "Note: You'll need to regenerate the calendar invite to notify participants of changes",
+          variant: "destructive",
+        });
+      } else {
+        toast({ 
+          title: "Session updated successfully" 
+        });
+      }
+      
+      onUpdated();
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to update session",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onSubmit = (data: EditSessionValues) => {
+    updateMutation.mutate(data);
+  };
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" onClick={(e) => e.stopPropagation()}>
+        <FormField
+          control={form.control}
+          name="scheduledAt"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Date and Time</FormLabel>
+              <FormControl>
+                <Input
+                  type="datetime-local"
+                  {...field}
+                  value={field.value ? new Date(field.value).toISOString().slice(0, 16) : ''}
+                  onChange={(e) => field.onChange(e.target.value)}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="duration"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Duration (minutes)</FormLabel>
+              <FormControl>
+                <Input
+                  type="number"
+                  {...field}
+                  onChange={(e) => field.onChange(parseInt(e.target.value))}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="topic"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Topic</FormLabel>
+              <FormControl>
+                <Input {...field} placeholder="Meeting topic" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="notes"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Session Notes</FormLabel>
+              <FormControl>
+                <Textarea {...field} placeholder="What would you like to discuss?" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="meetingType"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Meeting Type</FormLabel>
+              <Select
+                value={field.value}
+                onValueChange={field.onChange}
+              >
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select meeting type" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="jitsi">Jitsi Meet</SelectItem>
+                  <SelectItem value="teams">Microsoft Teams</SelectItem>
+                  <SelectItem value="zoom">Zoom</SelectItem>
+                  <SelectItem value="meet">Google Meet</SelectItem>
+                  <SelectItem value="in-person">In Person</SelectItem>
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="status"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Status</FormLabel>
+              <Select
+                value={field.value}
+                onValueChange={field.onChange}
+              >
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select status" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="scheduled">Scheduled</SelectItem>
+                  <SelectItem value="completed">Completed</SelectItem>
+                  <SelectItem value="cancelled">Cancelled</SelectItem>
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <div className="flex justify-end gap-2 mt-4">
+          <Button type="button" variant="outline" onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={updateMutation.isPending}>
+            {updateMutation.isPending && (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            )}
+            Update Session
+          </Button>
+        </div>
+      </form>
+    </Form>
+  );
+}
+
+function SkeletonCard() {
+  return (
+    <Card>
+      <CardHeader>
+        <Skeleton className="h-6 w-3/4" />
+        <Skeleton className="h-4 w-1/4 mt-2" />
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-2">
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-3/4" />
+        </div>
+      </CardContent>
+      <CardFooter>
+        <Skeleton className="h-10 w-full" />
+      </CardFooter>
+    </Card>
+  );
+}
+
+export default function CoachingSessionsPage({ params }: { params?: { id: string } }) {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const routeParams = useParams<{ id: string }>();
+  const coachId = params?.id || routeParams.id;
+  
+  const [openScheduleDialog, setOpenScheduleDialog] = useState(false);
+  const [selectedSession, setSelectedSession] = useState<CoachingSession | null>(null);
+  const [coachFilter, setCoachFilter] = useState<string>(coachId || "all");
+  const [learnerFilter, setLearnerFilter] = useState<string>("all");
+
+  // Fetch user's coaching sessions
+  const { data: sessionsResponse, isLoading: loadingSessions } = useQuery<{ success: boolean, data: CoachingSession[] }>({
+    queryKey: ["/api/coaching-sessions"],
+  });
+  
+  // Fetch coaches for filtering
+  const { data: coaches = [] } = useQuery<SchemaCoach[]>({
+    queryKey: ["/api/coaches"],
+    select: (data) => {
+      if (Array.isArray(data)) return data;
+      // Handle if the API returns a different format
+      const coachesData = data?.data || [];
+      return Array.isArray(coachesData) ? coachesData : [];
+    },
+  });
+  
+  // Fetch learners (users with userType=learner) for filtering
+  const { data: learners = [] } = useQuery<any[]>({
+    queryKey: ["/api/users"],
+    select: (data) => {
+      if (!data?.success) return [];
+      // Filter users with userType='learner' 
+      const users = data.data || [];
+      return users.filter(user => user.userType === 'learner');
+    },
+  });
+  
+  // Extract the sessions from the API response
+  // For admin users, get ALL sessions, not just their own
+  const sessions = sessionsResponse?.success ? sessionsResponse.data : [];
+
+  // Handle edit session click
+  const handleEditSession = (session: CoachingSession) => {
+    setSelectedSession(session);
+  };
+  
+  // Apply filters to sessions
+  const applyFilters = (sessionsList: any[]) => {
+    let filtered = [...sessionsList];
+    
+    // Apply coach filter
+    if (coachFilter !== "all") {
+      const coachId = parseInt(coachFilter);
+      filtered = filtered.filter(session => session.coachId === coachId);
+    }
+    
+    // Apply learner filter
+    if (learnerFilter !== "all") {
+      const learnerId = parseInt(learnerFilter);
+      filtered = filtered.filter(session => session.userId === learnerId);
+    }
+    
+    return filtered;
+  };
+
+  // Group sessions by status and date
+  const upcomingSessions = applyFilters(
+    sessions?.filter(s => isFuture(new Date(s.scheduledAt)) && s.status !== 'cancelled')
+      .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime()) || []
+  );
+  
+  // Mark past sessions as completed for display purposes
+  const pastSessions = applyFilters(
+    sessions?.filter(s => isPast(new Date(s.scheduledAt)) && s.status !== 'cancelled')
+      .map(session => ({
+        ...session,
+        status: 'completed' // Override status for past sessions
+      }))
+      .sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime()) || []
+  );
+  
+  const cancelledSessions = applyFilters(
+    sessions?.filter(s => s.status === 'cancelled')
+      .sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime()) || []
+  );
+
+  // Loading state
+  // We don't need custom navigation since the DashboardLayout already has
+  // the My Coachees link in both Sessions and Coaching sections
+  
+  // For consistent coach experience, always use "sessions" as the active section 
+  // when the user is a coach, regardless of how the page is accessed
+  const isCoach = user?.userType === 'coach';
+  const activeSection = isCoach ? "sessions" : (coachId ? "coaching" : "sessions");
+
+  if (loadingSessions) {
+    return (
+      <DashboardLayout initialActiveSection={activeSection}>
+        <div className="container py-6">
+          <h1 className="text-3xl font-bold tracking-tight mb-6">Coaching Sessions</h1>
+          <div className="grid gap-6 md:grid-cols-2">
+            <SkeletonCard />
+            <SkeletonCard />
+          </div>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  return (
+    <DashboardLayout initialActiveSection={activeSection}>
+      <div className="container py-6">
+        <div className="flex justify-between items-center mb-6">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">Coaching Sessions</h1>
+            <p className="text-muted-foreground">View and manage your coaching sessions</p>
+          </div>
+          <Dialog open={openScheduleDialog} onOpenChange={setOpenScheduleDialog}>
+            <DialogTrigger asChild>
+              <Button>
+                Schedule New Session
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl" onClick={(e) => e.stopPropagation()}>
+              <DialogHeader>
+                <DialogTitle>Schedule Coaching Session</DialogTitle>
+              </DialogHeader>
+              <ScheduleSessionForm onScheduled={() => setOpenScheduleDialog(false)} initialCoachId={coachId} />
+            </DialogContent>
+          </Dialog>
+        </div>
+        
+        {/* Filter section for admin users */}
+        {user?.isAdmin && (
+          <div className="bg-slate-50 p-4 rounded-lg mb-6">
+            <h3 className="text-md font-medium mb-3">Filter Sessions</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Coach filter */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Filter by Coach
+                </label>
+                <Select value={coachFilter} onValueChange={setCoachFilter}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select a coach" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Coaches</SelectItem>
+                    {coaches?.map((coach) => (
+                      <SelectItem key={coach.id} value={coach.id.toString()}>
+                        {coach.name || `Coach ID: ${coach.id}`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              {/* Learner filter */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Filter by Learner
+                </label>
+                <Select value={learnerFilter} onValueChange={setLearnerFilter}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select a learner" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Learners</SelectItem>
+                    {learners?.map((learner) => (
+                      <SelectItem key={learner.id} value={learner.id.toString()}>
+                        {learner.displayName || learner.username || `User ID: ${learner.id}`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Edit session dialog */}
+        <Dialog 
+          open={!!selectedSession} 
+          onOpenChange={(open) => !open && setSelectedSession(null)}
+        >
+          <DialogContent className="max-w-2xl" onClick={(e) => e.stopPropagation()}>
+            <DialogHeader>
+              <DialogTitle>Edit Coaching Session</DialogTitle>
+            </DialogHeader>
+            {selectedSession && (
+              <EditSessionForm 
+                session={selectedSession} 
+                onUpdated={() => setSelectedSession(null)} 
+                onCancel={() => setSelectedSession(null)}
+              />
+            )}
+          </DialogContent>
+        </Dialog>
+
+        <Tabs defaultValue="upcoming" className="space-y-4">
+          <TabsList>
+            <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
+            <TabsTrigger value="past">Past</TabsTrigger>
+            <TabsTrigger value="cancelled">Cancelled</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="upcoming">
+            {upcomingSessions?.length === 0 ? (
+              <div className="text-center py-10">
+                <p className="text-muted-foreground">You don't have any upcoming coaching sessions.</p>
+                <Button className="mt-4" onClick={() => setOpenScheduleDialog(true)}>
+                  Schedule a Session
+                </Button>
+              </div>
+            ) : (
+              <div className="grid gap-6 md:grid-cols-2">
+                {upcomingSessions.map((session: CoachingSession) => (
+                  <SessionCard 
+                    key={session.id} 
+                    session={session} 
+                    onEditSession={handleEditSession}
+                  />
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="past">
+            {pastSessions?.length === 0 ? (
+              <div className="text-center py-10">
+                <p className="text-muted-foreground">You don't have any past coaching sessions.</p>
+              </div>
+            ) : (
+              <div className="grid gap-6 md:grid-cols-2">
+                {pastSessions.map((session: CoachingSession) => (
+                  <SessionCard key={session.id} session={session} />
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="cancelled">
+            {cancelledSessions?.length === 0 ? (
+              <div className="text-center py-10">
+                <p className="text-muted-foreground">You don't have any cancelled coaching sessions.</p>
+              </div>
+            ) : (
+              <div className="grid gap-6 md:grid-cols-2">
+                {cancelledSessions.map((session: CoachingSession) => (
+                  <SessionCard key={session.id} session={session} />
+                ))}
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
+      </div>
+    </DashboardLayout>
+  );
+}
