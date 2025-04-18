@@ -312,7 +312,7 @@ export const webinars = pgTable("webinars", {
   maxParticipants: integer("max_participants"),
   registrationDeadline: timestamp("registration_deadline"),
   format: text("format").$type<"hybrid" | "live" | "recorded">().notNull(),
-  meetingType: text("meeting_type").$type<"teams" | "jitsi" | "zoom" | "other">().default('teams'), 
+  meetingType: text("meeting_type").$type<"teams" | "jitsi">().default('teams'), 
   meetingUrl: text("meeting_url").default(''), // URL for joining the meeting/webinar
   meetingId: text("meeting_id").default(''), // Meeting ID if applicable
   meetingPassword: text("meeting_password").default(''), // Meeting password if applicable
@@ -641,7 +641,7 @@ export const coachingSessions = pgTable("coaching_sessions", {
   status: text("status").notNull(),
   notes: text("notes"),
   topic: text("topic"),
-  meetingType: text("meeting_type").$type<"teams" | "zoom" | "meet" | "in-person" | "jitsi">().default('jitsi'),
+  meetingType: text("meeting_type").$type<"teams" | "jitsi">().default('jitsi'),
   meetingUrl: text("meeting_url").default(''), // URL for joining the meeting
   meetingId: text("meeting_id").default(''), // Meeting ID if applicable
   meetingPassword: text("meeting_password").default(''), // Meeting password if applicable
@@ -1599,7 +1599,7 @@ export const insertWebinarSchema = createInsertSchema(webinars).extend({
   maxParticipants: z.number().optional(),
   scheduledAt: z.coerce.date(),
   duration: z.number().min(15, "Duration must be at least 15 minutes"),
-  meetingType: z.enum(['teams', 'zoom', 'other']).default('teams'),
+  meetingType: z.enum(['teams']).default('teams'),
   meetingUrl: z.string().url("Must be a valid URL").nullable(),
   meetingId: z.string().nullable(),
   meetingPassword: z.string().nullable(),
@@ -1685,7 +1685,7 @@ export const insertCoachingSessionSchema = createInsertSchema(coachingSessions).
   status: z.enum(['scheduled', 'completed', 'cancelled', 'rescheduled']),
   notes: z.string().nullable(),
   topic: z.string().nullable(),
-  meetingType: z.enum(['teams', 'zoom', 'meet', 'in-person', 'jitsi']).default('teams'),
+  meetingType: z.enum(['teams', 'jitsi']).default('teams'),
   meetingUrl: z.string().url("Must be a valid URL").nullable(),
   meetingId: z.string().nullable(),
   meetingPassword: z.string().nullable(),
