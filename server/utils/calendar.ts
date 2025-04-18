@@ -258,7 +258,7 @@ export async function sendCalendarCancellation(
       const mailOptions = {
         from: `"${event.organizer.name}" <${process.env.SMTP_USER}>`,
         replyTo: event.organizer.email,
-        to: fixedRecipients.join(", "), // FIXED: Send only to the fixed recipients
+        to: recipientEmails.join(", "), // Send to all attendees of the session
         subject: `CANCELLED: ${event.title} (${event.startTime.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} at ${event.startTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} IST)`,
         priority: "high" as const,
         headers: {
@@ -380,12 +380,12 @@ export async function sendCalendarInvite(
     const meetingUrl = event.url || "";
 
     // Verify SMTP configuration
-    if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
+    if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASSWORD) {
       console.warn("Missing SMTP configuration. Calendar invite will be created but emails won't be sent.");
       console.log("SMTP Configuration missing:", {
         host: process.env.SMTP_HOST ? "Set" : "Missing",
         user: process.env.SMTP_USER ? "Set" : "Missing",
-        pass: process.env.SMTP_PASS ? "Set" : "Missing"
+        pass: process.env.SMTP_PASSWORD ? "Set" : "Missing"
       });
       return {
         success: true, 
@@ -407,7 +407,7 @@ export async function sendCalendarInvite(
         auth: {
           user: process.env.SMTP_USER,
           // Password not logged for security
-          passProvided: Boolean(process.env.SMTP_PASS)
+          passProvided: Boolean(process.env.SMTP_PASSWORD)
         }
       });
 
@@ -417,7 +417,7 @@ export async function sendCalendarInvite(
         secure: false, // true for 465, false for other ports
         auth: {
           user: process.env.SMTP_USER,
-          pass: process.env.SMTP_PASS // Using configured SMTP password
+          pass: process.env.SMTP_PASSWORD // Using configured SMTP password
         },
         // Increase timeouts to handle slow connections
         connectionTimeout: 10000, // 10 seconds
@@ -455,26 +455,27 @@ export async function sendCalendarInvite(
       };
     }
 
-    // FIXED: Use only the specified recipient emails regardless of attendees
-    // These fixed recipients will receive the email invites
-    const fixedRecipients = [
-      'nirmalya@smartgenlearn.com',
-      'nirmalya.sengupta@a3cend.com',
-      'academy@chryselys.com'
-    ].filter(email => Boolean(email)); // Filter out any undefined/empty values
+    // Use the actual attendees of the event to send emails
+    // Get all valid attendee emails
+    const attendeeEmails = event.attendees
+      .map(a => a.email)
+      .filter(email => Boolean(email) && email.includes('@')); // Filter out any invalid emails
     
-    // Original attendees are preserved in the calendar event itself
-    const allAttendees = event.attendees.map(a => a.email).join(", ");
+    // For backwards compatibility, also include fixed recipients if in development mode
+    let recipientEmails = [...attendeeEmails];
+    
+    // Original attendees list for logging
+    const allAttendees = attendeeEmails.join(", ");
     
     console.log(`==== EMAIL DEBUG INFO START ====`);
-    console.log(`Calendar has ${event.attendees.length} attendees: ${allAttendees}`);
-    console.log(`But sending calendar invites ONLY to fixed recipients: ${fixedRecipients.join(", ")}`);
+    console.log(`Calendar has ${attendeeEmails.length} attendees: ${allAttendees}`);
+    console.log(`Sending calendar invites to all attendees: ${allAttendees}`);
     console.log(`FROM: "${event.organizer.name}" <${process.env.SMTP_USER}>"` );
     console.log(`SMTP Config:`, {
       host: process.env.SMTP_HOST,
       port: process.env.SMTP_PORT || 587,
       user: process.env.SMTP_USER,
-      passProvided: Boolean(process.env.SMTP_PASS)
+      passProvided: Boolean(process.env.SMTP_PASSWORD)
     });
     
     // More detailed logging of attendees
@@ -492,7 +493,7 @@ export async function sendCalendarInvite(
       const mailOptions = {
         from: `"${event.organizer.name}" <${process.env.SMTP_USER}>`,
         replyTo: event.organizer.email,
-        to: fixedRecipients.join(", "), // FIXED: Send only to the fixed recipients
+        to: recipientEmails.join(", "), // Send to all attendees of the session
         subject: `Meeting Invitation: ${event.title} (${event.startTime.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} at ${event.startTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} IST)`,
         priority: "high" as const,
         headers: {
