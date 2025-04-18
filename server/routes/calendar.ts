@@ -650,9 +650,14 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
           sessionId
         ]);
 
-        // Send calendar invites if SMTP is configured
+        // Send calendar invites if SMTP is configured 
         let calendarResult = null;
-        if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
+        // Fix: Use SMTP_PASSWORD instead of SMTP_PASS for consistency with calendar.utils.ts
+        if (process.env.SMTP_HOST && process.env.SMTP_USER && (process.env.SMTP_PASSWORD || process.env.SMTP_PASS)) {
+          // Try to use SMTP_PASSWORD first, but fall back to SMTP_PASS for backward compatibility
+          if (!process.env.SMTP_PASSWORD && process.env.SMTP_PASS) {
+            process.env.SMTP_PASSWORD = process.env.SMTP_PASS;
+          }
           calendarResult = await sendCalendarInvite(calendarEvent);
         }
 
@@ -798,12 +803,18 @@ calendarRouter.get('/check-microsoft-teams-config', requireAuth, async (req: Req
     const result = await checkTeamsConfig();
     
     // Also check SMTP configuration
+    // Fix: Use SMTP_PASSWORD consistently across the application
     const smtpConfigured = Boolean(
       process.env.SMTP_HOST && 
       process.env.SMTP_PORT && 
       process.env.SMTP_USER && 
-      process.env.SMTP_PASS
+      (process.env.SMTP_PASSWORD || process.env.SMTP_PASS)
     );
+    
+    // For backward compatibility
+    if (!process.env.SMTP_PASSWORD && process.env.SMTP_PASS) {
+      process.env.SMTP_PASSWORD = process.env.SMTP_PASS;
+    }
     
     return res.json({
       ...result,
@@ -812,7 +823,7 @@ calendarRouter.get('/check-microsoft-teams-config', requireAuth, async (req: Req
         host: process.env.SMTP_HOST ? true : false,
         port: process.env.SMTP_PORT ? true : false,
         user: process.env.SMTP_USER ? true : false,
-        password: process.env.SMTP_PASS ? true : false
+        password: (process.env.SMTP_PASSWORD || process.env.SMTP_PASS) ? true : false
       }
     });
   } catch (error) {

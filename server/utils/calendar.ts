@@ -377,7 +377,30 @@ export async function sendCalendarInvite(
     console.log(`==== CALENDAR INVITE DEBUG START ====`);
     console.log(`Calendar invite requested for: ${event.title}`);
     console.log(`Organizer: ${event.organizer.name} <${event.organizer.email}>`);
-    console.log(`Attendees: ${event.attendees.map(a => `${a.name} <${a.email}>`).join(', ')}`);
+    
+    // Ensure the URL is an in-app URL for consistent behavior
+    if (event.url && !event.url.includes('/coaching/sessions/') && !event.url.includes('/meeting')) {
+      console.log(`Warning: URL is not an in-app URL: ${event.url}`);
+      console.log(`This should be fixed in the caller, but proceeding with the direct URL for now.`);
+    }
+    
+    // Log all attendees for debugging
+    console.log(`Attendees (${event.attendees.length}): ${event.attendees.map(a => `${a.name} <${a.email}>`).join(', ')}`);
+    
+    // Check if coach is in the attendee list (coach should be the organizer)
+    const organizerEmail = event.organizer.email;
+    const organizerInAttendees = event.attendees.some(a => a.email === organizerEmail);
+    
+    // Verify that the organizer is included in the attendees
+    if (organizerEmail && !organizerInAttendees) {
+      console.log(`Warning: Organizer email ${organizerEmail} not found in attendees list. Adding it.`);
+      event.attendees.push({
+        name: event.organizer.name,
+        email: event.organizer.email
+      });
+    }
+    
+    console.log(`Final attendees (${event.attendees.length}): ${event.attendees.map(a => `${a.name} <${a.email}>`).join(', ')}`);
     console.log(`==== CALENDAR INVITE DEBUG END ====`);
     
     // Generate iCalendar file
