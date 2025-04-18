@@ -589,16 +589,13 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
         const baseUrl = `${req.protocol}://${req.get('host')}`;
         const appMeetingUrl = `${baseUrl}/coaching/sessions/${sessionId}/meeting`;
         
-        // Also create the direct Jitsi URL for reference (we'll store it but not use it in calendar invites)
-        const jitsiMeetingUrl = `https://meet.jit.si/${jitsiRoomName}`;
+        // NOTE: We no longer use direct Jitsi URLs in any user-facing interfaces
+        // Instead, we always route through our application's meeting interface
         
-        // Store the original Jitsi room name in the database for reference
-        // But use the in-app URL for calendar invites
-        
-        // Create calendar event for Jitsi
+        // Create calendar event for Jitsi, using ONLY the in-app meeting URL
         const calendarEvent: CalendarEvent = {
           title: `Coaching Session: ${session.topic || 'General Coaching'}`,
-          description: `${session.notes || ''}\n\nJoin In-App Meeting: ${appMeetingUrl}`,
+          description: `${session.notes || ''}\n\nJoin In-App Meeting: ${appMeetingUrl}\n\nPlease use this in-app link instead of connecting to Jitsi directly.`,
           startTime: new Date(session.scheduledAt),
           endTime: new Date(new Date(session.scheduledAt).getTime() + (session.duration * 60000)),
           location: appMeetingUrl,

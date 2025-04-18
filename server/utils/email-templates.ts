@@ -170,6 +170,11 @@ export const coachingSessionTemplate = (session: any) => {
   const date = session.startTime ? new Date(session.startTime).toLocaleString() : 'To be determined';
   const location = session.location || 'Virtual Meeting';
   
+  // Display a more user-friendly meeting link text instead of the raw URL
+  const meetingLinkText = session.meetingLink && session.meetingLink.includes('/coaching/sessions/') 
+    ? 'Join In-App Meeting' 
+    : session.meetingLink || '';
+  
   return {
     subject: `A3CEND Learning - Coaching Session: ${session.title || 'New Session'}`,
     html: `
@@ -186,7 +191,7 @@ export const coachingSessionTemplate = (session: any) => {
           <p><strong>Title:</strong> ${session.title || 'Coaching Session'}</p>
           <p><strong>Date & Time:</strong> ${date}</p>
           <p><strong>Location:</strong> ${location}</p>
-          ${session.meetingLink ? `<p><strong>Meeting Link:</strong> <a href="${session.meetingLink}">${session.meetingLink}</a></p>` : ''}
+          ${session.meetingLink ? `<p><strong>Meeting:</strong> <a href="${session.meetingLink}">${meetingLinkText}</a></p>` : ''}
           ${session.notes ? `<p><strong>Notes:</strong> ${session.notes}</p>` : ''}
         </div>
         
