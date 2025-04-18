@@ -1325,11 +1325,8 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="jitsi">Jitsi Meet</SelectItem>
+                        <SelectItem value="jitsi">In-App Meeting</SelectItem>
                         <SelectItem value="teams">Microsoft Teams</SelectItem>
-                        <SelectItem value="zoom">Zoom</SelectItem>
-                        <SelectItem value="meet">Google Meet</SelectItem>
-                        <SelectItem value="in-person">In Person</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
