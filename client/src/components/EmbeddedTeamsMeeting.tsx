@@ -25,6 +25,7 @@ interface EmbeddedTeamsMeetingProps {
   meetingUrl: string;
   sessionId: number;
   userId: number;
+  teamsMeetingUrl?: string; // Direct Teams meeting URL
   sessionDetails?: {
     title?: string;
     scheduledAt?: string | Date;
@@ -38,6 +39,7 @@ const EmbeddedTeamsMeeting: React.FC<EmbeddedTeamsMeetingProps> = ({
   meetingUrl, 
   sessionId, 
   userId,
+  teamsMeetingUrl,
   sessionDetails,
   onNotesChange 
 }) => {
@@ -65,14 +67,24 @@ const EmbeddedTeamsMeeting: React.FC<EmbeddedTeamsMeetingProps> = ({
 
   // Initialize component and check meeting URL
   useEffect(() => {
-    if (!meetingUrl) {
+    const effectiveUrl = teamsMeetingUrl || meetingUrl;
+    
+    if (!effectiveUrl) {
       setIsLoading(false);
       setMeetingError("No meeting URL provided");
       return;
     }
     
     // Simple validation to ensure the URL is likely a Teams meeting link
-    if (!meetingUrl.includes('teams.microsoft.com')) {
+    if (effectiveUrl.includes('teams.microsoft.com')) {
+      // Valid Teams URL detected
+      console.log("Valid Teams URL detected:", effectiveUrl);
+      setMeetingError(null);
+    } else if (effectiveUrl.includes('/coaching/sessions/') && effectiveUrl.includes('/meeting')) {
+      // This is an in-app URL that will redirect to Teams
+      console.log("In-app meeting redirect URL detected:", effectiveUrl);
+      setMeetingError(null);
+    } else {
       setMeetingError("The provided URL doesn't appear to be a valid Microsoft Teams meeting link");
     }
     
@@ -83,7 +95,7 @@ const EmbeddedTeamsMeeting: React.FC<EmbeddedTeamsMeetingProps> = ({
     return () => {
       // Add cleanup if needed
     };
-  }, [meetingUrl]);
+  }, [meetingUrl, teamsMeetingUrl]);
 
   // Timer effect to track elapsed time
   useEffect(() => {
@@ -168,11 +180,18 @@ const EmbeddedTeamsMeeting: React.FC<EmbeddedTeamsMeetingProps> = ({
   
   // Start the Teams meeting after confirmation
   const startTeamsMeeting = () => {
-    if (meetingUrl) {
+    // Use the direct Teams meeting URL if available, otherwise fall back to in-app URL
+    const effectiveUrl = teamsMeetingUrl || meetingUrl;
+    
+    if (effectiveUrl) {
       // Mark meeting as active and record start time
       setMeetingStartTime(new Date());
       setIsMeetingActive(true);
       setConfirmDialogOpen(false);
+      
+      // Log which URL we're using to help with debugging
+      console.log("Using meeting URL:", effectiveUrl);
+      console.log("URL type:", teamsMeetingUrl ? "Direct Teams URL" : "In-app redirect URL");
       
       // Open Teams meeting in a new window with optimal settings
       try {
@@ -190,7 +209,7 @@ const EmbeddedTeamsMeeting: React.FC<EmbeddedTeamsMeetingProps> = ({
           'top=' + (window.screen.height * 0.1);
         
         // Open the new window
-        meetingWindowRef.current = window.open(meetingUrl, 'MicrosoftTeamsMeeting', windowFeatures);
+        meetingWindowRef.current = window.open(effectiveUrl, 'MicrosoftTeamsMeeting', windowFeatures);
         
         // Focus the new window
         if (meetingWindowRef.current) {
@@ -286,7 +305,8 @@ const EmbeddedTeamsMeeting: React.FC<EmbeddedTeamsMeetingProps> = ({
   
   // Function to refresh the meeting by reopening the window
   const refreshMeeting = () => {
-    if (meetingUrl) {
+    const effectiveUrl = teamsMeetingUrl || meetingUrl;
+    if (effectiveUrl) {
       // If the window was closed, reopen it
       if (!isWindowOpen) {
         // Clear notes when reopening a closed meeting window
