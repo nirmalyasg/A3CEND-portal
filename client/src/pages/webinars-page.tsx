@@ -36,7 +36,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 const WEBINAR_FORMATS = ["live", "recorded", "hybrid"] as const;
-const MEETING_TYPES = ["teams", "jitsi"] as const;
+const MEETING_TYPES = ["teams"] as const;
 
 interface LearningPathComponents {
   courses: any[];
@@ -621,7 +621,7 @@ export default function WebinarsPage() {
                               <SelectContent>
                                 {MEETING_TYPES.map((type) => (
                                   <SelectItem key={type} value={type}>
-                                    {type === "teams" ? "Microsoft Teams" : "In-App Meeting"}
+                                    Microsoft Teams
                                   </SelectItem>
                                 ))}
                               </SelectContent>
@@ -990,7 +990,7 @@ function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSu
       title: webinar.title,
       description: webinar.description,
       format: webinar.format as "live" | "recorded" | "hybrid",
-      meetingType: webinar.meetingType as "teams" | "zoom" | "jitsi" | "in_person",
+      meetingType: "teams" as const,
       presenterId: webinar.presenterId,
       skillIds: webinar.skillIds || [9],
       duration: webinar.duration,
@@ -1164,7 +1164,7 @@ function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSu
                   <SelectContent>
                     {MEETING_TYPES.map(type => (
                       <SelectItem key={type} value={type}>
-                        {type === "teams" ? "Microsoft Teams" : "In-App Meeting"}
+                        Microsoft Teams
                       </SelectItem>
                     ))}
                   </SelectContent>
