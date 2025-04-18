@@ -9,41 +9,6 @@ function formatDateForGoogleCalendar(date: Date): string {
   return date.toISOString().replace(/-|:|\.\d{3}/g, '');
 }
 
-/**
- * Ensure meeting URLs route through the app
- * This allows us to control and track the meeting experience
- * 
- * @param url The original meeting URL
- * @param sessionId The session ID for coaching sessions
- * @param forceAppUrl Whether to force using the app URL even for Teams meetings
- * @returns A properly formatted meeting URL
- */
-export function getStandardizedMeetingUrl(url: string, sessionId?: number, forceAppUrl?: boolean): string {
-  // If no URL provided, but we have a session ID, use the in-app URL format
-  if (!url && sessionId) {
-    return `/coaching/sessions/${sessionId}/meeting`;
-  }
-  
-  // If URL is already in the app format, return it as is
-  if (url && (url.includes('/coaching/sessions/') || url.includes('coaching-session'))) {
-    return url;
-  }
-  
-  // For Teams meetings, unless forceAppUrl is true, return the direct URL
-  // Teams meetings need to redirect to teams.microsoft.com
-  if (url && url.includes('teams.microsoft.com') && !forceAppUrl) {
-    return url;
-  }
-  
-  // For Jitsi or other meeting types, if we have a session ID, use the in-app URL
-  if (sessionId) {
-    return `/coaching/sessions/${sessionId}/meeting`;
-  }
-  
-  // Default fallback to the original URL
-  return url;
-}
-
 export interface CalendarEvent {
   title: string;
   description: string;
@@ -412,30 +377,7 @@ export async function sendCalendarInvite(
     console.log(`==== CALENDAR INVITE DEBUG START ====`);
     console.log(`Calendar invite requested for: ${event.title}`);
     console.log(`Organizer: ${event.organizer.name} <${event.organizer.email}>`);
-    
-    // Ensure the URL is an in-app URL for consistent behavior
-    if (event.url && !event.url.includes('/coaching/sessions/') && !event.url.includes('/meeting')) {
-      console.log(`Warning: URL is not an in-app URL: ${event.url}`);
-      console.log(`This should be fixed in the caller, but proceeding with the direct URL for now.`);
-    }
-    
-    // Log all attendees for debugging
-    console.log(`Attendees (${event.attendees.length}): ${event.attendees.map(a => `${a.name} <${a.email}>`).join(', ')}`);
-    
-    // Check if coach is in the attendee list (coach should be the organizer)
-    const organizerEmail = event.organizer.email;
-    const organizerInAttendees = event.attendees.some(a => a.email === organizerEmail);
-    
-    // Verify that the organizer is included in the attendees
-    if (organizerEmail && !organizerInAttendees) {
-      console.log(`Warning: Organizer email ${organizerEmail} not found in attendees list. Adding it.`);
-      event.attendees.push({
-        name: event.organizer.name,
-        email: event.organizer.email
-      });
-    }
-    
-    console.log(`Final attendees (${event.attendees.length}): ${event.attendees.map(a => `${a.name} <${a.email}>`).join(', ')}`);
+    console.log(`Attendees: ${event.attendees.map(a => `${a.name} <${a.email}>`).join(', ')}`);
     console.log(`==== CALENDAR INVITE DEBUG END ====`);
     
     // Generate iCalendar file
@@ -521,26 +463,10 @@ export async function sendCalendarInvite(
     }
 
     // Use the actual attendees of the event to send emails
-    // Log the raw attendees array as received from the calendar event
-    console.log(`==== CALENDAR INVITE DEBUG START ====`);
-    console.log(`Raw attendees from event:`, event.attendees);
-    
     // Get all valid attendee emails
     const attendeeEmails = event.attendees
       .map(a => a.email)
       .filter(email => Boolean(email) && email.includes('@')); // Filter out any invalid emails
-    
-    // IMPORTANT: Verify that we have coach email in the attendees list
-    // This is critical to ensure coach receives the invite
-    const hasCoachEmail = event.attendees.some(a => 
-      a.email === event.organizer.email || // Coach might be the organizer
-      (a.email && a.name && a.name.toLowerCase().includes('coach'))
-    );
-    
-    if (!hasCoachEmail && event.organizer.email && event.organizer.email.includes('@')) {
-      console.log(`Coach email not found in attendees list. Adding organizer email: ${event.organizer.email}`);
-      attendeeEmails.push(event.organizer.email);
-    }
     
     // For backwards compatibility, also include fixed recipients if in development mode
     let recipientEmails = [...attendeeEmails];
@@ -548,6 +474,7 @@ export async function sendCalendarInvite(
     // Original attendees list for logging
     const allAttendees = attendeeEmails.join(", ");
     
+    console.log(`==== EMAIL DEBUG INFO START ====`);
     console.log(`Calendar has ${attendeeEmails.length} attendees: ${allAttendees}`);
     console.log(`Sending calendar invites to all attendees: ${allAttendees}`);
     console.log(`FROM: "${event.organizer.name}" <${process.env.SMTP_USER}>"` );
@@ -565,7 +492,7 @@ export async function sendCalendarInvite(
     console.log(`Calendar Event End: ${event.endTime}`);
     console.log(`Calendar Event Location: ${event.location}`);
     console.log(`Calendar Event URL: ${event.url || "Not available"}`);
-    console.log(`==== CALENDAR INVITE DEBUG END ====`);
+    console.log(`==== EMAIL DEBUG INFO END ====`);
 
     // Send email with calendar attachment
     try {

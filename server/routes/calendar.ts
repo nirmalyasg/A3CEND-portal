@@ -456,18 +456,6 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
   try {
     const sessionId = parseInt(req.params.id);
     
-    // Check if email addresses were explicitly provided in the request body
-    // This is useful when the API is called from other parts of the application
-    const { coachEmail, learnerEmail, forceAppUrl } = req.body;
-    
-    if (coachEmail) {
-      console.log(`[Calendar] Coach email explicitly provided in request: ${coachEmail}`);
-    }
-    
-    if (learnerEmail) {
-      console.log(`[Calendar] Learner email explicitly provided in request: ${learnerEmail}`);
-    }
-    
     // Use a direct SQL query instead of relations to avoid Drizzle ORM mapping issues
     // First get the coaching session
     const { pool } = await import('../db');
@@ -482,9 +470,7 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
         status,
         notes,
         topic,
-        meeting_type as "meetingType",
-        meeting_url as "meetingUrl",
-        teams_meeting_url as "teamsMeetingUrl"
+        meeting_type as "meetingType" 
       FROM coaching_sessions 
       WHERE id = $1
     `, [sessionId]);
@@ -565,116 +551,55 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
     console.log(`Session scheduled at: ${session.scheduledAt}`);
     console.log(`=============================================`);
     
-    // Ensure all relevant people are included in the meeting
-    // Priority: coach and learner MUST get notifications, then admin users
-    
-    // Log coach details before adding to attendees
-    console.log(`Coach details: ID=${coach.id}, Name=${coach.displayName || coach.name}, Email=${coach.email}`);
-    
-    // Log user/learner details
-    console.log(`Learner details: ID=${user.id}, Name=${user.displayName}, Email=${user.email}`);
-    
-    // Create the attendees array
+    // FIXED: Ensure all relevant people are included in the meeting but use fixed recipients for email
     const attendees = [
-      // Always include the coach as first priority - this is CRITICAL for coach emails
-      { 
-        name: coach.displayName || coach.name || (coachEmail || coach.email).split('@')[0],
-        email: coachEmail || coach.email // Use explicitly provided coach email if available
-      },
-      // Always include the learner/user as second priority - this is CRITICAL for learner emails
-      { 
-        name: user.displayName || (learnerEmail || user.email).split('@')[0],
-        email: learnerEmail || user.email // Use explicitly provided learner email if available
-      },
-      // Include current user (admin) if available and different from coach/user
-      ...(currentUser.email && 
-         currentUser.email !== coach.email && 
-         currentUser.email !== user.email ? [{ 
+      // Include current user if available
+      ...(currentUser.email ? [{ 
         name: currentUser.displayName || 'Admin User',
         email: currentUser.email 
       }] : []),
-      // Include SMTP user only if it's configured and not already in the list
-      ...(process.env.SMTP_USER && 
-         process.env.SMTP_USER !== coach.email && 
-         process.env.SMTP_USER !== user.email && 
-         (!currentUser.email || currentUser.email !== process.env.SMTP_USER) ? [{ 
+      // Include SMTP user as fallback if current user email is missing or different
+      ...(process.env.SMTP_USER && (!currentUser.email || currentUser.email !== process.env.SMTP_USER) ? [{ 
         name: 'System Account',
         email: process.env.SMTP_USER 
+      }] : []),
+      // Include coach and user (learner)
+      ...(coach.email ? [{ 
+        name: coach.displayName || coach.name || coach.email.split('@')[0],
+        email: coach.email 
+      }] : []),
+      ...(user.email ? [{ 
+        name: user.displayName || user.email.split('@')[0],
+        email: user.email 
       }] : [])
     ].filter((value, index, self) => 
       // Remove duplicates based on email
-      index === self.findIndex((t) => t.email === value.email && t.email));
+      index === self.findIndex((t) => t.email === value.email));
 
-    // Log all attendees for debugging
     console.log(`Creating coaching session meeting with ${attendees.length} attendees`);
-    console.log(`Full attendee list: ${JSON.stringify(attendees.map(a => a.email))}`);
-    
-    // Double-check coach is included (using either provided coachEmail or database coach.email)
-    const actualCoachEmail = coachEmail || coach.email;
-    if (!attendees.some(a => a.email === actualCoachEmail)) {
-      console.error(`ERROR: Coach email ${actualCoachEmail} is missing from attendees list! This should not happen.`);
-      // Force add coach if somehow missing
-      attendees.push({
-        name: coach.displayName || coach.name || actualCoachEmail.split('@')[0],
-        email: actualCoachEmail
-      });
-    }
 
     // Check if we're using Jitsi or Teams
     if (session.meetingType === 'jitsi') {
       try {
-        // Import our standardized URL helper functions
-        let urlUtils;
-        try {
-          urlUtils = await import('../utils/url-helpers');
-        } catch (error) {
-          console.error("[Jitsi] Error importing URL helpers:", error);
-        }
+        // Generate a Jitsi room name based on the session details
+        const jitsiRoomName = `coaching-session-${sessionId}-${session.coachId}-${session.userId}`;
         
-        let jitsiRoomName;
-        let appMeetingUrl;
+        // Create in-app meeting URL that routes back to our application
+        // Using the baseUrl from the request to handle different environments
+        const baseUrl = `${req.protocol}://${req.get('host')}`;
+        const appMeetingUrl = `${baseUrl}/coaching/sessions/${sessionId}/meeting`;
         
-        if (urlUtils) {
-          // Generate a standard Jitsi room name based on the session details
-          jitsiRoomName = urlUtils.getStandardJitsiRoomName(sessionId, session.coachId, session.userId);
-          
-          // Use our shared utility to standardize the meeting URL
-          // This ensures consistent URL handling between client and server
-          appMeetingUrl = urlUtils.getStandardizedMeetingUrl(session.meetingUrl, sessionId, true); // Always force app URL for Jitsi
-          
-          // If we already have a standardized URL, just use that
-          if (appMeetingUrl.includes('/coaching/sessions/')) {
-              console.log(`Using standardized meeting URL: ${appMeetingUrl}`);
-          }
-        }
-        
-        // Fallback if import fails or URL doesn't contain /coaching/sessions/
-        if (!jitsiRoomName) {
-          jitsiRoomName = `coaching-session-${sessionId}-${session.coachId}-${session.userId}`;
-        }
-        
-        if (!appMeetingUrl || !appMeetingUrl.includes('/coaching/sessions/')) {
-            // Generate a new in-app meeting URL
-            const baseUrl = `${req.protocol}://${req.get('host')}`;
-            appMeetingUrl = `${baseUrl}/coaching/sessions/${sessionId}/meeting`;
-            console.log(`Generated new in-app meeting URL: ${appMeetingUrl}`);
-        }
-        
-        // IMPORTANT: We no longer use direct Jitsi URLs in any user-facing interfaces
+        // NOTE: We no longer use direct Jitsi URLs in any user-facing interfaces
         // Instead, we always route through our application's meeting interface
-        // This includes both the email notifications and calendar invites
-        
-        // Ensure we use the standardized meeting URL
-        const standardizedUrl = appMeetingUrl;
         
         // Create calendar event for Jitsi, using ONLY the in-app meeting URL
         const calendarEvent: CalendarEvent = {
           title: `Coaching Session: ${session.topic || 'General Coaching'}`,
-          description: `${session.notes || ''}\n\nJoin In-App Meeting: ${standardizedUrl}\n\nPlease use this in-app link instead of connecting to Jitsi directly.`,
+          description: `${session.notes || ''}\n\nJoin In-App Meeting: ${appMeetingUrl}\n\nPlease use this in-app link instead of connecting to Jitsi directly.`,
           startTime: new Date(session.scheduledAt),
           endTime: new Date(new Date(session.scheduledAt).getTime() + (session.duration * 60000)),
-          location: standardizedUrl, // Location field must use in-app URL
-          url: standardizedUrl, // URL field must use in-app URL
+          location: appMeetingUrl,
+          url: appMeetingUrl,
           organizer: {
             name: coach.displayName || coach.email.split('@')[0],
             email: process.env.SMTP_USER || "noreply@example.com"
@@ -703,14 +628,9 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
           sessionId
         ]);
 
-        // Send calendar invites if SMTP is configured 
+        // Send calendar invites if SMTP is configured
         let calendarResult = null;
-        // Fix: Use SMTP_PASSWORD instead of SMTP_PASS for consistency with calendar.utils.ts
-        if (process.env.SMTP_HOST && process.env.SMTP_USER && (process.env.SMTP_PASSWORD || process.env.SMTP_PASS)) {
-          // Try to use SMTP_PASSWORD first, but fall back to SMTP_PASS for backward compatibility
-          if (!process.env.SMTP_PASSWORD && process.env.SMTP_PASS) {
-            process.env.SMTP_PASSWORD = process.env.SMTP_PASS;
-          }
+        if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
           calendarResult = await sendCalendarInvite(calendarEvent);
         }
 
@@ -754,52 +674,14 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
           attendees
         );
 
-        // Create in-app meeting URL that routes back to our application for Teams as well
-        // Import our standardized URL helper functions if not already imported
-        let urlUtils;
-        try {
-          urlUtils = await import('../utils/url-helpers');
-        } catch (error) {
-          console.error("[Teams] Error importing URL helpers:", error);
-        }
-        
-        // Use our shared utility to standardize the meeting URL
-        // This ensures consistent URL handling between client and server
-        // For Teams, we don't force app URLs unless explicitly requested
-        let appMeetingUrl;
-        
-        if (urlUtils) {
-          appMeetingUrl = urlUtils.getStandardizedMeetingUrl(
-            session.meetingUrl || meeting.meetingJoinUrl, 
-            sessionId,
-            forceAppUrl
-          );
-          console.log(`[Teams] Using standardized meeting URL: ${appMeetingUrl}`);
-        } else {
-          // Fallback if import fails
-          if (session.meetingUrl && session.meetingUrl.includes('/coaching/sessions/')) {
-              // Existing meeting URL is already an in-app URL, so use it
-              console.log(`[Teams] Using existing in-app meeting URL: ${session.meetingUrl}`);
-              appMeetingUrl = session.meetingUrl;
-          } else {
-              // Generate a new in-app meeting URL
-              const baseUrl = `${req.protocol}://${req.get('host')}`;
-              appMeetingUrl = `${baseUrl}/coaching/sessions/${sessionId}/meeting`;
-              console.log(`[Teams] Generated new in-app meeting URL: ${appMeetingUrl}`);
-          }
-        }
-        
-        // For Teams, we still want the Teams meeting URL in the description for direct access
-        const standardizedUrl = appMeetingUrl;
-        
-        // Create calendar event - use in-app URL for primary link but keep Teams URL in description
+        // Create calendar event
         const calendarEvent: CalendarEvent = {
           title: `Coaching Session: ${session.topic || 'General Coaching'}`,
-          description: `${session.notes || ''}\n\nJoin In-App Meeting: ${standardizedUrl}\n\nAlternatively, you can join directly via Teams: ${meeting.meetingJoinUrl}`,
+          description: session.notes || '',
           startTime: new Date(session.scheduledAt),
           endTime: new Date(new Date(session.scheduledAt).getTime() + (session.duration * 60000)),
-          location: standardizedUrl, // Use in-app URL as primary location
-          url: standardizedUrl, // Use in-app URL as primary URL
+          location: meeting.meetingJoinUrl,
+          url: meeting.meetingJoinUrl,
           organizer: {
             name: coach.displayName || coach.email.split('@')[0],
             email: process.env.SMTP_USER || "noreply@example.com"  // Use SMTP_USER as the organizer email
@@ -811,22 +693,19 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
         };
 
         // Update coaching session with meeting details using direct SQL query
-        // Store both the Teams meeting details and the in-app URL
         await pool.query(`
           UPDATE coaching_sessions
           SET 
             meeting_url = $1,
             meeting_id = $2,
             calendar_event_id = $3,
-            teams_meeting_url = $4,
             calendar_invite_sent = true,
             meeting_needs_update = false
-          WHERE id = $5
+          WHERE id = $4
         `, [
-          appMeetingUrl,
-          meeting.meetingId,
-          meeting.conferenceId,
           meeting.meetingJoinUrl,
+          meeting.meetingId, 
+          meeting.conferenceId,
           sessionId
         ]);
 
@@ -836,9 +715,8 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
         return res.json({
           success: true,
           meeting: {
-            meetingUrl: appMeetingUrl,
-            meetingId: meeting.meetingId,
-            teamsMeetingUrl: meeting.meetingJoinUrl
+            meetingUrl: meeting.meetingJoinUrl,
+            meetingId: meeting.meetingId
           },
           calendarInvite: result
         });
@@ -878,18 +756,12 @@ calendarRouter.get('/check-microsoft-teams-config', requireAuth, async (req: Req
     const result = await checkTeamsConfig();
     
     // Also check SMTP configuration
-    // Fix: Use SMTP_PASSWORD consistently across the application
     const smtpConfigured = Boolean(
       process.env.SMTP_HOST && 
       process.env.SMTP_PORT && 
       process.env.SMTP_USER && 
-      (process.env.SMTP_PASSWORD || process.env.SMTP_PASS)
+      process.env.SMTP_PASS
     );
-    
-    // For backward compatibility
-    if (!process.env.SMTP_PASSWORD && process.env.SMTP_PASS) {
-      process.env.SMTP_PASSWORD = process.env.SMTP_PASS;
-    }
     
     return res.json({
       ...result,
@@ -898,7 +770,7 @@ calendarRouter.get('/check-microsoft-teams-config', requireAuth, async (req: Req
         host: process.env.SMTP_HOST ? true : false,
         port: process.env.SMTP_PORT ? true : false,
         user: process.env.SMTP_USER ? true : false,
-        password: (process.env.SMTP_PASSWORD || process.env.SMTP_PASS) ? true : false
+        password: process.env.SMTP_PASS ? true : false
       }
     });
   } catch (error) {

@@ -170,19 +170,10 @@ export const coachingSessionTemplate = (session: any) => {
   const date = session.startTime ? new Date(session.startTime).toLocaleString() : 'To be determined';
   const location = session.location || 'Virtual Meeting';
   
-  // Use the meeting_url from the session data if available
-  // This should be the in-app URL that routes through our platform (/coaching/sessions/ID/meeting)
-  const meetingLink = session.meetingUrl || session.meetingLink || '';
-  
-  // Make sure we're always using the in-app meeting URL format that routes through our platform
-  // Check if it already has the correct format, otherwise the email template will use a direct link
-  const isInAppUrl = meetingLink && (
-    meetingLink.includes('/coaching/sessions/') || 
-    meetingLink.includes('/meeting')
-  );
-  
-  // Display a more user-friendly meeting link text
-  const meetingLinkText = isInAppUrl ? 'Join In-App Meeting' : 'Join Meeting';
+  // Display a more user-friendly meeting link text instead of the raw URL
+  const meetingLinkText = session.meetingLink && session.meetingLink.includes('/coaching/sessions/') 
+    ? 'Join In-App Meeting' 
+    : session.meetingLink || '';
   
   return {
     subject: `A3CEND Learning - Coaching Session: ${session.title || 'New Session'}`,
@@ -200,26 +191,17 @@ export const coachingSessionTemplate = (session: any) => {
           <p><strong>Title:</strong> ${session.title || 'Coaching Session'}</p>
           <p><strong>Date & Time:</strong> ${date}</p>
           <p><strong>Location:</strong> ${location}</p>
-          ${meetingLink ? `<p><strong>Meeting:</strong> <a href="${meetingLink}">${meetingLinkText}</a></p>` : ''}
+          ${session.meetingLink ? `<p><strong>Meeting:</strong> <a href="${session.meetingLink}">${meetingLinkText}</a></p>` : ''}
           ${session.notes ? `<p><strong>Notes:</strong> ${session.notes}</p>` : ''}
         </div>
         
-        ${meetingLink ? `
+        ${session.meetingLink ? `
         <div style="text-align: center; margin: 30px 0;">
-          <a href="${meetingLink}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">${meetingLinkText}</a>
+          <a href="${session.meetingLink}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">Join Meeting</a>
         </div>
         ` : ''}
         
         <p>If you need to reschedule or have any questions, please contact your coach or administrator.</p>
-        
-        ${!isInAppUrl && meetingLink ? `
-        <div style="background-color: #fff7dc; padding: 15px; border-left: 4px solid #ffd54f; margin: 20px 0;">
-          <p style="margin: 0;">
-            <strong>Important:</strong> We recommend using our in-app meeting interface for the best experience.
-          </p>
-        </div>
-        ` : ''}
-        
         <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eaeaea;">
           <p style="font-size: 12px; color: #666; text-align: center;">
             This is an automated message from A3CEND Learning Platform. Please do not reply to this email.

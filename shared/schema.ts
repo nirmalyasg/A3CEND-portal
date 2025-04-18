@@ -642,11 +642,10 @@ export const coachingSessions = pgTable("coaching_sessions", {
   notes: text("notes"),
   topic: text("topic"),
   meetingType: text("meeting_type").$type<"teams" | "jitsi">().default('jitsi'),
-  meetingUrl: text("meeting_url").default(''), // URL for joining the meeting (in-app URL)
+  meetingUrl: text("meeting_url").default(''), // URL for joining the meeting
   meetingId: text("meeting_id").default(''), // Meeting ID if applicable
   meetingPassword: text("meeting_password").default(''), // Meeting password if applicable
   calendarEventId: text("calendar_event_id").default(''), // ID from the calendar service if needed
-  teamsMeetingUrl: text("teams_meeting_url").default(''), // Direct Teams meeting URL if using Teams
   calendarInviteSent: boolean("calendar_invite_sent").default(false),
   meetingNeedsUpdate: boolean("meeting_needs_update").default(false), // Flag to indicate calendar needs regeneration
   embeddedView: boolean("embedded_view").default(true), // Flag to indicate if this session should use embedded view (Teams or Jitsi)
@@ -1687,11 +1686,10 @@ export const insertCoachingSessionSchema = createInsertSchema(coachingSessions).
   notes: z.string().nullable(),
   topic: z.string().nullable(),
   meetingType: z.enum(['teams', 'jitsi']).default('teams'),
-  meetingUrl: z.string().url("Must be a valid URL").nullable(), // In-app meeting URL
+  meetingUrl: z.string().url("Must be a valid URL").nullable(),
   meetingId: z.string().nullable(),
   meetingPassword: z.string().nullable(),
   calendarEventId: z.string().nullable(),
-  teamsMeetingUrl: z.string().url("Must be a valid URL").nullable(), // Direct Teams meeting URL
   calendarInviteSent: z.boolean().default(false),
   meetingNeedsUpdate: z.boolean().default(false),
   embeddedView: z.boolean().default(false),

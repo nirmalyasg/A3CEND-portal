@@ -124,17 +124,13 @@ coachingRouter.get('/', requireAuth, async (req: Request, res: Response) => {
       };
       
       // Always include learner information for all users - this is critical for displaying session details
-      // Create a properly typed session object
-      const sessionWithUser = {
-        ...session,
-        user: {
-          id: row.user_id,
-          displayName: row.user_display_name || "Learner",
-          email: row.user_email
-        }
+      session.user = {
+        id: row.user_id,
+        displayName: row.user_display_name || "Learner",
+        email: row.user_email
       };
       
-      return sessionWithUser;
+      return session;
     });
     
     return res.json({
@@ -322,43 +318,13 @@ coachingRouter.post('/', requireAuth, async (req: Request, res: Response) => {
     // Try to generate calendar invite by calling the calendar endpoint
     if (newSession && newSession.length > 0) {
       try {
-        // First, get the coach email directly from database to ensure we have it
-        const coachData = await db.select({
-          id: coaches.id, 
-          name: coaches.name,
-          userId: coaches.userId,
-          email: users.email,
-        })
-        .from(coaches)
-        .where(eq(coaches.id, parseInt(coachId)))
-        .innerJoin(users, eq(coaches.userId, users.id))
-        .limit(1);
-        
-        // Get learner email directly from database
-        const learnerData = await db.select({
-          id: users.id,
-          email: users.email,
-          displayName: users.displayName
-        })
-        .from(users)
-        .where(eq(users.id, sessionUserId))
-        .limit(1);
-        
-        console.log(`[Coaching Router] Creating calendar invite with coach email: ${coachData[0]?.email}, learner email: ${learnerData[0]?.email}`);
-        
         // Call the calendar invite endpoint to generate the invite
         const calendarResponse = await fetch(`${req.protocol}://${req.get('host')}/api/calendar/coaching-session/${newSession[0].id}/calendar-invite`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'Cookie': req.headers.cookie || ''
-          },
-          // Send this data explicitly to ensure our additional checks in calendar endpoint can use it
-          body: JSON.stringify({
-            coachEmail: coachData[0]?.email,
-            learnerEmail: learnerData[0]?.email,
-            forceAppUrl: true // Ensure we're using in-app URLs
-          })
+          }
         });
         
         calendarResult = await calendarResponse.json();
@@ -366,11 +332,10 @@ coachingRouter.post('/', requireAuth, async (req: Request, res: Response) => {
         console.log(`[Coaching Router] Calendar invite generation result:`, calendarResult);
       } catch (calendarError) {
         console.error('[Coaching Router] Error generating calendar invite:', calendarError);
-        // Create a custom error result that includes the error details
         calendarResult = { 
           success: false, 
-          message: "Session created but failed to generate calendar invite: " + 
-                  (calendarError instanceof Error ? calendarError.message : "Unknown error")
+          message: "Session created but failed to generate calendar invite",
+          error: calendarError instanceof Error ? calendarError.message : "Unknown error"
         };
       }
     }
@@ -477,43 +442,13 @@ coachingRouter.patch('/:id', requireAuth, async (req: Request, res: Response) =>
     // For meeting updates, automatically trigger a calendar update if invites were previously sent
     if (needsCalendarUpdate && session.meetingUrl) {
       try {
-        // First, get the coach email directly from the database to ensure we have it
-        const coachData = await db.select({
-          id: coaches.id, 
-          name: coaches.name,
-          userId: coaches.userId,
-          email: users.email,
-        })
-        .from(coaches)
-        .where(eq(coaches.id, session.coachId))
-        .innerJoin(users, eq(coaches.userId, users.id))
-        .limit(1);
-        
-        // Get learner email directly from the database
-        const learnerData = await db.select({
-          id: users.id,
-          email: users.email,
-          displayName: users.displayName
-        })
-        .from(users)
-        .where(eq(users.id, session.userId))
-        .limit(1);
-        
-        console.log(`[Coaching Router] Updating calendar invite with coach email: ${coachData[0]?.email}, learner email: ${learnerData[0]?.email}`);
-        
         // Call the calendar invite endpoint to regenerate the invite
         const updateResponse = await fetch(`${req.protocol}://${req.get('host')}/api/calendar/coaching-session/${sessionId}/calendar-invite`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'Cookie': req.headers.cookie || ''
-          },
-          // Send this data explicitly to ensure our additional checks in calendar endpoint can use it
-          body: JSON.stringify({
-            coachEmail: coachData[0]?.email,
-            learnerEmail: learnerData[0]?.email,
-            forceAppUrl: true // Ensure we're using in-app URLs
-          })
+          }
         });
         
         const updateResult = await updateResponse.json();

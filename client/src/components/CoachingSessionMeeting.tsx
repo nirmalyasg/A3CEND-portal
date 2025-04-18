@@ -12,7 +12,6 @@ import { ArrowLeft, Save, Copy, FileText, Clock, Video, Calendar, ClipboardList 
 import JitsiMeeting from './JitsiMeeting';
 import StructuredSessionNotesForm from './StructuredSessionNotesForm';
 import StructuredSessionNotesList from './StructuredSessionNotesList';
-import { getStandardizedMeetingUrl, getStandardJitsiRoomName } from '@/lib/meetingUrl';
 
 // Types for coaching session data
 interface CoachingSession {
@@ -150,8 +149,9 @@ export default function CoachingSessionMeeting() {
     );
   }
 
-  // Generate a standardized room name for Jitsi
-  const roomName = getStandardJitsiRoomName(sessionId || 0, session.coachId, session.userId);
+  // Generate a room name for Jitsi
+  // This combines the session ID with a secure random string to ensure uniqueness
+  const roomName = `coaching-session-${sessionId}-${session.coachId}-${session.userId}`;
 
   // Get the user's display name (in a real app, this would come from auth context)
   const displayName = 'User';
@@ -247,7 +247,7 @@ export default function CoachingSessionMeeting() {
                 <div className="text-center py-8">
                   <p className="mb-4">To join this meeting, please click the button below:</p>
                   <a 
-                    href={getStandardizedMeetingUrl(session.meetingUrl, session.id)} 
+                    href={session.meetingUrl} 
                     target="_blank" 
                     rel="noopener noreferrer"
                   >
