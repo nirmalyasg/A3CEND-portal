@@ -583,16 +583,26 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
       try {
         // Generate a Jitsi room name based on the session details
         const jitsiRoomName = `coaching-session-${sessionId}-${session.coachId}-${session.userId}`;
+        
+        // Create in-app meeting URL that routes back to our application
+        // Using the baseUrl from the request to handle different environments
+        const baseUrl = `${req.protocol}://${req.get('host')}`;
+        const appMeetingUrl = `${baseUrl}/coaching/sessions/${sessionId}/meeting`;
+        
+        // Also create the direct Jitsi URL for reference (we'll store it but not use it in calendar invites)
         const jitsiMeetingUrl = `https://meet.jit.si/${jitsiRoomName}`;
+        
+        // Store the original Jitsi room name in the database for reference
+        // But use the in-app URL for calendar invites
         
         // Create calendar event for Jitsi
         const calendarEvent: CalendarEvent = {
           title: `Coaching Session: ${session.topic || 'General Coaching'}`,
-          description: `${session.notes || ''}\n\nJoin Jitsi Meeting: ${jitsiMeetingUrl}`,
+          description: `${session.notes || ''}\n\nJoin In-App Meeting: ${appMeetingUrl}`,
           startTime: new Date(session.scheduledAt),
           endTime: new Date(new Date(session.scheduledAt).getTime() + (session.duration * 60000)),
-          location: jitsiMeetingUrl,
-          url: jitsiMeetingUrl,
+          location: appMeetingUrl,
+          url: appMeetingUrl,
           organizer: {
             name: coach.displayName || coach.email.split('@')[0],
             email: process.env.SMTP_USER || "noreply@example.com"
@@ -603,7 +613,8 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
           }))
         };
 
-        // Update coaching session with Jitsi meeting details
+        // Update coaching session with meeting details
+        // Store both the Jitsi room name (for the component) and the in-app URL (for navigation)
         await pool.query(`
           UPDATE coaching_sessions
           SET 
@@ -614,7 +625,7 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
             meeting_needs_update = false
           WHERE id = $4
         `, [
-          jitsiMeetingUrl,
+          appMeetingUrl, // Use in-app URL instead of direct Jitsi link
           jitsiRoomName, 
           jitsiRoomName, // Use the room name as the calendar event ID
           sessionId
@@ -629,8 +640,9 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
         return res.json({
           success: true,
           meeting: {
-            meetingUrl: jitsiMeetingUrl,
-            meetingId: jitsiRoomName
+            meetingUrl: appMeetingUrl, // Return the in-app meeting URL
+            meetingId: jitsiRoomName,
+            jitsiRoomName: jitsiRoomName // Include the room name for reference
           },
           calendarInvite: calendarResult
         });
