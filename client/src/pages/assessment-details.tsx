@@ -399,7 +399,7 @@ export default function AssessmentDetailsPage() {
     }, [assignmentId, navigate]);
     
     return (
-      <DashboardLayout>
+      <DashboardLayout initialActiveSection="assessments">
         <div className="p-6 flex flex-col items-center justify-center min-h-[60vh]">
           <Card className="w-full max-w-lg p-6">
             <CardHeader className="text-center">
@@ -421,7 +421,7 @@ export default function AssessmentDetailsPage() {
   }
 
   return (
-    <DashboardLayout>
+    <DashboardLayout initialActiveSection="assessments">
       <div className="p-6">
         <div className="flex justify-between items-center mb-6">
           <Button
