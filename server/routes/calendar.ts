@@ -555,13 +555,21 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
     
     // Ensure all relevant people are included in the meeting
     // Priority: coach and learner MUST get notifications, then admin users
+    
+    // Log coach details before adding to attendees
+    console.log(`Coach details: ID=${coach.id}, Name=${coach.displayName || coach.name}, Email=${coach.email}`);
+    
+    // Log user/learner details
+    console.log(`Learner details: ID=${user.id}, Name=${user.displayName}, Email=${user.email}`);
+    
+    // Create the attendees array
     const attendees = [
-      // Always include the coach - this is critical
+      // Always include the coach as first priority - this is CRITICAL for coach emails
       { 
         name: coach.displayName || coach.name || coach.email.split('@')[0],
         email: coach.email 
       },
-      // Always include the learner/user - this is critical
+      // Always include the learner/user as second priority - this is CRITICAL for learner emails
       { 
         name: user.displayName || user.email.split('@')[0],
         email: user.email 
@@ -585,7 +593,19 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
       // Remove duplicates based on email
       index === self.findIndex((t) => t.email === value.email && t.email));
 
+    // Log all attendees for debugging
     console.log(`Creating coaching session meeting with ${attendees.length} attendees`);
+    console.log(`Full attendee list: ${JSON.stringify(attendees.map(a => a.email))}`);
+    
+    // Double-check coach is included
+    if (!attendees.some(a => a.email === coach.email)) {
+      console.error(`ERROR: Coach email ${coach.email} is missing from attendees list! This should not happen.`);
+      // Force add coach if somehow missing
+      attendees.push({
+        name: coach.displayName || coach.name || coach.email.split('@')[0],
+        email: coach.email
+      });
+    }
 
     // Check if we're using Jitsi or Teams
     if (session.meetingType === 'jitsi') {
