@@ -456,6 +456,18 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
   try {
     const sessionId = parseInt(req.params.id);
     
+    // Check if email addresses were explicitly provided in the request body
+    // This is useful when the API is called from other parts of the application
+    const { coachEmail, learnerEmail, forceAppUrl } = req.body;
+    
+    if (coachEmail) {
+      console.log(`[Calendar] Coach email explicitly provided in request: ${coachEmail}`);
+    }
+    
+    if (learnerEmail) {
+      console.log(`[Calendar] Learner email explicitly provided in request: ${learnerEmail}`);
+    }
+    
     // Use a direct SQL query instead of relations to avoid Drizzle ORM mapping issues
     // First get the coaching session
     const { pool } = await import('../db');
@@ -566,13 +578,13 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
     const attendees = [
       // Always include the coach as first priority - this is CRITICAL for coach emails
       { 
-        name: coach.displayName || coach.name || coach.email.split('@')[0],
-        email: coach.email 
+        name: coach.displayName || coach.name || (coachEmail || coach.email).split('@')[0],
+        email: coachEmail || coach.email // Use explicitly provided coach email if available
       },
       // Always include the learner/user as second priority - this is CRITICAL for learner emails
       { 
-        name: user.displayName || user.email.split('@')[0],
-        email: user.email 
+        name: user.displayName || (learnerEmail || user.email).split('@')[0],
+        email: learnerEmail || user.email // Use explicitly provided learner email if available
       },
       // Include current user (admin) if available and different from coach/user
       ...(currentUser.email && 
@@ -597,13 +609,14 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
     console.log(`Creating coaching session meeting with ${attendees.length} attendees`);
     console.log(`Full attendee list: ${JSON.stringify(attendees.map(a => a.email))}`);
     
-    // Double-check coach is included
-    if (!attendees.some(a => a.email === coach.email)) {
-      console.error(`ERROR: Coach email ${coach.email} is missing from attendees list! This should not happen.`);
+    // Double-check coach is included (using either provided coachEmail or database coach.email)
+    const actualCoachEmail = coachEmail || coach.email;
+    if (!attendees.some(a => a.email === actualCoachEmail)) {
+      console.error(`ERROR: Coach email ${actualCoachEmail} is missing from attendees list! This should not happen.`);
       // Force add coach if somehow missing
       attendees.push({
-        name: coach.displayName || coach.name || coach.email.split('@')[0],
-        email: coach.email
+        name: coach.displayName || coach.name || actualCoachEmail.split('@')[0],
+        email: actualCoachEmail
       });
     }
 
