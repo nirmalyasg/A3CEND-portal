@@ -68,7 +68,7 @@ export default function MyCoach({ userId }: MyCoachProps) {
     duration: z.number().int().min(30, "Duration must be at least 30 minutes"),
     topic: z.string().min(1, "Please provide a topic for this coaching session"),
     notes: z.string().optional().default(""),
-    meetingType: z.enum(["jitsi", "teams", "zoom", "meet", "in-person"], {
+    meetingType: z.enum(["jitsi", "teams"], {
       required_error: "Please select a meeting type"
     })
   });
@@ -544,7 +544,7 @@ export default function MyCoach({ userId }: MyCoachProps) {
                       onValueChange={(value) => {
                         console.log("[Meeting Type Selected]", value);
                         // Ensure the value is one of the allowed meeting types
-                        const validValue = value as "jitsi" | "teams" | "zoom" | "meet" | "in-person";
+                        const validValue = value as "jitsi" | "teams";
                         field.onChange(validValue);
                         form.setValue("meetingType", validValue, { shouldValidate: true });
                       }}
