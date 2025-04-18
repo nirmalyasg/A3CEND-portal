@@ -308,6 +308,9 @@ export default function DashboardLayout({
     // Safeguard against undefined path
     if (!pathname) return "dashboard";
     
+    // Special handling for assessment assignment pages - always highlight assessments tab
+    if (pathname.startsWith('/assessment-assignments/')) return "assessments";
+    
     // For coach users, ensure consistent navigation when viewing coaching sessions
     // Modified to not override the initialActiveSection for coaching/sessions paths
     if ((pathname.startsWith('/coaching/profile/') || pathname.startsWith('/coaching/schedule/')) && 
@@ -401,6 +404,12 @@ export default function DashboardLayout({
     const dashboardLinks = ['/user-profile', '/dashboard'];
     if (dashboardLinks.some(link => location.pathname === link)) {
       setActiveSection('dashboard');
+      return;
+    }
+    
+    // Special case for assessment assignment pages - always highlight assessments tab
+    if (location.pathname.startsWith('/assessment-assignments/')) {
+      setActiveSection('assessments');
       return;
     }
     
