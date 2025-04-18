@@ -470,7 +470,9 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
         status,
         notes,
         topic,
-        meeting_type as "meetingType" 
+        meeting_type as "meetingType",
+        meeting_url as "meetingUrl",
+        teams_meeting_url as "teamsMeetingUrl"
       FROM coaching_sessions 
       WHERE id = $1
     `, [sessionId]);
@@ -593,8 +595,20 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
         
         // Create in-app meeting URL that routes back to our application
         // Using the baseUrl from the request to handle different environments
-        const baseUrl = `${req.protocol}://${req.get('host')}`;
-        const appMeetingUrl = `${baseUrl}/coaching/sessions/${sessionId}/meeting`;
+        // If meeting_url already exists in database and is an in-app URL, use that instead of generating a new one
+        // This prevents changing URLs in calendar invites when regenerated
+        let appMeetingUrl;
+        
+        if (session.meetingUrl && session.meetingUrl.includes('/coaching/sessions/')) {
+            // Existing meeting URL is already an in-app URL, so use it
+            console.log(`Using existing in-app meeting URL: ${session.meetingUrl}`);
+            appMeetingUrl = session.meetingUrl;
+        } else {
+            // Generate a new in-app meeting URL
+            const baseUrl = `${req.protocol}://${req.get('host')}`;
+            appMeetingUrl = `${baseUrl}/coaching/sessions/${sessionId}/meeting`;
+            console.log(`Generated new in-app meeting URL: ${appMeetingUrl}`);
+        }
         
         // IMPORTANT: We no longer use direct Jitsi URLs in any user-facing interfaces
         // Instead, we always route through our application's meeting interface
@@ -684,8 +698,19 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
 
         // Create in-app meeting URL that routes back to our application for Teams as well
         // Using the baseUrl from the request to handle different environments
-        const baseUrl = `${req.protocol}://${req.get('host')}`;
-        const appMeetingUrl = `${baseUrl}/coaching/sessions/${sessionId}/meeting`;
+        // If meeting_url already exists in database and is an in-app URL, use that instead of generating a new one
+        let appMeetingUrl;
+        
+        if (session.meetingUrl && session.meetingUrl.includes('/coaching/sessions/')) {
+            // Existing meeting URL is already an in-app URL, so use it
+            console.log(`[Teams] Using existing in-app meeting URL: ${session.meetingUrl}`);
+            appMeetingUrl = session.meetingUrl;
+        } else {
+            // Generate a new in-app meeting URL
+            const baseUrl = `${req.protocol}://${req.get('host')}`;
+            appMeetingUrl = `${baseUrl}/coaching/sessions/${sessionId}/meeting`;
+            console.log(`[Teams] Generated new in-app meeting URL: ${appMeetingUrl}`);
+        }
         
         // Create calendar event - use in-app URL for primary link but keep Teams URL in description
         const calendarEvent: CalendarEvent = {
