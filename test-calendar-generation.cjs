@@ -2,14 +2,14 @@
  * Simple test for calendar generation - CommonJS version
  */
 
-const ical = require('ical-generator');
+const icalGenerator = require('ical-generator').default;
 const nodemailer = require('nodemailer');
 
 // Simplified version of the generateICalendarEvent function
 function generateICalendarEvent(event) {
   try {
     // Create calendar with simple config
-    const calendar = ical({ name: 'Test Calendar' });
+    const calendar = icalGenerator({ name: 'Test Calendar' });
     
     // Create the event with basic properties
     const calendarEvent = calendar.createEvent({
