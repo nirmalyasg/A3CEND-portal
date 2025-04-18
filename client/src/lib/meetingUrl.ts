@@ -11,7 +11,7 @@
  * @param forceAppUrl Whether to force app URL for Teams meetings
  * @returns Standardized meeting URL
  */
-export function getStandardizedMeetingUrl(url?: string | null, sessionId?: number, forceAppUrl?: boolean): string {
+export function getStandardizedMeetingUrl(url: string | null | undefined, sessionId?: number, forceAppUrl?: boolean): string {
   // If no URL provided, but we have a session ID, use the in-app URL format
   if (!url && sessionId) {
     return `/coaching/sessions/${sessionId}/meeting`;
@@ -33,8 +33,8 @@ export function getStandardizedMeetingUrl(url?: string | null, sessionId?: numbe
     return `/coaching/sessions/${sessionId}/meeting`;
   }
   
-  // Default fallback to the original URL
-  return url;
+  // Default fallback to the original URL or empty string if undefined/null
+  return url ?? '';
 }
 
 /**
@@ -52,10 +52,10 @@ export function getStandardJitsiRoomName(sessionId: number, coachId: number, lea
 
 /**
  * Determines if a URL is a direct platform URL (not routed through the app)
- * @param url The URL to check
+ * @param url The URL to check (can be undefined)
  * @returns True if the URL is a direct platform URL
  */
-export function isDirectPlatformUrl(url: string): boolean {
+export function isDirectPlatformUrl(url: string | null | undefined): boolean {
   if (!url) return false;
   
   // Check for common meeting platform URLs
@@ -67,10 +67,10 @@ export function isDirectPlatformUrl(url: string): boolean {
 
 /**
  * Get the meeting platform type from a URL
- * @param url The meeting URL
+ * @param url The meeting URL (can be undefined)
  * @returns The platform type: 'jitsi', 'teams', 'zoom', 'meet', or 'unknown'
  */
-export function getMeetingPlatformType(url: string): string {
+export function getMeetingPlatformType(url: string | null | undefined): string {
   if (!url) return 'unknown';
   
   if (url.includes('meet.jit.si')) return 'jitsi';
