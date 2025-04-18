@@ -1,7 +1,7 @@
 /**
  * Enhanced multi-provider email service
  * This module provides a failover mechanism that attempts to send emails using the primary
- * email provider (Office 365) and falls back to a secondary provider (Gmail) if the first attempt fails.
+ * email provider (Gmail) and falls back to a secondary provider (Office 365) if the first attempt fails.
  */
 
 import nodemailer from 'nodemailer';
@@ -45,33 +45,33 @@ function getBaseUrl(req?: Request): string {
   return 'http://localhost:5000';
 }
 
-// Email configuration for Office 365 (primary provider)
-const office365Config = {
-  host: process.env.SMTP_HOST || 'smtp.office365.com',
-  port: parseInt(process.env.SMTP_PORT || '587'),
+// Email configuration for Gmail (primary provider)
+const gmailConfig = {
+  host: 'smtp.gmail.com',
+  port: 587,
   secure: false,
   auth: {
-    user: process.env.SMTP_USER || '',
-    pass: process.env.SMTP_PASSWORD || '',
+    user: process.env.GMAIL_USER || '', // nirmalya@smartgenlearn.com
+    pass: process.env.GMAIL_APP_PASSWORD || '',
   },
   tls: {
-    ciphers: 'SSLv3',
     rejectUnauthorized: false,
   },
   connectionTimeout: 30000,
   debug: true
 };
 
-// Email configuration for Gmail (backup provider)
-const gmailConfig = {
-  host: 'smtp.gmail.com',
-  port: 587,
+// Email configuration for Office 365 (backup provider)
+const office365Config = {
+  host: process.env.SMTP_HOST || 'smtp.office365.com',
+  port: parseInt(process.env.SMTP_PORT || '587'),
   secure: false,
   auth: {
-    user: process.env.GMAIL_USER || '',
-    pass: process.env.GMAIL_APP_PASSWORD || '',
+    user: process.env.SMTP_USER || '', // nirmalya.sengupta@a3cend.com
+    pass: process.env.SMTP_PASSWORD || '',
   },
   tls: {
+    ciphers: 'SSLv3',
     rejectUnauthorized: false,
   },
   connectionTimeout: 30000,
@@ -160,7 +160,7 @@ export class MultiProviderEmail {
           return false;
         }
       } catch (error) {
-        console.error(`[Email] Gmail fallback email sending failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+        console.error(`[Email] Office 365 fallback email sending failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
         return false;
       }
     } catch (error) {
