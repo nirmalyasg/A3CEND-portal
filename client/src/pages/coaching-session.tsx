@@ -943,6 +943,7 @@ export default function CoachingSessionPage() {
                 <div className="flex-grow">
                   <EmbeddedTeamsMeeting 
                     meetingUrl={session.meetingUrl || ''}
+                    teamsMeetingUrl={session.teamsMeetingUrl}
                     sessionId={parseInt(sessionId || "0")}
                     userId={user?.id || 0}
                     sessionDetails={{
