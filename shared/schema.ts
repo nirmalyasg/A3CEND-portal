@@ -312,7 +312,7 @@ export const webinars = pgTable("webinars", {
   maxParticipants: integer("max_participants"),
   registrationDeadline: timestamp("registration_deadline"),
   format: text("format").$type<"hybrid" | "live" | "recorded">().notNull(),
-  meetingType: text("meeting_type").$type<"teams" | "zoom" | "other">().default('teams'), 
+  meetingType: text("meeting_type").$type<"teams" | "jitsi" | "zoom" | "other">().default('teams'), 
   meetingUrl: text("meeting_url").default(''), // URL for joining the meeting/webinar
   meetingId: text("meeting_id").default(''), // Meeting ID if applicable
   meetingPassword: text("meeting_password").default(''), // Meeting password if applicable
