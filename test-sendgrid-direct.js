@@ -1,64 +1,66 @@
 /**
- * Direct test script for SendGrid email
- * This bypasses the multi-provider system to test SendGrid directly
+ * Direct test script for SendGrid email functionality
+ * This bypasses the API and directly tests the SendGrid utility
  */
 
-require('dotenv').config();
-const { MailService } = require('@sendgrid/mail');
+import { sendEmail } from './server/utils/sendgrid.js';
+import dotenv from 'dotenv';
 
-// Test recipient email
-const TEST_EMAIL = 'nirmalya@smartgenlearn.com';
+// Load environment variables
+dotenv.config();
 
-async function testSendGridDirect() {
-  console.log('=== SendGrid Direct Email Test ===');
-  console.log(`SendGrid API Key configured: ${process.env.SENDGRID_API_KEY ? 'Yes' : 'No'}`);
-  
-  if (!process.env.SENDGRID_API_KEY) {
-    console.error('Error: SENDGRID_API_KEY is not set. Cannot continue with test.');
-    return;
-  }
+// Check if SendGrid API key is available
+if (!process.env.SENDGRID_API_KEY) {
+  console.error('❌ ERROR: SENDGRID_API_KEY environment variable is not set');
+  console.log('Please set the SENDGRID_API_KEY environment variable in your .env file');
+  process.exit(1);
+}
 
-  console.log(`Sending test email to: ${TEST_EMAIL}`);
-  
+console.log('SendGrid API Key is available:', process.env.SENDGRID_API_KEY ? '✅ Yes' : '❌ No');
+
+// Email settings
+const TEST_EMAIL = "nirmalya@smartgenlearn.com";
+const FROM_EMAIL = process.env.EMAIL_FROM || "noreply@a3cend.com";
+
+async function testSimpleSendGrid() {
   try {
-    // Initialize SendGrid service
-    const mailService = new MailService();
-    mailService.setApiKey(process.env.SENDGRID_API_KEY);
+    console.log(`\n==== Testing SendGrid with direct email to ${TEST_EMAIL} ====`);
     
-    // Prepare email
-    const message = {
+    // Send a simple test email
+    const result = await sendEmail({
       to: TEST_EMAIL,
       from: {
-        name: 'A3CEND Learning Portal',
-        email: 'noreply@a3cend.com'
+        name: "A3CEND Learning Portal",
+        email: FROM_EMAIL
       },
-      subject: 'SendGrid Direct Integration Test',
-      text: 'This is a direct test of SendGrid integration, bypassing the multi-provider system.',
+      subject: "Test Email from A3CEND Learning Portal",
+      text: "This is a test email sent from the A3CEND Learning Portal using SendGrid. If you're seeing this, the email delivery is working correctly!",
       html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee;">
-          <h2 style="color: #333;">SendGrid Direct Integration Test</h2>
-          <p>This is a direct test of SendGrid integration, bypassing the multi-provider system.</p>
-          <p>If you're reading this, the SendGrid configuration is working correctly!</p>
-          <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee;">
-            <p style="color: #666; font-size: 12px;">A3CEND Learning Portal</p>
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
+          <h2 style="color: #0f766e;">Test Email from A3CEND Learning Portal</h2>
+          <p>This is a test email sent from the A3CEND Learning Portal using SendGrid.</p>
+          <p>If you're seeing this, the email delivery is working correctly!</p>
+          <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee; color: #666; font-size: 12px;">
+            This is an automated test message. Please ignore.
           </div>
         </div>
-      `,
-      headers: {
-        'X-Test': 'SendGrid Direct Test',
-        'X-Priority': '1'
-      }
-    };
+      `
+    });
     
-    // Send email
-    await mailService.send(message);
-    console.log(`✅ SendGrid test email sent successfully to ${TEST_EMAIL}`);
+    if (result) {
+      console.log(`\n✅ SUCCESS: Email sent successfully to ${TEST_EMAIL}`);
+    } else {
+      console.log(`\n❌ ERROR: Failed to send email to ${TEST_EMAIL}`);
+    }
+    
+    return result;
   } catch (error) {
-    console.error('SendGrid test email error:', error);
+    console.error('❌ ERROR: Exception occurred during SendGrid test:', error);
+    return false;
   }
 }
 
 // Run the test
-testSendGridDirect()
-  .then(() => console.log('SendGrid direct email test completed'))
-  .catch(err => console.error('Test script error:', err));
+testSimpleSendGrid().then(success => {
+  console.log(`\nTest completed with ${success ? 'SUCCESS' : 'FAILURE'}`);
+});

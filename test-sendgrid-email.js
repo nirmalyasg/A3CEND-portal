@@ -1,63 +1,49 @@
 /**
- * Test script for SendGrid email implementation
- * This verifies that our new SendGrid configuration works correctly
+ * Simple test script for SendGrid email sending
+ * This uses the tsx compiler to run TypeScript code directly
  */
 
-import 'dotenv/config';
-import { sendEmail } from './server/utils/sendgrid.js';
+// Run this file with: npx tsx test-sendgrid-email.js
 
-// Test recipient email - change this to a valid test email
-const TEST_EMAIL = 'nirmalya@smartgenlearn.com';
+import { sendEmail } from './server/utils/sendgrid.ts';
+
+const TEST_EMAIL = "nirmalya@smartgenlearn.com";
 
 async function testSendGridEmail() {
-  console.log('=== SendGrid Email Test ===');
-  console.log(`SendGrid API Key configured: ${process.env.SENDGRID_API_KEY ? 'Yes' : 'No'}`);
-  
-  if (!process.env.SENDGRID_API_KEY) {
-    console.error('Error: SENDGRID_API_KEY is not set. Cannot continue with test.');
-    return;
-  }
-
-  console.log(`Sending test email to: ${TEST_EMAIL}`);
+  console.log("=== Testing SendGrid Email ===");
   
   try {
     const result = await sendEmail({
       to: TEST_EMAIL,
       from: {
-        name: 'A3CEND Learning Portal',
-        address: 'noreply@a3cend.com'
+        name: "A3CEND Learning Portal",
+        email: "noreply@a3cend.com"
       },
-      subject: 'SendGrid Integration Test',
-      text: 'This is a test email sent via SendGrid to verify our integration is working properly.',
+      subject: "Test Email from A3CEND Learning Portal",
+      text: "This is a test email sent from the A3CEND Learning Portal using SendGrid. If you're seeing this, the email delivery is working correctly!",
       html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee;">
-          <h2 style="color: #333;">SendGrid Integration Test</h2>
-          <p>This is a test email sent via SendGrid to verify our integration is working properly.</p>
-          <p>If you're reading this, the SendGrid configuration is working correctly!</p>
-          <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee;">
-            <p style="color: #666; font-size: 12px;">A3CEND Learning Portal</p>
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
+          <h2 style="color: #0f766e;">Test Email from A3CEND Learning Portal</h2>
+          <p>This is a test email sent from the A3CEND Learning Portal using SendGrid.</p>
+          <p>If you're seeing this, the email delivery is working correctly!</p>
+          <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee; color: #666; font-size: 12px;">
+            This is an automated test message. Please ignore.
           </div>
         </div>
-      `,
-      headers: {
-        'X-Test': 'SendGrid Test',
-        'X-Priority': '1',
-        'X-MSMail-Priority': 'High',
-        'Importance': 'High'
-      }
+      `
     });
     
-    if (result) {
-      console.log(`✅ SendGrid test email sent successfully to ${TEST_EMAIL}`);
-    } else {
-      console.error(`❌ SendGrid test email failed to send to ${TEST_EMAIL}`);
-    }
+    console.log("Email sent:", result ? "SUCCESS ✅" : "FAILED ❌");
+    return result;
   } catch (error) {
-    console.error('SendGrid test email error:', error);
+    console.error("Error sending email:", error);
+    return false;
   }
 }
 
-// Run the test
-testSendGridEmail()
-  .then(() => console.log('SendGrid email test completed'))
-  .catch(err => console.error('Test script error:', err));
+async function main() {
+  const emailResult = await testSendGridEmail();
+  console.log(`Test completed with ${emailResult ? 'SUCCESS' : 'FAILURE'}`);
+}
+
+main();
