@@ -835,7 +835,7 @@ export default function CoachingSessionPage() {
                 <h2 className="text-xl font-semibold mb-2">Preparing Your Meeting</h2>
                 <p className="text-muted-foreground">
                   {session.meetingType === 'jitsi' 
-                    ? 'Setting up Jitsi Meet video conference...' 
+                    ? 'Setting up In-App Meeting video conference...' 
                     : session.meetingType === 'teams'
                     ? 'Connecting to Microsoft Teams meeting...'
                     : 'Connecting to your meeting...'}
@@ -893,7 +893,7 @@ export default function CoachingSessionPage() {
                     sessionId={parseInt(sessionId || "0")}
                     roomName={`coaching-session-${sessionId}-${session.coachId}-${session.userId}`}
                     displayName={user?.displayName || user?.email || 'User'}
-                    onClose={() => console.log("Jitsi meeting ended")}
+                    onClose={() => console.log("In-App Meeting ended")}
                     height="calc(100vh - 12rem)"
                   />
                 </div>

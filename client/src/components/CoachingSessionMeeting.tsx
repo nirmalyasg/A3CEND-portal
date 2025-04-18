@@ -220,7 +220,7 @@ export default function CoachingSessionMeeting() {
           <Card>
             <CardHeader>
               <CardTitle>
-                {session.meetingType === 'jitsi' ? 'Join Jitsi Meeting' : 'Join Meeting'}
+                {session.meetingType === 'jitsi' ? 'Join In-App Meeting' : 'Join Meeting'}
               </CardTitle>
               <CardDescription>
                 {session.meetingType === 'jitsi' 
