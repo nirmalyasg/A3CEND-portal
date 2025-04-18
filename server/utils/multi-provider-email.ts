@@ -370,25 +370,41 @@ export class MultiProviderEmail {
     sessionDetails: any
   ): Promise<boolean> {
     try {
+      // Ensure meeting URL is properly formatted - prefer meetingUrl over meetingLink
+      // This ensures we're using the in-app URL format that routes through our platform
+      const meetingUrl = sessionDetails.meetingUrl || sessionDetails.meetingLink || '';
+      
+      // Check if the URL is already an in-app URL (for consistent behavior with the email template)
+      const isInAppUrl = meetingUrl && (
+        meetingUrl.includes('/coaching/sessions/') || 
+        meetingUrl.includes('/meeting')
+      );
+      
+      // Use user-friendly text based on URL type
+      const meetingLinkText = isInAppUrl ? 'Join In-App Meeting' : 'Join Meeting';
+      
       // Log session details for debugging
       console.log(`[Email] Sending coaching session email with details:`, {
         title: sessionDetails.title || 'New Session',
         startTime: sessionDetails.startTime ? new Date(sessionDetails.startTime).toLocaleString() : 'To be determined',
         location: sessionDetails.location || 'Virtual Meeting',
-        hasMeetingLink: !!sessionDetails.meetingLink
+        hasMeetingUrl: !!meetingUrl,
+        isInAppUrl: isInAppUrl
       });
       
-      if (sessionDetails.meetingLink) {
-        console.log(`[Email] Coaching session meeting link: ${sessionDetails.meetingLink}`);
+      if (meetingUrl) {
+        console.log(`[Email] Coaching session meeting link: ${meetingUrl} (${isInAppUrl ? 'in-app URL' : 'direct URL'})`);
       }
       
+      // Get the HTML template which already handles in-app URL checks
       const template = emailTemplates.coachingSession(sessionDetails);
       
+      // Create mailOptions with properly formatted plain text version
       const mailOptions: MailOptions = {
         to: email,
         subject: subject || `A3CEND Learning - Coaching Session: ${sessionDetails.title || 'New Session'}`,
         html: template.html,
-        text: `Hello,\n\nYou have a coaching session scheduled through the A3CEND Learning Platform.\n\nSession Details:\nTitle: ${sessionDetails.title || 'Coaching Session'}\nDate & Time: ${sessionDetails.startTime ? new Date(sessionDetails.startTime).toLocaleString() : 'To be determined'}\nLocation: ${sessionDetails.location || 'Virtual Meeting'}\n${sessionDetails.meetingLink ? `Meeting Link: ${sessionDetails.meetingLink}` : ''}\n${sessionDetails.notes ? `Notes: ${sessionDetails.notes}` : ''}\n\nIf you need to reschedule or have any questions, please contact your coach or administrator.\n\nRegards,\nA3CEND Learning Portal Team`
+        text: `Hello,\n\nYou have a coaching session scheduled through the A3CEND Learning Platform.\n\nSession Details:\nTitle: ${sessionDetails.title || 'Coaching Session'}\nDate & Time: ${sessionDetails.startTime ? new Date(sessionDetails.startTime).toLocaleString() : 'To be determined'}\nLocation: ${sessionDetails.location || 'Virtual Meeting'}\n${meetingUrl ? `Meeting: ${meetingLinkText} - ${meetingUrl}` : ''}\n${sessionDetails.notes ? `Notes: ${sessionDetails.notes}` : ''}\n\nIf you need to reschedule or have any questions, please contact your coach or administrator.\n\nRegards,\nA3CEND Learning Portal Team`
       };
       
       const result = await this.sendEmail(mailOptions);
