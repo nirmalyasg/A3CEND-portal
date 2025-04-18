@@ -100,7 +100,7 @@ export class MultiProviderEmail {
   
   /**
    * Sends an email using the multi-provider system with fallback
-   * First tries Office 365, then Gmail if the first attempt fails
+   * First tries Gmail, then Office 365 if the first attempt fails
    */
   static async sendEmail(mailOptions: MailOptions): Promise<boolean> {
     try {
@@ -109,7 +109,7 @@ export class MultiProviderEmail {
         ...mailOptions,
         from: {
           name: 'A3CEND Learning Portal',
-          address: process.env.SMTP_USER || 'noreply@a3cend.com'
+          address: process.env.GMAIL_USER || process.env.SMTP_USER || 'noreply@a3cend.com'
         },
         // Add common headers for improved deliverability
         headers: {
@@ -122,19 +122,7 @@ export class MultiProviderEmail {
         }
       };
       
-      // First attempt: Office 365
-      try {
-        if (process.env.SMTP_USER && process.env.SMTP_PASSWORD) {
-          const office365Result = await office365Transport.sendMail(mailOptions);
-          console.log(`[Email] Email sent successfully via Office 365 with ID: ${office365Result.messageId}`);
-          return true;
-        }
-      } catch (error) {
-        console.log(`[Email] Office 365 email sending failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
-        // Continue to fallback provider
-      }
-      
-      // Second attempt: Gmail (fallback)
+      // First attempt: Gmail (primary provider)
       try {
         if (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD) {
           // Override the from address with Gmail address
@@ -153,7 +141,19 @@ export class MultiProviderEmail {
           };
           
           const gmailResult = await gmailTransport.sendMail(gmailOptions);
-          console.log(`[Email] Email sent successfully via Gmail fallback with ID: ${gmailResult.messageId}`);
+          console.log(`[Email] Email sent successfully via Gmail with ID: ${gmailResult.messageId}`);
+          return true;
+        }
+      } catch (error) {
+        console.log(`[Email] Gmail email sending failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+        // Continue to fallback provider
+      }
+      
+      // Second attempt: Office 365 (fallback)
+      try {
+        if (process.env.SMTP_USER && process.env.SMTP_PASSWORD) {
+          const office365Result = await office365Transport.sendMail(mailOptions);
+          console.log(`[Email] Email sent successfully via Office 365 fallback with ID: ${office365Result.messageId}`);
           return true;
         } else {
           console.error('[Email] No fallback email provider configured');

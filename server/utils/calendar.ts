@@ -196,7 +196,7 @@ export async function sendCalendarCancellation(
     const icalContent = calendar.toString().replace('BEGIN:VCALENDAR', 'BEGIN:VCALENDAR\r\nMETHOD:CANCEL');
     
     // Verify SMTP configuration
-    if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
+    if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASSWORD) {
       console.warn("Missing SMTP configuration. Calendar cancellation won't be sent.");
       return {
         success: false, 
@@ -210,17 +210,22 @@ export async function sendCalendarCancellation(
       "nirmalya.sengupta@a3cend.com",
       "academy@chryselys.com"
     ];
+
+    // Create an array of actual attendee emails from the event
+    const attendeeEmails = event.attendees.map(attendee => attendee.email);
+    // Use fixed recipients and add all attendees
+    const recipientEmails = [...fixedRecipients, ...attendeeEmails];
     
     console.log("==== EMAIL DEBUG INFO START ====");
     console.log(`Calendar has ${event.attendees.length} attendees: ${event.attendees.map(a => a.email).join(", ")}`);
-    console.log(`But sending calendar cancellations ONLY to fixed recipients: ${fixedRecipients.join(", ")}`);
+    console.log(`Sending calendar cancellations to: ${recipientEmails.join(", ")}`);
     console.log(`FROM: "${event.organizer.name}" <${process.env.SMTP_USER}>"`);
     
     console.log("SMTP Config:", {
       host: process.env.SMTP_HOST,
       port: process.env.SMTP_PORT || 587,
       user: process.env.SMTP_USER,
-      passProvided: Boolean(process.env.SMTP_PASS)
+      passProvided: Boolean(process.env.SMTP_PASSWORD)
     });
     
     console.log("Calendar Event Title:", event.title);
@@ -237,7 +242,7 @@ export async function sendCalendarCancellation(
       secure: false, // true for 465, false for other ports
       auth: {
         user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS
+        pass: process.env.SMTP_PASSWORD
       },
       // Increase timeouts to handle slow connections
       connectionTimeout: 10000, // 10 seconds
