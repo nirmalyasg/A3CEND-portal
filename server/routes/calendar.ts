@@ -623,20 +623,37 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
     // Check if we're using Jitsi or Teams
     if (session.meetingType === 'jitsi') {
       try {
-        // Generate a Jitsi room name based on the session details
-        const jitsiRoomName = `coaching-session-${sessionId}-${session.coachId}-${session.userId}`;
+        // Import our standardized URL helper functions
+        let urlUtils;
+        try {
+          urlUtils = await import('../utils/url-helpers');
+        } catch (error) {
+          console.error("[Jitsi] Error importing URL helpers:", error);
+        }
         
-        // Create in-app meeting URL that routes back to our application
-        // Using the baseUrl from the request to handle different environments
-        // If meeting_url already exists in database and is an in-app URL, use that instead of generating a new one
-        // This prevents changing URLs in calendar invites when regenerated
+        let jitsiRoomName;
         let appMeetingUrl;
         
-        if (session.meetingUrl && session.meetingUrl.includes('/coaching/sessions/')) {
-            // Existing meeting URL is already an in-app URL, so use it
-            console.log(`Using existing in-app meeting URL: ${session.meetingUrl}`);
-            appMeetingUrl = session.meetingUrl;
-        } else {
+        if (urlUtils) {
+          // Generate a standard Jitsi room name based on the session details
+          jitsiRoomName = urlUtils.getStandardJitsiRoomName(sessionId, session.coachId, session.userId);
+          
+          // Use our shared utility to standardize the meeting URL
+          // This ensures consistent URL handling between client and server
+          appMeetingUrl = urlUtils.getStandardizedMeetingUrl(session.meetingUrl, sessionId, true); // Always force app URL for Jitsi
+          
+          // If we already have a standardized URL, just use that
+          if (appMeetingUrl.includes('/coaching/sessions/')) {
+              console.log(`Using standardized meeting URL: ${appMeetingUrl}`);
+          }
+        }
+        
+        // Fallback if import fails or URL doesn't contain /coaching/sessions/
+        if (!jitsiRoomName) {
+          jitsiRoomName = `coaching-session-${sessionId}-${session.coachId}-${session.userId}`;
+        }
+        
+        if (!appMeetingUrl || !appMeetingUrl.includes('/coaching/sessions/')) {
             // Generate a new in-app meeting URL
             const baseUrl = `${req.protocol}://${req.get('host')}`;
             appMeetingUrl = `${baseUrl}/coaching/sessions/${sessionId}/meeting`;
@@ -647,11 +664,8 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
         // Instead, we always route through our application's meeting interface
         // This includes both the email notifications and calendar invites
         
-        // Import the standardized URL helper function
-        const { getStandardizedMeetingUrl } = await import('../utils/calendar');
-        
-        // Use the standardized URL helper to ensure consistent URL handling
-        const standardizedUrl = getStandardizedMeetingUrl(appMeetingUrl, sessionId);
+        // Ensure we use the standardized meeting URL
+        const standardizedUrl = appMeetingUrl;
         
         // Create calendar event for Jitsi, using ONLY the in-app meeting URL
         const calendarEvent: CalendarEvent = {
@@ -741,27 +755,42 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
         );
 
         // Create in-app meeting URL that routes back to our application for Teams as well
-        // Using the baseUrl from the request to handle different environments
-        // If meeting_url already exists in database and is an in-app URL, use that instead of generating a new one
-        let appMeetingUrl;
-        
-        if (session.meetingUrl && session.meetingUrl.includes('/coaching/sessions/')) {
-            // Existing meeting URL is already an in-app URL, so use it
-            console.log(`[Teams] Using existing in-app meeting URL: ${session.meetingUrl}`);
-            appMeetingUrl = session.meetingUrl;
-        } else {
-            // Generate a new in-app meeting URL
-            const baseUrl = `${req.protocol}://${req.get('host')}`;
-            appMeetingUrl = `${baseUrl}/coaching/sessions/${sessionId}/meeting`;
-            console.log(`[Teams] Generated new in-app meeting URL: ${appMeetingUrl}`);
+        // Import our standardized URL helper functions if not already imported
+        let urlUtils;
+        try {
+          urlUtils = await import('../utils/url-helpers');
+        } catch (error) {
+          console.error("[Teams] Error importing URL helpers:", error);
         }
         
-        // Import the standardized URL helper function
-        const { getStandardizedMeetingUrl } = await import('../utils/calendar');
+        // Use our shared utility to standardize the meeting URL
+        // This ensures consistent URL handling between client and server
+        // For Teams, we don't force app URLs unless explicitly requested
+        let appMeetingUrl;
         
-        // Use the standardized URL helper to ensure consistent URL handling
+        if (urlUtils) {
+          appMeetingUrl = urlUtils.getStandardizedMeetingUrl(
+            session.meetingUrl || meeting.meetingJoinUrl, 
+            sessionId,
+            forceAppUrl
+          );
+          console.log(`[Teams] Using standardized meeting URL: ${appMeetingUrl}`);
+        } else {
+          // Fallback if import fails
+          if (session.meetingUrl && session.meetingUrl.includes('/coaching/sessions/')) {
+              // Existing meeting URL is already an in-app URL, so use it
+              console.log(`[Teams] Using existing in-app meeting URL: ${session.meetingUrl}`);
+              appMeetingUrl = session.meetingUrl;
+          } else {
+              // Generate a new in-app meeting URL
+              const baseUrl = `${req.protocol}://${req.get('host')}`;
+              appMeetingUrl = `${baseUrl}/coaching/sessions/${sessionId}/meeting`;
+              console.log(`[Teams] Generated new in-app meeting URL: ${appMeetingUrl}`);
+          }
+        }
+        
         // For Teams, we still want the Teams meeting URL in the description for direct access
-        const standardizedUrl = getStandardizedMeetingUrl(appMeetingUrl, sessionId);
+        const standardizedUrl = appMeetingUrl;
         
         // Create calendar event - use in-app URL for primary link but keep Teams URL in description
         const calendarEvent: CalendarEvent = {
