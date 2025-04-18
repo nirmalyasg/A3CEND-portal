@@ -1,7 +1,7 @@
 /**
  * Enhanced multi-provider email service
  * This module provides a failover mechanism that attempts to send emails using the primary
- * email provider (Gmail) and falls back to a secondary provider (Office 365) if the first attempt fails.
+ * email provider (SendGrid) and falls back to secondary providers (Gmail, then Office 365) if the primary attempt fails.
  */
 
 import nodemailer from 'nodemailer';
@@ -9,6 +9,7 @@ import Mail from 'nodemailer/lib/mailer';
 import type SMTPTransport from 'nodemailer/lib/smtp-transport';
 import { Request } from 'express';
 import { emailTemplates } from './email-templates';
+import { sendEmail as sendGridEmail } from './sendgrid';
 
 // Function to get base URL from request or default
 function getBaseUrl(req?: Request): string {
@@ -100,7 +101,7 @@ export class MultiProviderEmail {
   
   /**
    * Sends an email using the multi-provider system with fallback
-   * First tries Gmail, then Office 365 if the first attempt fails
+   * Priority order: SendGrid (primary) -> Gmail (first fallback) -> Office 365 (second fallback)
    */
   static async sendEmail(mailOptions: MailOptions): Promise<boolean> {
     try {
@@ -122,9 +123,41 @@ export class MultiProviderEmail {
         }
       };
       
-      // First attempt: Gmail (primary provider)
+      // First attempt: SendGrid (primary provider)
+      try {
+        if (process.env.SENDGRID_API_KEY) {
+          console.log(`[Email] Attempting to send email via SendGrid (primary provider)`);
+          
+          const sendgridResult = await sendGridEmail({
+            to: mailOptions.to,
+            from: mailOptions.from,
+            subject: mailOptions.subject,
+            text: mailOptions.text,
+            html: mailOptions.html,
+            headers: mailOptions.headers,
+            // SendGrid supports attachments in a compatible format
+            attachments: mailOptions.attachments
+          });
+          
+          if (sendgridResult) {
+            console.log(`[Email] Email sent successfully via SendGrid`);
+            return true;
+          }
+          
+          console.log(`[Email] SendGrid email sending returned false, trying Gmail fallback`);
+        } else {
+          console.log(`[Email] SendGrid API key not configured, trying Gmail fallback`);
+        }
+      } catch (error) {
+        console.log(`[Email] SendGrid email sending failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+        console.log(`[Email] Trying Gmail fallback`);
+      }
+      
+      // Second attempt: Gmail (first fallback provider)
       try {
         if (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD) {
+          console.log(`[Email] Attempting to send email via Gmail (first fallback)`);
+          
           // Override the from address with Gmail address
           const gmailOptions = {
             ...mailOptions,
@@ -141,26 +174,31 @@ export class MultiProviderEmail {
           };
           
           const gmailResult = await gmailTransport.sendMail(gmailOptions);
-          console.log(`[Email] Email sent successfully via Gmail with ID: ${gmailResult.messageId}`);
+          console.log(`[Email] Email sent successfully via Gmail fallback with ID: ${gmailResult.messageId}`);
           return true;
+        } else {
+          console.log(`[Email] Gmail not configured, trying Office 365 fallback`);
         }
       } catch (error) {
         console.log(`[Email] Gmail email sending failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
-        // Continue to fallback provider
+        console.log(`[Email] Trying Office 365 fallback`);
       }
       
-      // Second attempt: Office 365 (fallback)
+      // Third attempt: Office 365 (second fallback provider)
       try {
         if (process.env.SMTP_USER && process.env.SMTP_PASSWORD) {
+          console.log(`[Email] Attempting to send email via Office 365 (second fallback)`);
+          
           const office365Result = await office365Transport.sendMail(mailOptions);
           console.log(`[Email] Email sent successfully via Office 365 fallback with ID: ${office365Result.messageId}`);
           return true;
         } else {
-          console.error('[Email] No fallback email provider configured');
+          console.error('[Email] No email providers configured successfully');
           return false;
         }
       } catch (error) {
         console.error(`[Email] Office 365 fallback email sending failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+        console.error('[Email] All email providers failed');
         return false;
       }
     } catch (error) {
