@@ -8,7 +8,7 @@ import { storage } from "./storage";
 import { User as SelectUser, coaches } from "@shared/schema";
 import { generateResetToken, validatePassword, isTokenValid } from "./utils/auth-utils";
 // Use the multi-provider email service with fallback capability
-import MultiProviderEmail from "./utils/multi-provider-email";
+import { MultiProviderEmail } from "./utils/multi-provider-email";
 import { db } from "./db";
 import { eq } from "drizzle-orm";
 
