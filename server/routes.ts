@@ -2295,12 +2295,82 @@ export function registerRoutes(app: Express): Server {
       }
       
       // Extract availability from coach data
-      const availability = coach.availability || {
+      let availability = coach.availability || {
         availabilitySlots: [],
         recurringAvailability: [],
         timezone: "UTC",
         generalAvailability: ""
       };
+      
+      // Handle legacy format (weeklySchedule instead of recurringAvailability)
+      if (availability.weeklySchedule && !availability.recurringAvailability) {
+        console.log("[API] Converting legacy weeklySchedule to recurringAvailability format");
+        // Convert weeklySchedule to recurringAvailability format
+        availability.recurringAvailability = availability.weeklySchedule.map(schedule => ({
+          day: schedule.day,
+          slots: schedule.slots.map(slot => ({
+            startTime: slot.start,
+            endTime: slot.end
+          })),
+          repeatWeekly: true
+        }));
+      }
+      
+      // Ensure availabilitySlots exists
+      if (!availability.availabilitySlots) {
+        availability.availabilitySlots = [];
+      }
+      
+      // Generate availabilitySlots from weeklySchedule for the next 4 weeks if no slots exist
+      if (availability.recurringAvailability && 
+          availability.recurringAvailability.length > 0 && 
+          availability.availabilitySlots.length === 0) {
+        
+        console.log("[API] Generating availability slots from recurring schedule");
+        
+        const dayMapping: {[key: string]: number} = {
+          "Monday": 1,
+          "Tuesday": 2,
+          "Wednesday": 3,
+          "Thursday": 4,
+          "Friday": 5,
+          "Saturday": 6,
+          "Sunday": 0
+        };
+        
+        const availabilitySlots = [];
+        const today = new Date();
+        const next4Weeks = new Date(today);
+        next4Weeks.setDate(today.getDate() + 28);
+        
+        // For each recurring availability pattern
+        for (const recurring of availability.recurringAvailability) {
+          const dayOfWeek = dayMapping[recurring.day];
+          if (dayOfWeek !== undefined && recurring.slots && recurring.slots.length > 0) {
+            // Generate dates for the next 4 weeks for this day
+            let currentDate = new Date(today);
+            while (currentDate <= next4Weeks) {
+              if (currentDate.getDay() === dayOfWeek && currentDate > today) {
+                const dateStr = currentDate.toISOString().split('T')[0];
+                
+                // Add each time slot for this day
+                for (const slot of recurring.slots) {
+                  availabilitySlots.push({
+                    date: dateStr,
+                    startTime: slot.startTime || slot.start,
+                    endTime: slot.endTime || slot.end,
+                    status: 'available'
+                  });
+                }
+              }
+              currentDate.setDate(currentDate.getDate() + 1);
+            }
+          }
+        }
+        
+        // Add the generated slots to the availability
+        availability.availabilitySlots = availabilitySlots;
+      }
       
       res.json({
         success: true,

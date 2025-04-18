@@ -723,7 +723,9 @@ export function ScheduleSessionForm({ onScheduled, initialCoachId }: { onSchedul
                 
                 // Add each time slot for this day
                 recurring.slots.forEach(slot => {
-                  const datetimeStr = `${dateStr}T${slot.start}`;
+                  // Support both slot formats: {start, end} and {startTime, endTime}
+                  const startTime = slot.startTime || slot.start;
+                  const datetimeStr = `${dateStr}T${startTime}`;
                   availableSlots.push(datetimeStr);
                 });
               }
