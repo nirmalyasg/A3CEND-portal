@@ -18,7 +18,7 @@ export function getStandardizedMeetingUrl(url: string | null | undefined, sessio
   }
   
   // If URL is already in the app format, return it as is
-  if (url && (url.includes('/coaching/sessions/') || url.includes('coaching-session'))) {
+  if (url && url.includes('/coaching/sessions/')) {
     return url;
   }
   
@@ -28,13 +28,14 @@ export function getStandardizedMeetingUrl(url: string | null | undefined, sessio
     return url;
   }
   
-  // For Jitsi or other meeting types, if we have a session ID, use the in-app URL
-  if (sessionId) {
-    // Specifically check for Jitsi URLs to ensure they're converted to app URLs
-    if (url && url.includes('meet.jit.si')) {
-      return `/coaching/sessions/${sessionId}/meeting`;
-    }
-    
+  // Always convert Jitsi URLs to app URLs if we have a session ID
+  if (url && url.includes('meet.jit.si') && sessionId) {
+    return `/coaching/sessions/${sessionId}/meeting`;
+  }
+  
+  // For any other meeting type, if we have a session ID and forceAppUrl is true,
+  // use the in-app URL format
+  if (sessionId && (forceAppUrl || !url)) {
     return `/coaching/sessions/${sessionId}/meeting`;
   }
   
