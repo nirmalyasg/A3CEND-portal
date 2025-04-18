@@ -486,10 +486,26 @@ export async function sendCalendarInvite(
     }
 
     // Use the actual attendees of the event to send emails
+    // Log the raw attendees array as received from the calendar event
+    console.log(`==== CALENDAR INVITE DEBUG START ====`);
+    console.log(`Raw attendees from event:`, event.attendees);
+    
     // Get all valid attendee emails
     const attendeeEmails = event.attendees
       .map(a => a.email)
       .filter(email => Boolean(email) && email.includes('@')); // Filter out any invalid emails
+    
+    // IMPORTANT: Verify that we have coach email in the attendees list
+    // This is critical to ensure coach receives the invite
+    const hasCoachEmail = event.attendees.some(a => 
+      a.email === event.organizer.email || // Coach might be the organizer
+      (a.email && a.name && a.name.toLowerCase().includes('coach'))
+    );
+    
+    if (!hasCoachEmail && event.organizer.email && event.organizer.email.includes('@')) {
+      console.log(`Coach email not found in attendees list. Adding organizer email: ${event.organizer.email}`);
+      attendeeEmails.push(event.organizer.email);
+    }
     
     // For backwards compatibility, also include fixed recipients if in development mode
     let recipientEmails = [...attendeeEmails];
@@ -497,7 +513,6 @@ export async function sendCalendarInvite(
     // Original attendees list for logging
     const allAttendees = attendeeEmails.join(", ");
     
-    console.log(`==== EMAIL DEBUG INFO START ====`);
     console.log(`Calendar has ${attendeeEmails.length} attendees: ${allAttendees}`);
     console.log(`Sending calendar invites to all attendees: ${allAttendees}`);
     console.log(`FROM: "${event.organizer.name}" <${process.env.SMTP_USER}>"` );
@@ -515,7 +530,7 @@ export async function sendCalendarInvite(
     console.log(`Calendar Event End: ${event.endTime}`);
     console.log(`Calendar Event Location: ${event.location}`);
     console.log(`Calendar Event URL: ${event.url || "Not available"}`);
-    console.log(`==== EMAIL DEBUG INFO END ====`);
+    console.log(`==== CALENDAR INVITE DEBUG END ====`);
 
     // Send email with calendar attachment
     try {
