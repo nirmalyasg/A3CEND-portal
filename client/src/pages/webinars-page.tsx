@@ -621,7 +621,7 @@ export default function WebinarsPage() {
                               <SelectContent>
                                 {MEETING_TYPES.map((type) => (
                                   <SelectItem key={type} value={type}>
-                                    {type === "teams" ? "Microsoft Teams" : type === "zoom" ? "Zoom" : "Other"}
+                                    {type === "teams" ? "Microsoft Teams" : "In-App Meeting"}
                                   </SelectItem>
                                 ))}
                               </SelectContent>
