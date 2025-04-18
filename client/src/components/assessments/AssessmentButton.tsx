@@ -35,34 +35,10 @@ export default function AssessmentButton({ assignment }: AssessmentButtonProps) 
      // Also consider assessments with external links as external
      hasExternalLink);
 
-  // Handle external link click - opens in new tab
-  const handleExternalClick = async (e: React.MouseEvent<HTMLButtonElement>) => {
+  // Handle external assessment click - navigates to assessment detail page
+  const handleExternalClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
-    
-    // Mark as in_progress if currently pending
-    if (assignment.status === "pending") {
-      try {
-        console.log("Updating assessment status to in_progress");
-        await apiRequest(`/api/assessment-assignments/${assignment.id}/status`, {
-          method: "PATCH",
-          body: JSON.stringify({ status: "in_progress" })
-        });
-        queryClient.invalidateQueries({ queryKey: ["/api/assessment-assignments"] });
-      } catch (error) {
-        console.error("Failed to update assessment status:", error);
-      }
-    }
-    
-    // Open the link in a new tab
-    if (externalLink) {
-      window.open(externalLink, "_blank");
-    }
-  };
-  
-  // Handle assessment details view - shows the assessment with document upload & mark complete 
-  const handleDetailsClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
-    console.log("Navigating to assessment details:", assignment.id);
+    console.log("Navigating to external assessment:", assignment.id);
     navigate(`/assessment-assignments/${assignment.id}`);
   };
   
@@ -76,43 +52,14 @@ export default function AssessmentButton({ assignment }: AssessmentButtonProps) 
   
   return (
     <div className="w-full">
-      {/* External assessments get two buttons: Start Assessment and View Details */}
-      {isExternalAssessment ? (
-        <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <Button 
-            variant="default" 
-            className="w-full bg-green-600 hover:bg-green-700 flex items-center justify-center text-xs sm:text-sm"
-            onClick={handleExternalClick}
-            size="sm"
-          >
-            <ExternalLink className="h-3 w-3 mr-1 sm:h-4 sm:w-4 sm:mr-2" />
-            <span className="truncate">
-              {isCompleted ? "Open External Link" : "Start Assessment"}
-            </span>
-          </Button>
-          
-          <Button 
-            variant="outline" 
-            className="w-full flex items-center justify-center text-xs sm:text-sm"
-            onClick={handleDetailsClick}
-            size="sm"
-          >
-            <FileText className="h-3 w-3 mr-1 sm:h-4 sm:w-4 sm:mr-2" />
-            <span className="truncate">
-              {isCompleted ? "View Details" : "Mark Complete"}
-            </span>
-          </Button>
-        </div>
-      ) : (
-        // Regular assessments get a single button
-        <Button 
-          variant="default" 
-          className="w-full bg-green-600 hover:bg-green-700"
-          onClick={handleClick}
-        >
-          {assignment.status === "pending" ? "Start Assessment" : "View Assessment"}
-        </Button>
-      )}
+      {/* All assessments now get a single button with consistent behavior */}
+      <Button 
+        variant="default" 
+        className="w-full bg-green-600 hover:bg-green-700"
+        onClick={isExternalAssessment ? handleExternalClick : handleClick}
+      >
+        {assignment.status === "pending" ? "Start Assessment" : "View Assessment"}
+      </Button>
     </div>
   );
 }
