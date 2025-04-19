@@ -15,8 +15,8 @@ import { randomBytes } from 'crypto';
 // Helper function for API requests with authentication
 async function makeAuthenticatedRequest(endpoint, method = 'GET', data = null) {
   try {
-    // Get base URL - use environment variable or default to the Replit URL
-    const baseUrl = process.env.BASE_URL || 'https://44703.replit.app';
+    // Get base URL - use environment variable or connect to localhost
+    const baseUrl = process.env.BASE_URL || 'http://localhost:5000';
     console.log(`Using base URL: ${baseUrl}`);
     
     // First login to get a session cookie
@@ -24,12 +24,26 @@ async function makeAuthenticatedRequest(endpoint, method = 'GET', data = null) {
       username: 'admin',
       password: 'admin123'
     }, {
-      withCredentials: true
+      withCredentials: true,
+      maxRedirects: 0,
+      validateStatus: status => status >= 200 && status < 400
     });
     
+    console.log("Login response status:", loginResponse.status);
+    console.log("Login response headers:", Object.keys(loginResponse.headers));
+    
+    // Get cookies from response
     const cookies = loginResponse.headers['set-cookie'];
     
     if (!cookies) {
+      console.warn("No set-cookie header in response. Using connect.sid cookie from data");
+      
+      // Try to get session ID from the response body
+      if (loginResponse.data && loginResponse.data.sessionId) {
+        console.log("Found session ID in response data");
+        return [`connect.sid=${loginResponse.data.sessionId}`];
+      }
+      
       throw new Error('No authentication cookies received.');
     }
     

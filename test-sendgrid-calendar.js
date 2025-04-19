@@ -1,52 +1,76 @@
 /**
- * Test script for SendGrid calendar functionality
- * This sends a test email with calendar invite via SendGrid
+ * Direct test script for SendGrid calendar functionality
+ * This bypasses API endpoints and directly tests the calendar invite functions
  */
 
-import axios from 'axios';
+// CommonJS style script for testing
+const dotenv = require('dotenv');
+dotenv.config();
 
-async function testSendGridCalendar() {
+// Import directly from compiled JavaScript files
+const calendar = require('./server/utils/calendar');
+const { generateICalendarEvent, sendCalendarInvite } = calendar;
+
+async function testCalendarEmails() {
+  console.log("=== TESTING SENDGRID CALENDAR EMAILS ===");
+  
   try {
-    console.log("Testing SendGrid calendar invite functionality...");
+    // Check SendGrid API key
+    if (!process.env.SENDGRID_API_KEY) {
+      console.error("❌ SENDGRID_API_KEY environment variable not set. Cannot test.");
+      process.exit(1);
+    }
     
-    // Create a test email address
-    const testEmail = "nirmalya@smartgenlearn.com";
+    console.log("✅ SendGrid API key is set");
     
-    // Call the SendGrid calendar test endpoint
-    const response = await axios.post('http://localhost:5000/api/test/calendar-sendgrid', {
-      email: testEmail
-    });
+    // Create a test calendar event
+    const testEvent = {
+      title: "Test Coaching Session",
+      description: "This is a test coaching session to verify SendGrid calendar functionality.",
+      startTime: new Date(Date.now() + 3600000), // 1 hour from now
+      endTime: new Date(Date.now() + 5400000),   // 1.5 hours from now
+      location: "https://example.com/meeting-url",
+      url: "https://example.com/meeting-url",
+      organizer: {
+        name: "Test Coach",
+        email: "test.coach@example.com"
+      },
+      attendees: [
+        {
+          name: "Test Coach",
+          email: "test.coach@example.com"
+        },
+        {
+          name: "Test Learner",
+          email: "test.learner@example.com"
+        }
+      ]
+    };
     
-    console.log("API Response:", JSON.stringify(response.data, null, 2));
+    console.log("Created test event:", testEvent);
     
-    if (response.data.success) {
-      console.log("\n✅ SUCCESS: SendGrid calendar test completed successfully!");
-      console.log(`Email sent to: ${testEmail}`);
-      
-      if (response.data.details.inviteResult) {
-        console.log("Calendar invite sent:", response.data.details.inviteResult.success);
-      }
-      
-      if (response.data.details.cancellationResult) {
-        console.log("Calendar cancellation sent:", response.data.details.cancellationResult.success);
-      }
+    // Generate iCalendar content
+    console.log("\nGenerating iCalendar content...");
+    const icalContent = generateICalendarEvent(testEvent);
+    console.log(`Generated iCalendar content (${icalContent.length} bytes)`);
+    console.log(icalContent.substring(0, 500) + "...");
+    
+    // Send calendar invite via SendGrid
+    console.log("\nSending calendar invite via SendGrid...");
+    const result = await sendCalendarInvite(testEvent);
+    
+    console.log("\nSendGrid calendar invite result:", result);
+    
+    if (result.success) {
+      console.log("✅ Successfully sent calendar invite via SendGrid!");
     } else {
-      console.log("\n❌ ERROR: SendGrid calendar test failed");
-      console.log("Error message:", response.data.message);
-      
-      if (response.data.error) {
-        console.log("Error details:", response.data.error);
-      }
+      console.error("❌ Failed to send calendar invite via SendGrid");
     }
-  } catch (error) {
-    console.error("Error running test:", error.message);
     
-    if (error.response) {
-      console.error("Server responded with status code:", error.response.status);
-      console.error("Response data:", error.response.data);
-    }
+  } catch (error) {
+    console.error("Error testing calendar functionality:", error);
   }
 }
 
 // Run the test
-testSendGridCalendar();
+testCalendarEmails();
