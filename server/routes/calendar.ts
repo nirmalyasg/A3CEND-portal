@@ -1107,14 +1107,25 @@ calendarRouter.get('/coaching-session/:id/cancel-calendar-invite', requireAuth, 
       attendees: attendees
     };
     
-    // Send the cancellation
+    // Send the cancellation with detailed logging
     console.log("Sending calendar cancellation (GET)...");
+    console.log("Calendar event details:", {
+      title: calendarEvent.title,
+      startTime: calendarEvent.startTime.toISOString(),
+      endTime: calendarEvent.endTime.toISOString(),
+      location: calendarEvent.location,
+      organizer: calendarEvent.organizer,
+      attendeeCount: calendarEvent.attendees.length,
+      attendees: calendarEvent.attendees.map(a => `${a.name} <${a.email}>`)
+    });
+    
+    // Use a higher sequence number to ensure it overrides previous invites
     const cancellationResult = await sendCalendarCancellation(
       calendarEvent, 
       "The coaching session has been cancelled",
       {
         method: 'CANCEL',
-        sequenceNumber: 2
+        sequenceNumber: 3  // Increased to ensure it's higher than any previous value
       }
     );
     

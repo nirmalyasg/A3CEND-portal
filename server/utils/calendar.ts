@@ -236,9 +236,14 @@ export function generateICalendarEvent(
       // Manually add method (same as the main implementation)
       const method = options?.method || 'REQUEST';
       const fallbackString = fallbackCalendar.toString();
+      
+      // Make sure the METHOD parameter is in the correct position and format
+      // This is critical for calendar clients to properly process the event
+      console.log(`Fallback calendar: generating with METHOD:${method}`);
+      
       return fallbackString.replace(
         'BEGIN:VCALENDAR',
-        `BEGIN:VCALENDAR\nMETHOD:${method}`
+        `BEGIN:VCALENDAR\r\nMETHOD:${method}`
       );
     } catch (fallbackError) {
       console.error("Fallback calendar generation also failed:", fallbackError);
@@ -347,7 +352,19 @@ export async function sendCalendarCancellation(
     // Get the ical content with METHOD:CANCEL to ensure proper handling
     // Use options.method if provided, otherwise default to CANCEL for cancellations
     const method = options?.method || 'CANCEL';
-    const icalContent = calendar.toString().replace('BEGIN:VCALENDAR', `BEGIN:VCALENDAR\r\nMETHOD:${method}`);
+    
+    // Make sure the METHOD parameter is in the correct position and format
+    // This is critical for calendar clients to properly process the cancellation
+    let icalContent = calendar.toString();
+    
+    // Create a properly formatted calendar file with the METHOD parameter
+    // The METHOD must appear immediately after BEGIN:VCALENDAR for maximum compatibility
+    icalContent = icalContent.replace(
+      'BEGIN:VCALENDAR', 
+      `BEGIN:VCALENDAR\r\nMETHOD:${method}`
+    );
+    
+    console.log(`Calendar file generated with METHOD:${method}`);
     
     // Create an array of actual attendee emails from the event
     const attendeeEmails = event.attendees
@@ -457,10 +474,14 @@ NOTE: This cancellation has been sent from the Learning Management System. Pleas
             {
               filename: 'cancellation.ics',
               content: Buffer.from(icalContent).toString('base64'),
-              contentType: 'text/calendar; method=CANCEL; charset=utf-8',
+              contentType: 'text/calendar; method=CANCEL; charset=utf-8; component=VEVENT',
               disposition: 'attachment'
             }
-          ]
+          ],
+          // Add calendar-related headers to improve compatibility
+          customArgs: {
+            "calendar-event-type": "CANCELLED"
+          }
         });
       } catch (emailError) {
         console.error(`Error sending calendar cancellation to ${recipientEmail}:`, emailError);
@@ -695,10 +716,14 @@ NOTE: This invitation was sent from the Learning Management System. Please mark 
             {
               filename: 'invite.ics',
               content: Buffer.from(icalContent).toString('base64'),
-              contentType: 'text/calendar; method=REQUEST',
+              contentType: 'text/calendar; method=REQUEST; charset=utf-8; component=VEVENT',
               disposition: 'attachment'
             }
-          ]
+          ],
+          // Add calendar-related headers to improve compatibility
+          customArgs: {
+            "calendar-event-type": "INVITATION"
+          }
         });
       } catch (emailError) {
         console.error(`Error sending calendar invitation to ${recipientEmail}:`, emailError);
