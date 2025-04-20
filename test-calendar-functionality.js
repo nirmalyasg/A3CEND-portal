@@ -4,9 +4,13 @@
  */
 
 // Import required modules
-const fs = require('fs');
-const path = require('path');
-require('dotenv').config();
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import dotenv from 'dotenv';
+
+// Init dotenv
+dotenv.config();
 
 async function testCalendarFunctionality() {
   try {
@@ -117,3 +121,6 @@ async function testCalendarFunctionality() {
 testCalendarFunctionality()
   .then(() => console.log("Test script completed."))
   .catch(err => console.error("Error in test script:", err));
+
+// Export to make it usable as an ES module
+export default testCalendarFunctionality;
