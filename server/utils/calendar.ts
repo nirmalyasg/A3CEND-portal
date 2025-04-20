@@ -202,6 +202,14 @@ export function generateICalendarEvent(
       calendarEvent.x('X-MICROSOFT-SKYPETEAMSPROPERTIES', 'isAutoAdmitted:True'); 
     }
     
+    // Add Gmail and general calendar client compatibility properties
+    // These help ensure consistent behavior across different email clients
+    calendarEvent.x('X-GOOGLE-CALENDAR-CONTENT-DISPLAY', 'CHIP'); // Display as a calendar chip in Gmail
+    calendarEvent.x('X-GOOGLE-CALENDAR-CONTENT-ICON', 'CHIP'); // Use standard icon
+    calendarEvent.x('X-MICROSOFT-CDO-IMPORTANCE', 'High');
+    calendarEvent.x('X-CALENDARSERVER-ACCESS', 'PUBLIC');
+    calendarEvent.x('X-MICROSOFT-CDO-APPT-SEQUENCE', options?.sequenceNumber?.toString() || '0');
+    
     // Set the method based on options or default to REQUEST
     const method = options?.method || 'REQUEST';
     const calendarString = calendar.toString();
@@ -336,15 +344,23 @@ export async function sendCalendarCancellation(
     // Set the event status to cancelled - this is critical for proper calendar integration
     calendarEvent.status('cancelled' as any);
     
+    // Add sequence number higher than the original to ensure it's processed as an update
+    // If a specific sequence number is provided, use it; otherwise use 2 as default for cancellations
+    const sequenceNumber = options?.sequenceNumber !== undefined ? options.sequenceNumber : 2;
+    calendarEvent.sequence(sequenceNumber);
+    
     // Add explicit cancellation properties for better compatibility with all calendar clients
     calendarEvent.x('X-MICROSOFT-CDO-BUSYSTATUS', 'FREE');
     calendarEvent.x('X-MICROSOFT-CDO-INTENDEDSTATUS', 'CANCELLED');
     calendarEvent.x('X-MICROSOFT-DISALLOW-COUNTER', 'TRUE');
     
-    // Add sequence number higher than the original to ensure it's processed as an update
-    // If a specific sequence number is provided, use it; otherwise use 2 as default for cancellations
-    const sequenceNumber = options?.sequenceNumber !== undefined ? options.sequenceNumber : 2;
-    calendarEvent.sequence(sequenceNumber);
+    // Add Gmail and general calendar client compatibility properties for cancellations
+    calendarEvent.x('X-GOOGLE-CALENDAR-CONTENT-DISPLAY', 'CHIP');
+    calendarEvent.x('X-GOOGLE-CALENDAR-CONTENT-ICON', 'CHIP'); 
+    calendarEvent.x('X-MICROSOFT-CDO-IMPORTANCE', 'High');
+    calendarEvent.x('X-CALENDARSERVER-ACCESS', 'PUBLIC');
+    calendarEvent.x('X-MICROSOFT-CDO-APPT-SEQUENCE', sequenceNumber.toString());
+    calendarEvent.x('X-GOOGLE-CALENDAR-STATUS', 'CANCELLED');
     
     // Add organizer
     calendarEvent.organizer({
@@ -379,13 +395,37 @@ export async function sendCalendarCancellation(
     
     console.log(`Calendar file generated with METHOD:${method}`);
     
-    // Create an array of actual attendee emails from the event
-    const attendeeEmails = event.attendees
+    // Define our explicit whitelist of allowed domains and emails
+    const ALLOWED_DOMAINS = ['smartgenlearn.com', 'a3cend.com'];
+    const WHITELIST_EMAILS = ['nirmalya@smartgenlearn.com'];
+    
+    // Create an array of actual attendee emails from the event with stricter filtering
+    let attendeeEmails = event.attendees
       .map(attendee => attendee.email)
-      .filter(email => Boolean(email) && email.includes('@')); // Filter out any invalid emails
+      .filter(email => {
+        // First check basic validity
+        if (!Boolean(email) || !email.includes('@')) return false;
+        
+        // Check if it's an explicitly whitelisted email
+        if (WHITELIST_EMAILS.includes(email)) return true;
+        
+        // Check if it's from an allowed domain
+        const domain = email.split('@')[1];
+        return ALLOWED_DOMAINS.includes(domain);
+      });
+    
+    // Always ensure organizer is included (if they have a valid email)
+    if (event.organizer?.email && event.organizer.email.includes('@') && !attendeeEmails.includes(event.organizer.email)) {
+      attendeeEmails.push(event.organizer.email);
+    }
+    
+    // Always include Nirmalya if not already included
+    if (!attendeeEmails.includes('nirmalya@smartgenlearn.com')) {
+      attendeeEmails.push('nirmalya@smartgenlearn.com');
+    }
     
     console.log("==== EMAIL DEBUG INFO START ====");
-    console.log(`Calendar has ${attendeeEmails.length} attendees: ${attendeeEmails.join(", ")}`);
+    console.log(`Calendar has ${attendeeEmails.length} filtered attendees: ${attendeeEmails.join(", ")}`);
     console.log(`FROM: "${event.organizer.name}" <${process.env.EMAIL_FROM || 'noreply@a3cend.com'}>"` );
     console.log(`SendGrid API key configured: ${Boolean(process.env.SENDGRID_API_KEY)}`);
     
@@ -585,13 +625,37 @@ export async function sendCalendarInvite(
     }
 
     // Use the actual attendees of the event to send emails
-    // Get all valid attendee emails
-    const attendeeEmails = event.attendees
+    // Define our explicit whitelist of allowed domains and emails
+    const ALLOWED_DOMAINS = ['smartgenlearn.com', 'a3cend.com'];
+    const WHITELIST_EMAILS = ['nirmalya@smartgenlearn.com'];
+    
+    // Create an array of actual attendee emails from the event with stricter filtering
+    let attendeeEmails = event.attendees
       .map(a => a.email)
-      .filter(email => Boolean(email) && email.includes('@')); // Filter out any invalid emails
+      .filter(email => {
+        // First check basic validity
+        if (!Boolean(email) || !email.includes('@')) return false;
+        
+        // Check if it's an explicitly whitelisted email
+        if (WHITELIST_EMAILS.includes(email)) return true;
+        
+        // Check if it's from an allowed domain
+        const domain = email.split('@')[1];
+        return ALLOWED_DOMAINS.includes(domain);
+      });
+    
+    // Always ensure organizer is included (if they have a valid email)
+    if (event.organizer?.email && event.organizer.email.includes('@') && !attendeeEmails.includes(event.organizer.email)) {
+      attendeeEmails.push(event.organizer.email);
+    }
+    
+    // Always include Nirmalya if not already included
+    if (!attendeeEmails.includes('nirmalya@smartgenlearn.com')) {
+      attendeeEmails.push('nirmalya@smartgenlearn.com');
+    }
     
     console.log(`==== EMAIL DEBUG INFO START ====`);
-    console.log(`Calendar has ${attendeeEmails.length} attendees: ${attendeeEmails.join(", ")}`);
+    console.log(`Calendar has ${attendeeEmails.length} filtered attendees: ${attendeeEmails.join(", ")}`);
     console.log(`FROM: "${event.organizer.name}" <${process.env.EMAIL_FROM || 'noreply@a3cend.com'}>"` );
     console.log(`SendGrid API key configured: ${Boolean(process.env.SENDGRID_API_KEY)}`);
     
