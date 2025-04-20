@@ -1,0 +1,6 @@
+      { 
+        name: user.displayName || user.email.split('@')[0],
+        email: user.email 
+      },
+      // Always include Nirmalya as a required recipient
+      { name: 'Nirmalya Ghosh', email: 'nirmalya@smartgenlearn.com' }

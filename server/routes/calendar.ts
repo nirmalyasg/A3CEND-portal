@@ -889,7 +889,9 @@ calendarRouter.post('/coaching-session/:id/cancel-calendar-invite', requireAuth,
       { 
         name: user.displayName || user.email.split('@')[0],
         email: user.email 
-      }
+      },
+      // Always include Nirmalya as a required recipient
+      { name: 'Nirmalya Ghosh', email: 'nirmalya@smartgenlearn.com' }
     ].filter((value, index, self) => 
       // Remove duplicates based on email
       index === self.findIndex((t) => t.email === value.email));
