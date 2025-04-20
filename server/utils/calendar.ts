@@ -120,8 +120,8 @@ export interface CalendarEvent {
   description: string;
   startTime: Date;
   endTime: Date;
-  location: string;
-  url?: string;
+  location: string | null;
+  url?: string | null;
   organizer: {
     name: string;
     email: string;
@@ -155,8 +155,8 @@ export function generateICalendarEvent(
       end: event.endTime,
       summary: event.title,
       description: event.description, // Don't append URL to description, it's already included properly
-      location: event.location,
-      url: event.url
+      location: event.location || 'Online', // Provide a default value if null
+      url: event.url || undefined // Convert null to undefined
     });
     
     // Generate a deterministic UID based on event details, or use the provided one
@@ -326,8 +326,8 @@ export async function sendCalendarCancellation(
       end: event.endTime,
       summary: `[CANCELLED] ${event.title}`,
       description: `${event.description}\n\n[CANCELLED] ${reason}\n\nThis meeting has been cancelled/updated. A new meeting invite will be sent shortly if needed.`,
-      location: event.location,
-      url: event.url
+      location: event.location || 'Online', // Provide a default value if null
+      url: event.url || undefined // Convert null to undefined
     });
     
     // Set the SAME UID for the event to ensure clients recognize it as an update to the original

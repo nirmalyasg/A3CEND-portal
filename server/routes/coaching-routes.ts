@@ -514,36 +514,54 @@ coachingRouter.patch('/:id', requireAuth, async (req: Request, res: Response) =>
         // This bypasses authentication issues with the API endpoint
         
         // Get all necessary data for the cancellation
-        // First, get the coach details
-        const coachResult = await db.select()
-          .from(coaches)
-          .innerJoin(users, eq(coaches.userId, users.id))
-          .where(eq(coaches.id, session.coachId));
+        // Use raw SQL query to avoid type handling issues with arrays
+        const { pool } = await import('../db');
         
-        if (!coachResult.length) {
+        // First, get the coach details
+        const coachQuery = `
+          SELECT 
+            c.id as coach_id, 
+            c.name as coach_name, 
+            u.email as coach_email, 
+            u.display_name as coach_display_name
+          FROM coaches c
+          JOIN users u ON c.user_id = u.id
+          WHERE c.id = $1
+        `;
+        
+        const coachResult = await pool.query(coachQuery, [session.coachId]);
+        
+        if (!coachResult.rows.length) {
           throw new Error(`Coach not found for session ${sessionId}`);
         }
         
         const coach = {
-          id: coachResult[0].coaches.id,
-          name: coachResult[0].coaches.name,
-          email: coachResult[0].users.email,
-          displayName: coachResult[0].users.displayName
+          id: coachResult.rows[0].coach_id,
+          name: coachResult.rows[0].coach_name,
+          email: coachResult.rows[0].coach_email,
+          displayName: coachResult.rows[0].coach_display_name
         };
         
-        // Get learner information
-        const learnerResult = await db.select()
-          .from(users)
-          .where(eq(users.id, session.userId));
+        // Get learner information using raw SQL
+        const learnerQuery = `
+          SELECT 
+            id, 
+            email, 
+            display_name as display_name
+          FROM users
+          WHERE id = $1
+        `;
         
-        if (!learnerResult.length) {
+        const learnerResult = await pool.query(learnerQuery, [session.userId]);
+        
+        if (!learnerResult.rows.length) {
           throw new Error(`Learner not found for session ${sessionId}`);
         }
         
         const learner = {
-          id: learnerResult[0].id,
-          email: learnerResult[0].email,
-          displayName: learnerResult[0].displayName
+          id: learnerResult.rows[0].id,
+          email: learnerResult.rows[0].email,
+          displayName: learnerResult.rows[0].display_name
         };
         
         // Import the calendar cancel function directly
@@ -688,36 +706,54 @@ coachingRouter.patch('/:id', requireAuth, async (req: Request, res: Response) =>
         // import and use the calendar invite function directly
         // This bypasses authentication issues with the API endpoint
         
-        // Get all necessary data for the update - reuse existing query code
-        const coachResult = await db.select()
-          .from(coaches)
-          .innerJoin(users, eq(coaches.userId, users.id))
-          .where(eq(coaches.id, updatedSession[0].coachId));
+        // Get all necessary data for the update using raw SQL
+        const { pool } = await import('../db');
         
-        if (!coachResult.length) {
+        // First, get the coach details
+        const coachQuery = `
+          SELECT 
+            c.id as coach_id, 
+            c.name as coach_name, 
+            u.email as coach_email, 
+            u.display_name as coach_display_name
+          FROM coaches c
+          JOIN users u ON c.user_id = u.id
+          WHERE c.id = $1
+        `;
+        
+        const coachResult = await pool.query(coachQuery, [updatedSession[0].coachId]);
+        
+        if (!coachResult.rows.length) {
           throw new Error(`Coach not found for session ${sessionId}`);
         }
         
         const coach = {
-          id: coachResult[0].coaches.id,
-          name: coachResult[0].coaches.name,
-          email: coachResult[0].users.email,
-          displayName: coachResult[0].users.displayName
+          id: coachResult.rows[0].coach_id,
+          name: coachResult.rows[0].coach_name,
+          email: coachResult.rows[0].coach_email,
+          displayName: coachResult.rows[0].coach_display_name
         };
         
-        // Get learner information
-        const learnerResult = await db.select()
-          .from(users)
-          .where(eq(users.id, updatedSession[0].userId));
+        // Get learner information using raw SQL
+        const learnerQuery = `
+          SELECT 
+            id, 
+            email, 
+            display_name as display_name
+          FROM users
+          WHERE id = $1
+        `;
         
-        if (!learnerResult.length) {
+        const learnerResult = await pool.query(learnerQuery, [updatedSession[0].userId]);
+        
+        if (!learnerResult.rows.length) {
           throw new Error(`Learner not found for session ${sessionId}`);
         }
         
         const learner = {
-          id: learnerResult[0].id,
-          email: learnerResult[0].email,
-          displayName: learnerResult[0].displayName
+          id: learnerResult.rows[0].id,
+          email: learnerResult.rows[0].email,
+          displayName: learnerResult.rows[0].display_name
         };
         
         // Import the calendar invite function directly
