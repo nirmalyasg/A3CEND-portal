@@ -650,6 +650,25 @@ coachingRouter.patch('/:id', requireAuth, async (req: Request, res: Response) =>
             ? 'Calendar cancellation sent to all participants' 
             : 'Failed to send calendar cancellation'
         };
+        
+        // If this is the confirmation step, completely delete the session from the database
+        if (confirmCancellation) {
+          console.log(`[Coaching] Confirmation received - Deleting session ${sessionId} from database`);
+          
+          // Delete the session completely
+          const deleteResult = await db.delete(coachingSessions)
+            .where(eq(coachingSessions.id, sessionId))
+            .returning();
+            
+          console.log(`[Coaching] Session deletion result:`, deleteResult);
+          
+          return res.json({
+            success: true,
+            deleted: true,
+            message: 'Coaching session has been cancelled and removed from the system',
+            calendarCancellationResult
+          });
+        }
       } catch (cancelError) {
         console.error('[Coaching] Error with direct calendar cancellation:', cancelError);
         calendarCancellationResult = {
