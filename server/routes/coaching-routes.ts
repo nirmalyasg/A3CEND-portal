@@ -501,6 +501,9 @@ coachingRouter.patch('/:id', requireAuth, async (req: Request, res: Response) =>
     // Check if this is a cancellation (status being set to "cancelled")
     const isCancellation = status === "cancelled";
     
+    // Flag to track calendar update success
+    let calendarCancellationResult = { success: false, message: 'Calendar cancellation not attempted' };
+    
     // If this is a cancellation and calendar invites were sent, cancel them first
     if (isCancellation && session.calendarInviteSent && session.meetingUrl) {
       try {
@@ -571,8 +574,46 @@ coachingRouter.patch('/:id', requireAuth, async (req: Request, res: Response) =>
           ]
         };
         
+        // Check if we need to handle the cancellation confirmation (from the request query)
+        const sendCancellation = req.query.sendCancellation === 'true';
+        const confirmCancellation = req.query.confirmCancellation === 'true' || req.body.confirmCancellation === true;
+        
+        // If we're not in confirm mode and not explicitly sending cancellation,
+        // return a response asking for confirmation
+        if (!confirmCancellation && !sendCancellation) {
+          return res.json({
+            success: true,
+            requiresConfirmation: true,
+            message: 'Calendar cancellation requires confirmation',
+            confirmationUrl: `/api/coaching-sessions/${sessionId}?confirmCancellation=true`,
+            session: {
+              id: sessionId,
+              topic: session.topic,
+              scheduledAt: session.scheduledAt,
+              coachName: coach.name || coach.displayName,
+              learnerName: learner.displayName
+            }
+          });
+        }
+        
         // Send the cancellation directly
         console.log(`[Coaching] Sending cancellation directly to ${calendarEvent.attendees.length} attendees...`);
+        
+        // Fix the error with attendees list by ensuring it's an array
+        if (!Array.isArray(calendarEvent.attendees)) {
+          console.log('[Coaching] Attendees is not an array, fixing...');
+          calendarEvent.attendees = [
+            {
+              name: learner.displayName || 'Learner',
+              email: learner.email
+            },
+            {
+              name: coach.displayName || coach.name || 'Coach',
+              email: coach.email
+            }
+          ];
+        }
+        
         const cancelResult = await sendCalendarCancellation(
           calendarEvent,
           "The coaching session has been cancelled",
@@ -583,8 +624,18 @@ coachingRouter.patch('/:id', requireAuth, async (req: Request, res: Response) =>
         );
         
         console.log(`[Coaching] Direct calendar cancellation result:`, cancelResult);
+        calendarCancellationResult = { 
+          success: cancelResult.success || false,
+          message: cancelResult.success 
+            ? 'Calendar cancellation sent to all participants' 
+            : 'Failed to send calendar cancellation'
+        };
       } catch (cancelError) {
         console.error('[Coaching] Error with direct calendar cancellation:', cancelError);
+        calendarCancellationResult = {
+          success: false,
+          message: `Error sending calendar cancellation: ${cancelError instanceof Error ? cancelError.message : 'Unknown error'}`
+        };
         // Continue with the update even if calendar cancellation fails
       }
     }
@@ -622,7 +673,8 @@ coachingRouter.patch('/:id', requireAuth, async (req: Request, res: Response) =>
         calendarUpdate: {
           success: true,
           cancelled: true,
-          message: 'Coaching session has been cancelled and calendar invites have been removed'
+          message: 'Coaching session has been cancelled and calendar invites have been removed',
+          calendarCancellationResult
         }
       });
     }
