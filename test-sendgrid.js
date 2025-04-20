@@ -1,45 +1,48 @@
 /**
- * Test script for SendGrid API functionality
- * This will test the SendGrid API directly
+ * Direct test for SendGrid email functionality
+ * This test sends a simple email using SendGrid to verify functionality
  */
 
-import { MailService } from '@sendgrid/mail';
-import dotenv from 'dotenv';
+// Import dotenv for environment variables
+import 'dotenv/config';
 
-// Load environment variables
-dotenv.config();
-
-// Get API key
-const apiKey = process.env.SENDGRID_API_KEY;
-
-if (!apiKey) {
-  console.error('Error: SENDGRID_API_KEY is not set in environment variables');
-  process.exit(1);
+// Function to test SendGrid email sending
+async function testSendgrid() {
+  try {
+    console.log("=== Testing SendGrid Email Functionality ===");
+    
+    // Check for SendGrid API key
+    if (!process.env.SENDGRID_API_KEY) {
+      console.error("Missing SENDGRID_API_KEY in environment variables");
+      return;
+    }
+    
+    // Dynamic import of sendgrid module
+    const sendgridModule = await import('./server/utils/sendgrid.js');
+    const { sendEmail } = sendgridModule;
+    
+    console.log("Sending test email via SendGrid...");
+    
+    // Send a test email
+    const result = await sendEmail({
+      to: "nirmalya@smartgenlearn.com",
+      from: {
+        email: "noreply@a3cend.com",
+        name: "A3CEND Test"
+      },
+      subject: "SendGrid Test Email",
+      text: "This is a test email to verify SendGrid functionality",
+      html: "<p>This is a test email to verify SendGrid functionality</p>"
+    });
+    
+    console.log("Email result:", result);
+    console.log("=== SendGrid Test Complete ===");
+  } catch (error) {
+    console.error("Error testing SendGrid:", error);
+  }
 }
 
-// Configure SendGrid
-const mailService = new MailService();
-mailService.setApiKey(apiKey);
-
-// Basic test email
-const email = {
-  to: 'test-recipient@example.com', // Replace with your test email
-  from: {
-    email: 'noreply@a3cend.com', // Or use your verified sender
-    name: 'Calendar Test'
-  },
-  subject: 'SendGrid Test Email',
-  text: 'This is a test email sent through SendGrid API',
-  html: '<strong>This is a test email sent through SendGrid API</strong>',
-};
-
-// Send the email
-console.log('Sending test email...');
-mailService.send(email)
-  .then(() => {
-    console.log('Test email sent successfully!');
-  })
-  .catch((error) => {
-    console.error('Error sending test email:');
-    console.error(error.response ? error.response.body : error);
-  });
+// Run the test
+testSendgrid()
+  .then(() => console.log("Test completed"))
+  .catch(error => console.error("Test failed:", error));
