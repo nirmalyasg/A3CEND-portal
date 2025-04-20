@@ -315,21 +315,98 @@ coachingRouter.post('/', requireAuth, async (req: Request, res: Response) => {
     // If created successfully, automatically trigger calendar invite generation
     let calendarResult = { success: false, message: "Calendar invite not created" };
     
-    // Try to generate calendar invite by calling the calendar endpoint
+    // Try to generate calendar invite directly by calling the function (not the API endpoint)
     if (newSession && newSession.length > 0) {
       try {
-        // Call the calendar invite endpoint to generate the invite
-        const calendarResponse = await fetch(`${req.protocol}://${req.get('host')}/api/calendar/coaching-session/${newSession[0].id}/calendar-invite`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Cookie': req.headers.cookie || ''
-          }
-        });
+        console.log(`[Coaching Router] Generating calendar invite directly for new session ${newSession[0].id}`);
         
-        calendarResult = await calendarResponse.json();
+        // Get coach information for the calendar invite
+        const coachResult = await db.select()
+          .from(coaches)
+          .innerJoin(users, eq(coaches.userId, users.id))
+          .where(eq(coaches.id, newSession[0].coachId));
+          
+        if (!coachResult.length) {
+          throw new Error(`Coach not found for session ${newSession[0].id}`);
+        }
         
-        console.log(`[Coaching Router] Calendar invite generation result:`, calendarResult);
+        const coach = {
+          id: coachResult[0].coaches.id,
+          name: coachResult[0].coaches.name,
+          email: coachResult[0].users.email,
+          displayName: coachResult[0].users.displayName
+        };
+        
+        // Get learner information for the calendar invite
+        const learnerResult = await db.select()
+          .from(users)
+          .where(eq(users.id, newSession[0].userId));
+          
+        if (!learnerResult.length) {
+          throw new Error(`Learner not found for session ${newSession[0].id}`);
+        }
+        
+        const learner = {
+          id: learnerResult[0].id,
+          email: learnerResult[0].email,
+          displayName: learnerResult[0].displayName
+        };
+        
+        // Generate a meeting URL if one doesn't exist
+        // Using the format of your existing meeting URLs
+        const meetingUrl = `https://meeting.a3cend.com/coaching-session-${newSession[0].id}`;
+        
+        // Update the session with the meeting URL
+        await db.update(coachingSessions)
+          .set({
+            meetingUrl,
+            meetingId: `session-${newSession[0].id}`
+          })
+          .where(eq(coachingSessions.id, newSession[0].id));
+          
+        // Import the calendar invite function directly
+        const { sendCalendarInvite } = await import('../utils/calendar');
+        
+        // Create the calendar event object
+        const calendarEvent = {
+          title: newSession[0].topic || 'Coaching Session',
+          description: newSession[0].notes || '',
+          startTime: new Date(newSession[0].scheduledAt),
+          endTime: new Date(new Date(newSession[0].scheduledAt).getTime() + (newSession[0].duration * 60000)),
+          location: meetingUrl,
+          url: meetingUrl,
+          organizer: {
+            name: coach.displayName || coach.name || 'Coach',
+            email: coach.email
+          },
+          attendees: [
+            {
+              name: learner.displayName || 'Learner',
+              email: learner.email
+            },
+            {
+              name: coach.displayName || coach.name || 'Coach',
+              email: coach.email
+            }
+          ]
+        };
+        
+        // Send the calendar invite directly
+        console.log(`[Coaching Router] Sending calendar invite directly to ${calendarEvent.attendees.length} attendees...`);
+        calendarResult = await sendCalendarInvite(calendarEvent);
+        
+        // If the calendar invite was sent successfully, update the database
+        if (calendarResult.success) {
+          await db.update(coachingSessions)
+            .set({
+              calendarInviteSent: true,
+              meetingNeedsUpdate: false,
+              calendarEventId: calendarResult.eventId || `coaching-${newSession[0].id}`
+            })
+            .where(eq(coachingSessions.id, newSession[0].id));
+        }
+        
+        console.log(`[Coaching Router] Direct calendar invite generation result:`, calendarResult);
       } catch (calendarError) {
         console.error('[Coaching Router] Error generating calendar invite:', calendarError);
         calendarResult = { 
@@ -429,35 +506,85 @@ coachingRouter.patch('/:id', requireAuth, async (req: Request, res: Response) =>
       try {
         console.log(`[Coaching] Cancelling calendar invite for session ${sessionId}`);
         
-        // Call the calendar cancel endpoint
-        // Use our dedicated GET endpoint for cancellations
-        const cancelUrl = `${req.protocol}://${req.get('host')}/api/calendar/coaching-session/${sessionId}/cancel-calendar-invite`;
-        console.log(`[Coaching] Calling calendar cancellation endpoint: ${cancelUrl}`);
-        const cancelResponse = await fetch(cancelUrl, {
-          method: 'GET',
-          headers: {
-            'Accept': 'application/json',
-            'Cookie': req.headers.cookie || ''
-          }
-        });
+        // DIRECT CALENDAR CANCELLATION: Instead of calling the endpoint, 
+        // import and use the calendar cancellation function directly
+        // This bypasses authentication issues with the API endpoint
         
-        // Check if the response is JSON before trying to parse it
-        const contentType = cancelResponse.headers.get('content-type');
-        if (contentType && contentType.includes('application/json')) {
-          try {
-            const cancelResult = await cancelResponse.json();
-            console.log(`[Coaching] Calendar cancel result:`, cancelResult);
-          } catch (jsonError) {
-            console.error('[Coaching] Error parsing cancel response as JSON:', jsonError);
-          }
-        } else {
-          // Handle non-JSON response (likely HTML)
-          console.log(`[Coaching] Calendar cancel response was not JSON. Status: ${cancelResponse.status}`);
-          const textResponse = await cancelResponse.text();
-          console.log(`[Coaching] Calendar cancel text response:`, textResponse.substring(0, 100) + '...');
+        // Get all necessary data for the cancellation
+        // First, get the coach details
+        const coachResult = await db.select()
+          .from(coaches)
+          .innerJoin(users, eq(coaches.userId, users.id))
+          .where(eq(coaches.id, session.coachId));
+        
+        if (!coachResult.length) {
+          throw new Error(`Coach not found for session ${sessionId}`);
         }
+        
+        const coach = {
+          id: coachResult[0].coaches.id,
+          name: coachResult[0].coaches.name,
+          email: coachResult[0].users.email,
+          displayName: coachResult[0].users.displayName
+        };
+        
+        // Get learner information
+        const learnerResult = await db.select()
+          .from(users)
+          .where(eq(users.id, session.userId));
+        
+        if (!learnerResult.length) {
+          throw new Error(`Learner not found for session ${sessionId}`);
+        }
+        
+        const learner = {
+          id: learnerResult[0].id,
+          email: learnerResult[0].email,
+          displayName: learnerResult[0].displayName
+        };
+        
+        // Import the calendar cancel function directly
+        // This avoids authentication issues with internal API calls
+        const { sendCalendarCancellation } = await import('../utils/calendar');
+        
+        // Create the calendar event object for cancellation
+        const calendarEvent = {
+          title: session.topic || 'Coaching Session',
+          description: session.notes || '',
+          startTime: new Date(session.scheduledAt),
+          endTime: new Date(new Date(session.scheduledAt).getTime() + (session.duration * 60000)),
+          location: session.meetingUrl,
+          url: session.meetingUrl,
+          organizer: {
+            name: coach.displayName || coach.name || 'Coach',
+            email: coach.email
+          },
+          attendees: [
+            {
+              name: learner.displayName || 'Learner',
+              email: learner.email
+            },
+            {
+              name: coach.displayName || coach.name || 'Coach',
+              email: coach.email
+            }
+          ]
+        };
+        
+        // Send the cancellation directly
+        console.log(`[Coaching] Sending cancellation directly to ${calendarEvent.attendees.length} attendees...`);
+        const cancelResult = await sendCalendarCancellation(
+          calendarEvent,
+          "The coaching session has been cancelled",
+          {
+            method: 'CANCEL',
+            sequenceNumber: 3  // Use a high sequence number to ensure it overrides previous invites
+          }
+        );
+        
+        console.log(`[Coaching] Direct calendar cancellation result:`, cancelResult);
       } catch (cancelError) {
-        console.error('[Coaching] Error cancelling calendar invite:', cancelError);
+        console.error('[Coaching] Error with direct calendar cancellation:', cancelError);
         // Continue with the update even if calendar cancellation fails
       }
     }
@@ -503,46 +630,99 @@ coachingRouter.patch('/:id', requireAuth, async (req: Request, res: Response) =>
     // For meeting updates (when not cancelled), automatically trigger a calendar update if invites were previously sent
     if (needsCalendarUpdate && session.meetingUrl && !isCancellation) {
       try {
-        // Call the calendar invite endpoint to regenerate the invite
-        const updateResponse = await fetch(`${req.protocol}://${req.get('host')}/api/calendar/coaching-session/${sessionId}/calendar-invite`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Cookie': req.headers.cookie || ''
-          }
-        });
+        console.log(`[Coaching] Updating calendar invite for session ${sessionId} directly`);
         
-        // Check if the response is JSON before trying to parse it
-        const contentType = updateResponse.headers.get('content-type');
-        let updateResult = { success: false };
+        // DIRECT CALENDAR UPDATE: Instead of calling the endpoint, 
+        // import and use the calendar invite function directly
+        // This bypasses authentication issues with the API endpoint
         
-        if (contentType && contentType.includes('application/json')) {
-          try {
-            updateResult = await updateResponse.json();
-            console.log(`[Coaching] Calendar update result:`, updateResult);
-          } catch (jsonError) {
-            console.error('[Coaching] Error parsing update response as JSON:', jsonError);
-          }
-        } else {
-          // Handle non-JSON response (likely HTML)
-          console.log(`[Coaching] Calendar update response was not JSON. Status: ${updateResponse.status}`);
-          try {
-            const textResponse = await updateResponse.text();
-            console.log(`[Coaching] Calendar update text response:`, textResponse.substring(0, 100) + '...');
-          } catch (textError) {
-            console.error('[Coaching] Error reading update response as text:', textError);
-          }
+        // Get all necessary data for the update - reuse existing query code
+        const coachResult = await db.select()
+          .from(coaches)
+          .innerJoin(users, eq(coaches.userId, users.id))
+          .where(eq(coaches.id, updatedSession[0].coachId));
+        
+        if (!coachResult.length) {
+          throw new Error(`Coach not found for session ${sessionId}`);
         }
         
-        // If calendar update was successful, include the details in the response
+        const coach = {
+          id: coachResult[0].coaches.id,
+          name: coachResult[0].coaches.name,
+          email: coachResult[0].users.email,
+          displayName: coachResult[0].users.displayName
+        };
+        
+        // Get learner information
+        const learnerResult = await db.select()
+          .from(users)
+          .where(eq(users.id, updatedSession[0].userId));
+        
+        if (!learnerResult.length) {
+          throw new Error(`Learner not found for session ${sessionId}`);
+        }
+        
+        const learner = {
+          id: learnerResult[0].id,
+          email: learnerResult[0].email,
+          displayName: learnerResult[0].displayName
+        };
+        
+        // Import the calendar invite function directly
+        const { sendCalendarInvite } = await import('../utils/calendar');
+        
+        // Create the calendar event object for the update
+        const calendarEvent = {
+          title: updatedSession[0].topic || 'Coaching Session',
+          description: updatedSession[0].notes || '',
+          startTime: new Date(updatedSession[0].scheduledAt),
+          endTime: new Date(new Date(updatedSession[0].scheduledAt).getTime() + (updatedSession[0].duration * 60000)),
+          location: updatedSession[0].meetingUrl,
+          url: updatedSession[0].meetingUrl,
+          organizer: {
+            name: coach.displayName || coach.name || 'Coach',
+            email: coach.email
+          },
+          attendees: [
+            {
+              name: learner.displayName || 'Learner',
+              email: learner.email
+            },
+            {
+              name: coach.displayName || coach.name || 'Coach',
+              email: coach.email
+            }
+          ]
+        };
+        
+        // Send the calendar invite directly with an incremented sequence number
+        console.log(`[Coaching] Sending updated calendar invite directly to ${calendarEvent.attendees.length} attendees...`);
+        const updateResult = await sendCalendarInvite(calendarEvent, {
+          sequenceNumber: 2  // Higher sequence number indicates an update
+        });
+        
+        console.log(`[Coaching] Direct calendar update result:`, updateResult);
+        
+        // If calendar update was successful, update the database and include the details in the response
         if (updateResult.success) {
+          // Mark that the calendar invite has been sent
+          await db.update(coachingSessions)
+            .set({
+              calendarInviteSent: true,
+              meetingNeedsUpdate: false
+            })
+            .where(eq(coachingSessions.id, sessionId));
+          
           return res.json({
             success: true,
-            data: updatedSession[0],
+            data: {
+              ...updatedSession[0],
+              calendarInviteSent: true,
+              meetingNeedsUpdate: false
+            },
             calendarUpdate: {
               success: true,
-              message: 'Calendar invite has been updated and sent to participants',
-              details: updateResult.meeting
+              message: 'Calendar invite has been updated and sent to participants'
             }
           });
         }
