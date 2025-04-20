@@ -180,23 +180,60 @@ function SessionCard({ session, onEditSession }: {
     : (creator?.displayName || learner?.displayName || 'Unknown');
   const { toast } = useToast();
   
-  // Create a mutation for quick cancellation
+  // Create a mutation for the two-step cancellation process
   const cancelMutation = useMutation({
-    mutationFn: async () => {
-      const response = await apiRequest(`/api/coaching-sessions/${session.id}`, {
+    mutationFn: async (confirmCancellation = false) => {
+      const url = confirmCancellation 
+        ? `/api/coaching-sessions/${session.id}?confirmCancellation=true` 
+        : `/api/coaching-sessions/${session.id}`;
+      
+      const response = await apiRequest(url, {
         method: "PATCH",
-        body: JSON.stringify({ status: "cancelled" }),
+        body: JSON.stringify({ 
+          status: "cancelled",
+          confirmCancellation: confirmCancellation 
+        }),
       });
       
       if (!response.success) {
         throw new Error(response.message || "Failed to cancel session");
       }
       
+      // If the response requires confirmation, show a confirmation dialog
+      if (response.requiresConfirmation) {
+        const confirmed = window.confirm(
+          "Are you sure you want to cancel this coaching session? " +
+          "This will send cancellation notices to all participants and remove the session from the system."
+        );
+        
+        if (confirmed) {
+          // Call ourselves again with confirmation
+          return cancelMutation.mutateAsync(true);
+        } else {
+          // User declined the confirmation, return the current response
+          return response;
+        }
+      }
+      
       return response;
     },
-    onSuccess: () => {
+    onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: ["/api/coaching-sessions"] });
-      toast({ title: "Session cancelled successfully" });
+      
+      if (response.deleted) {
+        toast({ 
+          title: "Session completely removed",
+          description: "The session has been cancelled and removed from the system."
+        });
+      } else if (response.requiresConfirmation) {
+        // User cancelled the confirmation dialog, just show a message
+        toast({ 
+          title: "Cancellation not confirmed",
+          description: "The session has not been cancelled."
+        });
+      } else {
+        toast({ title: "Session cancelled successfully" });
+      }
     },
     onError: (error: Error) => {
       toast({
@@ -246,8 +283,11 @@ function SessionCard({ session, onEditSession }: {
   };
   
   const handleCancel = () => {
+    // Initial confirmation dialog for cancellation
     if (confirm("Are you sure you want to cancel this coaching session?")) {
-      cancelMutation.mutate();
+      // First step: just set the status to cancelled
+      // The mutation will handle the second confirmation if needed
+      cancelMutation.mutate(false);
     }
   };
   

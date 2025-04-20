@@ -124,7 +124,8 @@ coachingRouter.get('/', requireAuth, async (req: Request, res: Response) => {
       };
       
       // Always include learner information for all users - this is critical for displaying session details
-      session.user = {
+      const sessionWithUser = session as any; // Type assertion to avoid TS error
+      sessionWithUser.user = {
         id: row.user_id,
         displayName: row.user_display_name || "Learner",
         email: row.user_email
@@ -401,7 +402,7 @@ coachingRouter.post('/', requireAuth, async (req: Request, res: Response) => {
             .set({
               calendarInviteSent: true,
               meetingNeedsUpdate: false,
-              calendarEventId: calendarResult.details?.meetingUrl ? `coaching-${newSession[0].id}` : `coaching-${newSession[0].id}`
+              calendarEventId: `coaching-${newSession[0].id}`
             })
             .where(eq(coachingSessions.id, newSession[0].id));
         }
@@ -411,10 +412,7 @@ coachingRouter.post('/', requireAuth, async (req: Request, res: Response) => {
         console.error('[Coaching Router] Error generating calendar invite:', calendarError);
         calendarResult = { 
           success: false, 
-          message: "Session created but failed to generate calendar invite",
-          details: {
-            error: calendarError instanceof Error ? calendarError.message : "Unknown error"
-          }
+          message: `Session created but failed to generate calendar invite: ${calendarError instanceof Error ? calendarError.message : "Unknown error"}`
         };
       }
     }
