@@ -401,7 +401,7 @@ coachingRouter.post('/', requireAuth, async (req: Request, res: Response) => {
             .set({
               calendarInviteSent: true,
               meetingNeedsUpdate: false,
-              calendarEventId: calendarResult.eventId || `coaching-${newSession[0].id}`
+              calendarEventId: calendarResult.details?.meetingUrl ? `coaching-${newSession[0].id}` : `coaching-${newSession[0].id}`
             })
             .where(eq(coachingSessions.id, newSession[0].id));
         }
@@ -412,7 +412,9 @@ coachingRouter.post('/', requireAuth, async (req: Request, res: Response) => {
         calendarResult = { 
           success: false, 
           message: "Session created but failed to generate calendar invite",
-          error: calendarError instanceof Error ? calendarError.message : "Unknown error"
+          details: {
+            error: calendarError instanceof Error ? calendarError.message : "Unknown error"
+          }
         };
       }
     }
