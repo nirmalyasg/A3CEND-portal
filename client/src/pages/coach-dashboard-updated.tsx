@@ -118,10 +118,12 @@ interface CoachProfile {
   };
   isActive: boolean;
   userId: number;
-  education?: EducationItem[];
-  certifications?: CertificationItem[];
+  education?: string[] | EducationItem[];
+  certifications?: string[] | CertificationItem[];
 }
 
+// These interfaces define the structured format for education/certification
+// but backend expects simple string arrays
 interface EducationItem {
   degree: string;
   institution: string;
@@ -328,6 +330,58 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [profileTab, setProfileTab] = useState("professional");
   const { toast } = useToast();
+  const queryClient = useQueryClient();
+  
+  // Handle profile image upload
+  const handleProfileImageUpload = async (file: File) => {
+    if (!coachProfile?.id) {
+      toast({
+        title: 'Error',
+        description: 'Coach profile ID not found',
+        variant: 'destructive',
+      });
+      return;
+    }
+    
+    // Create a FormData object to send the file
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    try {
+      toast({
+        title: 'Uploading',
+        description: 'Uploading profile image...',
+      });
+      
+      // Send the image file to the server
+      const response = await fetch(`/api/coaches/${coachProfile.id}/profile-image`, {
+        method: 'POST',
+        body: formData,
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to upload profile image');
+      }
+      
+      const result = await response.json();
+      
+      // Show success message
+      toast({
+        title: 'Success',
+        description: 'Profile image uploaded successfully',
+      });
+      
+      // Refresh the coach profile to show the new image
+      queryClient.invalidateQueries({ queryKey: ['/api/coach/profile'] });
+    } catch (error) {
+      console.error('Error uploading profile image:', error);
+      toast({
+        title: 'Error',
+        description: `Failed to upload profile image: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        variant: 'destructive',
+      });
+    }
+  };
   
   // Dialog state - removed showAddSlotDialog as it's now managed in parent component
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
@@ -720,8 +774,8 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                     {/* Simplified certification editing - this could be expanded with dynamic fields */}
                     <Textarea 
                       className="min-h-[100px]"
-                      placeholder="Enter your certifications (format: Name, Issuer, Year - one per line)"
-                      defaultValue={coachProfile?.certifications?.map(cert => `${cert.name}, ${cert.issuer}, ${cert.year}`).join('\n') || ''}
+                      placeholder="Enter your certifications (one per line)"
+                      defaultValue={Array.isArray(coachProfile?.certifications) ? coachProfile.certifications.join('\n') : ''}
                       id="coach-certifications"
                     />
                     <div className="flex justify-end">
@@ -737,14 +791,12 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                 ) : (
                   <div className="space-y-3">
                     {coachProfile?.certifications && coachProfile.certifications.length > 0 ? (
+                      Array.isArray(coachProfile.certifications) && 
                       coachProfile.certifications.map((cert, index) => (
                         <div key={index} className="p-3 border rounded-md">
                           <div className="flex items-center gap-2">
                             <Award className="h-4 w-4 text-primary" />
-                            <h4 className="font-medium">{cert.name}</h4>
-                          </div>
-                          <div className="ml-6 text-sm text-muted-foreground">
-                            Issued by {cert.issuer} • {cert.year}
+                            <h4 className="font-medium">{typeof cert === 'string' ? cert : cert.name}</h4>
                           </div>
                         </div>
                       ))
@@ -770,8 +822,8 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                     {/* Simplified education editing - this could be expanded with dynamic fields */}
                     <Textarea 
                       className="min-h-[100px]"
-                      placeholder="Enter your education (format: Degree, Institution, Year - one per line)"
-                      defaultValue={coachProfile?.education?.map(edu => `${edu.degree}, ${edu.institution}, ${edu.year}`).join('\n') || ''}
+                      placeholder="Enter your education (one per line)"
+                      defaultValue={Array.isArray(coachProfile?.education) ? coachProfile.education.join('\n') : ''}
                       id="coach-education"
                     />
                     <div className="flex justify-end">
@@ -787,14 +839,12 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                 ) : (
                   <div className="space-y-3">
                     {coachProfile?.education && coachProfile.education.length > 0 ? (
+                      Array.isArray(coachProfile.education) && 
                       coachProfile.education.map((edu, index) => (
                         <div key={index} className="p-3 border rounded-md">
                           <div className="flex items-center gap-2">
                             <GraduationCap className="h-4 w-4 text-primary" />
-                            <h4 className="font-medium">{edu.degree}</h4>
-                          </div>
-                          <div className="ml-6 text-sm text-muted-foreground">
-                            {edu.institution} • {edu.year}
+                            <h4 className="font-medium">{typeof edu === 'string' ? edu : edu.degree}</h4>
                           </div>
                         </div>
                       ))
