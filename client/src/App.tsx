@@ -99,7 +99,6 @@ import TestUploadPage from "@/pages/test-upload-page";
 import MulterTestPage from "@/pages/multer-test-page";
 import StandaloneUploadPage from "@/pages/standalone-upload-page";
 import TestCalendarPage from "@/pages/test-calendar-page";
-import TestCancelPage from "@/pages/test-cancel";
 import AdminDashboard from "@/pages/admin/admin-dashboard";
 import AdminAssessmentAssignments from "@/pages/admin-assessment-assignments";
 import ChrysleysAssessmentStatus from "@/pages/chryselys-assessment-status";
@@ -241,7 +240,6 @@ function AppRoutes() {
       <Route path="/multer-test" element={<ProtectedRoute><MulterTestPage /></ProtectedRoute>} />
       <Route path="/standalone-upload" element={<ProtectedRoute><StandaloneUploadPage /></ProtectedRoute>} />
       <Route path="/test-calendar" element={<ProtectedRoute><TestCalendarPage /></ProtectedRoute>} />
-      <Route path="/test-cancel" element={<ProtectedRoute><TestCancelPage /></ProtectedRoute>} />
       
       {/* Assessment Respondent Route (Not Protected) */}
       <Route path="/respond/:token" element={withRouteParams(AssessmentRespondPage)()} />
