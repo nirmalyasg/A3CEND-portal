@@ -421,6 +421,31 @@ coachingRouter.patch('/:id', requireAuth, async (req: Request, res: Response) =>
     // Flag to track if we need to regenerate calendar invites
     const needsCalendarUpdate = shouldResetCalendarInvite && session.calendarInviteSent;
 
+    // Check if this is a cancellation (status being set to "cancelled")
+    const isCancellation = status === "cancelled";
+    
+    // If this is a cancellation and calendar invites were sent, cancel them first
+    if (isCancellation && session.calendarInviteSent && session.meetingUrl) {
+      try {
+        console.log(`[Coaching] Cancelling calendar invite for session ${sessionId}`);
+        
+        // Call the calendar cancel endpoint
+        const cancelResponse = await fetch(`${req.protocol}://${req.get('host')}/api/calendar/coaching-session/${sessionId}/cancel-calendar-invite`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Cookie': req.headers.cookie || ''
+          }
+        });
+        
+        const cancelResult = await cancelResponse.json();
+        console.log(`[Coaching] Calendar cancel result:`, cancelResult);
+      } catch (cancelError) {
+        console.error('[Coaching] Error cancelling calendar invite:', cancelError);
+        // Continue with the update even if calendar cancellation fails
+      }
+    }
+
     // Update the session
     const updatedSession = await db.update(coachingSessions)
       .set({ 
@@ -432,15 +457,35 @@ coachingRouter.patch('/:id', requireAuth, async (req: Request, res: Response) =>
         meetingType: meetingType || session.meetingType,
         // Only update embeddedView if it's provided in the request
         ...(embeddedView !== undefined ? { embeddedView } : {}),
-        // Reset calendar invite flag if scheduling changed
-        ...(shouldResetCalendarInvite && { calendarInviteSent: false }),
-        ...(shouldResetCalendarInvite && { meetingNeedsUpdate: true })
+        // Reset calendar invite flag if scheduling changed or cancelled
+        ...((shouldResetCalendarInvite || isCancellation) && { calendarInviteSent: false }),
+        ...((shouldResetCalendarInvite && !isCancellation) && { meetingNeedsUpdate: true }),
+        // Clear meeting details if cancelled
+        ...(isCancellation && { 
+          meetingUrl: null,
+          meetingId: null,
+          calendarEventId: null,
+          meetingNeedsUpdate: false
+        })
       })
       .where(eq(coachingSessions.id, sessionId))
       .returning();
 
-    // For meeting updates, automatically trigger a calendar update if invites were previously sent
-    if (needsCalendarUpdate && session.meetingUrl) {
+    // If cancelled, return with cancellation info
+    if (isCancellation) {
+      return res.json({
+        success: true,
+        data: updatedSession[0],
+        calendarUpdate: {
+          success: true,
+          cancelled: true,
+          message: 'Coaching session has been cancelled and calendar invites have been removed'
+        }
+      });
+    }
+
+    // For meeting updates (when not cancelled), automatically trigger a calendar update if invites were previously sent
+    if (needsCalendarUpdate && session.meetingUrl && !isCancellation) {
       try {
         // Call the calendar invite endpoint to regenerate the invite
         const updateResponse = await fetch(`${req.protocol}://${req.get('host')}/api/calendar/coaching-session/${sessionId}/calendar-invite`, {

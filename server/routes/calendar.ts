@@ -750,6 +750,197 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
   }
 });
 
+// Cancel calendar invite for a coaching session
+calendarRouter.post('/coaching-session/:id/cancel-calendar-invite', requireAuth, async (req: Request, res: Response) => {
+  try {
+    const sessionId = parseInt(req.params.id);
+    
+    // Use a direct SQL query to get the coaching session
+    const { pool } = await import('../db');
+    
+    const sessionResult = await pool.query(`
+      SELECT 
+        id, 
+        coach_id as "coachId", 
+        user_id as "userId", 
+        scheduled_at as "scheduledAt",
+        duration,
+        status,
+        notes,
+        topic,
+        meeting_type as "meetingType",
+        meeting_url as "meetingUrl",
+        meeting_id as "meetingId",
+        calendar_event_id as "calendarEventId",
+        calendar_invite_sent as "calendarInviteSent"
+      FROM coaching_sessions 
+      WHERE id = $1
+    `, [sessionId]);
+    
+    if (!sessionResult?.rows?.length) {
+      return res.status(404).json({ 
+        success: false, 
+        error: "Coaching session not found" 
+      });
+    }
+    
+    const session = sessionResult.rows[0];
+    
+    // Check if the session has a meeting URL or calendar event ID
+    if (!session.calendarInviteSent || (!session.meetingUrl && !session.calendarEventId)) {
+      console.log(`No calendar invite found for coaching session ${sessionId}. Updating database anyway.`);
+      
+      // Update the session to clear any meeting details
+      await pool.query(`
+        UPDATE coaching_sessions
+        SET 
+          meeting_url = null,
+          meeting_id = null,
+          calendar_event_id = null,
+          calendar_invite_sent = false,
+          meeting_needs_update = false
+        WHERE id = $1
+      `, [sessionId]);
+      
+      return res.json({
+        success: true,
+        message: "No calendar invite to cancel, but database updated successfully",
+        inviteCancelled: false
+      });
+    }
+    
+    // Get coach data
+    const coachResult = await pool.query(`
+      SELECT 
+        c.id,
+        c.name,
+        c.user_id as "userId",
+        u.email,
+        u.display_name as "displayName"
+      FROM coaches c
+      JOIN users u ON u.id = c.user_id
+      WHERE c.id = $1
+    `, [session.coachId]);
+    
+    if (!coachResult?.rows?.length) {
+      return res.status(404).json({ 
+        success: false, 
+        error: "Coach not found" 
+      });
+    }
+    
+    const coach = coachResult.rows[0];
+
+    // Get user information
+    const userResult = await pool.query(`
+      SELECT 
+        id,
+        email,
+        display_name as "displayName"
+      FROM users
+      WHERE id = $1
+    `, [session.userId]);
+    
+    if (!userResult?.rows?.length || !userResult.rows[0].email) {
+      return res.status(400).json({ 
+        success: false, 
+        error: "User email not found" 
+      });
+    }
+    
+    const user = userResult.rows[0];
+    
+    // Get current user (admin) email
+    const currentUserResult = await pool.query(`
+      SELECT 
+        id,
+        email,
+        display_name as "displayName",
+        user_type as "userType"
+      FROM users
+      WHERE id = $1
+    `, [(req.session as SessionData).userId || 1]);
+    
+    const currentUser = currentUserResult?.rows?.[0] || {};
+    
+    console.log(`==== CALENDAR INVITE CANCELLATION DEBUG INFO ====`);
+    console.log(`Session ID: ${sessionId}`);
+    console.log(`Cancelling calendar invite for coaching session ${sessionId}`);
+    console.log(`Coach email: ${coach.email}`);
+    console.log(`User email: ${user.email}`);
+    
+    // Create list of attendees for the cancellation
+    const attendees = [
+      // Include current user if available
+      ...(currentUser.email ? [{ 
+        name: currentUser.displayName || 'Admin User',
+        email: currentUser.email 
+      }] : []),
+      // Include coach and user (learner)
+      { 
+        name: coach.displayName || coach.name || coach.email.split('@')[0],
+        email: coach.email 
+      },
+      { 
+        name: user.displayName || user.email.split('@')[0],
+        email: user.email 
+      }
+    ].filter((value, index, self) => 
+      // Remove duplicates based on email
+      index === self.findIndex((t) => t.email === value.email));
+    
+    // Create calendar event for cancellation
+    const calendarEvent: CalendarEvent = {
+      title: `Coaching Session: ${session.topic || 'General Coaching'}`,
+      description: session.notes || '',
+      startTime: new Date(session.scheduledAt),
+      endTime: new Date(new Date(session.scheduledAt).getTime() + (session.duration * 60000)),
+      location: session.meetingUrl,
+      url: session.meetingUrl,
+      organizer: {
+        name: coach.displayName || coach.name || 'Coach',
+        email: coach.email
+      },
+      attendees: attendees
+    };
+    
+    // Send the cancellation
+    console.log("Sending calendar cancellation...");
+    const cancellationResult = await sendCalendarCancellation(
+      calendarEvent, 
+      "The coaching session has been cancelled"
+    );
+    
+    console.log("Calendar cancellation result:", cancellationResult);
+    
+    // Update the session to remove meeting details
+    await pool.query(`
+      UPDATE coaching_sessions
+      SET 
+        meeting_url = null,
+        meeting_id = null,
+        calendar_event_id = null,
+        calendar_invite_sent = false,
+        meeting_needs_update = false
+      WHERE id = $1
+    `, [sessionId]);
+    
+    return res.json({
+      success: true,
+      message: "Calendar invite cancelled successfully",
+      inviteCancelled: cancellationResult.success,
+      details: cancellationResult
+    });
+  } catch (error) {
+    console.error("Error cancelling calendar invite:", error);
+    return res.status(500).json({
+      success: false,
+      error: "Failed to cancel calendar invite",
+      details: (error as Error).message
+    });
+  }
+});
+
 // Check Microsoft Teams configuration
 calendarRouter.get('/check-microsoft-teams-config', requireAuth, async (req: Request, res: Response) => {
   try {

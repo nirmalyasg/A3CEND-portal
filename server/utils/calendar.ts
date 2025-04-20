@@ -1,5 +1,26 @@
 import ical from "ical-generator";
 import nodemailer from "nodemailer";
+import { createHash } from "crypto";
+
+/**
+ * Generates a consistent, deterministic UID for a calendar event
+ * This ensures the same event always gets the same UID, which is essential
+ * for proper handling of calendar updates and cancellations
+ * 
+ * @param event The calendar event details
+ * @returns A consistent UID string that can be used for both invites and cancellations
+ */
+export function generateConsistentEventUid(event: CalendarEvent): string {
+  // Create a unique combination of identifiable properties
+  // Important: This must be the same when cancelling an event as when creating it
+  const uniqueIdentifier = `${event.title}-${event.organizer.email}-${event.startTime.toISOString()}`;
+  
+  // Create a stable hash that won't change for the same input
+  const hash = createHash('md5').update(uniqueIdentifier).digest('hex').substring(0, 16);
+  
+  // Format as a proper UID with domain to ensure uniqueness across systems
+  return `lms-event-${hash}@a3cend.com`;
+}
 
 /**
  * Format a date for Google Calendar URL
@@ -48,9 +69,8 @@ export function generateICalendarEvent(
     
     // Generate a deterministic UID based on event details
     // This ensures the same UID is used when cancelling the meeting later
-    const eventKey = `${event.title}-${event.startTime.toISOString()}`;
-    const deterministicUid = Buffer.from(eventKey).toString('base64').replace(/[^a-zA-Z0-9]/g, '');
-    calendarEvent.uid(`lms-meeting-${deterministicUid}@lms.example.com`);
+    const eventUid = generateConsistentEventUid(event);
+    calendarEvent.uid(eventUid);
     
     // Add organizer
     calendarEvent.organizer({
