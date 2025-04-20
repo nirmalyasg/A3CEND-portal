@@ -134,9 +134,16 @@ export interface CalendarEvent {
 
 /**
  * Generate an iCalendar file for a webinar or coaching session
+ * @param event The calendar event details
+ * @param options Optional configuration for advanced calendar functionality
  */
 export function generateICalendarEvent(
-  event: CalendarEvent
+  event: CalendarEvent,
+  options?: {
+    forceUid?: string;
+    sequenceNumber?: number;
+    method?: 'REQUEST' | 'CANCEL';
+  }
 ): string {
   try {
     // Create calendar with simple config to avoid type errors
@@ -152,16 +159,16 @@ export function generateICalendarEvent(
       url: event.url
     });
     
-    // Generate a deterministic UID based on event details
+    // Generate a deterministic UID based on event details, or use the provided one
     // This ensures the same UID is used when cancelling the meeting later
-    const eventUid = generateConsistentEventUid(event);
+    const eventUid = options?.forceUid || generateConsistentEventUid(event);
     calendarEvent.uid(eventUid);
     
     // CRITICAL FIX: Add sequence number to support proper updates
     // For new events, sequence is 0. For updates, it should be incremented.
-    // In an ideal world, we'd store sequence numbers, but for now
-    // we'll set sequence to 1 for all events to ensure they override any existing events
-    calendarEvent.sequence(1);
+    // Use the provided sequence number or default to 0 for new invites, 1 for updates
+    const sequenceNumber = options?.sequenceNumber !== undefined ? options.sequenceNumber : 0;
+    calendarEvent.sequence(sequenceNumber);
     
     // Add URL as both url and description property to maximize compatibility
     if (event.url) {
@@ -261,10 +268,15 @@ END:VCALENDAR`;
  * Send a cancellation for a previously sent calendar invite using SendGrid
  * @param event The event details - same as the original event
  * @param reason Optional reason for cancellation
+ * @param options Optional configuration for advanced calendar functionality
  */
 export async function sendCalendarCancellation(
   event: CalendarEvent,
-  reason: string = "Event has been updated or cancelled"
+  reason: string = "Event has been updated or cancelled",
+  options?: {
+    forceUid?: string;
+    sequenceNumber?: number;
+  }
 ): Promise<{ success: boolean; message: string; details?: any }> {
   try {
     console.log(`==== CALENDAR CANCELLATION DEBUG START ====`);
@@ -288,8 +300,8 @@ export async function sendCalendarCancellation(
     const calendar = ical({ name: 'Learning Management System Calendar' });
     
     // IMPORTANT: For proper calendar cancellation, we need to use a consistent UID
-    // Generate the same deterministic UID that was used in the original invite
-    const eventUid = generateConsistentEventUid(event);
+    // Generate the same deterministic UID that was used in the original invite, or use the provided one
+    const eventUid = options?.forceUid || generateConsistentEventUid(event);
     
     // Create the event with basic properties - make it clear this is a cancellation
     const calendarEvent = calendar.createEvent({
@@ -308,7 +320,9 @@ export async function sendCalendarCancellation(
     calendarEvent.status('CANCELLED' as any);
     
     // Add sequence number higher than the original to ensure it's processed as an update
-    calendarEvent.sequence(2);
+    // If a specific sequence number is provided, use it; otherwise use 2 as default for cancellations
+    const sequenceNumber = options?.sequenceNumber !== undefined ? options.sequenceNumber : 2;
+    calendarEvent.sequence(sequenceNumber);
     
     // Add organizer
     calendarEvent.organizer({
@@ -471,9 +485,16 @@ NOTE: This cancellation has been sent from the Learning Management System. Pleas
 
 /**
  * Send calendar invitation via email using SendGrid
+ * @param event The calendar event details
+ * @param options Optional configuration for advanced calendar functionality
  */
 export async function sendCalendarInvite(
-  event: CalendarEvent
+  event: CalendarEvent,
+  options?: {
+    forceUid?: string;
+    sequenceNumber?: number;
+    method?: 'REQUEST' | 'CANCEL';
+  }
 ): Promise<{ success: boolean; message: string; details?: any }> {
   try {
     console.log(`==== CALENDAR INVITE DEBUG START ====`);
@@ -482,8 +503,8 @@ export async function sendCalendarInvite(
     console.log(`Attendees: ${event.attendees.map(a => `${a.name} <${a.email}>`).join(', ')}`);
     console.log(`==== CALENDAR INVITE DEBUG END ====`);
     
-    // Generate iCalendar file
-    const icalContent = generateICalendarEvent(event);
+    // Generate iCalendar file with optional parameters
+    const icalContent = generateICalendarEvent(event, options);
 
     // Always return the meeting URL even if email sending fails
     const meetingUrl = event.url || "";
