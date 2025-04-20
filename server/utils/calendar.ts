@@ -278,6 +278,7 @@ export async function sendCalendarCancellation(
   options?: {
     forceUid?: string;
     sequenceNumber?: number;
+    method?: 'CANCEL' | 'REQUEST';
   }
 ): Promise<{ success: boolean; message: string; details?: any }> {
   try {
