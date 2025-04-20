@@ -1674,7 +1674,7 @@ export class DatabaseStorage implements IStorage {
           let certsData;
           
           if (Array.isArray(data.certifications)) {
-            // Already an array, use directly for jsonb
+            // Already an array
             certsData = data.certifications
               .filter(cert => cert !== null && cert !== undefined);
           } else if (typeof data.certifications === 'string') {
@@ -1697,11 +1697,14 @@ export class DatabaseStorage implements IStorage {
           }
           
           console.log(`[Storage] Processed certifications for jsonb:`, certsData);
-          // For JSONB column, pass the actual JS object/array (no JSON.stringify)
-          updateObj.certifications = certsData;
+          
+          // For jsonb columns, we need to use PostgreSQL's special syntax
+          // Convert to JSON string first, then PostgreSQL will parse it as jsonb
+          updateObj.certifications = JSON.stringify(certsData);
+          console.log(`[Storage] Final certifications JSON string:`, updateObj.certifications);
         } catch (error) {
           console.error(`[Storage] Error processing certifications:`, error);
-          updateObj.certifications = []; // Empty array for jsonb
+          updateObj.certifications = '[]'; // Empty array for jsonb as string
         }
       }
       
@@ -1759,7 +1762,7 @@ export class DatabaseStorage implements IStorage {
           let educationData;
           
           if (Array.isArray(data.education)) {
-            // Already an array, use directly for jsonb
+            // Already an array
             educationData = data.education
               .filter(item => item !== null && item !== undefined);
           } else if (typeof data.education === 'string') {
@@ -1782,11 +1785,14 @@ export class DatabaseStorage implements IStorage {
           }
           
           console.log(`[Storage] Processed education for jsonb:`, educationData);
-          // For JSONB column, pass the actual JS object/array (no JSON.stringify)
-          updateObj.education = educationData;
+          
+          // For jsonb columns, we need to use PostgreSQL's special syntax
+          // Convert to JSON string first, then PostgreSQL will parse it as jsonb
+          updateObj.education = JSON.stringify(educationData);
+          console.log(`[Storage] Final education JSON string:`, updateObj.education);
         } catch (error) {
           console.error(`[Storage] Error processing education:`, error);
-          updateObj.education = []; // Empty array for jsonb
+          updateObj.education = '[]'; // Empty array for jsonb as string
         }
       }
       
@@ -1817,9 +1823,11 @@ export class DatabaseStorage implements IStorage {
       if (data.availability !== undefined) {
         try {
           // Ensure availability is a valid JSON object
+          let availabilityObj;
+          
           if (typeof data.availability === 'object') {
             // Make sure all required properties exist and are the correct types
-            const availabilityObj = {
+            availabilityObj = {
               generalAvailability: typeof data.availability.generalAvailability === 'string' 
                 ? data.availability.generalAvailability 
                 : '',
@@ -1836,30 +1844,43 @@ export class DatabaseStorage implements IStorage {
                 ? data.availability.recurringAvailability 
                 : []
             };
-            
-            console.log(`[Storage] Processed availability object:`, availabilityObj);
-            updateObj.availability = availabilityObj; // Pass object directly for jsonb
           } else if (typeof data.availability === 'string') {
             // If it's already a string, validate it's parseable JSON
-            const parsed = JSON.parse(data.availability); // This will throw if invalid
-            updateObj.availability = parsed; // Use the parsed object directly
+            try {
+              availabilityObj = JSON.parse(data.availability);
+            } catch (e) {
+              // Default empty structure if parsing fails
+              availabilityObj = {
+                generalAvailability: '',
+                timezone: 'UTC',
+                availabilitySlots: [],
+                recurringAvailability: []
+              };
+            }
           } else {
             // Default empty structure
-            updateObj.availability = {
+            availabilityObj = {
               generalAvailability: '',
               timezone: 'UTC',
               availabilitySlots: [],
               recurringAvailability: []
             };
           }
+          
+          console.log(`[Storage] Processed availability object:`, availabilityObj);
+          
+          // Convert to JSON string for PostgreSQL jsonb
+          updateObj.availability = JSON.stringify(availabilityObj);
+          console.log(`[Storage] Final availability JSON string:`, updateObj.availability);
         } catch (error) {
           console.error(`[Storage] Error processing availability:`, error);
-          updateObj.availability = {
+          const defaultAvailability = {
             generalAvailability: '',
             timezone: 'UTC',
             availabilitySlots: [],
             recurringAvailability: []
           };
+          updateObj.availability = JSON.stringify(defaultAvailability);
         }
       }
       
