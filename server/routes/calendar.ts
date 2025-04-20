@@ -754,10 +754,12 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
   }
 });
 
-// Cancel calendar invite for a coaching session
-calendarRouter.post('/coaching-session/:id/cancel-calendar-invite', requireAuth, async (req: Request, res: Response) => {
+// Cancel calendar invite for a coaching session - handle both GET and POST requests
+calendarRouter.all('/coaching-session/:id/cancel-calendar-invite', requireAuth, async (req: Request, res: Response) => {
   try {
     const sessionId = parseInt(req.params.id);
+    
+    console.log(`[Calendar] Cancelling calendar invite for coaching session ${sessionId} via ${req.method}`);
     
     // Use a direct SQL query to get the coaching session
     const { pool } = await import('../db');
