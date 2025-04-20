@@ -11,15 +11,54 @@ import { createHash } from "crypto";
  * @returns A consistent UID string that can be used for both invites and cancellations
  */
 export function generateConsistentEventUid(event: CalendarEvent): string {
-  // Create a unique combination of identifiable properties
-  // Important: This must be the same when cancelling an event as when creating it
-  const uniqueIdentifier = `${event.title}-${event.organizer.email}-${event.startTime.toISOString()}`;
-  
-  // Create a stable hash that won't change for the same input
-  const hash = createHash('md5').update(uniqueIdentifier).digest('hex').substring(0, 16);
-  
-  // Format as a proper UID with domain to ensure uniqueness across systems
-  return `lms-event-${hash}@a3cend.com`;
+  try {
+    // Validate input to prevent errors
+    if (!event) {
+      console.error("Calendar event object is null or undefined");
+      throw new Error("Invalid calendar event: event object is missing");
+    }
+    
+    // Check required properties
+    if (!event.title) {
+      console.warn("Calendar event title is missing, using default");
+      event.title = "Untitled Meeting";
+    }
+    
+    if (!event.organizer || typeof event.organizer !== 'object') {
+      console.warn("Calendar event organizer is missing or invalid, using default");
+      event.organizer = {
+        name: "System",
+        email: "noreply@a3cend.com"
+      };
+    } else if (!event.organizer.email) {
+      console.warn("Calendar event organizer email is missing, using default");
+      event.organizer.email = "noreply@a3cend.com";
+    }
+    
+    if (!event.startTime || !(event.startTime instanceof Date) || isNaN(event.startTime.getTime())) {
+      console.error("Calendar event start time is invalid or missing");
+      throw new Error("Invalid calendar event: start time is invalid");
+    }
+    
+    // Create a unique combination of identifiable properties
+    // Important: This must be the same when cancelling an event as when creating it
+    const uniqueIdentifier = `${event.title}-${event.organizer.email}-${event.startTime.toISOString()}`;
+    
+    // Create a stable hash that won't change for the same input
+    const hash = createHash('md5').update(uniqueIdentifier).digest('hex').substring(0, 16);
+    
+    // Format as a proper UID with domain to ensure uniqueness across systems
+    return `lms-event-${hash}@a3cend.com`;
+  } catch (error) {
+    // If anything fails, generate a fallback UID
+    // This is not ideal for cancellations, but better than crashing
+    console.error("Error generating calendar event UID:", error);
+    
+    const fallbackTimestamp = Date.now();
+    const fallbackRandom = Math.random().toString(36).substring(2, 10);
+    
+    return `lms-event-fallback-${fallbackTimestamp}-${fallbackRandom}@a3cend.com`;
+  }
 }
 
 /**
