@@ -180,26 +180,16 @@ function SessionCard({ session, onEditSession }: {
     : (creator?.displayName || learner?.displayName || 'Unknown');
   const { toast } = useToast();
   
-  // Create a mutation for the two-step cancellation process
+  // Initial cancellation mutation
   const cancelMutation = useMutation({
-    mutationFn: async (confirmCancellation = false) => {
-      const url = confirmCancellation 
-        ? `/api/coaching-sessions/${session.id}?confirmCancellation=true` 
-        : `/api/coaching-sessions/${session.id}`;
-      
-      const response = await apiRequest(url, {
+    mutationFn: async () => {
+      return await apiRequest(`/api/coaching-sessions/${session.id}`, {
         method: "PATCH",
-        body: JSON.stringify({ 
-          status: "cancelled",
-          confirmCancellation: confirmCancellation 
-        }),
+        body: JSON.stringify({ status: "cancelled" }),
       });
-      
-      if (!response.success) {
-        throw new Error(response.message || "Failed to cancel session");
-      }
-      
-      // If the response requires confirmation, show a confirmation dialog
+    },
+    onSuccess: (response) => {
+      // If the response requires confirmation, show the confirmation dialog
       if (response.requiresConfirmation) {
         const confirmed = window.confirm(
           "Are you sure you want to cancel this coaching session? " +
@@ -207,29 +197,47 @@ function SessionCard({ session, onEditSession }: {
         );
         
         if (confirmed) {
-          // Call ourselves again with confirmation
-          return cancelMutation.mutateAsync(true);
+          // Call the confirmation mutation if user confirms
+          confirmCancelMutation.mutate();
         } else {
-          // User declined the confirmation, return the current response
-          return response;
+          toast({ 
+            title: "Cancellation not confirmed",
+            description: "The session has not been cancelled."
+          });
         }
+      } else {
+        // Normal cancellation success
+        queryClient.invalidateQueries({ queryKey: ["/api/coaching-sessions"] });
+        toast({ title: "Session cancelled successfully" });
       }
-      
-      return response;
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to cancel session",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+  
+  // Confirmation mutation - second step of the cancellation process
+  const confirmCancelMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest(`/api/coaching-sessions/${session.id}?confirmCancellation=true`, {
+        method: "PATCH",
+        body: JSON.stringify({ 
+          status: "cancelled",
+          confirmCancellation: true
+        }),
+      });
     },
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: ["/api/coaching-sessions"] });
       
       if (response.deleted) {
         toast({ 
-          title: "Session completely removed",
+          title: "Session removed",
           description: "The session has been cancelled and removed from the system."
-        });
-      } else if (response.requiresConfirmation) {
-        // User cancelled the confirmation dialog, just show a message
-        toast({ 
-          title: "Cancellation not confirmed",
-          description: "The session has not been cancelled."
         });
       } else {
         toast({ title: "Session cancelled successfully" });
@@ -237,7 +245,7 @@ function SessionCard({ session, onEditSession }: {
     },
     onError: (error: Error) => {
       toast({
-        title: "Failed to cancel session",
+        title: "Failed to complete cancellation",
         description: error.message,
         variant: "destructive",
       });
@@ -287,7 +295,7 @@ function SessionCard({ session, onEditSession }: {
     if (confirm("Are you sure you want to cancel this coaching session?")) {
       // First step: just set the status to cancelled
       // The mutation will handle the second confirmation if needed
-      cancelMutation.mutate(false);
+      cancelMutation.mutate();
     }
   };
   
