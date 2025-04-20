@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { CoachingSession as BaseCoachingSession, Coach as SchemaCoach } from "@shared/schema";
 import { useCoachCheck } from "@/components/coaching/coach-check";
+import { CancelSessionButton } from "@/components/coaching/CancelSessionButton";
 
 // Define User interface for client-side operations
 interface User {
