@@ -430,10 +430,13 @@ coachingRouter.patch('/:id', requireAuth, async (req: Request, res: Response) =>
         console.log(`[Coaching] Cancelling calendar invite for session ${sessionId}`);
         
         // Call the calendar cancel endpoint
-        const cancelResponse = await fetch(`${req.protocol}://${req.get('host')}/api/calendar/coaching-session/${sessionId}/cancel-calendar-invite`, {
-          method: 'GET', // Changed to GET to match our updated endpoint that accepts both GET and POST
+        // Use our dedicated GET endpoint for cancellations
+        const cancelUrl = `${req.protocol}://${req.get('host')}/api/calendar/coaching-session/${sessionId}/cancel-calendar-invite`;
+        console.log(`[Coaching] Calling calendar cancellation endpoint: ${cancelUrl}`);
+        const cancelResponse = await fetch(cancelUrl, {
+          method: 'GET',
           headers: {
-            'Content-Type': 'application/json',
+            'Accept': 'application/json',
             'Cookie': req.headers.cookie || ''
           }
         });
