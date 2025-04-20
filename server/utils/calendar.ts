@@ -334,7 +334,12 @@ export async function sendCalendarCancellation(
     calendarEvent.uid(eventUid);
     
     // Set the event status to cancelled - this is critical for proper calendar integration
-    calendarEvent.status('CANCELLED' as any);
+    calendarEvent.status('cancelled' as any);
+    
+    // Add explicit cancellation properties for better compatibility with all calendar clients
+    calendarEvent.x('X-MICROSOFT-CDO-BUSYSTATUS', 'FREE');
+    calendarEvent.x('X-MICROSOFT-CDO-INTENDEDSTATUS', 'CANCELLED');
+    calendarEvent.x('X-MICROSOFT-DISALLOW-COUNTER', 'TRUE');
     
     // Add sequence number higher than the original to ensure it's processed as an update
     // If a specific sequence number is provided, use it; otherwise use 2 as default for cancellations
@@ -347,16 +352,15 @@ export async function sendCalendarCancellation(
       email: event.organizer.email
     });
     
-    // Add attendees - use the correct role format
-    event.attendees.forEach(attendee => {
-      calendarEvent.attendees([
-        {
-          name: attendee.name,
-          email: attendee.email,
-          role: 'req-participant' as any
-        }
-      ]);
-    });
+    // Add attendees - properly formatted for cancellation
+    calendarEvent.attendees(event.attendees.map(attendee => ({
+      name: attendee.name,
+      email: attendee.email,
+      role: 'req-participant' as any,
+      rsvp: true,
+      status: 'declined' as any, // Set status to declined for cancellation
+      type: 'individual' as any
+    })));
     
     // Get the ical content with METHOD:CANCEL to ensure proper handling
     // Use options.method if provided, otherwise default to CANCEL for cancellations
