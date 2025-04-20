@@ -157,11 +157,16 @@ const MobileNavigation = ({
 const getNavigationConfig = (user: any) => {
   // Create dashboard items based on user role
   const getDashboardItems = () => {
-    // Profile link handling for different user types
-    const profileLink = user?.userType === 'coach' 
-      ? { to: "/coach-dashboard?tab=profile", label: "My Profile", icon: User }
-      : { to: "/user-profile", label: "My Profile", icon: User };
-      
+    // For coach users, only show My Dashboard
+    if (user?.userType === 'coach') {
+      return [
+        { to: "/", label: "My Dashboard", icon: Home }
+      ];
+    }
+    
+    // For non-coach users, show profile and development plan
+    const profileLink = { to: "/user-profile", label: "My Profile", icon: User };
+    
     const baseItems = [
       { to: "/", label: "My Dashboard", icon: Home },
       profileLink,
@@ -434,11 +439,16 @@ export default function DashboardLayout({
   
   // Create dashboard items based on user role
   const getDashboardItems = () => {
-    // Profile link handling for different user types
-    const profileLink = user?.userType === 'coach' 
-      ? { to: "/coach-dashboard?tab=profile", label: "My Profile", icon: User }
-      : { to: "/user-profile", label: "My Profile", icon: User };
-      
+    // For coach users, only show My Dashboard
+    if (user?.userType === 'coach') {
+      return [
+        { to: "/", label: "My Dashboard", icon: Home }
+      ];
+    }
+    
+    // For non-coach users, show profile and development plan
+    const profileLink = { to: "/user-profile", label: "My Profile", icon: User };
+    
     const baseItems = [
       { to: "/", label: "My Dashboard", icon: Home },
       profileLink,
