@@ -424,7 +424,21 @@ NOTE: This cancellation has been sent from the Learning Management System. Pleas
           'X-Auto-Response-Suppress': 'OOF, DR, RN, NRN, AutoReply',
         };
 
-        // Send email using SendGrid
+        console.log(`Sending cancellation email to ${recipientEmail}...`);
+        
+        // Enhanced logging for troubleshooting
+        console.log("Email details:", {
+          recipient: recipientEmail,
+          subject: emailSubject,
+          sender: {
+            name: event.organizer.name || 'A3CEND Learning Portal',
+            email: process.env.EMAIL_FROM || 'noreply@a3cend.com',
+          },
+          hasCalendarAttachment: true,
+          calendarMethod: 'CANCEL'
+        });
+        
+        // Send email using SendGrid with improved parameters
         return await sendEmail({
           to: recipientEmail,
           from: {
@@ -434,12 +448,16 @@ NOTE: This cancellation has been sent from the Learning Management System. Pleas
           subject: emailSubject,
           text: textContent,
           html: htmlContent,
-          headers: headers,
+          headers: {
+            ...headers,
+            'Content-Type': 'text/html',
+            'X-Calendar-Event-Type': 'CANCELLED'
+          },
           attachments: [
             {
               filename: 'cancellation.ics',
               content: Buffer.from(icalContent).toString('base64'),
-              contentType: 'text/calendar; method=CANCEL',
+              contentType: 'text/calendar; method=CANCEL; charset=utf-8',
               disposition: 'attachment'
             }
           ]
