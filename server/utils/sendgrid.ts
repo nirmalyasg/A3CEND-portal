@@ -36,6 +36,11 @@ interface EmailOptions {
   cc?: string | string[] | EmailAddress | EmailAddress[];
   bcc?: string | string[] | EmailAddress | EmailAddress[];
   replyTo?: string | EmailAddress;
+  // SendGrid-specific options
+  customArgs?: Record<string, string>; // Used for SendGrid-specific metadata like event tracking
+  categories?: string[]; // SendGrid categories for email classification
+  sendAt?: number; // Schedule email delivery for future timestamp
+  templateId?: string; // SendGrid template ID if using templates
 }
 
 /**
@@ -113,8 +118,33 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
     if (options.cc) message.cc = options.cc;
     if (options.bcc) message.bcc = options.bcc;
     if (options.replyTo) message.replyTo = options.replyTo;
+    
+    // Add SendGrid-specific options
+    if (options.customArgs) message.customArgs = options.customArgs;
+    if (options.categories) message.categories = options.categories;
+    if (options.sendAt) message.sendAt = options.sendAt;
+    if (options.templateId) message.templateId = options.templateId;
 
     console.log("Sending email with SendGrid...");
+    
+    // Additional debugging for calendar emails
+    if (options.attachments && options.attachments.some(a => 
+        a.contentType && 
+        (a.contentType.includes('text/calendar') || a.filename.endsWith('.ics'))
+    )) {
+      console.log("Calendar email detected. Adding detailed logs:");
+      console.log("- Email subject:", options.subject);
+      console.log("- Calendar attachment:", options.attachments.find(a => 
+          a.contentType && a.contentType.includes('text/calendar')
+      )?.contentType);
+      console.log("- Has customArgs:", !!options.customArgs);
+      if (options.customArgs) {
+        console.log("- CustomArgs:", JSON.stringify(options.customArgs));
+      }
+      if (options.headers) {
+        console.log("- Headers:", JSON.stringify(options.headers));
+      }
+    }
     
     // Send the email
     await mailService.send(message);
@@ -128,10 +158,10 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
     
     console.log(`Successfully sent email via SendGrid to ${recipientInfo}, subject: ${options.subject}`);
     return true;
-  } catch (error) {
+  } catch (error: any) {
     // Log error details for debugging
     console.error('SendGrid email error:', error);
-    if (error.response) {
+    if (error && error.response) {
       console.error('SendGrid API error details:', error.response.body);
     }
     return false;

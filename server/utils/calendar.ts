@@ -289,7 +289,16 @@ export async function sendCalendarCancellation(
   try {
     console.log(`==== CALENDAR CANCELLATION DEBUG START ====`);
     console.log(`Calendar cancellation requested for: ${event.title}`);
-    console.log(`Reason: ${reason}`);
+    console.log(`Start time: ${event.startTime.toISOString()}`);
+    console.log(`End time: ${event.endTime.toISOString()}`);
+    console.log(`Organizer: ${event.organizer.name} <${event.organizer.email}>`);
+    console.log(`Attendees: ${event.attendees.map(a => `${a.name} <${a.email}>`).join(', ')}`);
+    console.log(`Location: ${event.location}`);
+    console.log(`URL: ${event.url || 'None'}`);
+    console.log(`Reason for cancellation: ${reason}`);
+    console.log(`Method: ${options?.method || 'CANCEL'}`);
+    console.log(`Force UID: ${options?.forceUid || 'Not provided (will generate)'}`);
+    console.log(`Sequence: ${options?.sequenceNumber !== undefined ? options.sequenceNumber : '2 (default)'}`);
     console.log(`==== CALENDAR CANCELLATION DEBUG END ====`);
     
     // Import SendGrid email utility
@@ -543,8 +552,15 @@ export async function sendCalendarInvite(
   try {
     console.log(`==== CALENDAR INVITE DEBUG START ====`);
     console.log(`Calendar invite requested for: ${event.title}`);
+    console.log(`Start time: ${event.startTime.toISOString()}`);
+    console.log(`End time: ${event.endTime.toISOString()}`);
     console.log(`Organizer: ${event.organizer.name} <${event.organizer.email}>`);
     console.log(`Attendees: ${event.attendees.map(a => `${a.name} <${a.email}>`).join(', ')}`);
+    console.log(`Location: ${event.location}`);
+    console.log(`URL: ${event.url || 'None'}`);
+    console.log(`Method: ${options?.method || 'REQUEST'}`);
+    console.log(`Force UID: ${options?.forceUid || 'Not provided (will generate)'}`);
+    console.log(`Sequence: ${options?.sequenceNumber !== undefined ? options.sequenceNumber : '1 (default)'}`);
     console.log(`==== CALENDAR INVITE DEBUG END ====`);
     
     // Generate iCalendar file with optional parameters
