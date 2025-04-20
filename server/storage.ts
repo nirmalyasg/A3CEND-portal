@@ -1650,6 +1650,7 @@ export class DatabaseStorage implements IStorage {
   async updateCoach(id: number, data: Partial<Coach>): Promise<Coach> {
     try {
       console.log(`[Storage] Updating coach with ID: ${id}`);
+      console.log(`[Storage] Update data received:`, JSON.stringify(data));
       
       // Use direct pool query only - avoid mixing approaches
       // Create a snake_case update object for SQL directly
