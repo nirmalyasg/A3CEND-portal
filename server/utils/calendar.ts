@@ -7,12 +7,30 @@ import { createHash } from "crypto";
  * This ensures the same event always gets the same UID, which is essential
  * for proper handling of calendar updates and cancellations
  * 
- * @param event The calendar event details
+ * @param event The calendar event details or specific identification parameters
+ * @param attendeeEmail Optional attendee email to use for UID generation (for test purposes)
+ * @param type Optional type identifier for UID generation (for test purposes)
  * @returns A consistent UID string that can be used for both invites and cancellations
  */
-export function generateConsistentEventUid(event: CalendarEvent): string {
+export function generateConsistentEventUid(
+  eventOrId: CalendarEvent | string, 
+  attendeeEmail?: string, 
+  type?: string
+): string {
   try {
-    // Validate input to prevent errors
+    // Handle direct string ID for test purposes
+    if (typeof eventOrId === 'string') {
+      if (!attendeeEmail) {
+        throw new Error('When using an ID string, attendeeEmail is required');
+      }
+      
+      // Generate UID from provided parameters
+      const uniqueIdentifier = `${eventOrId}-${attendeeEmail}${type ? `-${type}` : ''}`;
+      return createHash('md5').update(uniqueIdentifier).digest('hex');
+    }
+    
+    // Validate input to prevent errors for event object
+    const event = eventOrId as CalendarEvent;
     if (!event) {
       console.error("Calendar event object is null or undefined");
       throw new Error("Invalid calendar event: event object is missing");

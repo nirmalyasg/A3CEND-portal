@@ -59,6 +59,7 @@ import { assessmentDeleteRouter } from "./routes/assessment-delete"; // Assessme
 import { coachDeleteRouter } from "./routes/coach-delete"; // Coach deletion router
 import { userDeleteRouter } from "./routes/user-delete"; // User deletion router
 import testRoutes from "./routes/test-routes"; // Test routes for calendar functionality
+import { testCalendarRouter } from "./routes/test-calendar-routes"; // Test calendar routes
 
 import { createKnowledgeBase, testKnowledgeBase } from "./utils/bedrock";
 import { BUCKET_NAME } from "./config"; 
@@ -190,6 +191,9 @@ export function registerRoutes(app: Express): Server {
   
   // Mount test focus areas router for debugging
   app.use("/api/test-focus-areas", testFocusAreasRouter);
+  
+  // Mount test calendar routes for testing calendar functionality
+  app.use("/api/test-calendar", testCalendarRouter);
   
   // Register transcript routes for Teams and Jitsi meeting integration
   registerTranscriptRoutes(app);
