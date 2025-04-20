@@ -183,35 +183,45 @@ function SessionCard({ session, onEditSession }: {
   // Initial cancellation mutation
   const cancelMutation = useMutation({
     mutationFn: async () => {
+      console.log(`Initiating cancellation for session ${session.id}`);
       return await apiRequest(`/api/coaching-sessions/${session.id}`, {
         method: "PATCH",
         body: JSON.stringify({ status: "cancelled" }),
       });
     },
     onSuccess: (response) => {
+      console.log("Cancel response:", response);
+      
       // If the response requires confirmation, show the confirmation dialog
       if (response.requiresConfirmation) {
+        console.log("Server requires confirmation, showing confirmation dialog");
         const confirmed = window.confirm(
           "Are you sure you want to cancel this coaching session? " +
           "This will send cancellation notices to all participants and remove the session from the system."
         );
         
         if (confirmed) {
+          console.log("User confirmed, sending final cancellation request");
           // Call the confirmation mutation if user confirms
           confirmCancelMutation.mutate();
         } else {
+          console.log("User declined final confirmation");
           toast({ 
             title: "Cancellation not confirmed",
             description: "The session has not been cancelled."
           });
+          // Refresh to show the original state
+          queryClient.invalidateQueries({ queryKey: ["/api/coaching-sessions"] });
         }
       } else {
-        // Normal cancellation success
+        // Normal cancellation success (this shouldn't happen with our new logic)
+        console.log("Session marked as cancelled (no confirmation required)");
         queryClient.invalidateQueries({ queryKey: ["/api/coaching-sessions"] });
         toast({ title: "Session cancelled successfully" });
       }
     },
     onError: (error: Error) => {
+      console.error("Cancellation error:", error);
       toast({
         title: "Failed to cancel session",
         description: error.message,
@@ -223,6 +233,7 @@ function SessionCard({ session, onEditSession }: {
   // Confirmation mutation - second step of the cancellation process
   const confirmCancelMutation = useMutation({
     mutationFn: async () => {
+      console.log(`Sending final cancellation for session ${session.id}`);
       return await apiRequest(`/api/coaching-sessions/${session.id}?confirmCancellation=true`, {
         method: "PATCH",
         body: JSON.stringify({ 
@@ -232,18 +243,22 @@ function SessionCard({ session, onEditSession }: {
       });
     },
     onSuccess: (response) => {
+      console.log("Final cancellation response:", response);
       queryClient.invalidateQueries({ queryKey: ["/api/coaching-sessions"] });
       
       if (response.deleted) {
+        console.log("Session was successfully deleted");
         toast({ 
           title: "Session removed",
           description: "The session has been cancelled and removed from the system."
         });
       } else {
+        console.log("Final cancellation didn't return deleted=true");
         toast({ title: "Session cancelled successfully" });
       }
     },
     onError: (error: Error) => {
+      console.error("Final cancellation error:", error);
       toast({
         title: "Failed to complete cancellation",
         description: error.message,
