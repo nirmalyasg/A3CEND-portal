@@ -2990,20 +2990,18 @@ export default function CoachDashboard() {
         .map(line => line.trim())
         .filter(line => line.length > 0);
       
-      const certifications: CertificationItem[] = [];
+      // Convert structured data to string array as expected by the backend
+      const certifications: string[] = [];
       
       for (const line of certLines) {
-        const parts = line.split(',').map(part => part.trim());
-        if (parts.length >= 2) {
-          certifications.push({
-            name: parts[0],
-            issuer: parts[1],
-            year: parts[2] || 'N/A'
-          });
+        // Only add if there's actual content
+        if (line.length > 0) {
+          certifications.push(line);
         }
       }
       
       updateData.certifications = certifications;
+      console.log('Sending certifications to server:', certifications);
     }
     
     // Education updates
@@ -3013,20 +3011,18 @@ export default function CoachDashboard() {
         .map(line => line.trim())
         .filter(line => line.length > 0);
       
-      const education: EducationItem[] = [];
+      // Convert structured data to string array as expected by the backend
+      const education: string[] = [];
       
       for (const line of eduLines) {
-        const parts = line.split(',').map(part => part.trim());
-        if (parts.length >= 2) {
-          education.push({
-            degree: parts[0],
-            institution: parts[1],
-            year: parts[2] || 'N/A'
-          });
+        // Only add if there's actual content
+        if (line.length > 0) {
+          education.push(line);
         }
       }
       
       updateData.education = education;
+      console.log('Sending education to server:', education);
     }
     
     // Send the update
