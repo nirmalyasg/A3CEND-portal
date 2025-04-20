@@ -58,7 +58,7 @@ async function testCancellationEmail() {
         {
           filename: 'cancellation.ics',
           content: Buffer.from(icalContent).toString('base64'),
-          type: 'text/calendar; method=CANCEL; charset=utf-8',
+          type: 'text/calendar',
           disposition: 'attachment'
         }
       ],

@@ -479,7 +479,7 @@ NOTE: This cancellation has been sent from the Learning Management System. Pleas
             {
               filename: 'cancellation.ics',
               content: Buffer.from(icalContent).toString('base64'),
-              contentType: 'text/calendar; method=CANCEL; charset=utf-8; component=VEVENT',
+              contentType: 'text/calendar',
               disposition: 'attachment'
             }
           ],
@@ -728,7 +728,7 @@ NOTE: This invitation was sent from the Learning Management System. Please mark 
             {
               filename: 'invite.ics',
               content: Buffer.from(icalContent).toString('base64'),
-              contentType: 'text/calendar; method=REQUEST; charset=utf-8; component=VEVENT',
+              contentType: 'text/calendar',
               disposition: 'attachment'
             }
           ],
@@ -785,7 +785,7 @@ export function createGoogleCalendarUrl(event: CalendarEvent): string {
     const text = encodeURIComponent(event.title);
     const dates = `${formatDateForGoogleCalendar(event.startTime)}/${formatDateForGoogleCalendar(event.endTime)}`;
     const details = encodeURIComponent(event.description);
-    const location = encodeURIComponent(event.location);
+    const location = encodeURIComponent(event.location || '');
     
     // Add attendees if any
     const attendees = event.attendees
