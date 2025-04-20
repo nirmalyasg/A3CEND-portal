@@ -98,7 +98,14 @@ router.post('/update', async (req: Request, res: Response) => {
     };
 
     // First, cancel the original event
-    const cancelResult = await sendCalendarCancellation(originalEvent, 'Session rescheduled');
+    const cancelResult = await sendCalendarCancellation(
+      originalEvent, 
+      'Session rescheduled',
+      {
+        method: 'CANCEL',
+        sequenceNumber: 2
+      }
+    );
     
     // Then, send the updated invite
     const updateResult = await sendCalendarInvite(updatedEvent);
@@ -151,7 +158,11 @@ router.post('/cancel', async (req: Request, res: Response) => {
     // Send the calendar cancellation
     const result = await sendCalendarCancellation(
       testEvent, 
-      req.body.reason || 'Session cancelled for testing purposes'
+      req.body.reason || 'Session cancelled for testing purposes',
+      {
+        method: 'CANCEL',
+        sequenceNumber: 2
+      }
     );
     
     console.log('[Test Calendar] Cancellation result:', result);
@@ -209,14 +220,25 @@ router.post('/sequence', async (req: Request, res: Response) => {
     
     // Step 2: Update the invite
     console.log('[Test Calendar] Step 2: Updating invite');
-    const cancelResult = await sendCalendarCancellation(testEvent, 'Session updated');
+    const cancelResult = await sendCalendarCancellation(
+      testEvent, 
+      'Session updated',
+      {
+        method: 'CANCEL',
+        sequenceNumber: 2
+      }
+    );
     const updateResult = await sendCalendarInvite(updatedEvent);
     
     // Step 3: Cancel the session
     console.log('[Test Calendar] Step 3: Cancelling session');
     const finalCancelResult = await sendCalendarCancellation(
       updatedEvent, 
-      'Session fully cancelled'
+      'Session fully cancelled',
+      {
+        method: 'CANCEL',
+        sequenceNumber: 3  // Increment the sequence number for this final cancellation
+      }
     );
     
     return res.status(200).json({

@@ -148,7 +148,11 @@ calendarRouter.post('/webinar/:id/cancel-calendar-invite', checkCalendarCredenti
       
       const cancellationResult = await sendCalendarCancellation(
         calendarEvent, 
-        "Webinar details have been updated. A new calendar invite will be sent shortly."
+        "Webinar details have been updated. A new calendar invite will be sent shortly.",
+        {
+          method: 'CANCEL',
+          sequenceNumber: 2
+        }
       );
       
       console.log(`Calendar cancellation email result: ${cancellationResult.success ? 'Success' : 'Failed'}`);
