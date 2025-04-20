@@ -387,6 +387,11 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                     ref={fileInputRef} 
                     className="hidden" 
                     accept="image/*" 
+                    onChange={(e) => {
+                      if (e.target.files && e.target.files[0]) {
+                        handleProfileImageUpload(e.target.files[0]);
+                      }
+                    }}
                   />
                   <PencilIcon className="h-4 w-4" />
                 </div>
@@ -2940,6 +2945,57 @@ export default function CoachDashboard() {
   };
 
   // Handle updating coach profile
+  // Function to handle profile image upload
+  const handleProfileImageUpload = async (file: File) => {
+    if (!coachProfile?.id) {
+      toast({
+        title: 'Error',
+        description: 'Coach profile ID not found',
+        variant: 'destructive',
+      });
+      return;
+    }
+    
+    // Create a FormData object to send the file
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    try {
+      toast({
+        title: 'Uploading',
+        description: 'Uploading profile image...',
+      });
+      
+      // Send the image file to the server
+      const response = await fetch(`/api/coaches/${coachProfile.id}/profile-image`, {
+        method: 'POST',
+        body: formData,
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to upload profile image');
+      }
+      
+      const result = await response.json();
+      
+      // Show success message
+      toast({
+        title: 'Success',
+        description: 'Profile image uploaded successfully',
+      });
+      
+      // Refresh the coach profile to show the new image
+      queryClient.invalidateQueries({ queryKey: ['/api/coach/profile'] });
+    } catch (error) {
+      console.error('Error uploading profile image:', error);
+      toast({
+        title: 'Error',
+        description: `Failed to upload profile image: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        variant: 'destructive',
+      });
+    }
+  };
+
   const handleUpdateCoachProfile = () => {
     const bioElement = document.getElementById('coach-bio') as HTMLTextAreaElement;
     const briefProfileElement = document.getElementById('coach-brief-profile') as HTMLTextAreaElement;
