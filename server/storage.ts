@@ -1669,26 +1669,39 @@ export class DatabaseStorage implements IStorage {
       
       // Handle complex objects and arrays with proper JSON stringification
       if (data.certifications !== undefined) {
-        // Ensure certifications is a valid array of strings
+        // Ensure certifications is properly formatted for jsonb
         try {
-          let certsArray: string[] = [];
+          let certsData;
           
           if (Array.isArray(data.certifications)) {
-            // Filter out any null or undefined values and convert all items to strings
-            certsArray = data.certifications
-              .filter(cert => cert !== null && cert !== undefined)
-              .map(cert => String(cert));
+            // Already an array, use directly for jsonb
+            certsData = data.certifications
+              .filter(cert => cert !== null && cert !== undefined);
+          } else if (typeof data.certifications === 'string') {
+            // Try to parse if it's a string (might be JSON already)
+            try {
+              certsData = JSON.parse(data.certifications);
+              // Ensure the parsed result is an array
+              if (!Array.isArray(certsData)) {
+                certsData = [data.certifications];
+              }
+            } catch (e) {
+              // If parsing fails, it's a plain string
+              certsData = [data.certifications];
+            }
           } else if (data.certifications) {
-            // If it's a single value, convert to array with one string item
-            certsArray = [String(data.certifications)];
+            // If it's any other value, convert to array with one item
+            certsData = [String(data.certifications)];
+          } else {
+            certsData = [];
           }
           
-          console.log(`[Storage] Processed certifications array:`, certsArray);
-          // Pass as a native Postgres array, not as a JSON string
-          updateObj.certifications = certsArray;
+          console.log(`[Storage] Processed certifications for jsonb:`, certsData);
+          // For JSONB column, pass the actual JS object/array (no JSON.stringify)
+          updateObj.certifications = certsData;
         } catch (error) {
           console.error(`[Storage] Error processing certifications:`, error);
-          updateObj.certifications = []; // Use empty array, not JSON string
+          updateObj.certifications = []; // Empty array for jsonb
         }
       }
       
@@ -1741,26 +1754,39 @@ export class DatabaseStorage implements IStorage {
       }
       
       if (data.education !== undefined) {
-        // Ensure education is a valid array of strings
+        // Ensure education is properly formatted for jsonb
         try {
-          let educationArray: string[] = [];
+          let educationData;
           
           if (Array.isArray(data.education)) {
-            // Filter out any null or undefined values and convert all items to strings
-            educationArray = data.education
-              .filter(item => item !== null && item !== undefined)
-              .map(item => String(item));
+            // Already an array, use directly for jsonb
+            educationData = data.education
+              .filter(item => item !== null && item !== undefined);
+          } else if (typeof data.education === 'string') {
+            // Try to parse if it's a string (might be JSON already)
+            try {
+              educationData = JSON.parse(data.education);
+              // Ensure the parsed result is an array
+              if (!Array.isArray(educationData)) {
+                educationData = [data.education];
+              }
+            } catch (e) {
+              // If parsing fails, it's a plain string
+              educationData = [data.education];
+            }
           } else if (data.education) {
-            // If it's a single value, convert to array with one string item
-            educationArray = [String(data.education)];
+            // If it's any other value, convert to array with one item
+            educationData = [String(data.education)];
+          } else {
+            educationData = [];
           }
           
-          console.log(`[Storage] Processed education array:`, educationArray);
-          // Pass as a native Postgres array, not as a JSON string
-          updateObj.education = educationArray;
+          console.log(`[Storage] Processed education for jsonb:`, educationData);
+          // For JSONB column, pass the actual JS object/array (no JSON.stringify)
+          updateObj.education = educationData;
         } catch (error) {
           console.error(`[Storage] Error processing education:`, error);
-          updateObj.education = []; // Use empty array, not JSON string
+          updateObj.education = []; // Empty array for jsonb
         }
       }
       
