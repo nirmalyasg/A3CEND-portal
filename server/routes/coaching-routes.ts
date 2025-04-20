@@ -438,8 +438,21 @@ coachingRouter.patch('/:id', requireAuth, async (req: Request, res: Response) =>
           }
         });
         
-        const cancelResult = await cancelResponse.json();
-        console.log(`[Coaching] Calendar cancel result:`, cancelResult);
+        // Check if the response is JSON before trying to parse it
+        const contentType = cancelResponse.headers.get('content-type');
+        if (contentType && contentType.includes('application/json')) {
+          try {
+            const cancelResult = await cancelResponse.json();
+            console.log(`[Coaching] Calendar cancel result:`, cancelResult);
+          } catch (jsonError) {
+            console.error('[Coaching] Error parsing cancel response as JSON:', jsonError);
+          }
+        } else {
+          // Handle non-JSON response (likely HTML)
+          console.log(`[Coaching] Calendar cancel response was not JSON. Status: ${cancelResponse.status}`);
+          const textResponse = await cancelResponse.text();
+          console.log(`[Coaching] Calendar cancel text response:`, textResponse.substring(0, 100) + '...');
+        }
       } catch (cancelError) {
         console.error('[Coaching] Error cancelling calendar invite:', cancelError);
         // Continue with the update even if calendar cancellation fails
@@ -496,7 +509,27 @@ coachingRouter.patch('/:id', requireAuth, async (req: Request, res: Response) =>
           }
         });
         
-        const updateResult = await updateResponse.json();
+        // Check if the response is JSON before trying to parse it
+        const contentType = updateResponse.headers.get('content-type');
+        let updateResult = { success: false };
+        
+        if (contentType && contentType.includes('application/json')) {
+          try {
+            updateResult = await updateResponse.json();
+            console.log(`[Coaching] Calendar update result:`, updateResult);
+          } catch (jsonError) {
+            console.error('[Coaching] Error parsing update response as JSON:', jsonError);
+          }
+        } else {
+          // Handle non-JSON response (likely HTML)
+          console.log(`[Coaching] Calendar update response was not JSON. Status: ${updateResponse.status}`);
+          try {
+            const textResponse = await updateResponse.text();
+            console.log(`[Coaching] Calendar update text response:`, textResponse.substring(0, 100) + '...');
+          } catch (textError) {
+            console.error('[Coaching] Error reading update response as text:', textError);
+          }
+        }
         
         // If calendar update was successful, include the details in the response
         if (updateResult.success) {
