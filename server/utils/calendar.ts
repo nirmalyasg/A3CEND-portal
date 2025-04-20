@@ -398,30 +398,61 @@ export async function sendCalendarCancellation(
     // Define our explicit whitelist of allowed domains and emails
     const ALLOWED_DOMAINS = ['smartgenlearn.com', 'a3cend.com'];
     const WHITELIST_EMAILS = ['nirmalya@smartgenlearn.com'];
+    const ADMIN_EMAIL = 'nirmalya@smartgenlearn.com';
+    
+    // Log original attendees before filtering
+    console.log("Original attendees before whitelist filtering:", 
+      event.attendees.map(a => `${a.name} <${a.email}>`).join(", "));
     
     // Create an array of actual attendee emails from the event with stricter filtering
-    let attendeeEmails = event.attendees
+    const filteredEmails = event.attendees
       .map(attendee => attendee.email)
       .filter(email => {
         // First check basic validity
-        if (!Boolean(email) || !email.includes('@')) return false;
+        if (!Boolean(email) || !email.includes('@')) {
+          console.log(`Filtering out invalid email: ${email}`);
+          return false;
+        }
         
         // Check if it's an explicitly whitelisted email
-        if (WHITELIST_EMAILS.includes(email)) return true;
+        if (WHITELIST_EMAILS.includes(email)) {
+          console.log(`Keeping explicitly whitelisted email: ${email}`);
+          return true;
+        }
         
         // Check if it's from an allowed domain
         const domain = email.split('@')[1];
-        return ALLOWED_DOMAINS.includes(domain);
+        const allowed = ALLOWED_DOMAINS.includes(domain);
+        if (allowed) {
+          console.log(`Keeping email from allowed domain: ${email}`);
+        } else {
+          console.log(`Filtering out email from non-allowed domain: ${email}`);
+        }
+        return allowed;
       });
     
+    // Initialize the final attendee list
+    let attendeeEmails = [...filteredEmails];
+    
     // Always ensure organizer is included (if they have a valid email)
-    if (event.organizer?.email && event.organizer.email.includes('@') && !attendeeEmails.includes(event.organizer.email)) {
+    if (event.organizer?.email && 
+        event.organizer.email.includes('@') && 
+        !attendeeEmails.includes(event.organizer.email)) {
+      console.log(`Adding organizer email: ${event.organizer.email}`);
       attendeeEmails.push(event.organizer.email);
     }
     
     // Always include Nirmalya if not already included
-    if (!attendeeEmails.includes('nirmalya@smartgenlearn.com')) {
-      attendeeEmails.push('nirmalya@smartgenlearn.com');
+    if (!attendeeEmails.includes(ADMIN_EMAIL)) {
+      console.log(`Adding admin email: ${ADMIN_EMAIL}`);
+      attendeeEmails.push(ADMIN_EMAIL);
+    }
+    
+    // If after filtering we have no valid recipients (which could happen if all emails
+    // are from non-allowed domains), ensure we at least send to the admin email
+    if (attendeeEmails.length === 0) {
+      console.log("WARNING: No valid recipients after filtering, using admin email as fallback");
+      attendeeEmails.push(ADMIN_EMAIL);
     }
     
     console.log("==== EMAIL DEBUG INFO START ====");
@@ -628,30 +659,61 @@ export async function sendCalendarInvite(
     // Define our explicit whitelist of allowed domains and emails
     const ALLOWED_DOMAINS = ['smartgenlearn.com', 'a3cend.com'];
     const WHITELIST_EMAILS = ['nirmalya@smartgenlearn.com'];
+    const ADMIN_EMAIL = 'nirmalya@smartgenlearn.com';
+    
+    // Log original attendees before filtering
+    console.log("Original attendees before whitelist filtering:", 
+      event.attendees.map(a => `${a.name} <${a.email}>`).join(", "));
     
     // Create an array of actual attendee emails from the event with stricter filtering
-    let attendeeEmails = event.attendees
+    const filteredEmails = event.attendees
       .map(a => a.email)
       .filter(email => {
         // First check basic validity
-        if (!Boolean(email) || !email.includes('@')) return false;
+        if (!Boolean(email) || !email.includes('@')) {
+          console.log(`Filtering out invalid email: ${email}`);
+          return false;
+        }
         
         // Check if it's an explicitly whitelisted email
-        if (WHITELIST_EMAILS.includes(email)) return true;
+        if (WHITELIST_EMAILS.includes(email)) {
+          console.log(`Keeping explicitly whitelisted email: ${email}`);
+          return true;
+        }
         
         // Check if it's from an allowed domain
         const domain = email.split('@')[1];
-        return ALLOWED_DOMAINS.includes(domain);
+        const allowed = ALLOWED_DOMAINS.includes(domain);
+        if (allowed) {
+          console.log(`Keeping email from allowed domain: ${email}`);
+        } else {
+          console.log(`Filtering out email from non-allowed domain: ${email}`);
+        }
+        return allowed;
       });
     
+    // Initialize the final attendee list
+    let attendeeEmails = [...filteredEmails];
+    
     // Always ensure organizer is included (if they have a valid email)
-    if (event.organizer?.email && event.organizer.email.includes('@') && !attendeeEmails.includes(event.organizer.email)) {
+    if (event.organizer?.email && 
+        event.organizer.email.includes('@') && 
+        !attendeeEmails.includes(event.organizer.email)) {
+      console.log(`Adding organizer email: ${event.organizer.email}`);
       attendeeEmails.push(event.organizer.email);
     }
     
     // Always include Nirmalya if not already included
-    if (!attendeeEmails.includes('nirmalya@smartgenlearn.com')) {
-      attendeeEmails.push('nirmalya@smartgenlearn.com');
+    if (!attendeeEmails.includes(ADMIN_EMAIL)) {
+      console.log(`Adding admin email: ${ADMIN_EMAIL}`);
+      attendeeEmails.push(ADMIN_EMAIL);
+    }
+    
+    // If after filtering we have no valid recipients (which could happen if all emails
+    // are from non-allowed domains), ensure we at least send to the admin email
+    if (attendeeEmails.length === 0) {
+      console.log("WARNING: No valid recipients after filtering, using admin email as fallback");
+      attendeeEmails.push(ADMIN_EMAIL);
     }
     
     console.log(`==== EMAIL DEBUG INFO START ====`);
