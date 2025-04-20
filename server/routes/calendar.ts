@@ -120,10 +120,7 @@ calendarRouter.post('/webinar/:id/cancel-calendar-invite', checkCalendarCredenti
         });
       }
       
-      // Add fixed recipients for testing
-      attendees.push({ name: 'Administrator', email: 'littleleagueslive@gmail.com' });
-      attendees.push({ name: 'Srinika', email: 'srinika.titir@gmail.com' });
-      attendees.push({ name: 'Chryselys Academy', email: 'academy@chryselys.com' });
+      // Add only Nirmalya as a required recipient
       attendees.push({ name: 'Nirmalya Ghosh', email: 'nirmalya@smartgenlearn.com' });
 
       // Create calendar event for cancellation
@@ -575,7 +572,9 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
       ...(user.email ? [{ 
         name: user.displayName || user.email.split('@')[0],
         email: user.email 
-      }] : [])
+      }] : []),
+      // Always include Nirmalya as a required recipient
+      { name: 'Nirmalya Ghosh', email: 'nirmalya@smartgenlearn.com' }
     ].filter((value, index, self) => 
       // Remove duplicates based on email
       index === self.findIndex((t) => t.email === value.email));
