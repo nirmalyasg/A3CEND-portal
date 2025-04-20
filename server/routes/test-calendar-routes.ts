@@ -44,8 +44,11 @@ testCalendarRouter.post('/invite', async (req: Request, res: Response) => {
       ]
     };
     
-    // Generate and send the calendar invite
-    const result = await sendCalendarInvite(testEvent);
+    // Generate and send the calendar invite with explicit METHOD
+    const result = await sendCalendarInvite(testEvent, {
+      method: 'REQUEST',
+      sequenceNumber: 0
+    });
     
     // Return the result
     return res.json({
@@ -108,10 +111,11 @@ testCalendarRouter.post('/update', async (req: Request, res: Response) => {
     // Force using the same UID as the original invite by using consistent parameters
     const uid = generateConsistentEventUid('test-calendar', attendeeEmail, 'test');
     
-    // Generate and send the calendar invite
+    // Generate and send the calendar invite with METHOD:REQUEST 
     const result = await sendCalendarInvite(testEvent, { 
       forceUid: uid,
-      sequenceNumber: 1 // Increment the sequence number for the update
+      sequenceNumber: 1, // Increment the sequence number for the update
+      method: 'REQUEST'
     });
     
     // Return the result
@@ -175,13 +179,14 @@ testCalendarRouter.post('/cancel', async (req: Request, res: Response) => {
     // Force using the same UID as the original invite
     const uid = generateConsistentEventUid('test-calendar', attendeeEmail, 'test');
     
-    // Send the cancellation
+    // Send the cancellation with explicit METHOD
     const result = await sendCalendarCancellation(
       testEvent,
       reason || 'Test cancellation',
       { 
         forceUid: uid,
-        sequenceNumber: 2 // Increment sequence for cancellation
+        sequenceNumber: 2, // Increment sequence for cancellation
+        method: 'CANCEL'
       }
     );
     
@@ -251,7 +256,8 @@ testCalendarRouter.post('/sequence', async (req: Request, res: Response) => {
     console.log('SEQUENCE TEST: Sending initial invite...');
     const inviteResult = await sendCalendarInvite(testEvent, { 
       forceUid: uid,
-      sequenceNumber: 0
+      sequenceNumber: 0,
+      method: 'REQUEST'
     });
     
     if (!inviteResult.success) {
@@ -278,7 +284,8 @@ testCalendarRouter.post('/sequence', async (req: Request, res: Response) => {
     
     const updateResult = await sendCalendarInvite(updatedEvent, { 
       forceUid: uid,
-      sequenceNumber: 1
+      sequenceNumber: 1,
+      method: 'REQUEST'
     });
     
     if (!updateResult.success) {
@@ -302,7 +309,8 @@ testCalendarRouter.post('/sequence', async (req: Request, res: Response) => {
       'Sequence test completed',
       { 
         forceUid: uid,
-        sequenceNumber: 2
+        sequenceNumber: 2,
+        method: 'CANCEL'
       }
     );
     
