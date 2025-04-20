@@ -124,9 +124,9 @@ export default function AssignedCoacheesList({ coachId }: AssignedCoacheesListPr
             {assignments.map((assignment) => (
               <div 
                 key={assignment.id} 
-                className="flex flex-col sm:flex-row sm:items-center justify-between px-4 py-3 hover:bg-muted/30 transition-colors"
+                className="flex flex-row items-center px-4 py-3 hover:bg-muted/30 transition-colors"
               >
-                <div className="flex items-center gap-3 min-w-0 max-w-full sm:max-w-[70%]">
+                <div className="flex items-center gap-3 min-w-0 w-full">
                   <Avatar className="h-10 w-10 flex-shrink-0">
                     <AvatarImage 
                       src={assignment.learner?.profileImage || ''} 
@@ -159,18 +159,6 @@ export default function AssignedCoacheesList({ coachId }: AssignedCoacheesListPr
                     )}
                   </div>
                 </div>
-                
-                <Button 
-                  variant="outline" 
-                  size="sm"
-                  className="text-primary text-xs sm:text-sm mt-2 sm:mt-0 self-end sm:self-auto whitespace-nowrap"
-                  onClick={() => {
-                    // Implement navigation to learner details or session creation
-                    // window.location.href = `/coaching/sessions/new?learnerId=${assignment.learnerId}`;
-                  }}
-                >
-                  <span className="hidden sm:inline">Create</span> Session
-                </Button>
               </div>
             ))}
           </div>
