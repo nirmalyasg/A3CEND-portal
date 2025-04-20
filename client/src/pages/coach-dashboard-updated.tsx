@@ -3046,6 +3046,15 @@ export default function CoachDashboard() {
     }
   };
 
+  /**
+   * Handle the coach profile update
+   * This function collects form data and sends it to the server
+   * 
+   * Important notes:
+   * - The backend expects certifications and education as string arrays
+   * - The frontend may display them as structured objects, but for saving
+   *   we need to convert to simple string arrays
+   */
   const handleUpdateCoachProfile = () => {
     const bioElement = document.getElementById('coach-bio') as HTMLTextAreaElement;
     const briefProfileElement = document.getElementById('coach-brief-profile') as HTMLTextAreaElement;
@@ -3089,47 +3098,33 @@ export default function CoachDashboard() {
         .filter(lang => lang.length > 0);
     }
     
-    // Certifications updates
+    // Certifications updates - backend expects simple string array
     if (certificationsElement) {
-      const certLines = certificationsElement.value
+      // Split by line and clean up
+      const certifications = certificationsElement.value
         .split('\n')
         .map(line => line.trim())
         .filter(line => line.length > 0);
-      
-      // Convert structured data to string array as expected by the backend
-      const certifications: string[] = [];
-      
-      for (const line of certLines) {
-        // Only add if there's actual content
-        if (line.length > 0) {
-          certifications.push(line);
-        }
-      }
       
       updateData.certifications = certifications;
-      console.log('Sending certifications to server:', certifications);
     }
     
-    // Education updates
+    // Education updates - backend expects simple string array
     if (educationElement) {
-      const eduLines = educationElement.value
+      // Split by line and clean up
+      const education = educationElement.value
         .split('\n')
         .map(line => line.trim())
         .filter(line => line.length > 0);
       
-      // Convert structured data to string array as expected by the backend
-      const education: string[] = [];
-      
-      for (const line of eduLines) {
-        // Only add if there's actual content
-        if (line.length > 0) {
-          education.push(line);
-        }
-      }
-      
       updateData.education = education;
-      console.log('Sending education to server:', education);
     }
+    
+    // Display message before update
+    toast({
+      title: 'Updating profile...',
+      description: 'Your profile information is being updated',
+    });
     
     // Send the update
     updateCoachMutation.mutate(updateData);
