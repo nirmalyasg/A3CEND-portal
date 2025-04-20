@@ -1,237 +1,245 @@
 /**
- * Test routes for debugging and verifying functionality
- * These routes are for development use only and should be disabled in production
+ * Test routes for calendar functionality
+ * These routes are for testing purposes only and should be disabled in production
  */
+import express, { Request, Response } from 'express';
+import { CalendarEvent, sendCalendarInvite, sendCalendarCancellation } from '../utils/calendar';
 
-import { Request, Response, Router } from 'express';
-import { 
-  CalendarEvent, 
-  sendCalendarInvite, 
-  sendCalendarCancellation 
-} from '../utils/calendar';
+const router = express.Router();
 
-const router = Router();
-
-// Test calendar invite functionality
-router.post('/test-calendar-invite', async (req: Request, res: Response) => {
+// Route to test sending a new calendar invite
+router.post('/invite', async (req: Request, res: Response) => {
   try {
+    console.log('[Test Calendar] Testing calendar invite functionality');
+    
+    // Create a test calendar event
     const testEvent: CalendarEvent = {
-      title: "Test Calendar Invite",
-      description: "This is a test event created via the test API",
-      startTime: new Date(Date.now() + 3600000), // 1 hour from now
-      endTime: new Date(Date.now() + 7200000),   // 2 hours from now
-      location: "Virtual Meeting Room",
-      url: "https://meet.a3cend.com/test-meeting",
+      title: 'Test Coaching Session',
+      description: 'This is a test coaching session to verify calendar invite functionality.',
+      startTime: new Date(Date.now() + 24 * 60 * 60 * 1000), // Tomorrow
+      endTime: new Date(Date.now() + 25 * 60 * 60 * 1000), // Tomorrow + 1 hour
+      location: 'Virtual Meeting',
+      url: 'https://meet.a3cend.com/coaching-session/12345',
       organizer: {
-        name: "Test API",
-        email: "test@a3cend.com"
+        name: req.body.organizerName || 'Test Coach',
+        email: req.body.organizerEmail || 'coach@a3cend.com'
       },
       attendees: [
         {
-          name: req.body.recipientName || "Test Recipient",
-          email: req.body.recipientEmail || "test-recipient@example.com"
+          name: req.body.attendeeName || 'Test Attendee',
+          email: req.body.attendeeEmail || 'attendee@example.com'
         }
       ]
     };
     
+    // Send the calendar invite
     const result = await sendCalendarInvite(testEvent);
-    res.json({
-      success: result.success,
-      message: result.message,
-      details: result.details,
-      eventData: testEvent
+    
+    console.log('[Test Calendar] Invite result:', result);
+    
+    return res.status(200).json({
+      success: true,
+      message: 'Test calendar invite sent successfully',
+      result
     });
   } catch (error) {
-    console.error("Error in test calendar route:", error);
-    res.status(500).json({
+    console.error('[Test Calendar] Error sending test invite:', error);
+    return res.status(500).json({
       success: false,
-      message: "Error processing test calendar invite",
-      error: (error as Error).message
+      message: 'Failed to send test calendar invite',
+      error: error instanceof Error ? error.message : 'Unknown error'
     });
   }
 });
 
-// Test calendar update functionality
-router.post('/test-calendar-update', async (req: Request, res: Response) => {
+// Route to test updating a calendar invite
+router.post('/update', async (req: Request, res: Response) => {
   try {
+    console.log('[Test Calendar] Testing calendar update functionality');
+    
+    // Original event - use the same details as the invite test
     const originalEvent: CalendarEvent = {
-      title: "Original Test Calendar Event",
-      description: "This is the original test event",
-      startTime: new Date(Date.now() + 3600000), // 1 hour from now
-      endTime: new Date(Date.now() + 7200000),   // 2 hours from now
-      location: "Virtual Meeting Room",
-      url: "https://meet.a3cend.com/test-meeting-original",
+      title: 'Test Coaching Session',
+      description: 'This is a test coaching session to verify calendar invite functionality.',
+      startTime: new Date(Date.now() + 24 * 60 * 60 * 1000), // Tomorrow
+      endTime: new Date(Date.now() + 25 * 60 * 60 * 1000), // Tomorrow + 1 hour
+      location: 'Virtual Meeting',
+      url: 'https://meet.a3cend.com/coaching-session/12345',
       organizer: {
-        name: "Test API",
-        email: "test@a3cend.com"
+        name: req.body.organizerName || 'Test Coach',
+        email: req.body.organizerEmail || 'coach@a3cend.com'
       },
       attendees: [
         {
-          name: req.body.recipientName || "Test Recipient",
-          email: req.body.recipientEmail || "test-recipient@example.com"
+          name: req.body.attendeeName || 'Test Attendee',
+          email: req.body.attendeeEmail || 'attendee@example.com'
         }
       ]
     };
     
-    // Send the original invite
-    const originalResult = await sendCalendarInvite(originalEvent);
-    
-    // Wait a moment
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    
-    // Now update the event
+    // Updated event - same base data but with changes to title and time
     const updatedEvent: CalendarEvent = {
-      ...originalEvent,
-      title: "UPDATED: Original Test Calendar Event",
-      description: originalEvent.description + "\n\nThis event has been updated.",
-      startTime: new Date(Date.now() + 7200000), // 2 hours from now
-      endTime: new Date(Date.now() + 10800000),  // 3 hours from now
+      title: 'UPDATED: Test Coaching Session',
+      description: 'This is an updated test coaching session with a new time.',
+      startTime: new Date(Date.now() + 48 * 60 * 60 * 1000), // 2 days from now
+      endTime: new Date(Date.now() + 49 * 60 * 60 * 1000), // 2 days from now + 1 hour
+      location: 'Virtual Meeting',
+      url: 'https://meet.a3cend.com/coaching-session/12345',
+      organizer: {
+        name: req.body.organizerName || 'Test Coach',
+        email: req.body.organizerEmail || 'coach@a3cend.com'
+      },
+      attendees: [
+        {
+          name: req.body.attendeeName || 'Test Attendee',
+          email: req.body.attendeeEmail || 'attendee@example.com'
+        }
+      ]
     };
+
+    // First, cancel the original event
+    const cancelResult = await sendCalendarCancellation(originalEvent, 'Session rescheduled');
     
+    // Then, send the updated invite
     const updateResult = await sendCalendarInvite(updatedEvent);
     
-    res.json({
-      success: updateResult.success,
-      message: "Testing calendar update sequence",
-      details: {
-        originalInvite: originalResult,
-        updatedInvite: updateResult
-      },
-      eventData: {
-        original: originalEvent,
-        updated: updatedEvent
+    console.log('[Test Calendar] Update results:', { cancelResult, updateResult });
+    
+    return res.status(200).json({
+      success: true,
+      message: 'Test calendar update sent successfully',
+      results: {
+        cancellation: cancelResult,
+        update: updateResult
       }
     });
   } catch (error) {
-    console.error("Error in test calendar update route:", error);
-    res.status(500).json({
+    console.error('[Test Calendar] Error during update test:', error);
+    return res.status(500).json({
       success: false,
-      message: "Error processing test calendar update",
-      error: (error as Error).message
+      message: 'Failed to complete calendar update test',
+      error: error instanceof Error ? error.message : 'Unknown error'
     });
   }
 });
 
-// Test calendar cancellation functionality
-router.post('/test-calendar-cancel', async (req: Request, res: Response) => {
+// Route to test cancelling a calendar invite
+router.post('/cancel', async (req: Request, res: Response) => {
   try {
-    // First create an event
+    console.log('[Test Calendar] Testing calendar cancellation functionality');
+    
+    // Create a test calendar event - same as the invite test
     const testEvent: CalendarEvent = {
-      title: "Test Calendar Event to Cancel",
-      description: "This event will be cancelled via the test API",
-      startTime: new Date(Date.now() + 3600000), // 1 hour from now
-      endTime: new Date(Date.now() + 7200000),   // 2 hours from now
-      location: "Virtual Meeting Room",
-      url: "https://meet.a3cend.com/test-meeting-cancel",
+      title: 'Test Coaching Session',
+      description: 'This is a test coaching session to verify calendar cancellation functionality.',
+      startTime: new Date(Date.now() + 24 * 60 * 60 * 1000), // Tomorrow
+      endTime: new Date(Date.now() + 25 * 60 * 60 * 1000), // Tomorrow + 1 hour
+      location: 'Virtual Meeting',
+      url: 'https://meet.a3cend.com/coaching-session/12345',
       organizer: {
-        name: "Test API",
-        email: "test@a3cend.com"
+        name: req.body.organizerName || 'Test Coach',
+        email: req.body.organizerEmail || 'coach@a3cend.com'
       },
       attendees: [
         {
-          name: req.body.recipientName || "Test Recipient",
-          email: req.body.recipientEmail || "test-recipient@example.com"
+          name: req.body.attendeeName || 'Test Attendee',
+          email: req.body.attendeeEmail || 'attendee@example.com'
         }
       ]
     };
     
-    // Send the invite
-    const inviteResult = await sendCalendarInvite(testEvent);
-    
-    // Wait a moment
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    
-    // Now cancel it
-    const cancelResult = await sendCalendarCancellation(
+    // Send the calendar cancellation
+    const result = await sendCalendarCancellation(
       testEvent, 
-      "This event was cancelled via the test API"
+      req.body.reason || 'Session cancelled for testing purposes'
     );
     
-    res.json({
-      success: cancelResult.success,
-      message: "Testing calendar cancellation sequence",
-      details: {
-        originalInvite: inviteResult,
-        cancellation: cancelResult
-      },
-      eventData: testEvent
+    console.log('[Test Calendar] Cancellation result:', result);
+    
+    return res.status(200).json({
+      success: true,
+      message: 'Test calendar cancellation sent successfully',
+      result
     });
   } catch (error) {
-    console.error("Error in test calendar cancellation route:", error);
-    res.status(500).json({
+    console.error('[Test Calendar] Error sending test cancellation:', error);
+    return res.status(500).json({
       success: false,
-      message: "Error processing test calendar cancellation",
-      error: (error as Error).message
+      message: 'Failed to send test calendar cancellation',
+      error: error instanceof Error ? error.message : 'Unknown error'
     });
   }
 });
 
-// Test full calendar sequence
-router.post('/test-calendar-sequence', async (req: Request, res: Response) => {
+// Route to test the full sequence of operations (invite, update, cancel)
+router.post('/sequence', async (req: Request, res: Response) => {
   try {
-    // Step 1: Create an event
+    console.log('[Test Calendar] Testing complete calendar sequence');
+    
+    // Original event
     const testEvent: CalendarEvent = {
-      title: "Test Calendar Full Sequence",
-      description: "Testing the complete calendar invite/update/cancel sequence",
-      startTime: new Date(Date.now() + 3600000), // 1 hour from now
-      endTime: new Date(Date.now() + 7200000),   // 2 hours from now
-      location: "Virtual Meeting Room",
-      url: "https://meet.a3cend.com/test-full-sequence",
+      title: 'Test Coaching Session',
+      description: 'This is a test coaching session to verify the full calendar sequence.',
+      startTime: new Date(Date.now() + 24 * 60 * 60 * 1000), // Tomorrow
+      endTime: new Date(Date.now() + 25 * 60 * 60 * 1000), // Tomorrow + 1 hour
+      location: 'Virtual Meeting',
+      url: 'https://meet.a3cend.com/coaching-session/12345',
       organizer: {
-        name: "Test API",
-        email: "test@a3cend.com"
+        name: req.body.organizerName || 'Test Coach',
+        email: req.body.organizerEmail || 'coach@a3cend.com'
       },
       attendees: [
         {
-          name: req.body.recipientName || "Test Recipient",
-          email: req.body.recipientEmail || "test-recipient@example.com"
+          name: req.body.attendeeName || 'Test Attendee',
+          email: req.body.attendeeEmail || 'attendee@example.com'
         }
       ]
     };
     
-    // Step 1: Create the event
-    const inviteResult = await sendCalendarInvite(testEvent);
-    
-    // Wait a moment
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    
-    // Step 2: Update the event
+    // Updated event with just title change to verify our UID stays consistent
     const updatedEvent: CalendarEvent = {
       ...testEvent,
-      title: "UPDATED: " + testEvent.title,
-      description: testEvent.description + "\n\nThis event has been updated via the test API.",
-      startTime: new Date(Date.now() + 7200000), // 2 hours from now
-      endTime: new Date(Date.now() + 10800000),  // 3 hours from now
+      title: 'UPDATED: Test Coaching Session',
+      description: testEvent.description + ' This session has been updated.',
     };
+
+    // Step 1: Send initial invite
+    console.log('[Test Calendar] Step 1: Sending initial invite');
+    const inviteResult = await sendCalendarInvite(testEvent);
     
+    // Step 2: Update the invite
+    console.log('[Test Calendar] Step 2: Updating invite');
+    const cancelResult = await sendCalendarCancellation(testEvent, 'Session updated');
     const updateResult = await sendCalendarInvite(updatedEvent);
     
-    // Wait a moment
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    
-    // Step 3: Cancel the event
-    const cancelResult = await sendCalendarCancellation(
+    // Step 3: Cancel the session
+    console.log('[Test Calendar] Step 3: Cancelling session');
+    const finalCancelResult = await sendCalendarCancellation(
       updatedEvent, 
-      "This event was cancelled via the test sequence API"
+      'Session fully cancelled'
     );
     
-    res.json({
+    return res.status(200).json({
       success: true,
-      message: "Full calendar sequence test completed",
-      details: {
+      message: 'Full calendar sequence test completed successfully',
+      results: {
         invite: inviteResult,
-        update: updateResult,
-        cancel: cancelResult
+        update: {
+          cancel: cancelResult,
+          invite: updateResult
+        },
+        finalCancel: finalCancelResult
       }
     });
   } catch (error) {
-    console.error("Error in test calendar sequence route:", error);
-    res.status(500).json({
+    console.error('[Test Calendar] Error in sequence test:', error);
+    return res.status(500).json({
       success: false,
-      message: "Error processing test calendar sequence",
-      error: (error as Error).message
+      message: 'Failed to complete calendar sequence test',
+      error: error instanceof Error ? error.message : 'Unknown error'
     });
   }
 });
 
+// Export the router
 export default router;

@@ -53,11 +53,22 @@ export function generateConsistentEventUid(event: CalendarEvent): string {
       }
     }
     
-    // Use session ID if available, otherwise create a stable identifier from title and organizer
-    // This ensures the UID stays the same when only the time changes, allowing proper updates
+    // Use session ID if available, otherwise create a stable identifier that won't change with title updates
+    // We need to extract the core part of the title, removing any prefixes like "UPDATED:" 
+    let baseTitle = "";
+    if (event.title) {
+      // Remove common prefixes like "UPDATED:" or "[CANCELLED]" from the title to get the base title
+      baseTitle = event.title.replace(/^(?:UPDATED:|CANCELLED:|RESCHEDULED:|UPDATE:|CANCEL:|\[.*?\])\s*/i, "").trim();
+    }
+    
+    // Combine attendees to create a more stable identity that includes all participants
+    const attendeeEmails = event.attendees?.map(a => a.email).join('|') || '';
+    
+    // Use session ID if available, otherwise create a stable identifier combining base title, attendees, and organizer
+    // This ensures the UID stays the same when title changes or gets updated with prefixes
     const uniqueIdentifier = sessionId 
       ? `coaching-session-${sessionId}-${event.organizer.email}`
-      : `${event.title.toLowerCase().replace(/\s+/g, '-')}-${event.organizer.email}`;
+      : `meeting-${baseTitle.toLowerCase().replace(/\s+/g, '-')}-${attendeeEmails}-${event.organizer.email}`;
     
     console.log(`Generating event UID with identifier: ${uniqueIdentifier}`);
     
