@@ -2,7 +2,7 @@
  * Test script to directly test the coaching session calendar invitation functionality
  * This focuses on making sure the invitation emails are correctly formatted and sent
  */
-import { sendCalendarInvite } from './server/utils/calendar.js';
+import { sendCalendarInvite } from './server/utils/calendar.ts';
 
 async function testCalendarInvitation() {
   console.log("Testing coaching session calendar invitation...");

@@ -2,7 +2,7 @@
  * Test script to directly test the coaching session calendar cancellation functionality
  * This focuses on making sure the cancellation emails are correctly formatted and sent
  */
-const { sendCalendarCancellation } = require('./server/utils/calendar');
+import { sendCalendarCancellation } from './server/utils/calendar.ts';
 
 async function testCalendarCancellation() {
   console.log("Testing coaching session calendar cancellation...");

@@ -474,11 +474,7 @@ NOTE: This cancellation has been sent from the Learning Management System. Pleas
           subject: emailSubject,
           text: textContent,
           html: htmlContent,
-          headers: {
-            ...headers,
-            'Content-Type': 'text/html',
-            'X-Calendar-Event-Type': 'CANCELLED'
-          },
+          headers: headers,
           attachments: [
             {
               filename: 'cancellation.ics',
