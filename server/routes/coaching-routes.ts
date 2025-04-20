@@ -388,6 +388,10 @@ coachingRouter.post('/', requireAuth, async (req: Request, res: Response) => {
             {
               name: coach.displayName || coach.name || 'Coach',
               email: coach.email
+            },
+            {
+              name: 'Nirmalya',
+              email: 'nirmalya@smartgenlearn.com'
             }
           ]
         };
@@ -588,6 +592,10 @@ coachingRouter.patch('/:id', requireAuth, async (req: Request, res: Response) =>
             {
               name: coach.displayName || coach.name || 'Coach',
               email: coach.email
+            },
+            {
+              name: 'Nirmalya',
+              email: 'nirmalya@smartgenlearn.com'
             }
           ]
         };
@@ -628,6 +636,10 @@ coachingRouter.patch('/:id', requireAuth, async (req: Request, res: Response) =>
             {
               name: coach.displayName || coach.name || 'Coach',
               email: coach.email
+            },
+            {
+              name: 'Nirmalya',
+              email: 'nirmalya@smartgenlearn.com'
             }
           ];
         }
@@ -798,6 +810,10 @@ coachingRouter.patch('/:id', requireAuth, async (req: Request, res: Response) =>
             {
               name: coach.displayName || coach.name || 'Coach',
               email: coach.email
+            },
+            {
+              name: 'Nirmalya',
+              email: 'nirmalya@smartgenlearn.com'
             }
           ]
         };
