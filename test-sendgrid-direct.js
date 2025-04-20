@@ -1,66 +1,118 @@
 /**
- * Direct test script for SendGrid email functionality
- * This bypasses the API and directly tests the SendGrid utility
+ * Direct test script for SendGrid email integration with calendar invites
+ * This script bypasses the application API and directly tests the SendGrid email functionality
  */
 
-import { sendEmail } from './server/utils/sendgrid.js';
 import dotenv from 'dotenv';
+import sgMail from '@sendgrid/mail';
 
-// Load environment variables
 dotenv.config();
 
-// Check if SendGrid API key is available
+// Check for SendGrid API key
 if (!process.env.SENDGRID_API_KEY) {
-  console.error('❌ ERROR: SENDGRID_API_KEY environment variable is not set');
-  console.log('Please set the SENDGRID_API_KEY environment variable in your .env file');
+  console.error("Error: SENDGRID_API_KEY is not set in environment variables");
   process.exit(1);
 }
 
-console.log('SendGrid API Key is available:', process.env.SENDGRID_API_KEY ? '✅ Yes' : '❌ No');
+// Initialize SendGrid
+sgMail.setApiKey(process.env.SENDGRID_API_KEY);
 
-// Email settings
-const TEST_EMAIL = "nirmalya@smartgenlearn.com";
-const FROM_EMAIL = process.env.EMAIL_FROM || "noreply@a3cend.com";
+/**
+ * Generate a simple iCalendar event
+ */
+function generateICalendarContent() {
+  const now = new Date();
+  const oneHourLater = new Date(now.getTime() + 3600000);
+  const twoHoursLater = new Date(now.getTime() + 7200000);
+  
+  // Format dates for iCalendar (YYYYMMDDTHHMMSSZ format)
+  const formatDate = (date) => {
+    return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/g, '');
+  };
+  
+  const startTime = formatDate(oneHourLater);
+  const endTime = formatDate(twoHoursLater);
+  const created = formatDate(now);
+  const eventUid = `test-event-${Date.now()}@a3cend.com`;
+  
+  // Create iCalendar content
+  return `BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//A3CEND//Coaching Session//EN
+CALSCALE:GREGORIAN
+METHOD:REQUEST
+BEGIN:VEVENT
+UID:${eventUid}
+SUMMARY:Test Coaching Session
+DTSTAMP:${created}
+DTSTART:${startTime}
+DTEND:${endTime}
+DESCRIPTION:This is a test coaching session to verify SendGrid calendar functionality.
+LOCATION:https://meet.example.com/test-session
+ORGANIZER;CN=Test Coach:mailto:test.coach@example.com
+ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE;CN=Test Coach:mailto:test.coach@example.com
+ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE;CN=Test Learner:mailto:test.learner@example.com
+END:VEVENT
+END:VCALENDAR`;
+}
 
-async function testSimpleSendGrid() {
+/**
+ * Send a test email with calendar invite attachment
+ */
+async function sendTestEmail() {
   try {
-    console.log(`\n==== Testing SendGrid with direct email to ${TEST_EMAIL} ====`);
+    console.log("Generating iCalendar content...");
+    const icalContent = generateICalendarContent();
+    console.log(`Generated iCalendar content (${icalContent.length} bytes)`);
     
-    // Send a simple test email
-    const result = await sendEmail({
-      to: TEST_EMAIL,
+    // Get recipient email from command line or use default
+    const recipientEmail = process.argv[2] || 'test.recipient@example.com';
+    console.log(`Sending test email to: ${recipientEmail}`);
+    
+    // Create email message with iCalendar attachment
+    const message = {
+      to: recipientEmail,
       from: {
-        name: "A3CEND Learning Portal",
-        email: FROM_EMAIL
+        email: 'no-reply@a3cend.com',
+        name: 'A3CEND Learning Platform'
       },
-      subject: "Test Email from A3CEND Learning Portal",
-      text: "This is a test email sent from the A3CEND Learning Portal using SendGrid. If you're seeing this, the email delivery is working correctly!",
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
-          <h2 style="color: #0f766e;">Test Email from A3CEND Learning Portal</h2>
-          <p>This is a test email sent from the A3CEND Learning Portal using SendGrid.</p>
-          <p>If you're seeing this, the email delivery is working correctly!</p>
-          <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee; color: #666; font-size: 12px;">
-            This is an automated test message. Please ignore.
-          </div>
-        </div>
-      `
-    });
+      subject: 'Test Calendar Invite',
+      text: 'This is a test calendar invite for your coaching session.',
+      html: '<p>This is a test calendar invite for your coaching session.</p>',
+      attachments: [
+        {
+          content: Buffer.from(icalContent).toString('base64'),
+          filename: 'invite.ics',
+          type: 'text/calendar; method=REQUEST',
+          disposition: 'attachment'
+        }
+      ]
+    };
     
-    if (result) {
-      console.log(`\n✅ SUCCESS: Email sent successfully to ${TEST_EMAIL}`);
-    } else {
-      console.log(`\n❌ ERROR: Failed to send email to ${TEST_EMAIL}`);
-    }
+    console.log("Sending email with calendar attachment via SendGrid...");
+    const response = await sgMail.send(message);
     
-    return result;
+    console.log("Email sent successfully!");
+    console.log("Response:", response[0].statusCode);
+    return { success: true, statusCode: response[0].statusCode };
+    
   } catch (error) {
-    console.error('❌ ERROR: Exception occurred during SendGrid test:', error);
-    return false;
+    console.error("Error sending email:", error);
+    return { 
+      success: false, 
+      error: error.message,
+      response: error.response ? error.response.body : null
+    };
   }
 }
 
-// Run the test
-testSimpleSendGrid().then(success => {
-  console.log(`\nTest completed with ${success ? 'SUCCESS' : 'FAILURE'}`);
-});
+// Execute the test
+sendTestEmail()
+  .then(result => {
+    console.log("Test completed with result:", result);
+    process.exit(result.success ? 0 : 1);
+  })
+  .catch(err => {
+    console.error("Unexpected error:", err);
+    process.exit(1);
+  });
