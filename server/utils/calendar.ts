@@ -41,10 +41,27 @@ export function generateConsistentEventUid(event: CalendarEvent): string {
     }
     
     // Create a unique combination of identifiable properties
-    // Important: This must be the same when cancelling an event as when creating it
-    const uniqueIdentifier = `${event.title}-${event.organizer.email}-${event.startTime.toISOString()}`;
+    // CRITICAL FIX: For calendar updates to work properly, we need to generate the same UID
+    // even when the event time changes. Removing time dependency from the UID.
     
-    // Create a stable hash that won't change for the same input
+    // Extract a session ID from the URL if available (most reliable identifier)
+    let sessionId = "";
+    if (event.url) {
+      const matches = event.url.match(/sessions\/(\d+)/);
+      if (matches && matches[1]) {
+        sessionId = matches[1];
+      }
+    }
+    
+    // Use session ID if available, otherwise create a stable identifier from title and organizer
+    // This ensures the UID stays the same when only the time changes, allowing proper updates
+    const uniqueIdentifier = sessionId 
+      ? `coaching-session-${sessionId}-${event.organizer.email}`
+      : `${event.title.toLowerCase().replace(/\s+/g, '-')}-${event.organizer.email}`;
+    
+    console.log(`Generating event UID with identifier: ${uniqueIdentifier}`);
+    
+    // Create a stable hash that won't change for the same meeting (even with time changes)
     const hash = createHash('md5').update(uniqueIdentifier).digest('hex').substring(0, 16);
     
     // Format as a proper UID with domain to ensure uniqueness across systems
@@ -111,6 +128,17 @@ export function generateICalendarEvent(
     const eventUid = generateConsistentEventUid(event);
     calendarEvent.uid(eventUid);
     
+    // CRITICAL FIX: Add sequence number to support proper updates
+    // For new events, sequence is 0. For updates, it should be incremented.
+    // In an ideal world, we'd store sequence numbers, but for now
+    // we'll set sequence to 1 for all events to ensure they override any existing events
+    calendarEvent.sequence(1);
+    
+    // Add URL as both url and description property to maximize compatibility
+    if (event.url) {
+      calendarEvent.description(`${event.description}\n\nJoin meeting: ${event.url}`);
+    }
+    
     // Add organizer
     calendarEvent.organizer({
       name: event.organizer.name,
@@ -163,6 +191,11 @@ export function generateICalendarEvent(
         url: event.url
       });
       
+      // Add same UID and sequence handling to fallback calendar
+      const eventUid = generateConsistentEventUid(event);
+      fallbackEvent.uid(eventUid);
+      fallbackEvent.sequence(1);
+      
       // Manually add method
       const fallbackString = fallbackCalendar.toString();
       return fallbackString.replace(
@@ -186,6 +219,7 @@ DTEND:${event.endTime.toISOString().replace(/[-:.]/g, '')}
 SUMMARY:${event.title}
 DESCRIPTION:${event.description.replace(/\n/g, '\\n')}
 LOCATION:${event.location || 'Online'}
+SEQUENCE:1
 ORGANIZER;CN=${event.organizer.name}:mailto:${event.organizer.email}
 ${event.attendees.map(a => `ATTENDEE;RSVP=TRUE;CN=${a.name}:mailto:${a.email}`).join('\n')}
 END:VEVENT
