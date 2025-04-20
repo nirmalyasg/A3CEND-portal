@@ -908,7 +908,11 @@ calendarRouter.post('/coaching-session/:id/cancel-calendar-invite', requireAuth,
     console.log("Sending calendar cancellation...");
     const cancellationResult = await sendCalendarCancellation(
       calendarEvent, 
-      "The coaching session has been cancelled"
+      "The coaching session has been cancelled",
+      {
+        method: 'CANCEL',
+        sequenceNumber: 2
+      }
     );
     
     console.log("Calendar cancellation result:", cancellationResult);
