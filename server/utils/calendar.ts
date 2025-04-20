@@ -202,11 +202,12 @@ export function generateICalendarEvent(
       calendarEvent.x('X-MICROSOFT-SKYPETEAMSPROPERTIES', 'isAutoAdmitted:True'); 
     }
     
-    // Manually set the method to REQUEST (this makes email clients recognize it as an invite)
+    // Set the method based on options or default to REQUEST
+    const method = options?.method || 'REQUEST';
     const calendarString = calendar.toString();
     const calendarWithMethod = calendarString.replace(
       'BEGIN:VCALENDAR', 
-      'BEGIN:VCALENDAR\nMETHOD:REQUEST'
+      `BEGIN:VCALENDAR\nMETHOD:${method}`
     );
     
     console.log('Generated iCalendar event with title:', event.title);
@@ -232,11 +233,12 @@ export function generateICalendarEvent(
       fallbackEvent.uid(eventUid);
       fallbackEvent.sequence(1);
       
-      // Manually add method
+      // Manually add method (same as the main implementation)
+      const method = options?.method || 'REQUEST';
       const fallbackString = fallbackCalendar.toString();
       return fallbackString.replace(
         'BEGIN:VCALENDAR',
-        'BEGIN:VCALENDAR\nMETHOD:REQUEST'
+        `BEGIN:VCALENDAR\nMETHOD:${method}`
       );
     } catch (fallbackError) {
       console.error("Fallback calendar generation also failed:", fallbackError);
@@ -246,7 +248,7 @@ export function generateICalendarEvent(
 VERSION:2.0
 PRODID:-//LMS//Learning Management System//EN
 CALSCALE:GREGORIAN
-METHOD:REQUEST
+METHOD:${options?.method || 'REQUEST'}
 BEGIN:VEVENT
 UID:${generateConsistentEventUid(event)}
 DTSTAMP:${new Date().toISOString().replace(/[-:.]/g, '')}
@@ -342,7 +344,9 @@ export async function sendCalendarCancellation(
     });
     
     // Get the ical content with METHOD:CANCEL to ensure proper handling
-    const icalContent = calendar.toString().replace('BEGIN:VCALENDAR', 'BEGIN:VCALENDAR\r\nMETHOD:CANCEL');
+    // Use options.method if provided, otherwise default to CANCEL for cancellations
+    const method = options?.method || 'CANCEL';
+    const icalContent = calendar.toString().replace('BEGIN:VCALENDAR', `BEGIN:VCALENDAR\r\nMETHOD:${method}`);
     
     // Create an array of actual attendee emails from the event
     const attendeeEmails = event.attendees
