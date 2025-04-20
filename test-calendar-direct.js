@@ -3,99 +3,91 @@
  * This bypasses the API and directly tests the calendar invite/cancellation functions
  */
 
-import { sendCalendarInvite, sendCalendarCancellation } from './server/utils/calendar.ts';
-import dotenv from 'dotenv';
+import { sendCalendarInvite, sendCalendarCancellation, generateICalendarEvent } from './server/utils/calendar.js';
 
-// Load environment variables
-dotenv.config();
-
-// Check if SendGrid API key is available
+// Check if we have the SendGrid API key
 if (!process.env.SENDGRID_API_KEY) {
-  console.error('❌ ERROR: SENDGRID_API_KEY environment variable is not set');
-  console.log('Please set the SENDGRID_API_KEY environment variable in your .env file');
+  console.error('SENDGRID_API_KEY is not set in environment variables');
   process.exit(1);
 }
 
-console.log('SendGrid API Key is available:', process.env.SENDGRID_API_KEY ? '✅ Yes' : '❌ No');
-
-// Email settings
-const TEST_EMAIL = "nirmalya@smartgenlearn.com";
-const FROM_EMAIL = process.env.EMAIL_FROM || "noreply@a3cend.com";
-
 async function testCalendarFunctionality() {
   try {
-    console.log(`\n==== Testing Calendar Functionality with SendGrid to ${TEST_EMAIL} ====`);
-    
-    // Create test calendar event (starts 10 minutes from now, lasts 30 minutes)
-    const startTime = new Date();
-    startTime.setMinutes(startTime.getMinutes() + 10);
-    
-    const endTime = new Date(startTime);
-    endTime.setMinutes(endTime.getMinutes() + 30); // 30 minute meeting
-    
-    const calendarEvent = {
-      title: "Test Coaching Session - Calendar Direct",
-      description: "This is a test coaching session to verify SendGrid calendar invite functionality.\n\nPlease ignore this test meeting.",
-      startTime: startTime,
-      endTime: endTime,
-      location: "Virtual Meeting",
-      url: "https://example.com/meeting-test",
+    console.log('Starting calendar functionality test...');
+
+    // Create a test event - all fields are required
+    const testEvent = {
+      title: 'Test Coaching Session',
+      description: 'This is a test coaching session for calendar functionality',
+      startTime: new Date(Date.now() + 60 * 60 * 1000), // 1 hour from now
+      endTime: new Date(Date.now() + 2 * 60 * 60 * 1000), // 2 hours from now
+      location: 'https://meeting.a3cend.com/coaching-session-1',
+      url: 'https://meeting.a3cend.com/coaching-session-1',
       organizer: {
-        name: "A3CEND Learning Portal",
-        email: FROM_EMAIL
+        name: 'Test Coach',
+        email: 'coach@example.com', // Use a valid email for testing
       },
       attendees: [
         {
-          name: "Test Attendee",
-          email: TEST_EMAIL
-        }
-      ]
+          name: 'Test Learner',
+          email: 'learner@example.com', // Use a valid email for testing
+        },
+        {
+          name: 'Test Admin',
+          email: 'admin@example.com', // Use a valid email for testing
+        },
+      ],
     };
-    
-    console.log("Test calendar event created:", {
-      title: calendarEvent.title,
-      startTime: calendarEvent.startTime.toISOString(),
-      endTime: calendarEvent.endTime.toISOString()
+
+    // Generate the iCalendar file
+    console.log('Generating iCalendar event...');
+    const icalEvent = generateICalendarEvent(testEvent, {
+      method: 'REQUEST',
+      sequenceNumber: 0,
     });
-    
-    // Step 1: Send calendar invite
-    console.log("\n1. Sending calendar invite via SendGrid...");
-    const inviteResult = await sendCalendarInvite(calendarEvent);
-    console.log("Calendar invite result:", JSON.stringify(inviteResult, null, 2));
-    
+    console.log('iCalendar event generated successfully');
+    console.log(icalEvent.substring(0, 500) + '...');
+
+    // Send a calendar invite
+    console.log('Sending calendar invite...');
+    const inviteResult = await sendCalendarInvite(testEvent);
+    console.log('Calendar invite result:', inviteResult);
+
     if (!inviteResult.success) {
-      console.log("\n❌ ERROR: Calendar invite failed to send");
-      return false;
+      throw new Error(`Calendar invite failed: ${JSON.stringify(inviteResult)}`);
     }
-    
-    console.log("\n✅ Calendar invite sent successfully!");
-    
-    // Wait 5 seconds before sending cancellation
-    console.log("\nWaiting 5 seconds before sending cancellation...");
-    await new Promise(resolve => setTimeout(resolve, 5000));
-    
-    // Step 2: Send calendar cancellation
-    console.log("\n2. Sending calendar cancellation via SendGrid...");
-    const cancellationResult = await sendCalendarCancellation(
-      calendarEvent, 
-      "This was a test meeting that has been cancelled"
-    );
-    console.log("Calendar cancellation result:", JSON.stringify(cancellationResult, null, 2));
-    
+
+    console.log('✅ Calendar invite sent successfully');
+
+    // Wait a bit before sending the cancellation
+    console.log('Waiting 2 seconds before sending cancellation...');
+    await new Promise(resolve => setTimeout(resolve, 2000));
+
+    // Send a cancellation
+    console.log('Sending calendar cancellation...');
+    const cancellationResult = await sendCalendarCancellation(testEvent, 'Test cancellation');
+    console.log('Calendar cancellation result:', cancellationResult);
+
     if (!cancellationResult.success) {
-      console.log("\n❌ ERROR: Calendar cancellation failed to send");
-      return false;
+      throw new Error(`Calendar cancellation failed: ${JSON.stringify(cancellationResult)}`);
     }
+
+    console.log('✅ Calendar cancellation sent successfully');
+    console.log('All tests passed!');
     
-    console.log("\n✅ Calendar cancellation sent successfully!");
     return true;
   } catch (error) {
-    console.error('❌ ERROR: Exception occurred during calendar test:', error);
+    console.error('Test failed:', error);
     return false;
   }
 }
 
-// Run the test
-testCalendarFunctionality().then(success => {
-  console.log(`\nTest completed with ${success ? 'SUCCESS' : 'FAILURE'}`);
-});
+testCalendarFunctionality()
+  .then(success => {
+    console.log(`Test ${success ? 'succeeded' : 'failed'}`);
+    process.exit(success ? 0 : 1);
+  })
+  .catch(err => {
+    console.error('Unhandled error:', err);
+    process.exit(1);
+  });
