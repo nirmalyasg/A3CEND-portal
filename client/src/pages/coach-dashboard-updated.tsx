@@ -837,7 +837,13 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                     <Textarea 
                       className="min-h-[100px]"
                       placeholder="Enter your education (one per line)"
-                      defaultValue={Array.isArray(coachProfile?.education) ? coachProfile.education.join('\n') : ''}
+                      defaultValue={
+                        Array.isArray(coachProfile?.education) 
+                          ? coachProfile.education.join('\n') 
+                          : typeof coachProfile?.education === 'string'
+                            ? JSON.parse(coachProfile.education as string).join('\n')
+                            : ''
+                      }
                       id="coach-education"
                     />
                     <div className="flex justify-end">
