@@ -775,7 +775,13 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                     <Textarea 
                       className="min-h-[100px]"
                       placeholder="Enter your certifications (one per line)"
-                      defaultValue={Array.isArray(coachProfile?.certifications) ? coachProfile.certifications.join('\n') : ''}
+                      defaultValue={
+                        Array.isArray(coachProfile?.certifications) 
+                          ? coachProfile.certifications.join('\n') 
+                          : typeof coachProfile?.certifications === 'string'
+                            ? JSON.parse(coachProfile.certifications as string).join('\n')
+                            : ''
+                      }
                       id="coach-certifications"
                     />
                     <div className="flex justify-end">
@@ -790,9 +796,17 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {coachProfile?.certifications && coachProfile.certifications.length > 0 ? (
-                      Array.isArray(coachProfile.certifications) && 
-                      coachProfile.certifications.map((cert, index) => (
+                    {coachProfile?.certifications && 
+                     (Array.isArray(coachProfile.certifications) ? 
+                      coachProfile.certifications.length > 0 : 
+                      typeof coachProfile.certifications === 'string' && 
+                      JSON.parse(coachProfile.certifications as string).length > 0) ? (
+                      
+                      // Handle both array and JSON string formats
+                      (Array.isArray(coachProfile.certifications) ? 
+                        coachProfile.certifications : 
+                        JSON.parse(coachProfile.certifications as string)
+                      ).map((cert: any, index: number) => (
                         <div key={index} className="p-3 border rounded-md">
                           <div className="flex items-center gap-2">
                             <Award className="h-4 w-4 text-primary" />
@@ -838,9 +852,17 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {coachProfile?.education && coachProfile.education.length > 0 ? (
-                      Array.isArray(coachProfile.education) && 
-                      coachProfile.education.map((edu, index) => (
+                    {coachProfile?.education && 
+                     (Array.isArray(coachProfile.education) ? 
+                      coachProfile.education.length > 0 : 
+                      typeof coachProfile.education === 'string' && 
+                      JSON.parse(coachProfile.education as string).length > 0) ? (
+                      
+                      // Handle both array and JSON string formats
+                      (Array.isArray(coachProfile.education) ? 
+                        coachProfile.education : 
+                        JSON.parse(coachProfile.education as string)
+                      ).map((edu: any, index: number) => (
                         <div key={index} className="p-3 border rounded-md">
                           <div className="flex items-center gap-2">
                             <GraduationCap className="h-4 w-4 text-primary" />
@@ -3098,7 +3120,7 @@ export default function CoachDashboard() {
         .filter(lang => lang.length > 0);
     }
     
-    // Certifications updates - backend expects simple string array
+    // Certifications updates - backend expects JSONB format
     if (certificationsElement) {
       // Split by line and clean up
       const certifications = certificationsElement.value
@@ -3106,10 +3128,11 @@ export default function CoachDashboard() {
         .map(line => line.trim())
         .filter(line => line.length > 0);
       
-      updateData.certifications = certifications;
+      // Convert to expected JSONB format - a list of strings (not a simple array)
+      updateData.certifications = JSON.stringify(certifications) as any;
     }
     
-    // Education updates - backend expects simple string array
+    // Education updates - backend expects JSONB format
     if (educationElement) {
       // Split by line and clean up
       const education = educationElement.value
@@ -3117,7 +3140,8 @@ export default function CoachDashboard() {
         .map(line => line.trim())
         .filter(line => line.length > 0);
       
-      updateData.education = education;
+      // Convert to expected JSONB format - a list of strings (not a simple array)
+      updateData.education = JSON.stringify(education) as any;
     }
     
     // Display message before update
