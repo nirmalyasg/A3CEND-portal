@@ -474,26 +474,13 @@ NOTE: This cancellation has been sent from the Learning Management System. Pleas
           subject: emailSubject,
           text: textContent,
           html: htmlContent,
-          headers: {
-            "X-Priority": "1",
-            "X-MSMail-Priority": "High",
-            "Importance": "High",
-            "X-Mailer": "Learning Management System",
-            "X-Content-Type-Options": "nosniff",
-            "X-Auto-Response-Suppress": "OOF, DR, RN, NRN, AutoReply",
-            "Content-Type": "multipart/mixed",
-            "X-MS-Exchange-CalendarEventAction": "CANCEL",
-            "X-MS-Exchange-CalendarIsException": "false",
-            "X-MS-Exchange-ProcessEvent": "true",
-            "X-Attachment-Id": "calendar-event"
-          },
+          headers: headers,
           attachments: [
             {
               filename: 'cancellation.ics',
               content: Buffer.from(icalContent).toString('base64'),
-              contentType: 'text/calendar; method=CANCEL; charset=UTF-8',
-              disposition: 'attachment',
-              contentId: 'calendar-event'
+              contentType: 'text/calendar',
+              disposition: 'attachment'
             }
           ],
           // Add calendar-related headers to improve compatibility
@@ -736,26 +723,13 @@ NOTE: This invitation was sent from the Learning Management System. Please mark 
           subject: emailSubject,
           text: textContent,
           html: htmlContent,
-          headers: {
-            'X-Priority': '1',
-            'X-MSMail-Priority': 'High',
-            'Importance': 'High',
-            'X-Mailer': 'Learning Management System',
-            'X-Content-Type-Options': 'nosniff',
-            'X-Auto-Response-Suppress': 'OOF, DR, RN, NRN, AutoReply',
-            "Content-Type": "multipart/mixed", 
-            "X-MS-Exchange-CalendarEventAction": "CREATE",
-            "X-MS-Exchange-CalendarIsException": "false",
-            "X-MS-Exchange-ProcessEvent": "true",
-            "X-Attachment-Id": "calendar-event"
-          },
+          headers: headers,
           attachments: [
             {
               filename: 'invite.ics',
               content: Buffer.from(icalContent).toString('base64'),
-              contentType: 'text/calendar; method=REQUEST; charset=UTF-8',
-              disposition: 'attachment',
-              contentId: 'calendar-event'
+              contentType: 'text/calendar',
+              disposition: 'attachment'
             }
           ],
           // Add calendar-related headers to improve compatibility
