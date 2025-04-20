@@ -140,7 +140,7 @@ PRODID:-//LMS//Learning Management System//EN
 CALSCALE:GREGORIAN
 METHOD:REQUEST
 BEGIN:VEVENT
-UID:lms-meeting-${Buffer.from(`${event.title}-${event.startTime.toISOString()}`).toString('base64').replace(/[^a-zA-Z0-9]/g, '')}@lms.example.com
+UID:${generateConsistentEventUid(event)}
 DTSTAMP:${new Date().toISOString().replace(/[-:.]/g, '')}
 DTSTART:${event.startTime.toISOString().replace(/[-:.]/g, '')}
 DTEND:${event.endTime.toISOString().replace(/[-:.]/g, '')}
@@ -186,9 +186,8 @@ export async function sendCalendarCancellation(
     const calendar = ical({ name: 'Learning Management System Calendar' });
     
     // IMPORTANT: For proper calendar cancellation, we need to use a consistent UID
-    // Generate a deterministic UID based on the event details that matches the one used in the original invitation
-    const eventKey = `${event.title}-${event.startTime.toISOString()}`;
-    const deterministicUid = Buffer.from(eventKey).toString('base64').replace(/[^a-zA-Z0-9]/g, '');
+    // Generate the same deterministic UID that was used in the original invite
+    const eventUid = generateConsistentEventUid(event);
     
     // Create the event with basic properties - make it clear this is a cancellation
     const calendarEvent = calendar.createEvent({
@@ -201,7 +200,7 @@ export async function sendCalendarCancellation(
     });
     
     // Set the SAME UID for the event to ensure clients recognize it as an update to the original
-    calendarEvent.uid(`lms-meeting-${deterministicUid}@lms.example.com`);
+    calendarEvent.uid(eventUid);
     
     // Set the event status to cancelled - this is critical for proper calendar integration
     calendarEvent.status('CANCELLED' as any);

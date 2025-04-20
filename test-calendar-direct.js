@@ -3,7 +3,7 @@
  * This bypasses the API and directly tests the calendar invite/cancellation functions
  */
 
-import { sendCalendarInvite, sendCalendarCancellation } from './server/utils/calendar.js';
+import { sendCalendarInvite, sendCalendarCancellation } from './server/utils/calendar.ts';
 import dotenv from 'dotenv';
 
 // Load environment variables
