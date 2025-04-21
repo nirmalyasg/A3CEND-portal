@@ -2389,6 +2389,7 @@ const AvailabilityTab: React.FC<{
   setTimezone: (value: string) => void;
   handleAddAvailabilitySlot: () => void;
   handleUpdateGeneralAvailability: () => void;
+  handleRemoveAvailabilitySlot: (index: number) => void;
   addAvailabilityMutation: any;
   showEditProfile: boolean;
   setShowEditProfile: (value: boolean) => void;
@@ -2633,13 +2634,28 @@ const AvailabilityTab: React.FC<{
                         </Badge>
                       </div>
                       
-                      {(isBooked || isTentative) && slot.sessionId && (
-                        <Button variant="ghost" size="sm" asChild>
-                          <Link to={`/coaching/sessions/${slot.sessionId}`}>
-                            View Session
-                          </Link>
-                        </Button>
-                      )}
+                      <div className="flex space-x-2">
+                        {(isBooked || isTentative) && slot.sessionId && (
+                          <Button variant="ghost" size="sm" asChild>
+                            <Link to={`/coaching/sessions/${slot.sessionId}`}>
+                              View Session
+                            </Link>
+                          </Button>
+                        )}
+                        
+                        {/* Only show delete button for available slots and when in edit mode */}
+                        {!isBooked && !isTentative && showEditProfile && (
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                            onClick={() => handleRemoveAvailabilitySlot(index)}
+                          >
+                            <Trash2 className="h-4 w-4 mr-1" />
+                            Delete
+                          </Button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 );
@@ -3008,6 +3024,30 @@ export default function CoachDashboard() {
         ...coachProfile?.availability,
         availabilitySlots
       }
+    });
+  };
+
+  // Handle removing an availability slot
+  const handleRemoveAvailabilitySlot = (index: number) => {
+    if (!coachProfile?.availability?.availabilitySlots) return;
+    
+    // Create a copy of the availability slots array
+    const availabilitySlots = [...coachProfile.availability.availabilitySlots];
+    
+    // Remove the slot at the specified index
+    availabilitySlots.splice(index, 1);
+    
+    // Update the coach profile with the new array
+    addAvailabilityMutation.mutate({
+      availability: {
+        ...coachProfile.availability,
+        availabilitySlots
+      }
+    });
+    
+    toast({
+      title: 'Removing...',
+      description: 'Removing availability slot',
     });
   };
 
