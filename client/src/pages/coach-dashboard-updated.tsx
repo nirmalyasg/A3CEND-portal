@@ -2889,6 +2889,7 @@ export default function CoachDashboard() {
   // Set up mutation for adding availability slot
   const addAvailabilityMutation = useMutation({
     mutationFn: async (newAvailability: Partial<CoachProfile>) => {
+      console.log("Sending update to server:", JSON.stringify(newAvailability));
       const response = await fetch(`/api/coaches/${coachProfile?.id}`, {
         method: 'PATCH',
         headers: {
@@ -2898,17 +2899,27 @@ export default function CoachDashboard() {
       });
       
       if (!response.ok) {
-        throw new Error('Failed to update availability');
+        const errorText = await response.text();
+        console.error("Server error:", errorText);
+        throw new Error(`Failed to update availability: ${errorText}`);
       }
       
-      return response.json();
+      const responseData = await response.json();
+      console.log("Server response:", responseData);
+      return responseData;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      console.log("Mutation success with data:", data);
+      
       toast({
         title: 'Success',
         description: 'Availability updated successfully',
       });
+      
+      // Use a more specific invalidation - we need to make sure the UI updates
       queryClient.invalidateQueries({ queryKey: ['/api/coach/profile'] });
+      // Force a refetch
+      refetchProfile();
       
       // Reset form inputs
       setSelectedDate(undefined);
@@ -2916,6 +2927,7 @@ export default function CoachDashboard() {
       setEndTime("17:00");
     },
     onError: (error) => {
+      console.error("Mutation error:", error);
       toast({
         title: 'Error',
         description: `Failed to update availability: ${error instanceof Error ? error.message : 'Unknown error'}`,
@@ -3030,19 +3042,41 @@ export default function CoachDashboard() {
 
   // Handle removing an availability slot
   const handleRemoveAvailabilitySlot = (index: number) => {
-    if (!coachProfile?.availability?.availabilitySlots) return;
+    if (!coachProfile?.availability?.availabilitySlots) {
+      console.error("No availability slots found");
+      return;
+    }
+    
+    console.log("Removing availability slot at index:", index);
+    console.log("Current slots:", coachProfile.availability.availabilitySlots);
     
     // Create a copy of the availability slots array
     const availabilitySlots = [...coachProfile.availability.availabilitySlots];
     
+    // Store the slot being removed for logging
+    const removedSlot = availabilitySlots[index];
+    console.log("Slot to remove:", removedSlot);
+    
     // Remove the slot at the specified index
     availabilitySlots.splice(index, 1);
+    console.log("Updated slots after removal:", availabilitySlots);
     
     // Update the coach profile with the new array
     addAvailabilityMutation.mutate({
       availability: {
         ...coachProfile.availability,
         availabilitySlots
+      }
+    }, {
+      onSuccess: () => {
+        console.log("Successfully removed availability slot");
+        // Force a refetch of the coach profile data
+        queryClient.invalidateQueries({ queryKey: ['/api/coach/profile'] });
+        
+        toast({
+          title: 'Success',
+          description: 'Availability slot removed successfully',
+        });
       }
     });
     
