@@ -1,6 +1,6 @@
 import { Router, Request, Response } from "express";
 import { storage } from "../storage";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { 
   LearningPath, 
   hrmsProfiles, 
@@ -428,6 +428,127 @@ router.post("/assign", async (req: Request, res: Response) => {
     // Provide more detailed error message
     return res.status(500).json({
       message: "Failed to assign learning path",
+      error: error instanceof Error ? error.message : 'Unknown error',
+      details: JSON.stringify(error)
+    });
+  }
+});
+
+// Assign learning path to multiple employees at once
+router.post("/assign-multiple", async (req: Request, res: Response) => {
+  try {
+    if (!req.user?.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+
+    const { pathId, employeeIds, dueDate } = req.body;
+    
+    // Convert path ID to the right format and ensure it's a valid number
+    const learningPathId = typeof pathId === 'string' ? parseInt(pathId, 10) : pathId;
+    
+    console.log(`Assigning learning path with ID ${learningPathId} to multiple employees: ${employeeIds.length} employees, dueDate: ${dueDate}`);
+    
+    // Verify we have a valid numeric ID
+    if (isNaN(learningPathId) || learningPathId <= 0) {
+      console.error(`Invalid learning path ID: ${pathId}, converted to ${learningPathId}`);
+      return res.status(400).json({ message: `Invalid learning path ID: ${pathId}` });
+    }
+    
+    // Verify we have valid employee IDs
+    if (!Array.isArray(employeeIds) || employeeIds.length === 0) {
+      console.error('No employee IDs provided or invalid format');
+      return res.status(400).json({ message: "Please provide at least one employee ID" });
+    }
+    
+    console.log(`Looking up learning path with ID: ${learningPathId}`);
+    
+    // Ensure the learning path exists by querying database directly
+    const existingPaths = await db
+      .select()
+      .from(learningPaths)
+      .where(eq(learningPaths.id, learningPathId));
+      
+    console.log(`Found ${existingPaths.length} learning paths with ID ${learningPathId}`);
+      
+    if (!existingPaths || existingPaths.length === 0) {
+      console.error(`Learning path with ID ${learningPathId} not found in database`);
+      return res.status(404).json({ message: "Learning path not found" });
+    }
+    
+    // Use the found learning path
+    const existingPath = existingPaths[0];
+
+    // Fetch all employees to validate IDs and get employeeIds
+    console.log(`Looking up ${employeeIds.length} employees`);
+    const employees = await db
+      .select()
+      .from(hrmsProfiles)
+      .where(inArray(hrmsProfiles.id, employeeIds));
+    
+    console.log(`Found ${employees.length} valid employees out of ${employeeIds.length} requested`);
+    
+    if (employees.length === 0) {
+      return res.status(404).json({ message: "No valid employees found with the provided IDs" });
+    }
+    
+    // Track successful assignments
+    const assignments = [];
+    const failedAssignments = [];
+    
+    // Assign the learning path to each employee
+    for (const employee of employees) {
+      try {
+        console.log(`Preparing to assign learning path to employee with employee ID: ${employee.employeeId}`);
+        
+        const assignment = await storage.assignLearningPathToEmployee({
+          learningPathId: learningPathId,
+          employeeId: employee.employeeId,
+          assignedAt: new Date(),
+          dueDate: dueDate ? new Date(dueDate) : null,
+          status: "in_progress",
+          progress: 0,
+          completedAt: null
+        });
+        
+        console.log(`Learning path assigned to employee ${employee.employeeId}`);
+        assignments.push({
+          employeeName: `${employee.firstName} ${employee.lastName}`,
+          employeeId: employee.employeeId,
+          assignment
+        });
+      } catch (err) {
+        console.error(`Failed to assign learning path to employee ${employee.employeeId}:`, err);
+        failedAssignments.push({
+          employeeName: `${employee.firstName} ${employee.lastName}`,
+          employeeId: employee.employeeId,
+          error: err instanceof Error ? err.message : 'Unknown error'
+        });
+      }
+    }
+    
+    console.log(`Completed assignments: ${assignments.length} successful, ${failedAssignments.length} failed`);
+    
+    return res.status(201).json({ 
+      success: true, 
+      totalProcessed: employeeIds.length,
+      successfulAssignments: assignments.length,
+      failedCount: failedAssignments.length,
+      assignments,
+      failedAssignments: failedAssignments.length > 0 ? failedAssignments : undefined
+    });
+  } catch (error) {
+    console.error("Error assigning learning path to multiple employees:", error);
+    
+    // Log more detailed information about the request
+    console.error("Request details:", {
+      pathId: req.body.pathId,
+      employeeIds: req.body.employeeIds?.length || 0,
+      dueDate: req.body.dueDate
+    });
+    
+    // Provide more detailed error message
+    return res.status(500).json({
+      message: "Failed to assign learning path to multiple employees",
       error: error instanceof Error ? error.message : 'Unknown error',
       details: JSON.stringify(error)
     });
