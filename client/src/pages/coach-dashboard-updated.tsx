@@ -2609,9 +2609,12 @@ const AvailabilityTab: React.FC<{
                 const isBooked = slot.status === 'booked';
                 const isTentative = slot.status === 'tentative';
                 
+                // Create a unique key using all slot properties
+                const slotKey = `slot-${slot.date}-${slot.startTime}-${slot.endTime}-${Math.random().toString(36).substr(2, 9)}`;
+                
                 return (
                   <div 
-                    key={`slot-${index}-${slot.date}-${slot.startTime}`} 
+                    key={slotKey} 
                     className={cn(
                       "border rounded-md p-4",
                       isBooked ? "bg-blue-50 border-blue-200" : 
@@ -3047,10 +3050,10 @@ export default function CoachDashboard() {
     });
   };
 
-  // Handle removing an availability slot
-  const handleRemoveAvailabilitySlot = (index: number) => {
-    if (!coachProfile?.availability?.availabilitySlots) {
-      console.error("No availability slots found");
+  // Handle removing an availability slot with local state management
+  const handleRemoveAvailabilitySlot = async (index: number) => {
+    if (!coachProfile?.availability?.availabilitySlots || !coachProfile?.id) {
+      console.error("No availability slots found or coach ID missing");
       return;
     }
     
@@ -3061,8 +3064,8 @@ export default function CoachDashboard() {
     const availabilitySlots = [...coachProfile.availability.availabilitySlots];
     
     // Store the slot being removed for logging
-    const removedSlot = availabilitySlots[index];
-    console.log("Slot to remove:", removedSlot);
+    const slotToRemove = availabilitySlots[index];
+    console.log("Slot to remove:", slotToRemove);
     
     // Remove the slot at the specified index
     availabilitySlots.splice(index, 1);
@@ -3074,44 +3077,75 @@ export default function CoachDashboard() {
       description: 'Removing availability slot',
     });
     
-    // Create a complete profile update with the modified availability slots
-    const updatedProfile: Partial<CoachProfile> = {
-      availability: {
-        generalAvailability: coachProfile.availability.generalAvailability || "",
-        timezone: coachProfile.availability.timezone || "UTC",
-        recurringAvailability: coachProfile.availability.recurringAvailability || [],
-        availabilitySlots
-      }
-    };
-    
-    console.log("Sending updated profile:", JSON.stringify(updatedProfile));
-    
-    // Update the coach profile with the new array
-    addAvailabilityMutation.mutate(updatedProfile, {
-      onSuccess: (data) => {
-        console.log("Successfully removed availability slot, server response:", data);
+    try {
+      // Create a complete profile update with the modified availability slots
+      const updatedProfile = {
+        availability: {
+          generalAvailability: coachProfile.availability.generalAvailability || "",
+          timezone: coachProfile.availability.timezone || "UTC",
+          recurringAvailability: coachProfile.availability.recurringAvailability || [],
+          availabilitySlots
+        }
+      };
+      
+      console.log("Sending updated profile:", JSON.stringify(updatedProfile));
+      
+      // First update local state for immediate UI feedback
+      if (coachProfileResponse && coachProfileResponse.success && coachProfileResponse.data) {
+        // Create a new object to trigger a re-render
+        const updatedCoachProfile = {
+          ...coachProfileResponse.data,
+          availability: {
+            ...coachProfileResponse.data.availability,
+            availabilitySlots: [...availabilitySlots]
+          }
+        };
         
-        // Force a refetch and invalidate the query
-        queryClient.invalidateQueries({ queryKey: ['/api/coach/profile'] });
-        refetchProfile().then(() => {
-          console.log("Refetch completed after slot removal");
-        });
-        
-        // Clear toast and show success message
-        toast({
-          title: 'Success',
-          description: 'Availability slot removed successfully',
-        });
-      },
-      onError: (error) => {
-        console.error("Error removing availability slot:", error);
-        toast({
-          title: 'Error',
-          description: `Failed to remove availability slot: ${error instanceof Error ? error.message : 'Unknown error'}`,
-          variant: 'destructive',
-        });
+        // Update the response data
+        coachProfileResponse.data = updatedCoachProfile;
       }
-    });
+      
+      // Make a direct API call to persist the changes
+      const response = await fetch(`/api/coaches/${coachProfile.id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(updatedProfile),
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Server error: ${response.status} ${response.statusText}`);
+      }
+      
+      const data = await response.json();
+      console.log("Successfully removed availability slot, server response:", data);
+      
+      // Force a refetch and invalidate the query to ensure data consistency
+      queryClient.invalidateQueries({ queryKey: ['/api/coach/profile'] });
+      
+      // Show success message
+      toast({
+        title: 'Success',
+        description: 'Availability slot removed successfully',
+      });
+      
+      // No need to update local state again since we already did it earlier
+      
+    } catch (error) {
+      console.error("Error removing availability slot:", error);
+      
+      // If there was an error, refetch to restore the correct data
+      refetchProfile().catch(refetchError => {
+        console.error("Failed to refetch profile after error:", refetchError);
+      });
+      
+      toast({
+        title: 'Error',
+        description: `Failed to remove availability slot: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        variant: 'destructive',
+      });
+    }
   };
 
   // Handle updating general availability settings
