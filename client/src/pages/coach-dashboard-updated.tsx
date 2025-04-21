@@ -2603,13 +2603,15 @@ const AvailabilityTab: React.FC<{
           <h3 className="text-lg font-medium mb-4">Your Available Time Slots</h3>
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
             {coachProfile?.availability?.availabilitySlots?.length ? (
-              coachProfile.availability.availabilitySlots.map((slot, index) => {
+              [...coachProfile.availability.availabilitySlots]
+                .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+                .map((slot, index) => {
                 const isBooked = slot.status === 'booked';
                 const isTentative = slot.status === 'tentative';
                 
                 return (
                   <div 
-                    key={index} 
+                    key={`slot-${index}-${slot.date}-${slot.startTime}`} 
                     className={cn(
                       "border rounded-md p-4",
                       isBooked ? "bg-blue-50 border-blue-200" : 
@@ -2651,8 +2653,13 @@ const AvailabilityTab: React.FC<{
                             size="sm"
                             className="text-red-500 hover:text-red-700 hover:bg-red-50"
                             onClick={() => handleRemoveAvailabilitySlot(index)}
+                            disabled={addAvailabilityMutation.isPending}
                           >
-                            <Trash2 className="h-4 w-4 mr-1" />
+                            {addAvailabilityMutation.isPending ? (
+                              <Loader2 className="h-4 w-4 animate-spin mr-1" />
+                            ) : (
+                              <Trash2 className="h-4 w-4 mr-1" />
+                            )}
                             Delete
                           </Button>
                         )}
@@ -3061,28 +3068,49 @@ export default function CoachDashboard() {
     availabilitySlots.splice(index, 1);
     console.log("Updated slots after removal:", availabilitySlots);
     
-    // Update the coach profile with the new array
-    addAvailabilityMutation.mutate({
+    // Show removing toast
+    toast({
+      title: 'Removing...',
+      description: 'Removing availability slot',
+    });
+    
+    // Create a complete profile update with the modified availability slots
+    const updatedProfile: Partial<CoachProfile> = {
       availability: {
-        ...coachProfile.availability,
+        generalAvailability: coachProfile.availability.generalAvailability || "",
+        timezone: coachProfile.availability.timezone || "UTC",
+        recurringAvailability: coachProfile.availability.recurringAvailability || [],
         availabilitySlots
       }
-    }, {
-      onSuccess: () => {
-        console.log("Successfully removed availability slot");
-        // Force a refetch of the coach profile data
-        queryClient.invalidateQueries({ queryKey: ['/api/coach/profile'] });
+    };
+    
+    console.log("Sending updated profile:", JSON.stringify(updatedProfile));
+    
+    // Update the coach profile with the new array
+    addAvailabilityMutation.mutate(updatedProfile, {
+      onSuccess: (data) => {
+        console.log("Successfully removed availability slot, server response:", data);
         
+        // Force a refetch and invalidate the query
+        queryClient.invalidateQueries({ queryKey: ['/api/coach/profile'] });
+        refetchProfile().then(() => {
+          console.log("Refetch completed after slot removal");
+        });
+        
+        // Clear toast and show success message
         toast({
           title: 'Success',
           description: 'Availability slot removed successfully',
         });
+      },
+      onError: (error) => {
+        console.error("Error removing availability slot:", error);
+        toast({
+          title: 'Error',
+          description: `Failed to remove availability slot: ${error instanceof Error ? error.message : 'Unknown error'}`,
+          variant: 'destructive',
+        });
       }
-    });
-    
-    toast({
-      title: 'Removing...',
-      description: 'Removing availability slot',
     });
   };
 
