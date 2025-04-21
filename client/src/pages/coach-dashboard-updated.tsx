@@ -2411,6 +2411,7 @@ const AvailabilityTab: React.FC<{
   setTimezone,
   handleAddAvailabilitySlot,
   handleUpdateGeneralAvailability,
+  handleRemoveAvailabilitySlot,
   addAvailabilityMutation,
   showEditProfile,
   setShowEditProfile,
@@ -3256,6 +3257,7 @@ export default function CoachDashboard() {
             setTimezone={setTimezone}
             handleAddAvailabilitySlot={handleAddAvailabilitySlot}
             handleUpdateGeneralAvailability={handleUpdateGeneralAvailability}
+            handleRemoveAvailabilitySlot={handleRemoveAvailabilitySlot}
             addAvailabilityMutation={addAvailabilityMutation}
             showEditProfile={showEditProfile}
             setShowEditProfile={setShowEditProfile}
