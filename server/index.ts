@@ -18,6 +18,7 @@ import fileUpload from "express-fileupload";
 import { debugAssessmentImprovedRouter } from "./routes/debug-assessment-improved";
 import standaloneUploadRouter from "./routes/standalone-upload";
 import { coachProfileImageRouter } from "./routes/coach-profile-image";
+import { calendarTestRouter } from "./routes/calendar-test-endpoints";
 
 const app = express();
 
@@ -90,6 +91,9 @@ app.use('/api', standaloneUploadRouter);
 
 // Add coach profile image upload routes
 app.use('/api/coaches', coachProfileImageRouter);
+
+// Add calendar testing routes
+app.use('/api/test', calendarTestRouter);
 
 
 // Debug middleware to log session and auth state
