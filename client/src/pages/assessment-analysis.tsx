@@ -349,33 +349,109 @@ export default function AssessmentAnalysisPage() {
       
       console.log('Starting analysis for document by ID:', documentId);
       
-      // Proceed directly to AI analysis using the document URL
-      const analysisResponse = await fetch(`/api/documents/${documentId}/analyze`, {
+      // Instead of using the /api/documents/${documentId}/analyze endpoint which might 
+      // be returning HTML instead of JSON, we'll use the same endpoint as the Upload tab
+      
+      // First, we need to get the document URL to download it
+      const documentUrl = document.url;
+      console.log('Document URL:', documentUrl);
+      
+      // Use the debug-assessment-improved endpoint that we know works
+      const formData = new FormData();
+      
+      // Add the documentId for reference
+      formData.append('documentId', documentId.toString());
+      formData.append('documentUrl', documentUrl);
+      
+      console.log('Using the improved analysis endpoint...');
+      
+      // Call the endpoint we know works in the Upload tab
+      const response = await fetch('/api/debug-assessment-improved/analyze-by-url', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ documentId }),
+        credentials: 'include',
+        body: formData,
       });
       
-      if (!analysisResponse.ok) {
-        const errorText = await analysisResponse.text();
-        throw new Error(`Failed to analyze document: ${analysisResponse.status} ${analysisResponse.statusText} - ${errorText}`);
+      console.log('Server response status:', response.status, response.statusText);
+      
+      // Check for HTTP errors first
+      if (!response.ok) {
+        // Try to parse error response
+        let errorDetails = '';
+        try {
+          const errorJson = await response.json();
+          errorDetails = errorJson.error || JSON.stringify(errorJson);
+          console.error('Server error response:', errorJson);
+        } catch (parseErr) {
+          // If not JSON, get as text
+          const errorText = await response.text();
+          errorDetails = errorText.substring(0, 200); // Limit length
+          console.error('Server error response (text):', errorText);
+        }
+        
+        throw new Error(`Analysis failed with status ${response.status}: ${errorDetails}`);
       }
       
-      const analysisData = await analysisResponse.json();
-      
-      if (!analysisData.success) {
-        throw new Error(analysisData.message || 'Analysis failed');
+      // Parse the JSON response
+      let data;
+      try {
+        data = await response.json();
+      } catch (error) {
+        const jsonError = error as Error;
+        throw new Error(`Failed to parse API response as JSON: ${jsonError.message}`);
       }
       
-      // Set analysis results in state
-      setAnalysisResults(analysisData.data);
+      // Check for API-level errors
+      if (data.success === false) {
+        throw new Error(data.error || 'Analysis failed without specific error message');
+      }
+      
+      // Store the analysis results with the same processing as in handleAnalyzeFile
+      console.log('Analysis results from API:', data);
+      
+      // More detailed logging to understand exactly what we're receiving
+      console.log('API Response Structure:', {
+        success: data.success,
+        hasDataProperty: !!data.data,
+        topLevelKeys: Object.keys(data),
+        dataKeys: data.data ? Object.keys(data.data) : 'No data property',
+        hasStrengthsInData: data.data?.strengths ? 'Yes' : 'No',
+        hasStrengthsAtTop: data.strengths ? 'Yes' : 'No',
+        hasSummaryInData: data.data?.summary ? 'Yes' : 'No',
+        hasSummaryAtTop: data.summary ? 'Yes' : 'No',
+      });
+      
+      // Check both possible data structures and determine which to use
+      const resultData = data.data || data;
+      
+      console.log('Using this result data for display:', resultData);
+      
+      // If resultData doesn't have the expected properties, but they exist elsewhere in the structure,
+      // create a properly formatted object
+      let formattedResults = { ...resultData };
+      
+      // Check if we need to construct a proper result object
+      if (!formattedResults.summary && !formattedResults.strengths) {
+        console.log('No summary or strengths found in expected locations, checking alternative locations');
+        
+        // Try to build the object from various possible places
+        formattedResults = {
+          summary: data.summary || data.data?.summary || "No summary available",
+          strengths: data.strengths || data.data?.strengths || [],
+          developmentAreas: data.developmentAreas || data.data?.developmentAreas || [],
+          recommendations: data.recommendations || data.data?.recommendations || []
+        };
+        
+        console.log('Constructed formatted results:', formattedResults);
+      }
+      
+      // Set the analysis results
+      setAnalysisResults(formattedResults);
       
       // Save the insights to the document
       await saveInsightsMutation.mutate({ 
         documentId: documentId, 
-        insights: analysisData.data 
+        insights: formattedResults 
       });
       
       // Success notification

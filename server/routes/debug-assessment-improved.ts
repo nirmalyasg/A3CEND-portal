@@ -792,5 +792,111 @@ router.post("/test-pdf-analysis", requireAuth, upload.single('pdfFile'), async (
   }
 });
 
+/**
+ * Analyze a document by URL
+ * This endpoint allows for analysis of a document that's already uploaded to S3
+ * using its URL directly, without requiring a new file upload
+ */
+router.post("/analyze-by-url", requireAuth, async (req: Request, res: Response) => {
+  console.log("⚡ Starting document analysis by URL", {
+    body: typeof req.body === 'object' ? Object.keys(req.body) : 'No body fields',
+    hasUrl: !!req.body.documentUrl,
+    documentId: req.body.documentId || 'No document ID provided'
+  });
+  
+  try {
+    // Check if document URL was provided
+    const documentUrl = req.body.documentUrl;
+    if (!documentUrl) {
+      console.error("🚫 No document URL provided");
+      return res.status(400).json({ 
+        success: false, 
+        error: "No document URL was provided. Please include 'documentUrl' in your request." 
+      });
+    }
+    
+    console.log(`📄 Processing document for analysis from URL: ${documentUrl}`);
+    
+    // Download the file from the URL
+    let pdfBuffer: Buffer;
+    try {
+      // Use node-fetch or axios to download the file
+      const response = await fetch(documentUrl);
+      if (!response.ok) {
+        throw new Error(`Failed to download document: ${response.status} ${response.statusText}`);
+      }
+      
+      pdfBuffer = Buffer.from(await response.arrayBuffer());
+      console.log(`Downloaded ${pdfBuffer.length} bytes from ${documentUrl}`);
+    } catch (downloadError) {
+      console.error("Error downloading document:", downloadError);
+      return res.status(500).json({
+        success: false,
+        error: `Failed to download document: ${downloadError instanceof Error ? downloadError.message : 'Unknown error'}`
+      });
+    }
+    
+    // Double-check buffer exists and has content
+    if (!pdfBuffer || pdfBuffer.length === 0) {
+      console.error("PDF buffer is empty after downloading");
+      return res.status(400).json({
+        success: false,
+        error: "Downloaded empty PDF file or failed to retrieve document"
+      });
+    }
+
+    // Extract text from PDF
+    console.log(`Parsing PDF for analysis from URL, size: ${pdfBuffer.length} bytes`);
+    
+    let pdfData;
+    try {
+      pdfData = await parsePdf(pdfBuffer);
+    } catch (pdfError: unknown) {
+      console.error("PDF parsing error:", pdfError);
+      return res.status(400).json({ 
+        success: false, 
+        error: `Failed to parse PDF: ${pdfError instanceof Error ? pdfError.message : 'Unknown PDF parsing error'}`
+      });
+    }
+    
+    const originalText = pdfData.text;
+    console.log(`Extracted ${originalText.length} characters from PDF`);
+    
+    // Preprocess the text
+    const preprocessedText = preprocessPdfText(originalText);
+    console.log(`Preprocessed ${preprocessedText.length} characters for analysis`);
+    
+    // Chunk the document
+    const chunks = chunkDocument(preprocessedText);
+    console.log(`Split document into ${chunks.length} chunks for analysis`);
+
+    // Check for authenticated user
+    const userId = req.user?.id;
+    if (!userId) {
+      console.error("⚠️ Authenticated user ID not found when analyzing PDF by URL");
+      console.log("Auth debug info:", {
+        isAuthenticated: req.isAuthenticated ? req.isAuthenticated() : false,
+        hasUser: !!req.user,
+        userId: req.user?.id
+      });
+    } else {
+      console.log(`✅ Confirmed authenticated user ID: ${userId}`);
+    }
+    
+    // Analyze the chunks
+    const analysisResults = await analyzeDocumentChunks(chunks, userId);
+    
+    // Return the analysis results
+    return res.json(analysisResults);
+    
+  } catch (error: unknown) {
+    console.error("Error in document analysis by URL:", error);
+    return res.status(500).json({ 
+      success: false, 
+      error: error instanceof Error ? error.message : 'Unknown error during document analysis' 
+    });
+  }
+});
+
 // Export the router for use in the application
 export { router as debugAssessmentImprovedRouter };
