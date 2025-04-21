@@ -2191,8 +2191,17 @@ export default function CoachDashboard() {
                             </Badge>
                           </div>
                           {slot.status === 'available' && (
-                            <Button variant="outline" size="sm">
-                              <Trash2 className="h-4 w-4" />
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => handleRemoveAvailabilitySlot(index)}
+                              disabled={addAvailabilityMutation.isPending}
+                            >
+                              {addAvailabilityMutation.isPending ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <Trash2 className="h-4 w-4" />
+                              )}
                             </Button>
                           )}
                         </div>
