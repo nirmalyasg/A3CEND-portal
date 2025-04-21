@@ -326,6 +326,78 @@ export default function AssessmentAnalysisPage() {
     },
   });
 
+  // Analyze a document directly from the report library
+  const handleAnalyzeDocument = async (documentId: number) => {
+    // Set state to indicate analysis is in progress
+    setIsAnalyzing(true);
+    setProcessingError(null);
+    setCurrentDocumentId(documentId);
+    
+    try {
+      // Find the document in our local cache
+      const document = documents?.find(doc => doc.id === documentId);
+      
+      if (!document) {
+        throw new Error('Document not found in cache. Please refresh the page and try again.');
+      }
+      
+      // Notify user that analysis has started
+      toast({
+        title: "Analysis Started",
+        description: `Analyzing document: ${document.title}`,
+      });
+      
+      console.log('Starting analysis for document by ID:', documentId);
+      
+      // Proceed directly to AI analysis using the document URL
+      const analysisResponse = await fetch(`/api/documents/${documentId}/analyze`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ documentId }),
+      });
+      
+      if (!analysisResponse.ok) {
+        const errorText = await analysisResponse.text();
+        throw new Error(`Failed to analyze document: ${analysisResponse.status} ${analysisResponse.statusText} - ${errorText}`);
+      }
+      
+      const analysisData = await analysisResponse.json();
+      
+      if (!analysisData.success) {
+        throw new Error(analysisData.message || 'Analysis failed');
+      }
+      
+      // Set analysis results in state
+      setAnalysisResults(analysisData.data);
+      
+      // Save the insights to the document
+      await saveInsightsMutation.mutate({ 
+        documentId: documentId, 
+        insights: analysisData.data 
+      });
+      
+      // Success notification
+      toast({
+        title: "Analysis Complete",
+        description: "Document has been successfully analyzed.",
+      });
+      
+    } catch (error: any) {
+      console.error('Error analyzing document:', error);
+      setProcessingError(error.message || 'Failed to analyze document');
+      
+      toast({
+        title: "Analysis Failed",
+        description: error.message || 'There was a problem analyzing the document',
+        variant: "destructive",
+      });
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+  
   // Handle file selection
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
@@ -490,6 +562,8 @@ export default function AssessmentAnalysisPage() {
     }
   };
 
+
+  
   // Analyze the file to get insights
   const handleAnalyzeFile = async () => {
     if (!file) {
@@ -1223,13 +1297,9 @@ export default function AssessmentAnalysisPage() {
                                 <Button 
                                   variant="ghost" 
                                   size="sm"
-                                  onClick={() => {
-                                    setFile(null);
-                                    setCurrentDocumentId(doc.id);
-                                    setActiveTab("upload");
-                                  }}
+                                  onClick={() => handleAnalyzeDocument(doc.id)}
                                 >
-                                  Analyze
+                                  Analyze with AI
                                 </Button>
                               )}
                               
