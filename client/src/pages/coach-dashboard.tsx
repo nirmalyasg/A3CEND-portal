@@ -1093,6 +1093,30 @@ export default function CoachDashboard() {
     });
   };
 
+  // Handle removing an availability slot
+  const handleRemoveAvailabilitySlot = (index: number) => {
+    if (!coachProfile?.availability?.availabilitySlots) return;
+    
+    // Create a copy of the availability slots array
+    const availabilitySlots = [...coachProfile.availability.availabilitySlots];
+    
+    // Remove the slot at the specified index
+    availabilitySlots.splice(index, 1);
+    
+    // Update the coach profile with the new array
+    addAvailabilityMutation.mutate({
+      availability: {
+        ...coachProfile.availability,
+        availabilitySlots
+      }
+    });
+    
+    toast({
+      title: 'Removing...',
+      description: 'Removing availability slot',
+    });
+  };
+
   // Handle updating general availability settings
   const handleUpdateGeneralAvailability = () => {
     updateCoachMutation.mutate({
