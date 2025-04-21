@@ -282,6 +282,10 @@
         const duration = parseInt(document.getElementById('duration').value);
         const endTime = new Date(startTime.getTime() + duration * 60000);
         
+        // Generate a simple UID for the event
+        const simpleUid = `${document.getElementById('title').value.replace(/[^a-zA-Z0-9]/g, '')}-${startTime.toISOString().split('T')[0]}`;
+        console.log(`Using simple UID: ${simpleUid}`);
+        
         // Create request payload
         const requestData = {
           event: {
@@ -347,6 +351,10 @@
         const startTime = new Date(document.getElementById('cancelStartTime').value);
         const duration = parseInt(document.getElementById('cancelDuration').value);
         const endTime = new Date(startTime.getTime() + duration * 60000);
+        
+        // Generate a simple UID for the event
+        const simpleUid = `${document.getElementById('cancelTitle').value.replace(/[^a-zA-Z0-9]/g, '')}-${startTime.toISOString().split('T')[0]}`;
+        console.log(`Using simple UID for cancellation: ${simpleUid}`);
         
         // Create request payload
         const requestData = {
