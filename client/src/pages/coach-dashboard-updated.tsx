@@ -2609,8 +2609,9 @@ const AvailabilityTab: React.FC<{
                 const isBooked = slot.status === 'booked';
                 const isTentative = slot.status === 'tentative';
                 
-                // Create a unique key using all slot properties
-                const slotKey = `slot-${slot.date}-${slot.startTime}-${slot.endTime}-${Math.random().toString(36).substr(2, 9)}`;
+                // Create a unique key based on slot properties (but avoid using Math.random() as it causes re-renders)
+                // Use a combination of date and time properties that should be unique for each slot
+                const slotKey = `slot-${slot.date}-${slot.startTime}-${slot.endTime}-${index}`;
                 
                 return (
                   <div 
@@ -3050,7 +3051,7 @@ export default function CoachDashboard() {
     });
   };
 
-  // Handle removing an availability slot with local state management
+  // Handle removing an availability slot with local state management and server persistence
   const handleRemoveAvailabilitySlot = async (index: number) => {
     if (!coachProfile?.availability?.availabilitySlots || !coachProfile?.id) {
       console.error("No availability slots found or coach ID missing");
@@ -3079,32 +3080,17 @@ export default function CoachDashboard() {
     
     try {
       // Create a complete profile update with the modified availability slots
+      // Must include ALL availability data to prevent overwrites
       const updatedProfile = {
+        id: coachProfile.id,  // Include the ID to ensure correct targeting
         availability: {
-          generalAvailability: coachProfile.availability.generalAvailability || "",
-          timezone: coachProfile.availability.timezone || "UTC",
-          recurringAvailability: coachProfile.availability.recurringAvailability || [],
-          availabilitySlots
+          ...coachProfile.availability,  // Copy ALL existing availability properties
+          availabilitySlots   // Override only the slots
         }
       };
       
       console.log("Sending updated profile:", JSON.stringify(updatedProfile));
-      
-      // First update local state for immediate UI feedback
-      if (coachProfileResponse && coachProfileResponse.success && coachProfileResponse.data) {
-        // Create a new object to trigger a re-render
-        const updatedCoachProfile = {
-          ...coachProfileResponse.data,
-          availability: {
-            ...coachProfileResponse.data.availability,
-            availabilitySlots: [...availabilitySlots]
-          }
-        };
-        
-        // Update the response data
-        coachProfileResponse.data = updatedCoachProfile;
-      }
-      
+
       // Make a direct API call to persist the changes
       const response = await fetch(`/api/coaches/${coachProfile.id}`, {
         method: 'PATCH',
@@ -3112,6 +3098,7 @@ export default function CoachDashboard() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(updatedProfile),
+        cache: 'no-cache' // Ensure we don't use cached responses
       });
       
       if (!response.ok) {
@@ -3121,8 +3108,20 @@ export default function CoachDashboard() {
       const data = await response.json();
       console.log("Successfully removed availability slot, server response:", data);
       
-      // Force a refetch and invalidate the query to ensure data consistency
+      // Forcibly invalidate and refetch data to ensure UI is in sync with server
+      queryClient.removeQueries({ queryKey: ['/api/coach/profile'] });
       queryClient.invalidateQueries({ queryKey: ['/api/coach/profile'] });
+      
+      // Force a refetch with new data
+      const updatedCoachData = await refetchProfile();
+      console.log("Updated coach data after refetch:", updatedCoachData);
+      
+      // Log the updated availability slots to verify the removal worked
+      if (updatedCoachData.data && updatedCoachData.data.success && updatedCoachData.data.data) {
+        const updatedSlots = updatedCoachData.data.data.availability.availabilitySlots || [];
+        console.log("Server-side availability slots after deletion:", updatedSlots);
+        console.log("Number of slots after deletion:", updatedSlots.length);
+      }
       
       // Show success message
       toast({
@@ -3130,7 +3129,20 @@ export default function CoachDashboard() {
         description: 'Availability slot removed successfully',
       });
       
-      // No need to update local state again since we already did it earlier
+      // For immediate UI feedback, manually update the profile while waiting for refetch
+      if (coachProfileResponse && coachProfileResponse.success && coachProfileResponse.data) {
+        // Create a new object to trigger a re-render, using spread to avoid reference issues
+        const tempUpdatedProfile = {
+          ...coachProfileResponse.data,
+          availability: {
+            ...coachProfileResponse.data.availability,
+            availabilitySlots: [...availabilitySlots]
+          }
+        };
+        
+        // Force update of the component state
+        coachProfileResponse.data = tempUpdatedProfile;
+      }
       
     } catch (error) {
       console.error("Error removing availability slot:", error);
