@@ -5185,31 +5185,101 @@ Format your response as a structured JSON with the following fields:
       
       console.log(`Checked for existing assignments: found ${existingAssignments.length}`);
       
+      let createdAssignment;
+      
       if (existingAssignments.length > 0) {
         console.log("Assignment already exists for this employee and learning path");
-        return existingAssignments[0];
+        createdAssignment = existingAssignments[0];
+      } else {
+        // Create an object with only the fields defined in the database schema
+        const cleanedAssignment = {
+          learningPathId: assignment.learningPathId,
+          employeeId: assignment.employeeId,
+          assignedAt: assignment.assignedAt,
+          dueDate: assignment.dueDate,
+          status: assignment.status || 'in_progress',
+          progress: assignment.progress || 0,
+          completedAt: assignment.completedAt
+        };
+        
+        console.log("Using cleaned assignment data:", JSON.stringify(cleanedAssignment, null, 2));
+        
+        const [created] = await db
+          .insert(learningPathAssignments)
+          .values(cleanedAssignment)
+          .returning();
+        
+        console.log("Successfully created employee learning path assignment:", JSON.stringify(created, null, 2));
+        createdAssignment = created;
       }
       
-      // Create an object with only the fields defined in the database schema
-      const cleanedAssignment = {
-        learningPathId: assignment.learningPathId,
-        employeeId: assignment.employeeId,
-        assignedAt: assignment.assignedAt,
-        dueDate: assignment.dueDate,
-        status: assignment.status || 'in_progress',
-        progress: assignment.progress || 0,
-        completedAt: assignment.completedAt
-      };
+      // Now, assign all the components in this learning path to the user
+      // First get the learning path to access its components
+      const [learningPath] = await db
+        .select()
+        .from(learningPaths)
+        .where(eq(learningPaths.id, assignment.learningPathId));
+        
+      if (learningPath && learningPath.components?.sequence) {
+        console.log(`Learning path has ${learningPath.components.sequence.length} components. Setting up component progress records.`);
+        
+        // Get user ID from employee ID
+        const [employee] = await db
+          .select()
+          .from(hrmsProfiles)
+          .where(eq(hrmsProfiles.employeeId, assignment.employeeId));
+          
+        if (employee && employee.userId) {
+          const userId = employee.userId;
+          console.log(`Found user ID ${userId} for employee ${assignment.employeeId}`);
+          
+          // Create component progress entries for each component in the learning path
+          for (const component of learningPath.components.sequence) {
+            try {
+              // Check if progress record already exists
+              const existingProgress = await db
+                .select()
+                .from(learningPathComponentProgress)
+                .where(and(
+                  eq(learningPathComponentProgress.learningPathId, assignment.learningPathId),
+                  eq(learningPathComponentProgress.userId, userId),
+                  eq(learningPathComponentProgress.componentType, component.type),
+                  eq(learningPathComponentProgress.componentId, component.componentId)
+                ));
+                
+              if (existingProgress.length === 0) {
+                // Create new progress record for this component
+                console.log(`Creating progress record for component ${component.componentId} of type ${component.type}`);
+                
+                await db
+                  .insert(learningPathComponentProgress)
+                  .values({
+                    learningPathId: assignment.learningPathId,
+                    userId: userId,
+                    componentType: component.type,
+                    componentId: component.componentId,
+                    completionStatus: 'not_started',
+                    createdAt: new Date(),
+                    updatedAt: new Date()
+                  });
+                  
+                console.log(`Created component progress record for ${component.type} ${component.componentId}`);
+              } else {
+                console.log(`Progress record already exists for component ${component.componentId} of type ${component.type}`);
+              }
+            } catch (componentError) {
+              console.error(`Error creating component progress for ${component.type} ${component.componentId}:`, componentError);
+              // Continue with other components even if one fails
+            }
+          }
+        } else {
+          console.warn(`Could not find user ID for employee ${assignment.employeeId}. Component progress not created.`);
+        }
+      } else {
+        console.log(`Learning path ${assignment.learningPathId} has no components or could not be found.`);
+      }
       
-      console.log("Using cleaned assignment data:", JSON.stringify(cleanedAssignment, null, 2));
-      
-      const [created] = await db
-        .insert(learningPathAssignments)
-        .values(cleanedAssignment)
-        .returning();
-      
-      console.log("Successfully created employee learning path assignment:", JSON.stringify(created, null, 2));
-      return created;
+      return createdAssignment;
     } catch (error) {
       console.error("Error in assignLearningPathToEmployee:", error);
       throw error;
@@ -5231,28 +5301,102 @@ Format your response as a structured JSON with the following fields:
       
       console.log(`Checked for existing cohort assignments: found ${existingAssignments.length}`);
       
+      let createdAssignment;
+      
       if (existingAssignments.length > 0) {
         console.log("Assignment already exists for this cohort and learning path");
-        return existingAssignments[0];
+        createdAssignment = existingAssignments[0];
+      } else {
+        // Create a clean object with only the allowed fields
+        const cleanedAssignment = {
+          learningPathId: assignment.learningPathId,
+          cohortId: assignment.cohortId,
+          assignedAt: assignment.assignedAt,
+          dueDate: assignment.dueDate
+        };
+        
+        console.log("Using cleaned assignment data:", JSON.stringify(cleanedAssignment, null, 2));
+        
+        const [created] = await db
+          .insert(cohortLearningPathAssignments)
+          .values(cleanedAssignment)
+          .returning();
+        
+        console.log("Successfully created cohort learning path assignment:", JSON.stringify(created, null, 2));
+        createdAssignment = created;
       }
       
-      // Create a clean object with only the allowed fields
-      const cleanedAssignment = {
-        learningPathId: assignment.learningPathId,
-        cohortId: assignment.cohortId,
-        assignedAt: assignment.assignedAt,
-        dueDate: assignment.dueDate
-      };
+      // Now, fetch the learning path to access its components
+      const [learningPath] = await db
+        .select()
+        .from(learningPaths)
+        .where(eq(learningPaths.id, assignment.learningPathId));
       
-      console.log("Using cleaned assignment data:", JSON.stringify(cleanedAssignment, null, 2));
+      if (learningPath && learningPath.components?.sequence) {
+        console.log(`Learning path has ${learningPath.components.sequence.length} components. Setting up component progress records for all users in cohort.`);
+        
+        // Get all employees in this cohort that have user accounts
+        const employees = await db
+          .select()
+          .from(hrmsProfiles)
+          .where(and(
+            eq(hrmsProfiles.cohortId, assignment.cohortId),
+            isNull(hrmsProfiles.userId).not() // Only include employees with user accounts
+          ));
+        
+        console.log(`Found ${employees.length} employees in cohort ${assignment.cohortId} with user accounts`);
+        
+        // For each employee in the cohort, create component progress records
+        for (const employee of employees) {
+          if (!employee.userId) continue; // Skip if no user ID (should be caught by the query above, but just in case)
+          
+          console.log(`Processing component progress for user ${employee.userId} (employee ${employee.employeeId})`);
+          
+          // Create component progress entries for each component in the learning path
+          for (const component of learningPath.components.sequence) {
+            try {
+              // Check if progress record already exists
+              const existingProgress = await db
+                .select()
+                .from(learningPathComponentProgress)
+                .where(and(
+                  eq(learningPathComponentProgress.learningPathId, assignment.learningPathId),
+                  eq(learningPathComponentProgress.userId, employee.userId),
+                  eq(learningPathComponentProgress.componentType, component.type),
+                  eq(learningPathComponentProgress.componentId, component.componentId)
+                ));
+                
+              if (existingProgress.length === 0) {
+                // Create new progress record for this component
+                console.log(`Creating progress record for component ${component.componentId} of type ${component.type} for user ${employee.userId}`);
+                
+                await db
+                  .insert(learningPathComponentProgress)
+                  .values({
+                    learningPathId: assignment.learningPathId,
+                    userId: employee.userId,
+                    componentType: component.type,
+                    componentId: component.componentId,
+                    completionStatus: 'not_started',
+                    createdAt: new Date(),
+                    updatedAt: new Date()
+                  });
+                  
+                console.log(`Created component progress record for ${component.type} ${component.componentId} for user ${employee.userId}`);
+              } else {
+                console.log(`Progress record already exists for component ${component.componentId} of type ${component.type} for user ${employee.userId}`);
+              }
+            } catch (componentError) {
+              console.error(`Error creating component progress for ${component.type} ${component.componentId} for user ${employee.userId}:`, componentError);
+              // Continue with other components even if one fails
+            }
+          }
+        }
+      } else {
+        console.log(`Learning path ${assignment.learningPathId} has no components or could not be found.`);
+      }
       
-      const [created] = await db
-        .insert(cohortLearningPathAssignments)
-        .values(cleanedAssignment)
-        .returning();
-      
-      console.log("Successfully created cohort learning path assignment:", JSON.stringify(created, null, 2));
-      return created;
+      return createdAssignment;
     } catch (error) {
       console.error("Error in assignLearningPathToCohort:", error);
       throw error;
