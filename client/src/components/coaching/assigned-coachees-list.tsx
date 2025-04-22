@@ -176,8 +176,8 @@ export default function AssignedCoacheesList({ coachId, onSelectLearner, selecte
   const assignments = assignmentsResponse?.success ? (assignmentsResponse.data || []) : [];
   
   // Extract the goals data 
-  const goals = goalsResponse?.success ? (goalsResponse.data || []) : [];
-  console.log('Fetched goals for learner:', selectedLearnerForGoals, goals);
+  const goals = goalsResponse?.success ? (goalsResponse.goals || []) : [];
+  console.log('Fetched goals for learner:', selectedLearnerForGoals, goalsResponse);
 
   return (
     <>
