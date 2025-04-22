@@ -978,11 +978,17 @@ router.get('/skills', isAuthenticated, async (req: Request, res: Response) => {
 
 // Get skills relevant to the current user (based on their assessments and profile)
 router.get('/user-relevant-skills', isAuthenticated, async (req: Request, res: Response) => {
+  // Set content type to application/json explicitly
+  res.setHeader('Content-Type', 'application/json');
+  
   try {
     const userId = req.user?.id;
     if (!userId) {
       console.log('[SKILLS API] No user ID available, returning empty skills array');
-      return res.status(200).json({ skills: [] });
+      return res.status(200).json({ 
+        success: true,
+        skills: [] 
+      });
     }
     
     console.log('[SKILLS API] Fetching skills for user:', userId);
@@ -1105,11 +1111,15 @@ router.get('/learning-paths', isAuthenticated, async (req: Request, res: Respons
 
 // Get learning paths relevant to the current user
 router.get('/user-relevant-learning-paths', isAuthenticated, async (req: Request, res: Response) => {
+  // Set content type to application/json explicitly
+  res.setHeader('Content-Type', 'application/json');
+  
   try {
     const userId = req.user?.id;
     if (!userId) {
       console.log('[DEV PLAN API] No user ID available, returning empty learning paths data');
       return res.status(200).json({
+        success: true,
         learningPaths: [],
         assignedLearningPathIds: [],
         hasAssignedLearningPath: false
