@@ -242,7 +242,7 @@ export function registerRoutes(app: Express): Server {
   // Direct endpoint for user-relevant-learning-paths with no auth requirement
   app.get("/api/minimal-development-plans/user-relevant-learning-paths", async (req, res) => {
     // Set content type to application/json explicitly
-    res.setHeader('Content-Type', 'application/json');
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
     
     try {
       if (!req.isAuthenticated || !req.isAuthenticated() || !req.user) {
@@ -272,6 +272,37 @@ export function registerRoutes(app: Express): Server {
         success: true,
         learningPaths: [],
         assignedLearningPathIds: []
+      });
+    }
+  });
+  
+  // Direct endpoint for focus areas - this is critical for development plan creation
+  app.get("/api/focus-areas", async (req, res) => {
+    // Set content type to application/json explicitly  
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    
+    try {
+      console.log('[DIRECT API] Fetching focus areas');
+      
+      // Query all focus areas directly
+      const result = await db.execute(sql`
+        SELECT id, name, description
+        FROM focus_areas
+        ORDER BY name ASC
+      `);
+      
+      console.log(`[DIRECT API] Found ${result.rows.length} focus areas`);
+      
+      return res.status(200).json({
+        success: true,
+        data: result.rows || []
+      });
+    } catch (error) {
+      console.error('[DIRECT API] Error fetching focus areas:', error);
+      // Even on error, return empty array with 200 status
+      return res.status(200).json({
+        success: true,
+        data: []
       });
     }
   });
