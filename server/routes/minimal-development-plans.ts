@@ -1035,14 +1035,14 @@ router.get('/user-relevant-learning-paths', isAuthenticated, async (req: Request
   try {
     const userId = req.user?.id;
     if (!userId) {
-      return res.status(401).json({ success: false, message: 'User not authenticated' });
+      return res.json({
+        learningPaths: [],
+        assignedLearningPathIds: [],
+        hasAssignedLearningPath: false
+      });
     }
 
     console.log('[DEV PLAN API] Fetching learning paths for user:', userId);
-    
-    // SIMPLIFIED APPROACH: Just return all learning paths
-    // This will ensure the development plan creation dialog works
-    // and users can select from available learning paths
     
     interface LearningPath {
       id: number;
@@ -1051,13 +1051,63 @@ router.get('/user-relevant-learning-paths', isAuthenticated, async (req: Request
     }
     
     try {
-      // Get all learning paths without any filters
+      // 1. First, get the employee ID for this user from hrms_profiles
+      const hrmsProfileResult = await db.execute(sql`
+        SELECT employee_id 
+        FROM hrms_profiles 
+        WHERE user_id = ${userId}
+      `);
+      
+      // Extract employee ID or use a placeholder if not found
+      let employeeId = '';
+      if (hrmsProfileResult.rows && hrmsProfileResult.rows.length > 0) {
+        employeeId = hrmsProfileResult.rows[0].employee_id;
+        console.log('[DEV PLAN API] Found employee ID for user:', employeeId);
+      } else {
+        console.log('[DEV PLAN API] No HRMS profile found for user. Will only show all available learning paths.');
+      }
+      
+      // 2. Get all learning paths (for dropdown options)
       const allPathsResult = await db.execute(sql`
         SELECT id, title, description 
         FROM learning_paths
         ORDER BY title ASC
       `);
       
+      // 3. Get learning paths assigned to this user if we have an employee ID
+      let assignedPathIds: number[] = [];
+      if (employeeId) {
+        const assignedPathsResult = await db.execute(sql`
+          SELECT learning_path_id 
+          FROM learning_path_assignments 
+          WHERE employee_id = ${employeeId}
+        `);
+        
+        assignedPathIds = assignedPathsResult.rows?.map((row: any) => row.learning_path_id) || [];
+        console.log('[DEV PLAN API] Found assigned learning path IDs:', assignedPathIds);
+      }
+      
+      // 4. Get learning paths from cohort assignments
+      if (employeeId) {
+        const cohortPathsResult = await db.execute(sql`
+          SELECT clpa.learning_path_id 
+          FROM cohort_learning_path_assignments clpa
+          JOIN employee_cohorts ec ON clpa.cohort_id = ec.id
+          WHERE ec.employee_ids @> ARRAY[${employeeId}]
+        `);
+        
+        const cohortPathIds = cohortPathsResult.rows?.map((row: any) => row.learning_path_id) || [];
+        console.log('[DEV PLAN API] Found cohort learning path IDs:', cohortPathIds);
+        
+        // Add unique path IDs from cohorts
+        cohortPathIds.forEach(id => {
+          if (!assignedPathIds.includes(id)) {
+            assignedPathIds.push(id);
+          }
+        });
+      }
+      
+      // Map all learning paths to the expected format
       const learningPaths = (allPathsResult.rows || []).map((path: any): LearningPath => ({
         id: path.id,
         title: path.title || 'Untitled Learning Path',
@@ -1065,12 +1115,13 @@ router.get('/user-relevant-learning-paths', isAuthenticated, async (req: Request
       }));
       
       console.log('[DEV PLAN API] Found learning paths (count):', learningPaths.length);
+      console.log('[DEV PLAN API] Assigned learning path IDs:', assignedPathIds);
       
-      // Return a successful response with the learning paths
+      // Return a successful response with the learning paths and assignments
       return res.json({
         learningPaths,
-        assignedLearningPathIds: [],
-        hasAssignedLearningPath: false
+        assignedLearningPathIds: assignedPathIds,
+        hasAssignedLearningPath: assignedPathIds.length > 0
       });
     } catch (dbError) {
       console.error('[DEV PLAN API] Database error:', dbError);
