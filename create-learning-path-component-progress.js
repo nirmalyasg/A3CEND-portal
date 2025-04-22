@@ -7,10 +7,10 @@
  * 2. For each assignment, get the associated learning path
  * 3. Create component progress records for each component in the learning path
  * 
- * Run with: node create-learning-path-component-progress.js
+ * Run with: npx tsx create-learning-path-component-progress.js
  */
 
-const { db, sql } = require('./server/db');
+import { db, sql } from './server/db';
 
 async function createMissingComponentProgress() {
   try {
@@ -30,14 +30,25 @@ async function createMissingComponentProgress() {
     console.log(`Found ${directAssignmentsResult.rows.length} direct learning path assignments with user accounts`);
     
     // 2. Get all cohort assignments and their associated employees
+    // First get all cohort assignments
     const cohortAssignmentsResult = await db.execute(sql`
-      SELECT 
-        clpa.learning_path_id,
-        hp.user_id,
-        hp.employee_id
-      FROM cohort_learning_path_assignments clpa
-      JOIN hrms_profiles hp ON hp.cohort_id = clpa.cohort_id
-      WHERE hp.user_id IS NOT NULL
+      WITH cohort_assignments AS (
+        SELECT clpa.cohort_id, clpa.learning_path_id
+        FROM cohort_learning_path_assignments clpa
+      ),
+      cohort_employees AS (
+        SELECT 
+          ca.learning_path_id,
+          hp.user_id,
+          hp.employee_id
+        FROM cohort_assignments ca
+        CROSS JOIN LATERAL unnest(
+          (SELECT ec.employee_ids FROM employee_cohorts ec WHERE ec.id = ca.cohort_id)
+        ) AS cohort_employee_id
+        JOIN hrms_profiles hp ON hp.employee_id = cohort_employee_id
+        WHERE hp.user_id IS NOT NULL
+      )
+      SELECT * FROM cohort_employees
     `);
     
     console.log(`Found ${cohortAssignmentsResult.rows.length} cohort learning path assignments with user accounts`);
