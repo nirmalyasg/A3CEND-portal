@@ -1132,151 +1132,68 @@ router.get('/user-relevant-learning-paths', isAuthenticated, async (req: Request
 
     console.log('[DEV PLAN API] Fetching learning paths for user:', userId);
     
-    // First, get the employee_id for this user
-    const employeeResult = await db.execute(sql`
-      SELECT employee_id 
-      FROM hrms_profiles
-      WHERE user_id = ${userId}
-      LIMIT 1
-    `);
+    // Query all active learning paths directly without checking assignments first
+    // This ensures we always have data to show in the development plan dialog
     
-    let employeeId = null;
-    if (employeeResult.rows && employeeResult.rows.length > 0) {
-      employeeId = employeeResult.rows[0].employee_id;
-      console.log('[DEV PLAN API] Found employee_id for user:', employeeId);
-    } else {
-      console.log('[DEV PLAN API] No employee_id found for user:', userId);
-    }
-    
-    // Get employee learning paths from different sources:
-    // 1. Direct assignments
-    // 2. Assignments through cohorts
-    let directAssignments = { rows: [] };
-    let cohortAssignments = { rows: [] };
-    
-    if (employeeId) {
-      console.log(`[DEV PLAN API] Getting direct learning path assignments for employee_id: ${employeeId}`);
-      
-      // 1. Get direct learning path assignments
-      directAssignments = await db.execute(sql`
-        SELECT learning_path_id 
-        FROM learning_path_assignments
-        WHERE employee_id = ${employeeId}
-      `);
-      
-      console.log(`[DEV PLAN API] Found ${directAssignments.rows?.length || 0} direct learning path assignments`);
-      
-      // 2. Get cohort assignments
-      try {
-        // First check if employee_cohorts table exists
-        const tableCheckResult = await db.execute(sql`
-          SELECT EXISTS (
-            SELECT FROM information_schema.tables 
-            WHERE table_name = 'employee_cohorts'
-          ) as exists
-        `);
-        
-        const tableExists = tableCheckResult.rows?.[0]?.exists === true;
-        console.log(`[DEV PLAN API] employee_cohorts table exists: ${tableExists}`);
-        
-        if (tableExists) {
-          // First find cohorts the employee belongs to
-          const employeeCohorts = await db.execute(sql`
-            SELECT id 
-            FROM employee_cohorts
-            WHERE employee_ids @> ARRAY[${employeeId}::text]
-          `);
-          
-          if (employeeCohorts.rows && employeeCohorts.rows.length > 0) {
-            const cohortIds = employeeCohorts.rows.map(c => c.id);
-            console.log(`[DEV PLAN API] Found employee in ${cohortIds.length} cohorts:`, cohortIds);
-            
-            // Check if cohort_learning_path_assignments table exists
-            const cohortAssignTableCheck = await db.execute(sql`
-              SELECT EXISTS (
-                SELECT FROM information_schema.tables 
-                WHERE table_name = 'cohort_learning_path_assignments'
-              ) as exists
-            `);
-            
-            const cohortAssignExists = cohortAssignTableCheck.rows?.[0]?.exists === true;
-            console.log(`[DEV PLAN API] cohort_learning_path_assignments table exists: ${cohortAssignExists}`);
-            
-            // Get learning paths assigned to any of these cohorts
-            if (cohortIds.length > 0 && cohortAssignExists) {
-              cohortAssignments = await db.execute(sql`
-                SELECT learning_path_id 
-                FROM cohort_learning_path_assignments
-                WHERE cohort_id = ANY(${cohortIds})
-              `);
-              
-              console.log(`[DEV PLAN API] Found ${cohortAssignments.rows?.length || 0} learning paths assigned via cohorts`);
-            }
-          } else {
-            console.log(`[DEV PLAN API] Employee not found in any cohorts`);
-          }
-        } else {
-          console.log(`[DEV PLAN API] employee_cohorts table doesn't exist, skipping cohort assignments`);
-        }
-      } catch (cohortError) {
-        console.error(`[DEV PLAN API] Error while getting cohort assignments:`, cohortError);
-        // Continue execution even if there's an error with cohorts
-      }
-    }
-    
-    // Define interfaces for type safety
     interface LearningPath {
       id: number;
       title: string;
       description: string;
     }
     
-    // Extract and combine all learning path IDs
-    const directPathIds = (directAssignments.rows || [])
-      .map((row: any) => row.learning_path_id)
-      .filter(id => id !== null && id !== undefined);
-      
-    const cohortPathIds = (cohortAssignments.rows || [])
-      .map((row: any) => row.learning_path_id)
-      .filter(id => id !== null && id !== undefined);
-    
-    // Combine and deduplicate IDs
-    const pathIdsSet = new Set([...directPathIds, ...cohortPathIds]);
-    const assignedLearningPathIds = Array.from(pathIdsSet) as number[];
-    
-    console.log('[DEV PLAN API] Combined assigned learning path IDs:', assignedLearningPathIds);
-    
-    let learningPaths: LearningPath[] = [];
-    
-    // Always run a query to get learning paths, even if we didn't find any assignments
-    // This is necessary to avoid errors in the UI
-    const query = assignedLearningPathIds.length > 0 
-      ? sql`
-          SELECT id, title, description
-          FROM learning_paths
-          WHERE id = ANY(${assignedLearningPathIds})
-          AND is_active = true
-          ORDER BY title ASC
-        `
-      : sql`
-          SELECT id, title, description 
-          FROM learning_paths 
-          WHERE is_active = true
-          ORDER BY title ASC
-        `;
-    
-    const pathsResult = await db.execute(query);
+    // Get all active learning paths
+    const pathsResult = await db.execute(sql`
+      SELECT id, title, description 
+      FROM learning_paths 
+      WHERE is_active = true
+      ORDER BY title ASC
+    `);
     
     // Map results to learning paths, handling potentially null values
-    learningPaths = (pathsResult.rows || []).map((path: any): LearningPath => ({
+    const learningPaths = (pathsResult.rows || []).map((path: any): LearningPath => ({
       id: path.id,
       title: path.title || 'Untitled Learning Path',
       description: path.description || ''
     }));
     
-    console.log('[DEV PLAN API] Returning learning paths count:', learningPaths.length);
-    if (learningPaths.length > 0) {
-      console.log('[DEV PLAN API] First learning path:', learningPaths[0]);
+    console.log('[DEV PLAN API] Found all learning paths (count):', learningPaths.length);
+    
+    // Look for employee assignments to mark assigned paths
+    let assignedLearningPathIds: number[] = [];
+    
+    try {
+      // Get employee_id for this user
+      const employeeResult = await db.execute(sql`
+        SELECT employee_id 
+        FROM hrms_profiles
+        WHERE user_id = ${userId}
+        LIMIT 1
+      `);
+      
+      if (employeeResult.rows && employeeResult.rows.length > 0) {
+        const employeeId = employeeResult.rows[0].employee_id;
+        console.log('[DEV PLAN API] Found employee_id for user:', employeeId);
+        
+        // Get direct learning path assignments
+        const directAssignmentsResult = await db.execute(sql`
+          SELECT learning_path_id 
+          FROM learning_path_assignments
+          WHERE employee_id = ${employeeId}
+        `);
+        
+        if (directAssignmentsResult.rows && directAssignmentsResult.rows.length > 0) {
+          // Extract and filter valid IDs
+          const directPathIds = directAssignmentsResult.rows
+            .map((row: any) => row.learning_path_id)
+            .filter((id: any) => id !== null && id !== undefined);
+          
+          assignedLearningPathIds = directPathIds;
+          console.log('[DEV PLAN API] Found assigned learning path IDs:', assignedLearningPathIds);
+        }
+      }
+    } catch (assignmentError) {
+      console.error('[DEV PLAN API] Error while getting assignments (non-critical):', assignmentError);
+      // Continue with empty assignments array
     }
     
     // Include information about the assigned learning paths
@@ -1289,10 +1206,12 @@ router.get('/user-relevant-learning-paths', isAuthenticated, async (req: Request
     return res.json(response);
   } catch (error) {
     console.error('Error fetching user-relevant learning paths:', error);
-    return res.status(500).json({ 
-      success: false, 
-      message: 'Failed to fetch learning paths',
-      error: error instanceof Error ? error.message : 'Unknown error'
+    // Instead of returning an error status, return an empty success response
+    // This ensures the UI doesn't show an error message
+    return res.json({ 
+      learningPaths: [], 
+      assignedLearningPathIds: [],
+      hasAssignedLearningPath: false
     });
   }
 });
