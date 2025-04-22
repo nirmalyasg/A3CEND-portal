@@ -293,6 +293,69 @@ export function registerRoutes(app: Express): Server {
       
       console.log(`[DIRECT API] Found ${result.rows.length} focus areas`);
       
+      // If the focus_areas table is empty or doesn't exist, create some default focus areas
+      if (!result.rows || result.rows.length === 0) {
+        console.log('[DIRECT API] No focus areas found, creating defaults');
+        
+        try {
+          // First check if the table exists
+          const tableCheck = await db.execute(sql`
+            SELECT EXISTS (
+              SELECT FROM information_schema.tables 
+              WHERE table_name = 'focus_areas'
+            )
+          `);
+          
+          const tableExists = tableCheck.rows && tableCheck.rows[0] && tableCheck.rows[0].exists;
+          
+          if (tableExists) {
+            // Table exists, insert some default focus areas
+            const defaultFocusAreas = [
+              { name: 'Leadership Development', description: 'Improving leadership skills and capabilities' },
+              { name: 'Technical Skills', description: 'Enhancing job-specific technical competencies' },
+              { name: 'Communication', description: 'Developing effective communication skills' },
+              { name: 'Problem Solving', description: 'Improving analytical and problem-solving abilities' },
+              { name: 'Teamwork', description: 'Enhancing collaboration and team effectiveness' }
+            ];
+            
+            // Insert the default focus areas
+            for (const focusArea of defaultFocusAreas) {
+              await db.execute(sql`
+                INSERT INTO focus_areas (name, description, created_at, updated_at)
+                VALUES (${focusArea.name}, ${focusArea.description}, NOW(), NOW())
+              `);
+            }
+            
+            // Query again to get the newly inserted focus areas
+            const newResult = await db.execute(sql`
+              SELECT id, name, description
+              FROM focus_areas
+              ORDER BY name ASC
+            `);
+            
+            console.log(`[DIRECT API] Created ${defaultFocusAreas.length} default focus areas`);
+            
+            return res.status(200).json({
+              success: true,
+              data: newResult.rows || []
+            });
+          } else {
+            // Table doesn't exist, return an empty array
+            console.log('[DIRECT API] focus_areas table does not exist');
+            return res.status(200).json({
+              success: true,
+              data: []
+            });
+          }
+        } catch (innerError) {
+          console.error('[DIRECT API] Error creating default focus areas:', innerError);
+          return res.status(200).json({
+            success: true,
+            data: []
+          });
+        }
+      }
+      
       return res.status(200).json({
         success: true,
         data: result.rows || []
@@ -363,23 +426,41 @@ export function registerRoutes(app: Express): Server {
       const userId = req.user.id;
       console.log(`[DIRECT API] Creating development plan for authenticated user: ${userId}`);
       
-      // Extract plan data from request
+      // Log the incoming request body for debugging
+      console.log('[DIRECT API] Received plan data:', JSON.stringify(req.body));
+      
+      // Extract plan data from request, ensuring proper date format
+      // Only include fields that are defined in the schema to prevent issues
       const planData = {
-        ...req.body,
         userId,
+        title: req.body.title,
+        description: req.body.description || '',
+        startDate: req.body.startDate ? new Date(req.body.startDate) : new Date(),
+        endDate: req.body.endDate ? new Date(req.body.endDate) : null,
+        status: req.body.status || 'draft',
+        focusAreaId: req.body.focusAreaId || null,
         createdAt: new Date(),
         updatedAt: new Date()
       };
+      
+      console.log('[DIRECT API] Processed plan data:', JSON.stringify(planData));
       
       // Insert plan
       const [insertedPlan] = await db.insert(developmentPlans)
         .values(planData)
         .returning();
       
-      return res.status(201).json(insertedPlan);
+      return res.status(201).json({
+        success: true,
+        data: insertedPlan
+      });
     } catch (error) {
       console.error('[DIRECT API] Error creating development plan:', error);
-      return res.status(500).json({ success: false, message: 'Failed to create development plan' });
+      return res.status(500).json({ 
+        success: false, 
+        message: 'Failed to create development plan',
+        error: error instanceof Error ? error.message : String(error)
+      });
     }
   });
   
