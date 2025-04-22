@@ -18,6 +18,7 @@ import CoachingSessionCard from '@/components/coaching/CoachingSessionCard';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { format } from 'date-fns';
 
 // Define coach-learner assignment interface for type checking
@@ -2652,20 +2653,41 @@ const AvailabilityTab: React.FC<{
                         
                         {/* Only show delete button for available slots and when in edit mode */}
                         {!isBooked && !isTentative && showEditProfile && (
-                          <Button 
-                            variant="ghost" 
-                            size="sm"
-                            className="text-red-500 hover:text-red-700 hover:bg-red-50"
-                            onClick={() => handleRemoveAvailabilitySlot(index)}
-                            disabled={addAvailabilityMutation.isPending}
-                          >
-                            {addAvailabilityMutation.isPending ? (
-                              <Loader2 className="h-4 w-4 animate-spin mr-1" />
-                            ) : (
-                              <Trash2 className="h-4 w-4 mr-1" />
-                            )}
-                            Delete
-                          </Button>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button 
+                                variant="ghost" 
+                                size="sm"
+                                className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                                disabled={addAvailabilityMutation.isPending}
+                              >
+                                {addAvailabilityMutation.isPending ? (
+                                  <Loader2 className="h-4 w-4 animate-spin mr-1" />
+                                ) : (
+                                  <Trash2 className="h-4 w-4 mr-1" />
+                                )}
+                                Delete
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Delete Availability Slot</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Are you sure you want to delete this availability slot for {new Date(slot.date).toLocaleDateString()} from {slot.startTime} to {slot.endTime}?
+                                  This action cannot be undone.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction 
+                                  className="bg-red-500 hover:bg-red-600"
+                                  onClick={() => handleRemoveAvailabilitySlot(index)}
+                                >
+                                  Delete Slot
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
                         )}
                       </div>
                     </div>
@@ -3079,82 +3101,91 @@ export default function CoachDashboard() {
       return;
     }
     
-    console.log("Removing availability slot at index:", index);
-    console.log("Current slots before removal:", JSON.stringify(coachProfile.availability.availabilitySlots));
+    console.log("DELETE SLOT - Removing availability slot at index:", index);
+    console.log("DELETE SLOT - Current slots before removal:", JSON.stringify(coachProfile.availability.availabilitySlots));
     
-    // Create a new array without the slot to be removed (rather than modifying the original)
-    const updatedSlots = coachProfile.availability.availabilitySlots.filter((_, i) => i !== index);
-    console.log("Filtered slots after removal:", JSON.stringify(updatedSlots));
+    // Create a deep copy of the availability object to prevent reference issues
+    const availabilityCopy = JSON.parse(JSON.stringify(coachProfile.availability));
     
-    // Show removing toast
+    // Create a new array without the slot to be removed
+    availabilityCopy.availabilitySlots = coachProfile.availability.availabilitySlots.filter((_, i) => i !== index);
+    
+    console.log("DELETE SLOT - Filtered slots after removal:", JSON.stringify(availabilityCopy.availabilitySlots));
+    
+    // Show toast while processing
     toast({
-      title: 'Removing...',
+      title: 'Processing...',
       description: 'Removing availability slot',
     });
     
     try {
-      // Create a complete profile update with only the availability slots that should remain
+      // Create a direct replacement of the entire availability object
+      // This will make the server fully replace the availability object instead of merging
       const updatePayload = {
         availability: {
-          // Keep all existing availability settings
-          generalAvailability: coachProfile.availability.generalAvailability || "",
-          timezone: coachProfile.availability.timezone || "UTC",
-          recurringAvailability: coachProfile.availability.recurringAvailability || [],
-          // Replace with our filtered slots array
-          availabilitySlots: updatedSlots
+          // Include all properties exactly as they are in the cleaned copy
+          ...availabilityCopy,
+          // Make sure we're setting all fields to prevent server-side merging issues
+          generalAvailability: availabilityCopy.generalAvailability || "",
+          timezone: availabilityCopy.timezone || "UTC",
+          recurringAvailability: availabilityCopy.recurringAvailability || [],
+          // This is now the filtered array without the removed slot
+          availabilitySlots: availabilityCopy.availabilitySlots
         }
       };
       
-      console.log("DELETE SLOT - Sending update payload:", JSON.stringify(updatePayload));
-
-      // For debugging, count slots before update
-      console.log(`DELETE SLOT - Sending ${updatedSlots.length} slots to replace ${coachProfile.availability.availabilitySlots.length} existing slots`);
+      console.log("DELETE SLOT - Sending complete replacement payload:", JSON.stringify(updatePayload));
+      console.log(`DELETE SLOT - New payload has ${availabilityCopy.availabilitySlots.length} slots vs original ${coachProfile.availability.availabilitySlots.length} slots`);
       
-      // Use the mutation directly which ensures proper caching and refetching
-      updateCoachMutation.mutate(updatePayload, {
-        onSuccess: (updatedData) => {
-          console.log("DELETE SLOT - Update successful, response:", updatedData);
-          
-          // Show success message
-          toast({
-            title: 'Success',
-            description: 'Availability slot removed successfully',
-          });
-          
-          // Force a refetch to ensure client state matches server state
-          queryClient.removeQueries({ queryKey: ['/api/coach/profile'] });
-          refetchProfile().then(result => {
-            console.log("DELETE SLOT - Refetched profile after update:", result);
-            
-            // Log the slot count for verification
-            if (result.data?.success && result.data?.data?.availability?.availabilitySlots) {
-              const serverSlots = result.data.data.availability.availabilitySlots;
-              console.log(`DELETE SLOT - Server now has ${serverSlots.length} slots`);
-            }
-          });
+      // Make a direct fetch call with controlled caching instead of using the mutation
+      const response = await fetch(`/api/coaches/${coachProfile.id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Cache-Control': 'no-cache, no-store, must-revalidate',
+          'Pragma': 'no-cache',
+          'Expires': '0'
         },
-        onError: (error) => {
-          console.error("DELETE SLOT - Error updating coach profile:", error);
-          toast({
-            title: 'Error',
-            description: `Failed to remove availability slot: ${error instanceof Error ? error.message : 'Unknown error'}`,
-            variant: 'destructive',
-          });
-          
-          // Refresh the data on error
-          refetchProfile();
-        }
+        body: JSON.stringify(updatePayload)
       });
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error(`DELETE SLOT - Server error: ${response.status} - ${errorText}`);
+        throw new Error(`Server error: ${response.status}`);
+      }
+      
+      const result = await response.json();
+      console.log("DELETE SLOT - Server response:", result);
+      
+      // Show success message
+      toast({
+        title: 'Success',
+        description: 'Availability slot removed successfully',
+      });
+      
+      // Force a complete refetch after the update
+      queryClient.removeQueries({ queryKey: ['/api/coach/profile'] });
+      
+      // Time delay to ensure server state is settled
+      setTimeout(() => {
+        refetchProfile().then(updatedData => {
+          if (updatedData.data?.success && updatedData.data?.data?.availability?.availabilitySlots) {
+            const serverSlots = updatedData.data.data.availability.availabilitySlots;
+            console.log(`DELETE SLOT - After refetch: Server now has ${serverSlots.length} slots`);
+          }
+        });
+      }, 500);
     } catch (error) {
-      console.error("DELETE SLOT - Exception in delete handler:", error);
+      console.error("DELETE SLOT - Error in deletion process:", error);
       
       toast({
         title: 'Error',
-        description: `Failed to process slot removal: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        description: `Failed to remove availability slot: ${error instanceof Error ? error.message : 'Unknown error'}`,
         variant: 'destructive',
       });
       
-      // Refetch profile data to ensure consistency
+      // Refresh to ensure we show the correct state
       refetchProfile();
     }
   };
