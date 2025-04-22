@@ -26,6 +26,12 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
+// Global middleware to always set JSON content type for API routes
+app.use('/api', (req, res, next) => {
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  next();
+});
+
 // IMPORTANT: We're not using global fileUpload middleware anymore
 // Instead each route that needs file upload will handle it directly
 // This is to avoid the "Unexpected end of form" errors with the middleware
