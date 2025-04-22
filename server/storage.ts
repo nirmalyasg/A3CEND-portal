@@ -5462,11 +5462,13 @@ Format your response as a structured JSON with the following fields:
 
       // Extract component IDs from all paths
       for (const path of assignedPaths) {
-        console.log(`Processing learning path ${path.id} components:`, path.components);
+        console.log(`Processing learning path ${path.id} (${path.title}) components:`, 
+          path.components ? JSON.stringify(path.components).substring(0, 100) + '...' : 'No components');
 
         if (path.components?.sequence) {
+          console.log(`Path ${path.id} has ${path.components.sequence.length} components`);
           for (const component of path.components.sequence) {
-            console.log('Processing component:', component);
+            console.log('Processing component:', JSON.stringify(component));
 
             const componentId = parseInt(component.componentId);
             if (isNaN(componentId)) {
@@ -5477,19 +5479,27 @@ Format your response as a structured JSON with the following fields:
             switch (component.type) {
               case 'course':
                 courseIds.add(componentId);
+                console.log(`Added course ID ${componentId} to collection`);
                 break;
               case 'assessment':
                 assessmentIds.add(componentId);
+                console.log(`Added assessment ID ${componentId} to collection`);
                 break;
               case 'webinar':
                 webinarIds.add(componentId);
+                console.log(`Added webinar ID ${componentId} to collection`);
                 break;
               case 'coaching_topic':
               case 'coaching_cohort':
                 topicIds.add(componentId);
+                console.log(`Added coaching topic ID ${componentId} to collection`);
                 break;
+              default:
+                console.warn(`Unknown component type: ${component.type} for component ID ${componentId}`);
             }
           }
+        } else {
+          console.warn(`Learning path ${path.id} has no sequence in components:`, path.components);
         }
       }
 
