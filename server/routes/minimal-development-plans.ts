@@ -941,7 +941,7 @@ router.get('/user-relevant-skills', isAuthenticated, async (req: Request, res: R
     // This ensures the development plan creation dialog works properly
     try {
       // Get all skills without complex filtering
-      const skillResults = await db.execute(`
+      const skillResults = await db.execute(sql`
         SELECT id, name, description
         FROM skills 
         ORDER BY name ASC
@@ -1052,7 +1052,7 @@ router.get('/user-relevant-learning-paths', isAuthenticated, async (req: Request
     
     try {
       // Get all learning paths without any filters
-      const allPathsResult = await db.execute(`
+      const allPathsResult = await db.execute(sql`
         SELECT id, title, description 
         FROM learning_paths
         ORDER BY title ASC
@@ -1104,15 +1104,12 @@ router.get('/test-focus-areas/:planId', async (req: Request, res: Response) => {
       return res.status(400).json({ success: false, message: 'Invalid plan ID' });
     }
 
-    // Use raw SQL query to properly handle PostgreSQL arrays
-    const query = `
+    // Use SQL template query to properly handle PostgreSQL arrays
+    const result = await db.execute(sql`
       SELECT id, user_id, focus_areas 
       FROM development_plans 
-      WHERE id = $1
-    `;
-    
-    // @ts-ignore Type issue with db.execute parameters
-    const result = await db.execute(query, [planId]);
+      WHERE id = ${planId}
+    `);
     console.log('🧪 TEST: Raw SQL Query result:', JSON.stringify(result.rows, null, 2));
     
     if (!result.rows || result.rows.length === 0) {
