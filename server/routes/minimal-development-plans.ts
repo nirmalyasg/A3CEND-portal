@@ -934,7 +934,7 @@ router.get('/user-relevant-skills', isAuthenticated, async (req: Request, res: R
   try {
     const userId = req.user?.id;
     if (!userId) {
-      // Return empty array instead of error
+      console.log('[SKILLS API] No user ID available, returning empty skills array');
       return res.json({ skills: [] });
     }
     
@@ -950,15 +950,18 @@ router.get('/user-relevant-skills', isAuthenticated, async (req: Request, res: R
     // SIMPLIFIED APPROACH: Just return all skills
     // This ensures the development plan creation dialog works properly
     try {
-      // Get all skills without complex filtering
-      const skillResults = await db.execute(sql`
+      // Use raw SQL with a simple query to avoid potential SQL injection or parameter issues
+      const skillsQuery = `
         SELECT id, name, description
         FROM skills 
         ORDER BY name ASC
-      `);
+      `;
       
-      const skills = (skillResults.rows || []).map((skill: any): Skill => ({
-        id: skill.id,
+      const skillResults = await db.execute(sql.raw(skillsQuery));
+      
+      // Make sure to handle null/undefined results safely
+      const skills = (skillResults?.rows || []).map((skill: any): Skill => ({
+        id: parseInt(skill.id) || 0,
         name: skill.name || 'Untitled Skill',
         description: skill.description || ''
       }));
