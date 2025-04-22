@@ -464,8 +464,8 @@ export function registerRoutes(app: Express): Server {
     }
   });
   
-  // Skip minimal development plans router (replaced by direct endpoints)
-  // app.use("/api/minimal-development-plans", minimalDevelopmentPlansRouter);
+  // Use minimal development plans router for special endpoints like plan-focus-areas
+  app.use("/api/minimal-development-plans", minimalDevelopmentPlansRouter);
   
   // Mount test focus areas router (no auth required) for debugging
   app.use("/api/test", testFocusAreasRouter);
