@@ -1073,6 +1073,19 @@ export default function CoachDashboard() {
       return;
     }
     
+    // Validate that the slot is not in the past
+    const now = new Date();
+    const slotDateTime = new Date(`${format(selectedDate, 'yyyy-MM-dd')}T${startTime}`);
+    
+    if (slotDateTime < now) {
+      toast({
+        title: "Error",
+        description: "Cannot create availability slots in the past.",
+        variant: "destructive"
+      });
+      return;
+    }
+    
     // Prepare the update data
     const availabilitySlots = [...(coachProfile?.availability?.availabilitySlots || [])];
     
@@ -2172,40 +2185,58 @@ export default function CoachDashboard() {
                   <div className="space-y-4">
                     {coachProfile.availability.availabilitySlots
                       .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-                      .map((slot, index) => (
-                        <div 
-                          key={index} 
-                          className={`flex justify-between items-center p-3 border rounded-md ${
-                            slot.status === 'booked' ? 'bg-muted' : ''
-                          }`}
-                        >
-                          <div>
-                            <p className="font-medium">
-                              {new Date(slot.date).toLocaleDateString()}
-                            </p>
-                            <div className="text-sm text-muted-foreground">
-                              {slot.startTime} - {slot.endTime}
+                      .map((slot, index) => {
+                        // Check if the slot is in the past
+                        const now = new Date();
+                        const slotEndTime = new Date(`${slot.date}T${slot.endTime}`);
+                        const isPastSlot = slotEndTime < now;
+                        
+                        return (
+                          <div 
+                            key={index} 
+                            className={`flex justify-between items-center p-3 border rounded-md ${
+                              slot.status === 'booked' ? 'bg-muted' : 
+                              isPastSlot ? 'bg-gray-100 opacity-70' : ''
+                            }`}
+                          >
+                            <div>
+                              <p className="font-medium">
+                                {new Date(slot.date).toLocaleDateString()}
+                              </p>
+                              <div className="text-sm text-muted-foreground">
+                                {slot.startTime} - {slot.endTime}
+                              </div>
+                              <div className="flex space-x-2 mt-1">
+                                <Badge variant={slot.status === 'available' ? 'outline' : 'secondary'}>
+                                  {slot.status}
+                                </Badge>
+                                {isPastSlot && (
+                                  <Badge variant="outline" className="bg-gray-100 text-gray-500 border-gray-300">
+                                    Past
+                                  </Badge>
+                                )}
+                              </div>
                             </div>
-                            <Badge variant={slot.status === 'available' ? 'outline' : 'secondary'}>
-                              {slot.status}
-                            </Badge>
+                            {slot.status === 'available' && !isPastSlot && (
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => handleRemoveAvailabilitySlot(index)}
+                                disabled={addAvailabilityMutation.isPending}
+                              >
+                                {addAvailabilityMutation.isPending ? (
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : (
+                                  <Trash2 className="h-4 w-4" />
+                                )}
+                              </Button>
+                            )}
+                            {isPastSlot && (
+                              <span className="text-xs text-gray-500 italic">Expired</span>
+                            )}
                           </div>
-                          {slot.status === 'available' && (
-                            <Button 
-                              variant="outline" 
-                              size="sm"
-                              onClick={() => handleRemoveAvailabilitySlot(index)}
-                              disabled={addAvailabilityMutation.isPending}
-                            >
-                              {addAvailabilityMutation.isPending ? (
-                                <Loader2 className="h-4 w-4 animate-spin" />
-                              ) : (
-                                <Trash2 className="h-4 w-4" />
-                              )}
-                            </Button>
-                          )}
-                        </div>
-                      ))}
+                        );
+                      })}
                   </div>
                 ) : (
                   <div className="text-center p-4 border border-dashed rounded-md">
