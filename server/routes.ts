@@ -207,10 +207,16 @@ export function registerRoutes(app: Express): Server {
   
   // Direct endpoint for user-relevant-skills with no auth requirement
   app.get("/api/minimal-development-plans/user-relevant-skills", async (req, res) => {
+    // Set content type to application/json explicitly
+    res.setHeader('Content-Type', 'application/json');
+    
     try {
       if (!req.isAuthenticated || !req.isAuthenticated() || !req.user) {
         console.log('[DIRECT API] No authenticated user, returning empty skills array');
-        return res.status(200).json({ skills: [] });
+        return res.status(200).json({ 
+          success: true,
+          skills: [] 
+        });
       }
       
       const userId = req.user.id;
@@ -226,16 +232,23 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error('[DIRECT API] Error fetching skills:', error);
       // Even on error, return empty array with 200 status to avoid breaking the UI
-      return res.status(200).json({ skills: [] });
+      return res.status(200).json({ 
+        success: true,
+        skills: [] 
+      });
     }
   });
   
   // Direct endpoint for user-relevant-learning-paths with no auth requirement
   app.get("/api/minimal-development-plans/user-relevant-learning-paths", async (req, res) => {
+    // Set content type to application/json explicitly
+    res.setHeader('Content-Type', 'application/json');
+    
     try {
       if (!req.isAuthenticated || !req.isAuthenticated() || !req.user) {
         console.log('[DIRECT API] No authenticated user, returning empty learning paths array');
         return res.status(200).json({ 
+          success: true,
           learningPaths: [],
           assignedLearningPathIds: []
         });
@@ -255,7 +268,8 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error('[DIRECT API] Error fetching learning paths:', error);
       // Even on error, return empty array with 200 status to avoid breaking the UI
-      return res.status(200).json({ 
+      return res.status(200).json({
+        success: true,
         learningPaths: [],
         assignedLearningPathIds: []
       });
