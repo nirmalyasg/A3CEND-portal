@@ -931,6 +931,12 @@ router.delete('/goals/:goalId', isAuthenticated, async (req: Request, res: Respo
 // Get all competencies for dropdown
 router.get('/competencies', isAuthenticated, async (req: Request, res: Response) => {
   try {
+    const userId = req.user?.id;
+    if (!userId) {
+      console.log('[DEV PLAN API] No user ID available for fetching competencies, returning empty array');
+      return res.status(200).json([]);
+    }
+    
     // Fetch all active competency areas
     const results = await db.execute(sql`
       SELECT id, name, description 
@@ -949,6 +955,12 @@ router.get('/competencies', isAuthenticated, async (req: Request, res: Response)
 // Get all skills for dropdown
 router.get('/skills', isAuthenticated, async (req: Request, res: Response) => {
   try {
+    const userId = req.user?.id;
+    if (!userId) {
+      console.log('[DEV PLAN API] No user ID available for fetching skills, returning empty array');
+      return res.status(200).json([]);
+    }
+    
     // Fetch all active skills
     const results = await db.execute(sql`
       SELECT id, name, description, competency_id 
@@ -1025,6 +1037,12 @@ router.get('/user-relevant-skills', isAuthenticated, async (req: Request, res: R
 // But changed to filter by category instead since competency_id doesn't exist
 router.get('/skills/by-competency/:competencyId', isAuthenticated, async (req: Request, res: Response) => {
   try {
+    const userId = req.user?.id;
+    if (!userId) {
+      console.log('[DEV PLAN API] No user ID available for fetching skills by competency, returning empty array');
+      return res.status(200).json([]);
+    }
+    
     const competencyId = parseInt(req.params.competencyId);
     
     if (isNaN(competencyId)) {
@@ -1057,6 +1075,12 @@ router.get('/skills/by-competency/:competencyId', isAuthenticated, async (req: R
 // Get all learning paths for dropdown
 router.get('/learning-paths', isAuthenticated, async (req: Request, res: Response) => {
   try {
+    const userId = req.user?.id;
+    if (!userId) {
+      console.log('[DEV PLAN API] No user ID available for fetching learning paths, returning empty array');
+      return res.status(200).json([]);
+    }
+    
     // Fetch all active learning paths
     const results = await db.execute(sql`
       SELECT id, title, description 
