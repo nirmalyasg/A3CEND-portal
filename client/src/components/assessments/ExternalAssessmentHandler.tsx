@@ -337,17 +337,17 @@ export default function ExternalAssessmentHandler({
   // Both steps must be completed: external part marked complete and document part marked complete
   const canMarkComplete = isStarted && isExternalCompleted && isDocumentCompleted && !isCompleted;
   
-  // Auto-mark as complete when both steps are done
-  useEffect(() => {
-    if (canMarkComplete && !isMarkingComplete) {
-      console.log("Auto-marking assessment as complete - both steps are done");
-      // Small delay to ensure UI updates first
-      const timer = setTimeout(() => {
-        handleMarkComplete();
-      }, 1500);
-      return () => clearTimeout(timer);
-    }
-  }, [canMarkComplete, isMarkingComplete, handleMarkComplete, assignmentId]);
+  // Commented out auto-mark complete functionality to allow manual completion
+  // useEffect(() => {
+  //   if (canMarkComplete && !isMarkingComplete) {
+  //     console.log("Auto-marking assessment as complete - both steps are done");
+  //     // Small delay to ensure UI updates first
+  //     const timer = setTimeout(() => {
+  //       handleMarkComplete();
+  //     }, 1500);
+  //     return () => clearTimeout(timer);
+  //   }
+  // }, [canMarkComplete, isMarkingComplete, handleMarkComplete, assignmentId]);
 
   if (isLoadingDocument) {
     return (
@@ -426,12 +426,12 @@ export default function ExternalAssessmentHandler({
             )}
           </div>
         </CardContent>
-        <CardFooter className="pt-1">
+        <CardFooter className="pt-1 flex gap-2">
           <Button 
             onClick={handleStartAssessment}
             disabled={isRedirecting}
             variant={isCompleted ? "secondary" : "default"}
-            className={`w-full ${isCompleted ? "bg-blue-600 hover:bg-blue-700 text-white" : "bg-green-600 hover:bg-green-700 text-white"}`}
+            className={`flex-1 ${isCompleted ? "bg-blue-600 hover:bg-blue-700 text-white" : "bg-green-600 hover:bg-green-700 text-white"}`}
           >
             {isRedirecting ? (
               <>
@@ -445,6 +445,28 @@ export default function ExternalAssessmentHandler({
               </>
             )}
           </Button>
+          
+          {/* "Mark as Complete" button for the external part */}
+          {isStarted && !isExternalCompleted && (
+            <Button 
+              onClick={handleMarkExternalComplete}
+              disabled={isMarkingExternalComplete}
+              variant="outline"
+              className="flex-1 bg-green-50 border-green-200 hover:bg-green-100 text-green-700"
+            >
+              {isMarkingExternalComplete ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Marking...
+                </>
+              ) : (
+                <>
+                  <CheckCircle className="h-4 w-4 mr-2" />
+                  Mark as Complete
+                </>
+              )}
+            </Button>
+          )}
         </CardFooter>
       </Card>
 
@@ -499,10 +521,10 @@ export default function ExternalAssessmentHandler({
             )}
           </div>
         </CardContent>
-        <CardFooter className="pt-1">
+        <CardFooter className="pt-1 flex gap-2">
           <Button
             onClick={handleNavigateToUpload}
-            className={`w-full ${isDocumentCompleted ? "bg-blue-600 hover:bg-blue-700 text-white" : "bg-green-600 hover:bg-green-700 text-white"}`}
+            className={`flex-1 ${isDocumentCompleted ? "bg-blue-600 hover:bg-blue-700 text-white" : "bg-green-600 hover:bg-green-700 text-white"}`}
           >
             {isDocumentCompleted ? (
               <>
@@ -516,6 +538,28 @@ export default function ExternalAssessmentHandler({
               </>
             )}
           </Button>
+          
+          {/* "Mark as Complete" button for the document part, shown when the external part is complete */}
+          {isStarted && !isDocumentCompleted && (
+            <Button 
+              onClick={handleMarkDocumentComplete}
+              disabled={isManuallyMarkingDocumentComplete}
+              variant="outline"
+              className="flex-1 bg-green-50 border-green-200 hover:bg-green-100 text-green-700"
+            >
+              {isManuallyMarkingDocumentComplete ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Marking...
+                </>
+              ) : (
+                <>
+                  <CheckCircle className="h-4 w-4 mr-2" />
+                  Mark as Complete
+                </>
+              )}
+            </Button>
+          )}
         </CardFooter>
       </Card>
 
