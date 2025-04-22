@@ -208,7 +208,8 @@ export function registerRoutes(app: Express): Server {
   // Add user-relevant endpoints to minimalDevPlansRouter
   minimalDevPlansRouter.get('/user-relevant-skills', (req, res, next) => {
     if (!req.isAuthenticated() || !req.user) {
-      return res.status(401).json({ success: false, message: 'Not authenticated' });
+      console.log('[Minimal Dev Router] No authenticated user, returning empty skills array');
+      return res.status(200).json({ skills: [] });
     }
     
     const userId = req.user.id;
@@ -310,7 +311,8 @@ export function registerRoutes(app: Express): Server {
   
   minimalDevPlansRouter.get('/user-relevant-learning-paths', (req, res, next) => {
     if (!req.isAuthenticated() || !req.user) {
-      return res.status(401).json({ success: false, message: 'Not authenticated' });
+      console.log('[Minimal Dev Router] No authenticated user, returning empty learning paths array');
+      return res.status(200).json({ learningPaths: [] });
     }
     
     const userId = req.user.id;
