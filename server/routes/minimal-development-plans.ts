@@ -925,7 +925,8 @@ router.get('/user-relevant-skills', isAuthenticated, async (req: Request, res: R
   try {
     const userId = req.user?.id;
     if (!userId) {
-      return res.status(401).json({ success: false, message: 'User not authenticated' });
+      // Return empty array instead of error
+      return res.json({ skills: [] });
     }
     
     console.log('[SKILLS API] Fetching skills for user:', userId);
@@ -1061,7 +1062,7 @@ router.get('/user-relevant-learning-paths', isAuthenticated, async (req: Request
       // Extract employee ID or use a placeholder if not found
       let employeeId = '';
       if (hrmsProfileResult.rows && hrmsProfileResult.rows.length > 0) {
-        employeeId = hrmsProfileResult.rows[0].employee_id;
+        employeeId = String(hrmsProfileResult.rows[0].employee_id || '');
         console.log('[DEV PLAN API] Found employee ID for user:', employeeId);
       } else {
         console.log('[DEV PLAN API] No HRMS profile found for user. Will only show all available learning paths.');
