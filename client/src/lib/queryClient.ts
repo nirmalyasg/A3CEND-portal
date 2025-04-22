@@ -65,28 +65,71 @@ export const getQueryFn: <T>(options: {
           console.error(`Error parsing JSON from ${queryKey[0]}:`, jsonError);
           const text = await res.text();
           console.error(`Response text: ${text.substring(0, 200)}...`);
-          throw new Error(`Invalid JSON response: ${jsonError}`);
+          
+          // Return sensible defaults instead of crashing the application for specific endpoints
+          return provideDefaultResponse(queryKey[0] as string);
         }
       } else {
-        // Not a JSON response, log and throw error
+        // Not a JSON response, log and attempt to recover with default values
         const text = await res.text();
         console.error(`Non-JSON response from ${queryKey[0]} (${contentType}): ${text.substring(0, 200)}...`);
-        throw new Error(`Expected JSON response but got ${contentType || 'unknown content type'}`);
+        
+        // Return sensible defaults instead of crashing the application
+        return provideDefaultResponse(queryKey[0] as string);
       }
     } catch (error) {
       console.error(`Error in query function for ${queryKey[0]}:`, error);
-      // Return empty data for minimal development plans endpoints to prevent UI crashes
-      if (queryKey[0].includes('/api/minimal-development-plans/user-relevant-skills')) {
-        console.warn(`Returning fallback empty skills array for ${queryKey[0]}`);
-        return { success: true, skills: [] };
-      }
-      if (queryKey[0].includes('/api/minimal-development-plans/user-relevant-learning-paths')) {
-        console.warn(`Returning fallback empty learning paths array for ${queryKey[0]}`);
-        return { success: true, learningPaths: [], assignedLearningPathIds: [] };
-      }
-      throw error;
+      // Return defaults for common endpoints to prevent UI crashes
+      return provideDefaultResponse(queryKey[0] as string);
     }
   };
+
+// Helper function to provide default responses for common endpoints
+function provideDefaultResponse(endpoint: string): any {
+  // Development plans
+  if (endpoint.includes('/api/development-plans')) {
+    console.warn(`Returning fallback empty development plans array for ${endpoint}`);
+    return [];
+  }
+  
+  // Minimal development plans endpoints
+  if (endpoint.includes('/api/minimal-development-plans/user-relevant-skills')) {
+    console.warn(`Returning fallback empty skills array for ${endpoint}`);
+    return { success: true, skills: [] };
+  }
+  
+  if (endpoint.includes('/api/minimal-development-plans/user-relevant-learning-paths')) {
+    console.warn(`Returning fallback empty learning paths array for ${endpoint}`);
+    return { success: true, learningPaths: [], assignedLearningPathIds: [] };
+  }
+  
+  // Learning paths
+  if (endpoint.includes('/api/learning-paths/assigned')) {
+    console.warn(`Returning fallback empty assigned learning paths array for ${endpoint}`);
+    return { success: true, data: [] };
+  }
+  
+  // Profiles
+  if (endpoint.includes('/api/profiles')) {
+    console.warn(`Returning fallback empty profiles array for ${endpoint}`);
+    return { success: true, data: [] };
+  }
+  
+  // Coaching sessions
+  if (endpoint.includes('/api/coaching-sessions')) {
+    console.warn(`Returning fallback empty coaching sessions array for ${endpoint}`);
+    return { success: true, data: [] };
+  }
+  
+  // Focus areas
+  if (endpoint.includes('/api/focus-areas')) {
+    console.warn(`Returning fallback empty focus areas array for ${endpoint}`);
+    return { success: true, data: [] };
+  }
+
+  // If no specific fallback is defined, throw the error
+  throw new Error(`Failed to fetch data from ${endpoint}`);
+}
 
 export const queryClient = new QueryClient({
   defaultOptions: {

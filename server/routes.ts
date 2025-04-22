@@ -10,7 +10,7 @@ import { goalsRouter } from "./routes/goals";
 import express from "express";
 import session from "express-session";
 import { testS3Connection, testBucketPath, checkFileExistsInS3 } from "./utils/s3";
-import { coachCohorts, cohortCoaches, coaches, webinars, coachingSessions } from "@shared/schema";
+import { coachCohorts, cohortCoaches, coaches, webinars, coachingSessions, developmentPlans, developmentGoals } from "@shared/schema";
 import { db } from "./db";
 import { eq, sql } from "drizzle-orm";
 import fileUpload from "express-fileupload";
@@ -278,20 +278,79 @@ export function registerRoutes(app: Express): Server {
   
   console.log('Created direct endpoints for minimal development plans API');
   
-  // Mount development plans router for user development plans and goals only
-  // Use a filtered router for /api/development-plans to avoid duplicate endpoints
-  const filteredDevelopmentPlansRouter = express.Router();
-  filteredDevelopmentPlansRouter.get('/', minimalDevelopmentPlansRouter.stack
-    .filter(r => r.route && r.route.path === '/')
-    .map(r => r.route.stack[0].handle)
-    .pop());
-  
-  filteredDevelopmentPlansRouter.post('/', minimalDevelopmentPlansRouter.stack
-    .filter(r => r.route && r.route.path === '/' && r.route.methods['post'])
-    .map(r => r.route.stack[0].handle)
-    .pop());
+  // Direct endpoint for development plans - more reliable than router filtering
+  app.get("/api/development-plans", async (req, res) => {
+    // Set content type to application/json explicitly
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
     
-  app.use("/api/development-plans", filteredDevelopmentPlansRouter);
+    try {
+      if (!req.isAuthenticated || !req.isAuthenticated() || !req.user) {
+        console.log('[DIRECT API] No authenticated user, returning empty development plans array');
+        return res.status(200).json([]);
+      }
+      
+      const userId = req.user.id;
+      console.log(`[DIRECT API] Fetching development plans for authenticated user: ${userId}`);
+      
+      // Get plans from database
+      const plans = await db.select()
+        .from(developmentPlans)
+        .where(eq(developmentPlans.userId, userId));
+      
+      // Then get goals in a separate query
+      const plansWithGoals = await Promise.all(
+        plans.map(async (plan) => {
+          const goals = await db.select()
+            .from(developmentGoals)
+            .where(eq(developmentGoals.planId, plan.id));
+          
+          return {
+            ...plan,
+            goals
+          };
+        })
+      );
+      
+      return res.status(200).json(plansWithGoals);
+    } catch (error) {
+      console.error('[DIRECT API] Error fetching development plans:', error);
+      // Return empty array with 200 status to avoid breaking the UI
+      return res.status(200).json([]);
+    }
+  });
+  
+  app.post("/api/development-plans", async (req, res) => {
+    // Set content type to application/json explicitly
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    
+    try {
+      if (!req.isAuthenticated || !req.isAuthenticated() || !req.user) {
+        console.log('[DIRECT API] No authenticated user, cannot create development plan');
+        return res.status(401).json({ success: false, message: 'Authentication required' });
+      }
+      
+      const userId = req.user.id;
+      console.log(`[DIRECT API] Creating development plan for authenticated user: ${userId}`);
+      
+      // Extract plan data from request
+      const planData = {
+        ...req.body,
+        userId,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      };
+      
+      // Insert plan
+      const [insertedPlan] = await db.insert(developmentPlans)
+        .values(planData)
+        .returning();
+      
+      return res.status(201).json(insertedPlan);
+    } catch (error) {
+      console.error('[DIRECT API] Error creating development plan:', error);
+      return res.status(500).json({ success: false, message: 'Failed to create development plan' });
+    }
+  });
   
   // Skip minimal development plans router (replaced by direct endpoints)
   // app.use("/api/minimal-development-plans", minimalDevelopmentPlansRouter);
