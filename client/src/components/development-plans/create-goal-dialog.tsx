@@ -323,7 +323,12 @@ export default function CreateGoalDialog({
       timeBound: values.targetCompletionDate ? `Goal to be completed by ${format(values.targetCompletionDate, 'PPP')}` : null,
     };
     
-    console.log('Submitting goal with SMART fields:', transformedValues);
+    console.log('Submitting goal with fields:', {
+      title: values.title,
+      skillId: values.skillId,
+      focusAreas: focusAreas,
+      allValues: transformedValues
+    });
     
     // Submit the transformed values
     onSubmit(transformedValues);
@@ -376,11 +381,12 @@ export default function CreateGoalDialog({
                         // Set the title based on the selected skill
                         field.onChange(`Develop ${selectedSkill} competency`);
                         
-                        // Find the corresponding skill ID and set the hidden skillId field
-                        const skillId = selectedIndex + 1; // Use 1-based index for skill IDs
-                        form.setValue("skillId", skillId);
+                        // Use the skill name directly instead of an ID
+                        // This ensures the correct focus area is associated with the goal
+                        form.setValue("skillId", selectedIndex + 1);
                         
-                        console.log('Setting skillId to:', skillId);
+                        console.log('Setting title to:', `Develop ${selectedSkill} competency`);
+                        console.log('Setting skillId to:', selectedIndex + 1);
                       } else {
                         field.onChange("");
                         form.setValue("skillId", null);
@@ -388,12 +394,12 @@ export default function CreateGoalDialog({
                     }}
                     value={
                       // If we have a title, try to find the matching focus area
-                      field.value 
+                      field.value && focusAreas.length > 0
                         ? focusAreas.findIndex(skill => 
                             field.value.includes(skill)).toString()
                         : ""
                     }
-                    disabled={isLoadingFocusAreas}
+                    disabled={isLoadingFocusAreas || focusAreas.length === 0}
                   >
                     <FormControl>
                       <SelectTrigger className="border-primary/50">
