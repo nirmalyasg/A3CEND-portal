@@ -156,13 +156,24 @@ export default function CreateGoalDialog({
     gcTime: 0, // Don't keep the cache (React Query v5 uses gcTime instead of cacheTime)
   });
   
-  // Removed debug logging for focus areas response
+  // Add debug logging for focus areas response
+  useEffect(() => {
+    console.log("DEBUG FOCUS AREAS - Request:", {
+      planId,
+      queryKey: focusAreasQueryKey,
+      isLoading: isLoadingFocusAreas,
+      isError: isFocusAreasError,
+      error: focusAreasError,
+    });
+    console.log("DEBUG FOCUS AREAS - Response:", focusAreasResponse);
+  }, [planId, focusAreasResponse, isLoadingFocusAreas, isFocusAreasError, focusAreasError]);
   
   // No longer need to fetch learning paths as we'll use the plan's learning path
   // All learning path references have been removed to prevent unused variable errors
   
-  // Extract focus areas from the response
+  // Extract focus areas from the response with explicit debugging
   const focusAreas = focusAreasResponse?.focusAreas || [];
+  console.log("DEBUG FOCUS AREAS - Extracted array:", focusAreas);
 
   // Transform focus areas into skill options for the dropdown
   // Ensure focusAreas is an array
