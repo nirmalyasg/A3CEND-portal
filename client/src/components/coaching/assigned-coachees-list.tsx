@@ -37,9 +37,11 @@ interface CoachLearnerAssignment {
 
 interface AssignedCoacheesListProps {
   coachId: number;
+  onSelectLearner?: (learnerId: number) => void;
+  selectedLearnerId?: number;
 }
 
-export default function AssignedCoacheesList({ coachId }: AssignedCoacheesListProps) {
+export default function AssignedCoacheesList({ coachId, onSelectLearner, selectedLearnerId }: AssignedCoacheesListProps) {
   // Fetch the coach's assigned learners with user details
   console.log(`[AssignedCoacheesList] Initializing for coach ID: ${coachId}`);
   const {
