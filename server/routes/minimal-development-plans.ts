@@ -555,11 +555,67 @@ router.delete('/:id', isAuthenticated, async (req: Request, res: Response) => {
   }
 });
 
+// Get the goals for a specific plan
+router.get('/:planId/goals', isAuthenticated, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    const planId = parseInt(req.params.planId);
+    
+    console.log(`[DIRECT API] Fetching goals for plan ${planId} user ${userId}`);
+
+    if (!userId) {
+      console.log('[DEV PLAN API] No user ID available for fetching goals, returning empty array');
+      return res.status(200).json({ 
+        success: true,
+        data: []
+      });
+    }
+
+    if (isNaN(planId)) {
+      return res.status(400).json({ success: false, message: 'Invalid plan ID' });
+    }
+
+    // Verify the plan belongs to the user
+    const existingPlans = await db.select({
+      id: developmentPlans.id
+    })
+    .from(developmentPlans)
+    .where(and(
+      eq(developmentPlans.id, planId),
+      eq(developmentPlans.userId, userId)
+    ));
+
+    if (existingPlans.length === 0) {
+      return res.status(404).json({ success: false, message: 'Development plan not found' });
+    }
+    
+    // Fetch the goals for this plan
+    const goals = await db.select()
+      .from(developmentGoals)
+      .where(eq(developmentGoals.planId, planId));
+    
+    console.log(`[DIRECT API] Found ${goals.length} goals for plan ${planId}`);
+    
+    return res.status(200).json({
+      success: true,
+      data: goals
+    });
+  } catch (error) {
+    console.error('[DIRECT API] Error fetching goals for plan:', error);
+    return res.status(500).json({ 
+      success: false, 
+      message: 'Failed to fetch goals for plan' 
+    });
+  }
+});
+
 // Create a goal for a plan
 router.post('/:planId/goals', isAuthenticated, async (req: Request, res: Response) => {
   try {
     const userId = req.user?.id;
     const planId = parseInt(req.params.planId);
+    
+    console.log(`[DIRECT API] Creating goal for plan ${planId} user ${userId}`, req.body);
 
     if (!userId) {
       console.log('[DEV PLAN API] No user ID available for creating goal, returning empty success');
@@ -675,7 +731,19 @@ router.post('/:planId/goals', isAuthenticated, async (req: Request, res: Respons
     `);
     const createdGoal = result.rows[0];
     
-    res.status(201).json(createdGoal);
+    // After creating the goal, fetch all goals for this plan to return updated list
+    const updatedGoals = await db.select()
+      .from(developmentGoals)
+      .where(eq(developmentGoals.planId, planId));
+    
+    console.log(`[DIRECT API] Created goal successfully. Plan now has ${updatedGoals.length} goals`);
+    
+    res.status(201).json({
+      success: true,
+      message: "Goal created successfully",
+      data: createdGoal,
+      goals: updatedGoals
+    });
   } catch (error) {
     console.error('Error creating development goal:', error);
     res.status(500).json({ success: false, message: 'Failed to create development goal' });
