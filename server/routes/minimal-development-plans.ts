@@ -935,7 +935,7 @@ router.get('/user-relevant-skills', isAuthenticated, async (req: Request, res: R
     const userId = req.user?.id;
     if (!userId) {
       console.log('[SKILLS API] No user ID available, returning empty skills array');
-      return res.json({ skills: [] });
+      return res.status(200).json({ skills: [] });
     }
     
     console.log('[SKILLS API] Fetching skills for user:', userId);
@@ -1050,7 +1050,7 @@ router.get('/user-relevant-learning-paths', isAuthenticated, async (req: Request
     const userId = req.user?.id;
     if (!userId) {
       console.log('[DEV PLAN API] No user ID available, returning empty learning paths data');
-      return res.json({
+      return res.status(200).json({
         learningPaths: [],
         assignedLearningPathIds: [],
         hasAssignedLearningPath: false
