@@ -160,13 +160,31 @@ export default function DevelopmentPlanPage() {
     mutationFn: (goalData: any) => {
       console.log('Submitting goal data:', goalData);
       
-      return apiRequest(`/api/development-plans/${goalData.planId}/goals`, {
+      // First try to use the minimal-development-plans endpoint for improved error handling
+      return apiRequest(`/api/minimal-development-plans/${goalData.planId}/goals`, {
         method: 'POST',
         body: JSON.stringify(goalData),
+      }).catch(err => {
+        console.error('Error with minimal endpoint, trying standard endpoint:', err);
+        // Fall back to the standard endpoint if the minimal one fails
+        return apiRequest(`/api/development-plans/${goalData.planId}/goals`, {
+          method: 'POST',
+          body: JSON.stringify(goalData),
+        });
       });
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      console.log('Goal created successfully:', data);
+      
+      // Force refetch both the minimal and standard endpoints to ensure the UI updates
       queryClient.invalidateQueries({ queryKey: ['/api/development-plans'] });
+      // Also invalidate any plan-specific queries to refresh goals for the current plan
+      queryClient.invalidateQueries({ queryKey: [`/api/development-plans/${selectedPlan?.id}`] });
+      // Also invalidate the specific goals endpoint for this plan
+      queryClient.invalidateQueries({ queryKey: [`/api/development-plans/${selectedPlan?.id}/goals`] });
+      // Also invalidate the minimal endpoint
+      queryClient.invalidateQueries({ queryKey: [`/api/minimal-development-plans/${selectedPlan?.id}/goals`] });
+      
       setIsCreateGoalOpen(false);
       toast({
         title: 'Success',
