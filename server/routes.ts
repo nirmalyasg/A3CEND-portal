@@ -2098,8 +2098,12 @@ export function registerRoutes(app: Express): Server {
           incomingAvailability.generalAvailability = existingAvailability.generalAvailability || "";
         }
         
-        // Always preserve existing availability slots unless explicitly overwritten
-        // Merge existing and incoming slots to ensure no data loss
+        // Check if we're performing a direct availability slot update
+        const isAvailabilitySlotsUpdate = 
+          updateData.isAvailabilitySlotsUpdate === true || 
+          req.headers['x-availability-slots-update'] === 'true';
+        
+        // Get existing and incoming slots arrays
         const existingSlots = Array.isArray(existingAvailability.availabilitySlots) 
           ? existingAvailability.availabilitySlots 
           : [];
@@ -2107,11 +2111,28 @@ export function registerRoutes(app: Express): Server {
         const incomingSlots = Array.isArray(incomingAvailability.availabilitySlots) 
           ? incomingAvailability.availabilitySlots 
           : [];
+        
+        console.log(`[API] Availability update: ${isAvailabilitySlotsUpdate ? 'DIRECT SLOTS UPDATE' : 'NORMAL UPDATE'}`);
+        console.log(`[API] Slots before update: Existing=${existingSlots.length}, Incoming=${incomingSlots.length}`);
+        
+        // Handle explicit slot update
+        if (isAvailabilitySlotsUpdate && 'availabilitySlots' in incomingAvailability) {
+          // Client is explicitly updating availability slots - REPLACE rather than merge
+          console.log(`[API] REPLACING availability slots: Incoming=${incomingSlots.length} slots will completely replace existing=${existingSlots.length} slots`);
           
-        // In case of updates, prevent data loss by comparing date-time combinations
-        if (incomingSlots.length > 0) {
-          // Client is sending data, use the incoming data but ensure we don't lose existing slots
-          // that weren't included in the update
+          // Directly use the incoming slots - this enables deletion
+          incomingAvailability.availabilitySlots = incomingSlots;
+          
+          // Remove the special flag to avoid persisting it in the database
+          delete updateData.isAvailabilitySlotsUpdate;
+        }
+        // Standard update behavior with preservation of data
+        else if (incomingSlots.length > 0) {
+          // For regular updates (not direct slot operations), merge to avoid data loss
+          console.log(`[API] Standard update with slot merging`);
+          
+          // Client is sending data, merge with existing slots to avoid losing slots
+          // not included in this particular update
           const allSlots = [...existingSlots, ...incomingSlots];
           
           // Use a map to deduplicate slots based on date-time combination
@@ -2125,10 +2146,10 @@ export function registerRoutes(app: Express): Server {
           // Convert map back to array
           incomingAvailability.availabilitySlots = Array.from(slotMap.values());
           
-          console.log(`Merged availability slots: ${existingSlots.length} existing + ${incomingSlots.length} incoming = ${incomingAvailability.availabilitySlots.length} total`);
-        } else if (existingSlots.length > 0) {
-          // If no incoming slots but existing slots exist, preserve them
-          console.log("Preserving existing availability slots:", existingSlots.length);
+          console.log(`[API] Merged availability slots: ${existingSlots.length} existing + ${incomingSlots.length} incoming = ${incomingAvailability.availabilitySlots.length} total`);
+        } else if (existingSlots.length > 0 && !('availabilitySlots' in incomingAvailability)) {
+          // If no incoming slots specified and not a direct update, preserve existing
+          console.log("[API] Preserving existing availability slots:", existingSlots.length);
           incomingAvailability.availabilitySlots = existingSlots;
         }
         

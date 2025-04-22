@@ -3122,6 +3122,10 @@ export default function CoachDashboard() {
       // Create a direct replacement of the entire availability object
       // This will make the server fully replace the availability object instead of merging
       const updatePayload = {
+        // Set a special flag to inform the server this is an explicit slot update
+        // This ensures the server completely replaces the slots rather than merging
+        isAvailabilitySlotsUpdate: true,
+        
         availability: {
           // Include all properties exactly as they are in the cleaned copy
           ...availabilityCopy,
@@ -3144,7 +3148,8 @@ export default function CoachDashboard() {
           'Content-Type': 'application/json',
           'Cache-Control': 'no-cache, no-store, must-revalidate',
           'Pragma': 'no-cache',
-          'Expires': '0'
+          'Expires': '0',
+          'X-Availability-Slots-Update': 'true' // Add a custom header as a secondary indicator
         },
         body: JSON.stringify(updatePayload)
       });
