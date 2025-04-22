@@ -56,11 +56,13 @@ interface Skill {
 }
 
 interface LearningPathsResponse {
+  success?: boolean;
   learningPaths: LearningPath[];
   assignedLearningPathIds: number[];
 }
 
 interface SkillsResponse {
+  success?: boolean;
   skills: Skill[];
 }
 
@@ -147,6 +149,15 @@ export default function CreatePlanDialog({ open, onOpenChange, onSubmit }: Creat
 
   const learningPaths = learningPathsResponse?.learningPaths || [];
   const skills = skillsResponse?.skills || [];
+  
+  // Add debugging for empty paths/skills
+  useEffect(() => {
+    if (open) {
+      console.log("[Create Plan Dialog] Dialog is open, skills and learning paths should be loaded");
+      console.log("[Create Plan Dialog] Learning paths array:", learningPaths);
+      console.log("[Create Plan Dialog] Skills array:", skills);
+    }
+  }, [open, learningPaths, skills]);
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
