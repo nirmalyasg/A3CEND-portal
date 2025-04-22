@@ -708,7 +708,8 @@ router.post('/:planId/goals', isAuthenticated, async (req: Request, res: Respons
       timeBound || null,
       validatedLearningPathId,
       validatedCompetencyId,
-      validatedSkillId
+      validatedSkillId,
+      isLinkedToCoachingSessions === true
     ];
     
     // Convert the query to a standard SQL template without parameterized arguments
@@ -721,12 +722,12 @@ router.post('/:planId/goals', isAuthenticated, async (req: Request, res: Respons
        start_date, target_completion_date, completed_date, 
        specific, measurable, achievable, relevant, time_bound,
        learning_path_id, related_competency, related_skill,
-       created_at, updated_at
+       is_linked_to_coaching_sessions, created_at, updated_at
       ) 
       VALUES 
       (${params[0]}, ${params[1]}, ${params[2]}, ${params[3]}, ${params[4]}, ${params[5]}, 
        ${params[6]}, ${params[7]}, ${params[8]}, ${params[9]}, ${params[10]}, ${params[11]}, 
-       ${params[12]}, ${params[13]}, ${params[14]}, ${params[15]}, ${params[16]}, 
+       ${params[12]}, ${params[13]}, ${params[14]}, ${params[15]}, ${params[16]}, ${params[17]},
        now(), now())
       RETURNING *
     `);
@@ -799,7 +800,8 @@ router.patch('/goals/:goalId', isAuthenticated, async (req: Request, res: Respon
       timeBound,
       learningPathId,
       competencyId,
-      skillId
+      skillId,
+      isLinkedToCoachingSessions
     } = req.body;
     
     // Build update parts and params
@@ -895,6 +897,11 @@ router.patch('/goals/:goalId', isAuthenticated, async (req: Request, res: Respon
         ? Number(skillId) 
         : null;
       params.push(validatedSkillId);
+    }
+    
+    if (isLinkedToCoachingSessions !== undefined) {
+      updateParts.push('is_linked_to_coaching_sessions = ?');
+      params.push(isLinkedToCoachingSessions === true);
     }
     
     // Always update updatedAt

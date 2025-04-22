@@ -1,228 +1,190 @@
 import express, { Request, Response } from 'express';
+import { sql } from 'drizzle-orm';
 import { db } from '../db';
-import { developmentGoals, developmentPlans, coachLearnerAssignments, users } from '../../shared/schema';
-import { eq, and, SQL, sql } from 'drizzle-orm';
 
 const router = express.Router();
 
-// Auth middleware
+// Middleware to check if user is authenticated
 const isAuthenticated = (req: Request, res: Response, next: express.NextFunction) => {
-  if (req.isAuthenticated && req.isAuthenticated() && req.user) {
+  if (req.isAuthenticated()) {
     return next();
   }
-  return res.status(401).json({ success: false, message: 'Not authenticated' });
+  res.status(401).json({ success: false, message: 'Unauthorized' });
 };
 
-// Get linked goals for a specific learner that a coach is assigned to
+// Get goals linked to coaching sessions for a specific learner
 router.get('/learner/:learnerId', isAuthenticated, async (req: Request, res: Response) => {
   try {
-    const coachId = req.user!.id;
+    const coachId = req.user?.id;
     const learnerId = parseInt(req.params.learnerId);
+
+    if (!coachId) {
+      return res.status(401).json({ success: false, message: 'Authentication required' });
+    }
 
     if (isNaN(learnerId)) {
       return res.status(400).json({ success: false, message: 'Invalid learner ID' });
     }
 
-    // First, verify that the coach is actually assigned to this learner
-    const assignments = await db.select()
-      .from(coachLearnerAssignments)
-      .where(
-        and(
-          eq(coachLearnerAssignments.coachId, coachId),
-          eq(coachLearnerAssignments.learnerId, learnerId)
-        )
-      );
+    // First, check if the coach is assigned to this learner
+    const checkAssignmentQuery = sql`
+      SELECT 1 FROM coach_learner_assignments
+      WHERE coach_id = (SELECT id FROM coaches WHERE user_id = ${coachId})
+      AND learner_id = ${learnerId}
+      LIMIT 1
+    `;
 
-    if (assignments.length === 0) {
+    const assignmentCheck = await db.execute(checkAssignmentQuery);
+    
+    if (assignmentCheck.rows.length === 0) {
       return res.status(403).json({ 
         success: false, 
-        message: 'You are not assigned as a coach to this learner' 
+        message: 'You are not authorized to view this learner\'s goals' 
       });
     }
 
-    // Get the learner's development plans
-    const plans = await db.select({
-      id: developmentPlans.id,
-      title: developmentPlans.title,
-      status: developmentPlans.status
-    })
-    .from(developmentPlans)
-    .where(eq(developmentPlans.userId, learnerId));
+    // Fetch the goals linked to coaching sessions for this learner
+    const linkedGoalsQuery = sql`
+      SELECT g.id, g.title, g.description, g.status, g.priority, g.progress,
+             g.start_date, g.target_completion_date, g.completed_date,
+             g.specific, g.measurable, g.achievable, g.relevant, g.time_bound,
+             p.id AS plan_id, p.title AS plan_title
+      FROM development_goals g
+      JOIN development_plans p ON g.plan_id = p.id
+      WHERE p.user_id = ${learnerId}
+      AND g.is_linked_to_coaching_sessions = true
+      ORDER BY g.created_at DESC
+    `;
 
-    // Get all linked goals for this learner
-    const linkedGoals = await db.select({
-      id: developmentGoals.id,
-      title: developmentGoals.title,
-      description: developmentGoals.description,
-      status: developmentGoals.status,
-      priority: developmentGoals.priority,
-      progress: developmentGoals.progress,
-      planId: developmentGoals.planId,
-      specific: developmentGoals.specific,
-      measurable: developmentGoals.measurable,
-      achievable: developmentGoals.achievable,
-      relevant: developmentGoals.relevant,
-      timeBound: developmentGoals.timeBound,
-      startDate: developmentGoals.startDate,
-      targetCompletionDate: developmentGoals.targetCompletionDate,
-      completedDate: developmentGoals.completedDate
-    })
-    .from(developmentGoals)
-    .innerJoin(
-      developmentPlans,
-      eq(developmentGoals.planId, developmentPlans.id)
-    )
-    .where(
-      and(
-        eq(developmentPlans.userId, learnerId),
-        eq(developmentGoals.isLinkedToCoachingSessions, true)
-      )
-    );
+    const result = await db.execute(linkedGoalsQuery);
+    
+    // Transform the result to ensure dates are properly formatted
+    const goals = result.rows.map(goal => ({
+      id: goal.id,
+      title: goal.title,
+      description: goal.description,
+      status: goal.status,
+      priority: goal.priority,
+      progress: goal.progress,
+      startDate: goal.start_date,
+      targetCompletionDate: goal.target_completion_date,
+      completedDate: goal.completed_date,
+      specific: goal.specific,
+      measurable: goal.measurable,
+      achievable: goal.achievable,
+      relevant: goal.relevant,
+      timeBound: goal.time_bound,
+      planId: goal.plan_id,
+      planTitle: goal.plan_title
+    }));
 
-    // Enhance the goals with plan information
-    const goalsWithPlanInfo = linkedGoals.map(goal => {
-      const plan = plans.find(p => p.id === goal.planId);
-      return {
-        ...goal,
-        planTitle: plan ? plan.title : 'Unknown Plan',
-        planStatus: plan ? plan.status : 'unknown'
-      };
-    });
-
-    // Get learner information
-    const learnerInfo = await db.select({
-      id: users.id,
-      username: users.username,
-      displayName: users.displayName,
-      email: users.email,
-      profileImage: users.profileImage
-    })
-    .from(users)
-    .where(eq(users.id, learnerId))
-    .limit(1);
-
-    res.json({
-      success: true,
-      data: {
-        learner: learnerInfo.length > 0 ? learnerInfo[0] : null,
-        goals: goalsWithPlanInfo
-      }
+    res.json({ 
+      success: true, 
+      goals 
     });
   } catch (error) {
-    console.error('Error fetching linked goals:', error);
+    console.error('Error fetching linked goals for learner:', error);
     res.status(500).json({ success: false, message: 'Failed to fetch linked goals' });
   }
 });
 
-// Get all linked goals for all learners that a coach is assigned to
+// Get all learners' goals linked to coaching sessions for a coach
 router.get('/', isAuthenticated, async (req: Request, res: Response) => {
   try {
-    const coachId = req.user!.id;
+    const coachId = req.user?.id;
 
-    // Get all learners assigned to this coach
-    const assignments = await db.select({
-      id: coachLearnerAssignments.id,
-      learnerId: coachLearnerAssignments.learnerId
-    })
-    .from(coachLearnerAssignments)
-    .where(eq(coachLearnerAssignments.coachId, coachId));
-
-    if (assignments.length === 0) {
-      return res.json({ 
-        success: true, 
-        data: [] 
-      });
+    if (!coachId) {
+      return res.status(401).json({ success: false, message: 'Authentication required' });
     }
 
-    // Get all learner IDs assigned to this coach
-    const learnerIds = assignments.map(assignment => assignment.learnerId);
+    // Get the coach record for this user
+    const coachQuery = sql`
+      SELECT id FROM coaches WHERE user_id = ${coachId}
+    `;
+    
+    const coachResult = await db.execute(coachQuery);
+    
+    if (coachResult.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Coach profile not found' });
+    }
+    
+    const coach = coachResult.rows[0];
 
-    // Get learner information for all assigned learners
-    const learners = await db.select({
-      id: users.id,
-      displayName: users.displayName,
-      email: users.email,
-      username: users.username,
-      profileImage: users.profileImage
-    })
-    .from(users)
-    .where(sql`${users.id} IN (${learnerIds.join(',')})`);
-
-    // Get all linked goals for these learners
-    const linkedGoals = await db.select({
-      id: developmentGoals.id,
-      title: developmentGoals.title,
-      description: developmentGoals.description,
-      status: developmentGoals.status,
-      priority: developmentGoals.priority,
-      progress: developmentGoals.progress,
-      planId: developmentGoals.planId,
-      specific: developmentGoals.specific,
-      measurable: developmentGoals.measurable,
-      achievable: developmentGoals.achievable,
-      relevant: developmentGoals.relevant,
-      timeBound: developmentGoals.timeBound,
-      startDate: developmentGoals.startDate,
-      targetCompletionDate: developmentGoals.targetCompletionDate,
-      completedDate: developmentGoals.completedDate
-    })
-    .from(developmentGoals)
-    .innerJoin(
-      developmentPlans,
-      eq(developmentGoals.planId, developmentPlans.id)
-    )
-    .where(
-      and(
-        sql`${developmentPlans.userId} IN (${learnerIds.join(',')})`,
-        eq(developmentGoals.isLinkedToCoachingSessions, true)
-      )
-    );
-
-    // Get all plans for these learners
-    const plans = await db.select({
-      id: developmentPlans.id,
-      userId: developmentPlans.userId,
-      title: developmentPlans.title,
-      status: developmentPlans.status
-    })
-    .from(developmentPlans)
-    .where(sql`${developmentPlans.userId} IN (${learnerIds.join(',')})`);
-
-    // Group goals by learner
-    const goalsByLearner = learners.map(learner => {
-      // Find all plans for this learner
-      const learnerPlans = plans.filter(plan => plan.userId === learner.id);
+    // Get all learners assigned to this coach
+    const learnersQuery = sql`
+      SELECT cl.learner_id, u.username, u.first_name, u.last_name
+      FROM coach_learner_assignments cl
+      JOIN users u ON cl.learner_id = u.id
+      WHERE cl.coach_id = ${coach.id}
+    `;
+    
+    const learnersResult = await db.execute(learnersQuery);
+    
+    if (learnersResult.rows.length === 0) {
+      return res.json({ 
+        success: true, 
+        message: 'No learners assigned to this coach',
+        learners: [] 
+      });
+    }
+    
+    // For each learner, get their goals linked to coaching sessions
+    const learnerIds = learnersResult.rows.map(learner => learner.learner_id);
+    
+    const goalsQuery = sql`
+      SELECT g.id, g.title, g.description, g.status, g.priority, g.progress,
+             g.start_date, g.target_completion_date, g.completed_date,
+             g.specific, g.measurable, g.achievable, g.relevant, g.time_bound,
+             p.id AS plan_id, p.title AS plan_title, p.user_id AS learner_id,
+             u.first_name, u.last_name, u.username
+      FROM development_goals g
+      JOIN development_plans p ON g.plan_id = p.id
+      JOIN users u ON p.user_id = u.id
+      WHERE p.user_id IN (${sql.raw(learnerIds.join(','))})
+      AND g.is_linked_to_coaching_sessions = true
+      ORDER BY u.last_name, u.first_name, g.created_at DESC
+    `;
+    
+    const goalsResult = await db.execute(goalsQuery);
+    
+    // Transform and group the results by learner
+    const learners = learnersResult.rows.map(learner => {
+      const learnerGoals = goalsResult.rows
+        .filter(goal => goal.learner_id === learner.learner_id)
+        .map(goal => ({
+          id: goal.id,
+          title: goal.title,
+          description: goal.description,
+          status: goal.status,
+          priority: goal.priority,
+          progress: goal.progress,
+          startDate: goal.start_date,
+          targetCompletionDate: goal.target_completion_date,
+          completedDate: goal.completed_date,
+          specific: goal.specific,
+          measurable: goal.measurable,
+          achievable: goal.achievable,
+          relevant: goal.relevant,
+          timeBound: goal.time_bound,
+          planId: goal.plan_id,
+          planTitle: goal.plan_title
+        }));
       
-      // Find all goals for this learner
-      const learnerGoals = linkedGoals.filter(goal => {
-        // Find the plan for this goal
-        const plan = plans.find(p => p.id === goal.planId);
-        // Check if the plan belongs to this learner
-        return plan && plan.userId === learner.id;
-      });
-
-      // Enhance the goals with plan information
-      const goalsWithPlanInfo = learnerGoals.map(goal => {
-        const plan = learnerPlans.find(p => p.id === goal.planId);
-        return {
-          ...goal,
-          planTitle: plan ? plan.title : 'Unknown Plan',
-          planStatus: plan ? plan.status : 'unknown'
-        };
-      });
-
       return {
-        learner,
-        goals: goalsWithPlanInfo
+        id: learner.learner_id,
+        username: learner.username,
+        firstName: learner.first_name,
+        lastName: learner.last_name,
+        goals: learnerGoals
       };
     });
-
-    res.json({
-      success: true,
-      data: goalsByLearner
+    
+    res.json({ 
+      success: true, 
+      learners
     });
   } catch (error) {
-    console.error('Error fetching linked goals for all learners:', error);
+    console.error('Error fetching linked goals for coach:', error);
     res.status(500).json({ success: false, message: 'Failed to fetch linked goals' });
   }
 });
