@@ -112,7 +112,7 @@ router.get('/', isAuthenticated, async (req: Request, res: Response) => {
 
     // Get all learners assigned to this coach
     const learnersQuery = sql`
-      SELECT cl.learner_id, u.username, u.first_name, u.last_name
+      SELECT cl.learner_id, u.username, u.display_name as display_name
       FROM coach_learner_assignments cl
       JOIN users u ON cl.learner_id = u.id
       WHERE cl.coach_id = ${coach.id}
@@ -136,13 +136,13 @@ router.get('/', isAuthenticated, async (req: Request, res: Response) => {
              g.start_date, g.target_completion_date, g.completed_date,
              g.specific, g.measurable, g.achievable, g.relevant, g.time_bound,
              p.id AS plan_id, p.title AS plan_title, p.user_id AS learner_id,
-             u.first_name, u.last_name, u.username
+             u.display_name, u.username
       FROM development_goals g
       JOIN development_plans p ON g.plan_id = p.id
       JOIN users u ON p.user_id = u.id
       WHERE p.user_id IN (${sql.raw(learnerIds.join(','))})
       AND g.is_linked_to_coaching_sessions = true
-      ORDER BY u.last_name, u.first_name, g.created_at DESC
+      ORDER BY u.display_name, g.created_at DESC
     `;
     
     const goalsResult = await db.execute(goalsQuery);
@@ -173,8 +173,7 @@ router.get('/', isAuthenticated, async (req: Request, res: Response) => {
       return {
         id: learner.learner_id,
         username: learner.username,
-        firstName: learner.first_name,
-        lastName: learner.last_name,
+        displayName: learner.display_name,
         goals: learnerGoals
       };
     });
