@@ -86,32 +86,64 @@ interface CreatePlanDialogProps {
 
 export default function CreatePlanDialog({ open, onOpenChange, onSubmit }: CreatePlanDialogProps) {
   // Fetch assigned learning paths for the user
-  const { data: learningPathsResponse, isLoading: isLoadingLearningPaths, isError: isLearningPathsError } = useQuery<LearningPathsResponse>({
+  const { 
+    data: learningPathsResponse, 
+    isLoading: isLoadingLearningPaths, 
+    isError: isLearningPathsError, 
+    error: learningPathsErrorDetails 
+  } = useQuery<LearningPathsResponse>({
     queryKey: ['/api/minimal-development-plans/user-relevant-learning-paths'],
     enabled: open, // Only fetch when dialog is open
+    retry: 2, // Retry failed requests up to 2 times
+    networkMode: 'always' // Always attempt network requests even if browser is offline
   });
   
   // Fetch user relevant skills
-  const { data: skillsResponse, isLoading: isLoadingSkills, isError: isSkillsError } = useQuery<SkillsResponse>({
+  const { 
+    data: skillsResponse, 
+    isLoading: isLoadingSkills, 
+    isError: isSkillsError, 
+    error: skillsErrorDetails 
+  } = useQuery<SkillsResponse>({
     queryKey: ['/api/minimal-development-plans/user-relevant-skills'],
     enabled: open, // Only fetch when dialog is open
+    retry: 2, // Retry failed requests up to 2 times
+    networkMode: 'always' // Always attempt network requests even if browser is offline
   });
 
-  // Log full responses to debug
+  // Add error logging and more comprehensive debug output
   useEffect(() => {
+    console.log('[Create Plan Dialog] Open state:', open);
+    
     if (learningPathsResponse) {
-      console.log('Learning paths response:', learningPathsResponse);
-      console.log('Assigned learning paths count:', learningPathsResponse.learningPaths?.length || 0);
-      console.log('All assigned learning path IDs:', learningPathsResponse.assignedLearningPathIds || []);
+      console.log('[Create Plan Dialog] Learning paths response:', learningPathsResponse);
+      console.log('[Create Plan Dialog] Assigned learning paths count:', learningPathsResponse.learningPaths?.length || 0);
+      console.log('[Create Plan Dialog] All assigned learning path IDs:', learningPathsResponse.assignedLearningPathIds || []);
       
       // Log each learning path to verify all paths are available
       if (learningPathsResponse.learningPaths?.length > 0) {
         learningPathsResponse.learningPaths.forEach((path: LearningPath, index: number) => {
-          console.log(`Learning path ${index + 1}:`, path);
+          console.log(`[Create Plan Dialog] Learning path ${index + 1}:`, path);
         });
       }
+    } else if (isLearningPathsError) {
+      console.error('[Create Plan Dialog] Learning paths error:', learningPathsErrorDetails);
+    } else if (!learningPathsResponse && open && !isLoadingLearningPaths) {
+      console.warn('[Create Plan Dialog] Learning paths data not available but dialog is open');
     }
-  }, [learningPathsResponse]);
+
+    if (skillsResponse) {
+      console.log('[Create Plan Dialog] Skills response:', skillsResponse);
+      console.log('[Create Plan Dialog] Skills count:', skillsResponse.skills?.length || 0);
+      
+      // Log each skill to verify all skills are available
+      if (skillsResponse.skills?.length > 0) {
+        console.log('[Create Plan Dialog] Skills sample:', skillsResponse.skills.slice(0, 3));
+      }
+    } else if (isSkillsError) {
+      console.error('[Create Plan Dialog] Skills error:', skillsErrorDetails);
+    }
+  }, [learningPathsResponse, skillsResponse, isLearningPathsError, isSkillsError, learningPathsErrorDetails, skillsErrorDetails, open, isLoadingLearningPaths]);
 
   const learningPaths = learningPathsResponse?.learningPaths || [];
   const skills = skillsResponse?.skills || [];
