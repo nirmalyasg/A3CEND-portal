@@ -958,17 +958,17 @@ router.get('/user-relevant-skills', isAuthenticated, async (req: Request, res: R
         console.log('[SKILLS API] Sample skills:', skills.slice(0, 2));
       }
       
-      // Return a simplified response with just the skills array to match expected format
-      return res.json(skills);
+      // Return in the expected format with a "skills" property containing the array
+      return res.json({ skills });
     } catch (dbError) {
       console.error('[SKILLS API] Database error:', dbError);
       // Return an empty array instead of error to avoid UI issues
-      return res.json([]);
+      return res.json({ skills: [] });
     }
   } catch (error) {
     console.error('[SKILLS API] Error in skills endpoint:', error);
     // Return empty array instead of error status to prevent UI errors
-    return res.json([]);
+    return res.json({ skills: [] });
   }
 });
 
