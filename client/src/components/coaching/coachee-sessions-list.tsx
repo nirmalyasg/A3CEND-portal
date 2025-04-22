@@ -58,6 +58,8 @@ interface CoacheeSessionsListProps {
   assignments?: CoachLearnerAssignment[];
   isLoading: boolean;
   error: unknown;
+  selectedLearnerId?: number;
+  fullWidth?: boolean;
 }
 
 export default function CoacheeSessionsList({ 
@@ -65,7 +67,9 @@ export default function CoacheeSessionsList({
   sessions, 
   assignments,
   isLoading, 
-  error 
+  error,
+  selectedLearnerId,
+  fullWidth
 }: CoacheeSessionsListProps) {
   // Filter sessions to show only those with assigned learners
   const getFilteredSessions = () => {
@@ -76,7 +80,12 @@ export default function CoacheeSessionsList({
     // Extract assigned learner IDs
     const assignedLearnerIds = assignments.map(assignment => assignment.learnerId);
     
-    // Filter sessions to only include those with assigned learners
+    // Filter sessions based on selectedLearnerId if provided
+    if (selectedLearnerId) {
+      return sessions.filter(session => session.userId === selectedLearnerId);
+    }
+    
+    // Otherwise, filter sessions to only include those with assigned learners
     return sessions.filter(session => {
       // If the session has a userId that matches an assigned learner ID
       return assignedLearnerIds.includes(session.userId);
@@ -130,12 +139,29 @@ export default function CoacheeSessionsList({
     );
   }
 
+  // Get title and description based on if there's a selected learner
+  const getHeaderContent = () => {
+    if (selectedLearnerId) {
+      const learnerName = assignments?.find(a => a.learnerId === selectedLearnerId)?.learner?.displayName || 'Selected Coachee';
+      return {
+        title: `Sessions with ${learnerName}`,
+        description: `${filteredSessions.length} session${filteredSessions.length !== 1 ? 's' : ''} with ${learnerName}`
+      };
+    }
+    return {
+      title: 'Upcoming Sessions',
+      description: `You have ${filteredSessions.length} upcoming session${filteredSessions.length !== 1 ? 's' : ''} with your coachees`
+    };
+  };
+
+  const headerContent = getHeaderContent();
+
   return (
-    <Card className="h-full">
+    <Card className={`h-full ${fullWidth ? 'w-full' : ''}`}>
       <CardHeader>
-        <CardTitle>Upcoming Sessions</CardTitle>
+        <CardTitle>{headerContent.title}</CardTitle>
         <CardDescription>
-          You have {filteredSessions.length} upcoming sessions with your coachees
+          {headerContent.description}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -200,7 +226,13 @@ export default function CoacheeSessionsList({
         ) : (
           // No sessions
           <div className="text-center py-8 text-muted-foreground">
-            <p>No upcoming sessions with your assigned coachees.</p>
+            {selectedLearnerId ? (
+              <p>
+                No upcoming sessions with {assignments?.find(a => a.learnerId === selectedLearnerId)?.learner?.displayName || 'this coachee'}.
+              </p>
+            ) : (
+              <p>No upcoming sessions with your assigned coachees.</p>
+            )}
             <Link to="/coaching/sessions/new">
               <Button 
                 variant="outline" 

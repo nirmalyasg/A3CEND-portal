@@ -126,7 +126,19 @@ export default function AssignedCoacheesList({ coachId, onSelectLearner, selecte
             {assignments.map((assignment) => (
               <div 
                 key={assignment.id} 
-                className="flex flex-row items-center px-4 py-3 hover:bg-muted/30 transition-colors"
+                className={`flex flex-row items-center px-4 py-3 hover:bg-muted/50 transition-colors cursor-pointer ${
+                  selectedLearnerId === assignment.learnerId ? 'bg-muted' : ''
+                }`}
+                onClick={() => onSelectLearner && onSelectLearner(assignment.learnerId)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectLearner && onSelectLearner(assignment.learnerId);
+                  }
+                }}
+                aria-pressed={selectedLearnerId === assignment.learnerId}
               >
                 <div className="flex items-center gap-3 min-w-0 w-full">
                   <Avatar className="h-10 w-10 flex-shrink-0">
