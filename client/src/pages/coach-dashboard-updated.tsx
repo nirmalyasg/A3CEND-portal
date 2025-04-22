@@ -2610,6 +2610,11 @@ const AvailabilityTab: React.FC<{
                 const isBooked = slot.status === 'booked';
                 const isTentative = slot.status === 'tentative';
                 
+                // Check if the slot is in the past
+                const now = new Date();
+                const slotEndTime = new Date(`${slot.date}T${slot.endTime}`);
+                const isPastSlot = slotEndTime < now;
+                
                 // Create a truly unique key based on slot properties and index
                 // This will ensure React properly tracks which slots are being removed
                 const slotKey = `slot-${slot.date.replace(/-/g, '')}-${slot.startTime.replace(/:/g, '')}-${slot.endTime.replace(/:/g, '')}-${index}`;
@@ -2619,6 +2624,7 @@ const AvailabilityTab: React.FC<{
                     key={slotKey} 
                     className={cn(
                       "border rounded-md p-4",
+                      isPastSlot ? "bg-gray-50 border-gray-200 opacity-70" :
                       isBooked ? "bg-blue-50 border-blue-200" : 
                       isTentative ? "bg-amber-50 border-amber-200" : 
                       "bg-green-50 border-green-200"
@@ -2629,17 +2635,24 @@ const AvailabilityTab: React.FC<{
                         <div className="font-medium">{new Date(slot.date).toLocaleDateString()}</div>
                         <div className="text-sm text-muted-foreground">{slot.startTime} - {slot.endTime}</div>
                         
-                        <Badge 
-                          variant="outline" 
-                          className={cn(
-                            "mt-2",
-                            isBooked ? "bg-blue-100 text-blue-800 border-blue-200" : 
-                            isTentative ? "bg-amber-100 text-amber-800 border-amber-200" : 
-                            "bg-green-100 text-green-800 border-green-200"
+                        <div className="flex flex-wrap gap-2 mt-2">
+                          <Badge 
+                            variant="outline" 
+                            className={cn(
+                              isBooked ? "bg-blue-100 text-blue-800 border-blue-200" : 
+                              isTentative ? "bg-amber-100 text-amber-800 border-amber-200" : 
+                              "bg-green-100 text-green-800 border-green-200"
+                            )}
+                          >
+                            {isBooked ? "Booked" : isTentative ? "Tentative" : "Available"}
+                          </Badge>
+                          
+                          {isPastSlot && (
+                            <Badge variant="outline" className="bg-gray-100 text-gray-600 border-gray-200">
+                              Past
+                            </Badge>
                           )}
-                        >
-                          {isBooked ? "Booked" : isTentative ? "Tentative" : "Available"}
-                        </Badge>
+                        </div>
                       </div>
                       
                       <div className="flex space-x-2">
@@ -2651,8 +2664,8 @@ const AvailabilityTab: React.FC<{
                           </Button>
                         )}
                         
-                        {/* Only show delete button for available slots and when in edit mode */}
-                        {!isBooked && !isTentative && showEditProfile && (
+                        {/* Only show delete button for available slots, not in the past, and when in edit mode */}
+                        {!isBooked && !isTentative && !isPastSlot && showEditProfile && (
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
                               <Button 
@@ -3069,6 +3082,20 @@ export default function CoachDashboard() {
       toast({
         title: "Error",
         description: "End time must be after start time.",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    // Validate that the slot is not in the past
+    const now = new Date();
+    const formattedDate = format(selectedDate, 'yyyy-MM-dd');
+    const slotDateTime = new Date(`${formattedDate}T${startTime}`);
+    
+    if (slotDateTime < now) {
+      toast({
+        title: "Error",
+        description: "Cannot create availability slots in the past.",
         variant: "destructive"
       });
       return;
