@@ -5336,11 +5336,23 @@ Format your response as a structured JSON with the following fields:
         console.log(`Learning path has ${learningPath.components.sequence.length} components. Setting up component progress records for all users in cohort.`);
         
         // Get all employees in this cohort that have user accounts
+        // We need to get all employees whose IDs are in the cohort's employee_ids array
+        const cohort = await db
+          .select()
+          .from(employeeCohorts)
+          .where(eq(employeeCohorts.id, assignment.cohortId))
+          .limit(1);
+        
+        if (!cohort.length || !cohort[0].employeeIds || !cohort[0].employeeIds.length) {
+          console.log(`No employees found in cohort ${assignment.cohortId}`);
+          return createdAssignment;
+        }
+        
         const employees = await db
           .select()
           .from(hrmsProfiles)
           .where(and(
-            eq(hrmsProfiles.cohortId, assignment.cohortId),
+            inArray(hrmsProfiles.id, cohort[0].employeeIds),
             isNull(hrmsProfiles.userId).not() // Only include employees with user accounts
           ));
         

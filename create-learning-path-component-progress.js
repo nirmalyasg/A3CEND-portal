@@ -31,6 +31,8 @@ async function createMissingComponentProgress() {
     
     // 2. Get all cohort assignments and their associated employees
     // First get all cohort assignments
+    // Note: employee_ids in employee_cohorts are integers (IDs), 
+    // but employee_id in hrms_profiles is text, so we need to join differently
     const cohortAssignmentsResult = await db.execute(sql`
       WITH cohort_assignments AS (
         SELECT clpa.cohort_id, clpa.learning_path_id
@@ -42,10 +44,8 @@ async function createMissingComponentProgress() {
           hp.user_id,
           hp.employee_id
         FROM cohort_assignments ca
-        CROSS JOIN LATERAL unnest(
-          (SELECT ec.employee_ids FROM employee_cohorts ec WHERE ec.id = ca.cohort_id)
-        ) AS cohort_employee_id
-        JOIN hrms_profiles hp ON hp.employee_id = cohort_employee_id
+        JOIN employee_cohorts ec ON ec.id = ca.cohort_id
+        JOIN hrms_profiles hp ON hp.id = ANY(ec.employee_ids)
         WHERE hp.user_id IS NOT NULL
       )
       SELECT * FROM cohort_employees

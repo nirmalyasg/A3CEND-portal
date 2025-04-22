@@ -89,33 +89,63 @@ router.get("/courses/enrolled", requireAuth, async (req: Request, res: Response)
     }
     
     try {
-      // Get all course enrollments for this employee
-      const courseEnrollments = await storage.getEmployeeCourseEnrollments(employee.employeeId);
-      console.log(`Found ${courseEnrollments.length} course enrollments for employee ${employee.employeeId}`);
+      console.log(`Getting courses for user ${userId} (employee ID: ${employee.employeeId})`);
       
-      // Fetch course details for each enrollment
-      const courses = await Promise.all(
+      // Get courses from two sources:
+      // 1. Direct course enrollments
+      // 2. Courses in assigned learning paths
+      
+      // 1. Get direct course enrollments
+      const courseEnrollments = await storage.getEmployeeCourseEnrollments(employee.employeeId);
+      console.log(`Found ${courseEnrollments.length} direct course enrollments for employee ${employee.employeeId}`);
+      
+      // 2. Get courses from learning paths
+      console.log(`Getting courses from learning paths for user ${userId}`);
+      const learningPathComponents = await storage.getUserLearningPathComponents(userId);
+      console.log(`Found ${learningPathComponents.courses.length} courses from learning paths for user ${userId}`);
+      
+      // Create a map of course IDs to avoid duplicates
+      const courseMap = new Map();
+      
+      // Add directly enrolled courses to the map
+      await Promise.all(
         courseEnrollments.map(async (enrollment) => {
           try {
             const course = await storage.getCourse(enrollment.courseId);
-            return {
-              ...course,
-              enrollmentStatus: enrollment.status || 'enrolled',
-              enrollmentDate: enrollment.createdAt || new Date().toISOString()
-            };
+            if (course) {
+              courseMap.set(course.id, {
+                ...course,
+                enrollmentStatus: enrollment.status || 'enrolled',
+                enrollmentDate: enrollment.createdAt || new Date().toISOString(),
+                enrollmentSource: 'direct'
+              });
+            }
           } catch (error) {
             console.error(`Error fetching course ${enrollment.courseId}:`, error);
-            return null;
           }
         })
       );
       
-      // Filter out null results (courses that couldn't be found)
-      const validCourses = courses.filter(course => course !== null);
+      // Add courses from learning paths to the map
+      learningPathComponents.courses.forEach(course => {
+        // Only add if not already in the map (direct enrollments take precedence)
+        if (!courseMap.has(course.id)) {
+          courseMap.set(course.id, {
+            ...course,
+            enrollmentStatus: 'enrolled',
+            enrollmentDate: new Date().toISOString(),
+            enrollmentSource: 'learning_path'
+          });
+        }
+      });
+      
+      // Convert map to array
+      const allCourses = Array.from(courseMap.values());
+      console.log(`Returning ${allCourses.length} total courses (combined from direct enrollments and learning paths)`);
       
       return res.status(200).json({
         success: true,
-        data: validCourses
+        data: allCourses
       });
     } catch (innerError) {
       console.error("Error processing course enrollments:", innerError);
@@ -164,12 +194,19 @@ router.get("/webinars/enrolled", requireAuth, async (req: Request, res: Response
     }
     
     try {
-      // Get webinar enrollments with webinar details using a single query
-      const result = await db.execute(
+      console.log(`Getting webinars for user ${userId} (employee ID: ${employee.employeeId})`);
+      
+      // Get webinars from two sources:
+      // 1. Direct webinar enrollments
+      // 2. Webinars in assigned learning paths
+      
+      // 1. Get directly enrolled webinars using SQL
+      const directResult = await db.execute(
         sql`SELECT 
               w.*, 
               we.status,
-              w.scheduled_at as date
+              w.scheduled_at as date,
+              'direct' as enrollment_source
             FROM webinars w
             JOIN webinar_enrollments we ON w.id = we.webinar_id
             WHERE we.employee_id = ${employee.employeeId}
@@ -177,9 +214,46 @@ router.get("/webinars/enrolled", requireAuth, async (req: Request, res: Response
             ORDER BY w.scheduled_at ASC`
       );
       
+      console.log(`Found ${directResult.rows?.length || 0} direct webinar enrollments for employee ${employee.employeeId}`);
+      
+      // 2. Get webinars from learning paths
+      console.log(`Getting webinars from learning paths for user ${userId}`);
+      const learningPathComponents = await storage.getUserLearningPathComponents(userId);
+      console.log(`Found ${learningPathComponents.webinars.length} webinars from learning paths for user ${userId}`);
+      
+      // Create a map of webinar IDs to avoid duplicates
+      const webinarMap = new Map();
+      
+      // Add directly enrolled webinars to the map
+      if (directResult.rows) {
+        directResult.rows.forEach(webinar => {
+          webinarMap.set(webinar.id, {
+            ...webinar,
+            enrollmentSource: 'direct'
+          });
+        });
+      }
+      
+      // Add webinars from learning paths to the map
+      learningPathComponents.webinars.forEach(webinar => {
+        // Only add if not already in the map (direct enrollments take precedence)
+        if (!webinarMap.has(webinar.id)) {
+          webinarMap.set(webinar.id, {
+            ...webinar,
+            status: 'enrolled',
+            date: webinar.scheduledAt,
+            enrollmentSource: 'learning_path'
+          });
+        }
+      });
+      
+      // Convert map to array
+      const allWebinars = Array.from(webinarMap.values());
+      console.log(`Returning ${allWebinars.length} total webinars (combined from direct enrollments and learning paths)`);
+      
       return res.status(200).json({
         success: true,
-        data: result.rows || []
+        data: allWebinars
       });
     } catch (innerError) {
       console.error("Inner error fetching webinars:", innerError);
