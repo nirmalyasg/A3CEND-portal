@@ -89,8 +89,14 @@ export default function LinkedGoalsList({ coachId, selectedLearnerId }: LinkedGo
     );
   }
 
-  // Extract the goals data
-  const goals = goalsResponse?.success ? goalsResponse.data : [];
+  // Extract the goals data based on whether we're getting single learner goals or all goals
+  const goals = goalsResponse?.success 
+    ? (selectedLearnerId 
+        ? goalsResponse.data 
+        : (goalsResponse.data && Array.isArray(goalsResponse.data) 
+            ? goalsResponse.data 
+            : []))
+    : [];
 
   // Group goals by learner for better organization when viewing all learners
   const goalsByLearner = !selectedLearnerId && goals.length > 0 
