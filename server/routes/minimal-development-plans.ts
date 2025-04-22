@@ -660,7 +660,8 @@ router.post('/:planId/goals', isAuthenticated, async (req: Request, res: Respons
       measurable,
       achievable,
       relevant,
-      timeBound
+      timeBound,
+      isLinkedToCoachingSessions
     } = req.body;
     
     // Insert the goal with direct SQL to avoid schema mismatches - including competencies, skills, and learning paths
@@ -670,10 +671,10 @@ router.post('/:planId/goals', isAuthenticated, async (req: Request, res: Respons
        start_date, target_completion_date, completed_date, 
        specific, measurable, achievable, relevant, time_bound,
        learning_path_id, related_competency, related_skill,
-       created_at, updated_at
+       is_linked_to_coaching_sessions, created_at, updated_at
       ) 
       VALUES 
-      ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, now(), now())
+      ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, now(), now())
       RETURNING *
     `;
     

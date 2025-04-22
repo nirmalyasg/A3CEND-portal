@@ -38,6 +38,7 @@ import minimalDevelopmentPlansRouter from "./routes/minimal-development-plans"; 
 import userStatsRouter from "./routes/user-stats"; // User statistics for profile page
 import { registerSessionNotesRoutes } from "./routes/session-notes-routes"; // Routes for session notes
 import { registerContentRoutes } from "./routes/content-routes"; // Routes for course content search
+import coachesLinkedGoalsRouter from "./routes/coaches-linked-goals"; // Routes for coach to view linked goals
 import { testRouter } from "./routes/test-endpoints"; // Test endpoints for calendar functionality
 import { registerAllNotesRoutes } from "./routes/all-notes-routes"; // Routes for accessing all session notes
 import { registerResourceSummaryRoutes } from "./routes/resource-summary"; // Routes for resource link summaries
@@ -195,6 +196,9 @@ export function registerRoutes(app: Express): Server {
   
   // Mount test calendar routes for testing calendar functionality
   app.use("/api/test-calendar", testCalendarRouter);
+  
+  // Mount coach linked goals router for viewing learner's goals linked to coaching sessions
+  app.use("/api/coach-linked-goals", coachesLinkedGoalsRouter);
   
   // Mount test endpoints for calendar whitelist and Gmail compatibility testing
   app.use("/api/test-endpoints", testRouter);

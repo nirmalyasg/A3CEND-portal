@@ -912,6 +912,7 @@ export const developmentGoals = pgTable("development_goals", {
   startDate: timestamp("start_date"),
   targetCompletionDate: timestamp("target_completion_date"),
   completedDate: timestamp("completed_date"),
+  isLinkedToCoachingSessions: boolean("is_linked_to_coaching_sessions").default(false),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
 });
