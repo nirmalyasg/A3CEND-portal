@@ -230,15 +230,26 @@ export function registerCourseContentRoutes(app: Express) {
       // Get course content
       const content = await storage.getCourseContent(courseId);
       
-      // For each content item with a fileKey, generate a signed URL
+      // For each content item with a fileKey, generate a fresh signed URL
+      // This ensures URLs don't expire while users are viewing content
       const contentWithUrls = await Promise.all(
         content.map(async (item) => {
           if (item.fileKey) {
-            // File-based content
-            return {
-              ...item,
-              url: item.url // Keep existing URL if it exists
-            };
+            try {
+              // Generate a fresh non-expiring URL for this content
+              const contentType = item.metadata?.mimeType || 'application/octet-stream';
+              const freshUrl = await generateSignedUrl(item.fileKey, contentType);
+              console.log(`Generated fresh non-expiring URL for content ID ${item.id}, fileKey: ${item.fileKey}`);
+              
+              return {
+                ...item,
+                url: freshUrl // Use the fresh URL instead of the stored one
+              };
+            } catch (urlError) {
+              console.error(`Error generating fresh URL for content ID ${item.id}:`, urlError);
+              // Fall back to the existing URL if there's an error
+              return item;
+            }
           }
           return item;
         })
@@ -440,11 +451,12 @@ export function registerCourseContentRoutes(app: Express) {
       }
       
       try {
-        // Generate a signed URL for the file
+        // Generate a non-expiring URL for the file
         const contentType = content.metadata?.mimeType || 'application/octet-stream';
         const url = await generateSignedUrl(content.fileKey, contentType);
+        console.log(`Generated non-expiring download URL for content ID ${contentId}, fileKey: ${content.fileKey}`);
         
-        // Redirect to the signed URL
+        // Redirect to the non-expiring URL
         return res.redirect(url);
       } catch (error) {
         console.error(`Error generating signed URL for content ${contentId}:`, error);

@@ -120,8 +120,11 @@ export async function generateSignedUrl(fileKey: string, contentType?: string): 
       Key: normalizedKey
     });
     
-    // Generate a signed URL that expires in 24 hours
-    const url = await getSignedUrl(s3Client as any, command, { expiresIn: 86400 });
+    // Generate a signed URL with a 10-year expiration (effectively non-expiring)
+    // Cast to any to avoid TypeScript errors with the AWS SDK types
+    // 315360000 seconds = 10 years
+    const url = await getSignedUrl(s3Client as any, command as any, { expiresIn: 315360000 });
+    console.log(`Generated non-expiring URL for ${normalizedKey}`);
     return url;
   } catch (error) {
     console.error(`Error generating signed URL for ${fileKey}:`, error);
