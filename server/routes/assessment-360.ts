@@ -265,8 +265,15 @@ assessment360Router.get("/assignments/:id/metadata", requireAuth, async (req: Re
     // Get metadata
     const metadata = await storage.getAssessmentAssignmentMetadata(assignmentId);
     
-    console.log(`[360 Router] Returning metadata for assignment ${assignmentId}:`, metadata);
-    res.json({ success: true, data: metadata });
+    // Ensure we have a consistent format for metadata - ensure default fields exist
+    const normalizedMetadata = {
+      externalPartCompleted: metadata.externalPartCompleted || false,
+      documentPartCompleted: metadata.documentPartCompleted || false,
+      ...metadata // Keep any other fields that may exist
+    };
+    
+    console.log(`[360 Router] Returning normalized metadata for assignment ${assignmentId}:`, normalizedMetadata);
+    res.json({ success: true, data: normalizedMetadata });
   } catch (error) {
     console.error("Error getting assessment assignment metadata:", error);
     res.status(500).json({ success: false, error: "Failed to retrieve assessment assignment metadata" });
@@ -301,8 +308,15 @@ assessment360Router.patch("/assignments/:id/metadata", requireAuth, async (req: 
     console.log(`[360 Router] Updating metadata for assignment ${assignmentId}:`, req.body);
     const updatedMetadata = await storage.updateAssessmentAssignmentMetadata(assignmentId, req.body);
     
-    console.log(`[360 Router] Metadata updated successfully for assignment ${assignmentId}:`, updatedMetadata);
-    res.json({ success: true, data: updatedMetadata });
+    // Ensure we return in a consistent format
+    const normalizedMetadata = {
+      externalPartCompleted: updatedMetadata.externalPartCompleted || false,
+      documentPartCompleted: updatedMetadata.documentPartCompleted || false,
+      ...updatedMetadata // Keep any other fields that may exist
+    };
+    
+    console.log(`[360 Router] Metadata updated successfully for assignment ${assignmentId}:`, normalizedMetadata);
+    res.json({ success: true, data: normalizedMetadata });
   } catch (error) {
     console.error("Error updating assessment assignment metadata:", error);
     res.status(500).json({ success: false, error: "Failed to update assessment assignment metadata" });
