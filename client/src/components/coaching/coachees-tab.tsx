@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 import { Grid } from '@/components/ui/grid';
 import AssignedCoacheesList from './assigned-coachees-list';
 import CoacheeSessionsList from './coachee-sessions-list';
-import LinkedGoalsList from './linked-goals-list';
 import { User } from '@shared/schema';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -126,10 +125,9 @@ export default function CoacheesTab({ coachProfile, coachSessions }: CoacheesTab
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid grid-cols-3 mb-4">
+        <TabsList className="grid grid-cols-2 mb-4">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="sessions">Sessions</TabsTrigger>
-          <TabsTrigger value="goals">Linked Goals</TabsTrigger>
         </TabsList>
         
         <TabsContent value="overview" className="space-y-6">
@@ -162,13 +160,6 @@ export default function CoacheesTab({ coachProfile, coachSessions }: CoacheesTab
             error={assignmentsError}
             selectedLearnerId={selectedLearnerId}
             fullWidth
-          />
-        </TabsContent>
-        
-        <TabsContent value="goals">
-          <LinkedGoalsList 
-            coachId={coachProfile.id}
-            selectedLearnerId={selectedLearnerId}
           />
         </TabsContent>
       </Tabs>
