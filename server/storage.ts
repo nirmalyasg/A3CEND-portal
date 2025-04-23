@@ -2533,6 +2533,20 @@ export class DatabaseStorage implements IStorage {
     try {
       console.log(`[Storage] Getting assessment assignment with ID: ${id}`);
       
+      // Use direct SQL to make sure we get the metadata field
+      const result = await db.execute(
+        sql`SELECT * FROM assessment_assignments WHERE id = ${id}`
+      );
+      
+      if (result.rows.length === 0) {
+        console.log(`[Storage] No direct SQL assignment found with ID: ${id}`);
+        return undefined;
+      }
+      
+      const rawAssignment = result.rows[0];
+      console.log(`[Storage] Raw assignment data found via direct SQL:`, rawAssignment);
+      
+      // Now get the related entities with the ORM
       const [assignment] = await db.query.assessmentAssignments.findMany({
         where: eq(assessmentAssignments.id, id),
         with: {
@@ -2543,6 +2557,13 @@ export class DatabaseStorage implements IStorage {
           report: true,
         },
       });
+      
+      // If we have raw metadata, ensure it's correctly assigned to the ORM object
+      if (rawAssignment.metadata && assignment) {
+        console.log(`[Storage] Direct SQL found metadata:`, rawAssignment.metadata);
+        // Make sure the metadata is preserved in the returned object
+        assignment.metadata = rawAssignment.metadata;
+      }
       
       if (!assignment) {
         console.log(`[Storage] No assignment found with ID: ${id}`);
@@ -2714,6 +2735,8 @@ export class DatabaseStorage implements IStorage {
       if (!assignment) {
         throw new Error(`Assignment with ID ${id} not found`);
       }
+      
+      console.log(`[Storage] Retrieved metadata for assignment ${id}:`, assignment.metadata);
       
       // Return the metadata object or an empty object if it doesn't exist
       return assignment.metadata || {};
