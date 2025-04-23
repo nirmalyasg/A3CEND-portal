@@ -398,7 +398,7 @@ export default function CreateGoalDialog({
                     onValueChange={(value) => {
                       // Find the selected skill from focus areas
                       const selectedIndex = parseInt(value);
-                      const selectedSkill = focusAreas[selectedIndex];
+                      const selectedSkill = selectedIndex >= 0 ? focusAreas[selectedIndex] : null;
                       
                       console.log('Selected focus area index:', selectedIndex, 'value:', selectedSkill);
                       
@@ -418,13 +418,13 @@ export default function CreateGoalDialog({
                       }
                     }}
                     value={
-                      // If we have a title, try to find the matching focus area
-                      field.value && focusAreas.length > 0
+                      // If we have a title and focusAreas is not empty, try to find the matching focus area
+                      field.value && focusAreas && focusAreas.length > 0
                         ? focusAreas.findIndex(skill => 
                             field.value.includes(skill)).toString()
                         : ""
                     }
-                    disabled={isLoadingFocusAreas || focusAreas.length === 0}
+                    disabled={isLoadingFocusAreas}
                   >
                     <FormControl>
                       <SelectTrigger className="border-primary/50">
@@ -432,12 +432,16 @@ export default function CreateGoalDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {!focusAreas || focusAreas.length === 0 ? (
+                      {isLoadingFocusAreas ? (
                         <SelectItem value="-1" disabled>
-                          {isLoadingFocusAreas ? "Loading focus areas..." : "No focus areas available for this plan"}
+                          Loading focus areas...
+                        </SelectItem>
+                      ) : !focusAreas || focusAreas.length === 0 ? (
+                        <SelectItem value="-1" disabled>
+                          No focus areas available for this plan. Please add focus areas to your development plan first.
                         </SelectItem>
                       ) : (
-                        // Add direct debugging to see what's happening with the items
+                        // Render focus areas if available
                         <>
                           {console.log("🛑 Rendering SELECT items with focusAreas:", focusAreas)}
                           {focusAreas.map((skill: string, index: number) => {
