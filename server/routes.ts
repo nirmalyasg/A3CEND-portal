@@ -440,12 +440,17 @@ export function registerRoutes(app: Express): Server {
         title: req.body.title,
         description: req.body.description || '',
         startDate: req.body.startDate ? new Date(req.body.startDate) : new Date(),
-        endDate: req.body.endDate ? new Date(req.body.endDate) : null,
+        endDate: req.body.targetCompletionDate ? new Date(req.body.targetCompletionDate) : null,
         status: req.body.status || 'draft',
         focusAreaId: req.body.focusAreaId || null,
+        // Store focus areas directly in the database as a PostgreSQL array
+        focus_areas: Array.isArray(req.body.focusAreas) ? req.body.focusAreas : [],
         createdAt: new Date(),
         updatedAt: new Date()
       };
+      
+      // Log focus areas for debugging
+      console.log('[DIRECT API] Focus areas being saved:', Array.isArray(req.body.focusAreas) ? req.body.focusAreas : []);
       
       console.log('[DIRECT API] Processed plan data:', JSON.stringify(planData));
       
