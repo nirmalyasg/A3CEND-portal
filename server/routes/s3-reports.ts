@@ -161,7 +161,9 @@ s3ReportsRouter.get("/file/:key", async (req, res) => {
         : `attachment; filename="${key.split('/').pop()}"`
     });
 
-    const url = await getSignedUrl(s3Client, command, { expiresIn: 3600 });
+    // Generate URL with a 7-day expiration (AWS maximum allowed)
+    // 604800 seconds = 7 days
+    const url = await getSignedUrl(s3Client as any, command as any, { expiresIn: 604800 });
 
     return res.status(200).json({
       success: true,
