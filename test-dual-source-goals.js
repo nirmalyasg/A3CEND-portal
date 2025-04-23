@@ -75,7 +75,8 @@ async function testDualSourceGoals() {
           achievable_steps, 
           relevance_explanation,
           status,
-          priority
+          priority,
+          progress
         ) VALUES (
           ${userId},
           'Test SMART Goal',
@@ -84,7 +85,8 @@ async function testDualSourceGoals() {
           'Break down learning into manageable steps',
           'Relevant to testing the dual-source system',
           'not_started',
-          'medium'
+          'medium',
+          0
         ) RETURNING *
       `);
       
