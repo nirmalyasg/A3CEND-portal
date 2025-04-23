@@ -190,15 +190,23 @@ export default function CreateGoalDialog({
   // Extract focus areas from the response with explicit debugging
   // Extract focus areas and ensure we're not getting empty strings
   const rawFocusAreas = focusAreasResponse?.focusAreas || [];
-  const focusAreas = rawFocusAreas.filter(area => area && area.trim() !== '');
+  
+  // Make sure we handle all possible cases of focus areas
+  let focusAreas: string[] = [];
+  if (Array.isArray(rawFocusAreas)) {
+    // Filter out any empty strings, undefined, or null values
+    focusAreas = rawFocusAreas
+      .filter(area => area && typeof area === 'string' && area.trim() !== '')
+      .map(area => area.trim()); // Trim any whitespace
+  }
+  
   console.log("DEBUG FOCUS AREAS - Raw array:", rawFocusAreas);
   console.log("DEBUG FOCUS AREAS - Filtered array:", focusAreas);
+  console.log("DEBUG FOCUS AREAS - Plan ID:", planId);
+  console.log("DEBUG FOCUS AREAS - Plan data:", planData);
 
   // Transform focus areas into skill options for the dropdown
-  // Ensure focusAreas is an array
-  const safeSkillsArray = Array.isArray(focusAreas) ? focusAreas : [];
-  
-  const skillOptions = safeSkillsArray.map((skill: string, index: number) => {
+  const skillOptions = focusAreas.map((skill: string, index: number) => {
     return {
       id: index + 1, // Generate temporary IDs for the dropdown
       name: skill
