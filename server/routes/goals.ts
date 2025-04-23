@@ -552,34 +552,51 @@ goalsRouter.delete("/:id", requireAuth, async (req: Request, res: Response) => {
       });
     }
 
-    // Get the goal first
-    const existingGoal = await db.query.developmentGoals.findFirst({
-      where: eq(developmentGoals.id, goalId),
-      with: {
-        plan: true
+    // Try to verify if this is a goal in the developmentGoals table first
+    try {
+      // Get the goal first
+      const existingGoal = await db.query.developmentGoals.findFirst({
+        where: eq(developmentGoals.id, goalId),
+        with: {
+          plan: true
+        }
+      });
+  
+      if (!existingGoal) {
+        // Not found in developmentGoals, will try user_goals next
+        throw new Error("Goal not found in developmentGoals table");
       }
-    });
-
-    if (!existingGoal) {
-      return res.status(404).json({
-        success: false,
-        message: "Goal not found"
+  
+      // Verify the plan belongs to the user
+      const userOwnsGoal = await db.query.developmentPlans.findFirst({
+        where: and(
+          eq(developmentPlans.id, existingGoal.planId),
+          eq(developmentPlans.userId, userId)
+        )
       });
-    }
-
-    // Verify the plan belongs to the user
-    const userOwnsGoal = await db.query.developmentPlans.findFirst({
-      where: and(
-        eq(developmentPlans.id, existingGoal.planId),
-        eq(developmentPlans.userId, userId)
-      )
-    });
-
-    if (!userOwnsGoal) {
-      return res.status(403).json({
-        success: false,
-        message: "Unauthorized to delete this goal"
-      });
+  
+      if (!userOwnsGoal) {
+        return res.status(403).json({
+          success: false,
+          message: "Unauthorized to delete this goal"
+        });
+      }
+    } catch (error) {
+      // Check if this is a goal in the user_goals table
+      const result = await db.execute(sql`
+        SELECT * FROM user_goals 
+        WHERE id = ${goalId} AND user_id = ${userId}
+      `);
+      
+      if (result.rows.length === 0) {
+        return res.status(404).json({
+          success: false,
+          message: "Goal not found"
+        });
+      }
+      
+      // Goal exists in user_goals table and belongs to the user
+      // We'll continue with the delete operation
     }
 
     // Try to delete from developmentGoals table first
