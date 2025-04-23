@@ -188,7 +188,8 @@ export default function CreateGoalDialog({
   // All learning path references have been removed to prevent unused variable errors
   
   // Extract focus areas from the response with explicit debugging
-  // Extract focus areas and ensure we're not getting empty strings
+  // We no longer need to parse focus areas since we're using a simple text field
+  // But we'll keep this code for compatibility with other components that might use it
   const rawFocusAreas = focusAreasResponse?.focusAreas || [];
   
   // Make sure we handle all possible cases of focus areas
@@ -196,11 +197,11 @@ export default function CreateGoalDialog({
   if (Array.isArray(rawFocusAreas)) {
     // Filter out any empty strings, undefined, or null values
     focusAreas = rawFocusAreas
-      .filter(area => area && typeof area === 'string' && area.trim() !== '')
-      .map(area => area.trim()); // Trim any whitespace
+      .filter(area => area && typeof area === 'string' && area !== '')
+      .map(area => area); // Keep as is
   } else if (rawFocusAreas && typeof rawFocusAreas === 'string') {
     // Handle case where rawFocusAreas might be a string instead of array
-    focusAreas = [rawFocusAreas.trim()];
+    focusAreas = [rawFocusAreas];
   }
   
   console.log("DEBUG FOCUS AREAS - Raw array:", rawFocusAreas);
@@ -276,56 +277,14 @@ export default function CreateGoalDialog({
   }, [open, planId, form, hasAssignedLearningPath, assignedLearningPathId, 
       focusAreasResponse, planStartDate, planEndDate, timestamp]);
   
-  // Create a date constraint checker function that will be used by both calendars
-  // This is defined after form to prevent "variable used before declaration" error
+  // We no longer need the date constraint checker since we've removed date fields
+  // Keeping a simplified version for future use if needed
   const isDateDisabled = useMemo(() => {
-    return (date: Date, calendarType: 'start' | 'end'): boolean => {
-      // Always make clean copies of dates to avoid modifying the originals
-      const dateToCheck = startOfDay(new Date(date));
-      
-      // Get selected start date from form if this is the end date calendar
-      let selectedStartDate = null;
-      if (calendarType === 'end') {
-        const formStartDate = form.watch("startDate");
-        if (formStartDate) {
-          selectedStartDate = startOfDay(new Date(formStartDate));
-        }
-      }
-      
-      // Clone plan dates for safe comparison
-      const planStart = planStartDate ? startOfDay(new Date(planStartDate)) : null;
-      const planEnd = planEndDate ? startOfDay(new Date(planEndDate)) : null;
-      
-      // Debug logging to help diagnose any issues
-      console.log(`📅 Checking ${calendarType} date:`, {
-        dateToCheck: dateToCheck.toISOString(),
-        planStart: planStart?.toISOString() || 'null',
-        planEnd: planEnd?.toISOString() || 'null',
-        selectedStartDate: selectedStartDate?.toISOString() || 'null',
-      });
-      
-      // Disable dates before plan start date
-      if (planStart && (isBefore(dateToCheck, planStart) && !isSameDay(dateToCheck, planStart))) {
-        console.log(`📅 DISABLED: ${date.toLocaleDateString()} - Before plan start date`);
-        return true;
-      }
-      
-      // Disable dates after plan end date
-      if (planEnd && (isAfter(dateToCheck, planEnd) && !isSameDay(dateToCheck, planEnd))) {
-        console.log(`📅 DISABLED: ${date.toLocaleDateString()} - After plan end date`);
-        return true;
-      }
-      
-      // For end date calendar, disable dates before the selected start date
-      if (calendarType === 'end' && selectedStartDate && 
-          (isBefore(dateToCheck, selectedStartDate) && !isSameDay(dateToCheck, selectedStartDate))) {
-        console.log(`📅 DISABLED: ${date.toLocaleDateString()} - End date before selected start date`);
-        return true;
-      }
-      
+    return (date: Date): boolean => {
+      // We're not using date fields anymore, so this is just a placeholder
       return false;
     };
-  }, [planStartDate, planEndDate, form]);
+  }, []);
 
   const handleSubmit = (values: FormData) => {
     // Map form field names to backend field names for SMART goals
@@ -431,13 +390,7 @@ export default function CreateGoalDialog({
               value={hasAssignedLearningPath && assignedLearningPathId ? assignedLearningPathId.toString() : ""}
             />
             
-            {/* Hidden skillId field - we'll set it based on the selected title */}
-            <input 
-              type="hidden" 
-              name="skillId" 
-              id="skillId" 
-              value={form.watch("skillId")?.toString() || "0"}
-            />
+            {/* No longer need a hidden skillId field - simple text description is used instead */}
             
             {/* SMART Goal Framework Fields */}
             <div className="space-y-4 mt-6 p-4 border rounded-lg bg-muted/20">
