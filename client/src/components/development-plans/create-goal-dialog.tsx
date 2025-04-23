@@ -43,13 +43,9 @@ const formSchema = z.object({
   title: z.string().min(2, {
     message: "Title must be at least 2 characters.",
   }),
-  description: z.string().nullable().optional(),
   status: z.enum(["not_started", "in_progress", "completed"]).default("not_started"),
   planId: z.number(),
-  skillId: z.number().nullable().optional(), 
   learningPathId: z.number().nullable().optional(),
-  startDate: z.date().nullable().optional(),
-  targetCompletionDate: z.date().nullable().optional(),
   // SMART goal fields
   specificObjective: z.string().min(2, {
     message: "Specific objective is required for a SMART goal."
@@ -228,13 +224,9 @@ export default function CreateGoalDialog({
     resolver: zodResolver(formSchema),
     defaultValues: {
       title: "",
-      description: "",
       status: "not_started",
       planId,
-      skillId: null,
       learningPathId: null,
-      startDate: null,
-      targetCompletionDate: null,
       // SMART goal fields
       specificObjective: "",
       measurableOutcome: "",
@@ -263,17 +255,13 @@ export default function CreateGoalDialog({
       // Log the focus areas we're working with
       console.log(`🔄 Reset form with focus areas:`, focusAreas);
       
-      // Set dates using focusAreasResponse or plan dates
+      // Set up the form with simplified fields
       // If user has an assigned learning path, pre-select it in the form
       form.reset({
         title: "",
-        description: "",
         status: "not_started",
         planId,
-        skillId: null,
         learningPathId: hasAssignedLearningPath ? assignedLearningPathId : null,
-        startDate: startDate,
-        targetCompletionDate: targetDate,
         // SMART goal fields
         specificObjective: "",
         measurableOutcome: "",
@@ -358,29 +346,25 @@ export default function CreateGoalDialog({
       measurable: values.measurableOutcome,
       achievable: values.achievableSteps,
       relevant: values.relevanceExplanation,
-      timeBound: values.targetCompletionDate ? `Goal to be completed by ${format(values.targetCompletionDate, 'PPP')}` : null,
+      // Using plan end date instead of goal-specific date
+      timeBound: planEndDate ? `Goal to be completed by ${format(planEndDate, 'PPP')}` : null,
     };
     
     console.log('Submitting goal with fields:', {
       title: values.title,
-      skillId: values.skillId,
-      focusAreas: focusAreas,
+      planId: values.planId,
       allValues: transformedValues
     });
     
     // Submit the transformed values
     onSubmit(transformedValues);
     
-    // Reset the form
+    // Reset the form with our simplified fields
     form.reset({
       title: "",
-      description: "",
       status: "not_started",
       planId,
-      skillId: null,
       learningPathId: null,
-      startDate: null,
-      targetCompletionDate: null,
       // SMART goal fields
       specificObjective: "",
       measurableOutcome: "",
@@ -484,110 +468,8 @@ export default function CreateGoalDialog({
                 </FormItem>
               )}
             />
-            <FormField
-              control={form.control}
-              name="description"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Description</FormLabel>
-                  <FormControl>
-                    <Textarea 
-                      placeholder="Focus on developing specific leadership capabilities..."
-                      className="resize-none"
-                      {...field}
-                      value={field.value || ""}
-                    />
-                  </FormControl>
-                  <FormDescription>
-                    Describe what you want to achieve with this goal.
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
             {/* Hidden status field - we'll set it to not_started by default */}
             <input type="hidden" name="status" value="not_started" />
-            
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="startDate"
-                render={({ field }) => (
-                  <FormItem className="flex flex-col">
-                    <FormLabel>Start Date</FormLabel>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <FormControl>
-                          <Button
-                            variant={"outline"}
-                            className={cn(
-                              "w-full pl-3 text-left font-normal",
-                              !field.value && "text-muted-foreground"
-                            )}
-                          >
-                            {field.value ? (
-                              format(field.value, "PPP")
-                            ) : (
-                              <span>Pick a date</span>
-                            )}
-                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                          </Button>
-                        </FormControl>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar
-                          mode="single"
-                          selected={field.value || undefined}
-                          onSelect={field.onChange}
-                          disabled={(date) => isDateDisabled(date, 'start')}
-                          initialFocus
-                        />
-                      </PopoverContent>
-                    </Popover>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="targetCompletionDate"
-                render={({ field }) => (
-                  <FormItem className="flex flex-col">
-                    <FormLabel>Target Completion</FormLabel>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <FormControl>
-                          <Button
-                            variant={"outline"}
-                            className={cn(
-                              "w-full pl-3 text-left font-normal",
-                              !field.value && "text-muted-foreground"
-                            )}
-                          >
-                            {field.value ? (
-                              format(field.value, "PPP")
-                            ) : (
-                              <span>Pick a date</span>
-                            )}
-                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                          </Button>
-                        </FormControl>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar
-                          mode="single"
-                          selected={field.value || undefined}
-                          onSelect={field.onChange}
-                          disabled={(date) => isDateDisabled(date, 'end')}
-                          initialFocus
-                        />
-                      </PopoverContent>
-                    </Popover>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
             
             {/* Hidden learning path field - will use the plan's learning path */}
             <input 
