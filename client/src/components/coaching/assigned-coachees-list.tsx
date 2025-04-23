@@ -29,7 +29,8 @@ import { User } from '@shared/schema';
 
 interface ApiResponse<T> {
   success: boolean;
-  data: T;
+  data?: T;
+  goals?: T;
   message?: string;
 }
 
