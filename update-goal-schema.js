@@ -3,7 +3,7 @@
  * Run this script to apply the changes
  */
 
-import { db } from './server/db.js';
+import { db } from './server/db.ts';
 import { sql } from 'drizzle-orm';
 
 async function updateGoalSchema() {
