@@ -65,7 +65,7 @@ export default function ExternalAssessmentHandler({
   });
   
   // Fetch assignment metadata to check completion status
-  const { data: assignmentMetadata, isLoading: isLoadingMetadata } = useQuery<{
+  const { data: assignmentMetadata, isLoading: isLoadingMetadata, refetch: refetchMetadata } = useQuery<{
     success: boolean;
     data: { 
       externalPartCompleted?: boolean;
@@ -74,13 +74,31 @@ export default function ExternalAssessmentHandler({
   }>({
     queryKey: [`/api/assessments-360/assignments/${assignmentId}/metadata`],
     queryFn: async () => {
-      const response = await fetch(`/api/assessments-360/assignments/${assignmentId}/metadata`);
-      if (!response.ok) {
-        // Metadata might not exist yet, which is okay
+      console.log(`[ExternalAssessmentHandler] Fetching metadata for assignment ${assignmentId}`);
+      
+      try {
+        const response = await fetch(`/api/assessments-360/assignments/${assignmentId}/metadata`);
+        
+        if (!response.ok) {
+          console.error(`[ExternalAssessmentHandler] Metadata fetch error: ${response.status} - ${response.statusText}`);
+          // Metadata might not exist yet, which is okay
+          return { success: true, data: {} };
+        }
+        
+        const data = await response.json();
+        console.log(`[ExternalAssessmentHandler] Successfully fetched metadata for ${assignmentId}:`, data);
+        
+        return data;
+      } catch (error) {
+        console.error(`[ExternalAssessmentHandler] Error fetching metadata:`, error);
         return { success: true, data: {} };
       }
-      return response.json();
     },
+    // The following options make sure we get fresh data
+    refetchOnMount: true,      // Refetch when component mounts
+    refetchOnWindowFocus: true, // Refetch when window regains focus
+    staleTime: 0,              // Data is considered stale immediately
+    cacheTime: 5000,           // Cache for a short period only (5 seconds)
   });
   
   // Set initial state from metadata when it loads

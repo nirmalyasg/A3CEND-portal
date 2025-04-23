@@ -2730,16 +2730,34 @@ export class DatabaseStorage implements IStorage {
     console.log(`[Storage] Getting metadata for assessment assignment ${id}`);
     
     try {
-      // Fetch from metadata JSON field in assessmentAssignments table
-      const assignment = await this.getAssessmentAssignment(id);
-      if (!assignment) {
+      // Use direct SQL to fetch the metadata field
+      const result = await db.execute(
+        sql`SELECT metadata FROM assessment_assignments WHERE id = ${id}`
+      );
+      
+      if (result.rows.length === 0) {
         throw new Error(`Assignment with ID ${id} not found`);
       }
       
-      console.log(`[Storage] Retrieved metadata for assignment ${id}:`, assignment.metadata);
+      let metadataValue = {};
       
-      // Return the metadata object or an empty object if it doesn't exist
-      return assignment.metadata || {};
+      if (result.rows[0].metadata) {
+        console.log(`[Storage] Retrieved metadata from direct SQL for assignment ${id}:`, result.rows[0].metadata);
+        metadataValue = result.rows[0].metadata;
+      } else {
+        console.log(`[Storage] No metadata found in direct SQL for assignment ${id}`);
+        
+        // Fallback to using the ORM
+        const assignment = await this.getAssessmentAssignment(id);
+        if (!assignment) {
+          throw new Error(`Assignment with ID ${id} not found`);
+        }
+        
+        console.log(`[Storage] Retrieved metadata from ORM for assignment ${id}:`, assignment.metadata);
+        metadataValue = assignment.metadata || {};
+      }
+      
+      return metadataValue;
     } catch (error) {
       console.error(`[Storage] Error getting metadata for assessment assignment ${id}:`, error);
       throw error;
@@ -2751,25 +2769,49 @@ export class DatabaseStorage implements IStorage {
     console.log(`[Storage] Updating metadata for assessment assignment ${id}:`, metadata);
     
     try {
-      // Check if assignment exists first
-      const existingAssignment = await this.getAssessmentAssignment(id);
-      if (!existingAssignment) {
-        throw new Error(`Assignment with ID ${id} not found`);
+      // First try to get the raw metadata directly from the database
+      const result = await db.execute(
+        sql`SELECT metadata FROM assessment_assignments WHERE id = ${id}`
+      );
+      
+      let existingMetadata = {};
+      
+      if (result.rows.length > 0 && result.rows[0].metadata) {
+        console.log(`[Storage] Raw existing metadata from direct SQL:`, result.rows[0].metadata);
+        existingMetadata = result.rows[0].metadata;
+      } else {
+        // Fallback to getting it through the ORM
+        const existingAssignment = await this.getAssessmentAssignment(id);
+        if (!existingAssignment) {
+          throw new Error(`Assignment with ID ${id} not found`);
+        }
+        existingMetadata = existingAssignment.metadata || {};
+        console.log(`[Storage] Existing metadata from ORM:`, existingMetadata);
       }
       
       // Merge existing metadata with new metadata
-      const existingMetadata = existingAssignment.metadata || {};
       const updatedMetadata = { ...existingMetadata, ...metadata };
+      console.log(`[Storage] Merged metadata:`, updatedMetadata);
       
-      // Update the metadata field
-      const [updated] = await db
-        .update(assessmentAssignments)
-        .set({ 
-          metadata: updatedMetadata,
-          updatedAt: new Date()
-        })
-        .where(eq(assessmentAssignments.id, id))
-        .returning();
+      // Use direct SQL to update the metadata to ensure proper handling
+      await db.execute(
+        sql`UPDATE assessment_assignments 
+            SET metadata = ${JSON.stringify(updatedMetadata)}::jsonb, 
+                updated_at = NOW() 
+            WHERE id = ${id}`
+      );
+      
+      console.log(`[Storage] Metadata updated successfully for assignment ${id} via direct SQL`);
+      
+      // Verify the update was successful by reading it back directly
+      const verifyResult = await db.execute(
+        sql`SELECT metadata FROM assessment_assignments WHERE id = ${id}`
+      );
+      
+      if (verifyResult.rows.length > 0 && verifyResult.rows[0].metadata) {
+        console.log(`[Storage] Verified updated metadata:`, verifyResult.rows[0].metadata);
+        return verifyResult.rows[0].metadata;
+      }
       
       console.log(`[Storage] Metadata updated successfully for assignment ${id}:`, updatedMetadata);
       return updatedMetadata;
