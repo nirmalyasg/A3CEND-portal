@@ -355,17 +355,17 @@ export default function ExternalAssessmentHandler({
   // Both steps must be completed: external part marked complete and document part marked complete
   const canMarkComplete = isStarted && isExternalCompleted && isDocumentCompleted && !isCompleted;
   
-  // Commented out auto-mark complete functionality to allow manual completion
-  // useEffect(() => {
-  //   if (canMarkComplete && !isMarkingComplete) {
-  //     console.log("Auto-marking assessment as complete - both steps are done");
-  //     // Small delay to ensure UI updates first
-  //     const timer = setTimeout(() => {
-  //       handleMarkComplete();
-  //     }, 1500);
-  //     return () => clearTimeout(timer);
-  //   }
-  // }, [canMarkComplete, isMarkingComplete, handleMarkComplete, assignmentId]);
+  // Auto-mark complete functionality when both steps are finished
+  useEffect(() => {
+    if (canMarkComplete && !isMarkingComplete) {
+      console.log("Auto-marking assessment as complete - both steps are done");
+      // Small delay to ensure UI updates first
+      const timer = setTimeout(() => {
+        handleMarkComplete();
+      }, 1500);
+      return () => clearTimeout(timer);
+    }
+  }, [canMarkComplete, isMarkingComplete, handleMarkComplete, assignmentId]);
 
   if (isLoadingDocument) {
     return (
