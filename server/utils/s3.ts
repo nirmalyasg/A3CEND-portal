@@ -214,11 +214,11 @@ export async function generateSignedUrl(key: string, contentType?: string): Prom
     console.log('[S3 URL] GetObjectCommand created:', JSON.stringify(command.input, null, 2));
 
     try {
-      // Generate a non-expiring URL (10 years expiration)
-      // 315360000 seconds = 10 years
+      // Generate a URL with the maximum allowed expiration (7 days)
+      // 604800 seconds = 7 days (AWS maximum allowed expiration)
       // Cast to any to avoid TypeScript errors with the AWS SDK types
-      const url = await getSignedUrl(s3Client as any, command as any, { expiresIn: 315360000 });
-      console.log('[S3 URL] Successfully generated non-expiring URL:', url.substring(0, 100) + '...');
+      const url = await getSignedUrl(s3Client as any, command as any, { expiresIn: 604800 });
+      console.log('[S3 URL] Successfully generated 7-day URL:', url.substring(0, 100) + '...');
       
       // Don't try to execute the command - this is just for URL generation
       // and would actually download the file which we don't need
