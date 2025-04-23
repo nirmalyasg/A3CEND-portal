@@ -144,8 +144,23 @@ export default function CreateGoalDialog({
   
 
 
-  // Fetch focus areas (skills) from the development plan
-  const focusAreasQueryKey = [`/api/minimal-development-plans/plan-focus-areas/${planId}`, planId];
+  // Utilize useState to create a unique timestamp each time the dialog opens
+  const [timestamp, setTimestamp] = useState(() => Date.now());
+  
+  // Update the timestamp whenever the dialog opens or the plan ID changes
+  useEffect(() => {
+    if (open) {
+      const newTimestamp = Date.now();
+      console.log(`🕒 Dialog opened for plan ${planId} - generating new timestamp: ${newTimestamp}`);
+      setTimestamp(newTimestamp);
+    }
+  }, [open, planId]);
+  
+  // Create the query key array with the timestamp
+  const focusAreasQueryKey = [`/api/minimal-development-plans/plan-focus-areas/${planId}`, planId, timestamp];
+  console.log(`📣 Using focus areas query for Plan ID: ${planId} with timestamp: ${timestamp}`);
+  
+  // Fetch focus areas with unique timestamp to avoid caching
   const { data: focusAreasResponse, isLoading: isLoadingFocusAreas, isError: isFocusAreasError, error: focusAreasError } = useQuery<FocusAreasResponse>({
     queryKey: focusAreasQueryKey,
     enabled: open && !!planId, // Only fetch when dialog is open and planId exists
@@ -154,6 +169,7 @@ export default function CreateGoalDialog({
     refetchOnMount: true, // Force refresh when component mounts
     staleTime: 0, // Always consider data stale
     gcTime: 0, // Don't keep the cache (React Query v5 uses gcTime instead of cacheTime)
+    refetchOnReconnect: true, // Fetch fresh data when reconnecting
   });
   
   // Add debug logging for focus areas response
@@ -216,8 +232,12 @@ export default function CreateGoalDialog({
   });
   
   // Reset form when dialog is opened/closed or when data is loaded
+  // Note: we're forcing a re-render with the timestamp in the dependency array
+  // This ensures that we get fresh focus areas each time the dialog opens
   useEffect(() => {
     if (open) {
+      console.log(`🔄 Dialog opened for plan ID: ${planId} - Resetting form with timestamp ${timestamp}`);
+      
       // Extract dates from focusAreasResponse if available
       const focusAreaStartDate = focusAreasResponse?.startDate ? new Date(focusAreasResponse.startDate) : null;
       const focusAreaEndDate = focusAreasResponse?.endDate ? new Date(focusAreasResponse.endDate) : null;
@@ -227,8 +247,10 @@ export default function CreateGoalDialog({
       const startDate = focusAreaStartDate || planStartDate || null;
       const targetDate = focusAreaEndDate || planEndDate || null;
       
-      // Set dates using focusAreasResponse or plan dates
+      // Log the focus areas we're working with
+      console.log(`🔄 Reset form with focus areas:`, focusAreas);
       
+      // Set dates using focusAreasResponse or plan dates
       // If user has an assigned learning path, pre-select it in the form
       form.reset({
         title: "",
@@ -248,7 +270,7 @@ export default function CreateGoalDialog({
       });
     }
   }, [open, planId, form, hasAssignedLearningPath, assignedLearningPathId, 
-      focusAreasResponse, planStartDate, planEndDate]);
+      focusAreasResponse, planStartDate, planEndDate, timestamp, focusAreas]);
   
   // Watch for skill changes to update the title field
   const selectedSkillId = form.watch("skillId");
