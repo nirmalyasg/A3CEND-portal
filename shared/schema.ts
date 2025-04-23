@@ -1039,15 +1039,20 @@ export const userGoals = pgTable("user_goals", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id),
   title: text("title").notNull(),
-  description: text("description"),
+  // Simplified schema - removed description, startDate, and targetDate fields
   status: text("status").$type<"not_started" | "in_progress" | "completed" | "deferred">().notNull().default("not_started"),
   priority: text("priority").$type<"low" | "medium" | "high">().notNull().default("medium"),
-  startDate: timestamp("start_date"),
-  targetDate: timestamp("target_date"),
   completedDate: timestamp("completed_date"),
   learningPathId: integer("learning_path_id").references(() => learningPaths.id),
   skillIds: integer("skill_ids").array().default([]),
   progress: integer("progress").notNull().default(0),
+  // SMART goal fields
+  specificObjective: text("specific_objective"),
+  measurableOutcome: text("measurable_outcome"),
+  achievableSteps: text("achievable_steps"),
+  relevanceExplanation: text("relevance_explanation"),
+  isLinkedToCoachingSessions: boolean("is_linked_to_coaching_sessions").default(false),
+  // Keep other fields
   metrics: jsonb("metrics").$type<{
     name: string;
     targetValue: number;
@@ -1857,15 +1862,20 @@ export const insertElearningCourseSchema = createInsertSchema(elearningCourses).
 
 export const insertUserGoalSchema = createInsertSchema(userGoals).extend({
   title: z.string().min(1, "Title is required"),
-  description: z.string().optional(),
+  // Removed description, startDate, targetDate fields
   status: z.enum(["not_started", "in_progress", "completed", "deferred"]).default("not_started"),
   priority: z.enum(["low", "medium", "high"]).default("medium"),
-  startDate: z.coerce.date().optional(),
-  targetDate: z.coerce.date().optional(),
   completedDate: z.coerce.date().optional(),
   learningPathId: z.number().optional(),
   skillIds: z.array(z.number()).default([]),
   progress: z.number().min(0).max(100).default(0),
+  // Add SMART goal fields
+  specificObjective: z.string().optional(),
+  measurableOutcome: z.string().optional(),
+  achievableSteps: z.string().optional(),
+  relevanceExplanation: z.string().optional(),
+  isLinkedToCoachingSessions: z.boolean().default(false),
+  // Keep other fields
   metrics: z.array(z.object({
     name: z.string(),
     targetValue: z.number(),
