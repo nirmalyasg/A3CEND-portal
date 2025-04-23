@@ -42,23 +42,92 @@ goalsRouter.get("/", requireAuth, async (req: Request, res: Response) => {
       });
     }
 
-    // First get all development plans for this user
-    const userPlans = await db.query.developmentPlans.findMany({
-      where: eq(developmentPlans.userId, userId),
-      with: {
-        goals: {
-          orderBy: (goals, { desc }) => [desc(goals.createdAt)]
+    // Try to get goals from both sources
+    try {
+      // First try from development plans (legacy)
+      const userPlans = await db.query.developmentPlans.findMany({
+        where: eq(developmentPlans.userId, userId),
+        with: {
+          goals: {
+            orderBy: (goals, { desc }) => [desc(goals.createdAt)]
+          }
         }
+      });
+
+      // Extract all goals from all plans
+      let goals = userPlans.flatMap(plan => plan.goals);
+      
+      // Then try to get standalone goals from user_goals table
+      try {
+        const userGoalsResult = await db.execute(sql`
+          SELECT * FROM user_goals 
+          WHERE user_id = ${userId}
+          ORDER BY created_at DESC
+        `);
+        
+        // Combine both sources of goals
+        if (userGoalsResult.rows.length > 0) {
+          // Transform standalone goals to match the expected structure
+          const standaloneGoals = userGoalsResult.rows.map(row => {
+            return {
+              id: row.id,
+              title: row.title,
+              // Map database field names to the names expected in the frontend
+              specific: row.specific_objective,
+              measurable: row.measurable_outcome,
+              achievable: row.achievable_steps,
+              relevant: row.relevance_explanation,
+              isLinkedToCoachingSessions: row.is_linked_to_coaching_sessions,
+              createdAt: row.created_at,
+              updatedAt: row.updated_at,
+              userId: row.user_id,
+              // Include a flag to identify this is from the standalone table
+              isStandaloneGoal: true
+            };
+          });
+          
+          goals = [...goals, ...standaloneGoals];
+        }
+      } catch (userGoalsError) {
+        console.error("Error fetching from user_goals table:", userGoalsError);
+        // Continue with just the development plan goals
       }
-    });
 
-    // Extract all goals from all plans
-    const goals = userPlans.flatMap(plan => plan.goals);
-
-    return res.status(200).json({
-      success: true,
-      data: goals
-    });
+      return res.status(200).json({
+        success: true,
+        data: goals
+      });
+    } catch (error) {
+      // If both approaches fail, try just the standalone table as a fallback
+      console.error("Error fetching from both tables, trying just user_goals:", error);
+      
+      const result = await db.execute(sql`
+        SELECT * FROM user_goals 
+        WHERE user_id = ${userId}
+        ORDER BY created_at DESC
+      `);
+      
+      const goals = result.rows.map(row => {
+        return {
+          id: row.id,
+          title: row.title,
+          specific: row.specific_objective,
+          measurable: row.measurable_outcome,
+          achievable: row.achievable_steps,
+          relevant: row.relevance_explanation,
+          isLinkedToCoachingSessions: row.is_linked_to_coaching_sessions,
+          createdAt: row.created_at,
+          updatedAt: row.updated_at,
+          userId: row.user_id,
+          isStandaloneGoal: true
+        };
+      });
+      
+      return res.status(200).json({
+        success: true,
+        data: goals
+      });
+    }
   } catch (error) {
     console.error("Error fetching goals:", error);
     return res.status(500).json({
@@ -89,41 +158,88 @@ goalsRouter.get("/:id", requireAuth, async (req: Request, res: Response) => {
       });
     }
 
-    // Get the development goal directly
-    const goal = await db.query.developmentGoals.findFirst({
-      where: eq(developmentGoals.id, goalId),
-      with: {
-        plan: true
+    try {
+      // First try fetching from development goals
+      try {
+        // Get the development goal directly
+        const goal = await db.query.developmentGoals.findFirst({
+          where: eq(developmentGoals.id, goalId),
+          with: {
+            plan: true
+          }
+        });
+    
+        // Check if the goal exists
+        if (!goal) {
+          throw new Error("Goal not found in developmentGoals table");
+        }
+        
+        // Now check if this goal belongs to the user through its plan
+        const plan = await db.query.developmentPlans.findFirst({
+          where: and(
+            eq(developmentPlans.id, goal.planId),
+            eq(developmentPlans.userId, userId)
+          )
+        });
+        
+        if (!plan) {
+          return res.status(404).json({
+            success: false,
+            message: "Goal not found or unauthorized"
+          });
+        }
+    
+        return res.status(200).json({
+          success: true,
+          data: goal
+        });
+      } catch (error) {
+        console.error("Error fetching from developmentGoals table:", error);
+        // Continue to try user_goals table
       }
-    });
-
-    // Check if the goal exists
-    if (!goal) {
+      
+      // Try fetching from user_goals table
+      const result = await db.execute(sql`
+        SELECT * FROM user_goals 
+        WHERE id = ${goalId} AND user_id = ${userId}
+      `);
+      
+      if (result.rows.length === 0) {
+        return res.status(404).json({
+          success: false,
+          message: "Goal not found or unauthorized"
+        });
+      }
+      
+      // Format the goal to match expected structure
+      const row = result.rows[0];
+      const goal = {
+        id: row.id,
+        title: row.title,
+        // Map database field names to the names expected in the frontend
+        specific: row.specific_objective,
+        measurable: row.measurable_outcome,
+        achievable: row.achievable_steps,
+        relevant: row.relevance_explanation,
+        isLinkedToCoachingSessions: row.is_linked_to_coaching_sessions,
+        createdAt: row.created_at,
+        updatedAt: row.updated_at,
+        userId: row.user_id,
+        // Include a flag to identify this is from the standalone table
+        isStandaloneGoal: true
+      };
+      
+      return res.status(200).json({
+        success: true,
+        data: goal
+      });
+    } catch (error) {
+      console.error("Error fetching goal:", error);
       return res.status(404).json({
         success: false,
         message: "Goal not found"
       });
     }
-    
-    // Now check if this goal belongs to the user through its plan
-    const plan = await db.query.developmentPlans.findFirst({
-      where: and(
-        eq(developmentPlans.id, goal.planId),
-        eq(developmentPlans.userId, userId)
-      )
-    });
-    
-    if (!plan) {
-      return res.status(404).json({
-        success: false,
-        message: "Goal not found or unauthorized"
-      });
-    }
-
-    return res.status(200).json({
-      success: true,
-      data: goal
-    });
   } catch (error) {
     console.error("Error fetching goal:", error);
     return res.status(500).json({
@@ -182,32 +298,69 @@ goalsRouter.post("/", requireAuth, async (req: Request, res: Response) => {
 
     // Create the goal
     const goalData = validatedData.data;
-    const [goal] = await db.insert(developmentGoals).values({
-      title: goalData.title,
-      planId: goalData.planId,
-      description: goalData.description,
-      status: goalData.status,
-      priority: goalData.priority,
-      progress: goalData.progress,
-      startDate: goalData.startDate ? new Date(goalData.startDate) : null,
-      targetDate: goalData.targetDate ? new Date(goalData.targetDate) : null,
-      learningPathId: goalData.learningPathId,
-      relatedSkill: goalData.skillId?.toString(), // Convert to string since DB stores as text
-      relatedCompetency: goalData.competencyId?.toString(), // Convert to string since DB stores as text
-      // SMART objectives fields
-      specific: goalData.specific,
-      measurable: goalData.measurable,
-      achievable: goalData.achievable,
-      relevant: goalData.relevant,
-      timeBound: goalData.timeBound,
-      createdAt: new Date(),
-      updatedAt: new Date()
-    }).returning();
-
-    return res.status(201).json({
-      success: true,
-      data: goal
-    });
+    
+    // Try to insert into developmentGoals table first
+    try {
+      // For Drizzle schema
+      const [goal] = await db.insert(developmentGoals).values({
+        title: goalData.title,
+        planId: goalData.planId,
+        description: goalData.description,
+        status: goalData.status,
+        priority: goalData.priority,
+        progress: goalData.progress,
+        startDate: goalData.startDate ? new Date(goalData.startDate) : null,
+        targetDate: goalData.targetDate ? new Date(goalData.targetDate) : null,
+        learningPathId: goalData.learningPathId,
+        relatedSkill: goalData.skillId?.toString(), // Convert to string since DB stores as text
+        relatedCompetency: goalData.competencyId?.toString(), // Convert to string since DB stores as text
+        // SMART objectives fields
+        specific: goalData.specific,
+        measurable: goalData.measurable,
+        achievable: goalData.achievable,
+        relevant: goalData.relevant,
+        timeBound: goalData.timeBound,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      }).returning();
+      
+      return res.status(201).json({
+        success: true,
+        data: goal
+      });
+    } catch (error) {
+      console.log("Error inserting into developmentGoals, trying user_goals table:", error);
+      
+      // If that fails, try the standalone user_goals table
+      const result = await db.execute(sql`
+        INSERT INTO user_goals (
+          user_id, 
+          title, 
+          specific_objective, 
+          measurable_outcome, 
+          achievable_steps, 
+          relevance_explanation, 
+          is_linked_to_coaching_sessions
+        ) 
+        VALUES (
+          ${userId}, 
+          ${goalData.title}, 
+          ${goalData.specific || null}, 
+          ${goalData.measurable || null}, 
+          ${goalData.achievable || null}, 
+          ${goalData.relevant || null}, 
+          ${false}
+        )
+        RETURNING *
+      `);
+      
+      const goal = result.rows[0];
+      
+      return res.status(201).json({
+        success: true,
+        data: goal
+      });
+    }
   } catch (error) {
     console.error("Error creating goal:", error);
     return res.status(500).json({
@@ -238,34 +391,51 @@ goalsRouter.patch("/:id", requireAuth, async (req: Request, res: Response) => {
       });
     }
 
-    // Get the goal first
-    const existingGoal = await db.query.developmentGoals.findFirst({
-      where: eq(developmentGoals.id, goalId),
-      with: {
-        plan: true
+    // Try to verify if this is a goal in the developmentGoals table first
+    try {
+      // Get the goal first
+      const existingGoal = await db.query.developmentGoals.findFirst({
+        where: eq(developmentGoals.id, goalId),
+        with: {
+          plan: true
+        }
+      });
+  
+      if (!existingGoal) {
+        // Not found in developmentGoals, will try user_goals next
+        throw new Error("Goal not found in developmentGoals table");
       }
-    });
-
-    if (!existingGoal) {
-      return res.status(404).json({
-        success: false,
-        message: "Goal not found"
+  
+      // Verify the plan belongs to the user
+      const userOwnsGoal = await db.query.developmentPlans.findFirst({
+        where: and(
+          eq(developmentPlans.id, existingGoal.planId),
+          eq(developmentPlans.userId, userId)
+        )
       });
-    }
-
-    // Verify the plan belongs to the user
-    const userOwnsGoal = await db.query.developmentPlans.findFirst({
-      where: and(
-        eq(developmentPlans.id, existingGoal.planId),
-        eq(developmentPlans.userId, userId)
-      )
-    });
-
-    if (!userOwnsGoal) {
-      return res.status(403).json({
-        success: false,
-        message: "Unauthorized to modify this goal"
-      });
+  
+      if (!userOwnsGoal) {
+        return res.status(403).json({
+          success: false,
+          message: "Unauthorized to modify this goal"
+        });
+      }
+    } catch (error) {
+      // Check if this is a goal in the user_goals table
+      const result = await db.execute(sql`
+        SELECT * FROM user_goals 
+        WHERE id = ${goalId} AND user_id = ${userId}
+      `);
+      
+      if (result.rows.length === 0) {
+        return res.status(404).json({
+          success: false,
+          message: "Goal not found"
+        });
+      }
+      
+      // Goal exists in user_goals table and belongs to the user
+      // We'll continue with the update
     }
 
     // Validate request body
@@ -281,38 +451,77 @@ goalsRouter.patch("/:id", requireAuth, async (req: Request, res: Response) => {
 
     // Update the goal
     const goalData = validatedData.data;
-    const updateData: any = { updatedAt: new Date() };
     
-    // Only add fields that were provided in the request
-    if (goalData.title !== undefined) updateData.title = goalData.title;
-    if (goalData.description !== undefined) updateData.description = goalData.description;
-    if (goalData.status !== undefined) updateData.status = goalData.status;
-    if (goalData.priority !== undefined) updateData.priority = goalData.priority;
-    if (goalData.progress !== undefined) updateData.progress = goalData.progress;
-    if (goalData.startDate !== undefined) updateData.startDate = goalData.startDate ? new Date(goalData.startDate) : null;
-    if (goalData.targetDate !== undefined) updateData.targetDate = goalData.targetDate ? new Date(goalData.targetDate) : null;
-    if (goalData.learningPathId !== undefined) updateData.learningPathId = goalData.learningPathId;
-    if (goalData.skillId !== undefined) updateData.relatedSkill = goalData.skillId?.toString();
-    if (goalData.competencyId !== undefined) updateData.relatedCompetency = goalData.competencyId?.toString();
-    // SMART objectives fields
-    if (goalData.specific !== undefined) updateData.specific = goalData.specific;
-    if (goalData.measurable !== undefined) updateData.measurable = goalData.measurable;
-    if (goalData.achievable !== undefined) updateData.achievable = goalData.achievable;
-    if (goalData.relevant !== undefined) updateData.relevant = goalData.relevant;
-    if (goalData.timeBound !== undefined) updateData.timeBound = goalData.timeBound;
-    if (goalData.metrics !== undefined) updateData.metrics = goalData.metrics;
-    if (goalData.notes !== undefined) updateData.notes = goalData.notes;
-    
-    const [updatedGoal] = await db
-      .update(developmentGoals)
-      .set(updateData)
-      .where(eq(developmentGoals.id, goalId))
-      .returning();
-
-    return res.status(200).json({
-      success: true,
-      data: updatedGoal
-    });
+    // Try to update in developmentGoals table first
+    try {
+      const updateData: any = { updatedAt: new Date() };
+      
+      // Only add fields that were provided in the request
+      if (goalData.title !== undefined) updateData.title = goalData.title;
+      if (goalData.description !== undefined) updateData.description = goalData.description;
+      if (goalData.status !== undefined) updateData.status = goalData.status;
+      if (goalData.priority !== undefined) updateData.priority = goalData.priority;
+      if (goalData.progress !== undefined) updateData.progress = goalData.progress;
+      if (goalData.startDate !== undefined) updateData.startDate = goalData.startDate ? new Date(goalData.startDate) : null;
+      if (goalData.targetDate !== undefined) updateData.targetDate = goalData.targetDate ? new Date(goalData.targetDate) : null;
+      if (goalData.learningPathId !== undefined) updateData.learningPathId = goalData.learningPathId;
+      if (goalData.skillId !== undefined) updateData.relatedSkill = goalData.skillId?.toString();
+      if (goalData.competencyId !== undefined) updateData.relatedCompetency = goalData.competencyId?.toString();
+      // SMART objectives fields
+      if (goalData.specific !== undefined) updateData.specific = goalData.specific;
+      if (goalData.measurable !== undefined) updateData.measurable = goalData.measurable;
+      if (goalData.achievable !== undefined) updateData.achievable = goalData.achievable;
+      if (goalData.relevant !== undefined) updateData.relevant = goalData.relevant;
+      if (goalData.timeBound !== undefined) updateData.timeBound = goalData.timeBound;
+      if (goalData.metrics !== undefined) updateData.metrics = goalData.metrics;
+      if (goalData.notes !== undefined) updateData.notes = goalData.notes;
+      
+      const [updatedGoal] = await db
+        .update(developmentGoals)
+        .set(updateData)
+        .where(eq(developmentGoals.id, goalId))
+        .returning();
+        
+      return res.status(200).json({
+        success: true,
+        data: updatedGoal
+      });
+    } catch (error) {
+      console.log("Error updating developmentGoals, trying user_goals table:", error);
+      
+      // If that fails, try the standalone user_goals table
+      try {
+        // Map SMART goal fields from request to DB column names 
+        const result = await db.execute(sql`
+          UPDATE user_goals SET
+            title = COALESCE(${goalData.title}, title),
+            specific_objective = COALESCE(${goalData.specific}, specific_objective),
+            measurable_outcome = COALESCE(${goalData.measurable}, measurable_outcome),
+            achievable_steps = COALESCE(${goalData.achievable}, achievable_steps),
+            relevance_explanation = COALESCE(${goalData.relevant}, relevance_explanation),
+            is_linked_to_coaching_sessions = COALESCE(${goalData.isLinkedToCoachingSessions !== undefined ? goalData.isLinkedToCoachingSessions : false}, is_linked_to_coaching_sessions),
+            updated_at = NOW()
+          WHERE id = ${goalId} AND user_id = ${userId}
+          RETURNING *
+        `);
+        
+        // Return the updated goal
+        if (result.rows.length > 0) {
+          return res.status(200).json({
+            success: true,
+            data: result.rows[0]
+          });
+        } else {
+          return res.status(404).json({
+            success: false,
+            message: "Goal not found or not authorized to update"
+          });
+        }
+      } catch (updateError) {
+        console.error("Error updating goal in user_goals table:", updateError);
+        throw updateError; // Let the outer catch handle it
+      }
+    }
   } catch (error) {
     console.error("Error updating goal:", error);
     return res.status(500).json({
@@ -373,15 +582,43 @@ goalsRouter.delete("/:id", requireAuth, async (req: Request, res: Response) => {
       });
     }
 
-    // Delete the goal
-    await db
-      .delete(developmentGoals)
-      .where(eq(developmentGoals.id, goalId));
-
-    return res.status(200).json({
-      success: true,
-      message: "Goal deleted successfully"
-    });
+    // Try to delete from developmentGoals table first
+    try {
+      await db
+        .delete(developmentGoals)
+        .where(eq(developmentGoals.id, goalId));
+  
+      return res.status(200).json({
+        success: true,
+        message: "Goal deleted successfully"
+      });
+    } catch (error) {
+      console.log("Error deleting from developmentGoals, trying user_goals table:", error);
+      
+      // If that fails, try the standalone user_goals table
+      try {
+        const result = await db.execute(sql`
+          DELETE FROM user_goals 
+          WHERE id = ${goalId} AND user_id = ${userId}
+          RETURNING id
+        `);
+        
+        if (result.rows.length > 0) {
+          return res.status(200).json({
+            success: true,
+            message: "Goal deleted successfully"
+          });
+        } else {
+          return res.status(404).json({
+            success: false,
+            message: "Goal not found or not authorized to delete"
+          });
+        }
+      } catch (deleteError) {
+        console.error("Error deleting goal from user_goals table:", deleteError);
+        throw deleteError; // Let the outer catch handle it
+      }
+    }
   } catch (error) {
     console.error("Error deleting goal:", error);
     return res.status(500).json({
