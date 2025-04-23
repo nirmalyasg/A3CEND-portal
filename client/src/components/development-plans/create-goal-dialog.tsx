@@ -198,12 +198,17 @@ export default function CreateGoalDialog({
     focusAreas = rawFocusAreas
       .filter(area => area && typeof area === 'string' && area.trim() !== '')
       .map(area => area.trim()); // Trim any whitespace
+  } else if (rawFocusAreas && typeof rawFocusAreas === 'string') {
+    // Handle case where rawFocusAreas might be a string instead of array
+    focusAreas = [rawFocusAreas.trim()];
   }
   
   console.log("DEBUG FOCUS AREAS - Raw array:", rawFocusAreas);
+  console.log("DEBUG FOCUS AREAS - Raw array type:", rawFocusAreas ? typeof rawFocusAreas : 'null/undefined');
   console.log("DEBUG FOCUS AREAS - Filtered array:", focusAreas);
   console.log("DEBUG FOCUS AREAS - Plan ID:", planId);
   console.log("DEBUG FOCUS AREAS - Plan data:", planData);
+  console.log("DEBUG FOCUS AREAS - Response success:", focusAreasResponse?.success);
 
   // Transform focus areas into skill options for the dropdown
   const skillOptions = focusAreas.map((skill: string, index: number) => {
@@ -452,14 +457,22 @@ export default function CreateGoalDialog({
                         // Render focus areas if available
                         <>
                           {console.log("🛑 Rendering SELECT items with focusAreas:", focusAreas)}
-                          {focusAreas.map((skill: string, index: number) => {
-                            console.log(`🛑 Rendering SELECT item ${index}:`, skill);
-                            return (
-                              <SelectItem key={index} value={index.toString()}>
-                                {skill}
-                              </SelectItem>
-                            );
-                          })}
+                          {/* Show message when response successful but empty focus areas */}
+                          {focusAreasResponse?.success === true && (!focusAreas || focusAreas.length === 0) ? (
+                            <SelectItem value="-1" disabled>
+                              No focus areas defined in this development plan. Please edit your plan to add focus areas.
+                            </SelectItem>
+                          ) : (
+                            // Map available focus areas to SelectItems
+                            focusAreas.map((skill: string, index: number) => {
+                              console.log(`🛑 Rendering SELECT item ${index}:`, skill);
+                              return (
+                                <SelectItem key={index} value={index.toString()}>
+                                  {skill}
+                                </SelectItem>
+                              );
+                            })
+                          )}
                         </>
                       )}
                     </SelectContent>
