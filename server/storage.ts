@@ -2704,6 +2704,58 @@ export class DatabaseStorage implements IStorage {
     }
   }
   
+  // Get the metadata for an assessment assignment
+  async getAssessmentAssignmentMetadata(id: number): Promise<any> {
+    console.log(`[Storage] Getting metadata for assessment assignment ${id}`);
+    
+    try {
+      // Fetch from metadata JSON field in assessmentAssignments table
+      const assignment = await this.getAssessmentAssignment(id);
+      if (!assignment) {
+        throw new Error(`Assignment with ID ${id} not found`);
+      }
+      
+      // Return the metadata object or an empty object if it doesn't exist
+      return assignment.metadata || {};
+    } catch (error) {
+      console.error(`[Storage] Error getting metadata for assessment assignment ${id}:`, error);
+      throw error;
+    }
+  }
+  
+  // Update the metadata for an assessment assignment
+  async updateAssessmentAssignmentMetadata(id: number, metadata: any): Promise<any> {
+    console.log(`[Storage] Updating metadata for assessment assignment ${id}:`, metadata);
+    
+    try {
+      // Check if assignment exists first
+      const existingAssignment = await this.getAssessmentAssignment(id);
+      if (!existingAssignment) {
+        throw new Error(`Assignment with ID ${id} not found`);
+      }
+      
+      // Merge existing metadata with new metadata
+      const existingMetadata = existingAssignment.metadata || {};
+      const updatedMetadata = { ...existingMetadata, ...metadata };
+      
+      // Update the metadata field
+      const [updated] = await db
+        .update(assessmentAssignments)
+        .set({ 
+          metadata: updatedMetadata,
+          updatedAt: new Date()
+        })
+        .where(eq(assessmentAssignments.id, id))
+        .returning();
+      
+      console.log(`[Storage] Metadata updated successfully for assignment ${id}:`, updatedMetadata);
+      return updatedMetadata;
+    } catch (error) {
+      console.error(`[Storage] Error updating metadata for assessment assignment ${id}:`, error);
+      throw error;
+    }
+  }
+  
   // 360 Assessment Respondents
   async addAssessmentRespondent(
     respondent: Omit<AssessmentRespondent, "id" | "invitationToken">
