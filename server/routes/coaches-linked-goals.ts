@@ -58,6 +58,9 @@ router.get('/learner/:learnerId', isAuthenticated, async (req: Request, res: Res
 
     const result = await db.execute(linkedGoalsQuery);
     
+    console.log(`Found ${result.rows.length} linked goals for learner ${learnerId}:`, 
+                result.rows.map(g => ({ id: g.id, title: g.title })));
+    
     // Transform the result to ensure dates are properly formatted
     const goals = result.rows.map(goal => ({
       id: goal.id,
