@@ -172,8 +172,11 @@ export default function CreateGoalDialog({
   // All learning path references have been removed to prevent unused variable errors
   
   // Extract focus areas from the response with explicit debugging
-  const focusAreas = focusAreasResponse?.focusAreas || [];
-  console.log("DEBUG FOCUS AREAS - Extracted array:", focusAreas);
+  // Extract focus areas and ensure we're not getting empty strings
+  const rawFocusAreas = focusAreasResponse?.focusAreas || [];
+  const focusAreas = rawFocusAreas.filter(area => area && area.trim() !== '');
+  console.log("DEBUG FOCUS AREAS - Raw array:", rawFocusAreas);
+  console.log("DEBUG FOCUS AREAS - Filtered array:", focusAreas);
 
   // Transform focus areas into skill options for the dropdown
   // Ensure focusAreas is an array

@@ -1389,17 +1389,22 @@ router.get('/plan-focus-areas/:planId', isAuthenticated, async (req: Request, re
     
     console.log('🔎 Parsed focus areas array:', focusAreasArray);
     
+    // Filter out any empty strings
+    const filteredFocusAreas = focusAreasArray.filter(area => area && area.trim() !== '');
+    console.log('🔎 Filtered focus areas array:', filteredFocusAreas);
+    
     // Return the focus areas from the plan
     const response = {
       success: true,
-      focusAreas: focusAreasArray,
+      focusAreas: filteredFocusAreas,
       plan_id: plan.id,
       plan_title: plan.title,
       startDate: plan.start_date,
       endDate: plan.target_completion_date,
       debug: {
         raw_focus_areas: plan.focus_areas,
-        after_parsing: focusAreasArray
+        after_parsing: focusAreasArray,
+        filtered: filteredFocusAreas
       }
     };
     
