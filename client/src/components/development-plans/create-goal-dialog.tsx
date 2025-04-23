@@ -46,6 +46,10 @@ const formSchema = z.object({
   status: z.enum(["not_started", "in_progress", "completed"]).default("not_started"),
   planId: z.number(),
   learningPathId: z.number().nullable().optional(),
+  // Simple goal description replacing focus area
+  goalDescription: z.string().min(2, {
+    message: "Brief goal description is required."
+  }),
   // SMART goal fields
   specificObjective: z.string().min(2, {
     message: "Specific objective is required for a SMART goal."
@@ -226,6 +230,7 @@ export default function CreateGoalDialog({
       title: "",
       status: "not_started",
       planId,
+      goalDescription: "", // Added new field
       learningPathId: null,
       // SMART goal fields
       specificObjective: "",
@@ -238,7 +243,7 @@ export default function CreateGoalDialog({
   
   // Reset form when dialog is opened/closed or when data is loaded
   // Note: we're forcing a re-render with the timestamp in the dependency array
-  // This ensures that we get fresh focus areas each time the dialog opens
+  // This ensures that we get fresh data each time the dialog opens
   useEffect(() => {
     if (open) {
       console.log(`🔄 Dialog opened for plan ID: ${planId} - Resetting form with timestamp ${timestamp}`);
@@ -252,15 +257,13 @@ export default function CreateGoalDialog({
       const startDate = focusAreaStartDate || planStartDate || null;
       const targetDate = focusAreaEndDate || planEndDate || null;
       
-      // Log the focus areas we're working with
-      console.log(`🔄 Reset form with focus areas:`, focusAreas);
-      
       // Set up the form with simplified fields
       // If user has an assigned learning path, pre-select it in the form
       form.reset({
         title: "",
         status: "not_started",
         planId,
+        goalDescription: "", // Add new field
         learningPathId: hasAssignedLearningPath ? assignedLearningPathId : null,
         // SMART goal fields
         specificObjective: "",
@@ -271,20 +274,7 @@ export default function CreateGoalDialog({
       });
     }
   }, [open, planId, form, hasAssignedLearningPath, assignedLearningPathId, 
-      focusAreasResponse, planStartDate, planEndDate, timestamp, focusAreas]);
-  
-  // Watch for skill changes to update the title field
-  const selectedSkillId = form.watch("skillId");
-  
-  // Update title field when a skill is selected
-  useEffect(() => {
-    if (selectedSkillId) {
-      const selectedSkill = skillOptions.find((skill: Skill) => skill.id === selectedSkillId);
-      if (selectedSkill) {
-        form.setValue("title", `Develop ${selectedSkill.name} competency`);
-      }
-    }
-  }, [selectedSkillId, skillOptions, form]);
+      focusAreasResponse, planStartDate, planEndDate, timestamp]);
   
   // Create a date constraint checker function that will be used by both calendars
   // This is defined after form to prevent "variable used before declaration" error
@@ -346,6 +336,8 @@ export default function CreateGoalDialog({
       measurable: values.measurableOutcome,
       achievable: values.achievableSteps,
       relevant: values.relevanceExplanation,
+      // Include goal description in the API
+      description: values.goalDescription,
       // Using plan end date instead of goal-specific date
       timeBound: planEndDate ? `Goal to be completed by ${format(planEndDate, 'PPP')}` : null,
     };
@@ -353,6 +345,7 @@ export default function CreateGoalDialog({
     console.log('Submitting goal with fields:', {
       title: values.title,
       planId: values.planId,
+      goalDescription: values.goalDescription,
       allValues: transformedValues
     });
     
@@ -364,6 +357,7 @@ export default function CreateGoalDialog({
       title: "",
       status: "not_started",
       planId,
+      goalDescription: "", // Add the new field
       learningPathId: null,
       // SMART goal fields
       specificObjective: "",
@@ -390,79 +384,37 @@ export default function CreateGoalDialog({
               name="title"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Select Focus Area</FormLabel>
-                  <Select 
-                    onValueChange={(value) => {
-                      // Find the selected skill from focus areas
-                      const selectedIndex = parseInt(value);
-                      const selectedSkill = selectedIndex >= 0 ? focusAreas[selectedIndex] : null;
-                      
-                      console.log('Selected focus area index:', selectedIndex, 'value:', selectedSkill);
-                      
-                      if (selectedSkill) {
-                        // Set the title based on the selected skill
-                        field.onChange(`Develop ${selectedSkill} competency`);
-                        
-                        // Use the skill name directly instead of an ID
-                        // This ensures the correct focus area is associated with the goal
-                        form.setValue("skillId", selectedIndex + 1);
-                        
-                        console.log('Setting title to:', `Develop ${selectedSkill} competency`);
-                        console.log('Setting skillId to:', selectedIndex + 1);
-                      } else {
-                        field.onChange("");
-                        form.setValue("skillId", null);
-                      }
-                    }}
-                    value={
-                      // If we have a title and focusAreas is not empty, try to find the matching focus area
-                      field.value && focusAreas && focusAreas.length > 0
-                        ? focusAreas.findIndex(skill => 
-                            field.value.includes(skill)).toString()
-                        : ""
-                    }
-                    disabled={isLoadingFocusAreas}
-                  >
-                    <FormControl>
-                      <SelectTrigger className="border-primary/50">
-                        <SelectValue placeholder="Select focus area from development plan" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {isLoadingFocusAreas ? (
-                        <SelectItem value="-1" disabled>
-                          Loading focus areas...
-                        </SelectItem>
-                      ) : !focusAreas || focusAreas.length === 0 ? (
-                        <SelectItem value="-1" disabled>
-                          No focus areas available for this plan. Please add focus areas to your development plan first.
-                        </SelectItem>
-                      ) : (
-                        // Render focus areas if available
-                        <>
-                          {console.log("🛑 Rendering SELECT items with focusAreas:", focusAreas)}
-                          {/* Show message when response successful but empty focus areas */}
-                          {focusAreasResponse?.success === true && (!focusAreas || focusAreas.length === 0) ? (
-                            <SelectItem value="-1" disabled>
-                              No focus areas defined in this development plan. Please edit your plan to add focus areas.
-                            </SelectItem>
-                          ) : (
-                            // Map available focus areas to SelectItems
-                            focusAreas.map((skill: string, index: number) => {
-                              console.log(`🛑 Rendering SELECT item ${index}:`, skill);
-                              return (
-                                <SelectItem key={index} value={index.toString()}>
-                                  {skill}
-                                </SelectItem>
-                              );
-                            })
-                          )}
-                        </>
-                      )}
-                    </SelectContent>
-                  </Select>
+                  <FormLabel>Goal Title</FormLabel>
+                  <FormControl>
+                    <Input 
+                      placeholder="Enter a title for your goal"
+                      {...field}
+                    />
+                  </FormControl>
                   <FormDescription>
-                    Choose a focus area from your development plan to create a goal for.
+                    Provide a clear title for your development goal
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={form.control}
+              name="goalDescription"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Brief Goal Description</FormLabel>
+                  <FormControl>
+                    <Textarea 
+                      placeholder="Briefly describe what you want to achieve with this goal"
+                      className="resize-none"
+                      {...field}
+                      value={field.value || ""}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    Provide a simple description before adding SMART details below
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
