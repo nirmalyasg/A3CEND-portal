@@ -44,37 +44,37 @@ testCalendarRemindersRouter.get('/calendar-reminders', async (req: Request, res:
     // Generate a unique ID
     const uid = `test-event-${Date.now()}@a3cend.com`;
     
-    // Create the iCalendar string directly with reminders
-    const icalContent = `BEGIN:VCALENDAR
-VERSION:2.0
-PRODID:-//A3cend LMS//Calendar//EN
-METHOD:REQUEST
-BEGIN:VEVENT
-UID:${uid}
-DTSTAMP:${formatDate(now)}
-DTSTART:${formatDate(startTime)}
-DTEND:${formatDate(endTime)}
-SUMMARY:${testEvent.title}
-DESCRIPTION:${testEvent.description}
-LOCATION:${testEvent.location || 'Online Meeting Room'}
-ORGANIZER;CN=${testEvent.organizer.name}:mailto:${testEvent.organizer.email}
-ATTENDEE;RSVP=TRUE;CN=${testEvent.attendees[0].name}:mailto:${testEvent.attendees[0].email}
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Reminder: Coaching session in 60 minutes
-TRIGGER;RELATED=START:-PT60M
-END:VALARM
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Reminder: Coaching session in 30 minutes
-TRIGGER;RELATED=START:-PT30M
-END:VALARM
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Reminder: Coaching session in 15 minutes
-TRIGGER;RELATED=START:-PT15M
-END:VALARM
-END:VEVENT
+    // Create the iCalendar string directly with reminders using proper CRLF line endings
+    const icalContent = `BEGIN:VCALENDAR\r
+VERSION:2.0\r
+PRODID:-//A3cend LMS//Calendar//EN\r
+METHOD:REQUEST\r
+BEGIN:VEVENT\r
+UID:${uid}\r
+DTSTAMP:${formatDate(now)}\r
+DTSTART:${formatDate(startTime)}\r
+DTEND:${formatDate(endTime)}\r
+SUMMARY:${testEvent.title}\r
+DESCRIPTION:${testEvent.description}\r
+LOCATION:${testEvent.location || 'Online Meeting Room'}\r
+ORGANIZER;CN=${testEvent.organizer.name}:mailto:${testEvent.organizer.email}\r
+ATTENDEE;RSVP=TRUE;CN=${testEvent.attendees[0].name}:mailto:${testEvent.attendees[0].email}\r
+BEGIN:VALARM\r
+ACTION:DISPLAY\r
+DESCRIPTION:Reminder: Coaching session in 60 minutes\r
+TRIGGER;RELATED=START:-PT60M\r
+END:VALARM\r
+BEGIN:VALARM\r
+ACTION:DISPLAY\r
+DESCRIPTION:Reminder: Coaching session in 30 minutes\r
+TRIGGER;RELATED=START:-PT30M\r
+END:VALARM\r
+BEGIN:VALARM\r
+ACTION:DISPLAY\r
+DESCRIPTION:Reminder: Coaching session in 15 minutes\r
+TRIGGER;RELATED=START:-PT15M\r
+END:VALARM\r
+END:VEVENT\r
 END:VCALENDAR`;
     
     // Check for VALARM components in the output

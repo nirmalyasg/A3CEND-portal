@@ -197,33 +197,33 @@ X-MICROSOFT-SCHEDULINGSERVICEUPDATEURL:${event.url}
 X-MICROSOFT-SKYPETEAMSPROPERTIES:isAutoAdmitted:True`;
     }
     
-    // Create the complete iCalendar string directly
-    const icalContent = `BEGIN:VCALENDAR
-VERSION:2.0
-PRODID:-//A3cend LMS//Learning Management System//EN
-METHOD:${method}
-TIMEZONE-ID:Asia/Kolkata
-X-WR-TIMEZONE:Asia/Kolkata
-BEGIN:VEVENT
-UID:${eventUid}
-SEQUENCE:${sequenceNumber}
-DTSTAMP:${formatDate(new Date())}
-DTSTART:${formatDate(event.startTime)}
-DTEND:${formatDate(event.endTime)}
-SUMMARY:${event.title}
-DESCRIPTION:${fullDescription}
-LOCATION:${event.location || 'Online'}
-ORGANIZER;CN=${event.organizer.name}:mailto:${event.organizer.email}
-${attendeesString}
-${event.url ? `URL;VALUE=URI:${event.url}` : ''}
-X-GOOGLE-CALENDAR-CONTENT-DISPLAY:CHIP
-X-GOOGLE-CALENDAR-CONTENT-ICON:CHIP
-X-MICROSOFT-CDO-IMPORTANCE:High
-X-CALENDARSERVER-ACCESS:PUBLIC
-X-MICROSOFT-CDO-APPT-SEQUENCE:${sequenceNumber}
-${teamsProperties}
-${alarmComponents}
-END:VEVENT
+    // Create the complete iCalendar string directly with CRLF line endings
+    const icalContent = `BEGIN:VCALENDAR\r
+VERSION:2.0\r
+PRODID:-//A3cend LMS//Learning Management System//EN\r
+METHOD:${method}\r
+TIMEZONE-ID:Asia/Kolkata\r
+X-WR-TIMEZONE:Asia/Kolkata\r
+BEGIN:VEVENT\r
+UID:${eventUid}\r
+SEQUENCE:${sequenceNumber}\r
+DTSTAMP:${formatDate(new Date())}\r
+DTSTART:${formatDate(event.startTime)}\r
+DTEND:${formatDate(event.endTime)}\r
+SUMMARY:${event.title}\r
+DESCRIPTION:${fullDescription}\r
+LOCATION:${event.location || 'Online'}\r
+ORGANIZER;CN=${event.organizer.name}:mailto:${event.organizer.email}\r
+${attendeesString.replace(/\n/g, '\r\n')}\r
+${event.url ? `URL;VALUE=URI:${event.url}\r` : ''}\r
+X-GOOGLE-CALENDAR-CONTENT-DISPLAY:CHIP\r
+X-GOOGLE-CALENDAR-CONTENT-ICON:CHIP\r
+X-MICROSOFT-CDO-IMPORTANCE:High\r
+X-CALENDARSERVER-ACCESS:PUBLIC\r
+X-MICROSOFT-CDO-APPT-SEQUENCE:${sequenceNumber}\r
+${teamsProperties.replace(/\n/g, '\r\n')}\r
+${alarmComponents.replace(/\n/g, '\r\n')}\r
+END:VEVENT\r
 END:VCALENDAR`;
     
     // Log details
@@ -300,41 +300,41 @@ END:VCALENDAR`;
     } catch (fallbackError) {
       console.error("Fallback calendar generation also failed:", fallbackError);
       
-      // Most basic fallback with manual iCalendar formatting
+      // Most basic fallback with manual iCalendar formatting using CRLF line endings
       // Include reminders (VALARM components) directly in the iCalendar string
-      return `BEGIN:VCALENDAR
-VERSION:2.0
-PRODID:-//LMS//Learning Management System//EN
-CALSCALE:GREGORIAN
-METHOD:${options?.method || 'REQUEST'}
-X-WR-TIMEZONE:Asia/Kolkata
-BEGIN:VEVENT
-UID:${generateConsistentEventUid(event)}
-DTSTAMP:${new Date().toISOString().replace(/[-:.]/g, '')}
-DTSTART;TZID=Asia/Kolkata:${event.startTime.toISOString().replace(/[-:.]/g, '')}
-DTEND;TZID=Asia/Kolkata:${event.endTime.toISOString().replace(/[-:.]/g, '')}
-SUMMARY:${event.title}
-DESCRIPTION:${event.description.replace(/\n/g, '\\n')}
-LOCATION:${event.location || 'Online'}
-SEQUENCE:1
-ORGANIZER;CN=${event.organizer.name}:mailto:${event.organizer.email}
-${event.attendees.map(a => `ATTENDEE;RSVP=TRUE;CN=${a.name}:mailto:${a.email}`).join('\n')}
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Reminder: Coaching session in 60 minutes
-TRIGGER;RELATED=START:-PT60M
-END:VALARM
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Reminder: Coaching session in 30 minutes
-TRIGGER;RELATED=START:-PT30M
-END:VALARM
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:Reminder: Coaching session in 15 minutes
-TRIGGER;RELATED=START:-PT15M
-END:VALARM
-END:VEVENT
+      return `BEGIN:VCALENDAR\r
+VERSION:2.0\r
+PRODID:-//LMS//Learning Management System//EN\r
+CALSCALE:GREGORIAN\r
+METHOD:${options?.method || 'REQUEST'}\r
+X-WR-TIMEZONE:Asia/Kolkata\r
+BEGIN:VEVENT\r
+UID:${generateConsistentEventUid(event)}\r
+DTSTAMP:${new Date().toISOString().replace(/[-:.]/g, '')}\r
+DTSTART;TZID=Asia/Kolkata:${event.startTime.toISOString().replace(/[-:.]/g, '')}\r
+DTEND;TZID=Asia/Kolkata:${event.endTime.toISOString().replace(/[-:.]/g, '')}\r
+SUMMARY:${event.title}\r
+DESCRIPTION:${event.description.replace(/\n/g, '\\n')}\r
+LOCATION:${event.location || 'Online'}\r
+SEQUENCE:1\r
+ORGANIZER;CN=${event.organizer.name}:mailto:${event.organizer.email}\r
+${event.attendees.map(a => `ATTENDEE;RSVP=TRUE;CN=${a.name}:mailto:${a.email}`).join('\r\n')}\r
+BEGIN:VALARM\r
+ACTION:DISPLAY\r
+DESCRIPTION:Reminder: Coaching session in 60 minutes\r
+TRIGGER;RELATED=START:-PT60M\r
+END:VALARM\r
+BEGIN:VALARM\r
+ACTION:DISPLAY\r
+DESCRIPTION:Reminder: Coaching session in 30 minutes\r
+TRIGGER;RELATED=START:-PT30M\r
+END:VALARM\r
+BEGIN:VALARM\r
+ACTION:DISPLAY\r
+DESCRIPTION:Reminder: Coaching session in 15 minutes\r
+TRIGGER;RELATED=START:-PT15M\r
+END:VALARM\r
+END:VEVENT\r
 END:VCALENDAR`;
     }
   }
@@ -419,34 +419,34 @@ X-MICROSOFT-CDO-INTENDEDSTATUS:CANCELLED
 X-MICROSOFT-DISALLOW-COUNTER:TRUE
 X-GOOGLE-CALENDAR-STATUS:CANCELLED`;
     
-    // Create the complete iCalendar string directly with CANCEL method
-    const icalContent = `BEGIN:VCALENDAR
-VERSION:2.0
-PRODID:-//A3cend LMS//Learning Management System//EN
-METHOD:${method}
-TIMEZONE-ID:Asia/Kolkata
-X-WR-TIMEZONE:Asia/Kolkata
-BEGIN:VEVENT
-UID:${eventUid}
-SEQUENCE:${sequenceNumber}
-STATUS:CANCELLED
-DTSTAMP:${formatDate(new Date())}
-DTSTART:${formatDate(event.startTime)}
-DTEND:${formatDate(event.endTime)}
-SUMMARY:[CANCELLED] ${event.title}
-DESCRIPTION:${cancelledDescription}
-LOCATION:${event.location || 'Online'}
-ORGANIZER;CN=${event.organizer.name}:mailto:${event.organizer.email}
-${attendeesString}
-${event.url ? `URL;VALUE=URI:${event.url}` : ''}
-X-GOOGLE-CALENDAR-CONTENT-DISPLAY:CHIP
-X-GOOGLE-CALENDAR-CONTENT-ICON:CHIP
-X-MICROSOFT-CDO-IMPORTANCE:High
-X-CALENDARSERVER-ACCESS:PUBLIC
-X-MICROSOFT-CDO-APPT-SEQUENCE:${sequenceNumber}
-${teamsProperties}
-${cancellationProperties}
-END:VEVENT
+    // Create the complete iCalendar string directly with CANCEL method and CRLF line endings
+    const icalContent = `BEGIN:VCALENDAR\r
+VERSION:2.0\r
+PRODID:-//A3cend LMS//Learning Management System//EN\r
+METHOD:${method}\r
+TIMEZONE-ID:Asia/Kolkata\r
+X-WR-TIMEZONE:Asia/Kolkata\r
+BEGIN:VEVENT\r
+UID:${eventUid}\r
+SEQUENCE:${sequenceNumber}\r
+STATUS:CANCELLED\r
+DTSTAMP:${formatDate(new Date())}\r
+DTSTART:${formatDate(event.startTime)}\r
+DTEND:${formatDate(event.endTime)}\r
+SUMMARY:[CANCELLED] ${event.title}\r
+DESCRIPTION:${cancelledDescription.replace(/\n/g, '\\n')}\r
+LOCATION:${event.location || 'Online'}\r
+ORGANIZER;CN=${event.organizer.name}:mailto:${event.organizer.email}\r
+${attendeesString.replace(/\n/g, '\r\n')}\r
+${event.url ? `URL;VALUE=URI:${event.url}\r` : ''}\r
+X-GOOGLE-CALENDAR-CONTENT-DISPLAY:CHIP\r
+X-GOOGLE-CALENDAR-CONTENT-ICON:CHIP\r
+X-MICROSOFT-CDO-IMPORTANCE:High\r
+X-CALENDARSERVER-ACCESS:PUBLIC\r
+X-MICROSOFT-CDO-APPT-SEQUENCE:${sequenceNumber}\r
+${teamsProperties.replace(/\n/g, '\r\n')}\r
+${cancellationProperties.replace(/\n/g, '\r\n')}\r
+END:VEVENT\r
 END:VCALENDAR`;
     
     console.log(`Calendar file generated with METHOD:${method}`);
