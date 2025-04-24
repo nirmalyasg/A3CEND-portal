@@ -571,7 +571,7 @@ NOTE: This cancellation has been sent from the Learning Management System. Pleas
             {
               filename: 'cancellation.ics',
               content: Buffer.from(icalContent).toString('base64'),
-              contentType: 'application/ics',
+              contentType: 'text/calendar; charset=utf-8; method=CANCEL',
               disposition: 'attachment',
               contentId: 'calendar-cancellation'
             }
@@ -886,7 +886,7 @@ NOTE: This invitation was sent from the Learning Management System. Please mark 
             {
               filename: 'invite.ics',
               content: Buffer.from(icalContent).toString('base64'),
-              contentType: 'application/ics',
+              contentType: 'text/calendar; charset=utf-8; method=REQUEST',
               disposition: 'attachment',
               contentId: 'calendar-invite'
             }
