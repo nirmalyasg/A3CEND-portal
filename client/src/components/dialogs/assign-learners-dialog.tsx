@@ -58,6 +58,20 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedLearnerIds, setSelectedLearnerIds] = useState<number[]>([]);
   const { toast } = useToast();
+  
+  // Log key coach details every time dialog opens for easier debugging
+  useEffect(() => {
+    if (open) {
+      console.log("[AssignLearnersDialog] Dialog opened with coach:", {
+        id: coach?.id,
+        idType: typeof coach?.id,
+        name: coach?.name,
+        coachId: coachId,
+        coachIdType: typeof coachId,
+        isValidCoach: !!coachId && typeof coachId === 'number' && coachId > 0
+      });
+    }
+  }, [open, coach, coachId]);
 
   // Fetch all learners - specifically requesting only learner type users
   const { data: learners, isLoading: loadingLearners } = useQuery<User[]>({

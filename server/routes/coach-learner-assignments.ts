@@ -327,7 +327,7 @@ router.post("/bulk-assign", authenticateAdmin, async (req, res) => {
     
     if (req.body && req.body.learnerIds && Array.isArray(req.body.learnerIds)) {
       // Check for any non-numeric values in the array
-      if (req.body.learnerIds.some(id => isNaN(Number(id)))) {
+      if (req.body.learnerIds.some((id: string | number) => isNaN(Number(id)))) {
         console.error("[Coach-Learner] Invalid learner IDs in array:", req.body.learnerIds);
         return res.status(400).json({
           success: false,
@@ -335,7 +335,7 @@ router.post("/bulk-assign", authenticateAdmin, async (req, res) => {
           receivedValues: req.body.learnerIds
         });
       }
-      req.body.learnerIds = req.body.learnerIds.map(id => Number(id));
+      req.body.learnerIds = req.body.learnerIds.map((id: string | number) => Number(id));
     } else {
       console.error("[Coach-Learner] Learner IDs array is missing or invalid:", req.body.learnerIds);
       return res.status(400).json({
@@ -441,7 +441,7 @@ router.post("/bulk-assign", authenticateAdmin, async (req, res) => {
       console.log(`[Coach-Learner] Found ${existingLearnerIds.length} existing assignments`);
       
       // Filter out learners that already have assignments
-      const learnersToAdd = learnerIds.filter(id => !existingLearnerIds.includes(id));
+      const learnersToAdd = learnerIds.filter((id: number) => !existingLearnerIds.includes(id));
       console.log(`[Coach-Learner] Preparing to add ${learnersToAdd.length} new assignments`);
       
       // Insert new assignments for each learner
