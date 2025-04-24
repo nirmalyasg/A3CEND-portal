@@ -216,7 +216,8 @@ export function generateICalendarEvent(
         calendarEvent.createAlarm({
           type: 'display' as any, // Type assertion to handle ical-generator typing issue
           trigger: (-1 * reminder.minutes * 60), // Convert minutes to negative seconds (time before event)
-          description: reminder.description
+          description: reminder.description,
+          triggerBefore: true // Explicitly set to trigger before start time
         });
         console.log(`Added ${reminder.minutes}-minute reminder to calendar event`);
       } catch (alarmError) {
@@ -292,7 +293,8 @@ export function generateICalendarEvent(
           fallbackEvent.createAlarm({
             type: 'display' as any, // Type assertion to handle ical-generator typing issue
             trigger: (-1 * reminder.minutes * 60), // Convert minutes to negative seconds
-            description: reminder.description
+            description: reminder.description,
+            triggerBefore: true // Explicitly set to trigger before start time
           });
           console.log(`Added ${reminder.minutes}-minute reminder to fallback calendar event`);
         }
@@ -337,17 +339,17 @@ ${event.attendees.map(a => `ATTENDEE;RSVP=TRUE;CN=${a.name}:mailto:${a.email}`).
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Reminder: Coaching session in 60 minutes
-TRIGGER:-PT60M
+TRIGGER;RELATED=START:-PT60M
 END:VALARM
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Reminder: Coaching session in 30 minutes
-TRIGGER:-PT30M
+TRIGGER;RELATED=START:-PT30M
 END:VALARM
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Reminder: Coaching session in 15 minutes
-TRIGGER:-PT15M
+TRIGGER;RELATED=START:-PT15M
 END:VALARM
 END:VEVENT
 END:VCALENDAR`;
