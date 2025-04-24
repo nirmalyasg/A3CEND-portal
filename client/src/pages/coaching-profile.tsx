@@ -116,7 +116,6 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
   const [isAddingSlot, setIsAddingSlot] = useState(false);
   const [isAddingRecurring, setIsAddingRecurring] = useState(false);
   const [isAssignLearnersDialogOpen, setIsAssignLearnersDialogOpen] = useState(false);
-  const [isScheduleDialogOpen, setIsScheduleDialogOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date>();
   const [availabilityStartTime, setAvailabilityStartTime] = useState("");
   const [availabilityEndTime, setAvailabilityEndTime] = useState("");
@@ -194,7 +193,6 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
         title: 'Success',
         description: 'Coaching session scheduled successfully.'
       });
-      setIsScheduleDialogOpen(false);
       queryClient.invalidateQueries({ queryKey: ['/api/coaching-sessions'] });
     },
     onError: (error) => {
@@ -513,53 +511,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
     updateCoachMutation.mutate(submissionData);
   };
 
-  const onScheduleSubmit = (data: ScheduleSessionFormValues) => {
-    if (!data.date || !data.topic || !data.duration || !data.timeSlot) {
-      toast({
-        title: "Error",
-        description: "Please fill in all required fields.",
-        variant: "destructive"
-      });
-      return;
-    }
-    
-    // Find the selected time slot to get start and end times
-    const selectedSlot = availableSlots.find(
-      slot => `${slot.date} ${slot.startTime}-${slot.endTime}` === data.timeSlot
-    );
-    
-    if (!selectedSlot) {
-      toast({
-        title: "Error",
-        description: "Please select a valid time slot.",
-        variant: "destructive"
-      });
-      return;
-    }
-    
-    // Parse date and time from the selected slot
-    const [year, month, day] = selectedSlot.date.split('-').map(Number);
-    const [startHour, startMinute] = selectedSlot.startTime.split(':').map(Number);
-    
-    // Create a date object with the correct time
-    const scheduledAt = new Date(year, month - 1, day, startHour, startMinute);
-    
-    // Create the session data object using the correct field names from the database schema
-    const sessionData = {
-      scheduledAt: scheduledAt.toISOString(), // ISO format for the database with correct time
-      duration: data.duration,
-      topic: data.topic,
-      notes: data.notes || "",
-      meetingType: data.meetingType,
-      status: "scheduled",
-      // These will be added by the createSessionMutation
-      // coachId: Number(coachId),
-      // userId: user?.id
-    };
-    
-    console.log("[Schedule Session] Submitting session data:", sessionData);
-    createSessionMutation.mutate(sessionData);
-  };
+
   
   const handleUploadClick = () => {
     if (fileInputRef.current) {
@@ -1197,186 +1149,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
           </Tabs>
         </div>
       </div>
-      
-      {/* Dialog for scheduling a session */}
-      <Dialog open={isScheduleDialogOpen} onOpenChange={setIsScheduleDialogOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Schedule Coaching Session</DialogTitle>
-            <DialogDescription>
-              Schedule a coaching session with {coach.name}.
-            </DialogDescription>
-          </DialogHeader>
-          
-          <Form {...scheduleForm}>
-            <form onSubmit={scheduleForm.handleSubmit(onScheduleSubmit)} className="space-y-4">
-              <FormField
-                control={scheduleForm.control}
-                name="timeSlot"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Available Time Slots</FormLabel>
-                    <Select
-                      value={field.value}
-                      onValueChange={(value) => {
-                        field.onChange(value);
-                        // When a time slot is selected, set the date value accordingly
-                        if (value) {
-                          const selectedSlot = availableSlots.find(
-                            slot => `${slot.date} ${slot.startTime}-${slot.endTime}` === value
-                          );
-                          if (selectedSlot) {
-                            // Parse the date from the slot
-                            const [year, month, day] = selectedSlot.date.split('-').map(Number);
-                            const date = new Date(year, month - 1, day);
-                            scheduleForm.setValue('date', date);
-                            
-                            // Set a standard duration based on the time slot
-                            const startParts = selectedSlot.startTime.split(':').map(Number);
-                            const endParts = selectedSlot.endTime.split(':').map(Number);
-                            const startMinutes = startParts[0] * 60 + startParts[1];
-                            const endMinutes = endParts[0] * 60 + endParts[1];
-                            const standardDuration = Math.min(endMinutes - startMinutes, 60);
-                            
-                            scheduleForm.setValue('duration', standardDuration);
-                            scheduleForm.setValue('topic', `Coaching Session with ${coach.name}`);
-                            scheduleForm.setValue('meetingType', 'teams' as const); // Default to Teams
-                          }
-                        }
-                      }}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select an available time slot" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {availableSlots.length > 0 ? (
-                          availableSlots.map((slot, index) => (
-                            <SelectItem 
-                              key={index} 
-                              value={`${slot.date} ${slot.startTime}-${slot.endTime}`}
-                            >
-                              {format(new Date(slot.date), "MMM d, yyyy")} {slot.startTime}-{slot.endTime}
-                            </SelectItem>
-                          ))
-                        ) : (
-                          <SelectItem value="no-slots" disabled>
-                            No available time slots
-                          </SelectItem>
-                        )}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              {/* Hidden date field that's still required by the form but not shown to user */}
-              <input 
-                type="hidden" 
-                {...scheduleForm.register('date')} 
-              />
-              
-              <FormField
-                control={scheduleForm.control}
-                name="duration"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Duration (minutes)</FormLabel>
-                    <Select
-                      value={field.value.toString()}
-                      onValueChange={(value) => field.onChange(parseInt(value))}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select duration" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="30">30 minutes</SelectItem>
-                        <SelectItem value="45">45 minutes</SelectItem>
-                        <SelectItem value="60">60 minutes</SelectItem>
-                        <SelectItem value="90">90 minutes</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={scheduleForm.control}
-                name="topic"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Topic</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Enter session topic" 
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={scheduleForm.control}
-                name="meetingType"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Meeting Platform</FormLabel>
-                    <Select
-                      value={field.value}
-                      onValueChange={field.onChange}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select meeting platform" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="jitsi">In-App Meeting</SelectItem>
-                        <SelectItem value="teams">Microsoft Teams</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={scheduleForm.control}
-                name="notes"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Session Notes</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="Add any notes or topics you'd like to cover..."
-                        className="min-h-[80px]"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <DialogFooter>
-                <Button type="submit" disabled={createSessionMutation.isPending}>
-                  {createSessionMutation.isPending && (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  )}
-                  Schedule Session
-                </Button>
-              </DialogFooter>
-            </form>
-          </Form>
-        </DialogContent>
-      </Dialog>
+
       
       {/* Assign Learners Dialog */}
       <AssignLearnersDialog
