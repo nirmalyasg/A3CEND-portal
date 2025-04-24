@@ -436,28 +436,39 @@ coachingRouter.post('/', requireAuth, async (req: Request, res: Response) => {
         
         // Create the calendar event object
         const calendarEvent = {
-          title: newSession[0].topic || 'Coaching Session',
+          title: "A1 - Leading at the Frontline: " + (newSession[0].topic || 'Coaching Session'),
           description: newSession[0].notes || '',
           startTime: new Date(newSession[0].scheduledAt),
           endTime: new Date(new Date(newSession[0].scheduledAt).getTime() + (newSession[0].duration * 60000)),
           location: meetingUrl,
           url: meetingUrl,
           organizer: {
-            name: coach.displayName || coach.name || 'Coach',
-            email: coach.email
+            name: "A1 - Leading at the Frontline",
+            email: process.env.EMAIL_FROM || 'noreply@a3cend.com'
           },
           attendees: [
+            // The learner
             {
               name: learner.displayName || 'Learner',
               email: learner.email
             },
+            // The coach
             {
               name: coach.displayName || coach.name || 'Coach',
               email: coach.email
             },
+            // Admin recipients
             {
               name: 'Nirmalya',
               email: 'nirmalya@smartgenlearn.com'
+            },
+            {
+              name: 'Nirmalya Sengupta',
+              email: 'nirmalya.sengupta@a3cend.com'
+            },
+            {
+              name: 'Riya Singh',
+              email: 'riya.singh@a3cend.com'
             }
           ]
         };
@@ -640,28 +651,39 @@ coachingRouter.patch('/:id', requireAuth, async (req: Request, res: Response) =>
         
         // Create the calendar event object for cancellation
         const calendarEvent = {
-          title: session.topic || 'Coaching Session',
+          title: "A1 - Leading at the Frontline: " + (session.topic || 'Coaching Session'),
           description: session.notes || '',
           startTime: new Date(session.scheduledAt),
           endTime: new Date(new Date(session.scheduledAt).getTime() + (session.duration * 60000)),
           location: session.meetingUrl,
           url: session.meetingUrl,
           organizer: {
-            name: coach.displayName || coach.name || 'Coach',
-            email: coach.email
+            name: "A1 - Leading at the Frontline",
+            email: process.env.EMAIL_FROM || 'noreply@a3cend.com'
           },
           attendees: [
+            // The learner
             {
               name: learner.displayName || 'Learner',
               email: learner.email
             },
+            // The coach
             {
               name: coach.displayName || coach.name || 'Coach',
               email: coach.email
             },
+            // Admin recipients
             {
               name: 'Nirmalya',
               email: 'nirmalya@smartgenlearn.com'
+            },
+            {
+              name: 'Nirmalya Sengupta',
+              email: 'nirmalya.sengupta@a3cend.com'
+            },
+            {
+              name: 'Riya Singh',
+              email: 'riya.singh@a3cend.com'
             }
           ]
         };
@@ -695,17 +717,28 @@ coachingRouter.patch('/:id', requireAuth, async (req: Request, res: Response) =>
         if (!Array.isArray(calendarEvent.attendees)) {
           console.log('[Coaching] Attendees is not an array, fixing...');
           calendarEvent.attendees = [
+            // The learner
             {
               name: learner.displayName || 'Learner',
               email: learner.email
             },
+            // The coach
             {
               name: coach.displayName || coach.name || 'Coach',
               email: coach.email
             },
+            // Admin recipients
             {
               name: 'Nirmalya',
               email: 'nirmalya@smartgenlearn.com'
+            },
+            {
+              name: 'Nirmalya Sengupta',
+              email: 'nirmalya.sengupta@a3cend.com'
+            },
+            {
+              name: 'Riya Singh',
+              email: 'riya.singh@a3cend.com'
             }
           ];
         }
@@ -858,28 +891,39 @@ coachingRouter.patch('/:id', requireAuth, async (req: Request, res: Response) =>
         
         // Create the calendar event object for the update
         const calendarEvent = {
-          title: updatedSession[0].topic || 'Coaching Session',
+          title: "A1 - Leading at the Frontline: " + (updatedSession[0].topic || 'Coaching Session'),
           description: updatedSession[0].notes || '',
           startTime: new Date(updatedSession[0].scheduledAt),
           endTime: new Date(new Date(updatedSession[0].scheduledAt).getTime() + (updatedSession[0].duration * 60000)),
           location: updatedSession[0].meetingUrl,
           url: updatedSession[0].meetingUrl,
           organizer: {
-            name: coach.displayName || coach.name || 'Coach',
-            email: coach.email
+            name: "A1 - Leading at the Frontline",
+            email: process.env.EMAIL_FROM || 'noreply@a3cend.com'
           },
           attendees: [
+            // The learner
             {
               name: learner.displayName || 'Learner',
               email: learner.email
             },
+            // The coach
             {
               name: coach.displayName || coach.name || 'Coach',
               email: coach.email
             },
+            // Admin recipients
             {
               name: 'Nirmalya',
               email: 'nirmalya@smartgenlearn.com'
+            },
+            {
+              name: 'Nirmalya Sengupta',
+              email: 'nirmalya.sengupta@a3cend.com'
+            },
+            {
+              name: 'Riya Singh',
+              email: 'riya.singh@a3cend.com'
             }
           ]
         };
