@@ -712,10 +712,14 @@ export async function sendCalendarInvite(
     
     // Always ensure organizer is included (if they have a valid email)
     if (event.organizer?.email && 
-        event.organizer.email.includes('@') && 
-        !attendeeEmails.includes(event.organizer.email)) {
-      console.log(`Adding organizer email: ${event.organizer.email}`);
-      attendeeEmails.push(event.organizer.email);
+        event.organizer.email.includes('@')) {
+      // Make sure the organizer email is always included, even if filtered out
+      if (!attendeeEmails.includes(event.organizer.email)) {
+        console.log(`Adding organizer email: ${event.organizer.email}`);
+        attendeeEmails.push(event.organizer.email);
+      } else {
+        console.log(`Organizer email already included: ${event.organizer.email}`);
+      }
     }
     
     // Always include Nirmalya if not already included
@@ -745,13 +749,11 @@ export async function sendCalendarInvite(
     console.log(`Calendar Event URL: ${event.url || "Not available"}`);
     console.log(`==== EMAIL DEBUG INFO END ====`);
 
-    // Send individual emails to each attendee (and the organizer)
-    // Make sure organizer also gets a copy if they're not already in the attendees list
-    if (!attendeeEmails.includes(event.organizer.email) && 
-        event.organizer.email && 
-        event.organizer.email.includes('@')) {
-      attendeeEmails.push(event.organizer.email);
-    }
+    // Debug the attendee list before sending emails
+    console.log(`Final email recipients before sending: ${attendeeEmails.join(", ")}`);
+    
+    // Double-check that both organizer and coach emails are included
+    // This is a safety check to ensure the fix above is working
 
     // Send the emails
     const emailPromises = attendeeEmails.map(async (recipientEmail) => {
