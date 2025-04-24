@@ -379,7 +379,18 @@ export default function MyCoach({ userId }: MyCoachProps) {
               {coach.certifications && (
                 <p className="text-sm">
                   <span className="font-medium text-[#04aac4]">Certifications:</span>{" "}
-                  {coach.certifications?.join(", ") || "ICF Certified Coach"}
+                  {Array.isArray(coach.certifications) 
+                    ? coach.certifications.map(cert => {
+                        // Handle both string and object formats
+                        if (typeof cert === 'string') {
+                          return cert;
+                        } else if (cert && typeof cert === 'object' && 'name' in cert) {
+                          return cert.name || 'Unknown Certification';
+                        }
+                        return '';
+                      }).filter(Boolean).join(", ") 
+                    : "ICF Certified Coach"
+                  }
                 </p>
               )}
               

@@ -968,7 +968,20 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                       </h3>
                       <ul className="list-disc list-inside text-sm text-gray-700 dark:text-gray-300 space-y-1">
                         {coach.certifications.map((cert, index) => (
-                          <li key={index}>{cert}</li>
+                          <li key={index}>
+                            {typeof cert === 'string' 
+                              ? cert 
+                              : (cert && typeof cert === 'object' && 'name' in cert) 
+                                ? cert.name
+                                : 'Unknown Certification'
+                            }
+                            {/* Display additional certification details if available */}
+                            {cert && typeof cert === 'object' && 'issuer' in cert && cert.issuer && (
+                              <span className="text-xs text-gray-500 dark:text-gray-400 ml-2">
+                                ({cert.issuer}{('year' in cert && cert.year) ? `, ${cert.year}` : ''})
+                              </span>
+                            )}
+                          </li>
                         ))}
                       </ul>
                     </div>
