@@ -143,6 +143,7 @@ export function generateICalendarEvent(
     forceUid?: string;
     sequenceNumber?: number;
     method?: 'REQUEST' | 'CANCEL';
+    reminders?: { minutes: number; description: string }[];
   }
 ): string {
   try {
@@ -198,6 +199,31 @@ export function generateICalendarEvent(
       }
     }
     
+    // Add calendar reminders (60, 30, and 15 minutes before the event)
+    // Default reminders if not specified in options
+    const defaultReminders = [
+      { minutes: 60, description: "Reminder: Coaching session in 60 minutes" },
+      { minutes: 30, description: "Reminder: Coaching session in 30 minutes" },
+      { minutes: 15, description: "Reminder: Coaching session in 15 minutes" }
+    ];
+    
+    // Use provided reminders or default to the preset times
+    const reminders = options?.reminders || defaultReminders;
+    
+    // Add reminders as alarms to the calendar event
+    for (const reminder of reminders) {
+      try {
+        calendarEvent.createAlarm({
+          type: 'display' as any, // Type assertion to handle ical-generator typing issue
+          trigger: (-1 * reminder.minutes * 60), // Convert minutes to negative seconds (time before event)
+          description: reminder.description
+        });
+        console.log(`Added ${reminder.minutes}-minute reminder to calendar event`);
+      } catch (alarmError) {
+        console.warn(`Could not add ${reminder.minutes}-minute reminder to calendar event:`, alarmError);
+      }
+    }
+    
     // Add Teams specific properties
     if (event.url && event.url.includes('teams.microsoft.com')) {
       // Add custom X-properties for better Teams integration
@@ -249,6 +275,31 @@ export function generateICalendarEvent(
       fallbackEvent.uid(eventUid);
       fallbackEvent.sequence(1);
       
+      // Add reminders to fallback calendar as well
+      try {
+        // Default reminders if not specified in options
+        const defaultReminders = [
+          { minutes: 60, description: "Reminder: Coaching session in 60 minutes" },
+          { minutes: 30, description: "Reminder: Coaching session in 30 minutes" },
+          { minutes: 15, description: "Reminder: Coaching session in 15 minutes" }
+        ];
+        
+        // Use provided reminders or default to the preset times
+        const reminders = options?.reminders || defaultReminders;
+        
+        // Add reminders as alarms to the calendar event
+        for (const reminder of reminders) {
+          fallbackEvent.createAlarm({
+            type: 'display' as any, // Type assertion to handle ical-generator typing issue
+            trigger: (-1 * reminder.minutes * 60), // Convert minutes to negative seconds
+            description: reminder.description
+          });
+          console.log(`Added ${reminder.minutes}-minute reminder to fallback calendar event`);
+        }
+      } catch (alarmError) {
+        console.warn("Could not add reminders to fallback calendar event:", alarmError);
+      }
+      
       // Manually add method (same as the main implementation)
       const method = options?.method || 'REQUEST';
       const fallbackString = fallbackCalendar.toString();
@@ -265,6 +316,7 @@ export function generateICalendarEvent(
       console.error("Fallback calendar generation also failed:", fallbackError);
       
       // Most basic fallback with manual iCalendar formatting
+      // Include reminders (VALARM components) directly in the iCalendar string
       return `BEGIN:VCALENDAR
 VERSION:2.0
 PRODID:-//LMS//Learning Management System//EN
@@ -282,6 +334,21 @@ LOCATION:${event.location || 'Online'}
 SEQUENCE:1
 ORGANIZER;CN=${event.organizer.name}:mailto:${event.organizer.email}
 ${event.attendees.map(a => `ATTENDEE;RSVP=TRUE;CN=${a.name}:mailto:${a.email}`).join('\n')}
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Reminder: Coaching session in 60 minutes
+TRIGGER:-PT60M
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Reminder: Coaching session in 30 minutes
+TRIGGER:-PT30M
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Reminder: Coaching session in 15 minutes
+TRIGGER:-PT15M
+END:VALARM
 END:VEVENT
 END:VCALENDAR`;
     }
