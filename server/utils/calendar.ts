@@ -150,13 +150,17 @@ export function generateICalendarEvent(
     const calendar = ical({ name: 'Learning Management System Calendar' });
     
     // Create the event with basic properties
+    // Explicitly set timezone to IST (Asia/Kolkata) for consistent handling
+    calendar.timezone('Asia/Kolkata');
+    
     const calendarEvent = calendar.createEvent({
       start: event.startTime,
       end: event.endTime,
       summary: event.title,
       description: event.description, // Don't append URL to description, it's already included properly
       location: event.location || 'Online', // Provide a default value if null
-      url: event.url || undefined // Convert null to undefined
+      url: event.url || undefined, // Convert null to undefined
+      timezone: 'Asia/Kolkata' // Use Indian Standard Time for all events
     });
     
     // Generate a deterministic UID based on event details, or use the provided one
@@ -227,13 +231,17 @@ export function generateICalendarEvent(
     // Return a minimal calendar as fallback
     try {
       const fallbackCalendar = ical({ name: 'Meeting Invitation' });
+      // Set the timezone to IST for the fallback calendar too
+      fallbackCalendar.timezone('Asia/Kolkata');
+      
       const fallbackEvent = fallbackCalendar.createEvent({
         start: event.startTime,
         end: event.endTime,
         summary: event.title,
         description: event.description,
         location: event.location,
-        url: event.url
+        url: event.url,
+        timezone: 'Asia/Kolkata' // Use IST consistently
       });
       
       // Add same UID and sequence handling to fallback calendar
@@ -262,11 +270,12 @@ VERSION:2.0
 PRODID:-//LMS//Learning Management System//EN
 CALSCALE:GREGORIAN
 METHOD:${options?.method || 'REQUEST'}
+X-WR-TIMEZONE:Asia/Kolkata
 BEGIN:VEVENT
 UID:${generateConsistentEventUid(event)}
 DTSTAMP:${new Date().toISOString().replace(/[-:.]/g, '')}
-DTSTART:${event.startTime.toISOString().replace(/[-:.]/g, '')}
-DTEND:${event.endTime.toISOString().replace(/[-:.]/g, '')}
+DTSTART;TZID=Asia/Kolkata:${event.startTime.toISOString().replace(/[-:.]/g, '')}
+DTEND;TZID=Asia/Kolkata:${event.endTime.toISOString().replace(/[-:.]/g, '')}
 SUMMARY:${event.title}
 DESCRIPTION:${event.description.replace(/\n/g, '\\n')}
 LOCATION:${event.location || 'Online'}
@@ -324,6 +333,9 @@ export async function sendCalendarCancellation(
     // Generate cancellation iCalendar file (METHOD:CANCEL)
     const calendar = ical({ name: 'Learning Management System Calendar' });
     
+    // Explicitly set timezone to IST (Asia/Kolkata) for consistent handling
+    calendar.timezone('Asia/Kolkata');
+    
     // IMPORTANT: For proper calendar cancellation, we need to use a consistent UID
     // Generate the same deterministic UID that was used in the original invite, or use the provided one
     const eventUid = options?.forceUid || generateConsistentEventUid(event);
@@ -335,7 +347,8 @@ export async function sendCalendarCancellation(
       summary: `[CANCELLED] ${event.title}`,
       description: `${event.description}\n\n[CANCELLED] ${reason}\n\nThis meeting has been cancelled/updated. A new meeting invite will be sent shortly if needed.`,
       location: event.location || 'Online', // Provide a default value if null
-      url: event.url || undefined // Convert null to undefined
+      url: event.url || undefined, // Convert null to undefined
+      timezone: 'Asia/Kolkata' // Use Indian Standard Time for all events
     });
     
     // Set the SAME UID for the event to ensure clients recognize it as an update to the original
