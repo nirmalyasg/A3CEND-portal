@@ -132,27 +132,66 @@ export default function DevelopmentPlanPage() {
 
   // Delete a plan
   const deletePlanMutation = useMutation({
-    mutationFn: (planId: number) => {
-      return apiRequest(`/api/development-plans/${planId}`, {
-        method: 'DELETE',
-      });
-    },
-    onSuccess: () => {
-      // Force a refetch by directly invalidating and then refetching
-      queryClient.invalidateQueries({ queryKey: ['/api/development-plans'] });
-      queryClient.refetchQueries({ queryKey: ['/api/development-plans'] });
-      // Also invalidate and refetch from the minimal endpoint for redundancy
-      queryClient.invalidateQueries({ queryKey: ['/api/minimal-development-plans'] });
-      queryClient.refetchQueries({ queryKey: ['/api/minimal-development-plans'] });
+    mutationFn: async (planId: number) => {
+      console.log(`[DELETE] Attempting to delete plan ${planId}`);
       
+      try {
+        // First try the minimal endpoint for more robust error handling
+        const response = await apiRequest(`/api/minimal-development-plans/${planId}`, {
+          method: 'DELETE',
+          headers: {
+            // Explicitly request no caching
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            'Pragma': 'no-cache'
+          }
+        });
+        console.log(`[DELETE] Minimal endpoint response:`, response);
+        return response;
+      } catch (error) {
+        console.error(`[DELETE] Minimal endpoint failed, trying standard endpoint:`, error);
+        // Fall back to the standard endpoint
+        return apiRequest(`/api/development-plans/${planId}`, {
+          method: 'DELETE',
+          headers: {
+            // Explicitly request no caching
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            'Pragma': 'no-cache'
+          }
+        });
+      }
+    },
+    onSuccess: (data) => {
+      console.log(`[DELETE] Delete operation successful:`, data);
+      
+      // Aggressively clear any cached data to force refetching
+      queryClient.removeQueries({ queryKey: ['/api/development-plans'] });
+      queryClient.removeQueries({ queryKey: ['/api/minimal-development-plans'] });
+      
+      // Force both endpoints to be refetched
+      setTimeout(() => {
+        // Using a small timeout to ensure the cache is fully cleared before refetching
+        queryClient.refetchQueries({ queryKey: ['/api/development-plans'] });
+        queryClient.refetchQueries({ queryKey: ['/api/minimal-development-plans'] });
+      }, 100);
+      
+      // Clear the UI state
       setIsDeletePlanOpen(false);
       setSelectedPlan(null);
+      
+      // Notify the user
       toast({
         title: 'Success',
         description: 'Development plan deleted successfully',
       });
+      
+      // Update the filtered plans in our local state to ensure UI is consistent
+      if (plans && selectedPlan) {
+        const updatedPlans = plans.filter(p => p.id !== selectedPlan.id);
+        queryClient.setQueryData(['/api/development-plans'], updatedPlans);
+      }
     },
     onError: (err: any) => {
+      console.error(`[DELETE] Error deleting plan:`, err);
       toast({
         title: 'Error',
         description: err.message || 'Failed to delete development plan',
@@ -239,32 +278,85 @@ export default function DevelopmentPlanPage() {
 
   // Delete a goal
   const deleteGoalMutation = useMutation({
-    mutationFn: (goalId: number) => {
-      return apiRequest(`/api/development-plans/goals/${goalId}`, {
-        method: 'DELETE',
-      });
-    },
-    onSuccess: () => {
-      // Force a refetch by directly invalidating and then refetching
-      queryClient.invalidateQueries({ queryKey: ['/api/development-plans'] });
-      queryClient.refetchQueries({ queryKey: ['/api/development-plans'] });
+    mutationFn: async (goalId: number) => {
+      console.log(`[DELETE GOAL] Attempting to delete goal ${goalId}`);
       
-      // Also invalidate and refetch any specific plan queries that might be affected
-      if (selectedGoal && selectedGoal.planId) {
-        queryClient.invalidateQueries({ queryKey: [`/api/development-plans/${selectedGoal.planId}`] });
-        queryClient.refetchQueries({ queryKey: [`/api/development-plans/${selectedGoal.planId}`] });
-        queryClient.invalidateQueries({ queryKey: [`/api/minimal-development-plans/${selectedGoal.planId}/goals`] });
-        queryClient.refetchQueries({ queryKey: [`/api/minimal-development-plans/${selectedGoal.planId}/goals`] });
+      try {
+        // First try the minimal endpoint for more robust error handling
+        const response = await apiRequest(`/api/minimal-development-plans/goals/${goalId}`, {
+          method: 'DELETE',
+          headers: {
+            // Explicitly request no caching
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            'Pragma': 'no-cache'
+          }
+        });
+        console.log(`[DELETE GOAL] Minimal endpoint response:`, response);
+        return response;
+      } catch (error) {
+        console.error(`[DELETE GOAL] Minimal endpoint failed, trying standard endpoint:`, error);
+        // Fall back to the standard endpoint
+        return apiRequest(`/api/development-plans/goals/${goalId}`, {
+          method: 'DELETE',
+          headers: {
+            // Explicitly request no caching
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            'Pragma': 'no-cache'
+          }
+        });
+      }
+    },
+    onSuccess: (data) => {
+      console.log(`[DELETE GOAL] Delete operation successful:`, data);
+      
+      // Get the plan ID - either from the response or from our selected goal
+      const planId = data?.planId || (selectedGoal?.planId || null);
+      
+      // Aggressively clear any cached data to force refetching
+      queryClient.removeQueries({ queryKey: ['/api/development-plans'] });
+      
+      // Clear any plan-specific queries as well
+      if (planId) {
+        queryClient.removeQueries({ queryKey: [`/api/development-plans/${planId}`] });
+        queryClient.removeQueries({ queryKey: [`/api/minimal-development-plans/${planId}/goals`] });
       }
       
+      // Force endpoints to be refetched with a small delay to ensure cache is cleared
+      setTimeout(() => {
+        queryClient.refetchQueries({ queryKey: ['/api/development-plans'] });
+        
+        if (planId) {
+          queryClient.refetchQueries({ queryKey: [`/api/development-plans/${planId}`] });
+          queryClient.refetchQueries({ queryKey: [`/api/minimal-development-plans/${planId}/goals`] });
+        }
+      }, 100);
+      
+      // Update local state for immediate UI feedback
+      if (plans && selectedGoal) {
+        const updatedPlans = plans.map(plan => {
+          if (plan.id === selectedGoal.planId) {
+            return {
+              ...plan,
+              goals: plan.goals.filter(goal => goal.id !== selectedGoal.id)
+            };
+          }
+          return plan;
+        });
+        queryClient.setQueryData(['/api/development-plans'], updatedPlans);
+      }
+      
+      // Clear the UI state
       setIsDeleteGoalOpen(false);
       setSelectedGoal(null);
+      
+      // Notify the user
       toast({
         title: 'Success',
         description: 'Goal deleted successfully',
       });
     },
     onError: (err: any) => {
+      console.error(`[DELETE GOAL] Error deleting goal:`, err);
       toast({
         title: 'Error',
         description: err.message || 'Failed to delete goal',

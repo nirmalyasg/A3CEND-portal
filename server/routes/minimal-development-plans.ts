@@ -553,10 +553,27 @@ router.delete('/:id', isAuthenticated, async (req: Request, res: Response) => {
     }
 
     // Delete associated goals first with direct SQL
-    await db.execute(sql`DELETE FROM development_goals WHERE plan_id = ${planId}`);
+    const deletedGoals = await db.execute(sql`DELETE FROM development_goals WHERE plan_id = ${planId}`);
+    console.log(`[DELETE PLAN] Deleted ${deletedGoals.rowCount} goals for plan ${planId}`);
 
     // Then delete the plan with direct SQL
-    await db.execute(sql`DELETE FROM development_plans WHERE id = ${planId} AND user_id = ${userId}`);
+    const deletedPlans = await db.execute(sql`DELETE FROM development_plans WHERE id = ${planId} AND user_id = ${userId}`);
+    console.log(`[DELETE PLAN] Delete operation result: ${deletedPlans.rowCount} rows affected`);
+    
+    if (deletedPlans.rowCount === 0) {
+      console.error(`[DELETE PLAN] Plan ${planId} was not deleted. This might be a database issue.`);
+      return res.status(500).json({ success: false, message: 'Failed to delete development plan' });
+    }
+
+    // Verify the plan was deleted by checking the database
+    const verifyPlan = await db.select({ id: developmentPlans.id })
+      .from(developmentPlans)
+      .where(eq(developmentPlans.id, planId));
+      
+    if (verifyPlan.length > 0) {
+      console.error(`[DELETE PLAN] Plan ${planId} still exists after deletion attempt`);
+      return res.status(500).json({ success: false, message: 'Failed to delete development plan, it still exists' });
+    }
 
     res.json({ success: true, message: 'Development plan deleted successfully' });
   } catch (error) {
@@ -982,6 +999,11 @@ router.patch('/goals/:goalId', isAuthenticated, async (req: Request, res: Respon
 
 // Delete a goal
 router.delete('/goals/:goalId', isAuthenticated, async (req: Request, res: Response) => {
+  // Set cache control headers to prevent caching
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  
   try {
     const userId = req.user?.id;
     const goalId = parseInt(req.params.goalId);
@@ -997,6 +1019,20 @@ router.delete('/goals/:goalId', isAuthenticated, async (req: Request, res: Respo
     if (isNaN(goalId)) {
       return res.status(400).json({ success: false, message: 'Invalid goal ID' });
     }
+    
+    // Get the plan ID for this goal before deleting (for returning updated goals list)
+    const goalInfo = await db.execute(sql`
+      SELECT g.plan_id 
+      FROM development_goals g
+      JOIN development_plans p ON g.plan_id = p.id
+      WHERE g.id = ${goalId} AND p.user_id = ${userId}
+    `);
+    
+    if (goalInfo.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Goal not found or not authorized' });
+    }
+    
+    const planId = goalInfo.rows[0].plan_id;
 
     // Delete the goal after verifying ownership
     const result = await db.execute(sql`
@@ -1008,11 +1044,36 @@ router.delete('/goals/:goalId', isAuthenticated, async (req: Request, res: Respo
       RETURNING id
     `);
     
+    console.log(`[DELETE GOAL] Delete operation result: ${result.rowCount} rows affected`);
+    
     if (result.rows.length === 0) {
-      return res.status(404).json({ success: false, message: 'Goal not found or not authorized' });
+      console.error(`[DELETE GOAL] Goal ${goalId} was not deleted. This might be a database issue.`);
+      return res.status(500).json({ success: false, message: 'Failed to delete goal' });
     }
     
-    res.json({ success: true, message: 'Goal deleted successfully' });
+    // Verify the goal was actually deleted
+    const verifyGoal = await db.execute(sql`
+      SELECT id FROM development_goals WHERE id = ${goalId}
+    `);
+    
+    if (verifyGoal.rowCount > 0) {
+      console.error(`[DELETE GOAL] Goal ${goalId} still exists after deletion attempt`);
+      return res.status(500).json({ success: false, message: 'Failed to delete goal, it still exists' });
+    }
+    
+    // Get the updated list of goals for the plan
+    const updatedGoals = await db.select()
+      .from(developmentGoals)
+      .where(eq(developmentGoals.planId, planId));
+    
+    console.log(`[DELETE GOAL] Deleted goal ${goalId}. Plan ${planId} now has ${updatedGoals.length} goals`);
+    
+    res.json({ 
+      success: true, 
+      message: 'Goal deleted successfully',
+      planId: planId,
+      goals: updatedGoals
+    });
   } catch (error) {
     console.error('Error deleting development goal:', error);
     res.status(500).json({ success: false, message: 'Failed to delete development goal' });
