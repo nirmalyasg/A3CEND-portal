@@ -32,14 +32,20 @@ testCalendarRemindersRouter.get('/calendar-reminders', async (req: Request, res:
       ]
     };
     
-    // Generate the iCalendar event with reminders
-    const icalContent = generateICalendarEvent(testEvent);
+    // Generate the iCalendar event with explicit reminders
+    const icalContent = generateICalendarEvent(testEvent, {
+      reminders: [
+        { minutes: 60, description: "Reminder: Coaching session in 60 minutes" },
+        { minutes: 30, description: "Reminder: Coaching session in 30 minutes" },
+        { minutes: 15, description: "Reminder: Coaching session in 15 minutes" }
+      ]
+    });
     
     // Check for VALARM components in the output
     const alarmCount = (icalContent.match(/BEGIN:VALARM/g) || []).length;
     
     // Print reminder trigger times (PT60M, PT30M, PT15M)
-    const triggers = icalContent.match(/TRIGGER:-PT\d+M/g) || [];
+    const triggers = icalContent.match(/TRIGGER.*;?-PT\d+M/g) || [];
     
     // Return the test results
     return res.status(200).json({

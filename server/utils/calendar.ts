@@ -213,12 +213,16 @@ export function generateICalendarEvent(
     // Add reminders as alarms to the calendar event
     for (const reminder of reminders) {
       try {
-        calendarEvent.createAlarm({
-          type: 'display' as any, // Type assertion to handle ical-generator typing issue
-          trigger: (-1 * reminder.minutes * 60), // Convert minutes to negative seconds (time before event)
-          description: reminder.description,
-          triggerBefore: true // Explicitly set to trigger before start time
+        const alarm = calendarEvent.createAlarm({
+          type: 'display',
+          description: reminder.description
         });
+        
+        // Set the trigger with the RELATED=START parameter
+        alarm.trigger(`-PT${reminder.minutes}M`);
+        
+        // Log details
+        console.log(`Added ${reminder.minutes}-minute reminder with trigger: -PT${reminder.minutes}M`);
         console.log(`Added ${reminder.minutes}-minute reminder to calendar event`);
       } catch (alarmError) {
         console.warn(`Could not add ${reminder.minutes}-minute reminder to calendar event:`, alarmError);
@@ -290,12 +294,16 @@ export function generateICalendarEvent(
         
         // Add reminders as alarms to the calendar event
         for (const reminder of reminders) {
-          fallbackEvent.createAlarm({
-            type: 'display' as any, // Type assertion to handle ical-generator typing issue
-            trigger: (-1 * reminder.minutes * 60), // Convert minutes to negative seconds
-            description: reminder.description,
-            triggerBefore: true // Explicitly set to trigger before start time
+          const alarm = fallbackEvent.createAlarm({
+            type: 'display',
+            description: reminder.description
           });
+          
+          // Set the trigger with the RELATED=START parameter
+          alarm.trigger(`-PT${reminder.minutes}M`);
+          
+          // Log the update
+          console.log(`Added ${reminder.minutes}-minute reminder with trigger: -PT${reminder.minutes}M`);
           console.log(`Added ${reminder.minutes}-minute reminder to fallback calendar event`);
         }
       } catch (alarmError) {
