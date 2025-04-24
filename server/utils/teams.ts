@@ -172,10 +172,18 @@ export async function createMockTeamsMeeting(
   // Create meeting ID with timestamp so it's unique for each meeting
   const meetingId = `mock-meeting-${sessionId}`;
   
+  // Create a more realistic meeting URL that closely mimics real Teams meeting structure
+  // Format timestamps similar to what Teams uses
+  const formattedDate = startTime.toISOString().replace(/[-:.]/g, '').substring(0, 15);
+  
+  // Use real tenant ID if available, otherwise use a mock one
+  const tenantId = process.env.MICROSOFT_TENANT_ID || "a3cend-mock-tenant";
+  const organizerId = generateGuid();
+  
   // Create a meeting URL that mimics real Teams meeting structure
   // This looks like a real Teams URL which helps client-side integration
   const threadId = generateGuid();
-  const meetingJoinUrl = `https://teams.microsoft.com/l/meetup-join/${threadId}%3Ameeting_${sessionId}%40thread.v2/0?context=%7B%22Tid%22%3A%22a3cend-mock-tenant%22%2C%22Oid%22%3A%22dev-mode-teams-app%22%7D`;
+  const meetingJoinUrl = `https://teams.microsoft.com/l/meetup-join/${threadId}%3Ameeting_${sessionId}%40thread.v2/${formattedDate}?context=%7B%22Tid%22%3A%22${tenantId}%22%2C%22Oid%22%3A%22${organizerId}%22%7D`;
   
   console.log(`Mock meeting ID: ${meetingId}`);
   console.log(`Mock meeting URL: ${meetingJoinUrl}`);

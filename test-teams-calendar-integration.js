@@ -77,7 +77,7 @@ async function runIntegrationTest() {
     
     // Now test calendar invite functionality
     console.log("\n=== PHASE 2: CALENDAR INVITE GENERATION ===");
-    const { sendCalendarInvite } = await import('./server/utils/calendar.js');
+    const { sendCalendarInvite } = await import('./server/utils/calendar.ts');
     
     // Create a calendar event using the meeting details
     const calendarEvent = {
