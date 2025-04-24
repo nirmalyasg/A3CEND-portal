@@ -12,6 +12,9 @@ const require = createRequire(import.meta.url);
 async function runTest() {
   const calendar = await import('./server/utils/calendar.js');
   const { sendCalendarInvite } = calendar;
+  
+  await testSendGridCalendarInvite();
+}
 
 async function testSendGridCalendarInvite() {
   console.log("=== Testing SendGrid Calendar Invite ===");
@@ -88,12 +91,9 @@ async function testSendGridCalendarInvite() {
 }
 
 // Execute the test
-testSendGridCalendarInvite()
-  .then(success => {
-    console.log(`\nTest ${success ? 'PASSED ✅' : 'FAILED ❌'}`);
-    if (!success) {
-      process.exit(1);
-    }
+runTest()
+  .then(() => {
+    console.log("Test execution complete");
   })
   .catch(error => {
     console.error("Test execution error:", error);

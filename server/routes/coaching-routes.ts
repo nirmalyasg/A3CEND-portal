@@ -358,15 +358,76 @@ coachingRouter.post('/', requireAuth, async (req: Request, res: Response) => {
           displayName: learnerResult[0].displayName
         };
         
-        // Generate a meeting URL if one doesn't exist
-        // Using the format of your existing meeting URLs
-        const meetingUrl = `https://meeting.a3cend.com/coaching-session-${newSession[0].id}`;
+        // Try to generate a real Teams meeting instead of a mock one
+        let meetingUrl, meetingId, meetingResponse;
+        try {
+          console.log("[Coaching Router] Attempting to create Microsoft Teams meeting...");
+          const { createTeamsMeeting, createMockTeamsMeeting } = await import('../utils/teams');
+          
+          // Prepare meeting attendees
+          const meetingAttendees = [
+            { email: learner.email },
+            { email: coach.email },
+            { email: 'nirmalya@smartgenlearn.com' }  // Always include admin
+          ];
+          
+          // Calculate meeting start and end times
+          const startTime = new Date(newSession[0].scheduledAt);
+          const endTime = new Date(new Date(newSession[0].scheduledAt).getTime() + (newSession[0].duration * 60000));
+          
+          try {
+            // Try to create a real Teams meeting
+            meetingResponse = await createTeamsMeeting(
+              newSession[0].topic || 'Coaching Session',
+              newSession[0].notes || '',
+              startTime,
+              endTime,
+              meetingAttendees
+            );
+            
+            // Extract meeting details from response
+            meetingUrl = meetingResponse.meetingJoinUrl;
+            meetingId = meetingResponse.meetingId;
+            
+            console.log("[Coaching Router] Successfully created real Teams meeting:", {
+              meetingUrl,
+              meetingId,
+              conferenceId: meetingResponse.conferenceId
+            });
+          } catch (teamsError) {
+            console.error("[Coaching Router] Failed to create real Teams meeting:", teamsError);
+            console.log("[Coaching Router] Falling back to mock Teams meeting...");
+            
+            // Fall back to mock meeting
+            meetingResponse = await createMockTeamsMeeting(
+              newSession[0].topic || 'Coaching Session',
+              newSession[0].notes || '',
+              startTime,
+              endTime,
+              meetingAttendees
+            );
+            
+            // Extract meeting details from mock response
+            meetingUrl = meetingResponse.meetingJoinUrl;
+            meetingId = meetingResponse.meetingId;
+            
+            console.log("[Coaching Router] Created mock Teams meeting:", {
+              meetingUrl,
+              meetingId
+            });
+          }
+        } catch (error) {
+          console.error("[Coaching Router] Error in Teams meeting creation:", error);
+          // Fallback to simple URL if all else fails
+          meetingUrl = `https://meeting.a3cend.com/coaching-session-${newSession[0].id}`;
+          meetingId = `session-${newSession[0].id}`;
+        }
         
         // Update the session with the meeting URL
         await db.update(coachingSessions)
           .set({
             meetingUrl,
-            meetingId: `session-${newSession[0].id}`
+            meetingId
           })
           .where(eq(coachingSessions.id, newSession[0].id));
           

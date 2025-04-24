@@ -843,6 +843,15 @@ NOTE: This invitation was sent from the Learning Management System. Please mark 
           'X-Auto-Response-Suppress': 'OOF, DR, RN, NRN, AutoReply',
         };
 
+        // Merge the calendar-specific headers with regular headers
+        const mergedHeaders = {
+          ...headers,
+          'Content-class': 'urn:content-classes:calendarmessage',
+          'X-MS-TNEF-Correlator': '',
+          'X-MS-Exchange-Calendar-Series-Instance': 'Yes',
+          'X-Calendar-Msg-Type': 'REQUEST'
+        };
+
         // Send email using SendGrid
         return await sendEmail({
           to: recipientEmail,
@@ -853,7 +862,7 @@ NOTE: This invitation was sent from the Learning Management System. Please mark 
           subject: emailSubject,
           text: textContent,
           html: htmlContent,
-          headers: headers,
+          headers: mergedHeaders,
           attachments: [
             {
               filename: 'invite.ics',
@@ -863,14 +872,6 @@ NOTE: This invitation was sent from the Learning Management System. Please mark 
               contentId: 'calendar-invite'
             }
           ],
-          // Add calendar-related headers to improve compatibility
-          headers: {
-            ...headers,
-            'Content-class': 'urn:content-classes:calendarmessage',
-            'X-MS-TNEF-Correlator': '',
-            'X-MS-Exchange-Calendar-Series-Instance': 'Yes',
-            'X-Calendar-Msg-Type': 'REQUEST'
-          },
           customArgs: {
             "calendar-event-type": "INVITATION"
           }
