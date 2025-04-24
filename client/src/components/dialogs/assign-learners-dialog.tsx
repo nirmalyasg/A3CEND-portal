@@ -23,11 +23,26 @@ interface AssignLearnersDialogProps {
 export default function AssignLearnersDialog({ open, onOpenChange, coach }: AssignLearnersDialogProps) {
   console.log("[AssignLearnersDialog] Coach prop received:", JSON.stringify(coach));
   
-  // Extract coachId from coach object safely
-  const coachId = coach?.id;
+  // Extract and validate coachId from coach object
+  // Force conversion to number and validate
+  const rawCoachId = coach?.id;
+  const coachId = typeof rawCoachId !== 'undefined' && rawCoachId !== null ? Number(rawCoachId) : null;
   
-  console.log("[AssignLearnersDialog] Extracted coachId:", coachId);
-  console.log("[AssignLearnersDialog] coachId type:", typeof coachId);
+  console.log("[AssignLearnersDialog] Raw coachId:", rawCoachId, "type:", typeof rawCoachId);
+  console.log("[AssignLearnersDialog] Processed coachId:", coachId, "type:", typeof coachId);
+  
+  // Validate coach on component mount
+  useEffect(() => {
+    if (open && (!coachId || isNaN(coachId) || coachId <= 0)) {
+      console.error("[AssignLearnersDialog] Invalid coach ID detected:", coachId);
+      toast({
+        title: "Error",
+        description: "Could not load coach information. Please try again with a different coach.",
+        variant: "destructive"
+      });
+      onOpenChange(false); // Close dialog if coach ID is invalid
+    }
+  }, [open, coachId, onOpenChange]);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedLearnerIds, setSelectedLearnerIds] = useState<number[]>([]);
   const { toast } = useToast();

@@ -1182,14 +1182,46 @@ export default function CoachingAdmin() {
                       className="w-full"
                       onClick={(e) => {
                         e.stopPropagation();
-                        console.log("Assigning learners to coach:", coach);
-                        // Ensure we're setting a valid coach object
-                        if (coach && coach.id) {
-                          setSelectedCoach({
-                            ...coach,
-                            id: Number(coach.id) // Ensure ID is a number
-                          });
-                          setAssignLearnersDialogOpen(true);
+                        console.log("Assigning learners to coach:", JSON.stringify(coach));
+                        
+                        // VERY explicit check and debug for each object property
+                        console.log("Coach object properties:");
+                        console.log("- id:", coach?.id, "type:", typeof coach?.id);
+                        console.log("- name:", coach?.name, "type:", typeof coach?.name);
+                        console.log("- email:", coach?.email, "type:", typeof coach?.email);
+                        
+                        // Create a completely new coach object with guaranteed numeric ID
+                        if (coach && coach.id !== undefined && coach.id !== null) {
+                          const numericId = Number(coach.id);
+                          if (!isNaN(numericId) && numericId > 0) {
+                            const validCoach = {
+                              id: numericId,
+                              name: coach.name || "Unknown Coach",
+                              email: coach.email || "",
+                              // Include other necessary fields with safe fallbacks
+                              bio: coach.bio || "",
+                              expertise: coach.expertise || [],
+                              languages: coach.languages || [],
+                              timezone: coach.timezone || "",
+                              availability: coach.availability || "",
+                              location: coach.location || "",
+                              locationPreference: coach.locationPreference || "",
+                              profileImage: coach.profileImage || "",
+                              userId: typeof coach.userId === 'number' ? coach.userId : null,
+                              cohortId: typeof coach.cohortId === 'number' ? coach.cohortId : null,
+                            };
+                            
+                            console.log("Setting coach with valid numeric ID:", numericId, "Full object:", validCoach);
+                            setSelectedCoach(validCoach);
+                            setAssignLearnersDialogOpen(true);
+                          } else {
+                            console.error("Coach ID is not a valid number:", coach.id);
+                            toast({ 
+                              title: "Error",
+                              description: "Invalid coach ID. Please try again with a different coach.",
+                              variant: "destructive"
+                            });
+                          }
                         } else {
                           console.error("Invalid coach object:", coach);
                           toast({ 
