@@ -380,6 +380,10 @@ export function registerRoutes(app: Express): Server {
   app.get("/api/development-plans", async (req, res) => {
     // Set content type to application/json explicitly
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    // Set cache control headers to prevent caching
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
     
     try {
       if (!req.isAuthenticated || !req.isAuthenticated() || !req.user) {

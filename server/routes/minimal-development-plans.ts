@@ -82,6 +82,11 @@ const isAuthenticated = (req: Request, res: Response, next: express.NextFunction
 
 // Get all plans
 router.get('/', isAuthenticated, async (req: Request, res: Response) => {
+  // Set cache control headers to prevent caching
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  
   try {
     const userId = req.user?.id;
     if (!userId) {
@@ -143,6 +148,11 @@ router.get('/', isAuthenticated, async (req: Request, res: Response) => {
 
 // Get one plan
 router.get('/:id', isAuthenticated, async (req: Request, res: Response) => {
+  // Set cache control headers to prevent caching
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  
   try {
     const userId = req.user?.id;
     const planId = parseInt(req.params.id);
@@ -557,6 +567,11 @@ router.delete('/:id', isAuthenticated, async (req: Request, res: Response) => {
 
 // Get the goals for a specific plan
 router.get('/:planId/goals', isAuthenticated, async (req: Request, res: Response) => {
+  // Set cache control headers to prevent caching
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  
   try {
     const userId = req.user?.id;
     const planId = parseInt(req.params.planId);
