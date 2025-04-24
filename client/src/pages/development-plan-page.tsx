@@ -138,7 +138,13 @@ export default function DevelopmentPlanPage() {
       });
     },
     onSuccess: () => {
+      // Force a refetch by directly invalidating and then refetching
       queryClient.invalidateQueries({ queryKey: ['/api/development-plans'] });
+      queryClient.refetchQueries({ queryKey: ['/api/development-plans'] });
+      // Also invalidate and refetch from the minimal endpoint for redundancy
+      queryClient.invalidateQueries({ queryKey: ['/api/minimal-development-plans'] });
+      queryClient.refetchQueries({ queryKey: ['/api/minimal-development-plans'] });
+      
       setIsDeletePlanOpen(false);
       setSelectedPlan(null);
       toast({
@@ -239,7 +245,18 @@ export default function DevelopmentPlanPage() {
       });
     },
     onSuccess: () => {
+      // Force a refetch by directly invalidating and then refetching
       queryClient.invalidateQueries({ queryKey: ['/api/development-plans'] });
+      queryClient.refetchQueries({ queryKey: ['/api/development-plans'] });
+      
+      // Also invalidate and refetch any specific plan queries that might be affected
+      if (selectedGoal && selectedGoal.planId) {
+        queryClient.invalidateQueries({ queryKey: [`/api/development-plans/${selectedGoal.planId}`] });
+        queryClient.refetchQueries({ queryKey: [`/api/development-plans/${selectedGoal.planId}`] });
+        queryClient.invalidateQueries({ queryKey: [`/api/minimal-development-plans/${selectedGoal.planId}/goals`] });
+        queryClient.refetchQueries({ queryKey: [`/api/minimal-development-plans/${selectedGoal.planId}/goals`] });
+      }
+      
       setIsDeleteGoalOpen(false);
       setSelectedGoal(null);
       toast({
