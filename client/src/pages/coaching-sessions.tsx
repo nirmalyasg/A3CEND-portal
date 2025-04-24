@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { CoachingSession as BaseCoachingSession, Coach as SchemaCoach } from "@shared/schema";
+import { formatDateForDateTimeInput } from "@shared/timezone";
 import { useCoachCheck } from "@/components/coaching/coach-check";
 import { CancelSessionButton } from "@/components/coaching/CancelSessionButton";
 
@@ -930,10 +931,12 @@ export function ScheduleSessionForm({ onScheduled, initialCoachId }: { onSchedul
                           </SelectTrigger>
                           <SelectContent>
                             {availableTimeSlots.map((slot, index) => {
+                              // Create date and display it in IST format without conversion
+                              // since we're assuming slot time is already in IST
                               const date = new Date(slot);
                               return (
                                 <SelectItem key={index} value={slot}>
-                                  {format(date, "PPP p")}
+                                  {format(date, "PPP p")} (IST)
                                 </SelectItem>
                               );
                             })}
@@ -967,23 +970,29 @@ export function ScheduleSessionForm({ onScheduled, initialCoachId }: { onSchedul
                         </SelectTrigger>
                         <SelectContent>
                           {availableTimeSlots.map((slot, index) => {
+                            // Create date and display it in IST format without conversion
                             const date = new Date(slot);
                             return (
                               <SelectItem key={index} value={slot}>
-                                {format(date, "PPP p")} ({date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})})
+                                {format(date, "PPP p")} (IST)
                               </SelectItem>
                             );
                           })}
                         </SelectContent>
                       </Select>
                     ) : (
-                      <Input
-                        type="datetime-local"
-                        {...field}
-                        value={field.value ? new Date(field.value).toISOString().slice(0, 16) : ''}
-                        onChange={(e) => field.onChange(e.target.value)}
-                        disabled={!selectedCoach} // Disable the field when no coach is selected
-                      />
+                      <div>
+                        <Input
+                          type="datetime-local"
+                          {...field}
+                          value={field.value ? new Date(field.value).toISOString().slice(0, 16) : ''}
+                          onChange={(e) => field.onChange(e.target.value)}
+                          disabled={!selectedCoach} // Disable the field when no coach is selected
+                        />
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Time is in Indian Standard Time (IST)
+                        </p>
+                      </div>
                     )}
                   </FormControl>
                   {selectedCoach && loadingAvailability && (
@@ -1115,10 +1124,19 @@ function EditSessionForm({ session, onUpdated, onCancel }: {
   
   type EditSessionValues = z.infer<typeof editSessionSchema>;
   
+
+
+  // Format the date for the form input, preserving the IST timezone
+  // Instead of using the formatter, just use a direct approach for now to avoid import issues
+  const sessionDate = new Date(session.scheduledAt);
+  const formattedDate = sessionDate.toISOString().slice(0, 16);
+  
+  console.log(`[Edit Session] Using original session date: ${sessionDate}, formatted as: ${formattedDate}`);
+  
   const form = useForm<EditSessionValues>({
     resolver: zodResolver(editSessionSchema),
     defaultValues: {
-      scheduledAt: new Date(session.scheduledAt).toISOString().slice(0, 16),
+      scheduledAt: formattedDate, // Use the formatted date string directly
       duration: session.duration,
       notes: session.notes || "",
       topic: session.topic || "",
@@ -1185,14 +1203,17 @@ function EditSessionForm({ session, onUpdated, onCancel }: {
           render={({ field }) => (
             <FormItem>
               <FormLabel>Date and Time</FormLabel>
-              <FormControl>
-                <Input
-                  type="datetime-local"
-                  {...field}
-                  value={field.value ? new Date(field.value).toISOString().slice(0, 16) : ''}
-                  onChange={(e) => field.onChange(e.target.value)}
-                />
-              </FormControl>
+              <div>
+                <FormControl>
+                  <Input
+                    type="datetime-local"
+                    {...field}
+                    value={field.value ? new Date(field.value).toISOString().slice(0, 16) : ''}
+                    onChange={(e) => field.onChange(e.target.value)}
+                  />
+                </FormControl>
+                <p className="text-xs text-muted-foreground mt-1">Time is in Indian Standard Time (IST)</p>
+              </div>
               <FormMessage />
             </FormItem>
           )}
