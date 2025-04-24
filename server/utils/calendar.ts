@@ -411,7 +411,11 @@ export async function sendCalendarCancellation(
     // Define our explicit whitelist of allowed domains and emails
     const ALLOWED_DOMAINS = ['smartgenlearn.com', 'a3cend.com'];
     const WHITELIST_EMAILS = ['nirmalya@smartgenlearn.com'];
-    const ADMIN_EMAIL = 'nirmalya@smartgenlearn.com';
+    const ADMIN_EMAILS = [
+      'nirmalya@smartgenlearn.com',
+      'nirmalya.sengupta@a3cend.com',
+      'riya.singh@a3cend.com'
+    ];
     
     // Log original attendees before filtering
     console.log("Original attendees before whitelist filtering:", 
