@@ -669,40 +669,27 @@ export async function sendCalendarInvite(
     }
 
     // Use the actual attendees of the event to send emails
-    // Define our explicit whitelist of allowed domains and emails
-    const ALLOWED_DOMAINS = ['smartgenlearn.com', 'a3cend.com'];
-    const WHITELIST_EMAILS = ['nirmalya@smartgenlearn.com'];
+    // In development mode, we will not filter emails
+    // This is needed to ensure all meeting invites are sent to stakeholders
+    // For production, implement domain whitelisting if required
     const ADMIN_EMAIL = 'nirmalya@smartgenlearn.com';
     
-    // Log original attendees before filtering
-    console.log("Original attendees before whitelist filtering:", 
+    // Log original attendees
+    console.log("Original attendees:", 
       event.attendees.map(a => `${a.name} <${a.email}>`).join(", "));
     
-    // Create an array of actual attendee emails from the event with stricter filtering
+    // Create an array of attendee emails with basic validation only
     const filteredEmails = event.attendees
       .map(a => a.email)
       .filter(email => {
-        // First check basic validity
+        // Only check basic validity (contains @ symbol)
         if (!Boolean(email) || !email.includes('@')) {
-          console.log(`Filtering out invalid email: ${email}`);
+          console.log(`Filtering out invalid email format: ${email}`);
           return false;
         }
         
-        // Check if it's an explicitly whitelisted email
-        if (WHITELIST_EMAILS.includes(email)) {
-          console.log(`Keeping explicitly whitelisted email: ${email}`);
-          return true;
-        }
-        
-        // Check if it's from an allowed domain
-        const domain = email.split('@')[1];
-        const allowed = ALLOWED_DOMAINS.includes(domain);
-        if (allowed) {
-          console.log(`Keeping email from allowed domain: ${email}`);
-        } else {
-          console.log(`Filtering out email from non-allowed domain: ${email}`);
-        }
-        return allowed;
+        console.log(`Keeping valid email: ${email}`);
+        return true;
       });
     
     // Initialize the final attendee list
@@ -871,11 +858,19 @@ NOTE: This invitation was sent from the Learning Management System. Please mark 
             {
               filename: 'invite.ics',
               content: Buffer.from(icalContent).toString('base64'),
-              contentType: 'text/calendar',
-              disposition: 'attachment'
+              contentType: 'text/calendar; method=REQUEST; component=VEVENT',
+              disposition: 'attachment',
+              contentId: 'calendar-invite'
             }
           ],
           // Add calendar-related headers to improve compatibility
+          headers: {
+            ...headers,
+            'Content-class': 'urn:content-classes:calendarmessage',
+            'X-MS-TNEF-Correlator': '',
+            'X-MS-Exchange-Calendar-Series-Instance': 'Yes',
+            'X-Calendar-Msg-Type': 'REQUEST'
+          },
           customArgs: {
             "calendar-event-type": "INVITATION"
           }

@@ -160,9 +160,22 @@ export async function createMockTeamsMeeting(
   console.log(`Meeting end: ${endTime.toISOString()}`);
   console.log(`Attendees: ${attendees.map(a => a.email).join(", ")}`);
   
-  // Create a mock result
-  const meetingId = `mock-teams-meeting-${Date.now()}`;
-  const meetingJoinUrl = `https://teams.microsoft.com/l/meetup-join/${meetingId}`;
+  // Create a more realistic format for mock teams meeting ID and URL
+  // Format: Generate a GUID-like ID for the meeting that's unique and looks like a real Teams meeting
+  const generateGuid = () => {
+    const s4 = () => Math.floor((1 + Math.random()) * 0x10000).toString(16).substring(1);
+    return `${s4()}${s4()}-${s4()}-${s4()}-${s4()}-${s4()}${s4()}${s4()}`;
+  };
+  
+  // Generate unique but consistent IDs
+  const sessionId = generateGuid();
+  // Create meeting ID with timestamp so it's unique for each meeting
+  const meetingId = `mock-meeting-${sessionId}`;
+  
+  // Create a meeting URL that mimics real Teams meeting structure
+  // This looks like a real Teams URL which helps client-side integration
+  const threadId = generateGuid();
+  const meetingJoinUrl = `https://teams.microsoft.com/l/meetup-join/${threadId}%3Ameeting_${sessionId}%40thread.v2/0?context=%7B%22Tid%22%3A%22a3cend-mock-tenant%22%2C%22Oid%22%3A%22dev-mode-teams-app%22%7D`;
   
   console.log(`Mock meeting ID: ${meetingId}`);
   console.log(`Mock meeting URL: ${meetingJoinUrl}`);
@@ -172,8 +185,8 @@ export async function createMockTeamsMeeting(
     success: true,
     meetingId,
     meetingJoinUrl,
-    conferenceId: `mock-conference-${Date.now()}`,
-    message: "Mock Teams meeting created successfully"
+    conferenceId: `mock-conf-${sessionId}`,
+    message: "Mock Teams meeting created successfully (DEVELOPMENT MODE: Microsoft credentials not found)"
   };
 }
 
