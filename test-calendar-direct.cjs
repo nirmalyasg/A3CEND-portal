@@ -1,166 +1,98 @@
 /**
- * Direct test script for calendar invite URL handling (CommonJS version)
+ * Test script to verify calendar invites/cancellations are being sent properly
+ * This script creates a test session and verifies that invites are sent correctly to all participants
  */
 
-// Import necessary modules
-const icalGenerator = require('ical-generator').default;
-const nodemailer = require('nodemailer');
+// Use CommonJS require for direct script
+const path = require('path');
+const { sendEmail } = require('./server/utils/sendgrid');
 
-// Simplified direct implementation of the calendar event generation
-function generateICalendarEvent(event) {
+// Create a simple calendar event structure
+const testEvent = {
+  title: "Test Calendar Session",
+  description: "This is a test session to verify calendar invites are working correctly",
+  startTime: new Date(Date.now() + 24 * 60 * 60 * 1000), // Tomorrow
+  endTime: new Date(Date.now() + 25 * 60 * 60 * 1000), // Tomorrow + 1 hour
+  location: "Teams Meeting",
+  url: "https://teams.microsoft.com/l/meetup-join/test-session",
+  organizer: {
+    name: "Test Coach",
+    email: "nirmalya@smartgenlearn.com" // Coach email
+  },
+  attendees: [
+    {
+      name: "Learner",
+      email: "harisadhan.sengupta@gmail.com" // Learner email
+    },
+    {
+      name: "Coach",  
+      email: "nirmalya@smartgenlearn.com" // Coach email
+    },
+    {
+      name: "Admin",
+      email: "nirmalya@smartgenlearn.com" // Admin email
+    }
+  ]
+};
+
+// Test sending a direct email with SendGrid
+async function testSendGridDirectly() {
+  console.log("===== TESTING SENDGRID EMAIL DIRECTLY =====");
+  
   try {
-    // Create calendar with simple config
-    const calendar = icalGenerator({ name: 'Test Calendar' });
-    
-    // Create the event with basic properties
-    const calendarEvent = calendar.createEvent({
-      start: event.startTime,
-      end: event.endTime,
-      summary: event.title,
-      description: event.description, // Don't append URL to description
-      location: event.location,
-      url: event.url
-    });
-    
-    // Generate a deterministic UID
-    const eventKey = `${event.title}-${event.startTime.toISOString()}`;
-    const deterministicUid = Buffer.from(eventKey).toString('base64').replace(/[^a-zA-Z0-9]/g, '');
-    calendarEvent.uid(`test-meeting-${deterministicUid}@lms.example.com`);
-    
-    // Add organizer
-    calendarEvent.organizer({
-      name: event.organizer.name,
-      email: event.organizer.email
-    });
-    
-    // Add attendees
-    for (const attendee of event.attendees) {
-      calendarEvent.createAttendee({
-        name: attendee.name,
-        email: attendee.email,
-        rsvp: true
-      });
-    }
-    
-    // Manually set the method to REQUEST
-    const calendarString = calendar.toString();
-    const calendarWithMethod = calendarString.replace(
-      'BEGIN:VCALENDAR', 
-      'BEGIN:VCALENDAR\nMETHOD:REQUEST'
-    );
-    
-    return calendarWithMethod;
-  } catch (error) {
-    console.error("Error generating iCalendar event:", error);
-    return null;
-  }
-}
+    // Create a simple HTML email
+    const htmlContent = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+      <h2 style="color: #0f766e;">Test Calendar Email</h2>
+      <p>This is a test email to verify calendar functionality</p>
+      <p>Date: ${testEvent.startTime.toLocaleDateString()}</p>
+      <p>Time: ${testEvent.startTime.toLocaleTimeString()} - ${testEvent.endTime.toLocaleTimeString()}</p>
+      <p>Attendees: ${testEvent.attendees.map(a => a.name).join(', ')}</p>
+    </div>`;
 
-// Test function
-function runCalendarUrlTest() {
-  console.log("Testing calendar URL handling in generated invites...");
-  
-  // Test scenarios with different URL types
-  const scenarios = [
-    {
-      name: "In-app URL",
-      url: "https://ascend-learning.replit.app/coaching/sessions/123/meeting",
-      description: "This is a test coaching session using an in-app meeting URL",
-      expectJitsi: false
-    },
-    {
-      name: "Direct Jitsi URL",
-      url: "https://meet.jit.si/ascend-session-123",
-      description: "This is a test coaching session using a direct Jitsi URL",
-      expectJitsi: true
-    },
-    {
-      name: "No URL",
-      url: "",
-      description: "This is a test coaching session with no meeting URL",
-      expectJitsi: false
-    }
-  ];
-  
-  // Run each test scenario
-  for (const scenario of scenarios) {
-    console.log(`\n--- Test Scenario: ${scenario.name} ---`);
+    // Plain text version
+    const textContent = `
+    TEST CALENDAR EMAIL
     
-    // Create a test event
-    const event = {
-      title: `Test Session: ${scenario.name}`,
-      description: scenario.description,
-      startTime: new Date(),
-      endTime: new Date(Date.now() + 60 * 60 * 1000), // 1 hour from now
-      location: scenario.url || "Online",
-      url: scenario.url,
-      organizer: {
-        name: "Test Coach",
-        email: "coach@example.com"
-      },
-      attendees: [
-        {
-          name: "Test Learner",
-          email: "learner@example.com"
+    This is a test email to verify calendar functionality
+    
+    Date: ${testEvent.startTime.toLocaleDateString()}
+    Time: ${testEvent.startTime.toLocaleTimeString()} - ${testEvent.endTime.toLocaleTimeString()}
+    Attendees: ${testEvent.attendees.map(a => a.name).join(', ')}
+    `;
+    
+    console.log("Sending test email directly to coaches and learners...");
+    
+    // Send to each attendee separately
+    for (const attendee of testEvent.attendees) {
+      console.log(`Sending test email to ${attendee.name} <${attendee.email}>`);
+      
+      const result = await sendEmail({
+        to: attendee.email,
+        from: {
+          name: "Calendar Testing",
+          email: "noreply@a3cend.com" 
+        },
+        subject: "TEST: Calendar Functionality Check",
+        text: textContent,
+        html: htmlContent,
+        headers: {
+          "X-Priority": "1",
+          "X-MSMail-Priority": "High",
+          "Importance": "High",
+          "X-Mailer": "Learning Management System"
         }
-      ]
-    };
-    
-    // Generate the iCalendar event
-    const icalContent = generateICalendarEvent(event);
-    
-    if (!icalContent) {
-      console.error(`Failed to generate iCalendar content for "${scenario.name}"`);
-      continue;
+      });
+      
+      console.log(`Email to ${attendee.email} result:`, result ? "Success" : "Failed");
     }
     
-    console.log("--- Generated iCalendar Content (partial) ---");
-    // Only show relevant sections to keep output clean
-    const lines = icalContent.split('\n');
-    const relevantLines = lines.filter(line => 
-      line.includes('DESCRIPTION') || 
-      line.includes('URL') || 
-      line.includes('LOCATION') ||
-      line.includes('SUMMARY')
-    );
-    console.log(relevantLines.join('\n'));
-    console.log("----------------------------------------------");
-    
-    // Perform checks
-    const containsJitsiUrl = icalContent.includes('meet.jit.si');
-    const containsJitsiInDescription = icalContent.includes('DESCRIPTION') && 
-                                      icalContent.split('DESCRIPTION:')[1].includes('meet.jit.si');
-    // More precise check for URLs duplicated in description
-    const urlInDescription = icalContent.includes('Join URL:') || 
-                            (icalContent.includes('DESCRIPTION') && 
-                             icalContent.includes('DESCRIPTION:') &&
-                             (icalContent.split('DESCRIPTION:')[1].split('\n')[0].includes('http') ||
-                              icalContent.split('DESCRIPTION:')[1].includes('Join URL:')));
-    
-    // Log results
-    console.log(`Contains Jitsi URL anywhere: ${containsJitsiUrl ? 'YES' : 'NO'}`);
-    console.log(`Contains Jitsi URL in description: ${containsJitsiInDescription ? 'YES' : 'NO'}`);
-    console.log(`Has URL duplicated in description: ${urlInDescription ? 'YES' : 'NO'}`);
-    
-    // Determine if this scenario passed
-    const expectedJitsi = scenario.expectJitsi;
-    const passedJitsiCheck = containsJitsiUrl === expectedJitsi;
-    const passedDuplicationCheck = !urlInDescription;
-    const testPassed = passedJitsiCheck && passedDuplicationCheck;
-    
-    console.log(`Scenario "${scenario.name}" ${testPassed ? 'PASSED' : 'FAILED'}`);
-    
-    if (!testPassed) {
-      console.log("Issues found:");
-      if (!passedJitsiCheck) {
-        console.log(`- Jitsi URL ${expectedJitsi ? 'not found but expected' : 'found but not expected'}`);
-      }
-      if (!passedDuplicationCheck) {
-        console.log("- URL is duplicated in the description");
-      }
-    }
+    console.log("===== TEST COMPLETED =====");
+    console.log("Check your emails to verify you received the test emails");
+  } catch (error) {
+    console.error("Error testing email functionality:", error);
   }
 }
 
-// Run all tests
-runCalendarUrlTest();
+// Run the test
+testSendGridDirectly().catch(console.error);

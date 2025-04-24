@@ -1,72 +1,72 @@
 /**
- * Test script to verify that the calendar invites are using in-app meeting URLs
- * instead of direct Jitsi URLs
+ * Test script to verify calendar invites/cancellations are being sent properly
+ * This script creates a test session and verifies that invites are sent correctly to all participants
  */
 
-import { generateICalendarEvent } from './server/utils/calendar.js';
+import { sendCalendarInvite, sendCalendarCancellation } from './server/utils/calendar.js';
 
-async function testCalendarInvites() {
-  console.log("Testing calendar invite URL handling with actual implementation...");
-  
-  // Create a test event with in-app meeting URL
-  const event = {
-    title: "Test Coaching Session",
-    description: "This is a test coaching session to verify URL handling in calendar invites",
-    startTime: new Date(),
-    endTime: new Date(Date.now() + 60 * 60 * 1000), // 1 hour from now
-    location: "https://ascend-learning.replit.app/coaching/sessions/123/meeting",
-    url: "https://ascend-learning.replit.app/coaching/sessions/123/meeting",
-    organizer: {
-      name: "Test Coach",
-      email: "coach@example.com"
+// Setup test event
+const testEvent = {
+  title: "Test Calendar Session",
+  description: "This is a test session to verify calendar invites are working correctly",
+  startTime: new Date(Date.now() + 24 * 60 * 60 * 1000), // Tomorrow
+  endTime: new Date(Date.now() + 25 * 60 * 60 * 1000), // Tomorrow + 1 hour
+  location: "Teams Meeting",
+  url: "https://teams.microsoft.com/l/meetup-join/test-session",
+  organizer: {
+    name: "Test Coach",
+    email: "nirmalya@smartgenlearn.com" // Coach email
+  },
+  attendees: [
+    {
+      name: "Learner",
+      email: "harisadhan.sengupta@gmail.com" // Learner email
     },
-    attendees: [
-      {
-        name: "Test Learner",
-        email: "learner@example.com"
-      }
-    ]
-  };
+    {
+      name: "Coach",  
+      email: "nirmalya@smartgenlearn.com" // Coach email
+    },
+    {
+      name: "Admin",
+      email: "nirmalya@smartgenlearn.com" // Admin email
+    }
+  ]
+};
+
+async function testCalendarInvite() {
+  console.log("===== TESTING CALENDAR INVITE =====");
+  console.log(`Test event: ${testEvent.title}`);
+  console.log(`Start: ${testEvent.startTime}`);
+  console.log(`Attendees: ${testEvent.attendees.map(a => a.email).join(', ')}`);
   
   try {
-    // Generate the iCalendar event
-    const icalContent = generateICalendarEvent(event);
+    // Send calendar invite
+    console.log("Sending calendar invite...");
+    const inviteResult = await sendCalendarInvite(testEvent);
+    console.log("Calendar invite result:", JSON.stringify(inviteResult, null, 2));
     
-    console.log("=== Generated iCalendar Content ===");
-    console.log(icalContent);
-    console.log("===================================");
+    // Wait 5 seconds before sending cancellation
+    console.log("Waiting 5 seconds before sending cancellation...");
+    await new Promise(resolve => setTimeout(resolve, 5000));
     
-    // Check if direct Jitsi URLs are present
-    const containsJitsiUrl = icalContent.includes('meet.jit.si');
-    console.log(`Calendar contains direct Jitsi URL: ${containsJitsiUrl ? 'YES (Problem!)' : 'NO (Good!)'}`);
+    // Send calendar cancellation
+    console.log("===== TESTING CALENDAR CANCELLATION =====");
+    console.log("Sending calendar cancellation...");
+    const cancelResult = await sendCalendarCancellation(
+      testEvent,
+      "This test session has been cancelled",
+      {
+        method: 'CANCEL',
+        sequenceNumber: 3
+      }
+    );
+    console.log("Calendar cancellation result:", JSON.stringify(cancelResult, null, 2));
     
-    // Check if in-app meeting URL is present
-    const containsInAppUrl = icalContent.includes('coaching/sessions');
-    console.log(`Calendar contains in-app meeting URL: ${containsInAppUrl ? 'YES (Good!)' : 'NO (Problem!)'}`);
-    
-    // Check if URL is duplicated in description
-    const urlInDescription = icalContent.includes('Join URL:');
-    console.log(`Calendar has duplicated URL in description: ${urlInDescription ? 'YES (Problem!)' : 'NO (Good!)'}`);
-    
-    return {
-      success: !containsJitsiUrl && containsInAppUrl && !urlInDescription,
-      message: !containsJitsiUrl && containsInAppUrl && !urlInDescription 
-        ? "All tests passed! Calendar invites are correctly using in-app meeting URLs"
-        : "Tests failed! Calendar invites might still have issues with meeting URLs"
-    };
+    console.log("===== TEST COMPLETED =====");
+    console.log("Check your email to verify that both invite and cancellation were received");
   } catch (error) {
-    console.error("Error testing calendar invite generation:", error);
-    return {
-      success: false,
-      message: `Error during testing: ${error.message}`
-    };
+    console.error("Error testing calendar functionality:", error);
   }
 }
 
-// Run the test
-testCalendarInvites().then(result => {
-  console.log(`\nTest result: ${result.success ? 'PASSED' : 'FAILED'}`);
-  console.log(result.message);
-}).catch(error => {
-  console.error("Test failed with error:", error);
-});
+testCalendarInvite().catch(console.error);

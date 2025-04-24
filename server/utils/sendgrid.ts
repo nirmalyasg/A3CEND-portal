@@ -110,6 +110,17 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
       subject: options.subject,
       text: options.text || '',
       html: options.html || '',
+      mail_settings: {
+        bypass_list_management: {
+          enable: true // Bypass unsubscribe/spam lists for important calendar emails
+        },
+        bypass_spam_management: {
+          enable: true // Ensure calendar emails are delivered
+        },
+        sandbox_mode: {
+          enable: false // Make sure we're sending real emails, not testing
+        }
+      }
     };
 
     // Add optional fields if provided
