@@ -17,10 +17,12 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 interface AssignLearnersDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  coachId: number;
+  coach: Coach | null;
 }
 
-export default function AssignLearnersDialog({ open, onOpenChange, coachId }: AssignLearnersDialogProps) {
+export default function AssignLearnersDialog({ open, onOpenChange, coach }: AssignLearnersDialogProps) {
+  // Extract coachId from coach object safely
+  const coachId = coach?.id;
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedLearnerIds, setSelectedLearnerIds] = useState<number[]>([]);
   const { toast } = useToast();
@@ -149,7 +151,18 @@ export default function AssignLearnersDialog({ open, onOpenChange, coachId }: As
           learnerIds: learnerIds.map(id => Number(id))
         };
         
-        console.log("[AssignLearnersDialog] Sending assignment data:", assignmentData);
+        console.log("[AssignLearnersDialog] Sending assignment data:", JSON.stringify(assignmentData));
+        console.log("[AssignLearnersDialog] coachId type:", typeof assignmentData.coachId);
+        console.log("[AssignLearnersDialog] coachId value:", assignmentData.coachId);
+        console.log("[AssignLearnersDialog] learnerIds:", assignmentData.learnerIds);
+        
+        if (assignmentData.coachId === null || assignmentData.coachId === undefined) {
+          throw new Error("Invalid coach ID: Cannot be null or undefined");
+        }
+        
+        if (!assignmentData.learnerIds || assignmentData.learnerIds.length === 0) {
+          throw new Error("No learners selected for assignment");
+        }
         
         // Use direct fetch instead of apiRequest to have better control over error handling
         const response = await fetch("/api/coach-learner-assignments/bulk-assign", {
@@ -238,19 +251,8 @@ export default function AssignLearnersDialog({ open, onOpenChange, coachId }: As
     return name.substring(0, 2).toUpperCase();
   };
 
-  // Get coach details for the dialog
-  const { data: coachDetails } = useQuery<Coach>({
-    queryKey: ['/api/coaches', coachId],
-    queryFn: async () => {
-      const result = await fetch(`/api/coaches/${coachId}`);
-      if (!result.ok) {
-        throw new Error('Failed to load coach details');
-      }
-      const response = await result.json();
-      return response.data || response;
-    },
-    enabled: !!coachId
-  });
+  // We don't need to fetch coach details since it's passed directly as a prop
+  const coachDetails = coach;
   
   const isLoading = loadingLearners || loadingAssignments;
 
