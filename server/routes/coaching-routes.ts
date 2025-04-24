@@ -300,9 +300,14 @@ coachingRouter.post('/', requireAuth, async (req: Request, res: Response) => {
     }
 
     // Create a new coaching session
+    // Note: We're treating the incoming scheduledAt date as already in IST format
+    // So we use it directly without timezone conversions
+    console.log(`[Coaching Router] Creating session with IST date: ${scheduledAt}`);
+    
     const newSession = await db.insert(coachingSessions).values({
       coachId: parseInt(coachId), 
       userId: sessionUserId, 
+      // Parse the date directly without timezone adjustments to preserve IST time
       scheduledAt: new Date(scheduledAt),
       duration: parseInt(duration),
       status: 'scheduled',

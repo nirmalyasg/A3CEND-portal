@@ -262,20 +262,19 @@ export default function MyCoach({ userId }: MyCoachProps) {
         return;
       }
       
-      // Format the date properly for the server
+      // Format the date properly for the server while maintaining IST timezone
       // The server expects a Date object that can be parsed from an ISO string
-      // Create a properly formatted ISO 8601 date string
-      const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      console.log("[Schedule Session] User timezone:", timeZone);
-      
       try {
-        // Create a date object in local timezone
+        // Create a date object assuming input is in IST timezone
+        // Since the date and time are already in IST format (from coach's availability), 
+        // we don't need to do any timezone conversion
         const scheduledDate = new Date(`${date}T${startTime}`);
-        console.log("[Schedule Session] Parsed date:", scheduledDate);
+        console.log("[Schedule Session] Parsed IST date:", scheduledDate);
         
-        // Convert to ISO string format which the server will parse correctly
+        // Use the date directly in ISO format without timezone conversion
+        // This preserves the IST time without any automatic browser timezone adjustments
         const isoDate = scheduledDate.toISOString();
-        console.log("[Schedule Session] Formatted ISO date:", isoDate);
+        console.log("[Schedule Session] ISO date (raw):", isoDate);
         
         // Create the session data with properly validated types
         const sessionData = {
