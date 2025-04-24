@@ -562,12 +562,16 @@ NOTE: This cancellation has been sent from the Learning Management System. Pleas
           subject: emailSubject,
           text: textContent,
           html: htmlContent,
-          headers: headers,
+          headers: {
+            ...headers,
+            'Content-class': 'urn:content-classes:calendarmessage',
+            'X-MS-Exchange-CalendarItemType': 'Meeting'
+          },
           attachments: [
             {
               filename: 'cancellation.ics',
               content: Buffer.from(icalContent).toString('base64'),
-              contentType: 'text/calendar; method=CANCEL; component=VEVENT',
+              contentType: 'application/ics',
               disposition: 'attachment',
               contentId: 'calendar-cancellation'
             }
@@ -873,12 +877,16 @@ NOTE: This invitation was sent from the Learning Management System. Please mark 
           subject: emailSubject,
           text: textContent,
           html: htmlContent,
-          headers: mergedHeaders,
+          headers: {
+            ...mergedHeaders,
+            'Content-class': 'urn:content-classes:calendarmessage',
+            'X-MS-Exchange-CalendarItemType': 'Meeting'
+          },
           attachments: [
             {
               filename: 'invite.ics',
               content: Buffer.from(icalContent).toString('base64'),
-              contentType: 'text/calendar; method=REQUEST; component=VEVENT',
+              contentType: 'application/ics',
               disposition: 'attachment',
               contentId: 'calendar-invite'
             }
