@@ -296,12 +296,12 @@ END:VCALENDAR`;
  */
 export async function sendCalendarCancellation(
   event: CalendarEvent,
-  reason: string = "Event has been updated or cancelled",
-  options?: {
+  reason: string = "The meeting has been cancelled",
+  options: {
     forceUid?: string;
     sequenceNumber?: number;
     method?: 'CANCEL' | 'REQUEST';
-  }
+  } = {}
 ): Promise<{ success: boolean; message: string; details?: any }> {
   try {
     console.log(`==== CALENDAR CANCELLATION DEBUG START ====`);
@@ -315,7 +315,7 @@ export async function sendCalendarCancellation(
     console.log(`Reason for cancellation: ${reason}`);
     console.log(`Method: ${options?.method || 'CANCEL'}`);
     console.log(`Force UID: ${options?.forceUid || 'Not provided (will generate)'}`);
-    console.log(`Sequence: ${options?.sequenceNumber !== undefined ? options.sequenceNumber : '2 (default)'}`);
+    console.log(`Sequence: ${options?.sequenceNumber !== undefined ? options.sequenceNumber : '3 (default)'}`);
     console.log(`==== CALENDAR CANCELLATION DEBUG END ====`);
     
     // Import SendGrid email utility
@@ -340,26 +340,25 @@ export async function sendCalendarCancellation(
     // Generate the same deterministic UID that was used in the original invite, or use the provided one
     const eventUid = options?.forceUid || generateConsistentEventUid(event);
     
-    // Create the event with basic properties - make it clear this is a cancellation
+    // Create the event with cancellation-specific properties
     const calendarEvent = calendar.createEvent({
       start: event.startTime,
       end: event.endTime,
       summary: `[CANCELLED] ${event.title}`,
-      description: `${event.description}\n\n[CANCELLED] ${reason}\n\nThis meeting has been cancelled/updated. A new meeting invite will be sent shortly if needed.`,
-      location: event.location || 'Online', // Provide a default value if null
-      url: event.url || undefined, // Convert null to undefined
-      timezone: 'Asia/Kolkata' // Use Indian Standard Time for all events
+      description: `${event.description}\n\n[CANCELLED] ${reason}\n\nThis meeting has been cancelled.`,
+      location: event.location || 'Online',
+      url: event.url || undefined,
+      timezone: 'Asia/Kolkata'
     });
     
     // Set the SAME UID for the event to ensure clients recognize it as an update to the original
     calendarEvent.uid(eventUid);
     
-    // Set the event status to cancelled - this is critical for proper calendar integration
+    // Set the event status to cancelled - critical for proper calendar integration
     calendarEvent.status('cancelled' as any);
     
-    // Add sequence number higher than the original to ensure it's processed as an update
-    // If a specific sequence number is provided, use it; otherwise use 2 as default for cancellations
-    const sequenceNumber = options?.sequenceNumber !== undefined ? options.sequenceNumber : 2;
+    // Use a high sequence number (3+) to ensure it overrides previous invites
+    const sequenceNumber = options?.sequenceNumber !== undefined ? options.sequenceNumber : 3;
     calendarEvent.sequence(sequenceNumber);
     
     // Add explicit cancellation properties for better compatibility with all calendar clients
@@ -367,7 +366,7 @@ export async function sendCalendarCancellation(
     calendarEvent.x('X-MICROSOFT-CDO-INTENDEDSTATUS', 'CANCELLED');
     calendarEvent.x('X-MICROSOFT-DISALLOW-COUNTER', 'TRUE');
     
-    // Add Gmail and general calendar client compatibility properties for cancellations
+    // Add additional compatibility properties
     calendarEvent.x('X-GOOGLE-CALENDAR-CONTENT-DISPLAY', 'CHIP');
     calendarEvent.x('X-GOOGLE-CALENDAR-CONTENT-ICON', 'CHIP'); 
     calendarEvent.x('X-MICROSOFT-CDO-IMPORTANCE', 'High');
@@ -375,10 +374,10 @@ export async function sendCalendarCancellation(
     calendarEvent.x('X-MICROSOFT-CDO-APPT-SEQUENCE', sequenceNumber.toString());
     calendarEvent.x('X-GOOGLE-CALENDAR-STATUS', 'CANCELLED');
     
-    // Add organizer
+    // Add organizer - for cancellations, we use the A1 program as organizer consistently
     calendarEvent.organizer({
-      name: event.organizer.name,
-      email: event.organizer.email
+      name: "A1 - Leading at the Frontline",
+      email: process.env.EMAIL_FROM || 'noreply@a3cend.com'
     });
     
     // Add attendees - properly formatted for cancellation
@@ -392,15 +391,10 @@ export async function sendCalendarCancellation(
     })));
     
     // Get the ical content with METHOD:CANCEL to ensure proper handling
-    // Use options.method if provided, otherwise default to CANCEL for cancellations
     const method = options?.method || 'CANCEL';
     
     // Make sure the METHOD parameter is in the correct position and format
-    // This is critical for calendar clients to properly process the cancellation
     let icalContent = calendar.toString();
-    
-    // Create a properly formatted calendar file with the METHOD parameter
-    // The METHOD must appear immediately after BEGIN:VCALENDAR for maximum compatibility
     icalContent = icalContent.replace(
       'BEGIN:VCALENDAR', 
       `BEGIN:VCALENDAR\r\nMETHOD:${method}`
@@ -421,81 +415,24 @@ export async function sendCalendarCancellation(
     console.log("Original attendees before whitelist filtering:", 
       event.attendees.map(a => `${a.name} <${a.email}>`).join(", "));
     
-    // Create an array of actual attendee emails from the event with stricter filtering
-    const filteredEmails = event.attendees
-      .map(attendee => attendee.email)
-      .filter(email => {
-        // First check basic validity
-        if (!Boolean(email) || !email.includes('@')) {
-          console.log(`Filtering out invalid email: ${email}`);
-          return false;
-        }
-        
-        // Check if it's an explicitly whitelisted email
-        if (WHITELIST_EMAILS.includes(email)) {
-          console.log(`Keeping explicitly whitelisted email: ${email}`);
-          return true;
-        }
-        
-        // Check if it's from an allowed domain
-        const domain = email.split('@')[1];
-        const allowed = ALLOWED_DOMAINS.includes(domain);
-        if (allowed) {
-          console.log(`Keeping email from allowed domain: ${email}`);
-        } else {
-          console.log(`Filtering out email from non-allowed domain: ${email}`);
-        }
-        return allowed;
-      });
+    // Create an array of all attendee emails from the event
+    const attendeeEmails = event.attendees.map(attendee => attendee.email);
     
-    // Initialize the final attendee list
-    let attendeeEmails = [...filteredEmails];
-    
-    // Always ensure organizer is included (if they have a valid email)
-    if (event.organizer?.email && 
-        event.organizer.email.includes('@')) {
-      // Make sure the organizer email is always included, even if filtered out
-      if (!attendeeEmails.includes(event.organizer.email)) {
-        console.log(`Adding organizer email to cancellation: ${event.organizer.email}`);
-        attendeeEmails.push(event.organizer.email);
-      } else {
-        console.log(`Organizer email already included in cancellation list: ${event.organizer.email}`);
+    // Always ensure all admin emails are included
+    for (const adminEmail of ADMIN_EMAILS) {
+      if (!attendeeEmails.includes(adminEmail)) {
+        console.log(`Adding admin email: ${adminEmail}`);
+        attendeeEmails.push(adminEmail);
       }
-    }
-    
-    // Always include Nirmalya if not already included
-    if (!attendeeEmails.includes(ADMIN_EMAIL)) {
-      console.log(`Adding admin email: ${ADMIN_EMAIL}`);
-      attendeeEmails.push(ADMIN_EMAIL);
-    }
-    
-    // If after filtering we have no valid recipients (which could happen if all emails
-    // are from non-allowed domains), ensure we at least send to the admin email
-    if (attendeeEmails.length === 0) {
-      console.log("WARNING: No valid recipients after filtering, using admin email as fallback");
-      attendeeEmails.push(ADMIN_EMAIL);
     }
     
     // Debug the attendee list before sending emails
     console.log(`Final cancellation email recipients: ${attendeeEmails.join(", ")}`);
     
-    console.log("==== EMAIL DEBUG INFO START ====");
-    console.log(`Calendar has ${attendeeEmails.length} filtered attendees: ${attendeeEmails.join(", ")}`);
-    console.log(`FROM: "${event.organizer.name}" <${process.env.EMAIL_FROM || 'noreply@a3cend.com'}>"` );
-    console.log(`SendGrid API key configured: ${Boolean(process.env.SENDGRID_API_KEY)}`);
-    
-    console.log("Calendar Event Title:", event.title);
-    console.log("Calendar Event Start:", event.startTime);
-    console.log("Calendar Event End:", event.endTime);
-    console.log("Calendar Event Location:", event.location);
-    console.log("Calendar Event URL:", event.url || "Not available");
-    console.log("==== EMAIL DEBUG INFO END ====");
-    
     // Send individual emails to each attendee
     const emailPromises = attendeeEmails.map(async (recipientEmail) => {
       try {
-        // Email details
-        // Using a standard format for all recipients to ensure proper processing by email clients
+        // Format a cancellation-specific subject line that will be recognized by email clients
         const emailSubject = `Cancellation: ${event.title} (${event.startTime.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} at ${event.startTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} IST)`;
         
         // HTML email content
@@ -521,7 +458,7 @@ export async function sendCalendarCancellation(
   </div>
   
   <p style="color: #666; font-size: 12px; margin-top: 30px;">
-    This cancellation has been sent from the Learning Management System.<br>
+    This cancellation has been sent from the A1 - Leading at the Frontline program.<br>
     Please mark this sender as safe to ensure you receive future communications.
   </p>
 </div>`;
@@ -538,50 +475,38 @@ Location: ${event.location}
 
 Reason for cancellation: ${reason}
 
-NOTE: This cancellation has been sent from the Learning Management System. Please mark this sender as safe to ensure you receive future communications.`;
+NOTE: This cancellation has been sent from the A1 - Leading at the Frontline program. Please mark this sender as safe to ensure you receive future communications.`;
 
-        // Headers for email
-        const headers: Record<string, string> = {
+        // Special headers required for proper calendar cancellation recognition
+        const headers = {
           'X-Priority': '1',
           'X-MSMail-Priority': 'High',
           'Importance': 'High',
           'X-Mailer': 'Learning Management System',
           'X-Content-Type-Options': 'nosniff',
           'X-Auto-Response-Suppress': 'OOF, DR, RN, NRN, AutoReply',
+          'Content-class': 'urn:content-classes:calendarmessage',
+          'X-MS-Exchange-Calendar-Series-Instance': 'Yes',
+          'X-Calendar-Msg-Type': 'CANCEL',
+          'X-MS-Exchange-CalendarItemType': 'Meeting'
         };
 
         console.log(`Sending cancellation email to ${recipientEmail}...`);
-        
-        // Enhanced logging for troubleshooting
-        console.log("Email details:", {
-          recipient: recipientEmail,
-          subject: emailSubject,
-          sender: {
-            name: event.organizer.name || 'A3CEND Learning Portal',
-            email: process.env.EMAIL_FROM || 'noreply@a3cend.com',
-          },
-          hasCalendarAttachment: true,
-          calendarMethod: 'CANCEL'
-        });
         
         // Send email using SendGrid with improved parameters
         return await sendEmail({
           to: recipientEmail,
           from: {
-            name: event.organizer.name || 'A3CEND Learning Portal',
+            name: "A1 - Leading at the Frontline",
             email: process.env.EMAIL_FROM || 'noreply@a3cend.com',
           },
           subject: emailSubject,
           text: textContent,
           html: htmlContent,
-          headers: {
-            ...headers,
-            'Content-class': 'urn:content-classes:calendarmessage',
-            'X-MS-Exchange-CalendarItemType': 'Meeting'
-          },
+          headers: headers,
           attachments: [
             {
-              filename: 'cancellation.ics',
+              filename: 'meeting-cancellation.ics',
               content: Buffer.from(icalContent).toString('base64'),
               contentType: 'text/calendar; charset=utf-8; method=CANCEL',
               disposition: 'attachment',
@@ -698,7 +623,11 @@ export async function sendCalendarInvite(
     // In development mode, we will not filter emails
     // This is needed to ensure all meeting invites are sent to stakeholders
     // For production, implement domain whitelisting if required
-    const ADMIN_EMAIL = 'nirmalya@smartgenlearn.com';
+    const ADMIN_EMAILS = [
+      'nirmalya@smartgenlearn.com',
+      'nirmalya.sengupta@a3cend.com',
+      'riya.singh@a3cend.com'
+    ];
     
     // Log original attendees
     console.log("Original attendees:", 
@@ -735,16 +664,18 @@ export async function sendCalendarInvite(
     }
     
     // Always include Nirmalya if not already included
-    if (!attendeeEmails.includes(ADMIN_EMAIL)) {
-      console.log(`Adding admin email: ${ADMIN_EMAIL}`);
-      attendeeEmails.push(ADMIN_EMAIL);
+    for (const adminEmail of ADMIN_EMAILS) {
+      if (!attendeeEmails.includes(adminEmail)) {
+        console.log(`Adding admin email: ${adminEmail}`);
+        attendeeEmails.push(adminEmail);
+      }
     }
     
     // If after filtering we have no valid recipients (which could happen if all emails
     // are from non-allowed domains), ensure we at least send to the admin email
     if (attendeeEmails.length === 0) {
-      console.log("WARNING: No valid recipients after filtering, using admin email as fallback");
-      attendeeEmails.push(ADMIN_EMAIL);
+      console.log("WARNING: No valid recipients after filtering, using admin emails as fallback");
+      attendeeEmails = [...ADMIN_EMAILS];
     }
     
     console.log(`==== EMAIL DEBUG INFO START ====`);
@@ -885,7 +816,7 @@ NOTE: This invitation was sent from the Learning Management System. Please mark 
         return await sendEmail({
           to: recipientEmail,
           from: {
-            name: event.organizer.name || 'A3CEND Learning Portal',
+            name: "A1 - Leading at the Frontline",
             email: process.env.EMAIL_FROM || 'noreply@a3cend.com',
           },
           subject: emailSubject,

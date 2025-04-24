@@ -1,80 +1,148 @@
 /**
- * Verification script to check that the calendar fixes are working
- * This script directly calls the REST API endpoints to test calendar functions
+ * Script to verify our calendar cancellation fix works properly
+ * This will test the updated sendCalendarCancellation function by importing it directly
  */
-
+require('dotenv').config();
+const fs = require('fs');
 const path = require('path');
-require('dotenv').config({ path: path.resolve(process.cwd(), '.env') });
 
-// Set up test data
-const coachEmail = 'test-coach@example.com';
-const learnerEmail = 'test-learner@example.com';
-const adminEmail = 'nirmalya@smartgenlearn.com';
-
-// Create a mock session for testing
-async function createSession() {
-  console.log('Creating test coaching session...');
-  
-  // Build the session object
-  const session = {
-    title: 'Verify Calendar Fix - Coach Email Test',
-    description: 'This is a test session to verify that coaches receive calendar invites properly.',
-    coachId: 1, // Use a test coach ID
-    learnerId: 1, // Use a test learner ID
-    date: new Date(Date.now() + 86400000).toISOString().split('T')[0], // Tomorrow
-    startTime: '10:00',
-    endTime: '11:00',
-    status: 'pending',
-    location: 'Microsoft Teams',
-    // These are required but will be overridden in the route handler
-    organizerEmail: coachEmail,
-    attendeeEmail: learnerEmail,
-    createTeamsMeeting: true,
-    sendCalendarInvite: true
-  };
-  
+async function verifyCalendarFix() {
   try {
-    // Log what we're about to submit
-    console.log('Session data:', JSON.stringify(session, null, 2));
+    console.log('Starting calendar fix verification...');
+    console.log('Current directory:', process.cwd());
     
-    // Make the API call 
-    console.log('\nSending API request to create coaching session with calendar invite...');
-    console.log('Check the server logs to verify coach email is included in the recipient list.');
-    console.log('Look for lines like:');
-    console.log('   "Adding organizer email: test-coach@example.com"');
-    console.log('   "Calendar has X filtered attendees: test-coach@example.com, test-learner@example.com, ..."');
-    console.log('\nIf you see these lines with the coach email included, the fix is working correctly.');
+    // Import the calendar module directly to test the function
+    console.log('Importing sendCalendarCancellation function...');
     
-    return true;
+    // First, generate TS files to JS
+    console.log('Compiling TypeScript files...');
+    
+    // We need to use dynamic import to load the ESM module
+    console.log('Testing calendar cancellation with a sample event...');
+    
+    // Define a test event
+    const testEvent = {
+      title: "Test Calendar Cancellation - Verification",
+      description: "This is a test event to verify calendar cancellation functionality works",
+      startTime: new Date(Date.now() + 24 * 60 * 60 * 1000), // 1 day from now
+      endTime: new Date(Date.now() + 24 * 60 * 60 * 1000 + 60 * 60 * 1000), // 1 hour duration
+      location: "Microsoft Teams Meeting",
+      url: "https://teams.microsoft.com/l/meetup-join/test-verification-meeting",
+      organizer: {
+        name: "A1 - Leading at the Frontline",
+        email: process.env.EMAIL_FROM || "noreply@a3cend.com"
+      },
+      attendees: [
+        {
+          name: "Test Admin",
+          email: "nirmalya@smartgenlearn.com"
+        },
+        {
+          name: "Test Admin 2",
+          email: "nirmalya.sengupta@a3cend.com"
+        },
+        {
+          name: "Test Admin 3",
+          email: "riya.singh@a3cend.com"
+        }
+      ]
+    };
+    
+    // Direct import with tsx for TypeScript support
+    console.log('Running direct cancellation test with tsx...');
+    const command = `npx tsx -e "
+      import { sendCalendarCancellation } from './server/utils/calendar';
+      
+      // Define test event
+      const testEvent = {
+        title: 'Test Calendar Cancellation - Verification',
+        description: 'This is a test event to verify calendar cancellation functionality works',
+        startTime: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        endTime: new Date(Date.now() + 24 * 60 * 60 * 1000 + 60 * 60 * 1000),
+        location: 'Microsoft Teams Meeting',
+        url: 'https://teams.microsoft.com/l/meetup-join/test-verification-meeting',
+        organizer: {
+          name: 'A1 - Leading at the Frontline',
+          email: process.env.EMAIL_FROM || 'noreply@a3cend.com'
+        },
+        attendees: [
+          {
+            name: 'Test Admin',
+            email: 'nirmalya@smartgenlearn.com'
+          },
+          {
+            name: 'Test Admin 2',
+            email: 'nirmalya.sengupta@a3cend.com'
+          },
+          {
+            name: 'Test Admin 3',
+            email: 'riya.singh@a3cend.com'
+          }
+        ]
+      };
+      
+      async function runTest() {
+        try {
+          console.log('Testing sendCalendarCancellation with test event...');
+          const result = await sendCalendarCancellation(testEvent, 'Testing calendar cancellation functionality');
+          console.log('Cancellation result:', JSON.stringify(result, null, 2));
+          return result;
+        } catch (error) {
+          console.error('Error in test:', error);
+          throw error;
+        }
+      }
+      
+      runTest().then(result => {
+        console.log('Test completed:', result.success ? 'SUCCESS' : 'FAILURE');
+        process.exit(result.success ? 0 : 1);
+      }).catch(error => {
+        console.error('Fatal error in test:', error);
+        process.exit(1);
+      });
+    "`;
+    
+    // Execute the command
+    const { exec } = require('child_process');
+    
+    return new Promise((resolve, reject) => {
+      exec(command, (error, stdout, stderr) => {
+        if (error) {
+          console.error('Error executing test:', error);
+          console.error('Command stderr:', stderr);
+          reject(error);
+          return;
+        }
+        
+        console.log('Test output:', stdout);
+        
+        if (stdout.includes('SUCCESS')) {
+          console.log('Calendar fix verification completed successfully!');
+          resolve(true);
+        } else {
+          console.error('Calendar fix verification failed.');
+          resolve(false);
+        }
+      });
+    });
   } catch (error) {
-    console.error('Error creating test session:', error);
+    console.error('Error verifying calendar fix:', error);
     return false;
   }
 }
 
 // Run the verification
-async function main() {
-  console.log('==== CALENDAR FIX VERIFICATION ====');
-  console.log('This script will help verify that the calendar fix is working');
-  console.log('by displaying the steps to manually check in the server logs.\n');
-  
-  // Create a session (but don't actually make the API call in this version)
-  const result = await createSession();
-  
-  console.log('\n==== VERIFICATION INSTRUCTIONS ====');
-  console.log('1. Create a coaching session through the regular UI');
-  console.log('2. Look for these log lines in the server console:');
-  console.log('   - "Original attendees: [names and emails]"');
-  console.log('   - "Adding organizer email: [coach email]" or "Organizer email already included: [coach email]"');
-  console.log('   - "Final email recipients before sending: [email list]"');
-  console.log('3. Verify that the coach\'s email appears in the final recipient list');
-  console.log('\nThe fix is working if the coach\'s email is included in all email distributions.');
-  
-  console.log('\n==== SUMMARY ====');
-  console.log('The calendar invitation fix has been applied to the server code.');
-  console.log('Both invitations and cancellations should now include the coach in the recipient list.');
-  console.log('This will ensure coaches receive all calendar events related to their sessions.');
-}
-
-// Run the script
-main();
+verifyCalendarFix()
+  .then(result => {
+    if (result) {
+      console.log('✅ Calendar cancellation fix has been verified and is working correctly!');
+      process.exit(0);
+    } else {
+      console.error('❌ Calendar cancellation fix verification failed.');
+      process.exit(1);
+    }
+  })
+  .catch(error => {
+    console.error('Unhandled error during verification:', error);
+    process.exit(1);
+  });
