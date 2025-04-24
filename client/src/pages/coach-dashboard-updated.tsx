@@ -807,14 +807,34 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                       (Array.isArray(coachProfile.certifications) ? 
                         coachProfile.certifications : 
                         JSON.parse(coachProfile.certifications as string)
-                      ).map((cert: any, index: number) => (
-                        <div key={index} className="p-3 border rounded-md">
-                          <div className="flex items-center gap-2">
-                            <Award className="h-4 w-4 text-primary" />
-                            <h4 className="font-medium">{typeof cert === 'string' ? cert : cert.name}</h4>
+                      ).map((cert: any, index: number) => {
+                        // Safely extract the certification name
+                        let certName = '';
+                        if (typeof cert === 'string') {
+                          certName = cert;
+                        } else if (cert && typeof cert === 'object') {
+                          // Handle object with name property
+                          certName = cert.name || 'Unknown Certification';
+                        } else {
+                          certName = 'Unknown Certification';
+                        }
+                        
+                        return (
+                          <div key={index} className="p-3 border rounded-md">
+                            <div className="flex items-center gap-2">
+                              <Award className="h-4 w-4 text-primary" />
+                              <h4 className="font-medium">{certName}</h4>
+                            </div>
+                            {/* If cert is an object, display additional details */}
+                            {cert && typeof cert === 'object' && cert.issuer && (
+                              <div className="ml-6 mt-1 text-sm text-muted-foreground">
+                                Issued by: {cert.issuer}
+                                {cert.year && ` (${cert.year})`}
+                              </div>
+                            )}
                           </div>
-                        </div>
-                      ))
+                        );
+                      })
                     ) : (
                       <p className="text-sm text-muted-foreground">No certifications specified.</p>
                     )}
@@ -869,14 +889,34 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                       (Array.isArray(coachProfile.education) ? 
                         coachProfile.education : 
                         JSON.parse(coachProfile.education as string)
-                      ).map((edu: any, index: number) => (
-                        <div key={index} className="p-3 border rounded-md">
-                          <div className="flex items-center gap-2">
-                            <GraduationCap className="h-4 w-4 text-primary" />
-                            <h4 className="font-medium">{typeof edu === 'string' ? edu : edu.degree}</h4>
+                      ).map((edu: any, index: number) => {
+                        // Safely extract the education info
+                        let eduText = '';
+                        if (typeof edu === 'string') {
+                          eduText = edu;
+                        } else if (edu && typeof edu === 'object') {
+                          // Handle object with degree property
+                          eduText = edu.degree || 'Unknown Degree';
+                        } else {
+                          eduText = 'Unknown Education';
+                        }
+                        
+                        return (
+                          <div key={index} className="p-3 border rounded-md">
+                            <div className="flex items-center gap-2">
+                              <GraduationCap className="h-4 w-4 text-primary" />
+                              <h4 className="font-medium">{eduText}</h4>
+                            </div>
+                            {/* If education is an object, display additional details */}
+                            {edu && typeof edu === 'object' && edu.institution && (
+                              <div className="ml-6 mt-1 text-sm text-muted-foreground">
+                                {edu.institution}
+                                {edu.year && ` (${edu.year})`}
+                              </div>
+                            )}
                           </div>
-                        </div>
-                      ))
+                        );
+                      })
                     ) : (
                       <p className="text-sm text-muted-foreground">No education details specified.</p>
                     )}
