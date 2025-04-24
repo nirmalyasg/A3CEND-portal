@@ -692,7 +692,8 @@ export async function sendCalendarInvite(
         return true;
       });
     
-    // Initialize the final attendee list
+    // Initialize the final attendee list - IMPORTANT: We need to ensure coaches and learners 
+    // always receive calendar invites, so we don't filter them by domain
     let attendeeEmails = [...filteredEmails];
     
     // Always ensure organizer is included (if they have a valid email)
