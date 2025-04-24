@@ -1194,21 +1194,33 @@ export default function CoachingAdmin() {
                         if (coach && coach.id !== undefined && coach.id !== null) {
                           const numericId = Number(coach.id);
                           if (!isNaN(numericId) && numericId > 0) {
-                            const validCoach = {
+                            // Create a minimalist coach object with only the essential fields
+                          // This avoids type mismatches with optional fields
+                          const validCoach = {
                               id: numericId,
                               name: coach.name || "Unknown Coach",
                               email: coach.email || "",
-                              // Include other necessary fields with safe fallbacks
                               bio: coach.bio || "",
-                              expertise: coach.expertise || [],
                               languages: coach.languages || [],
-                              timezone: coach.timezone || "",
-                              availability: coach.availability || "",
                               location: coach.location || "",
-                              locationPreference: coach.locationPreference || "",
-                              profileImage: coach.profileImage || "",
-                              userId: typeof coach.userId === 'number' ? coach.userId : null,
-                              cohortId: typeof coach.cohortId === 'number' ? coach.cohortId : null,
+                              profileImage: coach.profileImage || null,
+                              userId: Number(coach.userId) || 0,
+                              isActive: true,
+                              createdAt: new Date(),
+                              // Safe defaults for optional fields
+                              briefProfile: coach.briefProfile || null,
+                              linkedinProfile: coach.linkedinProfile || null,
+                              certifications: coach.certifications || [],
+                              expertiseAreas: coach.expertiseAreas || [],
+                              education: coach.education || [],
+                              specializations: coach.specializations || [],
+                              availability: coach.availability || { 
+                                availabilitySlots: [],
+                                recurringAvailability: [],
+                                generalAvailability: "",
+                                timezone: ""
+                              },
+                              currency: coach.currency || "USD"
                             };
                             
                             console.log("Setting coach with valid numeric ID:", numericId, "Full object:", validCoach);

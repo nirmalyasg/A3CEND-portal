@@ -303,12 +303,47 @@ router.post("/bulk-assign", authenticateAdmin, async (req, res) => {
     console.log("[Coach-Learner] Request body learnerIds:", req.body.learnerIds);
     
     // Ensure numbers in both fields
-    if (req.body && req.body.coachId) {
-      req.body.coachId = Number(req.body.coachId);
+    if (req.body && req.body.coachId !== undefined && req.body.coachId !== null) {
+      const numericId = Number(req.body.coachId);
+      if (!isNaN(numericId)) {
+        req.body.coachId = numericId;
+      } else {
+        console.error("[Coach-Learner] Coach ID is not a valid number:", req.body.coachId);
+        return res.status(400).json({
+          success: false,
+          message: "Coach ID must be a valid number",
+          receivedValue: req.body.coachId,
+          receivedType: typeof req.body.coachId
+        });
+      }
+    } else {
+      console.error("[Coach-Learner] Coach ID is missing from request");
+      return res.status(400).json({
+        success: false,
+        message: "Coach ID is required",
+        receivedBody: req.body
+      });
     }
     
     if (req.body && req.body.learnerIds && Array.isArray(req.body.learnerIds)) {
+      // Check for any non-numeric values in the array
+      if (req.body.learnerIds.some(id => isNaN(Number(id)))) {
+        console.error("[Coach-Learner] Invalid learner IDs in array:", req.body.learnerIds);
+        return res.status(400).json({
+          success: false,
+          message: "All learner IDs must be valid numbers",
+          receivedValues: req.body.learnerIds
+        });
+      }
       req.body.learnerIds = req.body.learnerIds.map(id => Number(id));
+    } else {
+      console.error("[Coach-Learner] Learner IDs array is missing or invalid:", req.body.learnerIds);
+      return res.status(400).json({
+        success: false,
+        message: "Learner IDs must be provided as an array",
+        receivedValue: req.body.learnerIds,
+        receivedType: typeof req.body.learnerIds
+      });
     }
     
     // Validate request data

@@ -26,7 +26,19 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
   // Extract and validate coachId from coach object
   // Force conversion to number and validate
   const rawCoachId = coach?.id;
-  const coachId = typeof rawCoachId !== 'undefined' && rawCoachId !== null ? Number(rawCoachId) : null;
+  
+  // Explicitly convert to number and handle all edge cases
+  let coachId: number | null = null;
+  if (typeof rawCoachId === 'number') {
+    coachId = rawCoachId;
+  } else if (typeof rawCoachId === 'string') {
+    const parsed = Number(rawCoachId);
+    coachId = !isNaN(parsed) ? parsed : null;
+  } else if (rawCoachId) {
+    // Handle any other non-null type
+    const parsed = Number(rawCoachId);
+    coachId = !isNaN(parsed) ? parsed : null;
+  }
   
   console.log("[AssignLearnersDialog] Raw coachId:", rawCoachId, "type:", typeof rawCoachId);
   console.log("[AssignLearnersDialog] Processed coachId:", coachId, "type:", typeof coachId);
