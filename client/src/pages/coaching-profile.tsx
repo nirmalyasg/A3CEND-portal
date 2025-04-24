@@ -84,15 +84,7 @@ interface CoachingTopic {
   skillIds?: number[];
 }
 
-// Schedule session form interface
-interface ScheduleSessionFormValues {
-  date: Date;
-  timeSlot: string; // New field for selecting available time slot
-  duration: number;
-  topic: string;
-  notes: string;
-  meetingType: "jitsi" | "teams";
-}
+
 
 // Interface for available time slots
 interface AvailabilitySlot {
