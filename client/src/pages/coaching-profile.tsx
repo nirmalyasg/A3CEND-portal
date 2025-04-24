@@ -767,7 +767,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                       <Button 
                         className="w-full bg-[#fa6793] hover:bg-[#fa6793]/90 text-white"
                         disabled={!canScheduleSessions}
-                        onClick={() => setIsScheduleDialogOpen(true)}
+                        onClick={() => navigate("/coaching/sessions")}
                       >
                         <CalendarDays className="mr-2 h-4 w-4" />
                         Schedule Session
