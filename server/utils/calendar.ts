@@ -382,75 +382,72 @@ export async function sendCalendarCancellation(
       };
     }
     
-    // Generate cancellation iCalendar file (METHOD:CANCEL)
-    const calendar = ical({ name: 'Learning Management System Calendar' });
-    
-    // Explicitly set timezone to IST (Asia/Kolkata) for consistent handling
-    calendar.timezone('Asia/Kolkata');
+    // Format date for iCalendar format YYYYMMDDTHHMMSSZ
+    const formatDate = (date: Date): string => {
+      return date.toISOString().replace(/[-:.]/g, '').substring(0, 15) + 'Z';
+    };
     
     // IMPORTANT: For proper calendar cancellation, we need to use a consistent UID
     // Generate the same deterministic UID that was used in the original invite, or use the provided one
     const eventUid = options?.forceUid || generateConsistentEventUid(event);
     
-    // Create the event with cancellation-specific properties
-    const calendarEvent = calendar.createEvent({
-      start: event.startTime,
-      end: event.endTime,
-      summary: `[CANCELLED] ${event.title}`,
-      description: `${event.description}\n\n[CANCELLED] ${reason}\n\nThis meeting has been cancelled.`,
-      location: event.location || 'Online',
-      url: event.url || undefined,
-      timezone: 'Asia/Kolkata'
-    });
-    
-    // Set the SAME UID for the event to ensure clients recognize it as an update to the original
-    calendarEvent.uid(eventUid);
-    
-    // Set the event status to cancelled - critical for proper calendar integration
-    calendarEvent.status('cancelled' as any);
-    
     // Use a high sequence number (3+) to ensure it overrides previous invites
     const sequenceNumber = options?.sequenceNumber !== undefined ? options.sequenceNumber : 3;
-    calendarEvent.sequence(sequenceNumber);
     
-    // Add explicit cancellation properties for better compatibility with all calendar clients
-    calendarEvent.x('X-MICROSOFT-CDO-BUSYSTATUS', 'FREE');
-    calendarEvent.x('X-MICROSOFT-CDO-INTENDEDSTATUS', 'CANCELLED');
-    calendarEvent.x('X-MICROSOFT-DISALLOW-COUNTER', 'TRUE');
-    
-    // Add additional compatibility properties
-    calendarEvent.x('X-GOOGLE-CALENDAR-CONTENT-DISPLAY', 'CHIP');
-    calendarEvent.x('X-GOOGLE-CALENDAR-CONTENT-ICON', 'CHIP'); 
-    calendarEvent.x('X-MICROSOFT-CDO-IMPORTANCE', 'High');
-    calendarEvent.x('X-CALENDARSERVER-ACCESS', 'PUBLIC');
-    calendarEvent.x('X-MICROSOFT-CDO-APPT-SEQUENCE', sequenceNumber.toString());
-    calendarEvent.x('X-GOOGLE-CALENDAR-STATUS', 'CANCELLED');
-    
-    // Add organizer - for cancellations, we use the A1 program as organizer consistently
-    calendarEvent.organizer({
-      name: "A1 - Leading at the Frontline",
-      email: process.env.EMAIL_FROM || 'noreply@a3cend.com'
-    });
-    
-    // Add attendees - properly formatted for cancellation
-    calendarEvent.attendees(event.attendees.map(attendee => ({
-      name: attendee.name,
-      email: attendee.email,
-      role: 'req-participant' as any,
-      rsvp: true,
-      status: 'declined' as any, // Set status to declined for cancellation
-      type: 'individual' as any
-    })));
-    
-    // Get the ical content with METHOD:CANCEL to ensure proper handling
+    // Set the method to CANCEL for cancellations
     const method = options?.method || 'CANCEL';
     
-    // Make sure the METHOD parameter is in the correct position and format
-    let icalContent = calendar.toString();
-    icalContent = icalContent.replace(
-      'BEGIN:VCALENDAR', 
-      `BEGIN:VCALENDAR\r\nMETHOD:${method}`
-    );
+    // Format attendees with ROLE and PARTSTAT=DECLINED for cancellation status
+    const attendeesString = event.attendees.map(attendee => 
+      `ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=DECLINED;RSVP=TRUE;CN=${attendee.name}:MAILTO:${attendee.email}`
+    ).join('\n');
+    
+    // Add the cancellation reason to the description
+    const cancelledDescription = `${event.description}\n\n[CANCELLED] ${reason}\n\nThis meeting has been cancelled.`;
+    
+    // Teams specific properties
+    let teamsProperties = '';
+    if (event.url && event.url.includes('teams.microsoft.com')) {
+      teamsProperties = `X-MICROSOFT-SKYPETEAMSMEETINGURL:${event.url}
+X-MICROSOFT-SCHEDULINGSERVICEUPDATEURL:${event.url}
+X-MICROSOFT-SKYPETEAMSPROPERTIES:isAutoAdmitted:True`;
+    }
+    
+    // Additional cancellation-specific properties
+    const cancellationProperties = `X-MICROSOFT-CDO-BUSYSTATUS:FREE
+X-MICROSOFT-CDO-INTENDEDSTATUS:CANCELLED
+X-MICROSOFT-DISALLOW-COUNTER:TRUE
+X-GOOGLE-CALENDAR-STATUS:CANCELLED`;
+    
+    // Create the complete iCalendar string directly with CANCEL method
+    const icalContent = `BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//A3cend LMS//Learning Management System//EN
+METHOD:${method}
+TIMEZONE-ID:Asia/Kolkata
+X-WR-TIMEZONE:Asia/Kolkata
+BEGIN:VEVENT
+UID:${eventUid}
+SEQUENCE:${sequenceNumber}
+STATUS:CANCELLED
+DTSTAMP:${formatDate(new Date())}
+DTSTART:${formatDate(event.startTime)}
+DTEND:${formatDate(event.endTime)}
+SUMMARY:[CANCELLED] ${event.title}
+DESCRIPTION:${cancelledDescription}
+LOCATION:${event.location || 'Online'}
+ORGANIZER;CN=${event.organizer.name}:mailto:${event.organizer.email}
+${attendeesString}
+${event.url ? `URL;VALUE=URI:${event.url}` : ''}
+X-GOOGLE-CALENDAR-CONTENT-DISPLAY:CHIP
+X-GOOGLE-CALENDAR-CONTENT-ICON:CHIP
+X-MICROSOFT-CDO-IMPORTANCE:High
+X-CALENDARSERVER-ACCESS:PUBLIC
+X-MICROSOFT-CDO-APPT-SEQUENCE:${sequenceNumber}
+${teamsProperties}
+${cancellationProperties}
+END:VEVENT
+END:VCALENDAR`;
     
     console.log(`Calendar file generated with METHOD:${method}`);
     
