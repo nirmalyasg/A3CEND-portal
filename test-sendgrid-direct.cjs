@@ -1,64 +1,143 @@
 /**
- * Direct test script for SendGrid email
- * This bypasses the multi-provider system to test SendGrid directly
+ * Direct test script for SendGrid email functionality
+ * This bypasses the calendar.ts module and tests SendGrid email delivery directly
  */
 
-require('dotenv').config();
+// Initialize SendGrid with API key
 const { MailService } = require('@sendgrid/mail');
 
-// Test recipient email
-const TEST_EMAIL = 'nirmalya@smartgenlearn.com';
+// Use environment variable
+const SENDGRID_API_KEY = process.env.SENDGRID_API_KEY;
 
-async function testSendGridDirect() {
-  console.log('=== SendGrid Direct Email Test ===');
-  console.log(`SendGrid API Key configured: ${process.env.SENDGRID_API_KEY ? 'Yes' : 'No'}`);
+if (!SENDGRID_API_KEY) {
+  console.error("ERROR: SENDGRID_API_KEY environment variable is not set");
+  process.exit(1);
+}
+
+console.log("Initializing SendGrid mail service with provided API key");
+const mailService = new MailService();
+mailService.setApiKey(SENDGRID_API_KEY);
+
+// Test sending a direct email with SendGrid
+async function testSendGridDirectly() {
+  console.log("===== TESTING SENDGRID EMAIL DIRECTLY =====");
   
-  if (!process.env.SENDGRID_API_KEY) {
-    console.error('Error: SENDGRID_API_KEY is not set. Cannot continue with test.');
-    return;
-  }
-
-  console.log(`Sending test email to: ${TEST_EMAIL}`);
+  // Email recipients - test with your actual email addresses
+  const recipients = [
+    { name: "Test Coach", email: "nirmalya@smartgenlearn.com" },
+    { name: "Test Learner", email: "harisadhan.sengupta@gmail.com" }
+  ];
   
   try {
-    // Initialize SendGrid service
-    const mailService = new MailService();
-    mailService.setApiKey(process.env.SENDGRID_API_KEY);
-    
-    // Prepare email
-    const message = {
-      to: TEST_EMAIL,
-      from: {
-        name: 'A3CEND Learning Portal',
-        email: 'noreply@a3cend.com'
-      },
-      subject: 'SendGrid Direct Integration Test',
-      text: 'This is a direct test of SendGrid integration, bypassing the multi-provider system.',
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee;">
-          <h2 style="color: #333;">SendGrid Direct Integration Test</h2>
-          <p>This is a direct test of SendGrid integration, bypassing the multi-provider system.</p>
-          <p>If you're reading this, the SendGrid configuration is working correctly!</p>
-          <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee;">
-            <p style="color: #666; font-size: 12px;">A3CEND Learning Portal</p>
-          </div>
-        </div>
-      `,
-      headers: {
-        'X-Test': 'SendGrid Direct Test',
-        'X-Priority': '1'
-      }
+    // Create a simple test event
+    const testEvent = {
+      title: "Test Coaching Session",
+      description: "This is a test session to verify calendar notifications are working",
+      startTime: new Date(Date.now() + 24 * 60 * 60 * 1000), // Tomorrow
+      endTime: new Date(Date.now() + 25 * 60 * 60 * 1000)    // Tomorrow + 1 hour
     };
     
-    // Send email
-    await mailService.send(message);
-    console.log(`✅ SendGrid test email sent successfully to ${TEST_EMAIL}`);
+    // Create a simple HTML email
+    const htmlContent = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+      <h2 style="color: #0f766e;">Test Calendar Email</h2>
+      <p>This is a test email to verify calendar functionality</p>
+      <p>Date: ${testEvent.startTime.toLocaleDateString()}</p>
+      <p>Time: ${testEvent.startTime.toLocaleTimeString()} - ${testEvent.endTime.toLocaleTimeString()}</p>
+      <p>Recipients: ${recipients.map(r => r.name).join(', ')}</p>
+    </div>`;
+
+    // Plain text version
+    const textContent = `
+    TEST CALENDAR EMAIL
+    
+    This is a test email to verify calendar functionality
+    
+    Date: ${testEvent.startTime.toLocaleDateString()}
+    Time: ${testEvent.startTime.toLocaleTimeString()} - ${testEvent.endTime.toLocaleTimeString()}
+    Recipients: ${recipients.map(r => r.name).join(', ')}
+    `;
+    
+    console.log("Sending test email directly to all recipients...");
+    
+    // Send to all recipients at once using TO field
+    const result = await mailService.send({
+      to: recipients.map(r => ({ email: r.email, name: r.name })),
+      from: {
+        name: "Calendar Testing",
+        email: "noreply@a3cend.com" 
+      },
+      subject: "TEST: Calendar Functionality Check",
+      text: textContent,
+      html: htmlContent,
+      headers: {
+        "X-Priority": "1",
+        "X-MSMail-Priority": "High",
+        "Importance": "High",
+        "X-Mailer": "Learning Management System"
+      },
+      mail_settings: {
+        bypass_list_management: {
+          enable: true // Bypass unsubscribe lists for important calendar emails
+        },
+        sandbox_mode: {
+          enable: false // Make sure we're sending real emails, not testing
+        }
+      }
+    });
+    
+    console.log("Email to all recipients result:", result);
+    
+    // Also test sending individual emails to see if there's a difference
+    for (const recipient of recipients) {
+      console.log(`Sending individual test email to ${recipient.name} <${recipient.email}>`);
+      
+      const individualResult = await mailService.send({
+        to: { email: recipient.email, name: recipient.name },
+        from: {
+          name: "Calendar Testing",
+          email: "noreply@a3cend.com" 
+        },
+        subject: `TEST (Individual): Calendar Email to ${recipient.name}`,
+        text: `This is an individual test email to ${recipient.name}\n\n${textContent}`,
+        html: `<p>This is an individual test email to ${recipient.name}</p>${htmlContent}`,
+        headers: {
+          "X-Priority": "1",
+          "X-MSMail-Priority": "High",
+          "Importance": "High",
+          "X-Mailer": "Learning Management System"
+        },
+        mail_settings: {
+          bypass_list_management: {
+            enable: true
+          },
+          sandbox_mode: {
+            enable: false
+          }
+        }
+      });
+      
+      console.log(`Individual email to ${recipient.email} result:`, individualResult);
+    }
+    
+    console.log("===== TEST COMPLETED =====");
+    console.log("Check your emails to verify you received the test emails");
+    return true;
   } catch (error) {
-    console.error('SendGrid test email error:', error);
+    console.error("Error testing email functionality:", error);
+    if (error.response) {
+      console.error("SendGrid API error details:", error.response.body);
+    }
+    return false;
   }
 }
 
 // Run the test
-testSendGridDirect()
-  .then(() => console.log('SendGrid direct email test completed'))
-  .catch(err => console.error('Test script error:', err));
+console.log("Starting SendGrid direct test...");
+testSendGridDirectly()
+  .then(result => {
+    console.log("Test completed with result:", result ? "SUCCESS" : "FAILURE");
+  })
+  .catch(error => {
+    console.error("Fatal error during test:", error);
+  });
