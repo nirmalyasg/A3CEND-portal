@@ -902,8 +902,81 @@ coachingRouter.patch('/:id', requireAuth, async (req: Request, res: Response) =>
       .where(eq(coachingSessions.id, sessionId))
       .returning();
 
-    // If cancelled, return with cancellation info
+    // If cancelled, free up the coach's availability slot, then return with cancellation info
     if (isCancellation) {
+      // Update the coach's availability slot to mark it as available again
+      try {
+        console.log(`[Coaching Router] Freeing up availability slot for cancelled session ${sessionId}`);
+        
+        // Get the coach information
+        const coachResult = await db.select()
+          .from(coaches)
+          .where(eq(coaches.id, session.coachId))
+          .limit(1);
+          
+        if (coachResult.length > 0) {
+          const coach = coachResult[0];
+          
+          // Parse the availability data
+          let availability = {
+            availabilitySlots: [],
+            recurringAvailability: [],
+            generalAvailability: '',
+            timezone: 'UTC'
+          };
+          
+          try {
+            if (coach.availability) {
+              if (typeof coach.availability === 'object') {
+                availability = coach.availability;
+              } else if (typeof coach.availability === 'string') {
+                availability = JSON.parse(coach.availability);
+              }
+            }
+            
+            // Find the slot that was booked for this session
+            if (availability.availabilitySlots && Array.isArray(availability.availabilitySlots)) {
+              let foundSlot = false;
+              
+              // Look for slots with this session ID
+              const updatedSlots = availability.availabilitySlots.map(slot => {
+                if (slot.sessionId === sessionId) {
+                  foundSlot = true;
+                  // Free up the slot by marking it as available again and removing session reference
+                  return {
+                    ...slot,
+                    status: 'available',
+                    sessionId: undefined // Remove the session reference
+                  };
+                }
+                return slot;
+              });
+              
+              if (foundSlot) {
+                // Update the availability with the modified slots
+                availability.availabilitySlots = updatedSlots;
+                
+                // Update the coach's availability in the database
+                await db.update(coaches)
+                  .set({
+                    availability: availability
+                  })
+                  .where(eq(coaches.id, session.coachId));
+                
+                console.log(`[Coaching Router] Successfully freed up availability slot for coach ${session.coachId}`);
+              } else {
+                console.log(`[Coaching Router] No matching booked slot found for session ${sessionId}`);
+              }
+            }
+          } catch (e) {
+            console.error(`[Coaching Router] Error updating coach availability for cancellation:`, e);
+          }
+        }
+      } catch (availabilityError) {
+        console.error('[Coaching Router] Error freeing up availability slot:', availabilityError);
+        // Don't fail the request if updating the availability slot fails
+      }
+      
       return res.json({
         success: true,
         data: updatedSession[0],
