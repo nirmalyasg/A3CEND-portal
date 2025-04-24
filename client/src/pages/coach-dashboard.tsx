@@ -2195,7 +2195,7 @@ export default function CoachDashboard() {
                           <div 
                             key={index} 
                             className={`flex justify-between items-center p-3 border rounded-md ${
-                              slot.status === 'booked' ? 'bg-muted' : 
+                              slot.status === 'booked' ? 'bg-blue-50 border-blue-200' : 
                               isPastSlot ? 'bg-gray-100 opacity-70' : ''
                             }`}
                           >
@@ -2207,9 +2207,19 @@ export default function CoachDashboard() {
                                 {slot.startTime} - {slot.endTime}
                               </div>
                               <div className="flex space-x-2 mt-1">
-                                <Badge variant={slot.status === 'available' ? 'outline' : 'secondary'}>
-                                  {slot.status}
-                                </Badge>
+                                {slot.status === 'available' ? (
+                                  <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                                    Available
+                                  </Badge>
+                                ) : slot.status === 'booked' ? (
+                                  <Badge variant="secondary" className="bg-blue-50 text-blue-700 border-blue-200">
+                                    Booked
+                                  </Badge>
+                                ) : (
+                                  <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">
+                                    {slot.status}
+                                  </Badge>
+                                )}
                                 {isPastSlot && (
                                   <Badge variant="outline" className="bg-gray-100 text-gray-500 border-gray-300">
                                     Past
