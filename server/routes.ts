@@ -40,7 +40,6 @@ import { registerSessionNotesRoutes } from "./routes/session-notes-routes"; // R
 import { registerContentRoutes } from "./routes/content-routes"; // Routes for course content search
 import coachesLinkedGoalsRouter from "./routes/coaches-linked-goals"; // Routes for coach to view linked goals
 import { testRouter } from "./routes/test-endpoints"; // Test endpoints for calendar functionality
-import { testCalendarRemindersRouter } from "./routes/test-calendar-reminders"; // Test endpoints for calendar reminders
 import { registerAllNotesRoutes } from "./routes/all-notes-routes"; // Routes for accessing all session notes
 import { registerResourceSummaryRoutes } from "./routes/resource-summary"; // Routes for resource link summaries
 import jitsiRouter from "./routes/jitsi"; // JWT token generation for Jitsi
@@ -203,9 +202,6 @@ export function registerRoutes(app: Express): Server {
   
   // Mount test endpoints for calendar whitelist and Gmail compatibility testing
   app.use("/api/test-endpoints", testRouter);
-  
-  // Mount test calendar reminders endpoint
-  app.use("/api/test", testCalendarRemindersRouter);
   
   // Register transcript routes for Teams and Jitsi meeting integration
   registerTranscriptRoutes(app);

@@ -143,94 +143,88 @@ export function generateICalendarEvent(
     forceUid?: string;
     sequenceNumber?: number;
     method?: 'REQUEST' | 'CANCEL';
-    reminders?: { minutes: number; description: string }[];
   }
 ): string {
   try {
-    // Format date for iCalendar format YYYYMMDDTHHMMSSZ
-    const formatDate = (date: Date): string => {
-      return date.toISOString().replace(/[-:.]/g, '').substring(0, 15) + 'Z';
-    };
-
-    // Generate a deterministic UID based on event details, or use the provided one
-    const eventUid = options?.forceUid || generateConsistentEventUid(event);
+    // Create calendar with simple config to avoid type errors
+    const calendar = ical({ name: 'Learning Management System Calendar' });
     
-    // Get sequence number
+    // Create the event with basic properties
+    // Explicitly set timezone to IST (Asia/Kolkata) for consistent handling
+    calendar.timezone('Asia/Kolkata');
+    
+    const calendarEvent = calendar.createEvent({
+      start: event.startTime,
+      end: event.endTime,
+      summary: event.title,
+      description: event.description, // Don't append URL to description, it's already included properly
+      location: event.location || 'Online', // Provide a default value if null
+      url: event.url || undefined, // Convert null to undefined
+      timezone: 'Asia/Kolkata' // Use Indian Standard Time for all events
+    });
+    
+    // Generate a deterministic UID based on event details, or use the provided one
+    // This ensures the same UID is used when cancelling the meeting later
+    const eventUid = options?.forceUid || generateConsistentEventUid(event);
+    calendarEvent.uid(eventUid);
+    
+    // CRITICAL FIX: Add sequence number to support proper updates
+    // For new events, sequence is 0. For updates, it should be incremented.
+    // Use the provided sequence number or default to 0 for new invites, 1 for updates
     const sequenceNumber = options?.sequenceNumber !== undefined ? options.sequenceNumber : 0;
+    calendarEvent.sequence(sequenceNumber);
+    
+    // Add URL as both url and description property to maximize compatibility
+    if (event.url) {
+      calendarEvent.description(`${event.description}\n\nJoin meeting: ${event.url}`);
+    }
+    
+    // Add organizer
+    calendarEvent.organizer({
+      name: event.organizer.name,
+      email: event.organizer.email
+    });
+    
+    // Add attendees
+    for (const attendee of event.attendees) {
+      try {
+        calendarEvent.createAttendee({
+          name: attendee.name,
+          email: attendee.email,
+          rsvp: true
+        });
+      } catch (attendeeError) {
+        console.warn(`Could not add attendee ${attendee.email} to calendar event:`, attendeeError);
+      }
+    }
+    
+    // Add Teams specific properties
+    if (event.url && event.url.includes('teams.microsoft.com')) {
+      // Add custom X-properties for better Teams integration
+      calendarEvent.x('X-MICROSOFT-SKYPETEAMSMEETINGURL', event.url);
+      calendarEvent.x('X-MICROSOFT-SCHEDULINGSERVICEUPDATEURL', event.url);
+      calendarEvent.x('X-MICROSOFT-SKYPETEAMSPROPERTIES', 'isAutoAdmitted:True'); 
+    }
+    
+    // Add Gmail and general calendar client compatibility properties
+    // These help ensure consistent behavior across different email clients
+    calendarEvent.x('X-GOOGLE-CALENDAR-CONTENT-DISPLAY', 'CHIP'); // Display as a calendar chip in Gmail
+    calendarEvent.x('X-GOOGLE-CALENDAR-CONTENT-ICON', 'CHIP'); // Use standard icon
+    calendarEvent.x('X-MICROSOFT-CDO-IMPORTANCE', 'High');
+    calendarEvent.x('X-CALENDARSERVER-ACCESS', 'PUBLIC');
+    calendarEvent.x('X-MICROSOFT-CDO-APPT-SEQUENCE', options?.sequenceNumber?.toString() || '0');
     
     // Set the method based on options or default to REQUEST
     const method = options?.method || 'REQUEST';
+    const calendarString = calendar.toString();
+    const calendarWithMethod = calendarString.replace(
+      'BEGIN:VCALENDAR', 
+      `BEGIN:VCALENDAR\nMETHOD:${method}`
+    );
     
-    // Add reminders (60, 30, and 15 minutes before the event)
-    // Default reminders if not specified in options
-    const defaultReminders = [
-      { minutes: 60, description: "Reminder: Coaching session in 60 minutes" },
-      { minutes: 30, description: "Reminder: Coaching session in 30 minutes" },
-      { minutes: 15, description: "Reminder: Coaching session in 15 minutes" }
-    ];
-    
-    // Use provided reminders or default to the preset times
-    const reminders = options?.reminders || defaultReminders;
-    
-    // Build the VALARM components
-    const alarmComponents = reminders.map(reminder => `BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:${reminder.description}
-TRIGGER;RELATED=START:-PT${reminder.minutes}M
-END:VALARM`).join('\n');
-    
-    // Format attendees
-    const attendeesString = event.attendees.map(attendee => 
-      `ATTENDEE;ROLE=REQ-PARTICIPANT;RSVP=TRUE;CN=${attendee.name}:MAILTO:${attendee.email}`
-    ).join('\n');
-    
-    // Prepare description with URL if available
-    const fullDescription = event.url 
-      ? `${event.description}\n\nJoin meeting: ${event.url}` 
-      : event.description;
-    
-    // Teams specific properties
-    let teamsProperties = '';
-    if (event.url && event.url.includes('teams.microsoft.com')) {
-      teamsProperties = `X-MICROSOFT-SKYPETEAMSMEETINGURL:${event.url}
-X-MICROSOFT-SCHEDULINGSERVICEUPDATEURL:${event.url}
-X-MICROSOFT-SKYPETEAMSPROPERTIES:isAutoAdmitted:True`;
-    }
-    
-    // Create the complete iCalendar string directly with CRLF line endings
-    const icalContent = `BEGIN:VCALENDAR\r
-VERSION:2.0\r
-PRODID:-//A3cend LMS//Learning Management System//EN\r
-METHOD:${method}\r
-TIMEZONE-ID:Asia/Kolkata\r
-X-WR-TIMEZONE:Asia/Kolkata\r
-BEGIN:VEVENT\r
-UID:${eventUid}\r
-SEQUENCE:${sequenceNumber}\r
-DTSTAMP:${formatDate(new Date())}\r
-DTSTART:${formatDate(event.startTime)}\r
-DTEND:${formatDate(event.endTime)}\r
-SUMMARY:${event.title}\r
-DESCRIPTION:${fullDescription}\r
-LOCATION:${event.location || 'Online'}\r
-ORGANIZER;CN=${event.organizer.name}:mailto:${event.organizer.email}\r
-${attendeesString.replace(/\n/g, '\r\n')}\r
-${event.url ? `URL;VALUE=URI:${event.url}\r` : ''}\r
-X-GOOGLE-CALENDAR-CONTENT-DISPLAY:CHIP\r
-X-GOOGLE-CALENDAR-CONTENT-ICON:CHIP\r
-X-MICROSOFT-CDO-IMPORTANCE:High\r
-X-CALENDARSERVER-ACCESS:PUBLIC\r
-X-MICROSOFT-CDO-APPT-SEQUENCE:${sequenceNumber}\r
-${teamsProperties.replace(/\n/g, '\r\n')}\r
-${alarmComponents.replace(/\n/g, '\r\n')}\r
-END:VEVENT\r
-END:VCALENDAR`;
-    
-    // Log details
     console.log('Generated iCalendar event with title:', event.title);
-    console.log(`Added ${reminders.length} reminders to the event`);
     
-    return icalContent;
+    return calendarWithMethod;
   } catch (error) {
     console.error("Error generating iCalendar event:", error);
     
@@ -255,36 +249,6 @@ END:VCALENDAR`;
       fallbackEvent.uid(eventUid);
       fallbackEvent.sequence(1);
       
-      // Add reminders to fallback calendar as well
-      try {
-        // Default reminders if not specified in options
-        const defaultReminders = [
-          { minutes: 60, description: "Reminder: Coaching session in 60 minutes" },
-          { minutes: 30, description: "Reminder: Coaching session in 30 minutes" },
-          { minutes: 15, description: "Reminder: Coaching session in 15 minutes" }
-        ];
-        
-        // Use provided reminders or default to the preset times
-        const reminders = options?.reminders || defaultReminders;
-        
-        // Add reminders as alarms to the calendar event
-        for (const reminder of reminders) {
-          const alarm = fallbackEvent.createAlarm({
-            type: 'display',
-            description: reminder.description
-          });
-          
-          // Set the trigger with the RELATED=START parameter
-          alarm.trigger(`-PT${reminder.minutes}M`);
-          
-          // Log the update
-          console.log(`Added ${reminder.minutes}-minute reminder with trigger: -PT${reminder.minutes}M`);
-          console.log(`Added ${reminder.minutes}-minute reminder to fallback calendar event`);
-        }
-      } catch (alarmError) {
-        console.warn("Could not add reminders to fallback calendar event:", alarmError);
-      }
-      
       // Manually add method (same as the main implementation)
       const method = options?.method || 'REQUEST';
       const fallbackString = fallbackCalendar.toString();
@@ -300,41 +264,25 @@ END:VCALENDAR`;
     } catch (fallbackError) {
       console.error("Fallback calendar generation also failed:", fallbackError);
       
-      // Most basic fallback with manual iCalendar formatting using CRLF line endings
-      // Include reminders (VALARM components) directly in the iCalendar string
-      return `BEGIN:VCALENDAR\r
-VERSION:2.0\r
-PRODID:-//LMS//Learning Management System//EN\r
-CALSCALE:GREGORIAN\r
-METHOD:${options?.method || 'REQUEST'}\r
-X-WR-TIMEZONE:Asia/Kolkata\r
-BEGIN:VEVENT\r
-UID:${generateConsistentEventUid(event)}\r
-DTSTAMP:${new Date().toISOString().replace(/[-:.]/g, '')}\r
-DTSTART;TZID=Asia/Kolkata:${event.startTime.toISOString().replace(/[-:.]/g, '')}\r
-DTEND;TZID=Asia/Kolkata:${event.endTime.toISOString().replace(/[-:.]/g, '')}\r
-SUMMARY:${event.title}\r
-DESCRIPTION:${event.description.replace(/\n/g, '\\n')}\r
-LOCATION:${event.location || 'Online'}\r
-SEQUENCE:1\r
-ORGANIZER;CN=${event.organizer.name}:mailto:${event.organizer.email}\r
-${event.attendees.map(a => `ATTENDEE;RSVP=TRUE;CN=${a.name}:mailto:${a.email}`).join('\r\n')}\r
-BEGIN:VALARM\r
-ACTION:DISPLAY\r
-DESCRIPTION:Reminder: Coaching session in 60 minutes\r
-TRIGGER;RELATED=START:-PT60M\r
-END:VALARM\r
-BEGIN:VALARM\r
-ACTION:DISPLAY\r
-DESCRIPTION:Reminder: Coaching session in 30 minutes\r
-TRIGGER;RELATED=START:-PT30M\r
-END:VALARM\r
-BEGIN:VALARM\r
-ACTION:DISPLAY\r
-DESCRIPTION:Reminder: Coaching session in 15 minutes\r
-TRIGGER;RELATED=START:-PT15M\r
-END:VALARM\r
-END:VEVENT\r
+      // Most basic fallback with manual iCalendar formatting
+      return `BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//LMS//Learning Management System//EN
+CALSCALE:GREGORIAN
+METHOD:${options?.method || 'REQUEST'}
+X-WR-TIMEZONE:Asia/Kolkata
+BEGIN:VEVENT
+UID:${generateConsistentEventUid(event)}
+DTSTAMP:${new Date().toISOString().replace(/[-:.]/g, '')}
+DTSTART;TZID=Asia/Kolkata:${event.startTime.toISOString().replace(/[-:.]/g, '')}
+DTEND;TZID=Asia/Kolkata:${event.endTime.toISOString().replace(/[-:.]/g, '')}
+SUMMARY:${event.title}
+DESCRIPTION:${event.description.replace(/\n/g, '\\n')}
+LOCATION:${event.location || 'Online'}
+SEQUENCE:1
+ORGANIZER;CN=${event.organizer.name}:mailto:${event.organizer.email}
+${event.attendees.map(a => `ATTENDEE;RSVP=TRUE;CN=${a.name}:mailto:${a.email}`).join('\n')}
+END:VEVENT
 END:VCALENDAR`;
     }
   }
@@ -382,72 +330,75 @@ export async function sendCalendarCancellation(
       };
     }
     
-    // Format date for iCalendar format YYYYMMDDTHHMMSSZ
-    const formatDate = (date: Date): string => {
-      return date.toISOString().replace(/[-:.]/g, '').substring(0, 15) + 'Z';
-    };
+    // Generate cancellation iCalendar file (METHOD:CANCEL)
+    const calendar = ical({ name: 'Learning Management System Calendar' });
+    
+    // Explicitly set timezone to IST (Asia/Kolkata) for consistent handling
+    calendar.timezone('Asia/Kolkata');
     
     // IMPORTANT: For proper calendar cancellation, we need to use a consistent UID
     // Generate the same deterministic UID that was used in the original invite, or use the provided one
     const eventUid = options?.forceUid || generateConsistentEventUid(event);
     
+    // Create the event with cancellation-specific properties
+    const calendarEvent = calendar.createEvent({
+      start: event.startTime,
+      end: event.endTime,
+      summary: `[CANCELLED] ${event.title}`,
+      description: `${event.description}\n\n[CANCELLED] ${reason}\n\nThis meeting has been cancelled.`,
+      location: event.location || 'Online',
+      url: event.url || undefined,
+      timezone: 'Asia/Kolkata'
+    });
+    
+    // Set the SAME UID for the event to ensure clients recognize it as an update to the original
+    calendarEvent.uid(eventUid);
+    
+    // Set the event status to cancelled - critical for proper calendar integration
+    calendarEvent.status('cancelled' as any);
+    
     // Use a high sequence number (3+) to ensure it overrides previous invites
     const sequenceNumber = options?.sequenceNumber !== undefined ? options.sequenceNumber : 3;
+    calendarEvent.sequence(sequenceNumber);
     
-    // Set the method to CANCEL for cancellations
+    // Add explicit cancellation properties for better compatibility with all calendar clients
+    calendarEvent.x('X-MICROSOFT-CDO-BUSYSTATUS', 'FREE');
+    calendarEvent.x('X-MICROSOFT-CDO-INTENDEDSTATUS', 'CANCELLED');
+    calendarEvent.x('X-MICROSOFT-DISALLOW-COUNTER', 'TRUE');
+    
+    // Add additional compatibility properties
+    calendarEvent.x('X-GOOGLE-CALENDAR-CONTENT-DISPLAY', 'CHIP');
+    calendarEvent.x('X-GOOGLE-CALENDAR-CONTENT-ICON', 'CHIP'); 
+    calendarEvent.x('X-MICROSOFT-CDO-IMPORTANCE', 'High');
+    calendarEvent.x('X-CALENDARSERVER-ACCESS', 'PUBLIC');
+    calendarEvent.x('X-MICROSOFT-CDO-APPT-SEQUENCE', sequenceNumber.toString());
+    calendarEvent.x('X-GOOGLE-CALENDAR-STATUS', 'CANCELLED');
+    
+    // Add organizer - for cancellations, we use the A1 program as organizer consistently
+    calendarEvent.organizer({
+      name: "A1 - Leading at the Frontline",
+      email: process.env.EMAIL_FROM || 'noreply@a3cend.com'
+    });
+    
+    // Add attendees - properly formatted for cancellation
+    calendarEvent.attendees(event.attendees.map(attendee => ({
+      name: attendee.name,
+      email: attendee.email,
+      role: 'req-participant' as any,
+      rsvp: true,
+      status: 'declined' as any, // Set status to declined for cancellation
+      type: 'individual' as any
+    })));
+    
+    // Get the ical content with METHOD:CANCEL to ensure proper handling
     const method = options?.method || 'CANCEL';
     
-    // Format attendees with ROLE and PARTSTAT=DECLINED for cancellation status
-    const attendeesString = event.attendees.map(attendee => 
-      `ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=DECLINED;RSVP=TRUE;CN=${attendee.name}:MAILTO:${attendee.email}`
-    ).join('\n');
-    
-    // Add the cancellation reason to the description
-    const cancelledDescription = `${event.description}\n\n[CANCELLED] ${reason}\n\nThis meeting has been cancelled.`;
-    
-    // Teams specific properties
-    let teamsProperties = '';
-    if (event.url && event.url.includes('teams.microsoft.com')) {
-      teamsProperties = `X-MICROSOFT-SKYPETEAMSMEETINGURL:${event.url}
-X-MICROSOFT-SCHEDULINGSERVICEUPDATEURL:${event.url}
-X-MICROSOFT-SKYPETEAMSPROPERTIES:isAutoAdmitted:True`;
-    }
-    
-    // Additional cancellation-specific properties
-    const cancellationProperties = `X-MICROSOFT-CDO-BUSYSTATUS:FREE
-X-MICROSOFT-CDO-INTENDEDSTATUS:CANCELLED
-X-MICROSOFT-DISALLOW-COUNTER:TRUE
-X-GOOGLE-CALENDAR-STATUS:CANCELLED`;
-    
-    // Create the complete iCalendar string directly with CANCEL method and CRLF line endings
-    const icalContent = `BEGIN:VCALENDAR\r
-VERSION:2.0\r
-PRODID:-//A3cend LMS//Learning Management System//EN\r
-METHOD:${method}\r
-TIMEZONE-ID:Asia/Kolkata\r
-X-WR-TIMEZONE:Asia/Kolkata\r
-BEGIN:VEVENT\r
-UID:${eventUid}\r
-SEQUENCE:${sequenceNumber}\r
-STATUS:CANCELLED\r
-DTSTAMP:${formatDate(new Date())}\r
-DTSTART:${formatDate(event.startTime)}\r
-DTEND:${formatDate(event.endTime)}\r
-SUMMARY:[CANCELLED] ${event.title}\r
-DESCRIPTION:${cancelledDescription.replace(/\n/g, '\\n')}\r
-LOCATION:${event.location || 'Online'}\r
-ORGANIZER;CN=${event.organizer.name}:mailto:${event.organizer.email}\r
-${attendeesString.replace(/\n/g, '\r\n')}\r
-${event.url ? `URL;VALUE=URI:${event.url}\r` : ''}\r
-X-GOOGLE-CALENDAR-CONTENT-DISPLAY:CHIP\r
-X-GOOGLE-CALENDAR-CONTENT-ICON:CHIP\r
-X-MICROSOFT-CDO-IMPORTANCE:High\r
-X-CALENDARSERVER-ACCESS:PUBLIC\r
-X-MICROSOFT-CDO-APPT-SEQUENCE:${sequenceNumber}\r
-${teamsProperties.replace(/\n/g, '\r\n')}\r
-${cancellationProperties.replace(/\n/g, '\r\n')}\r
-END:VEVENT\r
-END:VCALENDAR`;
+    // Make sure the METHOD parameter is in the correct position and format
+    let icalContent = calendar.toString();
+    icalContent = icalContent.replace(
+      'BEGIN:VCALENDAR', 
+      `BEGIN:VCALENDAR\r\nMETHOD:${method}`
+    );
     
     console.log(`Calendar file generated with METHOD:${method}`);
     
