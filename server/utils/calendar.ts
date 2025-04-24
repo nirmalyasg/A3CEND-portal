@@ -449,10 +449,14 @@ export async function sendCalendarCancellation(
     
     // Always ensure organizer is included (if they have a valid email)
     if (event.organizer?.email && 
-        event.organizer.email.includes('@') && 
-        !attendeeEmails.includes(event.organizer.email)) {
-      console.log(`Adding organizer email: ${event.organizer.email}`);
-      attendeeEmails.push(event.organizer.email);
+        event.organizer.email.includes('@')) {
+      // Make sure the organizer email is always included, even if filtered out
+      if (!attendeeEmails.includes(event.organizer.email)) {
+        console.log(`Adding organizer email to cancellation: ${event.organizer.email}`);
+        attendeeEmails.push(event.organizer.email);
+      } else {
+        console.log(`Organizer email already included in cancellation list: ${event.organizer.email}`);
+      }
     }
     
     // Always include Nirmalya if not already included
@@ -467,6 +471,9 @@ export async function sendCalendarCancellation(
       console.log("WARNING: No valid recipients after filtering, using admin email as fallback");
       attendeeEmails.push(ADMIN_EMAIL);
     }
+    
+    // Debug the attendee list before sending emails
+    console.log(`Final cancellation email recipients: ${attendeeEmails.join(", ")}`);
     
     console.log("==== EMAIL DEBUG INFO START ====");
     console.log(`Calendar has ${attendeeEmails.length} filtered attendees: ${attendeeEmails.join(", ")}`);
