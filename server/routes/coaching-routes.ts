@@ -283,7 +283,7 @@ coachingRouter.post('/', requireAuth, async (req: Request, res: Response) => {
     // Use userId from the request body if provided (for admin scheduling),
     // otherwise use the authenticated user's ID
     let sessionUserId = req.user.id;
-    const { coachId, scheduledAt, duration, topic, meetingType, userId } = req.body;
+    const { coachId, scheduledAt, duration, topic, meetingType, userId, date, startTime, endTime } = req.body;
     
     // Check if user is admin and a userId was provided
     const isAdmin = req.user.isAdmin || req.user.userType === 'admin';
@@ -498,6 +498,95 @@ coachingRouter.post('/', requireAuth, async (req: Request, res: Response) => {
       }
     }
 
+    // Update the coach's availability slot to mark it as booked
+    try {
+      // Extract date and time from the scheduled session
+      const scheduledDate = new Date(scheduledAt);
+      const sessionDate = scheduledDate.toISOString().split('T')[0]; // YYYY-MM-DD format
+      
+      // Format the start time from the session (assuming the time is in 24-hour format)
+      const hours = scheduledDate.getHours().toString().padStart(2, '0');
+      const minutes = scheduledDate.getMinutes().toString().padStart(2, '0');
+      const sessionStartTime = `${hours}:${minutes}`;
+
+      // We need to get the slot details that were used to book this session
+      // If the client provided them directly in the request, use those
+      const slotDate = date || sessionDate;
+      const slotStartTime = startTime || sessionStartTime;
+      
+      console.log(`[Coaching Router] Attempting to update availability slot: date=${slotDate}, time=${slotStartTime}`);
+      
+      // Get the coach to update availability
+      const coachResult = await db.select()
+        .from(coaches)
+        .where(eq(coaches.id, parseInt(coachId)))
+        .limit(1);
+      
+      if (coachResult.length > 0) {
+        const coach = coachResult[0];
+        
+        // Parse the availability data
+        let availability = {
+          availabilitySlots: [],
+          recurringAvailability: [],
+          generalAvailability: '',
+          timezone: 'UTC'
+        };
+        
+        try {
+          if (coach.availability) {
+            if (typeof coach.availability === 'object') {
+              availability = coach.availability;
+            } else if (typeof coach.availability === 'string') {
+              availability = JSON.parse(coach.availability);
+            }
+          }
+          
+          // Find the matching slot in the availability
+          if (availability.availabilitySlots && Array.isArray(availability.availabilitySlots)) {
+            let foundSlot = false;
+            
+            // Find and update the matching slot
+            const updatedSlots = availability.availabilitySlots.map(slot => {
+              if (slot.date === slotDate && 
+                  slot.startTime === slotStartTime && 
+                  slot.status === 'available') {
+                foundSlot = true;
+                // Update the slot to booked status and link it to the session
+                return {
+                  ...slot,
+                  status: 'booked',
+                  sessionId: newSession[0].id
+                };
+              }
+              return slot;
+            });
+            
+            if (foundSlot) {
+              // Update the availability with the modified slots
+              availability.availabilitySlots = updatedSlots;
+              
+              // Update the coach's availability in the database
+              await db.update(coaches)
+                .set({
+                  availability: availability
+                })
+                .where(eq(coaches.id, parseInt(coachId)));
+              
+              console.log(`[Coaching Router] Successfully updated availability slot for coach ${coachId}`);
+            } else {
+              console.log(`[Coaching Router] No matching availability slot found for date=${slotDate}, time=${slotStartTime}`);
+            }
+          }
+        } catch (e) {
+          console.error(`[Coaching Router] Error updating coach availability:`, e);
+        }
+      }
+    } catch (availabilityError) {
+      console.error('[Coaching Router] Error updating availability slot:', availabilityError);
+      // Don't fail the request if updating the availability slot fails
+    }
+    
     return res.json({
       success: true,
       data: newSession[0],
