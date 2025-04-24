@@ -161,29 +161,48 @@ export default function AssignLearnersDialog({ open, onOpenChange, coachId }: As
           credentials: "include"
         });
 
+        // Always log response status and headers for debugging
+        console.log("[AssignLearnersDialog] Response status:", response.status, response.statusText);
+        
+        // Log headers in a way that works with our TypeScript config
+        const headerObj: Record<string, string> = {};
+        response.headers.forEach((value, key) => {
+          headerObj[key] = value;
+        });
+        console.log("[AssignLearnersDialog] Response headers:", headerObj);
+        
+        const responseText = await response.text();
+        console.log("[AssignLearnersDialog] Raw response:", responseText);
+        
         if (!response.ok) {
-          const errorText = await response.text();
-          console.error("[AssignLearnersDialog] Failed to assign learners:", errorText);
-          
           // Try to parse error as JSON, but handle case where it might be HTML
           let errorMessage = "Unknown error occurred";
-          if (errorText.includes("<!DOCTYPE") || errorText.includes("<html")) {
+          if (responseText.includes("<!DOCTYPE") || responseText.includes("<html")) {
             errorMessage = "Server error occurred - received HTML response";
+            console.error("[AssignLearnersDialog] HTML error response received");
           } else {
             try {
-              const errorJson = JSON.parse(errorText);
+              const errorJson = JSON.parse(responseText);
               errorMessage = errorJson.message || errorJson.error || "Unknown error";
-            } catch {
-              errorMessage = errorText || "Failed to assign learners";
+              console.error("[AssignLearnersDialog] Parsed error object:", errorJson);
+            } catch (parseError) {
+              errorMessage = responseText || "Failed to assign learners";
+              console.error("[AssignLearnersDialog] Error parsing response:", parseError);
             }
           }
           
           throw new Error(errorMessage);
         }
 
-        const result = await response.json();
-        console.log("[AssignLearnersDialog] Assignment result:", result);
-        return result;
+        // Parse the successful response
+        try {
+          const result = JSON.parse(responseText);
+          console.log("[AssignLearnersDialog] Assignment result:", result);
+          return result;
+        } catch (parseError) {
+          console.error("[AssignLearnersDialog] Error parsing success response:", parseError);
+          throw new Error("Error parsing server response");
+        }
       } catch (error) {
         console.error("[AssignLearnersDialog] Assignment error:", error);
         const errorMessage = error instanceof Error ? error.message : String(error);

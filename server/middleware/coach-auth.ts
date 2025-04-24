@@ -54,17 +54,53 @@ export async function authenticateAdmin(req: Request, res: Response, next: NextF
   // First check if user is authenticated
   if (!req.isAuthenticated()) {
     console.log("[Admin Auth] User not authenticated");
-    return res.status(401).json({ message: "Authentication required" });
+    return res.status(401).json({ 
+      success: false,
+      message: "Authentication required" 
+    });
+  }
+
+  // Check if req.user exists
+  if (!req.user) {
+    console.log("[Admin Auth] req.user is missing or undefined");
+    console.log("[Admin Auth] Session data:", req.session);
+    return res.status(401).json({ 
+      success: false,
+      message: "User data missing from session" 
+    });
   }
 
   const user = req.user as { id: number; userType?: string; isAdmin?: boolean };
   
-  // Check if user is an admin
-  if (user.isAdmin) {
-    console.log(`[Admin Auth] Admin user ${user.id} accessing protected route`);
+  // Log full user object for debugging
+  console.log(`[Admin Auth] User data for admin check:`, JSON.stringify(user));
+  
+  // Check if user is an admin - note that isAdmin might be string 'true' in some older sessions
+  if (user.isAdmin === true || user.isAdmin === 'true') {
+    console.log(`[Admin Auth] Admin user ${user.id} accessing protected route: ${req.path}`);
     return next();
   }
   
-  console.log(`[Admin Auth] User ${user.id} denied access to admin route`);
-  return res.status(403).json({ message: "You do not have permission to access this resource" });
+  // Extra check to verify database status
+  try {
+    // Directly check database for admin status in case req.user is stale
+    const dbUser = await storage.getUserById(user.id);
+    console.log(`[Admin Auth] Database user data:`, JSON.stringify(dbUser));
+    
+    if (dbUser && (dbUser.isAdmin === true || dbUser.isAdmin === 'true')) {
+      console.log(`[Admin Auth] User ${user.id} confirmed as admin from database`);
+      // Update session data
+      req.user.isAdmin = true;
+      return next();
+    }
+  } catch (error) {
+    console.error(`[Admin Auth] Error verifying admin status:`, error);
+  }
+  
+  console.log(`[Admin Auth] User ${user.id} denied access to admin route: ${req.path}`);
+  return res.status(403).json({ 
+    success: false,
+    message: "You do not have permission to access this resource",
+    details: "Admin privileges required"
+  });
 }

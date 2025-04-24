@@ -285,6 +285,7 @@ router.delete("/:id", authenticateAdmin, async (req, res) => {
 router.post("/bulk-assign", authenticateAdmin, async (req, res) => {
   try {
     console.log("[Coach-Learner] Processing bulk assignment request:", req.body);
+    console.log("[Coach-Learner] Authenticated user:", req.user?.id, "Type:", req.user?.userType, "Admin:", req.user?.isAdmin);
     
     // Validate request data
     const parsedData = bulkAssignmentSchema.safeParse(req.body);
@@ -417,8 +418,15 @@ router.post("/bulk-assign", authenticateAdmin, async (req, res) => {
             });
             
             // Check if result has rowCount property and it's greater than 0
-            if (result.rowCount > 0) {
+            if (result && result.rowCount && result.rowCount > 0) {
               addedCount++;
+            } else {
+              console.log(`[Coach-Learner] Insert might have succeeded but rowCount is undefined or 0`);
+              // If we have rows but rowCount isn't set, still count it as success
+              if (result && result.rows && result.rows.length > 0) {
+                addedCount++;
+                console.log(`[Coach-Learner] Counting insert as success based on rows being present`);
+              }
             }
           } else {
             console.log(`[Coach-Learner] Assignment already exists for coach ${coachId} and learner ${learnerId}, skipping`);
