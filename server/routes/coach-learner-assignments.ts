@@ -287,6 +287,22 @@ router.post("/bulk-assign", authenticateAdmin, async (req, res) => {
     console.log("[Coach-Learner] Processing bulk assignment request:", req.body);
     console.log("[Coach-Learner] Authenticated user:", req.user?.id, "Type:", req.user?.userType, "Admin:", req.user?.isAdmin);
     
+    // Log detailed request information for debugging
+    console.log("[Coach-Learner] Request body type:", typeof req.body);
+    console.log("[Coach-Learner] Request body coachId type:", typeof req.body.coachId);
+    console.log("[Coach-Learner] Request body coachId value:", req.body.coachId);
+    console.log("[Coach-Learner] Request body learnerIds type:", typeof req.body.learnerIds);
+    console.log("[Coach-Learner] Request body learnerIds:", req.body.learnerIds);
+    
+    // Ensure numbers in both fields
+    if (req.body && req.body.coachId) {
+      req.body.coachId = Number(req.body.coachId);
+    }
+    
+    if (req.body && req.body.learnerIds && Array.isArray(req.body.learnerIds)) {
+      req.body.learnerIds = req.body.learnerIds.map(id => Number(id));
+    }
+    
     // Validate request data
     const parsedData = bulkAssignmentSchema.safeParse(req.body);
     if (!parsedData.success) {
@@ -294,7 +310,8 @@ router.post("/bulk-assign", authenticateAdmin, async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Invalid request data",
-        errors: parsedData.error.errors
+        errors: parsedData.error.errors,
+        receivedBody: req.body
       });
     }
 
