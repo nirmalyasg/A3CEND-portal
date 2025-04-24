@@ -143,10 +143,10 @@ export default function AssignLearnersDialog({ open, onOpenChange, coachId }: As
         // Get current user (admin) ID for assignedBy field - get from authenticated session
         // The assignedById will be set by the server using req.user.id
         
-        // Prepare data for bulk assignment
+        // Prepare data for bulk assignment - ensure coachId is converted to a number
         const assignmentData = {
-          coachId: coachId,
-          learnerIds: learnerIds
+          coachId: Number(coachId),
+          learnerIds: learnerIds.map(id => Number(id))
         };
         
         console.log("[AssignLearnersDialog] Sending assignment data:", assignmentData);

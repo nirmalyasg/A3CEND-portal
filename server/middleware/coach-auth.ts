@@ -76,7 +76,7 @@ export async function authenticateAdmin(req: Request, res: Response, next: NextF
   console.log(`[Admin Auth] User data for admin check:`, JSON.stringify(user));
   
   // Check if user is an admin - note that isAdmin might be string 'true' in some older sessions
-  if (user.isAdmin === true || user.isAdmin === 'true') {
+  if (user.isAdmin === true || String(user.isAdmin) === 'true' || user.userType === 'admin') {
     console.log(`[Admin Auth] Admin user ${user.id} accessing protected route: ${req.path}`);
     return next();
   }
@@ -84,10 +84,10 @@ export async function authenticateAdmin(req: Request, res: Response, next: NextF
   // Extra check to verify database status
   try {
     // Directly check database for admin status in case req.user is stale
-    const dbUser = await storage.getUserById(user.id);
+    const dbUser = await storage.getUser(user.id);
     console.log(`[Admin Auth] Database user data:`, JSON.stringify(dbUser));
     
-    if (dbUser && (dbUser.isAdmin === true || dbUser.isAdmin === 'true')) {
+    if (dbUser && (dbUser.isAdmin === true || String(dbUser.isAdmin) === 'true' || dbUser.userType === 'admin')) {
       console.log(`[Admin Auth] User ${user.id} confirmed as admin from database`);
       // Update session data
       req.user.isAdmin = true;
