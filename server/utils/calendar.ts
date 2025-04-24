@@ -491,7 +491,8 @@ export async function sendCalendarCancellation(
     const emailPromises = attendeeEmails.map(async (recipientEmail) => {
       try {
         // Email details
-        const emailSubject = `CANCELLED: ${event.title} (${event.startTime.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} at ${event.startTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} IST)`;
+        // Using a standard format for all recipients to ensure proper processing by email clients
+        const emailSubject = `Cancellation: ${event.title} (${event.startTime.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} at ${event.startTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} IST)`;
         
         // HTML email content
         const htmlContent = `
@@ -768,9 +769,9 @@ export async function sendCalendarInvite(
         // Email details - customize for the specific recipient
         const isOrganizer = recipientEmail === event.organizer.email;
         
-        // Customize the subject line based on if the recipient is the organizer or an attendee
-        // This helps people identify the email in their inbox
-        const emailSubject = `${isOrganizer ? 'Meeting scheduled: ' : 'Invitation: '}${event.title} (${event.startTime.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} at ${event.startTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} IST)`;
+        // Use a standard "Invitation:" subject line for all recipients to ensure email clients
+        // properly detect and process the calendar invite attachment
+        const emailSubject = `Invitation: ${event.title} (${event.startTime.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} at ${event.startTime.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} IST)`;
         
         // HTML email content
         const htmlContent = `
