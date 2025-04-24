@@ -37,9 +37,9 @@ testCalendarRemindersRouter.get('/calendar-reminders', async (req: Request, res:
     };
     
     // Format dates for iCalendar format YYYYMMDDTHHMMSSZ
-    function formatDate(date: Date): string {
+    const formatDate = (date: Date): string => {
       return date.toISOString().replace(/[-:.]/g, '').substring(0, 15) + 'Z';
-    }
+    };
     
     // Generate a unique ID
     const uid = `test-event-${Date.now()}@a3cend.com`;
