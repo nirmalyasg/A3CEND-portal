@@ -6,10 +6,18 @@ import { requireAuth } from "../middleware/auth";
 import { z } from "zod";
 import { pool } from "../db";
 
-// Schema for bulk assignment
+// Schema for bulk assignment with more flexible input handling
 const bulkAssignmentSchema = z.object({
-  coachId: z.number(),
-  learnerIds: z.array(z.number())
+  coachId: z.union([
+    z.number(),
+    z.string().transform(val => Number(val))
+  ]).transform(val => Number(val)),
+  learnerIds: z.array(
+    z.union([
+      z.number(),
+      z.string().transform(val => Number(val))
+    ]).transform(val => Number(val))
+  )
 });
 
 const router = express.Router();

@@ -21,8 +21,13 @@ interface AssignLearnersDialogProps {
 }
 
 export default function AssignLearnersDialog({ open, onOpenChange, coach }: AssignLearnersDialogProps) {
+  console.log("[AssignLearnersDialog] Coach prop received:", JSON.stringify(coach));
+  
   // Extract coachId from coach object safely
   const coachId = coach?.id;
+  
+  console.log("[AssignLearnersDialog] Extracted coachId:", coachId);
+  console.log("[AssignLearnersDialog] coachId type:", typeof coachId);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedLearnerIds, setSelectedLearnerIds] = useState<number[]>([]);
   const { toast } = useToast();
@@ -145,7 +150,13 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
         // Get current user (admin) ID for assignedBy field - get from authenticated session
         // The assignedById will be set by the server using req.user.id
         
-        // Prepare data for bulk assignment - ensure coachId is converted to a number
+        // Create a fallback coachId if somehow it's null
+        if (!coachId) {
+          console.error("[AssignLearnersDialog] Coach ID is null or undefined!");
+          throw new Error("Coach ID is missing. Please try again or select a different coach.");
+        }
+        
+        // Prepare data for bulk assignment with explicit type conversion
         const assignmentData = {
           coachId: Number(coachId),
           learnerIds: learnerIds.map(id => Number(id))

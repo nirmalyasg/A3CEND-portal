@@ -1182,8 +1182,22 @@ export default function CoachingAdmin() {
                       className="w-full"
                       onClick={(e) => {
                         e.stopPropagation();
-                        setAssignLearnersDialogOpen(true);
-                        setSelectedCoach(coach);
+                        console.log("Assigning learners to coach:", coach);
+                        // Ensure we're setting a valid coach object
+                        if (coach && coach.id) {
+                          setSelectedCoach({
+                            ...coach,
+                            id: Number(coach.id) // Ensure ID is a number
+                          });
+                          setAssignLearnersDialogOpen(true);
+                        } else {
+                          console.error("Invalid coach object:", coach);
+                          toast({ 
+                            title: "Error",
+                            description: "Could not get coach information. Please try again.",
+                            variant: "destructive"
+                          });
+                        }
                       }}
                     >
                       <UserPlus className="mr-2 h-4 w-4" />
@@ -1262,11 +1276,14 @@ export default function CoachingAdmin() {
         
         {/* Assign Learners Dialog */}
         {selectedCoach && (
-          <AssignLearnersDialog
-            open={assignLearnersDialogOpen}
-            onOpenChange={setAssignLearnersDialogOpen}
-            coach={selectedCoach}
-          />
+          <>
+            {console.log("Selected coach for dialog:", JSON.stringify(selectedCoach))}
+            <AssignLearnersDialog
+              open={assignLearnersDialogOpen}
+              onOpenChange={setAssignLearnersDialogOpen}
+              coach={selectedCoach}
+            />
+          </>
         )}
       </div>
     </DashboardLayout>
