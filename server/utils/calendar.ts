@@ -567,13 +567,23 @@ NOTE: This cancellation has been sent from the Learning Management System. Pleas
             {
               filename: 'cancellation.ics',
               content: Buffer.from(icalContent).toString('base64'),
-              contentType: 'text/calendar',
-              disposition: 'attachment'
+              contentType: 'text/calendar; method=CANCEL; component=VEVENT',
+              disposition: 'attachment',
+              contentId: 'calendar-cancellation'
             }
           ],
           // Add calendar-related headers to improve compatibility
           customArgs: {
             "calendar-event-type": "CANCELLED"
+          },
+          // Add mail settings to improve delivery reliability
+          mail_settings: {
+            bypass_list_management: {
+              enable: true // Bypass list management for important calendar notifications
+            },
+            sandbox_mode: {
+              enable: false // Ensure we're sending real emails
+            }
           }
         });
       } catch (emailError) {
@@ -853,7 +863,7 @@ NOTE: This invitation was sent from the Learning Management System. Please mark 
           'X-Calendar-Msg-Type': 'REQUEST'
         };
 
-        // Send email using SendGrid
+        // Send email using SendGrid with improved options
         return await sendEmail({
           to: recipientEmail,
           from: {
@@ -875,6 +885,15 @@ NOTE: This invitation was sent from the Learning Management System. Please mark 
           ],
           customArgs: {
             "calendar-event-type": "INVITATION"
+          },
+          // Add mail settings to improve delivery reliability
+          mail_settings: {
+            bypass_list_management: {
+              enable: true // Bypass list management for important calendar notifications
+            },
+            sandbox_mode: {
+              enable: false // Ensure we're sending real emails
+            }
           }
         });
       } catch (emailError) {

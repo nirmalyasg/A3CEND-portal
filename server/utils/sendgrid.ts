@@ -41,6 +41,15 @@ interface EmailOptions {
   categories?: string[]; // SendGrid categories for email classification
   sendAt?: number; // Schedule email delivery for future timestamp
   templateId?: string; // SendGrid template ID if using templates
+  // Mail settings for enhanced delivery control
+  mail_settings?: {
+    bypass_list_management?: {
+      enable: boolean;
+    };
+    sandbox_mode?: {
+      enable: boolean;
+    };
+  };
 }
 
 /**
@@ -110,12 +119,9 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
       subject: options.subject,
       text: options.text || '',
       html: options.html || '',
-      mail_settings: {
+      mail_settings: options.mail_settings || {
         bypass_list_management: {
           enable: true // Bypass unsubscribe/spam lists for important calendar emails
-        },
-        bypass_spam_management: {
-          enable: true // Ensure calendar emails are delivered
         },
         sandbox_mode: {
           enable: false // Make sure we're sending real emails, not testing
