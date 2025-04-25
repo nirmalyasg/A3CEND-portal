@@ -184,12 +184,49 @@ assessmentReportRouter.get("/:id/download", async (req, res) => {
       });
     }
 
-    // TODO: Generate PDF version of the report
-    // For now, return a message saying this feature is coming soon
-    return res.status(200).json({
-      success: false,
-      message: "PDF download feature is coming soon"
-    });
+    try {
+      // Get the report data
+      const report = await storage.getAssessmentReportById(reportId);
+      
+      if (!report) {
+        return res.status(404).json({
+          success: false,
+          message: "Assessment report not found"
+        });
+      }
+      
+      // Get the associated assessment assignment
+      const assignment = await storage.getAssessmentAssignmentForReport(reportId);
+      
+      if (!assignment) {
+        return res.status(404).json({
+          success: false,
+          message: "Associated assessment assignment not found"
+        });
+      }
+      
+      // Use the assessment assignment download endpoint
+      const downloadResult = await storage.downloadAssessmentReport(assignment.id);
+      
+      if (!downloadResult.success) {
+        return res.status(500).json({
+          success: false,
+          message: downloadResult.error || "Failed to generate PDF report"
+        });
+      }
+      
+      return res.status(200).json({
+        success: true,
+        data: { url: downloadResult.url }
+      });
+    } catch (pdfError) {
+      console.error("[Assessment Report] Error generating PDF:", pdfError);
+      return res.status(500).json({
+        success: false,
+        message: "Failed to generate PDF report",
+        error: pdfError instanceof Error ? pdfError.message : "Unknown error"
+      });
+    }
   } catch (error) {
     console.error("[Assessment Report] Error:", error);
     return res.status(500).json({
