@@ -54,9 +54,9 @@ export async function uploadReportToS3(
       // Log upload error details
       console.log('[ReportUploader] Falling back to static URL delivery');
       
-      // Return a static URL for demonstration (real implementation would use S3 signed URLs)
+      // Return a static URL that will serve the PDF directly from our server
       // This ensures the functionality works even if S3 upload fails
-      const staticUrl = `/api/assessments/360/report/${reportId}/static-pdf`;
+      const staticUrl = `/api/assessment-reports/${reportId}/static-pdf`;
       console.log(`[ReportUploader] Using static download URL: ${staticUrl}`);
       return staticUrl;
     }

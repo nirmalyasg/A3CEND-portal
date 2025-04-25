@@ -202,6 +202,7 @@ export default function AssessmentAssignmentPage() {
     mutationFn: async () => {
       // Use the assignments route directly
       const url = `/api/assessments-360/assignments/${assignmentId}/report/download`;
+      console.log(`Requesting PDF download from: ${url}`);
       return apiRequest(
         url,
         {
@@ -210,19 +211,23 @@ export default function AssessmentAssignmentPage() {
         });
     },
     onSuccess: (data) => {
-      if (data.url) {
-        window.open(data.url, "_blank");
+      if (data?.data?.url) {
+        console.log(`Report URL received: ${data.data.url}`);
+        window.open(data.data.url, "_blank");
       } else {
+        console.error("No valid URL received in response:", data);
         toast({
-          title: "No report URL available",
+          title: "Error downloading report",
+          description: "Could not get a valid download URL. Please try again.",
           variant: "destructive",
         });
       }
     },
-    onError: (error: Error) => {
+    onError: (error) => {
+      console.error("Error downloading report:", error);
       toast({
-        title: "Failed to download report",
-        description: error.message,
+        title: "Error downloading report",
+        description: "An error occurred while downloading the report. Please try again.",
         variant: "destructive",
       });
     },
