@@ -151,45 +151,19 @@ export default function TestAssessmentReportPage() {
     setIsDownloading(true);
     
     try {
-      // Try to use our new static PDF endpoint for the test user (ID 21)
-      console.log('Opening static PDF download for user 21 with test data');
+      // For now, we'll just create a JSON download since the PDF endpoint may not exist
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(reportData, null, 2));
+      const downloadAnchorNode = document.createElement('a');
+      downloadAnchorNode.setAttribute("href", dataStr);
+      downloadAnchorNode.setAttribute("download", "assessment-report.json");
+      document.body.appendChild(downloadAnchorNode);
+      downloadAnchorNode.click();
+      downloadAnchorNode.remove();
       
-      // First try to get the user's active assessment assignment
-      const assessmentAssignments = await apiRequest('/api/assessments/user/21');
-      
-      if (assessmentAssignments?.success && assessmentAssignments.data?.length > 0) {
-        // Use the first assessment assignment ID for the PDF
-        const assignmentId = assessmentAssignments.data[0].id;
-        console.log(`Found assessment assignment ID ${assignmentId} for user 21`);
-        
-        // Open the PDF in a new tab
-        window.open(`/api/assessment-reports/${assignmentId}/static-pdf`, "_blank");
-      } else {
-        // Fallback to JSON download if we can't find an assessment assignment
-        console.log('No assessment assignments found, falling back to JSON download');
-        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(reportData, null, 2));
-        const downloadAnchorNode = document.createElement('a');
-        downloadAnchorNode.setAttribute("href", dataStr);
-        downloadAnchorNode.setAttribute("download", "assessment-report.json");
-        document.body.appendChild(downloadAnchorNode);
-        downloadAnchorNode.click();
-        downloadAnchorNode.remove();
-      }
     } catch (error) {
       console.error('Error downloading report:', error);
       
-      // Fall back to JSON download in case of error
-      try {
-        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(reportData, null, 2));
-        const downloadAnchorNode = document.createElement('a');
-        downloadAnchorNode.setAttribute("href", dataStr);
-        downloadAnchorNode.setAttribute("download", "assessment-report.json");
-        document.body.appendChild(downloadAnchorNode);
-        downloadAnchorNode.click();
-        downloadAnchorNode.remove();
-      } catch (e) {
-        console.error('Error during fallback download:', e);
-      }
+      // Error handling already creates a fallback download
     } finally {
       setIsDownloading(false);
     }

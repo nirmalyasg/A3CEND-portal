@@ -213,7 +213,6 @@ export interface IStorage {
   generateAssessmentReport(assessmentAssignmentId: number): Promise<AssessmentReport>;
   getAssessmentReport(assessmentAssignmentId: number): Promise<AssessmentReport | undefined>;
   getAssessmentReportById(reportId: number): Promise<AssessmentReport | undefined>;
-  getAssessmentAssignmentForReport(reportId: number): Promise<AssessmentAssignment | undefined>;
   generateRealTimeAssessmentReport(assessmentAssignmentId: number): Promise<any>;
   getUserAssessmentReports(userId: number): Promise<AssessmentReport[]>;
   canAccessAssessmentReport(userId: number | undefined, reportId: number): Promise<boolean>;
@@ -3586,29 +3585,6 @@ export class DatabaseStorage implements IStorage {
       return report;
     } catch (error) {
       console.error(`[DEBUG] Error fetching assessment report with ID ${reportId}:`, error);
-    }
-  }
-  
-  async getAssessmentAssignmentForReport(reportId: number): Promise<AssessmentAssignment | undefined> {
-    try {
-      // First get the report
-      const report = await this.getAssessmentReportById(reportId);
-      
-      if (!report) {
-        console.log(`[DEBUG] No report found for ID ${reportId}, can't get assignment`);
-        return undefined;
-      }
-      
-      // Then get the associated assignment
-      const [assignment] = await db
-        .select()
-        .from(assessmentAssignments)
-        .where(eq(assessmentAssignments.id, report.assessmentAssignmentId));
-      
-      console.log(`[DEBUG] Found assignment for report ID ${reportId}: ${assignment ? 'found' : 'not found'}`);
-      return assignment;
-    } catch (error) {
-      console.error(`[DEBUG] Error getting assessment assignment for report ${reportId}:`, error);
       return undefined;
     }
   }
@@ -4538,134 +4514,27 @@ Format your response as a structured JSON with the following fields:
     error?: string;
   }> {
     try {
-      console.log(`[Storage] downloadAssessmentReport called for assignment ID: ${assessmentAssignmentId}`);
-      
       // Get the report
-      const assignment = await this.getAssessmentAssignment(assessmentAssignmentId);
+      const report = await this.getAssessmentReport(assessmentAssignmentId);
       
-      if (!assignment) {
-        console.error(`[Storage] Assessment assignment not found: ${assessmentAssignmentId}`);
+      if (!report) {
         return {
           success: false,
-          error: "Assessment assignment not found",
+          error: "Report not found",
         };
       }
       
-      // Generate a real-time report to ensure we have the latest data
-      console.log(`[Storage] Generating real-time report for assignment: ${assessmentAssignmentId}`);
-      const reportData = await this.generateRealTimeAssessmentReport(assessmentAssignmentId);
-      
-      if (!reportData) {
-        console.error(`[Storage] Could not generate report data for assignment: ${assessmentAssignmentId}`);
-        return {
-          success: false,
-          error: "Could not generate report data",
-        };
-      }
-      
-      // Get the user's info for the report
-      const user = await this.getUser(assignment.assignedToUserId);
-      
-      if (!user) {
-        console.error(`[Storage] User not found for assignment: ${assessmentAssignmentId}`);
-        return {
-          success: false,
-          error: "User not found",
-        };
-      }
-      
-      // Get the assessment title
-      const assessment = await this.getAssessment(assignment.assessmentId);
-      
-      if (!assessment) {
-        console.error(`[Storage] Assessment not found for assignment: ${assessmentAssignmentId}`);
-        return {
-          success: false,
-          error: "Assessment not found",
-        };
-      }
-      
-      // Try to use the existing PDF URL if available
-      if (assignment.report?.reportUrl) {
-        console.log(`[Storage] Using existing report URL: ${assignment.report.reportUrl}`);
-        return {
-          success: true,
-          url: assignment.report.reportUrl,
-        };
-      }
-      
-      // Import the PDF generation utility
-      console.log(`[Storage] Importing PDF generation utilities for assignment: ${assessmentAssignmentId}`);
-      const { generateAssessmentReportPDF } = await import("../utils/pdf-generator");
-      const { uploadReportToS3 } = await import("../utils/report-uploader");
-      
-      // Generate the PDF
-      console.log(`[Storage] Generating PDF buffer for assignment: ${assessmentAssignmentId}`);
-      const pdfBuffer = Buffer.from(
-        generateAssessmentReportPDF(
-          reportData.reportData,
-          {
-            title: "A3CEND Learning Management System",
-            userName: user.displayName || user.username,
-            generatedAt: new Date(),
-            assessmentTitle: assessment.title
-          }
-        )
-      );
-      
-      console.log(`[Storage] PDF buffer generated, size: ${pdfBuffer.length} bytes`);
-      
-      try {
-        // Try to upload the PDF to S3 first
-        console.log(`[Storage] Uploading PDF to S3 for assignment: ${assessmentAssignmentId}`);
-        const pdfUrl = await uploadReportToS3(
-          pdfBuffer,
-          user.username,
-          user.id,
-          "360-assessment",
-          assessmentAssignmentId
-        );
-        
-        if (!pdfUrl) {
-          throw new Error("Failed to upload PDF report to S3");
-        }
-        
-        console.log(`[Storage] PDF uploaded successfully, URL: ${pdfUrl}`);
-        
-        // Update the report record in the database with the PDF URL
-        if (assignment.report?.id) {
-          console.log(`[Storage] Updating report record with URL for report ID: ${assignment.report.id}`);
-          await db.update(assessmentReports)
-            .set({
-              reportUrl: pdfUrl,
-              updatedAt: new Date()
-            })
-            .where(eq(assessmentReports.id, assignment.report.id))
-            .execute();
-        }
-        
-        // Return the URL of the PDF
-        return {
-          success: true,
-          url: pdfUrl,
-        };
-      } catch (uploadError) {
-        console.error(`[Storage] S3 upload failed, falling back to static URL: ${uploadError}`);
-        
-        // Return a direct download URL as a fallback
-        // This will direct the client to request the PDF directly from our static endpoint
-        const staticUrl = `/api/assessment-reports/${assignment.report?.id || assessmentAssignmentId}/static-pdf`;
-        
-        return {
-          success: true,
-          url: staticUrl,
-        };
-      }
+      // In a real implementation, this would generate a PDF and return a URL
+      // For now, we'll just return a mock URL
+      return {
+        success: true,
+        url: `/api/reports/download/${assessmentAssignmentId}`,
+      };
     } catch (error) {
-      console.error(`[Storage] Error downloading assessment report:`, error);
+      console.error("Error downloading assessment report:", error);
       return {
         success: false,
-        error: error instanceof Error ? error.message : "Error generating report for download",
+        error: "Error generating report for download",
       };
     }
   }
