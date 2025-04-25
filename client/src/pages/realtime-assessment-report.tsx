@@ -88,11 +88,15 @@ const RealTimeAssessmentReportPage: React.FC = () => {
   const handleDownload = async () => {
     try {
       setIsDownloading(true);
-      // We can add PDF download functionality in the future
-      await new Promise(resolve => setTimeout(resolve, 1000)); // Simple delay for demo
-      alert('PDF download feature is coming soon!');
+      
+      // First try the static-pdf endpoint directly - this works even for in-progress assessments
+      console.log(`Opening static PDF download for assignment ID ${parsedAssignmentId}`);
+      
+      // Open PDF in a new tab
+      window.open(`/api/assessment-reports/${parsedAssignmentId}/static-pdf`, "_blank");
     } catch (error) {
       console.error("Error downloading report:", error);
+      alert('Failed to download the report. Please try again later.');
     } finally {
       setIsDownloading(false);
     }
