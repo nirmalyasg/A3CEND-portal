@@ -1,6 +1,9 @@
-import jsPDF from 'jspdf';
+import * as jsPDFModule from 'jspdf';
 import 'jspdf-autotable';
 import { autoTable } from 'jspdf-autotable';
+
+// Fix the import issue with jsPDF
+const jsPDF = jsPDFModule.default || jsPDFModule;
 
 interface ReportSummary {
   overallScore: number;
