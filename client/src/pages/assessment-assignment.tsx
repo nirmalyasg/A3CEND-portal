@@ -203,7 +203,7 @@ export default function AssessmentAssignmentPage() {
       // Decide which endpoint to use based on assessment completion status
       let url;
       
-      if (assignment.status === "completed") {
+      if (assignment?.status === "completed") {
         // For completed assessments, use the normal download endpoint
         url = `/api/assessments-360/assignments/${assignmentId}/report/download`;
       } else {
