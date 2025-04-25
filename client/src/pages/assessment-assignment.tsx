@@ -200,8 +200,21 @@ export default function AssessmentAssignmentPage() {
 
   const downloadReportMutation = useMutation({
     mutationFn: async () => {
-      // Use the assignments route directly
-      const url = `/api/assessments-360/assignments/${assignmentId}/report/download`;
+      // Decide which endpoint to use based on assessment completion status
+      let url;
+      
+      if (assignment.status === "completed") {
+        // For completed assessments, use the normal download endpoint
+        url = `/api/assessments-360/assignments/${assignmentId}/report/download`;
+      } else {
+        // For in-progress assessments, use the static PDF endpoint directly
+        // This will generate a real-time report even if the assessment isn't complete
+        url = `/api/assessment-reports/${assignmentId}/static-pdf`;
+        
+        // Return a special flag to indicate we're using the direct download method
+        return { success: true, data: { directDownload: true } };
+      }
+      
       console.log(`Requesting PDF download from: ${url}`);
       return apiRequest(
         url,
@@ -211,6 +224,15 @@ export default function AssessmentAssignmentPage() {
         });
     },
     onSuccess: (data) => {
+      // Handle direct download case (static-pdf endpoint)
+      if (data?.data?.directDownload) {
+        console.log(`Using direct download for in-progress assessment`);
+        // For in-progress assessments, redirect to the static PDF endpoint
+        window.open(`/api/assessment-reports/${assignmentId}/static-pdf`, "_blank");
+        return;
+      }
+      
+      // Regular S3 URL case
       if (data?.data?.url) {
         console.log(`Report URL received: ${data.data.url}`);
         window.open(data.data.url, "_blank");
@@ -227,7 +249,7 @@ export default function AssessmentAssignmentPage() {
       console.error("Error downloading report:", error);
       toast({
         title: "Error downloading report",
-        description: "An error occurred while downloading the report. Please try again.",
+        description: "An error occurred while downloading the report. Please try again later.",
         variant: "destructive",
       });
     },

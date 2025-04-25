@@ -83,26 +83,38 @@ assessmentReportRouter.get("/:id/download", requireAuth, async (req: Request, re
   }
 });
 
-// Serve a PDF report directly as a static file - fallback method
+// Serve a PDF report directly as a static file - fallback method that works for in-progress assessments
 assessmentReportRouter.get("/:id/static-pdf", requireAuth, async (req: Request, res: Response) => {
   try {
     console.log(`[Report Router] Static PDF download for report ID: ${req.params.id}, User: ${req.user?.id}`);
     const reportId = parseInt(req.params.id);
     
-    // Check if the user has permission to access this report
-    const canAccess = await storage.canAccessAssessmentReport(req.user?.id, reportId);
-    if (!canAccess && !req.user?.isAdmin) {
-      return res.status(403).json({ success: false, error: "You don't have permission to download this report" });
+    // Determine if we're working with a report ID or assignment ID
+    // First, check if it's a report ID
+    let assignment = await storage.getAssessmentAssignmentForReport(reportId);
+    
+    // If no assignment found by report ID, treat the ID as an assignment ID directly
+    if (!assignment) {
+      console.log(`[Report Router] No report found with ID ${reportId}, treating as assignment ID`);
+      assignment = await storage.getAssessmentAssignment(reportId);
+      
+      if (!assignment) {
+        return res.status(404).json({ success: false, error: "Assessment assignment not found" });
+      }
     }
     
-    // Get the associated assessment assignment
-    const assignment = await storage.getAssessmentAssignmentForReport(reportId);
-    if (!assignment) {
-      return res.status(404).json({ success: false, error: "Associated assessment assignment not found" });
+    // Check if the user has permission to access this assignment
+    const isOwner = assignment.assignedToUserId === req.user?.id;
+    const isAssigner = assignment.assignedByUserId === req.user?.id;
+    
+    if (!isOwner && !isAssigner && !req.user?.isAdmin) {
+      return res.status(403).json({ success: false, error: "You don't have permission to access this report" });
     }
     
     try {
-      // Generate real-time report
+      console.log(`[Report Router] Generating PDF for assignment ID: ${assignment.id}`);
+      
+      // Generate real-time report from currently available data
       const reportData = await storage.generateRealTimeAssessmentReport(assignment.id);
       if (!reportData) {
         return res.status(404).json({ success: false, error: "Could not generate report data" });
@@ -123,15 +135,24 @@ assessmentReportRouter.get("/:id/static-pdf", requireAuth, async (req: Request, 
       // Import the PDF generation utility
       const { generateAssessmentReportPDF } = await import("../utils/pdf-generator");
       
+      // Add a notice if the assessment is in progress
+      const isInProgress = assignment.status === "in_progress";
+      let title = "A3CEND Learning Management System";
+      
+      if (isInProgress) {
+        // Add "DRAFT" or "IN PROGRESS" indication in the title
+        title = "A3CEND Learning Management System - PROGRESS REPORT";
+      }
+      
       // Generate the PDF
       const pdfBuffer = Buffer.from(
         generateAssessmentReportPDF(
           reportData.reportData,
           {
-            title: "A3CEND Learning Management System",
+            title: title,
             userName: user.displayName || user.username,
             generatedAt: new Date(),
-            assessmentTitle: assessment.title
+            assessmentTitle: `${assessment.title}${isInProgress ? ' (In Progress)' : ''}`
           }
         )
       );
@@ -140,7 +161,7 @@ assessmentReportRouter.get("/:id/static-pdf", requireAuth, async (req: Request, 
       
       // Set response headers for PDF
       res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `attachment; filename="assessment-report-${reportId}.pdf"`);
+      res.setHeader('Content-Disposition', `attachment; filename="assessment-report-${assignment.id}.pdf"`);
       res.setHeader('Content-Length', pdfBuffer.length);
       
       // Send the PDF directly
