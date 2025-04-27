@@ -2185,6 +2185,38 @@ export default function CoachDashboard() {
                 
                 {coachProfile?.availability?.availabilitySlots && coachProfile.availability.availabilitySlots.length > 0 ? (
                   <div className="space-y-4">
+                    {/* Availability Summary Statistics */}
+                    <div className="flex flex-wrap gap-2 p-3 bg-slate-50 rounded-lg mb-2">
+                      <div className="flex items-center">
+                        <span className="font-medium text-sm">Slots Summary:</span>
+                      </div>
+                      <Badge variant="outline" className="bg-white">
+                        Total: {coachProfile.availability.availabilitySlots.length}
+                      </Badge>
+                      <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                        Available: {coachProfile.availability.availabilitySlots.filter(s => s.status === 'available').length}
+                      </Badge>
+                      <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+                        Booked: {coachProfile.availability.availabilitySlots.filter(s => s.status === 'booked').length}
+                      </Badge>
+                      <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">
+                        Tentative: {coachProfile.availability.availabilitySlots.filter(s => s.status === 'tentative').length}
+                      </Badge>
+                    </div>
+                    
+                    {/* Filter buttons for availability types */}
+                    <div className="flex flex-wrap gap-2 mb-4">
+                      <Button variant="outline" size="sm" className="bg-white">
+                        All Slots
+                      </Button>
+                      <Button variant="outline" size="sm" className="bg-green-50 text-green-700 border-green-200">
+                        Available Only
+                      </Button>
+                      <Button variant="outline" size="sm" className="bg-blue-50 text-blue-700 border-blue-200">
+                        Booked Only
+                      </Button>
+                    </div>
+                    
                     {coachProfile.availability.availabilitySlots
                       // Important: Sort by date+time for clear presentation
                       .sort((a, b) => {
@@ -2274,9 +2306,11 @@ export default function CoachDashboard() {
                             )}
                             {/* For booked slots, show session information instead of delete button */}
                             {isBooked && !isPastSlot && (
-                              <span className="text-xs italic text-blue-600">
-                                Session booked
-                              </span>
+                              <div className="flex items-center">
+                                <span className="px-2 py-1 rounded-md text-xs bg-blue-100 text-blue-700 font-medium">
+                                  Booked Session #{slot.sessionId || ''}
+                                </span>
+                              </div>
                             )}
                             {isPastSlot && (
                               <span className="text-xs text-gray-500 italic">Expired</span>

@@ -1163,6 +1163,41 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                               )}
                             </div>
                           ))}
+                          
+                          {/* Booked Slots Section (only visible to coaches and admins) */}
+                          {(user?.isAdmin || user?.id === coach.userId) && coach.availability.availabilitySlots.filter(s => s.status === 'booked').length > 0 && (
+                            <>
+                              <h4 className="text-sm font-medium mt-6 border-t pt-4">Booked Slots</h4>
+                              <div className="text-xs text-muted-foreground mb-2">
+                                These slots are booked and not visible to other learners
+                              </div>
+                              {coach.availability.availabilitySlots
+                                .filter(slot => slot.status === 'booked')
+                                .sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime))
+                                .map((slot, index) => (
+                                  <div 
+                                    key={`booked-${index}`} 
+                                    className="flex items-center justify-between p-2 border border-blue-200 rounded-md bg-blue-50"
+                                  >
+                                    <div className="flex items-center">
+                                      <CalendarDays className="h-4 w-4 mr-2 text-blue-600" />
+                                      <span>{new Date(slot.date).toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'})}, {slot.startTime} - {slot.endTime}</span>
+                                      <div className="flex items-center ml-2">
+                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                          Booked
+                                        </span>
+                                        {slot.sessionId && (
+                                          <span className="ml-1 text-xs text-blue-700">
+                                            Session #{slot.sessionId}
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </div>
+                                ))
+                              }
+                            </>
+                          )}
                       </div>
                     ) : (
                       <p className="text-sm text-muted-foreground">No specific availability slots listed.</p>
@@ -1320,7 +1355,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                           availableSlots
                             .filter(slot => {
                               const isAvailable = slot.status === 'available';
-                              console.log(`[DROPDOWN DEBUG] Slot ${slot.date} ${slot.startTime}-${slot.endTime} status: ${slot.status}, isAvailable: ${isAvailable}`);
+                              console.log(`[DROPDOWN DEBUG] Slot ${slot.date} ${slot.startTime}-${slot.endTime} status: ${slot.status}, isAvailable: ${isAvailable}, sessionId: ${slot.sessionId || 'none'}`);
                               return isAvailable;
                             })
                             .map((slot, index) => (
