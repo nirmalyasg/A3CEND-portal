@@ -520,12 +520,19 @@ interface AvailabilitySlot {
   date: string;
   startTime: string;
   endTime: string;
+  status: 'available' | 'booked' | 'tentative';
+  sessionId?: number;
 }
 
 // Coach recurring availability interface
 interface RecurringAvailability {
   day: string; // Monday, Tuesday, etc.
-  slots: { start: string; end: string }[];
+  slots: { 
+    start: string; 
+    end: string;
+    startTime?: string; // For compatibility with the other interface
+    endTime?: string;   // For compatibility with the other interface
+  }[];
 }
 
 // Complete coach availability interface
