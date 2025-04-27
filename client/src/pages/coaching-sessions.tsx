@@ -647,13 +647,16 @@ export function ScheduleSessionForm({ onScheduled, initialCoachId }: { onSchedul
       
       // Process specific date slots (availabilitySlots)
       if (availability.availabilitySlots && availability.availabilitySlots.length > 0) {
-        availability.availabilitySlots.forEach(slot => {
-          const dateStr = slot.date;
-          const startTime = slot.startTime;
-          // Create datetime string in format YYYY-MM-DDThh:mm
-          const datetimeStr = `${dateStr}T${startTime}`;
-          availableSlots.push(datetimeStr);
-        });
+        // Filter to only include slots with status 'available'
+        availability.availabilitySlots
+          .filter(slot => slot.status === 'available')
+          .forEach(slot => {
+            const dateStr = slot.date;
+            const startTime = slot.startTime;
+            // Create datetime string in format YYYY-MM-DDThh:mm
+            const datetimeStr = `${dateStr}T${startTime}`;
+            availableSlots.push(datetimeStr);
+          });
       }
       
       // Process recurring weekly slots (recurringAvailability)
