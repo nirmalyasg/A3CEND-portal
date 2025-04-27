@@ -2476,15 +2476,18 @@ export function registerRoutes(app: Express): Server {
       // Get all scheduled coaching sessions for this coach
       const { db } = await import('./db');
       const { coachingSessions } = await import('@shared/schema');
-      const { eq, and, gte } = await import('drizzle-orm');
+      const { eq, and, gte, or } = await import('drizzle-orm');
       
-      // Get active coaching sessions for this coach (scheduled, not cancelled)
+      // Get active coaching sessions for this coach (scheduled or confirmed, not cancelled)
       const activeSessions = await db.select()
         .from(coachingSessions)
         .where(
           and(
             eq(coachingSessions.coachId, id),
-            eq(coachingSessions.status, 'scheduled'),
+            or(
+              eq(coachingSessions.status, 'scheduled'),
+              eq(coachingSessions.status, 'confirmed')
+            ),
             gte(coachingSessions.scheduledAt, new Date(new Date().setHours(0, 0, 0, 0))) // Only get today or future sessions
           )
         );
@@ -2492,8 +2495,17 @@ export function registerRoutes(app: Express): Server {
       console.log(`[API] Found ${activeSessions.length} active coaching sessions for coach ${id}`);
       
       // Mark slots as booked if they correspond to scheduled sessions
-      if (availability.availabilitySlots && availability.availabilitySlots.length > 0 && activeSessions.length > 0) {
+      if (availability.availabilitySlots && availability.availabilitySlots.length > 0) {
+        // Log all slots before processing for debugging
+        console.log(`[API] All coach availability slots before processing: ${JSON.stringify(availability.availabilitySlots)}`);
+        
         availability.availabilitySlots = availability.availabilitySlots.map(slot => {
+          // If the slot is already marked as booked or tentative, don't change it
+          if (slot.status === 'booked' || slot.status === 'tentative') {
+            console.log(`[API] Slot ${slot.date} ${slot.startTime} is already marked as ${slot.status}`);
+            return slot;
+          }
+          
           // Check each session to see if it matches this slot
           for (const session of activeSessions) {
             const sessionDate = new Date(session.scheduledAt);

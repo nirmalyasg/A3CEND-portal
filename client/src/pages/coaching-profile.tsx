@@ -1077,13 +1077,20 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                   {/* Specific availability slots */}
                   <div>
                     <h3 className="font-medium text-[#04aac4] mb-2">Available Slots</h3>
+                    {console.log("[PROFILE DEBUG] All availability slots for profile display:", coach.availability?.availabilitySlots)}
                     {coach.availability?.availabilitySlots && coach.availability.availabilitySlots.length > 0 ? (
                       <div className="grid gap-2">
                         {coach.availability.availabilitySlots
                           .filter(slot => {
+                            // Log each slot for debugging
+                            console.log(`[PROFILE DEBUG] Checking slot ${slot.date} ${slot.startTime} status: ${slot.status}`);
+                            
                             // Filter by status - ONLY available slots should be shown
                             // This ensures booked/tentative slots never appear to users
-                            if (slot.status !== 'available') return false;
+                            if (slot.status !== 'available') {
+                              console.log(`[PROFILE DEBUG] Rejecting slot ${slot.date} ${slot.startTime} with status: ${slot.status}`);
+                              return false;
+                            }
                             
                             // Filter by date (only show current day or future dates)
                             const now = new Date();
