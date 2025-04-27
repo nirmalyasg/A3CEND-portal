@@ -245,15 +245,21 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
   // Extract available slots from coach data
   useEffect(() => {
     if (coach?.availability?.availabilitySlots) {
+      console.log("[SLOT DEBUG] Processing all slots:", JSON.stringify(coach.availability.availabilitySlots));
       const today = new Date();
       today.setHours(0, 0, 0, 0); // Set to beginning of current day for proper comparison
       
       // Filter to only include 'available' slots that are today or in the future
       const slots = coach.availability.availabilitySlots
         .filter(slot => {
-          // Filter by status - strictly check for 'available' status
-          // This is critical to ensure booked slots don't appear in available list
-          if (slot.status !== 'available') return false;
+          console.log(`[SLOT DEBUG] Checking slot: ${slot.date} ${slot.startTime}-${slot.endTime}, status: ${slot.status}`);
+          
+          // CRITICAL CHECK: Strict status filtering
+          // The slot MUST be explicitly marked as 'available' (not 'booked', not 'tentative')
+          if (slot.status !== 'available') {
+            console.log(`[SLOT DEBUG] Rejecting slot with non-available status: ${slot.status}`);
+            return false;
+          }
           
           // Filter by date (only show current day or future dates)
           const slotDate = new Date(slot.date);
@@ -265,11 +271,19 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
             // Check if the slot start time is in the past
             const [hours, minutes] = slot.startTime.split(':').map(Number);
             if (hours < now.getHours() || (hours === now.getHours() && minutes < now.getMinutes())) {
+              console.log(`[SLOT DEBUG] Rejecting past time slot: ${slot.startTime}`);
               return false;
             }
           }
           
-          return slotDate >= today;
+          // Check if the date is in the past
+          if (slotDate < today) {
+            console.log(`[SLOT DEBUG] Rejecting past date: ${slot.date}`);
+            return false;
+          }
+          
+          console.log(`[SLOT DEBUG] Accepting available slot: ${slot.date} ${slot.startTime}`);
+          return true;
         })
         .map(slot => ({
           date: slot.date,
@@ -1279,15 +1293,23 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
+                        {console.log("[DROPDOWN DEBUG] Available slots for dropdown:", availableSlots)}
                         {availableSlots.length > 0 ? (
-                          availableSlots.map((slot, index) => (
-                            <SelectItem 
-                              key={index} 
-                              value={`${slot.date} ${slot.startTime}-${slot.endTime}`}
-                            >
-                              {format(new Date(slot.date), "MMM d, yyyy")} {slot.startTime}-{slot.endTime}
-                            </SelectItem>
-                          ))
+                          // Make sure we only display slots with status='available'
+                          availableSlots
+                            .filter(slot => {
+                              const isAvailable = slot.status === 'available';
+                              console.log(`[DROPDOWN DEBUG] Slot ${slot.date} ${slot.startTime}-${slot.endTime} status: ${slot.status}, isAvailable: ${isAvailable}`);
+                              return isAvailable;
+                            })
+                            .map((slot, index) => (
+                              <SelectItem 
+                                key={`slot-${slot.date}-${slot.startTime}-${index}`} 
+                                value={`${slot.date} ${slot.startTime}-${slot.endTime}`}
+                              >
+                                {format(new Date(slot.date), "MMM d, yyyy")} {slot.startTime}-{slot.endTime}
+                              </SelectItem>
+                            ))
                         ) : (
                           <SelectItem value="no-slots" disabled>
                             No available time slots
