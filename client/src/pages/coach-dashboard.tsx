@@ -2190,11 +2190,15 @@ export default function CoachDashboard() {
                         const now = new Date();
                         const slotEndTime = new Date(`${slot.date}T${slot.endTime}`);
                         const isPastSlot = slotEndTime < now;
+                        
+                        // Clearly identify booked and tentative slots for visual distinction
                         const isBooked = slot.status === 'booked';
                         const isTentative = slot.status === 'tentative';
+                        const isAvailable = slot.status === 'available';
                         
                         // Create a unique key to help React track items properly
-                        const slotKey = `slot-${slot.date}-${slot.startTime}-${index}`;
+                        // Include the status in the key to ensure proper tracking when status changes
+                        const slotKey = `slot-${slot.date}-${slot.startTime}-${slot.status}-${index}`;
                         
                         return (
                           <div 
@@ -2233,7 +2237,8 @@ export default function CoachDashboard() {
                                 )}
                               </div>
                             </div>
-                            {slot.status === 'available' && !isPastSlot && (
+                            {/* Only allow removing available (not booked) slots that aren't in the past */}
+                            {isAvailable && !isPastSlot && (
                               <Button 
                                 variant="outline" 
                                 size="sm"
@@ -2246,6 +2251,12 @@ export default function CoachDashboard() {
                                   <Trash2 className="h-4 w-4" />
                                 )}
                               </Button>
+                            )}
+                            {/* For booked slots, show session information instead of delete button */}
+                            {isBooked && !isPastSlot && (
+                              <span className="text-xs italic text-blue-600">
+                                Session booked
+                              </span>
                             )}
                             {isPastSlot && (
                               <span className="text-xs text-gray-500 italic">Expired</span>

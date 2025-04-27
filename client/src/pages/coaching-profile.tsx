@@ -251,12 +251,24 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
       // Filter to only include 'available' slots that are today or in the future
       const slots = coach.availability.availabilitySlots
         .filter(slot => {
-          // Filter by status
+          // Filter by status - strictly check for 'available' status
+          // This is critical to ensure booked slots don't appear in available list
           if (slot.status !== 'available') return false;
           
           // Filter by date (only show current day or future dates)
           const slotDate = new Date(slot.date);
           slotDate.setHours(0, 0, 0, 0); // Set to beginning of day for comparison
+          
+          // For today's slots, also filter by time to avoid showing past slots
+          const now = new Date();
+          if (slotDate.getTime() === today.getTime()) {
+            // Check if the slot start time is in the past
+            const [hours, minutes] = slot.startTime.split(':').map(Number);
+            if (hours < now.getHours() || (hours === now.getHours() && minutes < now.getMinutes())) {
+              return false;
+            }
+          }
+          
           return slotDate >= today;
         })
         .map(slot => ({
@@ -1060,10 +1072,25 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                             if (slot.status !== 'available') return false;
                             
                             // Filter by date (only show current day or future dates)
-                            const today = new Date();
-                            today.setHours(0, 0, 0, 0); // Set to beginning of current day
+                            const now = new Date();
+                            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
                             const slotDate = new Date(slot.date);
-                            slotDate.setHours(0, 0, 0, 0); // Set to beginning of day
+                            
+                            // For today's slots, also check the time to prevent showing slots that have already passed
+                            if (slotDate.getFullYear() === today.getFullYear() && 
+                                slotDate.getMonth() === today.getMonth() && 
+                                slotDate.getDate() === today.getDate()) {
+                              // Parse time from the slot
+                              const [hours, minutes] = slot.startTime.split(':').map(Number);
+                              
+                              // Check if slot start time is in the past
+                              if (hours < now.getHours() || 
+                                  (hours === now.getHours() && minutes <= now.getMinutes())) {
+                                return false; // Skip slots that have already started/passed
+                              }
+                            }
+                            
+                            // Only include future dates (today or later)
                             return slotDate >= today;
                           })
                           .sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime))
