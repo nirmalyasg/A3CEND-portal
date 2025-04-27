@@ -1308,7 +1308,14 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                       </FormControl>
                       <SelectContent>
                         {console.log("[DROPDOWN DEBUG] Available slots for dropdown:", availableSlots)}
-                        {availableSlots.length > 0 ? (
+                        
+                        {/* Display debug slot counts */}
+                        <div className="px-2 py-1 mb-1 text-xs text-muted-foreground bg-slate-50 border-b">
+                          <span className="font-medium">Status:</span> {availableSlots.filter(s => s.status === 'available').length} available, 
+                          {availableSlots.filter(s => s.status === 'booked').length} booked
+                        </div>
+                        
+                        {availableSlots.length > 0 && availableSlots.filter(slot => slot.status === 'available').length > 0 ? (
                           // Make sure we only display slots with status='available'
                           availableSlots
                             .filter(slot => {
@@ -1321,13 +1328,19 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                                 key={`slot-${slot.date}-${slot.startTime}-${index}`} 
                                 value={`${slot.date} ${slot.startTime}-${slot.endTime}`}
                               >
-                                {format(new Date(slot.date), "MMM d, yyyy")} {slot.startTime}-{slot.endTime}
+                                {format(new Date(slot.date), "EEE, MMM d")} • {slot.startTime}-{slot.endTime}
                               </SelectItem>
                             ))
                         ) : (
-                          <SelectItem value="no-slots" disabled>
-                            No available time slots
-                          </SelectItem>
+                          <div className="py-4 px-3 text-center">
+                            <div className="mb-2 text-yellow-600">
+                              <AlertCircle className="h-5 w-5 mx-auto mb-1" />
+                              <p className="font-medium text-sm">No Available Time Slots</p>
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                              The coach has no available slots at this time.
+                            </p>
+                          </div>
                         )}
                       </SelectContent>
                     </Select>
