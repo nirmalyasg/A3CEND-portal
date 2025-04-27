@@ -2060,6 +2060,53 @@ export function registerRoutes(app: Express): Server {
                   });
                 }
 
+                // Before returning, cross-check with active sessions to ensure slots are properly marked
+                if (Array.isArray(normalizedAvailability.availabilitySlots)) {
+                  // Get active coaching sessions for this coach to sync availability statuses
+                  try {
+                    const { eq, and, or, gte } = await import('drizzle-orm');
+                    
+                    // Find active sessions for this coach
+                    const activeSessions = await db.select()
+                      .from(coachingSessions)
+                      .where(
+                        and(
+                          eq(coachingSessions.coachId, coachId),
+                          or(
+                            eq(coachingSessions.status, 'scheduled'),
+                            eq(coachingSessions.status, 'confirmed')
+                          )
+                        )
+                      );
+                    
+                    console.log(`[API] Found ${activeSessions.length} active coaching sessions for coach ${coachId}`);
+                    
+                    // Mark slots as booked if they correspond to scheduled sessions
+                    normalizedAvailability.availabilitySlots = normalizedAvailability.availabilitySlots.map(slot => {
+                      // Check if this slot corresponds to a booked session
+                      for (const session of activeSessions) {
+                        const sessionDate = new Date(session.scheduledAt);
+                        const sessionDateStr = sessionDate.toISOString().split('T')[0];  // YYYY-MM-DD
+                        const hours = sessionDate.getHours().toString().padStart(2, '0');
+                        const minutes = sessionDate.getMinutes().toString().padStart(2, '0');
+                        const sessionTimeStr = `${hours}:${minutes}`;
+                        
+                        if (slot.date === sessionDateStr && slot.startTime === sessionTimeStr) {
+                          console.log(`[API] Found matching session ${session.id} for slot ${slot.date} ${slot.startTime}`);
+                          return {
+                            ...slot,
+                            status: 'booked',
+                            sessionId: session.id
+                          };
+                        }
+                      }
+                      return slot;
+                    });
+                  } catch (sessionError) {
+                    console.error('[API] Error syncing sessions with availability:', sessionError);
+                  }
+                }
+                
                 return normalizedAvailability;
               })(),
               certifications: typeof rawCoach.certifications === 'string' ? 
