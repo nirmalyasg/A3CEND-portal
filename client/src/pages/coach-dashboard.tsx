@@ -2184,7 +2184,20 @@ export default function CoachDashboard() {
                 {coachProfile?.availability?.availabilitySlots && coachProfile.availability.availabilitySlots.length > 0 ? (
                   <div className="space-y-4">
                     {coachProfile.availability.availabilitySlots
-                      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+                      // Important: Sort by date+time for clear presentation
+                      .sort((a, b) => {
+                        // Sort by date first
+                        const dateA = new Date(a.date);
+                        const dateB = new Date(b.date);
+                        if (dateA.getTime() !== dateB.getTime()) {
+                          return dateA.getTime() - dateB.getTime();
+                        }
+                        
+                        // Then by start time
+                        const [hoursA, minutesA] = a.startTime.split(':').map(Number);
+                        const [hoursB, minutesB] = b.startTime.split(':').map(Number);
+                        return (hoursA * 60 + minutesA) - (hoursB * 60 + minutesB);
+                      })
                       .map((slot, index) => {
                         // Check if the slot is in the past
                         const now = new Date();
