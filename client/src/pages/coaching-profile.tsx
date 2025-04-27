@@ -1076,29 +1076,26 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                   
                   {/* Specific availability slots */}
                   <div>
-                    <h3 className="font-medium text-[#04aac4] mb-2">Available Slots</h3>
-                    {console.log("[PROFILE DEBUG] All availability slots for profile display:", coach.availability?.availabilitySlots)}
+                    <h3 className="font-medium text-[#04aac4] mb-2">Coach's Schedule</h3>
                     {coach.availability?.availabilitySlots && coach.availability.availabilitySlots.length > 0 ? (
                       <div className="grid gap-2">
-                        {/* Debug indicator for total slots vs available slots */}
+                        {/* Summary indicator for slots by status */}
                         <div className="text-xs text-muted-foreground bg-slate-50 p-2 mb-1 rounded-md">
-                          <span className="font-medium">Status:</span> Found {coach.availability.availabilitySlots.length} total slots, 
-                          {coach.availability.availabilitySlots.filter(s => s.status === 'available').length} available,
-                          {coach.availability.availabilitySlots.filter(s => s.status === 'booked').length} booked
+                          <span className="font-medium">Schedule Summary:</span> {coach.availability.availabilitySlots.length} total slots: &nbsp;
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                            {coach.availability.availabilitySlots.filter(s => s.status === 'available').length} available
+                          </span>
+                          &nbsp;
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                            {coach.availability.availabilitySlots.filter(s => s.status === 'booked').length} booked
+                          </span>
                         </div>
                         
+                        {/* Available Slots Section */}
+                        <h4 className="text-sm font-medium">Available Booking Slots</h4>
                         {coach.availability.availabilitySlots
+                          .filter(slot => slot.status === 'available')
                           .filter(slot => {
-                            // Log each slot for debugging
-                            console.log(`[PROFILE DEBUG] Checking slot ${slot.date} ${slot.startTime} status: ${slot.status}`);
-                            
-                            // Filter by status - ONLY available slots should be shown
-                            // This ensures booked/tentative slots never appear to users
-                            if (slot.status !== 'available') {
-                              console.log(`[PROFILE DEBUG] Rejecting slot ${slot.date} ${slot.startTime} with status: ${slot.status}`);
-                              return false;
-                            }
-                            
                             // Filter by date (only show current day or future dates)
                             const now = new Date();
                             const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -1124,12 +1121,15 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                           .sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime))
                           .map((slot, index) => (
                             <div 
-                              key={index} 
-                              className="flex items-center justify-between p-2 border rounded-md bg-muted/30"
+                              key={`available-${index}`} 
+                              className="flex items-center justify-between p-2 border border-green-200 rounded-md bg-green-50"
                             >
                               <div className="flex items-center">
-                                <CalendarDays className="h-4 w-4 mr-2 text-[#04aac4]" />
-                                <span>{slot.date}, {slot.startTime} - {slot.endTime}</span>
+                                <CalendarDays className="h-4 w-4 mr-2 text-green-600" />
+                                <span>{new Date(slot.date).toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'})}, {slot.startTime} - {slot.endTime}</span>
+                                <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                  Available
+                                </span>
                               </div>
                               {canScheduleSessions && (
                                 <Button
