@@ -2190,13 +2190,19 @@ export default function CoachDashboard() {
                         const now = new Date();
                         const slotEndTime = new Date(`${slot.date}T${slot.endTime}`);
                         const isPastSlot = slotEndTime < now;
+                        const isBooked = slot.status === 'booked';
+                        const isTentative = slot.status === 'tentative';
+                        
+                        // Create a unique key to help React track items properly
+                        const slotKey = `slot-${slot.date}-${slot.startTime}-${index}`;
                         
                         return (
                           <div 
-                            key={index} 
+                            key={slotKey} 
                             className={`flex justify-between items-center p-3 border rounded-md ${
-                              slot.status === 'booked' ? 'bg-blue-50 border-blue-200' : 
-                              isPastSlot ? 'bg-gray-100 opacity-70' : ''
+                              isBooked ? 'bg-blue-50 border-blue-200' : 
+                              isPastSlot ? 'bg-gray-100 opacity-70' : 
+                              isTentative ? 'bg-amber-50 border-amber-200' : ''
                             }`}
                           >
                             <div>

@@ -1055,7 +1055,8 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                       <div className="grid gap-2">
                         {coach.availability.availabilitySlots
                           .filter(slot => {
-                            // Filter by status
+                            // Filter by status - ONLY available slots should be shown
+                            // This ensures booked/tentative slots never appear to users
                             if (slot.status !== 'available') return false;
                             
                             // Filter by date (only show current day or future dates)
