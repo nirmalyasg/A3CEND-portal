@@ -2018,97 +2018,90 @@ export function registerRoutes(app: Express): Server {
             const rawCoach = result.rows[0];
             
             // Process fields that need JSON parsing
-            coach = {
-              ...rawCoach,
-              availability: (() => {
-                // Parse the availability if it's a string
-                const parsedAvailability = typeof rawCoach.availability === 'string' 
-                  ? JSON.parse(rawCoach.availability) 
-                  : (rawCoach.availability || {});
-                
-                // Apply the same normalization as in the list endpoint
-                const normalizedAvailability = {
-                  availabilitySlots: [],
-                  recurringAvailability: [],
-                  generalAvailability: parsedAvailability.generalAvailability || '',
-                  timezone: parsedAvailability.timezone || 'UTC'
+            // Parse the availability if it's a string
+            const parsedAvailability = typeof rawCoach.availability === 'string' 
+              ? JSON.parse(rawCoach.availability) 
+              : (rawCoach.availability || {});
+            
+            // Apply the same normalization as in the list endpoint
+            const normalizedAvailability = {
+              availabilitySlots: [],
+              recurringAvailability: [],
+              generalAvailability: parsedAvailability.generalAvailability || '',
+              timezone: parsedAvailability.timezone || 'UTC'
+            };
+
+            // Check if we have the new format with availabilitySlots
+            if (Array.isArray(parsedAvailability.availabilitySlots)) {
+              normalizedAvailability.availabilitySlots = parsedAvailability.availabilitySlots;
+            }
+
+            // Check if we have the new format with recurringAvailability
+            if (Array.isArray(parsedAvailability.recurringAvailability)) {
+              normalizedAvailability.recurringAvailability = parsedAvailability.recurringAvailability;
+            } 
+            // Check if we have the old format with weeklySchedule
+            else if (Array.isArray(parsedAvailability.weeklySchedule)) {
+              // Convert old format to new format
+              normalizedAvailability.recurringAvailability = parsedAvailability.weeklySchedule.map(day => {
+                const slots = Array.isArray(day.slots) ? day.slots.map(slot => ({
+                  startTime: slot.start || slot.startTime || "09:00",
+                  endTime: slot.end || slot.endTime || "17:00"
+                })) : [];
+
+                return {
+                  day: day.day,
+                  slots: slots,
+                  repeatWeekly: true
                 };
+              });
+            }
 
-                // Check if we have the new format with availabilitySlots
-                if (Array.isArray(parsedAvailability.availabilitySlots)) {
-                  normalizedAvailability.availabilitySlots = parsedAvailability.availabilitySlots;
-                }
-
-                // Check if we have the new format with recurringAvailability
-                if (Array.isArray(parsedAvailability.recurringAvailability)) {
-                  normalizedAvailability.recurringAvailability = parsedAvailability.recurringAvailability;
-                } 
-                // Check if we have the old format with weeklySchedule
-                else if (Array.isArray(parsedAvailability.weeklySchedule)) {
-                  // Convert old format to new format
-                  normalizedAvailability.recurringAvailability = parsedAvailability.weeklySchedule.map(day => {
-                    const slots = Array.isArray(day.slots) ? day.slots.map(slot => ({
-                      startTime: slot.start || slot.startTime || "09:00",
-                      endTime: slot.end || slot.endTime || "17:00"
-                    })) : [];
-
+            // Load drizzle operators for session lookup
+            const { eq, and, or, gte } = await import('drizzle-orm');
+            
+            // Find active sessions for this coach
+            const activeSessions = await db.select()
+              .from(coachingSessions)
+              .where(
+                and(
+                  eq(coachingSessions.coachId, coachId),
+                  or(
+                    eq(coachingSessions.status, 'scheduled'),
+                    eq(coachingSessions.status, 'confirmed')
+                  )
+                )
+              );
+            
+            console.log(`[API] Found ${activeSessions.length} active coaching sessions for coach ${coachId}`);
+            
+            // Mark slots as booked if they correspond to scheduled sessions
+            if (Array.isArray(normalizedAvailability.availabilitySlots)) {
+              normalizedAvailability.availabilitySlots = normalizedAvailability.availabilitySlots.map(slot => {
+                // Check if this slot corresponds to a booked session
+                for (const session of activeSessions) {
+                  const sessionDate = new Date(session.scheduledAt);
+                  const sessionDateStr = sessionDate.toISOString().split('T')[0];  // YYYY-MM-DD
+                  const hours = sessionDate.getHours().toString().padStart(2, '0');
+                  const minutes = sessionDate.getMinutes().toString().padStart(2, '0');
+                  const sessionTimeStr = `${hours}:${minutes}`;
+                  
+                  if (slot.date === sessionDateStr && slot.startTime === sessionTimeStr) {
+                    console.log(`[API] Found matching session ${session.id} for slot ${slot.date} ${slot.startTime}`);
                     return {
-                      day: day.day,
-                      slots: slots,
-                      repeatWeekly: true
+                      ...slot,
+                      status: 'booked',
+                      sessionId: session.id
                     };
-                  });
-                }
-
-                // Before returning, cross-check with active sessions to ensure slots are properly marked
-                if (Array.isArray(normalizedAvailability.availabilitySlots)) {
-                  // Get active coaching sessions for this coach to sync availability statuses
-                  try {
-                    const { eq, and, or, gte } = await import('drizzle-orm');
-                    
-                    // Find active sessions for this coach
-                    const activeSessions = await db.select()
-                      .from(coachingSessions)
-                      .where(
-                        and(
-                          eq(coachingSessions.coachId, coachId),
-                          or(
-                            eq(coachingSessions.status, 'scheduled'),
-                            eq(coachingSessions.status, 'confirmed')
-                          )
-                        )
-                      );
-                    
-                    console.log(`[API] Found ${activeSessions.length} active coaching sessions for coach ${coachId}`);
-                    
-                    // Mark slots as booked if they correspond to scheduled sessions
-                    normalizedAvailability.availabilitySlots = normalizedAvailability.availabilitySlots.map(slot => {
-                      // Check if this slot corresponds to a booked session
-                      for (const session of activeSessions) {
-                        const sessionDate = new Date(session.scheduledAt);
-                        const sessionDateStr = sessionDate.toISOString().split('T')[0];  // YYYY-MM-DD
-                        const hours = sessionDate.getHours().toString().padStart(2, '0');
-                        const minutes = sessionDate.getMinutes().toString().padStart(2, '0');
-                        const sessionTimeStr = `${hours}:${minutes}`;
-                        
-                        if (slot.date === sessionDateStr && slot.startTime === sessionTimeStr) {
-                          console.log(`[API] Found matching session ${session.id} for slot ${slot.date} ${slot.startTime}`);
-                          return {
-                            ...slot,
-                            status: 'booked',
-                            sessionId: session.id
-                          };
-                        }
-                      }
-                      return slot;
-                    });
-                  } catch (sessionError) {
-                    console.error('[API] Error syncing sessions with availability:', sessionError);
                   }
                 }
-                
-                return normalizedAvailability;
-              })(),
+                return slot;
+              });
+            }
+            
+            coach = {
+              ...rawCoach,
+              availability: normalizedAvailability,
               certifications: typeof rawCoach.certifications === 'string' ? 
                             JSON.parse(rawCoach.certifications) : 
                             (Array.isArray(rawCoach.certifications) ? rawCoach.certifications : []),
