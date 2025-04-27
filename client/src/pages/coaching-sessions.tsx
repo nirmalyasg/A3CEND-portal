@@ -645,22 +645,31 @@ export function ScheduleSessionForm({ onScheduled, initialCoachId }: { onSchedul
       const availability = coachAvailability.data;
       const availableSlots: string[] = [];
       
+      console.log("[DEBUG] Raw availability slots:", availability.availabilitySlots);
+      
       // Process specific date slots (availabilitySlots)
       if (availability.availabilitySlots && availability.availabilitySlots.length > 0) {
         // Filter to only include slots with status 'available'
-        availability.availabilitySlots
-          .filter(slot => slot.status === 'available')
-          .forEach(slot => {
-            const dateStr = slot.date;
-            const startTime = slot.startTime;
-            // Create datetime string in format YYYY-MM-DDThh:mm
-            const datetimeStr = `${dateStr}T${startTime}`;
-            availableSlots.push(datetimeStr);
-          });
+        const filteredSlots = availability.availabilitySlots.filter(slot => {
+          // Strict checking for available status only
+          return slot.status === 'available';
+        });
+        
+        console.log("[DEBUG] Filtered slots:", filteredSlots);
+        
+        filteredSlots.forEach(slot => {
+          const dateStr = slot.date;
+          const startTime = slot.startTime;
+          // Create datetime string in format YYYY-MM-DDThh:mm
+          const datetimeStr = `${dateStr}T${startTime}`;
+          availableSlots.push(datetimeStr);
+        });
       }
       
       // Process recurring weekly slots (recurringAvailability)
       if (availability.recurringAvailability && availability.recurringAvailability.length > 0) {
+        console.log("[DEBUG] Processing recurring availability");
+        
         // Get next 4 weeks of dates
         const today = new Date();
         const next4Weeks = new Date(today);
@@ -679,20 +688,46 @@ export function ScheduleSessionForm({ onScheduled, initialCoachId }: { onSchedul
         // For each day in recurring availability
         availability.recurringAvailability.forEach(recurring => {
           const dayOfWeek = dayMapping[recurring.day];
-          if (dayOfWeek !== undefined && recurring.slots.length > 0) {
+          if (dayOfWeek !== undefined && recurring.slots && recurring.slots.length > 0) {
+            console.log(`[DEBUG] Processing slots for ${recurring.day}`);
+            
             // Generate dates for the next 4 weeks for this day
             let currentDate = new Date(today);
             while (currentDate <= next4Weeks) {
               if (currentDate.getDay() === dayOfWeek && currentDate > today) {
                 const dateStr = currentDate.toISOString().split('T')[0];
                 
-                // Add each time slot for this day
-                recurring.slots.forEach(slot => {
-                  // Support both slot formats: {start, end} and {startTime, endTime}
-                  const startTime = slot.startTime || slot.start;
-                  const datetimeStr = `${dateStr}T${startTime}`;
-                  availableSlots.push(datetimeStr);
-                });
+                // Check if this date already has a booked appointment from availabilitySlots
+                // If a date has a booked slot, we don't want to generate recurring slots for it
+                const dateHasBookedSlot = availability.availabilitySlots.some(slot => 
+                  slot.date === dateStr && slot.status === 'booked'
+                );
+                
+                if (!dateHasBookedSlot) {
+                  // Add each time slot for this day
+                  recurring.slots.forEach(slot => {
+                    // Support both slot formats: {start, end} and {startTime, endTime}
+                    const startTime = slot.startTime || slot.start;
+                    const endTime = slot.endTime || slot.end;
+                    
+                    // Check if this specific time slot is already booked
+                    const timeSlotIsBooked = availability.availabilitySlots.some(existingSlot => 
+                      existingSlot.date === dateStr && 
+                      existingSlot.startTime === startTime && 
+                      existingSlot.status === 'booked'
+                    );
+                    
+                    if (!timeSlotIsBooked) {
+                      const datetimeStr = `${dateStr}T${startTime}`;
+                      console.log(`[DEBUG] Adding recurring slot: ${datetimeStr}`);
+                      availableSlots.push(datetimeStr);
+                    } else {
+                      console.log(`[DEBUG] Skipping already booked recurring slot: ${dateStr}T${startTime}`);
+                    }
+                  });
+                } else {
+                  console.log(`[DEBUG] Skipping date with booked slots: ${dateStr}`);
+                }
               }
               currentDate.setDate(currentDate.getDate() + 1);
             }
