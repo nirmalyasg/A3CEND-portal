@@ -653,13 +653,21 @@ export function ScheduleSessionForm({ onScheduled, initialCoachId }: { onSchedul
       const availableSlots: string[] = [];
       
       console.log("[DEBUG] Raw availability slots:", availability.availabilitySlots);
+      console.log("[DEBUG] Looking at session booking for coach:", selectedCoach);
       
       // Process specific date slots (availabilitySlots)
       if (availability.availabilitySlots && availability.availabilitySlots.length > 0) {
+        // Log the status of each slot for debugging
+        availability.availabilitySlots.forEach(slot => {
+          console.log(`[DEBUG] Slot ${slot.date} ${slot.startTime} has status: ${slot.status}`);
+        });
+        
         // Filter to only include slots with status 'available'
         const filteredSlots = availability.availabilitySlots.filter(slot => {
-          // Strict checking for available status only
-          return slot.status === 'available';
+          // Strict checking for available status only - exclude booked or tentative
+          const isSlotAvailable = slot.status === 'available';
+          console.log(`[DEBUG] Is slot ${slot.date} ${slot.startTime} available? ${isSlotAvailable}`);
+          return isSlotAvailable;
         });
         
         console.log("[DEBUG] Filtered slots:", filteredSlots);

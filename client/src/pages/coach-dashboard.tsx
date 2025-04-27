@@ -2181,6 +2181,8 @@ export default function CoachDashboard() {
                 <CardDescription>Manage your specific availability time slots</CardDescription>
               </CardHeader>
               <CardContent>
+                {console.log("[DASHBOARD DEBUG] Showing coach availability slots:", coachProfile?.availability?.availabilitySlots)}
+                
                 {coachProfile?.availability?.availabilitySlots && coachProfile.availability.availabilitySlots.length > 0 ? (
                   <div className="space-y-4">
                     {coachProfile.availability.availabilitySlots
