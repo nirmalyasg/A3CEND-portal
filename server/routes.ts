@@ -4439,25 +4439,130 @@ export function registerRoutes(app: Express): Server {
         .where(eq(coachingSessions.id, sessionId))
         .returning();
       
-      // If this was a cancellation and we have calendar invite information, send a cancellation
-      if (isCancellation && session.calendarInviteSent && session.meetingUrl) {
+      // If this was a cancellation, we need to:
+      // 1. Reset the availability slot status to 'available'
+      // 2. Send calendar cancellation if applicable
+      if (isCancellation) {
         try {
-          // Import the calendar utility
-          const { sendCalendarCancellation, CalendarEvent } = await import('./utils/calendar');
+          // 1. Reset the availability slot status from 'booked' to 'available'
+          await updateAvailabilitySlotStatus(session);
+
+          // 2. Send calendar cancellation if applicable
+          if (session.calendarInviteSent && session.meetingUrl) {
+            // Import the calendar utility
+            const { sendCalendarCancellation, CalendarEvent } = await import('./utils/calendar');
+            
+            // Debug logging to see what data we're working with
+            console.log(`==== CALENDAR CANCELLATION DEBUG INFO ====`);
+            console.log(`Session ID: ${session.id}`);
+            console.log(`Coach Info:`, {
+              id: session.coach.id,
+              name: session.coach.name,
+              userId: session.coach.userId,
+              userInfo: session.coach.user ? {
+                id: session.coach.user.id,
+                email: session.coach.user.email,
+                displayName: session.coach.user.displayName
+              } : 'No user info'
+            });
+          }
+        } catch (error) {
+          console.error(`Error during cancellation processing:`, error);
+          // Continue with the response even if cancellation processing fails
+        }
+      }
+      
+      // Helper function to update availability slot status on cancellation
+      async function updateAvailabilitySlotStatus(session) {
+        console.log(`[CANCEL] Restoring availability slot for session ID ${session.id}`);
+        try {
+          const coachId = session.coachId;
           
-          // Debug logging to see what data we're working with
-          console.log(`==== CALENDAR CANCELLATION DEBUG INFO ====`);
-          console.log(`Session ID: ${session.id}`);
-          console.log(`Coach Info:`, {
-            id: session.coach.id,
-            name: session.coach.name,
-            userId: session.coach.userId,
-            userInfo: session.coach.user ? {
-              id: session.coach.user.id,
-              email: session.coach.user.email,
-              displayName: session.coach.user.displayName
-            } : 'No user info'
-          });
+          // Get the coach to update availability
+          const coachResult = await db.select()
+            .from(coaches)
+            .where(eq(coaches.id, coachId))
+            .limit(1);
+          
+          if (coachResult.length === 0) {
+            console.log(`[CANCEL] Coach not found for ID ${coachId}`);
+            return;
+          }
+          
+          const coach = coachResult[0];
+          
+          // Parse the availability data
+          let availability = {
+            availabilitySlots: [],
+            recurringAvailability: [],
+            generalAvailability: '',
+            timezone: 'UTC'
+          };
+          
+          try {
+            if (coach.availability) {
+              if (typeof coach.availability === 'object') {
+                availability = coach.availability;
+              } else if (typeof coach.availability === 'string') {
+                availability = JSON.parse(coach.availability);
+              }
+            }
+            
+            if (!availability.availabilitySlots || !Array.isArray(availability.availabilitySlots)) {
+              console.log(`[CANCEL] No availability slots found for coach ${coachId}`);
+              return;
+            }
+            
+            // Extract the date and time from the session scheduledAt
+            const sessionDate = new Date(session.scheduledAt);
+            const sessionDateStr = sessionDate.toISOString().split('T')[0];
+            const sessionTimeStr = sessionDate.toTimeString().split(' ')[0].substring(0, 5); // HH:MM format
+            
+            console.log(`[CANCEL] Looking for slot matching date=${sessionDateStr} time=${sessionTimeStr}`);
+            
+            // Find and update the matching slot
+            let slotFound = false;
+            const updatedSlots = availability.availabilitySlots.map(slot => {
+              if (slot.date === sessionDateStr && 
+                  slot.startTime === sessionTimeStr && 
+                  slot.status === 'booked' &&
+                  slot.sessionId === session.id) {
+                
+                slotFound = true;
+                console.log(`[CANCEL] Found matching slot, resetting to available status`);
+                
+                // Reset the slot to available status and remove sessionId
+                return {
+                  ...slot,
+                  status: 'available',
+                  sessionId: undefined
+                };
+              }
+              return slot;
+            });
+            
+            if (slotFound) {
+              // Update the availability with the modified slots
+              availability.availabilitySlots = updatedSlots;
+              
+              // Update the coach's availability in the database
+              await db.update(coaches)
+                .set({
+                  availability: availability
+                })
+                .where(eq(coaches.id, coachId));
+              
+              console.log(`[CANCEL] Successfully reset availability slot to 'available' for session ${session.id}`);
+            } else {
+              console.log(`[CANCEL] No matching booked slot found for session ${session.id}`);
+            }
+          } catch (error) {
+            console.error(`[CANCEL] Error updating availability:`, error);
+          }
+        } catch (error) {
+          console.error(`[CANCEL] Error in updateAvailabilitySlotStatus:`, error);
+        }
+      }
           
           console.log(`User/Learner Info:`, {
             id: session.user?.id,
