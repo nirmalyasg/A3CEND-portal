@@ -2233,21 +2233,26 @@ export default function CoachDashboard() {
                               </div>
                               <div className="flex space-x-2 mt-1">
                                 {slot.status === 'available' ? (
-                                  <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
-                                    Available
+                                  <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200 flex items-center gap-1">
+                                    <Clock className="h-3 w-3" /> Available
                                   </Badge>
                                 ) : slot.status === 'booked' ? (
-                                  <Badge variant="secondary" className="bg-blue-50 text-blue-700 border-blue-200">
-                                    Booked
+                                  <Badge variant="default" className="bg-primary/20 text-primary border-primary/20 flex items-center gap-1">
+                                    <CheckSquare className="h-3 w-3" /> Booked
                                   </Badge>
                                 ) : (
-                                  <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">
-                                    {slot.status}
+                                  <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 flex items-center gap-1">
+                                    <HourglassIcon className="h-3 w-3" /> {slot.status}
                                   </Badge>
                                 )}
                                 {isPastSlot && (
-                                  <Badge variant="outline" className="bg-gray-100 text-gray-500 border-gray-300">
-                                    Past
+                                  <Badge variant="outline" className="bg-gray-100 text-gray-500 border-gray-300 flex items-center gap-1">
+                                    <History className="h-3 w-3" /> Past
+                                  </Badge>
+                                )}
+                                {slot.status === 'booked' && slot.sessionId && (
+                                  <Badge variant="outline" className="bg-slate-50 text-slate-700 border-slate-200">
+                                    Session #{slot.sessionId}
                                   </Badge>
                                 )}
                               </div>

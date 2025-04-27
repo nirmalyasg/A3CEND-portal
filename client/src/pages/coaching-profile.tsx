@@ -1080,6 +1080,13 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                     {console.log("[PROFILE DEBUG] All availability slots for profile display:", coach.availability?.availabilitySlots)}
                     {coach.availability?.availabilitySlots && coach.availability.availabilitySlots.length > 0 ? (
                       <div className="grid gap-2">
+                        {/* Debug indicator for total slots vs available slots */}
+                        <div className="text-xs text-muted-foreground bg-slate-50 p-2 mb-1 rounded-md">
+                          <span className="font-medium">Status:</span> Found {coach.availability.availabilitySlots.length} total slots, 
+                          {coach.availability.availabilitySlots.filter(s => s.status === 'available').length} available,
+                          {coach.availability.availabilitySlots.filter(s => s.status === 'booked').length} booked
+                        </div>
+                        
                         {coach.availability.availabilitySlots
                           .filter(slot => {
                             // Log each slot for debugging
