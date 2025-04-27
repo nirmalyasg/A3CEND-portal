@@ -2473,6 +2473,47 @@ export function registerRoutes(app: Express): Server {
         availability.availabilitySlots = availabilitySlots;
       }
       
+      // Get all scheduled coaching sessions for this coach
+      const { db } = await import('./db');
+      const { coachingSessions } = await import('@shared/schema');
+      const { eq, and, gte } = await import('drizzle-orm');
+      
+      // Get active coaching sessions for this coach (scheduled, not cancelled)
+      const activeSessions = await db.select()
+        .from(coachingSessions)
+        .where(
+          and(
+            eq(coachingSessions.coachId, id),
+            eq(coachingSessions.status, 'scheduled'),
+            gte(coachingSessions.scheduledAt, new Date(new Date().setHours(0, 0, 0, 0))) // Only get today or future sessions
+          )
+        );
+      
+      console.log(`[API] Found ${activeSessions.length} active coaching sessions for coach ${id}`);
+      
+      // Mark slots as booked if they correspond to scheduled sessions
+      if (availability.availabilitySlots && availability.availabilitySlots.length > 0 && activeSessions.length > 0) {
+        availability.availabilitySlots = availability.availabilitySlots.map(slot => {
+          // Check each session to see if it matches this slot
+          for (const session of activeSessions) {
+            const sessionDate = new Date(session.scheduledAt);
+            const sessionDateStr = sessionDate.toISOString().split('T')[0];
+            const sessionTimeStr = sessionDate.toTimeString().split(' ')[0].substring(0, 5); // Get HH:MM format
+            
+            if (slot.date === sessionDateStr && slot.startTime === sessionTimeStr) {
+              // This slot matches a scheduled session, mark it as booked
+              console.log(`[API] Marking slot ${slot.date} ${slot.startTime} as booked for session ${session.id}`);
+              return {
+                ...slot,
+                status: 'booked',
+                sessionId: session.id
+              };
+            }
+          }
+          return slot;
+        });
+      }
+      
       res.json({
         success: true,
         data: availability
