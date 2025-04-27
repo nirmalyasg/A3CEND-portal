@@ -243,24 +243,21 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
   // Get available slots from coach's availability
   const [availableSlots, setAvailableSlots] = useState<AvailabilitySlot[]>([]);
   
-  // Extract available slots from coach data
+  // Extract all slots from coach data for display purposes
   useEffect(() => {
     if (coach?.availability?.availabilitySlots) {
       console.log("[SLOT DEBUG] Processing all slots:", JSON.stringify(coach.availability.availabilitySlots));
       const today = new Date();
       today.setHours(0, 0, 0, 0); // Set to beginning of current day for proper comparison
       
-      // Filter to only include 'available' slots that are today or in the future
+      // Include both available AND booked slots in the list - we'll filter by status when needed
+      // This makes ALL slots visible in the UI while still preventing booking of already booked slots
       const slots = coach.availability.availabilitySlots
         .filter(slot => {
-          console.log(`[SLOT DEBUG] Checking slot: ${slot.date} ${slot.startTime}-${slot.endTime}, status: ${slot.status}`);
+          console.log(`[SLOT DEBUG] Checking slot: ${slot.date} ${slot.startTime}-${slot.endTime}, status: ${slot.status}, sessionId: ${slot.sessionId || 'none'}`);
           
-          // CRITICAL CHECK: Strict status filtering
-          // The slot MUST be explicitly marked as 'available' (not 'booked', not 'tentative')
-          if (slot.status !== 'available') {
-            console.log(`[SLOT DEBUG] Rejecting slot with non-available status: ${slot.status}`);
-            return false;
-          }
+          // For the dropdown that allows booking, we'll separately filter to only show available slots
+          // Here we're keeping ALL slots for display purposes, both available and booked
           
           // Filter by date (only show current day or future dates)
           const slotDate = new Date(slot.date);
