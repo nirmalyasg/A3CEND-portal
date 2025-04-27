@@ -2186,22 +2186,38 @@ export default function CoachDashboard() {
                 {coachProfile?.availability?.availabilitySlots && coachProfile.availability.availabilitySlots.length > 0 ? (
                   <div className="space-y-4">
                     {/* Availability Summary Statistics */}
-                    <div className="flex flex-wrap gap-2 p-3 bg-slate-50 rounded-lg mb-2">
-                      <div className="flex items-center">
-                        <span className="font-medium text-sm">Slots Summary:</span>
+                    <div className="p-4 bg-slate-50 rounded-lg mb-3 border">
+                      <h3 className="text-base font-medium mb-2">Availability Summary</h3>
+                      <div className="grid grid-cols-4 gap-2">
+                        <div className="bg-white p-3 rounded border text-center">
+                          <div className="text-2xl font-bold">{coachProfile.availability.availabilitySlots.length}</div>
+                          <div className="text-xs text-muted-foreground">Total Slots</div>
+                        </div>
+                        <div className="bg-green-50 p-3 rounded border border-green-200 text-center">
+                          <div className="text-2xl font-bold text-green-700">
+                            {coachProfile.availability.availabilitySlots.filter(s => s.status === 'available').length}
+                          </div>
+                          <div className="text-xs text-green-700 font-medium">Available</div>
+                        </div>
+                        <div className="bg-blue-50 p-3 rounded border border-blue-200 text-center">
+                          <div className="text-2xl font-bold text-blue-700">
+                            {coachProfile.availability.availabilitySlots.filter(s => s.status === 'booked').length}
+                          </div>
+                          <div className="text-xs text-blue-700 font-medium">Booked</div>
+                        </div>
+                        <div className="bg-amber-50 p-3 rounded border border-amber-200 text-center">
+                          <div className="text-2xl font-bold text-amber-700">
+                            {coachProfile.availability.availabilitySlots.filter(s => s.status === 'tentative').length}
+                          </div>
+                          <div className="text-xs text-amber-700 font-medium">Tentative</div>
+                        </div>
                       </div>
-                      <Badge variant="outline" className="bg-white">
-                        Total: {coachProfile.availability.availabilitySlots.length}
-                      </Badge>
-                      <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
-                        Available: {coachProfile.availability.availabilitySlots.filter(s => s.status === 'available').length}
-                      </Badge>
-                      <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
-                        Booked: {coachProfile.availability.availabilitySlots.filter(s => s.status === 'booked').length}
-                      </Badge>
-                      <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">
-                        Tentative: {coachProfile.availability.availabilitySlots.filter(s => s.status === 'tentative').length}
-                      </Badge>
+                      
+                      {coachProfile.availability.availabilitySlots.filter(s => s.status === 'booked').length > 0 && (
+                        <div className="mt-3 p-2 bg-blue-100 border border-blue-300 rounded-md text-sm text-blue-800">
+                          <span className="font-medium">Important:</span> You have {coachProfile.availability.availabilitySlots.filter(s => s.status === 'booked').length} booked slots that are no longer available for booking by other learners.
+                        </div>
+                      )}
                     </div>
                     
                     {/* Filter buttons for availability types */}

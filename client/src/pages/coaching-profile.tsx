@@ -12,7 +12,8 @@ import {
   Loader2, ArrowLeft, Briefcase, MapPin, Clock, Edit, Save, X, Upload, 
   CalendarDays, CalendarClock, Plus, Mail, Globe2, Globe, Languages, Award,
   User, Info, Calendar as CalendarIcon, CalendarRange, Clock2, Clock3, 
-  Clock4, ClockIcon, Building2, ClipboardList, ExternalLink, Tags, UserPlus
+  Clock4, ClockIcon, Building2, ClipboardList, ExternalLink, Tags, UserPlus,
+  AlertCircle
 } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useState, useRef, useEffect } from "react";
@@ -1080,15 +1081,32 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                     {coach.availability?.availabilitySlots && coach.availability.availabilitySlots.length > 0 ? (
                       <div className="grid gap-2">
                         {/* Summary indicator for slots by status */}
-                        <div className="text-xs text-muted-foreground bg-slate-50 p-2 mb-1 rounded-md">
-                          <span className="font-medium">Schedule Summary:</span> {coach.availability.availabilitySlots.length} total slots: &nbsp;
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                            {coach.availability.availabilitySlots.filter(s => s.status === 'available').length} available
-                          </span>
-                          &nbsp;
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                            {coach.availability.availabilitySlots.filter(s => s.status === 'booked').length} booked
-                          </span>
+                        <div className="p-3 bg-slate-50 mb-3 rounded-md border">
+                          <h4 className="text-sm font-medium mb-2">Schedule Summary</h4>
+                          <div className="grid grid-cols-3 gap-2">
+                            <div className="bg-white p-2 rounded border text-center">
+                              <div className="text-lg font-bold">{coach.availability.availabilitySlots.length}</div>
+                              <div className="text-xs text-muted-foreground">Total Slots</div>
+                            </div>
+                            <div className="bg-green-50 p-2 rounded border border-green-200 text-center">
+                              <div className="text-lg font-bold text-green-700">
+                                {coach.availability.availabilitySlots.filter(s => s.status === 'available').length}
+                              </div>
+                              <div className="text-xs text-green-700 font-medium">Available</div>
+                            </div>
+                            <div className="bg-blue-50 p-2 rounded border border-blue-200 text-center">
+                              <div className="text-lg font-bold text-blue-700">
+                                {coach.availability.availabilitySlots.filter(s => s.status === 'booked').length}
+                              </div>
+                              <div className="text-xs text-blue-700 font-medium">Booked</div>
+                            </div>
+                          </div>
+                          
+                          {coach.availability.availabilitySlots.filter(s => s.status === 'booked').length > 0 && (
+                            <div className="mt-2 p-2 bg-blue-100 border border-blue-300 rounded-md text-xs text-blue-800">
+                              <span className="font-medium">Note:</span> Booked slots are not available for selection.
+                            </div>
+                          )}
                         </div>
                         
                         {/* Available Slots Section */}
@@ -1344,10 +1362,33 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                       <SelectContent>
                         {console.log("[DROPDOWN DEBUG] Available slots for dropdown:", availableSlots)}
                         
-                        {/* Display debug slot counts */}
-                        <div className="px-2 py-1 mb-1 text-xs text-muted-foreground bg-slate-50 border-b">
-                          <span className="font-medium">Status:</span> {availableSlots.filter(s => s.status === 'available').length} available, 
-                          {availableSlots.filter(s => s.status === 'booked').length} booked
+                        {/* Slot counts summary */}
+                        <div className="p-2 mb-2 bg-slate-50 border-b rounded-t">
+                          <div className="flex justify-between text-xs font-medium text-slate-600 mb-1">
+                            <span>Slot Status</span>
+                            <span>Count</span>
+                          </div>
+                          <div className="grid grid-cols-2 gap-1">
+                            <div className="flex items-center">
+                              <div className="w-3 h-3 rounded-full bg-green-500 mr-1.5"></div>
+                              <span className="text-xs">Available</span>
+                            </div>
+                            <div className="text-xs text-right font-medium">
+                              {availableSlots.filter(s => s.status === 'available').length}
+                            </div>
+                            <div className="flex items-center">
+                              <div className="w-3 h-3 rounded-full bg-blue-500 mr-1.5"></div>
+                              <span className="text-xs">Booked</span>
+                            </div>
+                            <div className="text-xs text-right font-medium">
+                              {availableSlots.filter(s => s.status === 'booked').length}
+                            </div>
+                          </div>
+                          {availableSlots.filter(s => s.status === 'booked').length > 0 && (
+                            <div className="mt-1.5 text-xs text-blue-700 bg-blue-50 p-1 rounded border border-blue-100">
+                              Note: Booked slots are not shown in the dropdown.
+                            </div>
+                          )}
                         </div>
                         
                         {availableSlots.length > 0 && availableSlots.filter(slot => slot.status === 'available').length > 0 ? (
