@@ -1399,10 +1399,21 @@ const SessionsTab: React.FC<{
             (timeFilter === 'past' && isPast) || 
             timeFilter === 'all') {
           
-          if (statusFilter === 'all' || 
-             (statusFilter === 'confirmed' && session.status !== 'cancelled') ||
-             (statusFilter === 'cancelled' && session.status === 'cancelled')) {
-             
+          // Apply the same cancelled session filtering as in the list view
+          let includeBasedOnStatus = false;
+          
+          if (statusFilter === 'cancelled') {
+            // Only show cancelled sessions when specifically selected
+            includeBasedOnStatus = session.status === 'cancelled';
+          } else if (statusFilter === 'confirmed') {
+            // When 'confirmed' is selected, don't show cancelled sessions
+            includeBasedOnStatus = session.status !== 'cancelled';
+          } else {
+            // When 'all' is selected in the dropdown, we still don't show cancelled sessions by default
+            includeBasedOnStatus = session.status !== 'cancelled';
+          }
+          
+          if (includeBasedOnStatus) {
             // Build the title, including search term filtering
             const title = session.topic;
             const learnerName = session.learner?.name || session.learnerName || 'Unknown Learner';
@@ -1500,9 +1511,18 @@ const SessionsTab: React.FC<{
     if (timeFilter === 'upcoming' && sessionDate < now) return false;
     if (timeFilter === 'past' && sessionDate >= now) return false;
     
-    // Filter by status
-    if (statusFilter === 'confirmed' && session.status === 'cancelled') return false;
-    if (statusFilter === 'cancelled' && session.status !== 'cancelled') return false;
+    // Filter by status - By default don't show cancelled sessions unless explicitly selected
+    if (statusFilter === 'cancelled') {
+      // Only show cancelled sessions when specifically selected
+      if (session.status !== 'cancelled') return false;
+    } else if (statusFilter === 'confirmed') {
+      // When 'confirmed' is selected, don't show cancelled sessions
+      if (session.status === 'cancelled') return false;
+    } else {
+      // When 'all' is selected in the dropdown, we still don't show cancelled sessions by default
+      // Only show non-cancelled sessions unless user specifically selects to see cancelled ones
+      if (session.status === 'cancelled') return false;
+    }
     
     // Filter by search term (topic or learner name)
     if (searchTerm) {
