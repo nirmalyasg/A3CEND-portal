@@ -432,9 +432,9 @@ export default function DashboardLayout({
   
   // Use the standardized logout function from useAuth hook
   const handleLogout = () => {
+    // The logout function in the useAuth hook already handles navigation to /auth
+    // So we don't need to navigate here to avoid double navigation
     logout();
-    // Redirect will be handled in the useAuth hook via sessionStorage
-    navigate('/auth');
   };
   
   // Create dashboard items based on user role
