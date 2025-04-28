@@ -5,7 +5,6 @@ import AssignedCoacheesList from './assigned-coachees-list';
 import CoacheeSessionsList from './coachee-sessions-list';
 import { User } from '@shared/schema';
 import { Button } from '@/components/ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 interface ApiResponse<T> {
   success: boolean;
@@ -73,9 +72,8 @@ export default function CoacheesTab({ coachProfile, coachSessions }: CoacheesTab
     return <div>Loading coach profile...</div>;
   }
 
-  // State for the selected learner and active tab
+  // State for the selected learner
   const [selectedLearnerId, setSelectedLearnerId] = useState<number | undefined>(undefined);
-  const [activeTab, setActiveTab] = useState<string>("overview");
 
   // Fetch the coach's assigned learners
   const {
@@ -124,34 +122,16 @@ export default function CoacheesTab({ coachProfile, coachSessions }: CoacheesTab
         )}
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid grid-cols-2 mb-4">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="sessions">Sessions</TabsTrigger>
-        </TabsList>
-        
-        <TabsContent value="overview" className="space-y-6">
-          <Grid columns={2} className="gap-6">
-            {/* Assigned Coachees List */}
-            <AssignedCoacheesList 
-              coachId={coachProfile.id} 
-              onSelectLearner={handleSelectLearner}
-              selectedLearnerId={selectedLearnerId}
-            />
+      <div className="space-y-6">
+        <Grid columns={2} className="gap-6">
+          {/* Assigned Coachees List */}
+          <AssignedCoacheesList 
+            coachId={coachProfile.id} 
+            onSelectLearner={handleSelectLearner}
+            selectedLearnerId={selectedLearnerId}
+          />
 
-            {/* Sessions with Coachees */}
-            <CoacheeSessionsList 
-              coachId={coachProfile.id} 
-              sessions={coachSessions || []}
-              assignments={assignments}
-              isLoading={assignmentsLoading} 
-              error={assignmentsError}
-              selectedLearnerId={selectedLearnerId}
-            />
-          </Grid>
-        </TabsContent>
-        
-        <TabsContent value="sessions">
+          {/* Sessions with Coachees */}
           <CoacheeSessionsList 
             coachId={coachProfile.id} 
             sessions={coachSessions || []}
@@ -159,10 +139,9 @@ export default function CoacheesTab({ coachProfile, coachSessions }: CoacheesTab
             isLoading={assignmentsLoading} 
             error={assignmentsError}
             selectedLearnerId={selectedLearnerId}
-            fullWidth
           />
-        </TabsContent>
-      </Tabs>
+        </Grid>
+      </div>
     </div>
   );
 }
