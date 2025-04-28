@@ -146,12 +146,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     mutationFn: async () => {
       try {
         console.log("Attempting to logout...");
-
-        // Important: First clear the query client cache to stop pending requests
-        // This prevents error messages after logout
-        queryClient.setQueryData(["/api/user"], null);
-        queryClient.clear();
-        
         // Navigate to auth page first, then perform the server logout
         // This prevents the dashboard flicker issue
         navigate('/auth');
@@ -183,7 +177,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     },
     onSuccess: () => {
-      console.log("Logout successful, already cleared query cache");
+      console.log("Logout successful, clearing query cache");
+      
+      // Clear all authentication data from client
+      queryClient.setQueryData(["/api/user"], null);
+      queryClient.clear();
       
       // Force clear any cookies by setting expired cookie
       document.cookie = "connect.sid=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
@@ -194,7 +192,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     onError: (error: Error) => {
       console.error("Logout error in onError handler:", error);
       
-      // Even if there's an error, still make sure client state is cleared
+      // Even if there's an error, still try to clear the client state
       queryClient.setQueryData(["/api/user"], null);
       queryClient.clear();
       
