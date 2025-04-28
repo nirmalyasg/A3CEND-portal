@@ -1482,9 +1482,14 @@ const SessionsTab: React.FC<{
   
   const calendarEvents = createCalendarEvents();
   
+  // Helper function to get a consistent date string format
+  const getDateStr = (date: Date): string => {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  };
+  
   // Group events by date for the calendar view
   const eventsByDate = calendarEvents.reduce((acc, event) => {
-    const dateStr = event.date.toISOString().split('T')[0];
+    const dateStr = getDateStr(event.date);
     if (!acc[dateStr]) {
       acc[dateStr] = [];
     }
@@ -1496,7 +1501,7 @@ const SessionsTab: React.FC<{
   const getSessionsForDate = (date: Date | undefined) => {
     if (!date) return [];
     
-    const dateStr = date.toISOString().split('T')[0];
+    const dateStr = getDateStr(date);
     return eventsByDate[dateStr] || [];
   };
   
@@ -1547,7 +1552,8 @@ const SessionsTab: React.FC<{
 
   // Function to render calendar day cells with event indicators
   const renderDayContents = (day: Date) => {
-    const dateStr = day.toISOString().split('T')[0];
+    // Use UTC methods to avoid timezone issues when getting date string
+    const dateStr = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
     const dayEvents = eventsByDate[dateStr] || [];
     
     // Check if there are any events on this day
@@ -1779,7 +1785,7 @@ const SessionsTab: React.FC<{
                 onMonthChange={setSelectedMonth}
                 modifiers={{
                   hasEvents: (date) => {
-                    const dateStr = date.toISOString().split('T')[0];
+                    const dateStr = getDateStr(date);
                     return !!eventsByDate[dateStr];
                   }
                 }}
