@@ -87,7 +87,8 @@ import {
   Users,
   Loader2,
   BarChart2,
-  Zap
+  Zap,
+  List
 } from 'lucide-react';
 import DashboardLayout from '@/components/layout/dashboard-layout';
 import CoacheesTab from '@/components/coaching/coachees-tab';
@@ -1369,7 +1370,128 @@ const SessionsTab: React.FC<{
   const [timeFilter, setTimeFilter] = useState<'upcoming' | 'past' | 'all'>('upcoming');
   const [statusFilter, setStatusFilter] = useState<'all' | 'confirmed' | 'cancelled'>('all');
   const [searchTerm, setSearchTerm] = useState('');
+  const [viewMode, setViewMode] = useState<'calendar' | 'list'>('calendar');
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
+  const [selectedMonth, setSelectedMonth] = useState<Date>(new Date());
   
+  // Transform sessions and availability slots into event objects for the calendar
+  const createCalendarEvents = () => {
+    const events: {
+      date: Date;
+      title: string;
+      type: 'session' | 'availability';
+      status: string;
+      sessionId?: number;
+      startTime: string;
+      endTime: string;
+      learnerName?: string;
+      learnerImage?: string;
+    }[] = [];
+    
+    // Add coaching sessions to events
+    if (coachSessions) {
+      coachSessions.forEach(session => {
+        const sessionDate = new Date(session.scheduledAt);
+        // Only include sessions in the filter criteria
+        const isPast = sessionDate < new Date();
+        
+        if ((timeFilter === 'upcoming' && !isPast) || 
+            (timeFilter === 'past' && isPast) || 
+            timeFilter === 'all') {
+          
+          if (statusFilter === 'all' || 
+             (statusFilter === 'confirmed' && session.status !== 'cancelled') ||
+             (statusFilter === 'cancelled' && session.status === 'cancelled')) {
+             
+            // Build the title, including search term filtering
+            const title = session.topic;
+            const learnerName = session.learner?.name || session.learnerName || 'Unknown Learner';
+            
+            if (searchTerm && 
+                !title.toLowerCase().includes(searchTerm.toLowerCase()) && 
+                !learnerName.toLowerCase().includes(searchTerm.toLowerCase())) {
+              return; // Skip this session if search term doesn't match
+            }
+            
+            // Extract hours and minutes from the scheduled time
+            const hours = sessionDate.getHours();
+            const minutes = sessionDate.getMinutes();
+            const startTime = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+            
+            // Calculate end time based on duration
+            const endDate = new Date(sessionDate);
+            endDate.setMinutes(endDate.getMinutes() + session.duration);
+            const endHours = endDate.getHours();
+            const endMinutes = endDate.getMinutes();
+            const endTime = `${endHours.toString().padStart(2, '0')}:${endMinutes.toString().padStart(2, '0')}`;
+            
+            events.push({
+              date: sessionDate,
+              title: session.topic,
+              type: 'session',
+              status: session.status,
+              sessionId: session.id,
+              startTime,
+              endTime,
+              learnerName,
+              learnerImage: session.learner?.profileImage
+            });
+          }
+        }
+      });
+    }
+    
+    // Add availability slots to events if they exist
+    if (coachProfile?.availability?.availabilitySlots && timeFilter !== 'past') {
+      coachProfile.availability.availabilitySlots.forEach(slot => {
+        if (slot.status === 'available') {
+          const [year, month, day] = slot.date.split('-').map(Number);
+          const slotDate = new Date(year, month - 1, day);
+          
+          // Make sure the slot is in the future since we don't want past availability slots
+          const today = new Date();
+          today.setHours(0, 0, 0, 0);
+          
+          if (slotDate >= today) {
+            events.push({
+              date: slotDate,
+              title: 'Available',
+              type: 'availability',
+              status: 'available',
+              startTime: slot.startTime,
+              endTime: slot.endTime
+            });
+          }
+        }
+      });
+    }
+    
+    return events;
+  };
+  
+  const calendarEvents = createCalendarEvents();
+  
+  // Group events by date for the calendar view
+  const eventsByDate = calendarEvents.reduce((acc, event) => {
+    const dateStr = event.date.toISOString().split('T')[0];
+    if (!acc[dateStr]) {
+      acc[dateStr] = [];
+    }
+    acc[dateStr].push(event);
+    return acc;
+  }, {} as Record<string, typeof calendarEvents>);
+  
+  // Get sessions for the selected date
+  const getSessionsForDate = (date: Date | undefined) => {
+    if (!date) return [];
+    
+    const dateStr = date.toISOString().split('T')[0];
+    return eventsByDate[dateStr] || [];
+  };
+  
+  const selectedDateEvents = getSessionsForDate(selectedDate);
+  
+  // Filter sessions as before for the list view
   const filteredSessions = coachSessions?.filter(session => {
     // Filter by time
     const sessionDate = new Date(session.scheduledAt);
@@ -1402,9 +1524,38 @@ const SessionsTab: React.FC<{
       return new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime();
     }
   });
+
+  // Function to render calendar day cells with event indicators
+  const renderDayContents = (day: Date) => {
+    const dateStr = day.toISOString().split('T')[0];
+    const dayEvents = eventsByDate[dateStr] || [];
+    
+    // Check if there are any events on this day
+    const hasEvents = dayEvents.length > 0;
+    
+    // Count session and availability events
+    const sessionCount = dayEvents.filter(e => e.type === 'session').length;
+    const availabilityCount = dayEvents.filter(e => e.type === 'availability').length;
+    
+    return (
+      <div className="h-full w-full">
+        <div>{day.getDate()}</div>
+        {hasEvents && (
+          <div className="flex gap-1 mt-1">
+            {sessionCount > 0 && (
+              <div className="h-1.5 w-1.5 rounded-full bg-primary" title={`${sessionCount} session(s)`} />
+            )}
+            {availabilityCount > 0 && (
+              <div className="h-1.5 w-1.5 rounded-full bg-green-500" title={`${availabilityCount} available slot(s)`} />
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
   
-  // Render a session card
-  const renderSessionCard = (session: CoachSession, showJoin: boolean = false) => {
+  // Render a session card for both calendar and list views
+  const renderSessionCard = (session: CoachSession) => {
     const sessionDate = new Date(session.scheduledAt);
     const isPast = sessionDate < new Date();
     const isCancelled = session.status === 'cancelled';
@@ -1423,9 +1574,6 @@ const SessionsTab: React.FC<{
     
     // Always use the internal meeting URL for consistency
     const internalMeetingUrl = `/coaching/sessions/${session.id}/meeting`;
-    
-    // Keep a fallback meeting URL for reference
-    const fallbackUrl = `https://meet.jit.si/a3cend-coaching-${session.id}`;
     
     // Always use the internal embedded JaaS meeting page
     const effectiveMeetingUrl = internalMeetingUrl;
@@ -1459,8 +1607,6 @@ const SessionsTab: React.FC<{
           </Link>
         </div>
         
-        {/* Meeting information section - removed as requested */}
-        
         <div className="mt-3 pt-3 border-t flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Avatar className="h-6 w-6">
@@ -1479,7 +1625,7 @@ const SessionsTab: React.FC<{
             </span>
           </div>
           
-          {showJoin && !isPast && !isCancelled && canJoinMeeting && (
+          {!isPast && !isCancelled && canJoinMeeting && (
             <Button size="sm" variant="default" asChild>
               <Link to={effectiveMeetingUrl}>
                 <span className="flex items-center gap-1">
@@ -1494,6 +1640,42 @@ const SessionsTab: React.FC<{
     );
   };
   
+  // Render event card for calendar day view (includes both sessions and availability slots)
+  const renderEventCard = (event: typeof calendarEvents[0]) => {
+    if (event.type === 'session') {
+      // Find the matching session
+      const session = coachSessions?.find(s => s.id === event.sessionId);
+      if (session) {
+        return (
+          <div key={`session-${event.sessionId}`} className="mb-2">
+            {renderSessionCard(session)}
+          </div>
+        );
+      }
+      return null;
+    } else {
+      // Render availability slot
+      return (
+        <div 
+          key={`avail-${event.date.toISOString()}-${event.startTime}`}
+          className="border rounded-lg p-4 mb-2 bg-green-50 border-green-200"
+        >
+          <div className="flex items-start justify-between">
+            <div>
+              <div className="flex items-center gap-2">
+                <h4 className="font-medium">Available Slot</h4>
+                <Badge variant="outline" className="bg-green-100 text-green-700 border-green-300">Available</Badge>
+              </div>
+              <p className="text-sm text-muted-foreground mt-1">
+                {format(event.date, 'E, MMM d')} • {event.startTime} - {event.endTime}
+              </p>
+            </div>
+          </div>
+        </div>
+      );
+    }
+  };
+  
   return (
     <div className="space-y-6">
       <div className="bg-white p-6 rounded-md shadow-sm border">
@@ -1502,6 +1684,28 @@ const SessionsTab: React.FC<{
           
           <div className="flex flex-col sm:flex-row items-center gap-3">
             <div className="flex items-center gap-2">
+              {/* Add a view toggle for calendar/list */}
+              <div className="flex rounded-md overflow-hidden border">
+                <Button 
+                  variant={viewMode === 'calendar' ? 'default' : 'outline'} 
+                  size="sm"
+                  className="rounded-none rounded-l-md"
+                  onClick={() => setViewMode('calendar')}
+                >
+                  <CalendarDays className="h-4 w-4 mr-1.5" />
+                  Calendar
+                </Button>
+                <Button 
+                  variant={viewMode === 'list' ? 'default' : 'outline'} 
+                  size="sm"
+                  className="rounded-none rounded-r-md"
+                  onClick={() => setViewMode('list')}
+                >
+                  <List className="h-4 w-4 mr-1.5" />
+                  List
+                </Button>
+              </div>
+              
               <Select value={timeFilter} onValueChange={(value) => setTimeFilter(value as any)}>
                 <SelectTrigger className="w-[130px]">
                   <SelectValue />
@@ -1543,59 +1747,147 @@ const SessionsTab: React.FC<{
           </div>
         </div>
         
-        <div className="space-y-4">
-          {filteredSessions && filteredSessions.length > 0 ? (
-            filteredSessions.map(session => (
-              <CoachingSessionCard
-                key={session.id}
-                session={{
-                  id: typeof session.id === 'number' ? session.id : Number(session.id), // Make sure ID is number
-                  topic: session.topic,
-                  scheduledAt: session.scheduledAt,
-                  duration: session.duration,
-                  status: session.status,
-                  notes: session.notes === null ? undefined : session.notes,
-                  // Always use internal meeting URL format for consistency across the application
-                  meetingUrl: `/coaching/sessions/${session.id}/meeting`,
-                  meetingType: session.meetingType || 'jitsi',
-                  userId: session.userId,
-                  coachId: session.coachId,
-                  user: session.learner ? {
-                    id: session.learner.id,
-                    displayName: session.learner.displayName || 'Unknown Learner',
-                    // Only add these properties if they exist in the data model
-                    ...(session.learner.email && { email: session.learner.email }),
-                    profileImage: session.learner.profileImage
-                  } : {
-                    id: session.userId,
-                    displayName: session.learnerName || 'Unknown Learner'
-                    // Remove references to non-existent properties
-                  },
-                  coach: {
-                    id: coachProfile?.id || 0,
-                    name: coachProfile?.name || '',
-                    userId: coachProfile?.userId || 0,
-                    profileImage: coachProfile?.profileImage || undefined
+        {viewMode === 'calendar' ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="md:col-span-2">
+              <CalendarComponent 
+                mode="single"
+                selected={selectedDate}
+                onSelect={setSelectedDate}
+                className="rounded-md border"
+                month={selectedMonth}
+                onMonthChange={setSelectedMonth}
+                modifiers={{
+                  hasEvents: (date) => {
+                    const dateStr = date.toISOString().split('T')[0];
+                    return !!eventsByDate[dateStr];
                   }
                 }}
-                isCoach={true}
-                showJoin={true}
+                modifiersClassNames={{
+                  hasEvents: "font-medium text-primary"
+                }}
+                components={{
+                  Day: (props) => {
+                    const { date, displayMonth } = props;
+                    const isSelected = selectedDate && date.getDate() === selectedDate.getDate() && 
+                                       date.getMonth() === selectedDate.getMonth() &&
+                                       date.getFullYear() === selectedDate.getFullYear();
+                    
+                    return (
+                      <div 
+                        onClick={() => setSelectedDate(date)} 
+                        className={cn(
+                          "h-9 w-9 p-0 font-normal text-center cursor-pointer rounded-md relative",
+                          isSelected ? "bg-primary text-primary-foreground" : "hover:bg-accent",
+                          date.getMonth() !== displayMonth.getMonth() && "text-muted-foreground opacity-50"
+                        )}
+                      >
+                        {renderDayContents(date)}
+                      </div>
+                    );
+                  }
+                }}
               />
-            ))
-          ) : (
-            <div className="text-center py-12">
-              <SearchX className="h-12 w-12 text-muted-foreground/60 mx-auto mb-3" />
-              <h3 className="text-lg font-medium mb-1">No sessions found</h3>
-              <p className="text-muted-foreground">
-                {searchTerm 
-                  ? 'Try adjusting your search or filters' 
-                  : (timeFilter === 'upcoming' 
-                    ? 'You have no upcoming coaching sessions' 
-                    : 'No past sessions found')}
-              </p>
+              
+              <div className="mt-4 flex gap-4 text-sm">
+                <div className="flex items-center">
+                  <div className="h-3 w-3 rounded-full bg-primary mr-2" />
+                  <span>Coaching Sessions</span>
+                </div>
+                <div className="flex items-center">
+                  <div className="h-3 w-3 rounded-full bg-green-500 mr-2" />
+                  <span>Available Slots</span>
+                </div>
+              </div>
             </div>
-          )}
-        </div>
+            
+            <div className="border rounded-md p-4">
+              {selectedDate ? (
+                <>
+                  <h3 className="font-bold text-md mb-4">
+                    {format(selectedDate, 'EEEE, MMMM d, yyyy')}
+                  </h3>
+                  
+                  {selectedDateEvents.length > 0 ? (
+                    <div className="space-y-3">
+                      {selectedDateEvents.map(event => renderEventCard(event))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8">
+                      <CalendarClock className="h-12 w-12 text-muted-foreground/60 mx-auto mb-3" />
+                      <h4 className="font-medium mb-1">No sessions on this day</h4>
+                      <p className="text-sm text-muted-foreground">
+                        Select another day or add availability slots
+                      </p>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="text-center py-8">
+                  <Calendar className="h-12 w-12 text-muted-foreground/60 mx-auto mb-3" />
+                  <h4 className="font-medium mb-1">Select a date</h4>
+                  <p className="text-sm text-muted-foreground">
+                    Choose a date to view sessions and availability
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {filteredSessions && filteredSessions.length > 0 ? (
+              filteredSessions.map(session => (
+                <CoachingSessionCard
+                  key={session.id}
+                  session={{
+                    id: typeof session.id === 'number' ? session.id : Number(session.id), // Make sure ID is number
+                    topic: session.topic,
+                    scheduledAt: session.scheduledAt,
+                    duration: session.duration,
+                    status: session.status,
+                    notes: session.notes === null ? undefined : session.notes,
+                    // Always use internal meeting URL format for consistency across the application
+                    meetingUrl: `/coaching/sessions/${session.id}/meeting`,
+                    meetingType: session.meetingType || 'jitsi',
+                    userId: session.userId,
+                    coachId: session.coachId,
+                    user: session.learner ? {
+                      id: session.learner.id,
+                      displayName: session.learner.displayName || 'Unknown Learner',
+                      // Only add these properties if they exist in the data model
+                      ...(session.learner.email && { email: session.learner.email }),
+                      profileImage: session.learner.profileImage
+                    } : {
+                      id: session.userId,
+                      displayName: session.learnerName || 'Unknown Learner'
+                      // Remove references to non-existent properties
+                    },
+                    coach: {
+                      id: coachProfile?.id || 0,
+                      name: coachProfile?.name || '',
+                      userId: coachProfile?.userId || 0,
+                      profileImage: coachProfile?.profileImage || undefined
+                    }
+                  }}
+                  isCoach={true}
+                  showJoin={true}
+                />
+              ))
+            ) : (
+              <div className="text-center py-12">
+                <SearchX className="h-12 w-12 text-muted-foreground/60 mx-auto mb-3" />
+                <h3 className="text-lg font-medium mb-1">No sessions found</h3>
+                <p className="text-muted-foreground">
+                  {searchTerm 
+                    ? 'Try adjusting your search or filters' 
+                    : (timeFilter === 'upcoming' 
+                      ? 'You have no upcoming coaching sessions' 
+                      : 'No past sessions found')}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
