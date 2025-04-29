@@ -748,7 +748,7 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
 
 /**
  * Draws a visual representation of self vs. others ratings
- * Enhanced to include a more visually appealing bar chart
+ * Enhanced to include a more visually appealing bar chart with cleaner style
  */
 function drawRatingVisual(doc: PDFKit.PDFDocument, selfRating: number | string, othersRating: number | string): void {
   if ((selfRating === 'N/A' || selfRating === null) && (othersRating === 'N/A' || othersRating === null)) {
@@ -763,96 +763,149 @@ function drawRatingVisual(doc: PDFKit.PDFDocument, selfRating: number | string, 
   const startY = doc.y;
   
   // Draw title with more context
-  doc.fontSize(11)
+  doc.fontSize(12)
      .font(FONT.BOLD)
-     .text('Rating Comparison: Self vs Others', 50, startY);
+     .text('Rating Comparison: Self vs Others', { align: 'center' });
+  
+  // Calculate available width for better scaling
+  const pageWidth = doc.page.width;
+  const margin = 50;
+  const availableWidth = pageWidth - 2 * margin;
   
   // Draw scale with improved styling
-  const scaleStartX = 100;
-  const scaleWidth = 350;  // Wider scale for better visualization
-  const scaleY = startY + 25;
-  const barHeight = 25;    // Taller bars for better visibility
+  const scaleStartX = margin + 50; // Add space for labels
+  const scaleWidth = availableWidth - 100; // Leave space for labels
+  const scaleY = startY + 30;
+  const barHeight = 30; // Taller bars for better visibility
+  const barGap = 15;    // Gap between bars
   
-  // Draw light background grid for the chart
-  doc.rect(scaleStartX, scaleY - 5, scaleWidth, barHeight * 2 + 15).fill('#f8f9fa');
-  doc.rect(scaleStartX, scaleY - 5, scaleWidth, barHeight * 2 + 15).stroke('#e5e7eb');
+  // Draw light background for the chart
+  doc.rect(scaleStartX, scaleY - 5, scaleWidth, barHeight * 2 + barGap + 15)
+     .fillColor('#f8f9fa')
+     .fill()
+     .strokeColor('#e5e7eb')
+     .lineWidth(1)
+     .stroke();
   
-  // Draw scale divisions with better vertical lines
+  // Draw scale divisions with better styling
   for (let i = 0; i <= 5; i++) {
     const x = scaleStartX + (i * scaleWidth / 5);
     
     // Draw vertical grid lines
     doc.strokeColor('#d1d5db')
+       .lineWidth(0.5)
        .moveTo(x, scaleY - 5)
-       .lineTo(x, scaleY + barHeight * 2 + 10)
+       .lineTo(x, scaleY + barHeight * 2 + barGap + 10)
        .stroke();
        
     // Draw scale numbers with better positioning
-    doc.fillColor('#000')
+    doc.fillColor('#333')
        .fontSize(9)
        .font('Helvetica')
-       .text(i.toString(), x - 3, scaleY + barHeight * 2 + 12);
+       .text(i.toString(), x - 4, scaleY + barHeight * 2 + barGap + 12, { width: 8, align: 'center' });
   }
   
-  // Self rating bar (top)
-  if (selfRating !== 'N/A' && selfRating !== null) {
-    const selfValue = Number(selfRating);
+  // Add a "X-axis" label
+  doc.fillColor('#333')
+     .fontSize(9)
+     .font('Helvetica-Bold')
+     .text('Rating Scale', scaleStartX + scaleWidth/2 - 25, scaleY + barHeight * 2 + barGap + 30);
+  
+  // Handle and draw self-rating bar
+  let selfValue: number | null = null;
+  if (selfRating !== 'N/A' && selfRating !== null && !isNaN(Number(selfRating))) {
+    selfValue = Number(selfRating);
     const selfBarWidth = (selfValue / 5) * scaleWidth;
     
     // Draw "Self" label
     doc.fillColor('#000')
        .fontSize(10)
        .font('Helvetica-Bold')
-       .text('Self:', 50, scaleY + 7);
+       .text('Self:', margin, scaleY + barHeight/2 - 5, { width: 45, align: 'right' });
     
-    // Draw self rating bar
-    doc.rect(scaleStartX, scaleY, selfBarWidth, barHeight)
-       .fillColor('#4f46e5')
+    // Draw self rating bar with rounded corners
+    doc.roundedRect(scaleStartX, scaleY, selfBarWidth, barHeight, 3)
+       .fillColor('#4f46e5') // Blue for self
        .fill();
     
     // Draw rating value at the end of the bar
     doc.fillColor('#000')
+       .fontSize(11)
+       .font('Helvetica-Bold')
+       .text(selfValue.toFixed(1), scaleStartX + selfBarWidth + 5, scaleY + barHeight/2 - 5);
+  } else {
+    // Show N/A for self
+    doc.fillColor('#000')
        .fontSize(10)
        .font('Helvetica-Bold')
-       .text(selfValue.toString(), scaleStartX + selfBarWidth + 5, scaleY + 7);
+       .text('Self:', margin, scaleY + barHeight/2 - 5, { width: 45, align: 'right' });
+    
+    doc.fillColor('#666')
+       .fontSize(11)
+       .text('N/A', scaleStartX + 5, scaleY + barHeight/2 - 5);
   }
   
-  // Others rating bar (bottom)
-  if (othersRating !== 'N/A' && othersRating !== null) {
-    const othersValue = Number(othersRating);
+  // Handle and draw others-rating bar
+  let othersValue: number | null = null;
+  if (othersRating !== 'N/A' && othersRating !== null && !isNaN(Number(othersRating))) {
+    othersValue = Number(othersRating);
     const othersBarWidth = (othersValue / 5) * scaleWidth;
     
     // Draw "Others" label
     doc.fillColor('#000')
        .fontSize(10)
        .font('Helvetica-Bold')
-       .text('Others:', 50, scaleY + barHeight + 7);
+       .text('Others:', margin, scaleY + barHeight + barGap + barHeight/2 - 5, { width: 45, align: 'right' });
     
-    // Draw others rating bar
-    doc.rect(scaleStartX, scaleY + barHeight, othersBarWidth, barHeight)
-       .fillColor('#10b981')
+    // Draw others rating bar with rounded corners
+    doc.roundedRect(scaleStartX, scaleY + barHeight + barGap, othersBarWidth, barHeight, 3)
+       .fillColor('#10b981') // Green for others
        .fill();
     
     // Draw rating value at the end of the bar
     doc.fillColor('#000')
+       .fontSize(11)
+       .font('Helvetica-Bold')
+       .text(othersValue.toFixed(1), scaleStartX + othersBarWidth + 5, scaleY + barHeight + barGap + barHeight/2 - 5);
+  } else {
+    // Show N/A for others
+    doc.fillColor('#000')
        .fontSize(10)
        .font('Helvetica-Bold')
-       .text(othersValue.toString(), scaleStartX + othersBarWidth + 5, scaleY + barHeight + 7);
+       .text('Others:', margin, scaleY + barHeight + barGap + barHeight/2 - 5, { width: 45, align: 'right' });
+    
+    doc.fillColor('#666')
+       .fontSize(11)
+       .text('N/A', scaleStartX + 5, scaleY + barHeight + barGap + barHeight/2 - 5);
+  }
+  
+  // Calculate and display the difference if both values are available
+  if (selfValue !== null && othersValue !== null) {
+    const difference = selfValue - othersValue;
+    const differenceText = difference > 0 ? `+${difference.toFixed(1)}` : difference.toFixed(1);
+    const differenceColor = difference > 0 ? '#4f46e5' : (difference < 0 ? '#ef4444' : '#333');
+    
+    doc.moveDown(2.5)
+       .fillColor(differenceColor)
+       .fontSize(10)
+       .font('Helvetica-Bold')
+       .text(`Difference (Self - Others): ${differenceText}`, { align: 'center' });
   }
   
   // Add rating scale description below the chart
-  doc.moveDown(2.5)
+  doc.moveDown(0.5)
      .fillColor('#000')
      .fontSize(9)
-     .font('Helvetica') // Use regular Helvetica instead of Italic which may not be available
-     .text('Scale: 1 = Needs Development, 2 = Developing, 3 = Meets Expectations, 4 = Exceeds Expectations, 5 = Outstanding', { align: 'center' });
+     .font('Helvetica')
+     .text('Scale: 1 = Needs Development, 2 = Developing, 3 = Meets Expectations, 4 = Exceeds Expectations, 5 = Outstanding', 
+           { align: 'center' });
   
-  doc.moveDown(1.5);
+  doc.moveDown(1);
 }
 
 /**
  * Draws a frequency distribution chart for responses
- * Enhanced with better styling and layout
+ * Enhanced with better styling and layout - VERTICAL BAR CHART
  */
 function drawFrequencyDistribution(doc: PDFKit.PDFDocument, distribution: Record<string, number>): void {
   // Bail out if the distribution is empty
@@ -869,34 +922,64 @@ function drawFrequencyDistribution(doc: PDFKit.PDFDocument, distribution: Record
   const startY = doc.y;
   
   // Draw title with better styling
-  doc.fontSize(11)
+  doc.fontSize(12)
      .font('Helvetica-Bold')
-     .text('Response Distribution', 50, startY);
+     .text('Response Distribution', { align: 'center' });
   
-  doc.moveDown(0.5);
-  const chartY = doc.y;
+  // Calculate available space
+  const availableWidth = doc.page.width - 100; // 50px margin on each side
   
   // Find the maximum frequency to scale the chart properly
   const maxFrequency = Math.max(1, ...Object.values(distribution));
   
-  // Chart dimensions with improved sizing
-  const barHeight = 20;        // Taller bars for better visibility
-  const barGap = 8;            // More space between bars
-  const maxBarWidth = 250;     // Wider bars for better visualization
-  const chartStartX = 120;     // X position where bars start
-  const chartWidth = 350;      // Total width of chart area
+  // Sort entries by rating for better visualization (1 to 5)
+  const sortedEntries = Object.entries(distribution)
+    .sort(([ratingA], [ratingB]) => {
+      return parseInt(ratingA) - parseInt(ratingB);
+    });
   
-  // Draw chart background and grid
-  const totalHeight = (barHeight + barGap) * Object.keys(distribution).length;
-  doc.rect(50, chartY - 5, chartWidth, totalHeight + 15)
-     .fill('#f8f9fa')
-     .stroke('#e5e7eb');
+  // Chart dimensions with improved sizing for VERTICAL bars
+  const barWidth = 40;                // Width of each vertical bar
+  const barGap = 20;                  // Gap between bars
+  const maxBarHeight = 120;           // Maximum height for bars
+  const labelHeight = 20;             // Height for labels below bars
+  const valueHeight = 20;             // Height for values above bars
+  const totalBarWidth = sortedEntries.length * (barWidth + barGap); // Total width needed for all bars
   
-  // Draw legend for rating scale at the top
+  // Calculate starting position to center the chart
+  const chartStartX = (doc.page.width - totalBarWidth) / 2;
+  const chartStartY = startY + 30; // Space for title and axis labels
+  const chartBottomY = chartStartY + maxBarHeight; // Y position of x-axis
+  
+  // Draw X and Y axes for the chart
+  doc.moveTo(chartStartX - 10, chartStartY)
+     .lineTo(chartStartX - 10, chartBottomY + 5)
+     .stroke(); // Y axis
+  
+  doc.moveTo(chartStartX - 10, chartBottomY)
+     .lineTo(chartStartX + totalBarWidth, chartBottomY)
+     .stroke(); // X axis
+  
+  // Draw Y-axis labels (number of responses)
+  for (let i = 0; i <= 4; i++) {
+    const value = Math.ceil(maxFrequency * i / 4);
+    const yPos = chartBottomY - (i * maxBarHeight / 4);
+    
+    // Draw tick mark
+    doc.moveTo(chartStartX - 15, yPos)
+       .lineTo(chartStartX - 10, yPos)
+       .stroke();
+    
+    // Draw value
+    doc.fontSize(8)
+       .font('Helvetica')
+       .text(value.toString(), chartStartX - 30, yPos - 4, { width: 20, align: 'right' });
+  }
+  
+  // Y-axis label
   doc.fontSize(9)
-     .font('Helvetica')
-     .fillColor('#555')
-     .text('Number of respondents who gave each rating:', 50, chartY - 20);
+     .font('Helvetica-Bold')
+     .text('Number of Responses', chartStartX - 60, chartStartY + maxBarHeight/2 - 20, { width: 50, align: 'center' });
   
   // Color palette for bars based on rating values
   const getBarColor = (rating: number | string): string => {
@@ -911,43 +994,39 @@ function drawFrequencyDistribution(doc: PDFKit.PDFDocument, distribution: Record
     }
   };
   
-  // Sort entries by rating for better visualization (1 to 5)
-  const sortedEntries = Object.entries(distribution)
-    .sort(([ratingA], [ratingB]) => {
-      return parseInt(ratingA) - parseInt(ratingB);
-    });
+  // Calculate total responses for percentage
+  const totalResponses = Object.values(distribution).reduce((sum, val) => sum + val, 0);
   
-  // Draw each rating bar with improved styling
+  // Draw each vertical bar
   sortedEntries.forEach(([rating, frequency], index) => {
-    const barY = chartY + (index * (barHeight + barGap));
-    const barWidth = Math.max(5, (frequency / maxFrequency) * maxBarWidth); // Minimum width of 5px
+    const barX = chartStartX + (index * (barWidth + barGap));
+    const barHeight = Math.max(5, (frequency / maxFrequency) * maxBarHeight); // Minimum height of 5px
+    const barY = chartBottomY - barHeight;
     const barColor = getBarColor(rating);
     
-    // Draw rating label
-    doc.fontSize(10)
-       .font('Helvetica-Bold')
-       .fillColor('#000')
-       .text(`Rating ${rating}:`, 50, barY + 5, { width: 60 });
-    
-    // Draw bar with rounded corners and gradient fill
-    doc.roundedRect(chartStartX, barY, barWidth, barHeight, 3)
+    // Draw vertical bar with rounded top corners
+    doc.roundedRect(barX, barY, barWidth, barHeight, 3)
        .fillColor(barColor)
        .fill();
     
-    // Draw frequency count at end of bar
+    // Draw rating number below the bar
     doc.fontSize(10)
        .font('Helvetica-Bold')
        .fillColor('#000')
-       .text(`${frequency}`, chartStartX + barWidth + 10, barY + 5);
+       .text(rating, barX, chartBottomY + 5, { width: barWidth, align: 'center' });
     
-    // Add percentage calculation
-    const totalResponses = Object.values(distribution).reduce((sum, val) => sum + val, 0);
+    // Draw frequency count above the bar
+    doc.fontSize(10)
+       .font('Helvetica-Bold')
+       .fillColor('#000')
+       .text(frequency.toString(), barX, barY - 15, { width: barWidth, align: 'center' });
+    
+    // Add percentage calculation as a small label
     const percentage = totalResponses > 0 ? Math.round((frequency / totalResponses) * 100) : 0;
-    
-    doc.fontSize(9)
+    doc.fontSize(8)
        .font('Helvetica')
        .fillColor('#555')
-       .text(`(${percentage}%)`, chartStartX + barWidth + 35, barY + 6);
+       .text(`(${percentage}%)`, barX, barY - 25, { width: barWidth, align: 'center' });
   });
   
   // Add a note about the rating scale
