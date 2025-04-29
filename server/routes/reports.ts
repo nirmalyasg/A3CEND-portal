@@ -113,18 +113,73 @@ reportsRouter.get('/inline-view/:assignmentId', requireAuth, async (req: Request
                   const questionDetail: any = {
                     questionId: question.id,
                     question: question.question,
+                    questionText: question.question,
                     category: question.category || (question as any).competency || 'General',
-                    selfRating: undefined,
-                    averageRating: 0,
-                    responseCounts: {}
+                    competency: question.category || (question as any).competency || 'General',
+                    selfRating: null,
+                    averageRating: null,
+                    responseCounts: {},
+                    // Add empty arrays for comments and relationship ratings
+                    comments: [],
+                    frequencyDistribution: {}
                   };
                   
-                  // Add relationship ratings (if your schema requires it)
-                  if (report.reportData.questionDetails[0] && 'relationshipRatings' in report.reportData.questionDetails[0]) {
-                    questionDetail.relationshipRatings = [];
-                  }
+                  // Add relationship ratings array (this is critical for proper data extraction)
+                  questionDetail.relationshipRatings = [];
+                  
+                  // Add a placeholder for self-rating in relationship ratings
+                  questionDetail.relationshipRatings.push({
+                    relationship: 'self',
+                    rating: null,
+                    comments: '',
+                    respondentId: 0
+                  });
+                  
+                  // Add placeholder for an "other" rating for completeness
+                  questionDetail.relationshipRatings.push({
+                    relationship: 'other',
+                    rating: null,
+                    comments: '',
+                    respondentId: 0
+                  });
                   
                   report.reportData.questionDetails.push(questionDetail);
+                } else {
+                  // Verify the existing question has all the data it needs
+                  const existingQuestion = existingQuestionMap.get(question.id);
+                  
+                  // Ensure the question has category and competency fields
+                  if (!existingQuestion.category && (question.category || (question as any).competency)) {
+                    existingQuestion.category = question.category || (question as any).competency || 'General';
+                  }
+                  
+                  if (!existingQuestion.competency && (question.category || (question as any).competency)) {
+                    existingQuestion.competency = question.category || (question as any).competency || 'General';
+                  }
+                  
+                  // Ensure question text is populated
+                  if (!existingQuestion.question && question.question) {
+                    existingQuestion.question = question.question;
+                  }
+                  
+                  if (!existingQuestion.questionText && question.question) {
+                    existingQuestion.questionText = question.question;
+                  }
+                  
+                  // Ensure relationshipRatings array exists
+                  if (!existingQuestion.relationshipRatings) {
+                    existingQuestion.relationshipRatings = [];
+                  }
+                  
+                  // Ensure comments array exists
+                  if (!existingQuestion.comments) {
+                    existingQuestion.comments = [];
+                  }
+                  
+                  // Ensure frequencyDistribution exists
+                  if (!existingQuestion.frequencyDistribution) {
+                    existingQuestion.frequencyDistribution = {};
+                  }
                 }
               }
               
@@ -260,22 +315,76 @@ reportsRouter.get('/download/:assignmentId', requireAuth, async (req: Request, r
                     console.log(`[Download PDF] Adding missing question ID ${question.id} to report`);
                     
                     // Add the missing question with placeholders for ratings
-                    // Create a question detail object matching the existing structure
                     const questionDetail: any = {
                       questionId: question.id,
                       question: question.question,
+                      questionText: question.question,
                       category: question.category || (question as any).competency || 'General',
-                      selfRating: undefined,  // Use undefined instead of null for type safety
-                      averageRating: 0,
-                      responseCounts: {}
+                      competency: question.category || (question as any).competency || 'General',
+                      selfRating: null,
+                      averageRating: null,
+                      responseCounts: {},
+                      // Add empty arrays for comments and relationship ratings
+                      comments: [],
+                      frequencyDistribution: {}
                     };
                     
-                    // Add relationship ratings (if your schema requires it)
-                    if (report.reportData.questionDetails[0] && 'relationshipRatings' in report.reportData.questionDetails[0]) {
-                      questionDetail.relationshipRatings = [];
-                    }
+                    // Add relationship ratings array (this is critical for proper data extraction)
+                    questionDetail.relationshipRatings = [];
+                    
+                    // Add a placeholder for self-rating in relationship ratings
+                    questionDetail.relationshipRatings.push({
+                      relationship: 'self',
+                      rating: null,
+                      comments: '',
+                      respondentId: 0
+                    });
+                    
+                    // Add placeholder for an "other" rating for completeness
+                    questionDetail.relationshipRatings.push({
+                      relationship: 'other',
+                      rating: null,
+                      comments: '',
+                      respondentId: 0
+                    });
                     
                     report.reportData.questionDetails.push(questionDetail);
+                  } else {
+                    // Verify the existing question has all the data it needs
+                    const existingQuestion = existingQuestionMap.get(question.id);
+                    
+                    // Ensure the question has category and competency fields
+                    if (!existingQuestion.category && (question.category || (question as any).competency)) {
+                      existingQuestion.category = question.category || (question as any).competency || 'General';
+                    }
+                    
+                    if (!existingQuestion.competency && (question.category || (question as any).competency)) {
+                      existingQuestion.competency = question.category || (question as any).competency || 'General';
+                    }
+                    
+                    // Ensure question text is populated
+                    if (!existingQuestion.question && question.question) {
+                      existingQuestion.question = question.question;
+                    }
+                    
+                    if (!existingQuestion.questionText && question.question) {
+                      existingQuestion.questionText = question.question;
+                    }
+                    
+                    // Ensure relationshipRatings array exists
+                    if (!existingQuestion.relationshipRatings) {
+                      existingQuestion.relationshipRatings = [];
+                    }
+                    
+                    // Ensure comments array exists
+                    if (!existingQuestion.comments) {
+                      existingQuestion.comments = [];
+                    }
+                    
+                    // Ensure frequencyDistribution exists
+                    if (!existingQuestion.frequencyDistribution) {
+                      existingQuestion.frequencyDistribution = {};
+                    }
                   }
                 }
                 
