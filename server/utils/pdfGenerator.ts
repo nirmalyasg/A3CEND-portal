@@ -210,11 +210,11 @@ function addSummary(doc: PDFKit.PDFDocument, reportData: any): void {
   
   // Column 1: Overall Score
   doc.fontSize(14)
-     .font('Helvetica-Bold')
+     .font(FONT.BOLD)
      .text('Overall Score', { continued: false });
   
   doc.fontSize(24)
-     .font('Helvetica-Bold')
+     .font(FONT.BOLD)
      .text(reportData.summary?.overallScore?.toFixed(1) || 'N/A', { continued: false });
   
   doc.fontSize(12)
@@ -224,7 +224,7 @@ function addSummary(doc: PDFKit.PDFDocument, reportData: any): void {
   // Column 2: Response Rate
   doc.moveUp(3)
      .fontSize(14)
-     .font('Helvetica-Bold')
+     .font(FONT.BOLD)
      .text('Response Rate', { continued: false, align: 'center' });
   
   // Handle response rate display with proper null/undefined checking
@@ -232,7 +232,7 @@ function addSummary(doc: PDFKit.PDFDocument, reportData: any): void {
     `${reportData.summary.responseRate.toFixed(0)}%` : 'N/A';
   
   doc.fontSize(24)
-     .font('Helvetica-Bold')
+     .font(FONT.BOLD)
      .text(responseRateText, { continued: false, align: 'center' });
   
   // Calculate completed and total responses safely
@@ -285,7 +285,7 @@ function addCompetencyBreakdown(doc: PDFKit.PDFDocument, reportData: any): void 
   // Create table header
   doc.moveDown(1)
      .fontSize(12)
-     .font('Helvetica-Bold');
+     .font(FONT.BOLD);
   
   // Calculate column widths
   const competencyWidth = 300;
@@ -322,7 +322,7 @@ function addCompetencyBreakdown(doc: PDFKit.PDFDocument, reportData: any): void 
       
       // Redraw the header on the new page
       doc.fontSize(12)
-         .font('Helvetica-Bold');
+         .font(FONT.BOLD);
       
       doc.text('Competency', 50, 50, { width: competencyWidth, continued: true });
       doc.text('Self Score', 50 + competencyWidth, 50, { width: selfWidth, align: 'center', continued: true });
@@ -455,7 +455,7 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
     
     // Add category title
     doc.fontSize(16)
-       .font('Helvetica-Bold')
+       .font(FONT.BOLD)
        .text(category, { underline: true });
     
     console.log(`Adding ${questions.length} questions for category "${category}"`);
@@ -468,7 +468,7 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
         
         // Add category title on new page
         doc.fontSize(16)
-           .font('Helvetica-Bold')
+           .font(FONT.BOLD)
            .text(`${category} (continued)`, { underline: true });
       }
       
