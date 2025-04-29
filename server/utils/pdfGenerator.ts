@@ -154,10 +154,31 @@ async function buildAssessmentReportPDF(doc: PDFKit.PDFDocument, report: Assessm
  * Adds the header section to the PDF
  */
 function addHeader(doc: PDFKit.PDFDocument, report: AssessmentReport): void {
-  // Add title
-  doc.fontSize(24)
+  // Draw a header background
+  doc.rect(0, 0, doc.page.width, 140)
+     .fillColor('#f8fafc')
+     .fill();
+     
+  // Draw a subtle accent line
+  doc.rect(0, 140, doc.page.width, 4)
+     .fillColor('#4f46e5')
+     .fill();
+  
+  // Add logo if available
+  const logoFilePath = path.join(__dirname, '../../public/logo.png');
+  try {
+    if (fs.existsSync(logoFilePath)) {
+      doc.image(logoFilePath, 50, 30, { width: 120 });
+    }
+  } catch (error) {
+    console.error("Error loading logo:", error);
+  }
+  
+  // Add title with enhanced styling
+  doc.fontSize(26)
      .font(FONT.BOLD)
-     .text('360° Competency Assessment Report', { align: 'center' });
+     .fillColor('#0f172a')  // Slate-900 for title
+     .text('360° Competency Assessment Report', 180, 40, { align: 'right' });
   
   // Add report generation date
   const date = new Date(report.generatedAt || new Date()).toLocaleDateString('en-US', {
@@ -168,85 +189,320 @@ function addHeader(doc: PDFKit.PDFDocument, report: AssessmentReport): void {
   
   doc.fontSize(12)
      .font(FONT.NORMAL)
-     .text(`Generated on ${date}`, { align: 'center' });
-  
-  // Add recipient information
-  doc.moveDown(2)
-     .fontSize(14)
-     .font(FONT.BOLD)
-     .text('Assessment for:');
+     .fillColor('#475569')  // Slate-600 for details
+     .text(`Generated on ${date}`, 180, 75, { align: 'right' });
   
   // Get user name from report data
   const reportData = report.reportData as any;
   const userName = reportData?.userInfo?.name || 'User';
   
+  // Add recipient information with better styling
   doc.fontSize(16)
-     .text(userName, { underline: true });
+     .font(FONT.BOLD)
+     .fillColor('#334155')  // Slate-700 for subtitles
+     .text(`Assessment for: ${userName}`, 50, 100);
+     
+  // Add a report ID for reference
+  doc.fontSize(8)
+     .fillColor('#94a3b8')  // Slate-400 for subtle text
+     .text(`Report ID: ${report.id || 'Generated'}`, 50, 125);
   
-  doc.moveDown(0.5);
+  doc.moveDown(2);
 }
 
 /**
  * Adds the summary section to the PDF
  */
 function addSummary(doc: PDFKit.PDFDocument, reportData: any): void {
-  // Add summary section title
+  // Add summary section title with better styling
   doc.moveDown(1)
-     .fontSize(18)
+     .fontSize(20)
      .font(FONT.BOLD)
-     .text('Report Summary', { underline: true });
+     .fillColor('#0f172a')  // Slate-900 for title
+     .text('Executive Summary', { align: 'center' });
+  
+  // Draw a subtle underline for the title
+  const titleWidth = doc.widthOfString('Executive Summary');
+  const titleX = (doc.page.width - titleWidth) / 2;
+  doc.moveTo(titleX, doc.y)
+     .lineTo(titleX + titleWidth, doc.y)
+     .strokeColor('#e2e8f0')
+     .stroke();
   
   // Check if summary data exists
   if (!reportData.summary) {
     doc.fontSize(12)
        .font(FONT.NORMAL)
-       .text('No summary data available.');
+       .fillColor('#64748b')  // Slate-500 for message
+       .text('No summary data available for this assessment.', { align: 'center' });
     return;
   }
   
-  // Create a data table for summary information
   doc.moveDown(1);
+  
+  // Create a visually appealing summary layout with cards
+  const pageWidth = doc.page.width;
+  const cardMargin = 20;
+  const cardPadding = 15;
+  const cardWidth = (pageWidth - 3 * cardMargin) / 2;
+  const cardHeight = 120;
   const startY = doc.y;
   
-  // Column 1: Overall Score
+  // Overall Score Card (Left)
+  // Draw card background
+  doc.roundedRect(cardMargin, startY, cardWidth, cardHeight, 8)
+     .fillColor('#f1f5f9')  // Slate-100 for background
+     .fill();
+  
+  // Overall Score Title
   doc.fontSize(14)
      .font(FONT.BOLD)
-     .text('Overall Score', { continued: false });
+     .fillColor('#334155')  // Slate-700 for text
+     .text('Overall Performance', cardMargin + cardPadding, startY + cardPadding, { 
+       width: cardWidth - 2 * cardPadding,
+       align: 'center'
+     });
   
-  doc.fontSize(24)
+  // Calculate the overall score and determine color
+  const overallScore = reportData.summary?.overallScore;
+  const formattedScore = overallScore !== undefined && overallScore !== null ? 
+    overallScore.toFixed(1) : 'N/A';
+    
+  let scoreColor = '#000000';  // Default black
+  if (formattedScore !== 'N/A') {
+    const score = parseFloat(formattedScore);
+    if (score >= 4.5) {
+      scoreColor = '#15803d';  // Green-700 for excellent scores
+    } else if (score >= 4) {
+      scoreColor = '#16a34a';  // Green-600 for great scores
+    } else if (score >= 3) {
+      scoreColor = '#facc15';  // Yellow-400 for average scores
+    } else if (score >= 2) {
+      scoreColor = '#f97316';  // Orange-500 for below average
+    } else {
+      scoreColor = '#ef4444';  // Red-500 for poor scores
+    }
+  }
+  
+  // Draw score with colored circle
+  const scoreCircleX = cardMargin + cardWidth / 2;
+  const scoreCircleY = startY + cardPadding + 40;
+  const scoreRadius = 25;
+  
+  // Draw score circle
+  doc.circle(scoreCircleX, scoreCircleY, scoreRadius)
+     .fillColor(scoreColor)
+     .fill();
+     
+  // Add score text
+  doc.fontSize(18)
      .font(FONT.BOLD)
-     .text(reportData.summary?.overallScore?.toFixed(1) || 'N/A', { continued: false });
+     .fillColor('#ffffff')  // White text
+     .text(formattedScore, scoreCircleX - 15, scoreCircleY - 10, { 
+       width: 30, 
+       align: 'center'
+     });
+    
+  // Add "out of 5" text
+  doc.fontSize(9)
+     .fillColor('#ffffff')  // White text
+     .text('out of 5', scoreCircleX - 15, scoreCircleY + 10, { 
+       width: 30, 
+       align: 'center'
+     });
   
-  doc.fontSize(12)
-     .font('Helvetica')
-     .text('out of 5.0', { continued: false });
+  // Response Rate Card (Right)
+  // Draw card background
+  doc.roundedRect(2 * cardMargin + cardWidth, startY, cardWidth, cardHeight, 8)
+     .fillColor('#f1f5f9')  // Slate-100 for background
+     .fill();
   
-  // Column 2: Response Rate
-  doc.moveUp(3)
-     .fontSize(14)
+  // Response Rate Title
+  doc.fontSize(14)
      .font(FONT.BOLD)
-     .text('Response Rate', { continued: false, align: 'center' });
+     .fillColor('#334155')  // Slate-700 for text
+     .text('Response Rate', 2 * cardMargin + cardWidth + cardPadding, startY + cardPadding, { 
+       width: cardWidth - 2 * cardPadding,
+       align: 'center'
+     });
   
-  // Handle response rate display with proper null/undefined checking
-  const responseRateText = reportData.summary.responseRate !== undefined && reportData.summary.responseRate !== null ? 
-    `${reportData.summary.responseRate.toFixed(0)}%` : 'N/A';
+  // Calculate response rate and determine color
+  const responseRate = reportData.summary.responseRate;
+  const responseRateText = responseRate !== undefined && responseRate !== null ? 
+    `${(responseRate * 100).toFixed(0)}%` : 'N/A';
+    
+  let rateColor = '#000000';  // Default black
+  if (responseRateText !== 'N/A') {
+    const rate = parseInt(responseRateText);
+    if (rate >= 90) {
+      rateColor = '#15803d';  // Green-700 for excellent response
+    } else if (rate >= 70) {
+      rateColor = '#16a34a';  // Green-600 for good response
+    } else if (rate >= 50) {
+      rateColor = '#facc15';  // Yellow-400 for average response
+    } else if (rate >= 30) {
+      rateColor = '#f97316';  // Orange-500 for below average
+    } else {
+      rateColor = '#ef4444';  // Red-500 for poor response
+    }
+  }
   
-  doc.fontSize(24)
+  // Draw response rate circle
+  const rateCircleX = 2 * cardMargin + cardWidth + cardWidth / 2;
+  const rateCircleY = startY + cardPadding + 40;
+  
+  doc.circle(rateCircleX, rateCircleY, scoreRadius)
+     .fillColor(rateColor)
+     .fill();
+     
+  // Add response rate text
+  doc.fontSize(18)
      .font(FONT.BOLD)
-     .text(responseRateText, { continued: false, align: 'center' });
+     .fillColor('#ffffff')  // White text
+     .text(responseRateText, rateCircleX - 20, rateCircleY - 10, { 
+       width: 40, 
+       align: 'center'
+     });
   
   // Calculate completed and total responses safely
   const completedResponses = reportData.summary.completedResponses || 0;
   const pendingResponses = reportData.summary.pendingResponses || 0;
   const totalResponses = completedResponses + pendingResponses;
   
+  // Add response count text
+  doc.fontSize(9)
+     .fillColor('#ffffff')  // White text
+     .text(`${completedResponses}/${totalResponses}`, rateCircleX - 20, rateCircleY + 10, { 
+       width: 40, 
+       align: 'center'
+     });
+  
+  // Add strengths and development areas below
   doc.fontSize(12)
-     .font('Helvetica')
-     .text(`${completedResponses} of ${totalResponses} responded`, 
-          { continued: false, align: 'center' });
+     .font(FONT.BOLD)
+     .fillColor('#334155')  // Slate-700 for text
+     .text('Key Insights', cardMargin, startY + cardHeight + cardMargin);
+  
+  // Draw a subtle line below the section header
+  doc.lineWidth(0.5)
+     .moveTo(cardMargin, doc.y)
+     .lineTo(pageWidth - cardMargin, doc.y)
+     .strokeColor('#e2e8f0')
+     .stroke();
+     
+  doc.moveDown(0.5);
+  
+  // Add strengths section
+  if (reportData.summary.topStrengths && reportData.summary.topStrengths.length > 0) {
+    doc.fontSize(12)
+       .font(FONT.BOLD)
+       .fillColor('#334155')  // Slate-700 for text
+       .text('Top Strengths:', cardMargin, doc.y);
+       
+    doc.moveDown(0.5);
+    
+    // Add each strength with a colored bullet
+    reportData.summary.topStrengths.slice(0, 3).forEach((strength: string, index: number) => {
+      // Draw bullet point
+      doc.circle(cardMargin + 5, doc.y + 5, 3)
+         .fillColor('#22c55e')  // Green-500 for strengths
+         .fill();
+      
+      // Draw strength text
+      doc.fontSize(11)
+         .font(FONT.NORMAL)
+         .fillColor('#334155')  // Slate-700 for text
+         .text(strength, cardMargin + 15, doc.y, { 
+           width: pageWidth - 2 * cardMargin - 15,
+           continued: false
+         });
+         
+      doc.moveDown(0.5);
+    });
+    
+    doc.moveDown(0.5);
+  }
+  
+  // Add development areas section
+  if (reportData.summary.topDevelopmentAreas && reportData.summary.topDevelopmentAreas.length > 0) {
+    doc.fontSize(12)
+       .font(FONT.BOLD)
+       .fillColor('#334155')  // Slate-700 for text
+       .text('Development Opportunities:', cardMargin, doc.y);
+       
+    doc.moveDown(0.5);
+    
+    // Add each development area with a colored bullet
+    reportData.summary.topDevelopmentAreas.slice(0, 3).forEach((area: string, index: number) => {
+      // Draw bullet point
+      doc.circle(cardMargin + 5, doc.y + 5, 3)
+         .fillColor('#f97316')  // Orange-500 for development areas
+         .fill();
+      
+      // Draw development area text
+      doc.fontSize(11)
+         .font(FONT.NORMAL)
+         .fillColor('#334155')  // Slate-700 for text
+         .text(area, cardMargin + 15, doc.y, { 
+           width: pageWidth - 2 * cardMargin - 15,
+           continued: false
+         });
+         
+      doc.moveDown(0.5);
+    });
+  }
+  
+  // Add action-oriented insight text if we have a score
+  if (formattedScore !== 'N/A') {
+    doc.moveDown(1);
+    
+    // Draw insight card background
+    const insightCardY = doc.y;
+    doc.roundedRect(cardMargin, insightCardY, pageWidth - 2 * cardMargin, 60, 8)
+       .fillColor('#f0f9ff')  // Sky-50 for background
+       .fill();
+       
+    // Draw insight icon
+    doc.circle(cardMargin + cardPadding, insightCardY + 30, 8)
+       .fillColor('#0ea5e9')  // Sky-500 for icon
+       .fill();
+       
+    // Draw icon content (i)
+    doc.fontSize(12)
+       .font(FONT.BOLD)
+       .fillColor('#ffffff')  // White for icon text
+       .text('i', cardMargin + cardPadding - 2, insightCardY + 25);
+    
+    // Determine insight text based on score
+    const scoreValue = parseFloat(formattedScore);
+    let insightText = '';
+    
+    if (scoreValue >= 4.5) {
+      insightText = 'You are performing exceptionally well across most competencies. Continue to leverage your strengths while maintaining focus on the few development areas identified.';
+    } else if (scoreValue >= 4) {
+      insightText = 'You demonstrate strong performance in most areas. Consider focusing on the specific development opportunities to further enhance your effectiveness.';
+    } else if (scoreValue >= 3) {
+      insightText = 'Your performance meets expectations in most areas. Focus on addressing the development opportunities identified to improve your overall effectiveness.';
+    } else if (scoreValue >= 2) {
+      insightText = 'There are several areas where improvement would be beneficial. Create a focused development plan to address the key opportunities identified.';
+    } else {
+      insightText = 'This assessment indicates significant development needs. We recommend working closely with your manager or coach to create a structured development plan.';
+    }
+    
+    // Add insight text
+    doc.fontSize(10)
+       .font(FONT.NORMAL)
+       .fillColor('#334155')  // Slate-700 for text
+       .text(insightText, cardMargin + cardPadding + 20, insightCardY + cardPadding, { 
+         width: pageWidth - 2 * cardMargin - 2 * cardPadding - 20,
+         align: 'justify'
+       });
+  }
   
   // Draw a line to separate sections
   doc.moveDown(1.5)
+     .strokeColor('#e2e8f0')  // Slate-200 for separator
+     .lineWidth(1)
      .moveTo(50, doc.y)
      .lineTo(doc.page.width - 50, doc.y)
      .stroke();
@@ -669,36 +925,211 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
       doc.moveDown(0.5)
          .font(FONT.NORMAL);
       
-      // Add all the rating data
-      doc.text(selfRating.toString(), 50, doc.y, { width: 100, continued: true })
+      // Add all the rating data with better styling
+      doc.fillColor('#000')
+         .font(FONT.BOLD)
+         .text(selfRating.toString(), 50, doc.y, { width: 100, continued: true })
          .text(othersRating.toString(), 150, doc.y, { width: 75, continued: true });
       
-      // Add relationship-specific values if available
+      // Add relationship-specific values if available with improved styling
       col = 225;
       let continueTxt = true;
+      
       if (managerCount > 0) {
-        doc.text(managerAvg !== null ? managerAvg.toFixed(1) : 'N/A', col, doc.y, { width: 75, continued: true });
+        const value = managerAvg !== null ? managerAvg.toFixed(1) : 'N/A';
+        // Use color coding for manager ratings
+        doc.fillColor(managerAvg !== null ? '#0284c7' : '#666')
+           .text(value, col, doc.y, { width: 75, continued: true });
         col += 75;
       }
+      
       if (peerCount > 0) {
-        doc.text(peerAvg !== null ? peerAvg.toFixed(1) : 'N/A', col, doc.y, { width: 75, continued: true });
+        const value = peerAvg !== null ? peerAvg.toFixed(1) : 'N/A';
+        // Use color coding for peer ratings
+        doc.fillColor(peerAvg !== null ? '#059669' : '#666')
+           .text(value, col, doc.y, { width: 75, continued: true });
         col += 75;
       }
+      
       if (directReportCount > 0) {
-        doc.text(directReportAvg !== null ? directReportAvg.toFixed(1) : 'N/A', col, doc.y, { width: 90, continued: false });
+        const value = directReportAvg !== null ? directReportAvg.toFixed(1) : 'N/A';
+        // Use color coding for direct report ratings
+        doc.fillColor(directReportAvg !== null ? '#9333ea' : '#666')
+           .text(value, col, doc.y, { width: 90, continued: false });
         continueTxt = false;
       }
       
-      // Add difference in a new line for better readability
+      // End line if still continued
+      if (continueTxt) {
+        doc.text('', { continued: false });
+      }
+      
+      // Add difference in a new line with color coding
       if (difference && difference !== '') {
-        if (continueTxt) {
-          // End previous continued text first
-          doc.text('', { continued: false });
+        // Determine color based on difference value
+        const diffValue = parseFloat(difference);
+        let diffColor = '#000'; // Default black
+        
+        if (diffValue > 0.5) {
+          diffColor = '#4f46e5'; // Blue for significantly higher self-rating
+        } else if (diffValue < -0.5) {
+          diffColor = '#ef4444'; // Red for significantly lower self-rating
+        } else {
+          diffColor = '#047857'; // Green for aligned ratings
         }
+        
         doc.moveDown(0.5)
            .fontSize(10)
            .font(FONT.BOLD)
+           .fillColor(diffColor)
            .text(`Difference (Self - Others): ${difference}`, { align: 'left' });
+      }
+      
+      // Add a respondent type visualization - horizontal bar comparison
+      if ((managerCount > 0 || peerCount > 0 || directReportCount > 0) && 
+          (managerAvg !== null || peerAvg !== null || directReportAvg !== null)) {
+        doc.moveDown(1.5)
+           .fontSize(11)
+           .font(FONT.BOLD)
+           .fillColor('#000')
+           .text('Respondent Types Comparison', { align: 'center' });
+        
+        // Bar chart starting position
+        const compareY = doc.y + 10;
+        const barStartX = 200;
+        const barMaxWidth = 250;
+        const barHeight = 18;
+        const barGap = 6;
+        let currentY = compareY;
+        
+        // Draw the scale background - from 1 to 5
+        doc.rect(barStartX, currentY - 5, barMaxWidth, 15 + (barHeight + barGap) * 4)
+           .fillColor('#f8f9fa')
+           .fill()
+           .stroke('#e5e7eb');
+           
+        // Draw scale ticks
+        for (let i = 0; i <= 5; i++) {
+          const x = barStartX + (i * barMaxWidth / 5);
+          
+          // Draw vertical lines
+          doc.strokeColor('#d1d5db')
+             .lineWidth(0.5)
+             .moveTo(x, currentY - 5)
+             .lineTo(x, currentY + 15 + (barHeight + barGap) * 4)
+             .stroke();
+          
+          // Draw tick labels
+          doc.fillColor('#333')
+             .fontSize(8)
+             .font('Helvetica')
+             .text(i.toString(), x - 3, currentY + 15 + (barHeight + barGap) * 4, { width: 6, align: 'center' });
+        }
+        
+        // Draw self rating bar if available
+        if (selfRating !== 'N/A' && selfRating !== null) {
+          currentY += 5;
+          const selfValue = Number(selfRating);
+          const selfBarWidth = Math.max(5, (selfValue / 5) * barMaxWidth);
+          
+          // Draw label
+          doc.fillColor('#000')
+             .fontSize(9)
+             .font(FONT.BOLD)
+             .text('Self:', 150, currentY + barHeight/2 - 5, { width: 40, align: 'right' });
+          
+          // Draw bar
+          doc.roundedRect(barStartX, currentY, selfBarWidth, barHeight, 3)
+             .fillColor('#4f46e5') // Blue for self
+             .fill();
+             
+          // Draw value
+          doc.fillColor('#000')
+             .fontSize(9)
+             .font(FONT.BOLD)
+             .text(selfValue.toFixed(1), barStartX + selfBarWidth + 5, currentY + barHeight/2 - 5);
+          
+          currentY += barHeight + barGap;
+        }
+        
+        // Draw manager rating bar if available
+        if (managerCount > 0 && managerAvg !== null) {
+          const managerBarWidth = Math.max(5, (managerAvg / 5) * barMaxWidth);
+          
+          // Draw label
+          doc.fillColor('#000')
+             .fontSize(9)
+             .font(FONT.BOLD)
+             .text('Manager:', 150, currentY + barHeight/2 - 5, { width: 40, align: 'right' });
+          
+          // Draw bar
+          doc.roundedRect(barStartX, currentY, managerBarWidth, barHeight, 3)
+             .fillColor('#0284c7') // Sky blue for manager
+             .fill();
+             
+          // Draw value and count
+          doc.fillColor('#000')
+             .fontSize(9)
+             .font(FONT.BOLD)
+             .text(`${managerAvg.toFixed(1)} (${managerCount})`, barStartX + managerBarWidth + 5, currentY + barHeight/2 - 5);
+          
+          currentY += barHeight + barGap;
+        }
+        
+        // Draw peer rating bar if available
+        if (peerCount > 0 && peerAvg !== null) {
+          const peerBarWidth = Math.max(5, (peerAvg / 5) * barMaxWidth);
+          
+          // Draw label
+          doc.fillColor('#000')
+             .fontSize(9)
+             .font(FONT.BOLD)
+             .text('Peers:', 150, currentY + barHeight/2 - 5, { width: 40, align: 'right' });
+          
+          // Draw bar
+          doc.roundedRect(barStartX, currentY, peerBarWidth, barHeight, 3)
+             .fillColor('#059669') // Emerald for peers
+             .fill();
+             
+          // Draw value and count
+          doc.fillColor('#000')
+             .fontSize(9)
+             .font(FONT.BOLD)
+             .text(`${peerAvg.toFixed(1)} (${peerCount})`, barStartX + peerBarWidth + 5, currentY + barHeight/2 - 5);
+          
+          currentY += barHeight + barGap;
+        }
+        
+        // Draw direct report rating bar if available
+        if (directReportCount > 0 && directReportAvg !== null) {
+          const drBarWidth = Math.max(5, (directReportAvg / 5) * barMaxWidth);
+          
+          // Draw label
+          doc.fillColor('#000')
+             .fontSize(9)
+             .font(FONT.BOLD)
+             .text('Direct Reports:', 150, currentY + barHeight/2 - 5, { width: 40, align: 'right' });
+          
+          // Draw bar
+          doc.roundedRect(barStartX, currentY, drBarWidth, barHeight, 3)
+             .fillColor('#9333ea') // Purple for direct reports
+             .fill();
+             
+          // Draw value and count
+          doc.fillColor('#000')
+             .fontSize(9)
+             .font(FONT.BOLD)
+             .text(`${directReportAvg.toFixed(1)} (${directReportCount})`, barStartX + drBarWidth + 5, currentY + barHeight/2 - 5);
+          
+          currentY += barHeight + barGap;
+        }
+        
+        // Add legend for respondent counts
+        doc.moveDown(3)
+           .fillColor('#666')
+           .fontSize(8)
+           .font('Helvetica')
+           .text('(Number in parentheses indicates the count of respondents in each category)', { align: 'center' });
       }
       
       // Add visual representation of scores (bar chart)
