@@ -208,6 +208,7 @@ export interface IStorage {
   getAssessmentResponses(assessmentAssignmentId: number): Promise<AssessmentResponse[]>;
   getRespondentResponse(respondentId: number): Promise<AssessmentResponse | undefined>;
   getSelfAssessmentResponse(assessmentAssignmentId: number): Promise<AssessmentResponse | undefined>;
+  getRawAssessmentResponses(assessmentAssignmentId: number): Promise<{rows: any[]}>;
   
   // 360 Assessment Reports
   generateAssessmentReport(assessmentAssignmentId: number): Promise<AssessmentReport>;
@@ -3108,6 +3109,37 @@ export class DatabaseStorage implements IStorage {
       .from(assessmentResponses)
       .where(eq(assessmentResponses.assessmentAssignmentId, assessmentAssignmentId))
       .orderBy(assessmentResponses.submittedAt);
+  }
+  
+  async getRawAssessmentResponses(assessmentAssignmentId: number): Promise<{rows: any[]}> {
+    try {
+      // Use SQL for more complex joined query
+      const result = await db.execute(sql`
+        SELECT 
+          ar.id,
+          ar.respondent_id,
+          ar.is_draft,
+          ar.response_data,
+          resp.relationship,
+          resp.is_self_assessment
+        FROM 
+          assessment_responses ar
+        JOIN 
+          assessment_respondents resp ON ar.respondent_id = resp.id
+        WHERE 
+          resp.assessment_assignment_id = ${assessmentAssignmentId}
+          AND ar.is_draft = false
+      `);
+      
+      return {
+        rows: result
+      };
+    } catch (error) {
+      console.error(`[Storage] Error getting raw assessment responses for assignment ${assessmentAssignmentId}:`, error);
+      return {
+        rows: []
+      };
+    }
   }
 
   async getRespondentResponse(respondentId: number): Promise<AssessmentResponse | undefined> {
