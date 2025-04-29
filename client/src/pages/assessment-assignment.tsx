@@ -239,9 +239,19 @@ export default function AssessmentAssignmentPage() {
       if (typeof response === 'object') {
         // Try all possible paths for URL
         for (const key of Object.keys(response)) {
-          if (typeof response[key] === 'string' && response[key].startsWith('http')) {
+          if (typeof response[key] === 'string' && (
+              response[key].startsWith('http') || 
+              response[key].startsWith('/api/')
+          )) {
             console.log(`Found URL at key "${key}":`, response[key]);
-            window.open(response[key], "_blank");
+            
+            // If it's a relative URL, prepend the origin
+            let fullUrl = response[key];
+            if (fullUrl.startsWith('/')) {
+              fullUrl = window.location.origin + fullUrl;
+            }
+            
+            window.open(fullUrl, "_blank");
             return;
           }
           
@@ -249,10 +259,21 @@ export default function AssessmentAssignmentPage() {
             console.log(`Checking nested object at key "${key}":`, response[key]);
             for (const nestedKey of Object.keys(response[key])) {
               console.log(`Checking nested value at "${key}.${nestedKey}":`, response[key][nestedKey]);
-              if (typeof response[key][nestedKey] === 'string' && 
-                  response[key][nestedKey].startsWith('http')) {
+              
+              // Check for both absolute and relative URLs
+              if (typeof response[key][nestedKey] === 'string' && (
+                  response[key][nestedKey].startsWith('http') ||
+                  response[key][nestedKey].startsWith('/api/')
+              )) {
                 console.log(`Found URL at nested path "${key}.${nestedKey}":`, response[key][nestedKey]);
-                window.open(response[key][nestedKey], "_blank");
+                
+                // If it's a relative URL, prepend the origin
+                let fullUrl = response[key][nestedKey];
+                if (fullUrl.startsWith('/')) {
+                  fullUrl = window.location.origin + fullUrl;
+                }
+                
+                window.open(fullUrl, "_blank");
                 return;
               }
             }
