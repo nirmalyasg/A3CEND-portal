@@ -1185,49 +1185,61 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
         }
       }
       
-      // Create a simplified table for the scores with better spacing
+      // Create a styled table with proper formatting for the scores
+      doc.moveDown(0.5);
       const tableY = doc.y;
       
-      // Define fixed columns for better layout
-      const col1 = 50;    // Self Rating
-      const col2 = 150;   // Others Rating
-      const col3 = 250;   // Difference
+      // Draw a light background for the ratings table
+      const tableWidth = 400;
+      const tableHeight = 60; // Adjusted for two rows
       
-      // Headers with better spacing - not using continued
-      doc.font(FONT.BOLD)
-         .text('Self Rating', col1, tableY, { width: 80 });
-         
-      doc.font(FONT.BOLD)
-         .text('Others Rating', col2, tableY, { width: 80 });
+      doc.rect(50, tableY, tableWidth, tableHeight)
+         .fillColor('#f8fafc')  // Very light blue/gray background
+         .fill()
+         .strokeColor('#e2e8f0')  // Light gray border
+         .lineWidth(0.5)
+         .stroke();
       
-      // Add difference as a third column
-      if (difference) {
-        doc.font(FONT.BOLD)
-           .text('Difference', col3, tableY, { width: 80 });
-      }
+      // Create a table with 3 columns
+      const colWidth = tableWidth / 3;
       
-      // Values row with simplified layout
-      doc.moveDown(0.5)
-         .font(FONT.NORMAL);
-      
-      // Define fixed columns again (same as headers)
-      const valueCol1 = 50;    // Self Rating
-      const valueCol2 = 150;   // Others Rating
-      const valueCol3 = 250;   // Difference
-      
-      // Add self rating - use direct positioning
-      doc.fillColor('#000')
+      // Table headers - first row
+      doc.fillColor('#1e293b')  // Dark text
          .font(FONT.BOLD)
-         .text(selfRating.toString(), valueCol1, doc.y, { width: 80 });
+         .fontSize(11);
       
-      // Add others rating - use direct positioning 
-      doc.fillColor('#000')
-         .font(FONT.BOLD)
-         .text(othersRating.toString(), valueCol2, doc.y, { width: 80 });
+      // Draw column dividers
+      doc.moveTo(50 + colWidth, tableY)
+         .lineTo(50 + colWidth, tableY + tableHeight)
+         .stroke();
       
-      // Add difference with color coding
+      doc.moveTo(50 + 2 * colWidth, tableY)
+         .lineTo(50 + 2 * colWidth, tableY + tableHeight)
+         .stroke();
+      
+      // Draw header row separator
+      doc.moveTo(50, tableY + 25)
+         .lineTo(50 + tableWidth, tableY + 25)
+         .stroke();
+      
+      // Header cells - centered alignment
+      doc.text('Self Rating', 50, tableY + 7, { width: colWidth, align: 'center' });
+      doc.text('Others Rating', 50 + colWidth, tableY + 7, { width: colWidth, align: 'center' });
+      doc.text('Difference', 50 + 2 * colWidth, tableY + 7, { width: colWidth, align: 'center' });
+      
+      // Values - second row (below header separator)
+      // Self rating value
+      doc.font(FONT.BOLD)
+         .fontSize(12)
+         .fillColor('#000')
+         .text(selfRating.toString(), 50, tableY + 32, { width: colWidth, align: 'center' });
+      
+      // Others rating value
+      doc.text(othersRating.toString(), 50 + colWidth, tableY + 32, { width: colWidth, align: 'center' });
+      
+      // Difference value with color coding
       if (difference && difference !== '') {
-        // Determine color based on difference value
+        // Color coding
         const diffValue = parseFloat(difference);
         let diffColor = '#000'; // Default black
         
@@ -1240,16 +1252,21 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
         }
         
         doc.fillColor(diffColor)
-           .text(difference, valueCol3, doc.y, { width: 80 });
+           .text(difference, 50 + 2 * colWidth, tableY + 32, { width: colWidth, align: 'center' });
+      } else {
+        doc.fillColor('#64748b')  // Slate-500 for N/A
+           .text('N/A', 50 + 2 * colWidth, tableY + 32, { width: colWidth, align: 'center' });
       }
       
-      // Add response count text instead of chart
+      // Add response count text after the table
       if (othersCount > 0) {
-        doc.moveDown(0.8)
+        doc.moveDown(2.5) // Position below the table
            .fontSize(10)
            .font(FONT.NORMAL)
            .fillColor('#475569')  // Slate-600
            .text(`Number of responses: ${othersCount}`, { align: 'left' });
+      } else {
+        doc.moveDown(2.5);
       }
       
       // Add a respondent type visualization - horizontal bar comparison
@@ -1402,32 +1419,55 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
       // Add visual representation of scores (bar chart)
       drawRatingVisual(doc, selfRating, othersRating);
       
-      // Add frequency distribution as text instead of chart for better page utilization
-      // First check frequencyDistribution, then try responseCounts as fallback
+      // Add a structured rating distribution section with better spacing and layout
       if ((question.frequencyDistribution && Object.keys(question.frequencyDistribution).length > 0) || 
           (question.responseCounts && Object.keys(question.responseCounts).length > 0)) {
         
         const distribution = question.frequencyDistribution || question.responseCounts || {};
         
-        // Format the distribution as text
-        doc.moveDown(0.5)
+        // Create a styled box for rating distribution
+        doc.moveDown(0.5);
+        const distY = doc.y;
+        
+        // Draw a light background box
+        doc.rect(50, distY, 200, 60)
+           .fillColor('#f1f5f9')  // Very light blue/gray background
+           .fill()
+           .strokeColor('#e2e8f0')  // Light gray border
+           .lineWidth(0.5)
+           .stroke();
+        
+        // Add header
+        doc.fillColor('#334155')  // Slate-700
            .fontSize(10)
            .font(FONT.BOLD)
-           .fillColor('#334155')  // Slate-700
-           .text('Rating Distribution:', { align: 'left' });
+           .text('Rating Distribution:', 60, distY + 10);
+           
+        // Add formatted distribution data as a nice grid
+        let yPos = distY + 25;
         
         doc.fontSize(9)
            .font(FONT.NORMAL)
            .fillColor('#475569');  // Slate-600
         
-        // Create a text representation
-        let distributionText = '';
-        for (let i = 1; i <= 5; i++) {
+        // Create a 3-column grid for better layout (ratings 1-3, 4-5)
+        let col1 = '';
+        let col2 = '';
+        
+        for (let i = 1; i <= 3; i++) {
           const count = distribution[i] || distribution[i.toString()] || 0;
-          distributionText += `Rating ${i}: ${count} ${count === 1 ? 'response' : 'responses'}   `;
+          col1 += `Rating ${i}: ${count} ${count === 1 ? 'response' : 'responses'}\n`;
         }
         
-        doc.text(distributionText, { align: 'left' });
+        for (let i = 4; i <= 5; i++) {
+          const count = distribution[i] || distribution[i.toString()] || 0;
+          col2 += `Rating ${i}: ${count} ${count === 1 ? 'response' : 'responses'}\n`;
+        }
+        
+        // Draw the grid columns
+        doc.text(col1, 60, yPos, { width: 100, align: 'left' });
+        doc.text(col2, 160, yPos, { width: 100, align: 'left' });
+        
       } else {
         console.log(`No distribution data for question ${question.questionId || index + 1}`);
       }
