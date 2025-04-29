@@ -440,11 +440,16 @@ assessment360Router.get("/assignments/:id/report", requireAuth, async (req: Requ
 assessment360Router.get("/assignments/:id/report/download", requireAuth, async (req: Request, res: Response) => {
   try {
     const assignmentId = parseInt(req.params.id);
+    console.log(`[Download Report] Request received for assignment ID: ${assignmentId}`);
+    
     const assignment = await storage.getAssessmentAssignment(assignmentId);
     
     if (!assignment) {
+      console.log(`[Download Report] Assignment not found: ${assignmentId}`);
       return res.status(404).json({ success: false, error: "Assessment assignment not found" });
     }
+    
+    console.log(`[Download Report] Found assignment: ${assignmentId}, assessment ID: ${assignment.assessmentId}`);
     
     // Check if the user is authorized to download report
     const userId = req.user?.id;
@@ -452,16 +457,31 @@ assessment360Router.get("/assignments/:id/report/download", requireAuth, async (
     const isAssignedUser = assignment.assignedToUserId === userId;
     const isAssignedBy = assignment.assignedByUserId === userId;
     
+    console.log(`[Download Report] Auth check: userId=${userId}, isAdmin=${isAdmin}, isAssignedUser=${isAssignedUser}, isAssignedBy=${isAssignedBy}`);
+    
     if (!isAdmin && !isAssignedUser && !isAssignedBy) {
+      console.log(`[Download Report] Not authorized: ${userId} cannot download report for assignment ${assignmentId}`);
       return res.status(403).json({ success: false, error: "Not authorized to download report for this assessment" });
     }
     
+    console.log(`[Download Report] User authorized, generating report...`);
     const downloadResult = await storage.downloadAssessmentReport(assignmentId);
+    
+    console.log(`[Download Report] Generation result:`, downloadResult);
     
     if (!downloadResult.success) {
       return res.status(500).json({ success: false, error: downloadResult.error || "Failed to download report" });
     }
     
+    // Verify URL is properly formed
+    if (!downloadResult.url || typeof downloadResult.url !== 'string') {
+      console.error(`[Download Report] Invalid URL returned:`, downloadResult.url);
+      return res.status(500).json({ success: false, error: "Invalid download URL generated" });
+    }
+    
+    console.log(`[Download Report] Success! URL (first 30 chars): ${downloadResult.url.substring(0, 30)}...`);
+    
+    // Return consistent format with url in data object
     res.json({ success: true, data: { url: downloadResult.url } });
   } catch (error) {
     console.error("Error downloading assessment report:", error);

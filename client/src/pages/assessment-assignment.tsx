@@ -212,6 +212,14 @@ export default function AssessmentAssignmentPage() {
     },
     onSuccess: (response) => {
       console.log("Download API response:", response);
+      console.log("Response type:", typeof response);
+      console.log("Response structure keys:", Object.keys(response));
+      
+      // Add debugging for data property
+      if (response.data) {
+        console.log("data property type:", typeof response.data);
+        console.log("data property keys:", Object.keys(response.data));
+      }
       
       // First check format with data.url
       if (response?.data?.url) {
@@ -238,7 +246,9 @@ export default function AssessmentAssignmentPage() {
           }
           
           if (typeof response[key] === 'object' && response[key] !== null) {
+            console.log(`Checking nested object at key "${key}":`, response[key]);
             for (const nestedKey of Object.keys(response[key])) {
+              console.log(`Checking nested value at "${key}.${nestedKey}":`, response[key][nestedKey]);
               if (typeof response[key][nestedKey] === 'string' && 
                   response[key][nestedKey].startsWith('http')) {
                 console.log(`Found URL at nested path "${key}.${nestedKey}":`, response[key][nestedKey]);
@@ -258,6 +268,7 @@ export default function AssessmentAssignmentPage() {
       });
     },
     onError: (error: Error) => {
+      console.error("Download error details:", error);
       toast({
         title: "Failed to download report",
         description: error.message,
