@@ -48,27 +48,22 @@ reportsRouter.get('/inline-view/:assignmentId', requireAuth, async (req: Request
       });
     }
 
-    // Try to get existing report or generate real-time report
-    let report = await storage.getAssessmentReport(assignmentId);
+    // Always generate a fresh real-time report to ensure latest data
+    console.log(`[Inline View] Generating fresh real-time report for assignment ${assignmentId}`);
+    const realTimeReport = await storage.generateRealTimeAssessmentReport(assignmentId);
     
-    // If no stored report exists, generate a real-time one
-    if (!report) {
-      console.log(`[Inline View] No stored report found for assignment ${assignmentId}, generating real-time report`);
-      const realTimeReport = await storage.generateRealTimeAssessmentReport(assignmentId);
-      
-      // Format it to match the expected structure
-      report = {
-        id: 0, // Temporary ID
-        assessmentId: assignment.assessmentId,
-        assessmentAssignmentId: assignmentId,
-        assignedToUserId: assignment.assignedToUserId,
-        reportData: realTimeReport.reportData,
-        reportUrl: null,
-        generatedAt: new Date(),
-        createdAt: new Date(),
-        updatedAt: new Date()
-      };
-    }
+    // Format it to match the expected structure
+    let report = {
+      id: 0, // Temporary ID
+      assessmentId: assignment.assessmentId,
+      assessmentAssignmentId: assignmentId,
+      assignedToUserId: assignment.assignedToUserId,
+      reportData: realTimeReport.reportData,
+      reportUrl: null,
+      generatedAt: new Date(),
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
 
     console.log(`[Inline View] Processing report with ${report.reportData?.questionDetails?.length || 0} questions`);
     
@@ -408,27 +403,22 @@ reportsRouter.get('/download/:assignmentId', requireAuth, async (req: Request, r
       });
     }
 
-    // Try to get existing report or generate real-time report
-    let report = await storage.getAssessmentReport(assignmentId);
+    // Always generate a fresh real-time report to ensure latest data
+    console.log(`[Download PDF] Generating fresh real-time report for assignment ${assignmentId}`);
+    const realTimeReport = await storage.generateRealTimeAssessmentReport(assignmentId);
     
-    // If no stored report exists, generate a real-time one
-    if (!report) {
-      console.log(`[Download PDF] No stored report found for assignment ${assignmentId}, generating real-time report`);
-      const realTimeReport = await storage.generateRealTimeAssessmentReport(assignmentId);
-      
-      // Format it to match the expected structure
-      report = {
-        id: 0, // Temporary ID
-        assessmentId: assignment.assessmentId,
-        assessmentAssignmentId: assignmentId,
-        assignedToUserId: assignment.assignedToUserId,
-        reportData: realTimeReport.reportData,
-        reportUrl: null,
-        generatedAt: new Date(),
-        createdAt: new Date(),
-        updatedAt: new Date()
-      };
-    }
+    // Format it to match the expected structure
+    let report = {
+      id: 0, // Temporary ID
+      assessmentId: assignment.assessmentId,
+      assessmentAssignmentId: assignmentId,
+      assignedToUserId: assignment.assignedToUserId,
+      reportData: realTimeReport.reportData,
+      reportUrl: null,
+      generatedAt: new Date(),
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
 
     console.log(`Generating PDF for assessment report: ${report.id}`);
 
