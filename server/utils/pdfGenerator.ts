@@ -515,11 +515,16 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
       // Extract accurate data from relationshipRatings if available
       if (question.relationshipRatings && Array.isArray(question.relationshipRatings) && question.relationshipRatings.length > 0) {
         console.log(`Found ${question.relationshipRatings.length} relationship ratings for question ${question.questionId || index + 1}`);
+        console.log(`Debug ratings for question ${question.questionId}: ${JSON.stringify(question.relationshipRatings.map(r => ({ 
+          rel: r.relationship, 
+          rating: r.rating,
+          resp: r.respondentId 
+        })))}`);
         
         // Define the structure for relationship rating
         interface RelationshipRating {
           relationship: string;
-          rating: number;
+          rating: number | null;
           comments?: string;
           respondentId?: number;
         }
@@ -527,6 +532,12 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
         question.relationshipRatings.forEach((r: RelationshipRating) => {
           // Skip self ratings as we already have that data
           if (r.relationship === 'self') {
+            return;
+          }
+          
+          // Skip ratings that are null/undefined or NaN
+          if (r.rating === null || r.rating === undefined || isNaN(r.rating)) {
+            console.log(`Skipping invalid rating in question ${question.questionId} for ${r.relationship}: ${r.rating}`);
             return;
           }
           
@@ -568,25 +579,56 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
       let selfRating: number | string = 'N/A';
       if (typeof question.selfRating === 'number' && !isNaN(question.selfRating)) {
         selfRating = question.selfRating;
+        console.log(`Found self rating ${selfRating} directly in question data for question ${question.questionId || index + 1}`);
       } else if (question.relationshipRatings && Array.isArray(question.relationshipRatings)) {
         // Look for 'self' in relationship ratings
-        const selfRelation = question.relationshipRatings.find(r => r.relationship === 'self');
-        if (selfRelation && typeof selfRelation.rating === 'number' && !isNaN(selfRelation.rating)) {
-          selfRating = selfRelation.rating;
+        const selfRelations = question.relationshipRatings.filter(r => 
+          r.relationship === 'self' && 
+          typeof r.rating === 'number' && 
+          !isNaN(r.rating)
+        );
+        
+        if (selfRelations.length > 0) {
+          // If multiple self ratings, use the first valid one
+          selfRating = selfRelations[0].rating;
           console.log(`Found self rating ${selfRating} in relationship ratings for question ${question.questionId || index + 1}`);
         }
+      }
+      
+      // Debug what was found or not found
+      if (selfRating === 'N/A') {
+        console.log(`WARNING: No self rating found for question ${question.questionId || index + 1}`);
       }
       
       // Prioritize our calculated average for others, with better fallback handling
       let othersRating: number | string = 'N/A';
       if (calculatedOthersAvg !== null && !isNaN(calculatedOthersAvg)) {
         othersRating = calculatedOthersAvg.toFixed(1);
+        console.log(`Using calculated others avg ${othersRating} for question ${question.questionId || index + 1} (from ${othersCount} responses)`);
       } else if (typeof question.averageRating === 'number' && !isNaN(question.averageRating)) {
         othersRating = question.averageRating.toFixed(1);
-      } else if (othersCount === 0 && typeof question.averageOthersRating === 'number' && !isNaN(question.averageOthersRating)) {
-        // Last resort - try averageOthersRating if it exists
+        console.log(`Using averageRating ${othersRating} for question ${question.questionId || index + 1}`);
+      } else if (typeof question.averageOthersRating === 'number' && !isNaN(question.averageOthersRating)) {
+        // Try averageOthersRating if it exists
         othersRating = question.averageOthersRating.toFixed(1);
         console.log(`Using averageOthersRating ${othersRating} for question ${question.questionId || index + 1}`);
+      } else {
+        // See if we can find other ratings directly in the relationship ratings
+        const otherRelations = question.relationshipRatings?.filter(r => 
+          r.relationship !== 'self' && 
+          typeof r.rating === 'number' && 
+          !isNaN(r.rating)
+        ) || [];
+        
+        if (otherRelations.length > 0) {
+          // Calculate avg manually
+          const sum = otherRelations.reduce((total, r) => total + r.rating, 0);
+          const avg = sum / otherRelations.length;
+          othersRating = avg.toFixed(1);
+          console.log(`Manually calculated others rating ${othersRating} from ${otherRelations.length} relations for question ${question.questionId || index + 1}`);
+        } else {
+          console.log(`WARNING: No others rating found for question ${question.questionId || index + 1}`);
+        }
       }
       
       // Calculate difference if both values are available
