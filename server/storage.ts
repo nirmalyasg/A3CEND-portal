@@ -3640,6 +3640,36 @@ export class DatabaseStorage implements IStorage {
         }[];
       }[] = [];
       
+      // Track all assessment questions by ID
+      const allQuestionIds = new Set<number>();
+      
+      // Pre-populate all questions from the assessment to ensure we include every question
+      if (assignment.assessment && assignment.assessment.questions && Array.isArray(assignment.assessment.questions)) {
+        const assessmentQuestions = assignment.assessment.questions;
+        console.log(`[Storage] Pre-populating all ${assessmentQuestions.length} questions from assessment`);
+        
+        for (const question of assessmentQuestions) {
+          const questionId = question.id;
+          const category = question.category || (question as any).competency || 'General';
+          
+          // Add to question details with default values
+          questionDetails.push({
+            questionId,
+            question: question.question || "",
+            category,
+            selfRating: undefined,
+            averageRating: 0,
+            responseCounts: {},
+            relationshipRatings: []
+          });
+          
+          // Track this question
+          allQuestionIds.add(questionId);
+        }
+        
+        console.log(`[Storage] Pre-populated ${questionDetails.length} questions into report`);
+      }
+      
       // Process responses by category
       const categories: Record<string, {
         selfTotal: number;
