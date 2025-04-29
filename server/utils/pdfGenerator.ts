@@ -394,12 +394,28 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
   console.log(`Processing ${reportData.questionDetails.length} questions for PDF report`);
   
   // Make a copy and ensure questions are sorted properly
+  // Log original question count for debugging
+  console.log(`Original question count: ${reportData.questionDetails.length}`);
+  
+  // Validate question details
+  const validQuestions = reportData.questionDetails.filter((q: any) => q && (q.questionId || q.id));
+  console.log(`Valid questions (with ID): ${validQuestions.length}`);
+  
+  // Check if all 50 questions are present, if not, log a warning
+  if (validQuestions.length < 50) {
+    console.warn(`WARNING: Less than 50 questions found in report data (${validQuestions.length}). This may indicate missing data.`);
+  }
+  
   const sortedQuestions = [...reportData.questionDetails].sort((a, b) => {
     // First try to sort by questionId
     const aId = a.questionId || a.id || 0;
     const bId = b.questionId || b.id || 0;
     return aId - bId;
   });
+  
+  // Log sorted question IDs for debugging
+  console.log(`Sorted questions IDs: ${sortedQuestions.slice(0, 5).map(q => q.questionId || q.id).join(', ')}...`);
+  
   
   // Group questions by category
   const questionsByCategory: Record<string, any[]> = {};

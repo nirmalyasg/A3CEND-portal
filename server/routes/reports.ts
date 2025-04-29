@@ -58,15 +58,33 @@ reportsRouter.get('/download/:assignmentId', requireAuth, async (req: Request, r
     console.log(`Generating PDF for assessment report: ${report.id}`);
 
     try {
-      // Generate PDF file
+      console.log(`[Download PDF] Processing report data with ${report.reportData?.questionDetails?.length || 0} questions`);
+      
+      // Log report structure for debugging
+      if (report.reportData) {
+        // Check if the report has the expected structure
+        const questionCount = report.reportData.questionDetails?.length || 0;
+        console.log(`[Download PDF] Report contains ${questionCount} questions`);
+        
+        if (questionCount < 50) {
+          console.warn(`[Download PDF] Warning: Report has fewer than 50 questions (${questionCount})`);
+        }
+      }
+      
+      // Generate PDF file with complete data
       const { filePath, pdfBuffer } = await generate360AssessmentReportPDF(report);
-
+      
       // Get the filename from the path
       const filename = path.basename(filePath);
-
-      // Set the content-disposition header to suggest a filename
+      
+      // Set headers to force download and prevent caching
       res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
       res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+      
+      console.log(`[Download PDF] Sending PDF buffer of size: ${pdfBuffer.length} bytes`);
       
       // Send the file as the response
       res.send(pdfBuffer);
