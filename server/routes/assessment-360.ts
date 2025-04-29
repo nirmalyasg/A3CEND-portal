@@ -552,6 +552,83 @@ assessment360Router.get("/reports/download/:id", requireAuth, async (req: Reques
     console.log("[Direct Download] Report data prepared with", 
       report.reportData?.questionDetails?.length || 0, "questions");
     
+    // Clean and filter the report data to only include essential assessment information
+    if (report.reportData) {
+      // Create a fresh clean object instead of using spread which might carry over unwanted properties
+      const cleanedReportData = {
+        userInfo: report.reportData.userInfo ? {
+          name: report.reportData.userInfo.name || 'User',
+          id: report.reportData.userInfo.id
+        } : { name: 'User', id: 0 },
+        
+        // Clean summary data
+        summary: report.reportData.summary ? {
+          responseRate: report.reportData.summary.responseRate,
+          totalRespondents: report.reportData.summary.totalRespondents,
+          overallSelfScore: report.reportData.summary.overallSelfScore,
+          overallOthersScore: report.reportData.summary.overallOthersScore
+        } : undefined,
+        
+        // Empty starter arrays for details
+        questionDetails: [],
+        categoryScores: [],
+        recommendations: report.reportData.recommendations || []
+      };
+      
+      // Clean question details to include only necessary data
+      if (report.reportData.questionDetails && Array.isArray(report.reportData.questionDetails)) {
+        console.log("[Direct Download] Cleaning question details for PDF generation");
+        
+        cleanedReportData.questionDetails = report.reportData.questionDetails.map(question => {
+          // Create a clean question object with only the fields we need
+          const cleanQuestion = {
+            questionId: question.questionId,
+            question: question.question,
+            category: question.category,
+            selfRating: question.selfRating,
+            averageRating: question.averageRating,
+            responseCounts: question.responseCounts || {},
+            comments: Array.isArray(question.comments) ? question.comments : [],
+            // Clean and filter relationship ratings
+            relationshipRatings: []
+          };
+          
+          // Process relationship ratings if available
+          if (Array.isArray(question.relationshipRatings)) {
+            cleanQuestion.relationshipRatings = question.relationshipRatings
+              .filter(r => r && typeof r.rating === 'number') // Only keep valid ratings
+              .map(rating => ({
+                relationship: rating.relationship,
+                rating: rating.rating,
+                comments: rating.comments
+              }));
+          }
+          
+          return cleanQuestion;
+        });
+        
+        console.log(`[Direct Download] Cleaned ${cleanedReportData.questionDetails.length} questions for the report`);
+      }
+      
+      // Clean category scores to include only necessary data
+      if (report.reportData.categoryScores && Array.isArray(report.reportData.categoryScores)) {
+        cleanedReportData.categoryScores = report.reportData.categoryScores.map(category => ({
+          category: category.category,
+          selfScore: category.selfScore,
+          othersScore: category.othersScore,
+          gap: category.gap
+        }));
+        
+        console.log(`[Direct Download] Cleaned ${cleanedReportData.categoryScores.length} category scores for the report`);
+      }
+      
+      // Update the report with cleaned data
+      report.reportData = cleanedReportData;
+      console.log("[Direct Download] Report data cleaned and optimized for PDF generation");
+    }
+    
+    console.log("[Direct Download] Report data cleaned. Ready for PDF generation");
+    
     // Import the PDF generator and fs module
     const { generate360AssessmentReportPDF } = await import('../utils/pdfGenerator');
     const fs = await import('fs');
