@@ -1,9 +1,15 @@
 import { Request, Response, Router } from 'express';
-import { requireAuth } from '../auth';
 import { storage } from '../storage';
 import { generate360AssessmentReportPDF } from '../utils/pdfGenerator';
 import fs from 'fs';
 import path from 'path';
+
+const requireAuth = (req: Request, res: Response, next: Function) => {
+  if (!req.isAuthenticated || !req.isAuthenticated()) {
+    return res.status(401).json({ success: false, error: "Authentication required" });
+  }
+  next();
+};
 
 export const reportsRouter = Router();
 

@@ -36,6 +36,7 @@ import { registerTranscriptRoutes } from "./routes/transcript-routes-updated"; /
 import { userAssessmentInsightsRouter } from "./routes/user-assessment-insights"; // User profile assessment insights
 import minimalDevelopmentPlansRouter from "./routes/minimal-development-plans"; // Minimal schema-compatible version
 import userStatsRouter from "./routes/user-stats"; // User statistics for profile page
+import { reportsRouter } from "./routes/reports"; // PDF reports generation and download
 import { registerSessionNotesRoutes } from "./routes/session-notes-routes"; // Routes for session notes
 import { registerContentRoutes } from "./routes/content-routes"; // Routes for course content search
 import coachesLinkedGoalsRouter from "./routes/coaches-linked-goals"; // Routes for coach to view linked goals
@@ -187,6 +188,9 @@ export function registerRoutes(app: Express): Server {
 
   // Mount S3 reports router for fetching assessment reports
   app.use("/api/s3-reports", s3ReportsRouter);
+  
+  // Mount reports router for PDF generation and download
+  app.use("/api/reports", reportsRouter);
   
   // Mount assessment report summaries router for report summaries
   app.use("/api/assessment-report-summaries", assessmentReportSummariesRouter);

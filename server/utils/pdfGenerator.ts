@@ -176,7 +176,7 @@ function addSummary(doc: PDFKit.PDFDocument, reportData: any): void {
   
   doc.fontSize(24)
      .font('Helvetica-Bold')
-     .text(reportData.summary.overallScore?.toFixed(1) || 'N/A', { continued: false });
+     .text(reportData.summary?.overallScore?.toFixed(1) || 'N/A', { continued: false });
   
   doc.fontSize(12)
      .font('Helvetica')
@@ -188,13 +188,22 @@ function addSummary(doc: PDFKit.PDFDocument, reportData: any): void {
      .font('Helvetica-Bold')
      .text('Response Rate', { continued: false, align: 'center' });
   
+  // Handle response rate display with proper null/undefined checking
+  const responseRateText = reportData.summary.responseRate !== undefined && reportData.summary.responseRate !== null ? 
+    `${reportData.summary.responseRate.toFixed(0)}%` : 'N/A';
+  
   doc.fontSize(24)
      .font('Helvetica-Bold')
-     .text(reportData.summary.responseRate?.toFixed(0) + '%' || 'N/A', { continued: false, align: 'center' });
+     .text(responseRateText, { continued: false, align: 'center' });
+  
+  // Calculate completed and total responses safely
+  const completedResponses = reportData.summary.completedResponses || 0;
+  const pendingResponses = reportData.summary.pendingResponses || 0;
+  const totalResponses = completedResponses + pendingResponses;
   
   doc.fontSize(12)
      .font('Helvetica')
-     .text(`${reportData.summary.completedResponses || 0} of ${(reportData.summary.completedResponses || 0) + (reportData.summary.pendingResponses || 0)} responded`, 
+     .text(`${completedResponses} of ${totalResponses} responded`, 
           { continued: false, align: 'center' });
   
   // Draw a line to separate sections
@@ -222,6 +231,18 @@ function addCompetencyBreakdown(doc: PDFKit.PDFDocument, reportData: any): void 
     return;
   }
   
+  // Check for any valid category scores first
+  const validScores = reportData.categoryScores.filter((category: any) => 
+    category && category.category && (category.score !== undefined || category.selfScore !== undefined)
+  );
+  
+  if (validScores.length === 0) {
+    doc.fontSize(12)
+       .font('Helvetica')
+       .text('Not enough data to generate competency scores.');
+    return;
+  }
+  
   // Create table header
   doc.moveDown(1)
      .fontSize(12)
@@ -244,7 +265,12 @@ function addCompetencyBreakdown(doc: PDFKit.PDFDocument, reportData: any): void 
      .stroke();
   
   // Sort categories by score (highest to lowest)
-  const sortedCategories = [...reportData.categoryScores].sort((a, b) => b.score - a.score);
+  const sortedCategories = [...reportData.categoryScores].filter(cat => cat && cat.category).sort((a, b) => {
+    // Handle undefined values by treating them as 0 for sorting purposes
+    const scoreA = a.score ?? 0;
+    const scoreB = b.score ?? 0;
+    return scoreB - scoreA;
+  });
   
   // Draw table rows
   doc.fontSize(11)
@@ -284,7 +310,7 @@ function addCompetencyBreakdown(doc: PDFKit.PDFDocument, reportData: any): void 
     const rowY = doc.y;
     doc.text(category.category, 50, rowY, { width: competencyWidth, continued: false });
     doc.text(category.selfScore?.toFixed(1) || 'N/A', 50 + competencyWidth, rowY, { width: selfWidth, align: 'center', continued: false });
-    doc.text(category.score.toFixed(1), 50 + competencyWidth + selfWidth, rowY, { width: scoreWidth, align: 'center' });
+    doc.text(category.score?.toFixed(1) || 'N/A', 50 + competencyWidth + selfWidth, rowY, { width: scoreWidth, align: 'center' });
     
     doc.moveDown(1);
   });
