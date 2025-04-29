@@ -486,27 +486,84 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
       // Self vs Others rating
       doc.moveDown(0.5)
          .fontSize(11)
-         .font('Helvetica');
+         .font(FONT.NORMAL);
       
-      // Create a table for the scores
-      const tableY = doc.y;
+      // Process relationship ratings to ensure we have accurate data
+      let managerRating = 0;
+      let managerCount = 0;
+      let peerRating = 0;
+      let peerCount = 0;
+      let directReportRating = 0;
+      let directReportCount = 0;
+      let otherRating = 0;
+      let otherCount = 0;
+      let othersTotal = 0;
+      let othersCount = 0;
       
-      // Headers
-      doc.font('Helvetica-Bold')
-         .text('Self Rating', 50, tableY, { width: 100, continued: true })
-         .text('Others Average', 150, tableY, { width: 100, continued: true })
-         .text('Difference', 250, tableY, { width: 100 });
+      // Extract accurate data from relationshipRatings if available
+      if (question.relationshipRatings && Array.isArray(question.relationshipRatings) && question.relationshipRatings.length > 0) {
+        console.log(`Found ${question.relationshipRatings.length} relationship ratings for question ${question.questionId || index + 1}`);
+        
+        // Define the structure for relationship rating
+        interface RelationshipRating {
+          relationship: string;
+          rating: number;
+          comments?: string;
+          respondentId?: number;
+        }
+        
+        question.relationshipRatings.forEach((r: RelationshipRating) => {
+          // Skip self ratings as we already have that data
+          if (r.relationship === 'self') {
+            return;
+          }
+          
+          // Accumulate in others total regardless of relationship type
+          othersTotal += r.rating;
+          othersCount++;
+          
+          // Sort response by relationship type
+          if (r.relationship === 'manager') {
+            managerRating += r.rating;
+            managerCount++;
+          } else if (r.relationship === 'peer') {
+            peerRating += r.rating;
+            peerCount++;
+          } else if (r.relationship === 'direct_report') {
+            directReportRating += r.rating;
+            directReportCount++;
+          } else {
+            // This captures any other relationship types
+            otherRating += r.rating;
+            otherCount++;
+          }
+        });
+      }
       
-      // Values
-      doc.moveDown(0.5)
-         .font('Helvetica');
+      // Calculate averages for each relationship type
+      const managerAvg = managerCount > 0 ? (managerRating / managerCount) : null;
+      const peerAvg = peerCount > 0 ? (peerRating / peerCount) : null;
+      const directReportAvg = directReportCount > 0 ? (directReportRating / directReportCount) : null;
+      const otherAvg = otherCount > 0 ? (otherRating / otherCount) : null;
       
+      // Calculate others average from relationship data first, then fall back to pre-calculated averageRating
+      let calculatedOthersAvg = null;
+      if (othersCount > 0) {
+        calculatedOthersAvg = othersTotal / othersCount;
+      }
+      
+      // Use the self rating from the data
       const selfRating = question.selfRating || 'N/A';
-      const othersRating = question.averageRating?.toFixed(1) || 'N/A';
-      let difference = '';
       
-      if (question.selfRating && question.averageRating) {
-        const diff = question.selfRating - question.averageRating;
+      // Prioritize our calculated average, then fall back to question's averageRating
+      const othersRating = calculatedOthersAvg !== null ? 
+                         calculatedOthersAvg.toFixed(1) : 
+                         (question.averageRating ? question.averageRating.toFixed(1) : 'N/A');
+      
+      // Calculate difference if both values are available
+      let difference = '';
+      if (typeof selfRating === 'number' && !isNaN(Number(othersRating))) {
+        const diff = selfRating - parseFloat(othersRating as string);
         difference = diff.toFixed(1);
         
         // Add + sign for positive differences
@@ -515,9 +572,63 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
         }
       }
       
+      // Create a table for the scores - expanded to include all relationship types
+      const tableY = doc.y;
+      
+      // Headers
+      doc.font(FONT.BOLD)
+         .text('Self Rating', 50, tableY, { width: 100, continued: true })
+         .text('Others Avg', 150, tableY, { width: 75, continued: true });
+         
+      // Only add relationship type columns if we have data for them
+      let col = 225;
+      if (managerCount > 0) {
+        doc.text('Manager', col, tableY, { width: 75, continued: true });
+        col += 75;
+      }
+      if (peerCount > 0) {
+        doc.text('Peers', col, tableY, { width: 75, continued: true });
+        col += 75;
+      }
+      if (directReportCount > 0) {
+        doc.text('Direct Reports', col, tableY, { width: 90, continued: false });
+      }
+      
+      // Values
+      doc.moveDown(0.5)
+         .font(FONT.NORMAL);
+      
+      // Add all the rating data
       doc.text(selfRating.toString(), 50, doc.y, { width: 100, continued: true })
-         .text(othersRating.toString(), 150, doc.y, { width: 100, continued: true })
-         .text(difference, 250, doc.y, { width: 100 });
+         .text(othersRating.toString(), 150, doc.y, { width: 75, continued: true });
+      
+      // Add relationship-specific values if available
+      col = 225;
+      let continueTxt = true;
+      if (managerCount > 0) {
+        doc.text(managerAvg !== null ? managerAvg.toFixed(1) : 'N/A', col, doc.y, { width: 75, continued: true });
+        col += 75;
+      }
+      if (peerCount > 0) {
+        doc.text(peerAvg !== null ? peerAvg.toFixed(1) : 'N/A', col, doc.y, { width: 75, continued: true });
+        col += 75;
+      }
+      if (directReportCount > 0) {
+        doc.text(directReportAvg !== null ? directReportAvg.toFixed(1) : 'N/A', col, doc.y, { width: 90, continued: false });
+        continueTxt = false;
+      }
+      
+      // Add difference in a new line for better readability
+      if (difference && difference !== '') {
+        if (continueTxt) {
+          // End previous continued text first
+          doc.text('', { continued: false });
+        }
+        doc.moveDown(0.5)
+           .fontSize(10)
+           .font(FONT.BOLD)
+           .text(`Difference (Self - Others): ${difference}`, { align: 'left' });
+      }
       
       // Add visual representation of scores (bar chart)
       drawRatingVisual(doc, selfRating, othersRating);
