@@ -884,6 +884,8 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
   // Check if all 50 questions are present, if not, log a warning
   if (validQuestions.length < 50) {
     console.warn(`WARNING: Less than 50 questions found in report data (${validQuestions.length}). This may indicate missing data.`);
+  } else if (validQuestions.length > 50) {
+    console.warn(`WARNING: More than 50 questions found in report data (${validQuestions.length}). This may indicate duplicate questions.`);
   }
   
   // Make sure every question has relationshipRatings defined
@@ -894,7 +896,23 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
     return q;
   });
   
-  const sortedQuestions = [...enhancedQuestions].sort((a, b) => {
+  // Deduplicate questions by questionId to ensure we have exactly one entry per question ID
+  const questionMap = new Map();
+  for (const question of enhancedQuestions) {
+    const questionId = question.questionId || question.id || 0;
+    if (!questionMap.has(questionId)) {
+      questionMap.set(questionId, question);
+    } else {
+      console.log(`Found duplicate question with ID ${questionId}, keeping only one copy`);
+    }
+  }
+  
+  // Convert back to array
+  const deduplicatedQuestions = Array.from(questionMap.values());
+  console.log(`After deduplication: ${deduplicatedQuestions.length} questions remaining`);
+  
+  // Sort the deduplicated questions
+  const sortedQuestions = [...deduplicatedQuestions].sort((a, b) => {
     // First try to sort by questionId
     const aId = a.questionId || a.id || 0;
     const bId = b.questionId || b.id || 0;

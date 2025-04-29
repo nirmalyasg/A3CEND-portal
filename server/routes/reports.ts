@@ -602,7 +602,10 @@ reportsRouter.get('/download/:assignmentId', requireAuth, async (req: Request, r
             }
             
             // Second pass: Process all responses for each question and add to report
-            for (const [questionId, responses] of questionResponses.entries()) {
+            // Use Array.from to handle the map entries in a more compatible way
+            for (const entry of Array.from(questionResponses.entries())) {
+              const questionId = entry[0];
+              const responses = entry[1];
               const questionDetail = questionMap.get(questionId);
               if (!questionDetail) continue; // Should never happen
               
