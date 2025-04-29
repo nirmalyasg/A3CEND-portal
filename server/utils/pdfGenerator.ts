@@ -410,8 +410,12 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
   // Log original question count for debugging
   console.log(`Original question count: ${reportData.questionDetails.length}`);
   
+  // Ensure no null or undefined elements in questionDetails
+  const cleanedQuestionDetails = reportData.questionDetails.filter((q: any) => q !== null && q !== undefined);
+  console.log(`Cleaned question count: ${cleanedQuestionDetails.length}`);
+  
   // Validate question details
-  const validQuestions = reportData.questionDetails.filter((q: any) => q && (q.questionId || q.id));
+  const validQuestions = cleanedQuestionDetails.filter((q: any) => q && (q.questionId || q.id));
   console.log(`Valid questions (with ID): ${validQuestions.length}`);
   
   // Check if all 50 questions are present, if not, log a warning
@@ -419,7 +423,15 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
     console.warn(`WARNING: Less than 50 questions found in report data (${validQuestions.length}). This may indicate missing data.`);
   }
   
-  const sortedQuestions = [...reportData.questionDetails].sort((a, b) => {
+  // Make sure every question has relationshipRatings defined
+  const enhancedQuestions = validQuestions.map((q: any) => {
+    if (!q.relationshipRatings || !Array.isArray(q.relationshipRatings)) {
+      q.relationshipRatings = [];
+    }
+    return q;
+  });
+  
+  const sortedQuestions = [...enhancedQuestions].sort((a, b) => {
     // First try to sort by questionId
     const aId = a.questionId || a.id || 0;
     const bId = b.questionId || b.id || 0;
@@ -552,13 +564,30 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
         calculatedOthersAvg = othersTotal / othersCount;
       }
       
-      // Use the self rating from the data
-      const selfRating = question.selfRating || 'N/A';
+      // Use the self rating from the data, with better fallback options
+      let selfRating: number | string = 'N/A';
+      if (typeof question.selfRating === 'number' && !isNaN(question.selfRating)) {
+        selfRating = question.selfRating;
+      } else if (question.relationshipRatings && Array.isArray(question.relationshipRatings)) {
+        // Look for 'self' in relationship ratings
+        const selfRelation = question.relationshipRatings.find(r => r.relationship === 'self');
+        if (selfRelation && typeof selfRelation.rating === 'number' && !isNaN(selfRelation.rating)) {
+          selfRating = selfRelation.rating;
+          console.log(`Found self rating ${selfRating} in relationship ratings for question ${question.questionId || index + 1}`);
+        }
+      }
       
-      // Prioritize our calculated average, then fall back to question's averageRating
-      const othersRating = calculatedOthersAvg !== null ? 
-                         calculatedOthersAvg.toFixed(1) : 
-                         (question.averageRating ? question.averageRating.toFixed(1) : 'N/A');
+      // Prioritize our calculated average for others, with better fallback handling
+      let othersRating: number | string = 'N/A';
+      if (calculatedOthersAvg !== null && !isNaN(calculatedOthersAvg)) {
+        othersRating = calculatedOthersAvg.toFixed(1);
+      } else if (typeof question.averageRating === 'number' && !isNaN(question.averageRating)) {
+        othersRating = question.averageRating.toFixed(1);
+      } else if (othersCount === 0 && typeof question.averageOthersRating === 'number' && !isNaN(question.averageOthersRating)) {
+        // Last resort - try averageOthersRating if it exists
+        othersRating = question.averageOthersRating.toFixed(1);
+        console.log(`Using averageOthersRating ${othersRating} for question ${question.questionId || index + 1}`);
+      }
       
       // Calculate difference if both values are available
       let difference = '';

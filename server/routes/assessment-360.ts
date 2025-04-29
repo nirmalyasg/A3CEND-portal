@@ -512,14 +512,44 @@ assessment360Router.get("/reports/download/:id", requireAuth, async (req: Reques
       return res.status(403).json({ success: false, error: "Not authorized to download report for this assessment" });
     }
     
-    // Get the report data
-    const report = await storage.getAssessmentReport(assessmentAssignmentId);
+    // Get a fresh real-time report to ensure we have the most up-to-date data
+    console.log("[Direct Download] Generating real-time report data for the most accurate information");
+    const freshReportData = await storage.generateRealTimeAssessmentReport(assessmentAssignmentId);
+    
+    // Get the existing report data as a fallback
+    const existingReport = await storage.getAssessmentReport(assessmentAssignmentId);
+    
+    let report = existingReport;
+    
+    // If we got fresh data, update the report with it
+    if (freshReportData && freshReportData.reportData) {
+      console.log("[Direct Download] Using real-time report data with", 
+        freshReportData.reportData.questionDetails?.length || 0, "questions");
+      
+      // If we already have a report, update it with the fresh data
+      if (report) {
+        report.reportData = freshReportData.reportData;
+      } else {
+        // Create a new report record with the fresh data
+        report = {
+          id: 0, // This will be ignored since we're not saving to database
+          assessmentId: assignment.assessmentId,
+          assessmentAssignmentId: assessmentAssignmentId,
+          assignedToUserId: assignment.assignedToUserId,
+          status: 'generated',
+          reportData: freshReportData.reportData,
+          generatedAt: new Date(),
+          updatedAt: new Date(),
+          reportUrl: null
+        };
+      }
+    }
     
     if (!report) {
-      return res.status(404).json({ success: false, error: "Report not found" });
+      return res.status(404).json({ success: false, error: "Report not found and could not generate real-time report" });
     }
 
-    console.log("[Direct Download] Retrieved report data with", 
+    console.log("[Direct Download] Report data prepared with", 
       report.reportData?.questionDetails?.length || 0, "questions");
     
     // Import the PDF generator and fs module
@@ -527,7 +557,7 @@ assessment360Router.get("/reports/download/:id", requireAuth, async (req: Reques
     const fs = await import('fs');
     
     try {
-      // Generate the PDF with all 50 questions
+      // Generate the PDF with all questions
       console.log("[Direct Download] Generating PDF with all questions...");
       const { pdfBuffer, filePath } = await generate360AssessmentReportPDF(report);
       console.log("[Direct Download] PDF generated successfully, buffer size:", pdfBuffer.length);
@@ -537,6 +567,11 @@ assessment360Router.get("/reports/download/:id", requireAuth, async (req: Reques
       // Use inline instead of attachment to display in the browser
       res.setHeader('Content-Disposition', `inline; filename="assessment-report-${assessmentAssignmentId}.pdf"`);
       res.setHeader('Content-Length', pdfBuffer.length);
+      
+      // Add cache control headers to prevent caching issues
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
       
       // Send the PDF buffer directly to the client
       res.send(pdfBuffer);
