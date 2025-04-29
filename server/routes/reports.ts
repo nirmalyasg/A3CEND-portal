@@ -70,8 +70,11 @@ reportsRouter.get('/download/:assignmentId', requireAuth, async (req: Request, r
           console.warn(`[Download PDF] Warning: Report has fewer than 50 questions (${questionCount}). Fetching all assessment questions...`);
           
           try {
+            // Use the assignment ID from the request parameters
+            const assignmentId = parseInt(req.params.assignmentId);
+            
             // Get the assignment to find the assessment ID
-            const assignment = await storage.getAssessmentAssignment(assessmentId);
+            const assignment = await storage.getAssessmentAssignment(assignmentId);
             if (assignment && assignment.assessmentId) {
               // Get the assessment with all questions
               const assessment = await storage.getAssessment(assignment.assessmentId);
@@ -100,15 +103,22 @@ reportsRouter.get('/download/:assignmentId', requireAuth, async (req: Request, r
                     console.log(`[Download PDF] Adding missing question ID ${question.id} to report`);
                     
                     // Add the missing question with placeholders for ratings
-                    report.reportData.questionDetails.push({
+                    // Create a question detail object matching the existing structure
+                    const questionDetail: any = {
                       questionId: question.id,
                       question: question.question,
-                      category: question.category || question.competency || 'General',
-                      selfRating: null,
+                      category: question.category || (question as any).competency || 'General',
+                      selfRating: undefined,  // Use undefined instead of null for type safety
                       averageRating: 0,
-                      responseCounts: {},
-                      relationshipRatings: []
-                    });
+                      responseCounts: {}
+                    };
+                    
+                    // Add relationship ratings (if your schema requires it)
+                    if (report.reportData.questionDetails[0] && 'relationshipRatings' in report.reportData.questionDetails[0]) {
+                      questionDetail.relationshipRatings = [];
+                    }
+                    
+                    report.reportData.questionDetails.push(questionDetail);
                   }
                 }
                 

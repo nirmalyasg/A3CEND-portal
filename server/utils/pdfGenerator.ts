@@ -510,8 +510,20 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
       drawRatingVisual(doc, selfRating, othersRating);
       
       // Add frequency distribution if available
+      // First check frequencyDistribution, then try responseCounts as fallback
       if (question.frequencyDistribution && Object.keys(question.frequencyDistribution).length > 0) {
+        console.log(`Drawing frequency distribution for question ${question.questionId || index + 1} from frequencyDistribution`);
         drawFrequencyDistribution(doc, question.frequencyDistribution);
+      } else if (question.responseCounts && Object.keys(question.responseCounts).length > 0) {
+        console.log(`Drawing frequency distribution for question ${question.questionId || index + 1} from responseCounts`);
+        drawFrequencyDistribution(doc, question.responseCounts);
+      } else {
+        console.log(`No distribution data for question ${question.questionId || index + 1}`);
+        doc.moveDown(0.5)
+           .fontSize(10)
+           .font('Helvetica-Italic')
+           .text('No response distribution data available for this question.', { align: 'center' });
+        doc.moveDown(0.5);
       }
       
       // Add comments if any
@@ -645,46 +657,112 @@ function drawRatingVisual(doc: PDFKit.PDFDocument, selfRating: number | string, 
 
 /**
  * Draws a frequency distribution chart for responses
+ * Enhanced with better styling and layout
  */
 function drawFrequencyDistribution(doc: PDFKit.PDFDocument, distribution: Record<string, number>): void {
+  // Bail out if the distribution is empty
+  if (!distribution || Object.keys(distribution).length === 0) {
+    doc.moveDown(1)
+       .fontSize(10)
+       .font('Helvetica-Italic')
+       .text('No response distribution data available.', { align: 'center' });
+    doc.moveDown(1);
+    return;
+  }
+  
   doc.moveDown(1);
   const startY = doc.y;
   
-  // Draw title
-  doc.fontSize(10)
+  // Draw title with better styling
+  doc.fontSize(11)
      .font('Helvetica-Bold')
-     .text('Response Distribution:', 50, startY);
+     .text('Response Distribution', 50, startY);
   
   doc.moveDown(0.5);
   const chartY = doc.y;
   
   // Find the maximum frequency to scale the chart properly
-  const maxFrequency = Math.max(...Object.values(distribution));
+  const maxFrequency = Math.max(1, ...Object.values(distribution));
   
-  // Chart dimensions
-  const barHeight = 15;
-  const barGap = 5;
-  const maxBarWidth = 200;
+  // Chart dimensions with improved sizing
+  const barHeight = 20;        // Taller bars for better visibility
+  const barGap = 8;            // More space between bars
+  const maxBarWidth = 250;     // Wider bars for better visualization
+  const chartStartX = 120;     // X position where bars start
+  const chartWidth = 350;      // Total width of chart area
   
-  // Draw each rating bar
-  Object.entries(distribution).forEach(([rating, frequency], index) => {
+  // Draw chart background and grid
+  const totalHeight = (barHeight + barGap) * Object.keys(distribution).length;
+  doc.rect(50, chartY - 5, chartWidth, totalHeight + 15)
+     .fill('#f8f9fa')
+     .stroke('#e5e7eb');
+  
+  // Draw legend for rating scale at the top
+  doc.fontSize(9)
+     .font('Helvetica-Italic')
+     .fillColor('#555')
+     .text('Number of respondents who gave each rating:', 50, chartY - 20);
+  
+  // Color palette for bars based on rating values
+  const getBarColor = (rating: number | string): string => {
+    const ratingNum = typeof rating === 'string' ? parseInt(rating) : rating;
+    switch(ratingNum) {
+      case 1: return '#ef4444'; // Red for low ratings
+      case 2: return '#f97316'; // Orange for below average
+      case 3: return '#facc15'; // Yellow for average
+      case 4: return '#84cc16'; // Light green for good
+      case 5: return '#22c55e'; // Green for excellent
+      default: return '#8884d8'; // Purple default
+    }
+  };
+  
+  // Sort entries by rating for better visualization (1 to 5)
+  const sortedEntries = Object.entries(distribution)
+    .sort(([ratingA], [ratingB]) => {
+      return parseInt(ratingA) - parseInt(ratingB);
+    });
+  
+  // Draw each rating bar with improved styling
+  sortedEntries.forEach(([rating, frequency], index) => {
     const barY = chartY + (index * (barHeight + barGap));
-    const barWidth = (frequency / maxFrequency) * maxBarWidth;
+    const barWidth = Math.max(5, (frequency / maxFrequency) * maxBarWidth); // Minimum width of 5px
+    const barColor = getBarColor(rating);
     
     // Draw rating label
-    doc.fontSize(9)
-       .font('Helvetica')
-       .text(`Rating ${rating}:`, 50, barY + 3, { width: 60 });
+    doc.fontSize(10)
+       .font('Helvetica-Bold')
+       .fillColor('#000')
+       .text(`Rating ${rating}:`, 50, barY + 5, { width: 60 });
     
-    // Draw bar
-    doc.rect(120, barY, barWidth, barHeight)
-       .fill('#8884d8');
+    // Draw bar with rounded corners and gradient fill
+    doc.roundedRect(chartStartX, barY, barWidth, barHeight, 3)
+       .fillColor(barColor)
+       .fill();
     
     // Draw frequency count at end of bar
-    doc.text(`${frequency}`, 120 + barWidth + 5, barY + 3);
+    doc.fontSize(10)
+       .font('Helvetica-Bold')
+       .fillColor('#000')
+       .text(`${frequency}`, chartStartX + barWidth + 10, barY + 5);
+    
+    // Add percentage calculation
+    const totalResponses = Object.values(distribution).reduce((sum, val) => sum + val, 0);
+    const percentage = totalResponses > 0 ? Math.round((frequency / totalResponses) * 100) : 0;
+    
+    doc.fontSize(9)
+       .font('Helvetica')
+       .fillColor('#555')
+       .text(`(${percentage}%)`, chartStartX + barWidth + 35, barY + 6);
   });
   
-  doc.moveDown(Object.keys(distribution).length * 0.8 + 1);
+  // Add a note about the rating scale
+  doc.moveDown(Object.keys(distribution).length * 0.8 + 1.5)
+     .fillColor('#000')
+     .fontSize(9)
+     .font('Helvetica-Italic')
+     .text('Rating Scale: 1 = Needs Development, 5 = Outstanding', { align: 'center' });
+  
+  doc.moveDown(1);
 }
 
 /**
