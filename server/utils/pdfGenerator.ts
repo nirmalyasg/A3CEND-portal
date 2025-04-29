@@ -68,11 +68,18 @@ export async function generate360AssessmentReportPDF(
   // Pipe the PDF output to the file
   doc.pipe(writeStream);
 
-  // Start building the PDF content
-  await buildAssessmentReportPDF(doc, report);
+  try {
+    // Start building the PDF content
+    await buildAssessmentReportPDF(doc, report);
 
-  // Finalize the PDF document
-  doc.end();
+    // Finalize the PDF document here (only once)
+    doc.end();
+  } catch (error) {
+    console.error("Error building PDF:", error);
+    // Make sure to always end the document even if there's an error
+    if (!doc.isFinished) doc.end();
+    throw error;
+  }
 
   // Wait for both the file to be written and the buffer to be created
   await pdfWritten;
@@ -87,28 +94,43 @@ export async function generate360AssessmentReportPDF(
  * @param report The assessment report data
  */
 async function buildAssessmentReportPDF(doc: PDFKit.PDFDocument, report: AssessmentReport): Promise<void> {
-  // Parse the report data and generate the PDF
-  const reportData = report.reportData as any;
-  
-  // Add logo and header
-  addHeader(doc, report);
-  
-  // Add report summary
-  addSummary(doc, reportData);
-  
-  // Add competency breakdown section
-  addCompetencyBreakdown(doc, reportData);
-  
-  // Add detailed questions and responses
-  addDetailedResponses(doc, reportData);
-  
-  // Add recommendations section if any
-  if (reportData.recommendations && reportData.recommendations.length > 0) {
-    addRecommendations(doc, reportData);
+  try {
+    // Parse the report data and generate the PDF
+    const reportData = report.reportData as any;
+    
+    // Make sure we start with page 0
+    if (doc.bufferedPageRange().count === 0) {
+      // If no pages exist yet, add the first page
+      doc.addPage();
+    }
+    
+    // Go to the first page
+    doc.switchToPage(0);
+    
+    // Add logo and header
+    addHeader(doc, report);
+    
+    // Add report summary
+    addSummary(doc, reportData);
+    
+    // Add competency breakdown section
+    addCompetencyBreakdown(doc, reportData);
+    
+    // Add detailed questions and responses
+    addDetailedResponses(doc, reportData);
+    
+    // Add recommendations section if any
+    if (reportData.recommendations && reportData.recommendations.length > 0) {
+      addRecommendations(doc, reportData);
+    }
+    
+    // Add footer with page numbers before finalizing the document
+    addFooter(doc);
+  } catch (error) {
+    console.error("Error building assessment report PDF:", error);
+    // Re-throw the error to be handled by the caller
+    throw error;
   }
-  
-  // Add footer with page numbers
-  addFooter(doc);
 }
 
 /**
@@ -466,33 +488,44 @@ function addRecommendations(doc: PDFKit.PDFDocument, reportData: any): void {
  * Adds the footer with page numbers to each page
  */
 function addFooter(doc: PDFKit.PDFDocument): void {
-  const totalPages = doc.bufferedPageRange().count;
+  // Get the correct page range from the buffer
+  const pageRange = doc.bufferedPageRange();
+  const startPage = pageRange.start;
+  const totalPages = pageRange.count;
   
+  // Iterate through actual available pages
   for (let i = 0; i < totalPages; i++) {
-    doc.switchToPage(i);
-    
-    // Add page number at the bottom
-    doc.fontSize(10)
-       .font('Helvetica')
-       .text(
-        `Page ${i + 1} of ${totalPages}`,
-        50,
-        doc.page.height - 50,
-        { align: 'center', width: doc.page.width - 100 }
-      );
-    
-    // Add a footer line
-    doc.moveTo(50, doc.page.height - 70)
-       .lineTo(doc.page.width - 50, doc.page.height - 70)
-       .stroke();
-    
-    // Add copyright text
-    doc.fontSize(8)
-       .text(
-        `© ${new Date().getFullYear()} Ascend LMS - 360° Assessment Report`,
-        50,
-        doc.page.height - 30,
-        { align: 'center', width: doc.page.width - 100 }
-      );
+    const pageIndex = startPage + i;
+    try {
+      doc.switchToPage(pageIndex);
+      
+      // Add page number at the bottom
+      doc.fontSize(10)
+         .font('Helvetica')
+         .text(
+          `Page ${i + 1} of ${totalPages}`,
+          50,
+          doc.page.height - 50,
+          { align: 'center', width: doc.page.width - 100 }
+        );
+      
+      // Add a footer line
+      doc.moveTo(50, doc.page.height - 70)
+         .lineTo(doc.page.width - 50, doc.page.height - 70)
+         .stroke();
+      
+      // Add copyright text
+      doc.fontSize(8)
+         .text(
+          `© ${new Date().getFullYear()} Ascend LMS - 360° Assessment Report`,
+          50,
+          doc.page.height - 30,
+          { align: 'center', width: doc.page.width - 100 }
+        );
+    } catch (error) {
+      console.error(`Error adding footer to page ${pageIndex}:`, error);
+      // Continue with the next page if there's an error
+      continue;
+    }
   }
 }
