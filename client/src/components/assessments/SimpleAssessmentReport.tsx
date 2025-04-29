@@ -534,21 +534,32 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
             Complete assessment with detailed feedback from {report.summary.completedResponses} responses
           </p>
         </div>
-        <Button 
-          onClick={onDownload} 
-          disabled={isDownloading} 
-          size="lg"
-          className="bg-primary hover:bg-primary/90"
-        >
-          {isDownloading ? (
-            <>Downloading PDF...</>
-          ) : (
-            <>
-              <Download className="h-5 w-5 mr-2" />
-              Download Complete PDF Report
-            </>
-          )}
-        </Button>
+        <div className="flex gap-3">
+          <Button 
+            onClick={openPdfInBrowser} 
+            disabled={isDownloading} 
+            size="lg"
+            className="bg-blue-600 hover:bg-blue-700"
+          >
+            <FileText className="h-5 w-5 mr-2" />
+            View in Browser
+          </Button>
+          <Button 
+            onClick={onDownload} 
+            disabled={isDownloading} 
+            size="lg"
+            className="bg-primary hover:bg-primary/90"
+          >
+            {isDownloading ? (
+              <>Downloading PDF...</>
+            ) : (
+              <>
+                <Download className="h-5 w-5 mr-2" />
+                Download PDF
+              </>
+            )}
+          </Button>
+        </div>
       </div>
     
       <div className="flex justify-between items-center">
