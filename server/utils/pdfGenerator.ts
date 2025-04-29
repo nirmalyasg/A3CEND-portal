@@ -918,10 +918,19 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
     }
     categoryCount++;
     
-    // Add category title
+    // Add category title with better styling
     doc.fontSize(16)
        .font(FONT.BOLD)
-       .text(category, { underline: true });
+       .fillColor('#0f172a')  // Slate-900 for category title
+       .text(category, { align: 'left' });
+       
+    // Add a styled underline
+    doc.moveDown(0.2)
+       .strokeColor('#4f46e5')  // Indigo-600 for underline
+       .lineWidth(1.5)
+       .moveTo(50, doc.y)
+       .lineTo(200, doc.y)
+       .stroke();
     
     console.log(`Adding ${questions.length} questions for category "${category}"`);
     
@@ -931,10 +940,19 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
       if (doc.y > doc.page.height - 300) {
         doc.addPage();
         
-        // Add category title on new page
+        // Add category title on new page with better styling
         doc.fontSize(16)
            .font(FONT.BOLD)
-           .text(`${category} (continued)`, { underline: true });
+           .fillColor('#0f172a')  // Slate-900 for title
+           .text(`${category} (continued)`, { align: 'left' });
+        
+        // Add a styled underline
+        doc.moveDown(0.2)
+           .strokeColor('#4f46e5')  // Indigo-600 for underline
+           .lineWidth(1.5)
+           .moveTo(50, doc.y)
+           .lineTo(250, doc.y)
+           .stroke();
       }
       
       // Get question text with fallback options
@@ -942,11 +960,25 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
                           question.questionText || 
                           `Question ${question.questionId || index + 1}`;
       
-      // Question number and text
-      doc.moveDown(1)
-         .fontSize(12)
-         .font('Helvetica-Bold')
-         .text(`Question ${index + 1}: ${questionText}`);
+      // Question number and text with enhanced styling
+      doc.moveDown(1);
+      
+      // Create a background for the question
+      const questionY = doc.y;
+      const questionBoxHeight = 20;
+      
+      doc.rect(50, questionY, doc.page.width - 100, questionBoxHeight)
+         .fillColor('#f1f5f9')  // Slate-100 background
+         .fill();
+         
+      // Question text
+      doc.fontSize(12)
+         .font(FONT.BOLD)
+         .fillColor('#0f172a')  // Slate-900 text
+         .text(`Question ${index + 1}: ${questionText}`, 60, questionY + 4, {
+           width: doc.page.width - 120,
+           height: questionBoxHeight
+         });
       
       // Self vs Others rating
       doc.moveDown(0.5)
@@ -1674,76 +1706,185 @@ function addRecommendations(doc: PDFKit.PDFDocument, reportData: any): void {
   // Add a new page for recommendations
   doc.addPage();
   
-  // Add recommendations section title
-  doc.fontSize(18)
+  // Add recommendations section title with better styling
+  doc.fontSize(20)
      .font(FONT.BOLD)
-     .text('Recommendations', { underline: true });
+     .fillColor('#0f172a')  // Slate-900 for title
+     .text('Development Recommendations', { align: 'center' });
+  
+  // Draw a subtle underline for the title
+  const titleWidth = doc.widthOfString('Development Recommendations');
+  const titleX = (doc.page.width - titleWidth) / 2;
+  doc.moveTo(titleX, doc.y)
+     .lineTo(titleX + titleWidth, doc.y)
+     .strokeColor('#e2e8f0')
+     .stroke();
   
   // Check if recommendations exist
   if (!reportData.recommendations || reportData.recommendations.length === 0) {
     doc.fontSize(12)
-       .font('Helvetica')
-       .text('No recommendations available.');
+       .font(FONT.NORMAL)
+       .fillColor('#64748b')  // Slate-500 for message
+       .text('No development recommendations available.', { align: 'center' });
     return;
   }
   
-  // Add each recommendation
-  doc.moveDown(1)
-     .fontSize(12)
-     .font('Helvetica');
+  // Create a styled box for recommendations introduction
+  doc.moveDown(1);
+  const margin = 50;
+  const boxWidth = doc.page.width - 2 * margin;
+  const boxY = doc.y;
   
+  // Add introduction text with styled background
+  doc.roundedRect(margin, boxY, boxWidth, 40, 5)
+     .fillColor('#f1f5f9')  // Slate-100 for background
+     .fill();
+     
+  doc.fontSize(12)
+     .font(FONT.BOLD)
+     .fillColor('#334155')  // Slate-700 for text
+     .text('Based on your assessment results, we recommend focusing on the following areas for development:', 
+       margin + 15, boxY + 12, { 
+         width: boxWidth - 30,
+         align: 'center' 
+     });
+  
+  // Add each recommendation with visual styling
+  doc.moveDown(2);
   reportData.recommendations.forEach((recommendation: string, index: number) => {
+    // Check if we need a new page
+    if (doc.y > doc.page.height - 150) {
+      doc.addPage();
+      
+      // Add continuation header on the new page
+      doc.fontSize(16)
+         .font(FONT.BOLD)
+         .fillColor('#0f172a')  // Slate-900 for title
+         .text('Development Recommendations (continued)', { align: 'center' });
+         
+      doc.moveDown(1);
+    }
+    
+    // Draw number bullet with color
+    const bulletSize = 20;
+    const bulletY = doc.y;
+    
+    doc.circle(margin + bulletSize/2, bulletY + bulletSize/2, bulletSize/2)
+       .fillColor('#4f46e5')  // Indigo-600 for bullet
+       .fill();
+       
+    doc.fontSize(11)
+       .font(FONT.BOLD)
+       .fillColor('#ffffff')  // White for number
+       .text((index + 1).toString(), margin + bulletSize/2 - 4, bulletY + bulletSize/2 - 5, {
+         width: 10,
+         align: 'center'
+       });
+    
+    // Draw recommendation text with better formatting
     doc.fontSize(12)
-       .font('Helvetica-Bold')
-       .text(`Recommendation ${index + 1}:`, { continued: false });
+       .font(FONT.BOLD)
+       .fillColor('#0f172a')  // Slate-900 for text
+       .text(`Recommendation ${index + 1}:`, margin + bulletSize + 10, bulletY, { 
+         width: boxWidth - bulletSize - 10,
+         continued: false
+       });
     
     doc.moveDown(0.5)
        .fontSize(11)
-       .font('Helvetica')
-       .text(recommendation, { align: 'justify' });
+       .font(FONT.NORMAL)
+       .fillColor('#334155')  // Slate-700 for text
+       .text(recommendation, margin + bulletSize + 10, doc.y, { 
+         width: boxWidth - bulletSize - 10,
+         align: 'justify',
+         continued: false
+       });
     
     doc.moveDown(1);
   });
+  
+  // Add conclusion text in a highlighted box
+  doc.moveDown(1);
+  const conclusionY = doc.y;
+  
+  doc.roundedRect(margin, conclusionY, boxWidth, 60, 5)
+     .fillColor('#fef3c7')  // Amber-100 for background
+     .fill()
+     .strokeColor('#fbbf24')  // Amber-400 for border
+     .lineWidth(1)
+     .stroke();
+     
+  // Draw info icon
+  doc.circle(margin + 15, conclusionY + 30, 8)
+     .fillColor('#f59e0b')  // Amber-500 for icon
+     .fill();
+     
+  // Add "i" in the circle
+  doc.fontSize(12)
+     .font(FONT.BOLD)
+     .fillColor('#ffffff')  // White for icon text
+     .text('i', margin + 13, conclusionY + 25);
+     
+  // Add conclusion text
+  doc.fontSize(12)
+     .font(FONT.NORMAL)
+     .fillColor('#713f12')  // Amber-900 for text
+     .text('We recommend discussing these focus areas with your manager or coach to create a detailed development plan.', 
+       margin + 30, conclusionY + 20, { 
+         width: boxWidth - 45,
+         align: 'left'
+     });
 }
 
 /**
- * Adds the footer with page numbers to each page
+ * Adds the footer with page numbers and copyright information to each page
  */
 function addFooter(doc: PDFKit.PDFDocument): void {
   // Get the correct page range from the buffer
   const pageRange = doc.bufferedPageRange();
   const startPage = pageRange.start;
   const totalPages = pageRange.count;
+  const currentYear = new Date().getFullYear();
   
-  // Iterate through actual available pages
   for (let i = 0; i < totalPages; i++) {
     const pageIndex = startPage + i;
     try {
       doc.switchToPage(pageIndex);
       
-      // Add page number at the bottom
-      doc.fontSize(10)
-         .font('Helvetica')
-         .text(
-          `Page ${i + 1} of ${totalPages}`,
-          50,
-          doc.page.height - 50,
-          { align: 'center', width: doc.page.width - 100 }
-        );
-      
-      // Add a footer line
-      doc.moveTo(50, doc.page.height - 70)
-         .lineTo(doc.page.width - 50, doc.page.height - 70)
+      // Draw footer background
+      doc.rect(0, doc.page.height - 40, doc.page.width, 40)
+         .fillColor('#f8fafc')  // Slate-50 for background
+         .fill();
+         
+      // Draw subtle line above footer
+      doc.moveTo(0, doc.page.height - 40)
+         .lineTo(doc.page.width, doc.page.height - 40)
+         .strokeColor('#e2e8f0')  // Slate-200 for line
+         .lineWidth(1)
          .stroke();
       
-      // Add copyright text
+      // Add page number in the center
+      doc.fontSize(10)
+         .font(FONT.NORMAL)
+         .fillColor('#475569')  // Slate-600 for text
+         .text(`Page ${i + 1} of ${totalPages}`, 
+               0, doc.page.height - 25, 
+               { width: doc.page.width, align: 'center' });
+      
+      // Add confidentiality notice on the left
       doc.fontSize(8)
-         .text(
-          `© ${new Date().getFullYear()} Ascend LMS - 360° Assessment Report`,
-          50,
-          doc.page.height - 30,
-          { align: 'center', width: doc.page.width - 100 }
-        );
+         .fillColor('#64748b')  // Slate-500 for text
+         .text('CONFIDENTIAL', 
+               50, doc.page.height - 25);
+      
+      // Add copyright notice on the right
+      const copyrightText = `© ${currentYear} Ascend LMS`;
+      const textWidth = doc.widthOfString(copyrightText);
+      
+      doc.fontSize(8)
+         .fillColor('#64748b')  // Slate-500 for text
+         .text(copyrightText, 
+               doc.page.width - 50 - textWidth, doc.page.height - 25);
     } catch (error) {
       console.error(`Error adding footer to page ${pageIndex}:`, error);
       // Continue with the next page if there's an error
