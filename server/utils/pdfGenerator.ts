@@ -921,40 +921,63 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
   
   // Create a section for each category
   let categoryCount = 0;
+  const minSpaceNeeded = 300; // Minimum space needed for a category section
+  
   Object.entries(questionsByCategory).forEach(([category, questions]) => {
-    // Add a new page for each category (except the first one if we're at the beginning of the document)
-    if (categoryCount > 0 || doc.y > doc.page.height - 400) {
+    // Check if we need a new page - add a page if:
+    // 1. This isn't the first category, AND
+    // 2. We don't have enough space left on the page
+    const isNotFirstCategory = categoryCount > 0;
+    const needsNewPage = doc.y > doc.page.height - minSpaceNeeded;
+    
+    if (isNotFirstCategory && needsNewPage) {
       doc.addPage();
     }
+    
     categoryCount++;
     
     // Add category title with better styling
     doc.fontSize(16)
        .font(FONT.BOLD)
        .fillColor('#0f172a')  // Slate-900 for category title
-       .text(category, { align: 'left' });
+       .text(category, 50, doc.y, { align: 'left' });
        
     // Add a styled underline
     doc.moveDown(0.2)
        .strokeColor('#4f46e5')  // Indigo-600 for underline
        .lineWidth(1.5)
        .moveTo(50, doc.y)
-       .lineTo(200, doc.y)
+       .lineTo(300, doc.y)
        .stroke();
     
     console.log(`Adding ${questions.length} questions for category "${category}"`);
     
     // Add each question and its responses
     questions.forEach((question, index) => {
-      // Check if we need a new page - leave more space for visualizations
-      if (doc.y > doc.page.height - 300) {
+      // Get question text and estimate its rendered height
+      const questionText = question.question || 
+                          question.questionText || 
+                          `Question ${question.questionId || index + 1}`;
+      
+      // Estimate the total space needed for this question
+      const hasResponses = question.relationshipRatings && 
+                           Array.isArray(question.relationshipRatings) && 
+                           question.relationshipRatings.length > 0;
+      
+      // We need less space if there are no visualizations (typically 150px)
+      // We need more space if there are many relationship types (up to 450px)
+      // Add buffer for safety
+      const estimatedSpaceNeeded = hasResponses ? 400 : 200;
+      
+      // Check if we need a new page - more intelligent space estimation 
+      if (doc.y > doc.page.height - estimatedSpaceNeeded) {
         doc.addPage();
         
         // Add category title on new page with better styling
         doc.fontSize(16)
            .font(FONT.BOLD)
            .fillColor('#0f172a')  // Slate-900 for title
-           .text(`${category} (continued)`, { align: 'left' });
+           .text(`${category} (continued)`, 50, doc.y, { align: 'left' });
         
         // Add a styled underline
         doc.moveDown(0.2)
@@ -965,29 +988,35 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
            .stroke();
       }
       
-      // Get question text with fallback options
-      const questionText = question.question || 
-                          question.questionText || 
-                          `Question ${question.questionId || index + 1}`;
-      
       // Question number and text with enhanced styling
-      doc.moveDown(1);
+      doc.moveDown(0.8);
+      
+      // Calculate text height to ensure proper box sizing
+      const questionFontSize = 11;
+      const questionPrefix = `Question ${index + 1}: `;
+      const fullQuestionText = questionPrefix + questionText;
+      
+      // Measure text to determine proper box height
+      doc.fontSize(questionFontSize);
+      const textWidth = doc.page.width - 120;
+      const textHeight = doc.heightOfString(fullQuestionText, { width: textWidth });
+      const questionBoxHeight = Math.max(20, textHeight + 10); // Minimum 20px height with 5px padding top and bottom
       
       // Create a background for the question
       const questionY = doc.y;
-      const questionBoxHeight = 20;
       
       doc.rect(50, questionY, doc.page.width - 100, questionBoxHeight)
          .fillColor('#f1f5f9')  // Slate-100 background
          .fill();
          
       // Question text
-      doc.fontSize(12)
+      doc.fontSize(questionFontSize)
          .font(FONT.BOLD)
          .fillColor('#0f172a')  // Slate-900 text
-         .text(`Question ${index + 1}: ${questionText}`, 60, questionY + 4, {
-           width: doc.page.width - 120,
-           height: questionBoxHeight
+         .text(fullQuestionText, 60, questionY + 5, {
+           width: textWidth,
+           lineGap: 2, // Add space between lines if question text wraps
+           align: 'left'
          });
       
       // Self vs Others rating
