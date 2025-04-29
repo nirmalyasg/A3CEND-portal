@@ -77,8 +77,25 @@ export async function uploadBufferToS3(
  * @param userId The ID of the user
  * @returns The S3 key
  */
-export function generateAssessmentReportKey(assessmentId: number, userId: number): string {
+/**
+ * Generates a key (path) for storing an assessment report in S3 with improved organization
+ * @param assessmentId The ID of the assessment
+ * @param userId The ID of the user
+ * @param userName Optional username for more readable path
+ * @param assessmentTitle Optional assessment title for more readable path
+ * @returns The S3 key
+ */
+export function generateAssessmentReportKey(
+  assessmentId: number, 
+  userId: number, 
+  userName?: string, 
+  assessmentTitle?: string
+): string {
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-  // Include the S3_PREFIX if it exists
-  return `${S3_PREFIX}assessment-reports/${userId}/${assessmentId}/${timestamp}.pdf`;
+  const sanitizedUserName = userName ? `-${userName.replace(/[^a-zA-Z0-9]/g, '_')}` : '';
+  const sanitizedTitle = assessmentTitle ? `-${assessmentTitle.replace(/[^a-zA-Z0-9]/g, '_')}` : '';
+  
+  // Create a better organized path structure:
+  // /assessment-reports/user-{id}-{name}/{assessmentId}-{title}/{timestamp}.pdf
+  return `${S3_PREFIX}assessment-reports/user-${userId}${sanitizedUserName}/assessment-${assessmentId}${sanitizedTitle}/${timestamp}.pdf`;
 }

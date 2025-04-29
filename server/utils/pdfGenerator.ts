@@ -349,7 +349,7 @@ function addCompetencyBreakdown(doc: PDFKit.PDFDocument, reportData: any): void 
 }
 
 /**
- * Adds the detailed responses section to the PDF
+ * Adds the detailed responses section to the PDF with visual representations
  */
 function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
   // Add detailed responses section title
@@ -365,6 +365,19 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
        .text('No detailed question responses available.');
     return;
   }
+  
+  // Add explanation for rating scale
+  doc.moveDown(1)
+     .fontSize(11)
+     .font('Helvetica-Oblique')
+     .text('Rating Scale: 1 = Needs Significant Development, 2 = Needs Some Development, 3 = Meets Expectations, 4 = Exceeds Expectations, 5 = Outstanding Strength');
+  
+  // Count total questions to ensure all are included
+  let totalQuestions = reportData.questionDetails.length;
+  doc.moveDown(0.5)
+     .fontSize(11)
+     .font('Helvetica')
+     .text(`This report includes all ${totalQuestions} questions from your assessment.`);
   
   // Group questions by category
   const questionsByCategory: Record<string, any[]> = {};
@@ -387,8 +400,8 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
     
     // Add each question and its responses
     questions.forEach((question, index) => {
-      // Check if we need a new page
-      if (doc.y > doc.page.height - 200) {
+      // Check if we need a new page - leave more space for visualizations
+      if (doc.y > doc.page.height - 300) {
         doc.addPage();
         
         // Add category title on new page
@@ -439,14 +452,140 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
          .text(othersRating.toString(), 150, doc.y, { width: 100, continued: true })
          .text(difference, 250, doc.y, { width: 100 });
       
+      // Add visual representation of scores (bar chart)
+      drawRatingVisual(doc, selfRating, othersRating);
+      
+      // Add frequency distribution if available
+      if (question.frequencyDistribution && Object.keys(question.frequencyDistribution).length > 0) {
+        drawFrequencyDistribution(doc, question.frequencyDistribution);
+      }
+      
+      // Add comments if any
+      if (question.comments && question.comments.length > 0) {
+        doc.moveDown(1)
+           .fontSize(11)
+           .font('Helvetica-Bold')
+           .text('Comments:');
+           
+        question.comments.forEach((comment: string) => {
+          doc.moveDown(0.5)
+             .fontSize(10)
+             .font('Helvetica-Oblique')
+             .text(`"${comment}"`, { width: 400 });
+        });
+      }
+      
       // Add a divider
       doc.moveDown(1)
          .moveTo(50, doc.y)
-         .lineTo(350, doc.y)
+         .lineTo(500, doc.y)
          .stroke()
          .moveDown(0.5);
     });
   });
+}
+
+/**
+ * Draws a visual representation of self vs. others ratings
+ */
+function drawRatingVisual(doc: PDFKit.PDFDocument, selfRating: number | string, othersRating: number | string): void {
+  if (selfRating === 'N/A' && othersRating === 'N/A') {
+    return; // Skip visual if no ratings available
+  }
+  
+  doc.moveDown(1);
+  const startY = doc.y;
+  
+  // Draw title
+  doc.fontSize(10)
+     .font('Helvetica-Bold')
+     .text('Rating Comparison:', 50, startY);
+  
+  // Draw scale
+  const scaleStartX = 100;
+  const scaleWidth = 300;
+  const scaleY = startY + 20;
+  
+  // Draw scale background
+  doc.rect(scaleStartX, scaleY, scaleWidth, 20).fill('#f0f0f0');
+  
+  // Draw scale divisions
+  for (let i = 0; i <= 5; i++) {
+    const x = scaleStartX + (i * scaleWidth / 5);
+    doc.moveTo(x, scaleY - 5)
+       .lineTo(x, scaleY + 25)
+       .stroke();
+       
+    doc.fontSize(8)
+       .font('Helvetica')
+       .text(i.toString(), x - 3, scaleY + 26);
+  }
+  
+  // Draw self rating if available
+  if (selfRating !== 'N/A') {
+    const selfX = scaleStartX + (Number(selfRating) * scaleWidth / 5);
+    doc.circle(selfX, scaleY + 10, 8)
+       .fillAndStroke('#2563eb', '#000');
+    
+    doc.fontSize(9)
+       .text('Self', selfX + 15, scaleY + 6);
+  }
+  
+  // Draw others rating if available
+  if (othersRating !== 'N/A') {
+    const othersX = scaleStartX + (Number(othersRating) * scaleWidth / 5);
+    doc.rect(othersX - 8, scaleY + 2, 16, 16)
+       .fillAndStroke('#16a34a', '#000');
+    
+    doc.fontSize(9)
+       .text('Others', othersX + 15, scaleY + 18);
+  }
+  
+  doc.moveDown(2);
+}
+
+/**
+ * Draws a frequency distribution chart for responses
+ */
+function drawFrequencyDistribution(doc: PDFKit.PDFDocument, distribution: Record<string, number>): void {
+  doc.moveDown(1);
+  const startY = doc.y;
+  
+  // Draw title
+  doc.fontSize(10)
+     .font('Helvetica-Bold')
+     .text('Response Distribution:', 50, startY);
+  
+  doc.moveDown(0.5);
+  const chartY = doc.y;
+  
+  // Find the maximum frequency to scale the chart properly
+  const maxFrequency = Math.max(...Object.values(distribution));
+  
+  // Chart dimensions
+  const barHeight = 15;
+  const barGap = 5;
+  const maxBarWidth = 200;
+  
+  // Draw each rating bar
+  Object.entries(distribution).forEach(([rating, frequency], index) => {
+    const barY = chartY + (index * (barHeight + barGap));
+    const barWidth = (frequency / maxFrequency) * maxBarWidth;
+    
+    // Draw rating label
+    doc.fontSize(9)
+       .font('Helvetica')
+       .text(`Rating ${rating}:`, 50, barY + 3, { width: 60 });
+    
+    // Draw bar
+    doc.rect(120, barY, barWidth, barHeight)
+       .fill('#8884d8');
+    
+    // Draw frequency count at end of bar
+    doc.text(`${frequency}`, 120 + barWidth + 5, barY + 3);
+  });
+  
+  doc.moveDown(Object.keys(distribution).length * 0.8 + 1);
 }
 
 /**

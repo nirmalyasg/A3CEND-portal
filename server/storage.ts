@@ -4540,8 +4540,18 @@ Format your response as a structured JSON with the following fields:
         
         console.log(`PDF generated successfully, size: ${pdfBuffer.length} bytes`);
         
-        // Generate a meaningful filename
-        const s3Key = generateAssessmentReportKey(report.assessmentId, report.assignedToUserId);
+        // Get user and assessment details for better file organization
+        const user = await this.getUserById(report.assignedToUserId);
+        const assessment = await this.getAssessmentById(report.assessmentId);
+        
+        // Use the enhanced key generation with user and assessment details
+        const s3Key = generateAssessmentReportKey(
+          report.assessmentId, 
+          report.assignedToUserId,
+          user?.displayName || user?.username,
+          assessment?.title
+        );
+        
         console.log(`Generated S3 key for assessment report: ${s3Key}`);
         
         // Upload the PDF buffer to S3
