@@ -489,6 +489,69 @@ assessment360Router.get("/assignments/:id/report/download", requireAuth, async (
   }
 });
 
+// Add direct PDF download endpoint
+assessment360Router.get("/reports/download/:id", requireAuth, async (req: Request, res: Response) => {
+  try {
+    const assessmentAssignmentId = parseInt(req.params.id);
+    
+    // Get the assignment to check permissions
+    const assignment = await storage.getAssessmentAssignment(assessmentAssignmentId);
+    
+    if (!assignment) {
+      return res.status(404).json({ success: false, error: "Assessment assignment not found" });
+    }
+    
+    // Check if the user is authorized to download report
+    const userId = req.user?.id;
+    const isAdmin = req.user?.isAdmin;
+    const isAssignedUser = assignment.assignedToUserId === userId;
+    const isAssignedBy = assignment.assignedByUserId === userId;
+    
+    if (!isAdmin && !isAssignedUser && !isAssignedBy) {
+      return res.status(403).json({ success: false, error: "Not authorized to download report for this assessment" });
+    }
+    
+    // Get the report data
+    const report = await storage.getAssessmentReport(assessmentAssignmentId);
+    
+    if (!report) {
+      return res.status(404).json({ success: false, error: "Report not found" });
+    }
+    
+    // Import the PDF generator
+    const { generate360AssessmentReportPDF } = await import('../utils/pdfGenerator');
+    
+    // Generate the PDF with all 50 questions
+    const { pdfBuffer, filePath } = await generate360AssessmentReportPDF(report);
+    
+    // Set the appropriate headers for PDF download
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="assessment-report-${assessmentAssignmentId}.pdf"`);
+    res.setHeader('Content-Length', pdfBuffer.length);
+    
+    // Send the PDF buffer directly to the client
+    res.send(pdfBuffer);
+    
+    // Clean up the temporary file
+    try {
+      if (filePath) {
+        fs.unlink(filePath, (err) => {
+          if (err) {
+            console.error(`Error deleting temporary file ${filePath}:`, err);
+          } else {
+            console.log(`Temporary file ${filePath} deleted`);
+          }
+        });
+      }
+    } catch (error) {
+      console.error("Error cleaning up temporary PDF file:", error);
+    }
+  } catch (error) {
+    console.error("Error generating assessment report PDF:", error);
+    res.status(500).json({ success: false, error: "Failed to generate report PDF" });
+  }
+});
+
 // Get question text for a specific question ID in an assessment
 assessment360Router.get("/question-text/:assessmentId/:questionId", requireAuth, async (req: Request, res: Response) => {
   try {
