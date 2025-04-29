@@ -188,7 +188,7 @@ reportsRouter.get('/inline-view/:assignmentId', requireAuth, async (req: Request
       }
       
       // Add direct response data processing for inline view too
-      // This will enhance data extraction by directly querying raw response data
+      // This will completely replace the previous question details to avoid duplication
       try {
         // Use the storage interface's getRawAssessmentResponses function instead of direct DB access
         const rawResponsesResult = await storage.getRawAssessmentResponses(assignmentId);
@@ -196,15 +196,12 @@ reportsRouter.get('/inline-view/:assignmentId', requireAuth, async (req: Request
         if (rawResponsesResult.rows && rawResponsesResult.rows.length > 0) {
           console.log(`[Inline View] Found ${rawResponsesResult.rows.length} raw responses for enhanced processing`);
           
-          // Create a map of existing question details
+          // Clear existing question details to prevent duplication
+          // This ensures we only use data from raw responses which is more accurate
+          report.reportData.questionDetails = [];
+          
+          // Create a fresh map for question details
           const existingQuestionMap = new Map();
-          if (report.reportData.questionDetails) {
-            report.reportData.questionDetails.forEach(q => {
-              if (q.questionId) {
-                existingQuestionMap.set(q.questionId, q);
-              }
-            });
-          }
           
           // Process raw response data to extract all answers
           for (const response of rawResponsesResult.rows) {
