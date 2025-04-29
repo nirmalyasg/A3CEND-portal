@@ -224,19 +224,20 @@ function addHeader(doc: PDFKit.PDFDocument, report: AssessmentReport): void {
  * Adds the summary section to the PDF
  */
 function addSummary(doc: PDFKit.PDFDocument, reportData: any): void {
-  // Add summary section title with better styling
+  // Add summary section title with enhanced styling
   doc.moveDown(1)
-     .fontSize(20)
+     .fontSize(22)
      .font(FONT.BOLD)
      .fillColor('#0f172a')  // Slate-900 for title
      .text('Executive Summary', { align: 'center' });
   
-  // Draw a subtle underline for the title
+  // Draw a more prominent underline for the title
   const titleWidth = doc.widthOfString('Executive Summary');
   const titleX = (doc.page.width - titleWidth) / 2;
-  doc.moveTo(titleX, doc.y)
-     .lineTo(titleX + titleWidth, doc.y)
-     .strokeColor('#e2e8f0')
+  doc.lineWidth(2)
+     .moveTo(titleX, doc.y + 3)
+     .lineTo(titleX + titleWidth, doc.y + 3)
+     .strokeColor('#4f46e5')  // Indigo-600 for underline
      .stroke();
   
   // Check if summary data exists
@@ -248,28 +249,46 @@ function addSummary(doc: PDFKit.PDFDocument, reportData: any): void {
     return;
   }
   
-  doc.moveDown(1);
+  doc.moveDown(1.5);
   
-  // Create a visually appealing summary layout with cards
+  // Create a visually appealing summary layout with better spacing and structure
   const pageWidth = doc.page.width;
-  const cardMargin = 20;
-  const cardPadding = 15;
-  const cardWidth = (pageWidth - 3 * cardMargin) / 2;
-  const cardHeight = 120;
+  const containerMargin = 50;  // Larger margin for better layout
+  const cardMargin = 30;       // Space between cards
+  const cardPadding = 20;      // Inner padding for cards
+  
+  // Calculate card dimensions for better spacing
+  const cardWidth = (pageWidth - (2 * containerMargin) - cardMargin) / 2;
+  const cardHeight = 130;      // Taller cards for better content spacing
   const startY = doc.y;
   
-  // Overall Score Card (Left)
-  // Draw card background
-  doc.roundedRect(cardMargin, startY, cardWidth, cardHeight, 8)
-     .fillColor('#f1f5f9')  // Slate-100 for background
+  // Draw a subtle background container to group both cards
+  doc.rect(containerMargin, startY - 5, pageWidth - (2 * containerMargin), cardHeight + 10)
+     .fillColor('#f8fafc')     // Slate-50 (very light background)
+     .fill()
+     .strokeColor('#e2e8f0')   // Slate-200 for border
+     .lineWidth(0.5)
+     .stroke();
+  
+  // ===== OVERALL SCORE CARD (Left) =====
+  // Draw card background with subtle shadow effect
+  doc.rect(containerMargin + 2, startY + 2, cardWidth, cardHeight)
+     .fillColor('#e2e8f0')     // Slate-200 for shadow
      .fill();
   
-  // Overall Score Title
-  doc.fontSize(14)
+  doc.rect(containerMargin, startY, cardWidth, cardHeight)
+     .fillColor('#f1f5f9')     // Slate-100 for card background
+     .fill()
+     .strokeColor('#e2e8f0')   // Slate-200 for border
+     .lineWidth(0.5)
+     .stroke();
+  
+  // Overall Score Title with better positioning
+  doc.fontSize(16)
      .font(FONT.BOLD)
-     .fillColor('#334155')  // Slate-700 for text
-     .text('Overall Performance', cardMargin + cardPadding, startY + cardPadding, { 
-       width: cardWidth - 2 * cardPadding,
+     .fillColor('#334155')     // Slate-700 for header text
+     .text('Overall Performance', containerMargin + cardPadding, startY + cardPadding, { 
+       width: cardWidth - (2 * cardPadding),
        align: 'center'
      });
   
@@ -278,7 +297,7 @@ function addSummary(doc: PDFKit.PDFDocument, reportData: any): void {
   const formattedScore = overallScore !== undefined && overallScore !== null ? 
     overallScore.toFixed(1) : 'N/A';
     
-  let scoreColor = '#000000';  // Default black
+  let scoreColor = '#64748b';  // Slate-500 as default
   if (formattedScore !== 'N/A') {
     const score = parseFloat(formattedScore);
     if (score >= 4.5) {
@@ -294,45 +313,55 @@ function addSummary(doc: PDFKit.PDFDocument, reportData: any): void {
     }
   }
   
-  // Draw score with colored circle
-  const scoreCircleX = cardMargin + cardWidth / 2;
-  const scoreCircleY = startY + cardPadding + 40;
-  const scoreRadius = 25;
+  // Draw score circle with enhanced styling
+  const scoreCircleX = containerMargin + (cardWidth / 2);
+  const scoreCircleY = startY + cardPadding + 55; // Better vertical centering
+  const scoreRadius = 28;      // Larger circle for better readability
   
-  // Draw score circle
+  // Main score circle
   doc.circle(scoreCircleX, scoreCircleY, scoreRadius)
      .fillColor(scoreColor)
      .fill();
-     
-  // Add score text
-  doc.fontSize(18)
+  
+  // Add score text with better positioning and size
+  doc.fontSize(20)             // Larger text
      .font(FONT.BOLD)
-     .fillColor('#ffffff')  // White text
-     .text(formattedScore, scoreCircleX - 15, scoreCircleY - 10, { 
+     .fillColor('#ffffff')     // White text for contrast
+     .text(formattedScore, scoreCircleX - 15, scoreCircleY - 12, { 
        width: 30, 
        align: 'center'
      });
-    
-  // Add "out of 5" text
+  
+  // Add "out of 5" text with better spacing
   doc.fontSize(9)
-     .fillColor('#ffffff')  // White text
+     .font(FONT.NORMAL)
+     .fillColor('#ffffff')     // White text
      .text('out of 5', scoreCircleX - 15, scoreCircleY + 10, { 
        width: 30, 
        align: 'center'
      });
   
-  // Response Rate Card (Right)
-  // Draw card background
-  doc.roundedRect(2 * cardMargin + cardWidth, startY, cardWidth, cardHeight, 8)
-     .fillColor('#f1f5f9')  // Slate-100 for background
+  // ===== RESPONSE RATE CARD (Right) =====
+  // Draw card background with subtle shadow effect
+  const rightCardX = containerMargin + cardWidth + cardMargin;
+  
+  doc.rect(rightCardX + 2, startY + 2, cardWidth, cardHeight)
+     .fillColor('#e2e8f0')     // Slate-200 for shadow
      .fill();
   
-  // Response Rate Title
-  doc.fontSize(14)
+  doc.rect(rightCardX, startY, cardWidth, cardHeight)
+     .fillColor('#f1f5f9')     // Slate-100 for card background
+     .fill()
+     .strokeColor('#e2e8f0')   // Slate-200 for border
+     .lineWidth(0.5)
+     .stroke();
+  
+  // Response Rate Title with better positioning
+  doc.fontSize(16)
      .font(FONT.BOLD)
-     .fillColor('#334155')  // Slate-700 for text
-     .text('Response Rate', 2 * cardMargin + cardWidth + cardPadding, startY + cardPadding, { 
-       width: cardWidth - 2 * cardPadding,
+     .fillColor('#334155')     // Slate-700 for header text
+     .text('Response Rate', rightCardX + cardPadding, startY + cardPadding, { 
+       width: cardWidth - (2 * cardPadding),
        align: 'center'
      });
   
@@ -341,35 +370,36 @@ function addSummary(doc: PDFKit.PDFDocument, reportData: any): void {
   const responseRateText = responseRate !== undefined && responseRate !== null ? 
     `${(responseRate * 100).toFixed(0)}%` : 'N/A';
     
-  let rateColor = '#000000';  // Default black
+  let rateColor = '#64748b';   // Slate-500 as default
   if (responseRateText !== 'N/A') {
     const rate = parseInt(responseRateText);
     if (rate >= 90) {
-      rateColor = '#15803d';  // Green-700 for excellent response
+      rateColor = '#15803d';   // Green-700 for excellent response
     } else if (rate >= 70) {
-      rateColor = '#16a34a';  // Green-600 for good response
+      rateColor = '#16a34a';   // Green-600 for good response
     } else if (rate >= 50) {
-      rateColor = '#facc15';  // Yellow-400 for average response
+      rateColor = '#facc15';   // Yellow-400 for average response
     } else if (rate >= 30) {
-      rateColor = '#f97316';  // Orange-500 for below average
+      rateColor = '#f97316';   // Orange-500 for below average
     } else {
-      rateColor = '#ef4444';  // Red-500 for poor response
+      rateColor = '#ef4444';   // Red-500 for poor response
     }
   }
   
-  // Draw response rate circle
-  const rateCircleX = 2 * cardMargin + cardWidth + cardWidth / 2;
-  const rateCircleY = startY + cardPadding + 40;
+  // Draw response rate circle with enhanced styling
+  const rateCircleX = rightCardX + (cardWidth / 2);
+  const rateCircleY = startY + cardPadding + 55; // Better vertical centering
   
+  // Main response rate circle
   doc.circle(rateCircleX, rateCircleY, scoreRadius)
      .fillColor(rateColor)
      .fill();
-     
-  // Add response rate text
-  doc.fontSize(18)
+  
+  // Add response rate text with better positioning and size
+  doc.fontSize(20)             // Larger text
      .font(FONT.BOLD)
-     .fillColor('#ffffff')  // White text
-     .text(responseRateText, rateCircleX - 20, rateCircleY - 10, { 
+     .fillColor('#ffffff')     // White text for contrast
+     .text(responseRateText, rateCircleX - 20, rateCircleY - 12, { 
        width: 40, 
        align: 'center'
      });
@@ -379,109 +409,206 @@ function addSummary(doc: PDFKit.PDFDocument, reportData: any): void {
   const pendingResponses = reportData.summary.pendingResponses || 0;
   const totalResponses = completedResponses + pendingResponses;
   
-  // Add response count text
+  // Add response count text with better spacing
   doc.fontSize(9)
-     .fillColor('#ffffff')  // White text
+     .font(FONT.NORMAL)
+     .fillColor('#ffffff')     // White text
      .text(`${completedResponses}/${totalResponses}`, rateCircleX - 20, rateCircleY + 10, { 
        width: 40, 
        align: 'center'
      });
   
-  // Add strengths and development areas below
-  doc.fontSize(12)
-     .font(FONT.BOLD)
-     .fillColor('#334155')  // Slate-700 for text
-     .text('Key Insights', cardMargin, startY + cardHeight + cardMargin);
+  // ===== KEY INSIGHTS SECTION with enhanced styling =====
+  // Add section header with better styling and spacing
+  doc.moveDown(3);             // More space between sections
   
-  // Draw a subtle line below the section header
-  doc.lineWidth(0.5)
-     .moveTo(cardMargin, doc.y)
-     .lineTo(pageWidth - cardMargin, doc.y)
-     .strokeColor('#e2e8f0')
+  // Draw a background for the insights section title
+  const insightsTitleY = doc.y;
+  doc.rect(containerMargin, insightsTitleY - 5, 120, 30)
+     .fillColor('#f1f5f9')     // Slate-100 background
+     .fill()
+     .strokeColor('#e2e8f0')   // Slate-200 border
+     .lineWidth(0.5)
      .stroke();
-     
-  doc.moveDown(0.5);
   
-  // Add strengths section
+  doc.fontSize(14)
+     .font(FONT.BOLD)
+     .fillColor('#1e293b')     // Slate-800 for better contrast
+     .text('Key Insights', containerMargin + 10, insightsTitleY, { 
+       width: 100,
+       align: 'left'
+     });
+  
+  // Draw a full-width line below the section header
+  doc.lineWidth(1)
+     .moveTo(containerMargin, insightsTitleY + 30)
+     .lineTo(pageWidth - containerMargin, insightsTitleY + 30)
+     .strokeColor('#e2e8f0')   // Slate-200 for separator
+     .stroke();
+  
+  doc.moveDown(1.5);           // Better spacing after the header
+  
+  // Add strengths section with improved styling
   if (reportData.summary.topStrengths && reportData.summary.topStrengths.length > 0) {
-    doc.fontSize(12)
-       .font(FONT.BOLD)
-       .fillColor('#334155')  // Slate-700 for text
-       .text('Top Strengths:', cardMargin, doc.y);
-       
-    doc.moveDown(0.5);
+    // Create a styled container for strengths
+    const strengthsY = doc.y;
+    const containerWidth = (pageWidth - (2 * containerMargin)) / 2 - 15; // Half width - some margin
     
-    // Add each strength with a colored bullet
+    // Draw container background
+    doc.roundedRect(containerMargin, strengthsY, containerWidth, 110, 8)
+       .fillColor('#f0fdf4')  // Green-50 background
+       .fill()
+       .strokeColor('#dcfce7')  // Green-100 border
+       .lineWidth(0.5)
+       .stroke();
+    
+    // Draw heading with colored accent
+    doc.rect(containerMargin, strengthsY, 5, 24)
+       .fillColor('#22c55e')  // Green-500 accent
+       .fill();
+    
+    doc.fontSize(13)
+       .font(FONT.BOLD)
+       .fillColor('#166534')  // Green-800 for heading
+       .text('Top Strengths', containerMargin + 15, strengthsY + 5, {
+         width: containerWidth - 20
+       });
+    
+    doc.moveDown(0.8);
+    
+    // Add each strength with a cleaner bullet point style
+    const yStart = doc.y;
     reportData.summary.topStrengths.slice(0, 3).forEach((strength: string, index: number) => {
-      // Draw bullet point
-      doc.circle(cardMargin + 5, doc.y + 5, 3)
+      const bulletY = doc.y + 6;
+      
+      // Draw bulletpoint with better styling
+      doc.circle(containerMargin + 15, bulletY, 3)
          .fillColor('#22c55e')  // Green-500 for strengths
          .fill();
       
-      // Draw strength text
+      // Draw strength text with better spacing
       doc.fontSize(11)
          .font(FONT.NORMAL)
          .fillColor('#334155')  // Slate-700 for text
-         .text(strength, cardMargin + 15, doc.y, { 
-           width: pageWidth - 2 * cardMargin - 15,
+         .text(strength, containerMargin + 25, doc.y, { 
+           width: containerWidth - 40,
            continued: false
          });
          
-      doc.moveDown(0.5);
+      doc.moveDown(0.6);
     });
-    
-    doc.moveDown(0.5);
   }
   
-  // Add development areas section
+  // Add development areas section with improved styling
   if (reportData.summary.topDevelopmentAreas && reportData.summary.topDevelopmentAreas.length > 0) {
-    doc.fontSize(12)
-       .font(FONT.BOLD)
-       .fillColor('#334155')  // Slate-700 for text
-       .text('Development Opportunities:', cardMargin, doc.y);
-       
-    doc.moveDown(0.5);
+    // Get current Y position for dev areas (or use the strengthsY value if it exists)
+    let devsY = doc.y;
     
-    // Add each development area with a colored bullet
+    // If strengths exist, use their Y position so the boxes align horizontally
+    if (reportData.summary.topStrengths && reportData.summary.topStrengths.length > 0) {
+      // strengthsY was defined in the strengths section
+      devsY = typeof strengthsY !== 'undefined' ? strengthsY : doc.y;
+      // Reset current Y position to match strengths section
+      doc.y = devsY;
+    }
+    
+    const containerWidth = (pageWidth - (2 * containerMargin)) / 2 - 15; // Half width - some margin
+    const rightContainerX = pageWidth - containerMargin - containerWidth;
+    
+    // Draw container background
+    doc.roundedRect(rightContainerX, devsY, containerWidth, 110, 8)
+       .fillColor('#fff7ed')  // Orange-50 background
+       .fill()
+       .strokeColor('#ffedd5')  // Orange-100 border
+       .lineWidth(0.5)
+       .stroke();
+    
+    // Draw heading with colored accent
+    doc.rect(rightContainerX, devsY, 5, 24)
+       .fillColor('#f97316')  // Orange-500 accent
+       .fill();
+    
+    doc.fontSize(13)
+       .font(FONT.BOLD)
+       .fillColor('#9a3412')  // Orange-800 for heading
+       .text('Development Opportunities', rightContainerX + 15, devsY + 5, {
+         width: containerWidth - 20
+       });
+    
+    doc.moveDown(0.8);
+    
+    // Add each development area with a cleaner bullet point style
     reportData.summary.topDevelopmentAreas.slice(0, 3).forEach((area: string, index: number) => {
-      // Draw bullet point
-      doc.circle(cardMargin + 5, doc.y + 5, 3)
+      const bulletY = doc.y + 6;
+      
+      // Draw bullet point with better styling
+      doc.circle(rightContainerX + 15, bulletY, 3)
          .fillColor('#f97316')  // Orange-500 for development areas
          .fill();
       
-      // Draw development area text
+      // Draw development area text with better spacing
       doc.fontSize(11)
          .font(FONT.NORMAL)
          .fillColor('#334155')  // Slate-700 for text
-         .text(area, cardMargin + 15, doc.y, { 
-           width: pageWidth - 2 * cardMargin - 15,
+         .text(area, rightContainerX + 25, doc.y, { 
+           width: containerWidth - 40,
            continued: false
          });
          
-      doc.moveDown(0.5);
+      doc.moveDown(0.6);
     });
   }
   
   // Add action-oriented insight text if we have a score
   if (formattedScore !== 'N/A') {
-    doc.moveDown(1);
+    // Give some space after strengths/development areas
+    doc.moveDown(4);
     
-    // Draw insight card background
+    // Draw insight card with improved styling and layout
     const insightCardY = doc.y;
-    doc.roundedRect(cardMargin, insightCardY, pageWidth - 2 * cardMargin, 60, 8)
+    const insightCardWidth = pageWidth - 2 * containerMargin; // Use consistent margins
+    const insightCardHeight = 80;                             // Taller for better text layout
+    
+    // Draw shadow effect for card
+    doc.roundedRect(containerMargin + 3, insightCardY + 3, insightCardWidth, insightCardHeight, 10)
+       .fillColor('#e2e8f0')  // Slate-200 for shadow
+       .fill();
+       
+    // Draw main insight card with gradient-like header
+    doc.roundedRect(containerMargin, insightCardY, insightCardWidth, insightCardHeight, 10)
        .fillColor('#f0f9ff')  // Sky-50 for background
+       .fill()
+       .strokeColor('#bae6fd')  // Sky-200 for border
+       .lineWidth(0.5)
+       .stroke();
+    
+    // Add a colored header strip to the card
+    doc.roundedRect(containerMargin, insightCardY, insightCardWidth, 24, { topLeft: 10, topRight: 10, bottomLeft: 0, bottomRight: 0 })
+       .fillColor('#0ea5e9')  // Sky-500 for header
        .fill();
+    
+    // Add "Insights & Recommendations" header text
+    doc.fontSize(14)
+       .font(FONT.BOLD)
+       .fillColor('#ffffff')  // White for header text
+       .text('Insights & Recommendations', containerMargin + 30, insightCardY + 5, {
+         width: insightCardWidth - 40,
+         align: 'left'
+       });
+    
+    // Draw insight icon in the header
+    doc.circle(containerMargin + 15, insightCardY + 12, 8)
+       .fillColor('#ffffff')  // White circle
+       .fill()
+       .strokeColor('#0ea5e9')  // Sky-500 for circle border
+       .lineWidth(1)
+       .stroke();
        
-    // Draw insight icon
-    doc.circle(cardMargin + cardPadding, insightCardY + 30, 8)
-       .fillColor('#0ea5e9')  // Sky-500 for icon
-       .fill();
-       
-    // Draw icon content (i)
+    // Draw "i" in the circle
     doc.fontSize(12)
        .font(FONT.BOLD)
-       .fillColor('#ffffff')  // White for icon text
-       .text('i', cardMargin + cardPadding - 2, insightCardY + 25);
+       .fillColor('#0ea5e9')  // Sky-500 for "i"
+       .text('i', containerMargin + 12, insightCardY + 7);
     
     // Determine insight text based on score
     const scoreValue = parseFloat(formattedScore);
@@ -499,13 +626,14 @@ function addSummary(doc: PDFKit.PDFDocument, reportData: any): void {
       insightText = 'This assessment indicates significant development needs. We recommend working closely with your manager or coach to create a structured development plan.';
     }
     
-    // Add insight text
-    doc.fontSize(10)
+    // Add insight text with better spacing and formatting
+    doc.fontSize(11)
        .font(FONT.NORMAL)
        .fillColor('#334155')  // Slate-700 for text
-       .text(insightText, cardMargin + cardPadding + 20, insightCardY + cardPadding, { 
-         width: pageWidth - 2 * cardMargin - 2 * cardPadding - 20,
-         align: 'justify'
+       .text(insightText, containerMargin + 15, insightCardY + 34, { 
+         width: insightCardWidth - 30,
+         align: 'left',
+         lineGap: 2  // Slightly increased line spacing for readability
        });
   }
   
