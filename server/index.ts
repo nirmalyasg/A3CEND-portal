@@ -19,6 +19,7 @@ import { debugAssessmentImprovedRouter } from "./routes/debug-assessment-improve
 import standaloneUploadRouter from "./routes/standalone-upload";
 import { coachProfileImageRouter } from "./routes/coach-profile-image";
 import { calendarTestRouter } from "./routes/calendar-test-endpoints";
+import assessment360DebugRouter from "./routes/assessment-360-debug";
 
 const app = express();
 
@@ -100,6 +101,9 @@ app.use('/api/coaches', coachProfileImageRouter);
 
 // Add calendar testing routes
 app.use('/api/test', calendarTestRouter);
+
+// Add assessment-360 debug routes
+app.use('/api/debug-360', assessment360DebugRouter);
 
 
 // Debug middleware to log session and auth state

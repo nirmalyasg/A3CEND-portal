@@ -26,7 +26,7 @@ import { lomingerRouter } from "./routes/lominger-competencies"; // Lominger com
 import { coachProfileImageRouter } from "./routes/coach-profile-image"; // Coach profile image upload routes
 import { userProfileImageRouter } from "./routes/user-profile-image"; // User profile image upload routes
 import { assessment360Router } from "./routes/assessment-360"; // 360 assessment routes
-import { assessment360DebugRouter } from "./routes/assessment-360-debug"; // Debug router for 360 assessment download
+import assessment360DebugRouter from "./routes/assessment-360-debug"; // Debug router for 360 assessment download
 import { assessmentInsightsRouter } from "./routes/assessment-insights"; // Assessment insights for profiles
 import { assessmentReportRouter } from "./routes/assessment-report"; // Assessment report routes 
 import { debugAssessmentRouter } from "./routes/debug-assessment"; // Original debugging tools for assessment
