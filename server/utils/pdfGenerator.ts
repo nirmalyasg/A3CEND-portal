@@ -1185,72 +1185,47 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
         }
       }
       
-      // Create a table for the scores - expanded to include all relationship types
+      // Create a simplified table for the scores with better spacing
       const tableY = doc.y;
       
-      // Headers
+      // Define fixed columns for better layout
+      const col1 = 50;    // Self Rating
+      const col2 = 150;   // Others Rating
+      const col3 = 250;   // Difference
+      
+      // Headers with better spacing - not using continued
       doc.font(FONT.BOLD)
-         .text('Self Rating', 50, tableY, { width: 100, continued: true })
-         .text('Others Avg', 150, tableY, { width: 75, continued: true });
+         .text('Self Rating', col1, tableY, { width: 80 });
          
-      // Only add relationship type columns if we have data for them
-      let col = 225;
-      if (managerCount > 0) {
-        doc.text('Manager', col, tableY, { width: 75, continued: true });
-        col += 75;
-      }
-      if (peerCount > 0) {
-        doc.text('Peers', col, tableY, { width: 75, continued: true });
-        col += 75;
-      }
-      if (directReportCount > 0) {
-        doc.text('Direct Reports', col, tableY, { width: 90, continued: false });
+      doc.font(FONT.BOLD)
+         .text('Others Rating', col2, tableY, { width: 80 });
+      
+      // Add difference as a third column
+      if (difference) {
+        doc.font(FONT.BOLD)
+           .text('Difference', col3, tableY, { width: 80 });
       }
       
-      // Values
+      // Values row with simplified layout
       doc.moveDown(0.5)
          .font(FONT.NORMAL);
       
-      // Add all the rating data with better styling
+      // Define fixed columns again (same as headers)
+      const valueCol1 = 50;    // Self Rating
+      const valueCol2 = 150;   // Others Rating
+      const valueCol3 = 250;   // Difference
+      
+      // Add self rating - use direct positioning
       doc.fillColor('#000')
          .font(FONT.BOLD)
-         .text(selfRating.toString(), 50, doc.y, { width: 100, continued: true })
-         .text(othersRating.toString(), 150, doc.y, { width: 75, continued: true });
+         .text(selfRating.toString(), valueCol1, doc.y, { width: 80 });
       
-      // Add relationship-specific values if available with improved styling
-      col = 225;
-      let continueTxt = true;
+      // Add others rating - use direct positioning 
+      doc.fillColor('#000')
+         .font(FONT.BOLD)
+         .text(othersRating.toString(), valueCol2, doc.y, { width: 80 });
       
-      if (managerCount > 0) {
-        const value = managerAvg !== null ? managerAvg.toFixed(1) : 'N/A';
-        // Use color coding for manager ratings
-        doc.fillColor(managerAvg !== null ? '#0284c7' : '#666')
-           .text(value, col, doc.y, { width: 75, continued: true });
-        col += 75;
-      }
-      
-      if (peerCount > 0) {
-        const value = peerAvg !== null ? peerAvg.toFixed(1) : 'N/A';
-        // Use color coding for peer ratings
-        doc.fillColor(peerAvg !== null ? '#059669' : '#666')
-           .text(value, col, doc.y, { width: 75, continued: true });
-        col += 75;
-      }
-      
-      if (directReportCount > 0) {
-        const value = directReportAvg !== null ? directReportAvg.toFixed(1) : 'N/A';
-        // Use color coding for direct report ratings
-        doc.fillColor(directReportAvg !== null ? '#9333ea' : '#666')
-           .text(value, col, doc.y, { width: 90, continued: false });
-        continueTxt = false;
-      }
-      
-      // End line if still continued
-      if (continueTxt) {
-        doc.text('', { continued: false });
-      }
-      
-      // Add difference in a new line with color coding
+      // Add difference with color coding
       if (difference && difference !== '') {
         // Determine color based on difference value
         const diffValue = parseFloat(difference);
@@ -1264,11 +1239,17 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
           diffColor = '#047857'; // Green for aligned ratings
         }
         
-        doc.moveDown(0.5)
+        doc.fillColor(diffColor)
+           .text(difference, valueCol3, doc.y, { width: 80 });
+      }
+      
+      // Add response count text instead of chart
+      if (othersCount > 0) {
+        doc.moveDown(0.8)
            .fontSize(10)
-           .font(FONT.BOLD)
-           .fillColor(diffColor)
-           .text(`Difference (Self - Others): ${difference}`, { align: 'left' });
+           .font(FONT.NORMAL)
+           .fillColor('#475569')  // Slate-600
+           .text(`Number of responses: ${othersCount}`, { align: 'left' });
       }
       
       // Add a respondent type visualization - horizontal bar comparison
@@ -1421,21 +1402,34 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
       // Add visual representation of scores (bar chart)
       drawRatingVisual(doc, selfRating, othersRating);
       
-      // Add frequency distribution if available
+      // Add frequency distribution as text instead of chart for better page utilization
       // First check frequencyDistribution, then try responseCounts as fallback
-      if (question.frequencyDistribution && Object.keys(question.frequencyDistribution).length > 0) {
-        console.log(`Drawing frequency distribution for question ${question.questionId || index + 1} from frequencyDistribution`);
-        drawFrequencyDistribution(doc, question.frequencyDistribution);
-      } else if (question.responseCounts && Object.keys(question.responseCounts).length > 0) {
-        console.log(`Drawing frequency distribution for question ${question.questionId || index + 1} from responseCounts`);
-        drawFrequencyDistribution(doc, question.responseCounts);
-      } else {
-        console.log(`No distribution data for question ${question.questionId || index + 1}`);
+      if ((question.frequencyDistribution && Object.keys(question.frequencyDistribution).length > 0) || 
+          (question.responseCounts && Object.keys(question.responseCounts).length > 0)) {
+        
+        const distribution = question.frequencyDistribution || question.responseCounts || {};
+        
+        // Format the distribution as text
         doc.moveDown(0.5)
            .fontSize(10)
+           .font(FONT.BOLD)
+           .fillColor('#334155')  // Slate-700
+           .text('Rating Distribution:', { align: 'left' });
+        
+        doc.fontSize(9)
            .font(FONT.NORMAL)
-           .text('No response distribution data available for this question.', { align: 'center' });
-        doc.moveDown(0.5);
+           .fillColor('#475569');  // Slate-600
+        
+        // Create a text representation
+        let distributionText = '';
+        for (let i = 1; i <= 5; i++) {
+          const count = distribution[i] || distribution[i.toString()] || 0;
+          distributionText += `Rating ${i}: ${count} ${count === 1 ? 'response' : 'responses'}   `;
+        }
+        
+        doc.text(distributionText, { align: 'left' });
+      } else {
+        console.log(`No distribution data for question ${question.questionId || index + 1}`);
       }
       
       // Add comments if any
