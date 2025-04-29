@@ -3,8 +3,24 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { fromEnv } from '@aws-sdk/credential-providers';
 
 // S3 configuration
-const BUCKET_NAME = process.env.S3_BUCKET_NAME || 'ascend-lms';
+let BUCKET_NAME = process.env.S3_BUCKET_NAME || 'ascend-lms';
 const REGION = process.env.AWS_REGION || 'us-east-1';
+let S3_PREFIX = '';
+
+// Clean up the bucket name - bucket names cannot contain slashes
+if (BUCKET_NAME.includes('/')) {
+  // Extract the bucket name and path components
+  const parts = BUCKET_NAME.split('/');
+  BUCKET_NAME = parts[0];
+  // Join the remaining parts as the prefix path
+  if (parts.length > 1) {
+    S3_PREFIX = parts.slice(1).join('/');
+    if (!S3_PREFIX.endsWith('/')) {
+      S3_PREFIX += '/';
+    }
+  }
+  console.log(`Cleaned S3 bucket name: ${BUCKET_NAME}, prefix path: ${S3_PREFIX}`);
+}
 
 // Create S3 client
 const s3Client = new S3Client({
@@ -63,5 +79,6 @@ export async function uploadBufferToS3(
  */
 export function generateAssessmentReportKey(assessmentId: number, userId: number): string {
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-  return `assessment-reports/${userId}/${assessmentId}/${timestamp}.pdf`;
+  // Include the S3_PREFIX if it exists
+  return `${S3_PREFIX}assessment-reports/${userId}/${assessmentId}/${timestamp}.pdf`;
 }

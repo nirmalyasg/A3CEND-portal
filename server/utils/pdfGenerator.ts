@@ -77,7 +77,11 @@ export async function generate360AssessmentReportPDF(
   } catch (error) {
     console.error("Error building PDF:", error);
     // Make sure to always end the document even if there's an error
-    if (!doc.isFinished) doc.end();
+    try {
+      doc.end();
+    } catch (endError) {
+      console.error("Error ending PDF document:", endError);
+    }
     throw error;
   }
 

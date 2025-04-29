@@ -4534,20 +4534,37 @@ Format your response as a structured JSON with the following fields:
         // Generate PDF from the report data
         const { pdfBuffer } = await generate360AssessmentReportPDF(report);
         
+        if (!pdfBuffer || pdfBuffer.length === 0) {
+          throw new Error("PDF generation failed - buffer is empty");
+        }
+        
+        console.log(`PDF generated successfully, size: ${pdfBuffer.length} bytes`);
+        
         // Generate a meaningful filename
         const s3Key = generateAssessmentReportKey(report.assessmentId, report.assignedToUserId);
+        console.log(`Generated S3 key for assessment report: ${s3Key}`);
         
         // Upload the PDF buffer to S3
         const url = await uploadBufferToS3(pdfBuffer, s3Key, 'application/pdf');
         
+        if (!url) {
+          throw new Error("S3 upload failed - no URL returned");
+        }
+        
+        console.log(`Successfully uploaded PDF to S3, URL: ${url.substring(0, 50)}...`);
+        
         // If we have a report URL, save it to the report record
-        if (url) {
+        try {
           const [updated] = await db.update(assessmentReports)
             .set({ reportUrl: url })
             .where(eq(assessmentReports.id, report.id))
             .returning();
             
           console.log(`Updated report ${report.id} with URL: ${url.substring(0, 50)}...`);
+        } catch (dbError) {
+          console.error("Error saving report URL to database:", dbError);
+          // Continue even if database update fails - we still have the URL
+          // so the download can continue
         }
         
         return {
