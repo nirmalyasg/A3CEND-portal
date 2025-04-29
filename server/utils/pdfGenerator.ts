@@ -167,13 +167,13 @@ function addHeader(doc: PDFKit.PDFDocument, report: AssessmentReport): void {
   });
   
   doc.fontSize(12)
-     .font('Helvetica')
+     .font(FONT.NORMAL)
      .text(`Generated on ${date}`, { align: 'center' });
   
   // Add recipient information
   doc.moveDown(2)
      .fontSize(14)
-     .font('Helvetica-Bold')
+     .font(FONT.BOLD)
      .text('Assessment for:');
   
   // Get user name from report data
@@ -193,7 +193,7 @@ function addSummary(doc: PDFKit.PDFDocument, reportData: any): void {
   // Add summary section title
   doc.moveDown(1)
      .fontSize(18)
-     .font('Helvetica-Bold')
+     .font(FONT.BOLD)
      .text('Report Summary', { underline: true });
   
   // Check if summary data exists
@@ -549,7 +549,7 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
         question.comments.forEach((comment: string) => {
           doc.moveDown(0.5)
              .fontSize(10)
-             .font('Helvetica-Oblique')
+             .font(FONT.NORMAL)
              .text(`"${comment}"`, { width: 400 });
         });
       }
@@ -572,7 +572,7 @@ function drawRatingVisual(doc: PDFKit.PDFDocument, selfRating: number | string, 
   if ((selfRating === 'N/A' || selfRating === null) && (othersRating === 'N/A' || othersRating === null)) {
     doc.moveDown(1)
        .fontSize(10)
-       .font('Helvetica-Italic')
+       .font(FONT.NORMAL)
        .text('No rating data available for this question.', { align: 'center' });
     return; // Skip visual if no ratings available
   }
