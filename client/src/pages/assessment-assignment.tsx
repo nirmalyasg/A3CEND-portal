@@ -202,6 +202,7 @@ export default function AssessmentAssignmentPage() {
     mutationFn: async () => {
       // Use the assignments route directly
       const url = `/api/assessments-360/assignments/${assignmentId}/report/download`;
+      console.log("Downloading report from URL:", url);
       return apiRequest(
         url,
         {
@@ -210,11 +211,19 @@ export default function AssessmentAssignmentPage() {
         });
     },
     onSuccess: (data) => {
-      if (data.url) {
+      console.log("Download response:", data);
+      // First check if data contains a data property with url
+      if (data?.data?.url) {
+        console.log("Opening URL:", data.data.url);
+        window.open(data.data.url, "_blank");
+      } else if (data?.url) {
+        console.log("Opening URL (direct):", data.url);
         window.open(data.url, "_blank");
       } else {
+        console.error("No URL found in response:", data);
         toast({
           title: "No report URL available",
+          description: "The report URL was not found in the server response. Please try again.",
           variant: "destructive",
         });
       }
