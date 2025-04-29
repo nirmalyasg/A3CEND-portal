@@ -509,20 +509,30 @@ function addSummary(doc: PDFKit.PDFDocument, reportData: any): void {
 }
 
 /**
- * Adds the competency breakdown section to the PDF
+ * Adds the competency breakdown section to the PDF with enhanced visual styling
  */
 function addCompetencyBreakdown(doc: PDFKit.PDFDocument, reportData: any): void {
-  // Add competency breakdown section title
+  // Add competency breakdown section title with better styling
   doc.moveDown(1)
-     .fontSize(18)
+     .fontSize(20)
      .font(FONT.BOLD)
-     .text('Competency Scores', { underline: true });
+     .fillColor('#0f172a')  // Slate-900 for title
+     .text('Competency Scores', { align: 'center' });
+  
+  // Draw a subtle underline for the title
+  const titleWidth = doc.widthOfString('Competency Scores');
+  const titleX = (doc.page.width - titleWidth) / 2;
+  doc.moveTo(titleX, doc.y)
+     .lineTo(titleX + titleWidth, doc.y)
+     .strokeColor('#e2e8f0')
+     .stroke();
   
   // Check if category scores exist
   if (!reportData.categoryScores || reportData.categoryScores.length === 0) {
     doc.fontSize(12)
-       .font('Helvetica')
-       .text('No competency score data available.');
+       .font(FONT.NORMAL)
+       .fillColor('#64748b')  // Slate-500 for message
+       .text('No competency score data available.', { align: 'center' });
     return;
   }
   
@@ -533,120 +543,306 @@ function addCompetencyBreakdown(doc: PDFKit.PDFDocument, reportData: any): void 
   
   if (validScores.length === 0) {
     doc.fontSize(12)
-       .font('Helvetica')
-       .text('Not enough data to generate competency scores.');
+       .font(FONT.NORMAL)
+       .fillColor('#64748b')  // Slate-500 for message
+       .text('Not enough data to generate competency scores.', { align: 'center' });
     return;
   }
   
-  // Create table header
-  doc.moveDown(1)
-     .fontSize(12)
-     .font(FONT.BOLD);
+  // Sort categories by score (highest to lowest)
+  const sortedCategories = [...reportData.categoryScores]
+    .filter(cat => cat && cat.category)
+    .sort((a, b) => {
+      // Handle undefined values by treating them as 0 for sorting purposes
+      const scoreA = a.score ?? 0;
+      const scoreB = b.score ?? 0;
+      return scoreB - scoreA;
+    });
   
-  // Calculate column widths
-  const competencyWidth = 300;
-  const scoreWidth = 80;
-  const selfWidth = 80;
+  doc.moveDown(1);
   
-  // Draw table header
-  doc.text('Competency', 50, doc.y, { width: competencyWidth, continued: true });
-  doc.text('Self Score', 50 + competencyWidth, doc.y, { width: selfWidth, align: 'center', continued: true });
-  doc.text('Others Score', 50 + competencyWidth + selfWidth, doc.y, { width: scoreWidth, align: 'center' });
+  // Draw the table with enhanced styling
+  const margin = 50;
+  const tableWidth = doc.page.width - 2 * margin;
+  const competencyWidth = tableWidth * 0.5;  // 50% for competency name
+  const selfScoreWidth = tableWidth * 0.25;  // 25% for self score
+  const othersScoreWidth = tableWidth * 0.25;  // 25% for others score
   
-  // Draw a line under the header
-  doc.moveDown(0.5)
-     .moveTo(50, doc.y)
-     .lineTo(doc.page.width - 50, doc.y)
+  // Draw table header background
+  doc.rect(margin, doc.y, tableWidth, 30)
+     .fillColor('#f8fafc')  // Slate-50 for header background
+     .fill()
+     .strokeColor('#e2e8f0')  // Slate-200 for border
+     .lineWidth(1)
      .stroke();
   
-  // Sort categories by score (highest to lowest)
-  const sortedCategories = [...reportData.categoryScores].filter(cat => cat && cat.category).sort((a, b) => {
-    // Handle undefined values by treating them as 0 for sorting purposes
-    const scoreA = a.score ?? 0;
-    const scoreB = b.score ?? 0;
-    return scoreB - scoreA;
+  // Draw table header text
+  const headerY = doc.y + 10;  // Center text vertically in header
+  doc.fontSize(12)
+     .font(FONT.BOLD)
+     .fillColor('#334155');  // Slate-700 for header text
+  
+  doc.text('Competency', margin + 10, headerY, { width: competencyWidth - 20 });
+  doc.text('Self Score', margin + competencyWidth + 10, headerY, { 
+    width: selfScoreWidth - 20, 
+    align: 'center' 
+  });
+  doc.text('Others Score', margin + competencyWidth + selfScoreWidth + 10, headerY, { 
+    width: othersScoreWidth - 20, 
+    align: 'center' 
   });
   
-  // Draw table rows
-  doc.fontSize(11)
-     .font('Helvetica');
+  doc.moveDown(2);  // Move down to start the data rows
   
+  // Draw data rows with improved styling
   sortedCategories.forEach((category, index) => {
     // Check if we need a new page (leaving 100 pts margin at bottom)
     if (doc.y > doc.page.height - 150) {
       doc.addPage();
       
       // Redraw the header on the new page
+      doc.rect(margin, 50, tableWidth, 30)
+         .fillColor('#f8fafc')  // Slate-50 for header background
+         .fill()
+         .strokeColor('#e2e8f0')  // Slate-200 for border
+         .lineWidth(1)
+         .stroke();
+      
+      // Draw table header text on new page
       doc.fontSize(12)
-         .font(FONT.BOLD);
+         .font(FONT.BOLD)
+         .fillColor('#334155');  // Slate-700 for header text
       
-      doc.text('Competency', 50, 50, { width: competencyWidth, continued: true });
-      doc.text('Self Score', 50 + competencyWidth, 50, { width: selfWidth, align: 'center', continued: true });
-      doc.text('Others Score', 50 + competencyWidth + selfWidth, 50, { width: scoreWidth, align: 'center' });
+      doc.text('Competency', margin + 10, 60, { width: competencyWidth - 20 });
+      doc.text('Self Score', margin + competencyWidth + 10, 60, { 
+        width: selfScoreWidth - 20, 
+        align: 'center' 
+      });
+      doc.text('Others Score', margin + competencyWidth + selfScoreWidth + 10, 60, { 
+        width: othersScoreWidth - 20, 
+        align: 'center' 
+      });
       
-      // Draw a line under the header
-      doc.moveDown(0.5)
-         .moveTo(50, doc.y)
-         .lineTo(doc.page.width - 50, doc.y)
-         .stroke()
-         .moveDown(0.5);
-      
-      doc.fontSize(11)
-         .font('Helvetica');
+      doc.moveDown(2);  // Move down to start the data rows on new page
     }
     
-    // Alternate row background for better readability
-    if (index % 2 === 0) {
-      doc.rect(50, doc.y, doc.page.width - 100, 20).fill('#f5f5f5');
-      doc.fillColor('black');
-    }
-    
-    // Draw the row
     const rowY = doc.y;
-    doc.text(category.category, 50, rowY, { width: competencyWidth, continued: false });
-    doc.text(category.selfScore?.toFixed(1) || 'N/A', 50 + competencyWidth, rowY, { width: selfWidth, align: 'center', continued: false });
-    doc.text(category.score?.toFixed(1) || 'N/A', 50 + competencyWidth + selfWidth, rowY, { width: scoreWidth, align: 'center' });
+    const rowHeight = 30;
     
-    doc.moveDown(1);
+    // Alternate row background color for better readability
+    if (index % 2 === 0) {
+      doc.rect(margin, rowY, tableWidth, rowHeight)
+         .fillColor('#f1f5f9')  // Slate-100 for alternate rows
+         .fill();
+    }
+    
+    // Draw cell borders
+    doc.rect(margin, rowY, tableWidth, rowHeight)
+       .strokeColor('#e2e8f0')  // Slate-200 for borders
+       .lineWidth(0.5)
+       .stroke();
+    
+    // Draw vertical dividers between cells
+    doc.moveTo(margin + competencyWidth, rowY)
+       .lineTo(margin + competencyWidth, rowY + rowHeight)
+       .stroke();
+    
+    doc.moveTo(margin + competencyWidth + selfScoreWidth, rowY)
+       .lineTo(margin + competencyWidth + selfScoreWidth, rowY + rowHeight)
+       .stroke();
+    
+    // Get self and others scores
+    const selfScore = category.selfScore;
+    const othersScore = category.score;
+    
+    // Format scores with color coding
+    const formatScore = (score: number | undefined | null): { text: string, color: string } => {
+      if (score === undefined || score === null) {
+        return { text: 'N/A', color: '#94a3b8' };  // Slate-400 for N/A
+      }
+      
+      const value = score.toFixed(1);
+      let color = '#000000';  // Default black
+      
+      if (score >= 4.5) {
+        color = '#15803d';  // Green-700 for excellent
+      } else if (score >= 4) {
+        color = '#16a34a';  // Green-600 for great
+      } else if (score >= 3) {
+        color = '#0f766e';  // Teal-700 for good
+      } else if (score >= 2) {
+        color = '#f97316';  // Orange-500 for needs improvement
+      } else {
+        color = '#ef4444';  // Red-500 for poor
+      }
+      
+      return { text: value, color };
+    };
+    
+    const formattedSelfScore = formatScore(selfScore);
+    const formattedOthersScore = formatScore(othersScore);
+    
+    // Draw competency name
+    doc.fontSize(11)
+       .font(FONT.NORMAL)
+       .fillColor('#0f172a')  // Slate-900 for competency text
+       .text(category.category, margin + 10, rowY + rowHeight/2 - 6, { 
+         width: competencyWidth - 20
+       });
+    
+    // Draw self score with color coding
+    doc.fontSize(12)
+       .font(FONT.BOLD)
+       .fillColor(formattedSelfScore.color)
+       .text(formattedSelfScore.text, margin + competencyWidth + 10, rowY + rowHeight/2 - 6, { 
+         width: selfScoreWidth - 20, 
+         align: 'center' 
+       });
+    
+    // Draw others score with color coding
+    doc.fontSize(12)
+       .font(FONT.BOLD)
+       .fillColor(formattedOthersScore.color)
+       .text(formattedOthersScore.text, margin + competencyWidth + selfScoreWidth + 10, rowY + rowHeight/2 - 6, { 
+         width: othersScoreWidth - 20, 
+         align: 'center' 
+       });
+    
+    doc.moveDown(1.5);  // Prepare for next row
   });
   
-  // Draw a line to separate sections
+  // Add a legend for the color coding
   doc.moveDown(1)
-     .moveTo(50, doc.y)
-     .lineTo(doc.page.width - 50, doc.y)
+     .fontSize(10)
+     .font(FONT.NORMAL)
+     .fillColor('#64748b')  // Slate-500 for legend text
+     .text('Score Legend:', margin, doc.y);
+  
+  const legendY = doc.y;
+  const legendWidth = 12;
+  const legendHeight = 12;
+  const legendSpacing = 100;
+  const legendTextOffset = 16;
+  
+  // Draw color legend items
+  // Excellent (4.5+)
+  doc.rect(margin, legendY, legendWidth, legendHeight)
+     .fillColor('#15803d')  // Green-700
+     .fill();
+  doc.fillColor('#334155')  // Slate-700 for text
+     .text('4.5+ Excellent', margin + legendTextOffset, legendY);
+  
+  // Great (4.0-4.4)
+  doc.rect(margin + legendSpacing, legendY, legendWidth, legendHeight)
+     .fillColor('#16a34a')  // Green-600
+     .fill();
+  doc.fillColor('#334155')  // Slate-700 for text
+     .text('4.0-4.4 Great', margin + legendSpacing + legendTextOffset, legendY);
+  
+  // Good (3.0-3.9)
+  doc.rect(margin + 2 * legendSpacing, legendY, legendWidth, legendHeight)
+     .fillColor('#0f766e')  // Teal-700
+     .fill();
+  doc.fillColor('#334155')  // Slate-700 for text
+     .text('3.0-3.9 Good', margin + 2 * legendSpacing + legendTextOffset, legendY);
+  
+  // Needs Work (2.0-2.9)
+  doc.rect(margin, legendY + 20, legendWidth, legendHeight)
+     .fillColor('#f97316')  // Orange-500
+     .fill();
+  doc.fillColor('#334155')  // Slate-700 for text
+     .text('2.0-2.9 Needs Work', margin + legendTextOffset, legendY + 20);
+  
+  // Poor (<2.0)
+  doc.rect(margin + legendSpacing, legendY + 20, legendWidth, legendHeight)
+     .fillColor('#ef4444')  // Red-500
+     .fill();
+  doc.fillColor('#334155')  // Slate-700 for text
+     .text('<2.0 Significant Development', margin + legendSpacing + legendTextOffset, legendY + 20);
+  
+  // Draw a line to separate sections
+  doc.moveDown(2)
+     .strokeColor('#e2e8f0')  // Slate-200 for separator
+     .lineWidth(1)
+     .moveTo(margin, doc.y)
+     .lineTo(doc.page.width - margin, doc.y)
      .stroke();
 }
 
 /**
- * Adds the detailed responses section to the PDF with visual representations
+ * Adds the detailed responses section to the PDF with enhanced visual representations
  */
 function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
-  // Add detailed responses section title
+  // Add detailed responses section title with better styling
   doc.moveDown(1)
-     .fontSize(18)
+     .fontSize(20)
      .font(FONT.BOLD)
-     .text('Detailed Question Responses', { underline: true });
+     .fillColor('#0f172a')  // Slate-900 for title
+     .text('Detailed Question Responses', { align: 'center' });
+  
+  // Draw a subtle underline for the title
+  const titleWidth = doc.widthOfString('Detailed Question Responses');
+  const titleX = (doc.page.width - titleWidth) / 2;
+  doc.moveTo(titleX, doc.y)
+     .lineTo(titleX + titleWidth, doc.y)
+     .strokeColor('#e2e8f0')
+     .stroke();
   
   // Check if question details exist
   if (!reportData.questionDetails || reportData.questionDetails.length === 0) {
     doc.fontSize(12)
-       .font('Helvetica')
-       .text('No detailed question responses available.');
+       .font(FONT.NORMAL)
+       .fillColor('#64748b')  // Slate-500 for message
+       .text('No detailed question responses available.', { align: 'center' });
     return;
   }
   
-  // Add explanation for rating scale
-  doc.moveDown(1)
-     .fontSize(11)
+  // Add explanation for rating scale in a styled box
+  doc.moveDown(1);
+  
+  // Draw a background for the rating scale explanation
+  const margin = 50;
+  const boxWidth = doc.page.width - 2 * margin;
+  const boxY = doc.y;
+  const boxHeight = 40;
+  
+  doc.roundedRect(margin, boxY, boxWidth, boxHeight, 5)
+     .fillColor('#f0f9ff')  // Sky-50 for background
+     .fill()
+     .strokeColor('#bae6fd')  // Sky-200 for border
+     .lineWidth(1)
+     .stroke();
+     
+  // Draw an info icon
+  doc.circle(margin + 15, boxY + boxHeight/2, 8)
+     .fillColor('#0ea5e9')  // Sky-500 for icon
+     .fill();
+     
+  // Add "i" in the circle
+  doc.fontSize(12)
+     .font(FONT.BOLD)
+     .fillColor('#ffffff')  // White for icon text
+     .text('i', margin + 13, boxY + boxHeight/2 - 5);
+  
+  // Add rating scale text
+  doc.fontSize(11)
      .font(FONT.NORMAL)
-     .text('Rating Scale: 1 = Needs Significant Development, 2 = Needs Some Development, 3 = Meets Expectations, 4 = Exceeds Expectations, 5 = Outstanding Strength');
+     .fillColor('#334155')  // Slate-700 for text
+     .text('Rating Scale: 1 = Needs Significant Development, 2 = Needs Some Development, 3 = Meets Expectations, 4 = Exceeds Expectations, 5 = Outstanding Strength', 
+       margin + 30, boxY + boxHeight/2 - 10, { 
+         width: boxWidth - 40,
+         align: 'left'
+     });
   
   // Count total questions to ensure all are included
   let totalQuestions = reportData.questionDetails.length;
-  doc.moveDown(0.5)
+  doc.moveDown(1.5)
      .fontSize(11)
-     .font('Helvetica')
-     .text(`This report includes all ${totalQuestions} questions from your assessment.`);
+     .font(FONT.BOLD)
+     .fillColor('#475569')  // Slate-600 for subtext
+     .text(`This report includes all ${totalQuestions} questions from your assessment.`, {
+       align: 'center'
+     });
   
   // Log information about question details
   if (!reportData.questionDetails || reportData.questionDetails.length === 0) {
@@ -654,7 +850,8 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
     
     doc.moveDown(1)
        .fontSize(12)
-       .font('Helvetica-Bold')
+       .font(FONT.BOLD)
+       .fillColor('#ef4444')  // Red-500 for error
        .text("No detailed question data available", { align: 'center' });
        
     return;
