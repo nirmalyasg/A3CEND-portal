@@ -1185,88 +1185,135 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
         }
       }
       
-      // Create a styled table with proper formatting for the scores
+      // Create a more structured table for ratings with borders and clear styling
       doc.moveDown(0.5);
-      const tableY = doc.y;
       
-      // Draw a light background for the ratings table
-      const tableWidth = 400;
-      const tableHeight = 60; // Adjusted for two rows
+      // Create a table-like structure with consistent grid
+      const tableTop = doc.y;
+      const tableWidth = 350; // Narrower table
+      const rowHeight = 30;   // Fixed row height for better spacing
+      const colPadding = 10;  // Padding within cells
       
-      doc.rect(50, tableY, tableWidth, tableHeight)
-         .fillColor('#f8fafc')  // Very light blue/gray background
+      // Define column widths with precise measurements
+      const col1Width = tableWidth * 0.33; // Self Rating - 33%
+      const col2Width = tableWidth * 0.33; // Others Rating - 33%
+      const col3Width = tableWidth * 0.34; // Difference - 34%
+      
+      // Calculate column positions
+      const col1X = 60;                  // First column start X
+      const col2X = col1X + col1Width;   // Second column start X
+      const col3X = col2X + col2Width;   // Third column start X
+      
+      // HEADER ROW - Draw background and borders for header
+      doc.rect(col1X, tableTop, tableWidth, rowHeight)
+         .fillColor('#f1f5f9')  // Light background for header
          .fill()
-         .strokeColor('#e2e8f0')  // Light gray border
-         .lineWidth(0.5)
+         .strokeColor('#94a3b8')  // Slate-400 - medium gray border
+         .lineWidth(0.75)        // Slightly thicker border
          .stroke();
       
-      // Create a table with 3 columns
-      const colWidth = tableWidth / 3;
+      // Draw column dividers in header row
+      doc.strokeColor('#94a3b8')  // Slate-400
+         .lineWidth(0.75)
+         .moveTo(col2X, tableTop)
+         .lineTo(col2X, tableTop + rowHeight)
+         .stroke()
+         .moveTo(col3X, tableTop)
+         .lineTo(col3X, tableTop + rowHeight)
+         .stroke();
       
-      // Table headers - first row
-      doc.fillColor('#1e293b')  // Dark text
+      // Header text
+      doc.fillColor('#0f172a') // Slate-900 - very dark text for contrast
          .font(FONT.BOLD)
-         .fontSize(11);
+         .fontSize(10);
       
-      // Draw column dividers
-      doc.moveTo(50 + colWidth, tableY)
-         .lineTo(50 + colWidth, tableY + tableHeight)
+      // Center text vertically and horizontally in each cell
+      doc.text('Self Rating', 
+         col1X + colPadding, 
+         tableTop + (rowHeight - doc.currentLineHeight()) / 2,
+         { width: col1Width - colPadding * 2, align: 'center' });
+      
+      doc.text('Others Rating', 
+         col2X + colPadding, 
+         tableTop + (rowHeight - doc.currentLineHeight()) / 2,
+         { width: col2Width - colPadding * 2, align: 'center' });
+      
+      doc.text('Difference', 
+         col3X + colPadding, 
+         tableTop + (rowHeight - doc.currentLineHeight()) / 2,
+         { width: col3Width - colPadding * 2, align: 'center' });
+      
+      // DATA ROW - Draw background and borders
+      doc.rect(col1X, tableTop + rowHeight, tableWidth, rowHeight)
+         .fillColor('#ffffff')   // White background
+         .fill()
+         .strokeColor('#cbd5e1')  // Slate-300 - lighter border for data
+         .lineWidth(0.75)
          .stroke();
       
-      doc.moveTo(50 + 2 * colWidth, tableY)
-         .lineTo(50 + 2 * colWidth, tableY + tableHeight)
+      // Draw column dividers in data row
+      doc.strokeColor('#cbd5e1')  // Slate-300
+         .moveTo(col2X, tableTop + rowHeight)
+         .lineTo(col2X, tableTop + rowHeight * 2)
+         .stroke()
+         .moveTo(col3X, tableTop + rowHeight)
+         .lineTo(col3X, tableTop + rowHeight * 2)
          .stroke();
       
-      // Draw header row separator
-      doc.moveTo(50, tableY + 25)
-         .lineTo(50 + tableWidth, tableY + 25)
-         .stroke();
-      
-      // Header cells - centered alignment
-      doc.text('Self Rating', 50, tableY + 7, { width: colWidth, align: 'center' });
-      doc.text('Others Rating', 50 + colWidth, tableY + 7, { width: colWidth, align: 'center' });
-      doc.text('Difference', 50 + 2 * colWidth, tableY + 7, { width: colWidth, align: 'center' });
-      
-      // Values - second row (below header separator)
-      // Self rating value
+      // Value text
       doc.font(FONT.BOLD)
-         .fontSize(12)
-         .fillColor('#000')
-         .text(selfRating.toString(), 50, tableY + 32, { width: colWidth, align: 'center' });
+         .fontSize(12);
       
-      // Others rating value
-      doc.text(othersRating.toString(), 50 + colWidth, tableY + 32, { width: colWidth, align: 'center' });
+      // Self Rating value
+      doc.fillColor('#0f172a') // Slate-900
+         .text(selfRating.toString(), 
+            col1X + colPadding, 
+            tableTop + rowHeight + (rowHeight - doc.currentLineHeight()) / 2,
+            { width: col1Width - colPadding * 2, align: 'center' });
       
-      // Difference value with color coding
+      // Others Rating value
+      doc.fillColor('#0f172a') // Slate-900
+         .text(othersRating.toString(), 
+            col2X + colPadding, 
+            tableTop + rowHeight + (rowHeight - doc.currentLineHeight()) / 2,
+            { width: col2Width - colPadding * 2, align: 'center' });
+      
+      // Difference with color coding
       if (difference && difference !== '') {
-        // Color coding
+        // Determine color based on difference value
         const diffValue = parseFloat(difference);
-        let diffColor = '#000'; // Default black
+        let diffColor = '#0f172a'; // Default: Slate-900
         
         if (diffValue > 0.5) {
-          diffColor = '#4f46e5'; // Blue for significantly higher self-rating
+          diffColor = '#4f46e5'; // Blue for higher self-rating
         } else if (diffValue < -0.5) {
-          diffColor = '#ef4444'; // Red for significantly lower self-rating
+          diffColor = '#ef4444'; // Red for lower self-rating
         } else {
           diffColor = '#047857'; // Green for aligned ratings
         }
         
         doc.fillColor(diffColor)
-           .text(difference, 50 + 2 * colWidth, tableY + 32, { width: colWidth, align: 'center' });
+           .text(difference, 
+              col3X + colPadding, 
+              tableTop + rowHeight + (rowHeight - doc.currentLineHeight()) / 2,
+              { width: col3Width - colPadding * 2, align: 'center' });
       } else {
         doc.fillColor('#64748b')  // Slate-500 for N/A
-           .text('N/A', 50 + 2 * colWidth, tableY + 32, { width: colWidth, align: 'center' });
+           .text('N/A', 
+              col3X + colPadding, 
+              tableTop + rowHeight + (rowHeight - doc.currentLineHeight()) / 2,
+              { width: col3Width - colPadding * 2, align: 'center' });
       }
       
-      // Add response count text after the table
+      // Response count under the table, with better spacing
       if (othersCount > 0) {
-        doc.moveDown(2.5) // Position below the table
-           .fontSize(10)
+        doc.moveDown(0.75) // Less space
+           .fontSize(9)  // Smaller text
            .font(FONT.NORMAL)
            .fillColor('#475569')  // Slate-600
-           .text(`Number of responses: ${othersCount}`, { align: 'left' });
+           .text(`Number of responses: ${othersCount}`, { indent: 60 });
       } else {
-        doc.moveDown(2.5);
+        doc.moveDown(0.75);
       }
       
       // Add a respondent type visualization - horizontal bar comparison
@@ -1419,55 +1466,87 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
       // Add visual representation of scores (bar chart)
       drawRatingVisual(doc, selfRating, othersRating);
       
-      // Add a structured rating distribution section with better spacing and layout
+      // Add a table-based rating distribution section with proper borders & structure
       if ((question.frequencyDistribution && Object.keys(question.frequencyDistribution).length > 0) || 
           (question.responseCounts && Object.keys(question.responseCounts).length > 0)) {
         
         const distribution = question.frequencyDistribution || question.responseCounts || {};
         
-        // Create a styled box for rating distribution
-        doc.moveDown(0.5);
-        const distY = doc.y;
+        // Create proper table for rating distribution
+        doc.moveDown(1.0);
         
-        // Draw a light background box
-        doc.rect(50, distY, 200, 60)
-           .fillColor('#f1f5f9')  // Very light blue/gray background
-           .fill()
-           .strokeColor('#e2e8f0')  // Light gray border
-           .lineWidth(0.5)
-           .stroke();
-        
-        // Add header
+        // Header for distribution section with proper styling
         doc.fillColor('#334155')  // Slate-700
            .fontSize(10)
            .font(FONT.BOLD)
-           .text('Rating Distribution:', 60, distY + 10);
+           .text('Rating Distribution:');
+        
+        doc.moveDown(0.3);
+        const distY = doc.y;
+        
+        // Table configuration with structured layout
+        const tableWidth = 350;  // Total table width
+        const tableX = 60;       // Start X position
+        
+        // Draw outer border for full table
+        doc.rect(tableX, distY, tableWidth, 30) // Height for header + one row
+           .fillColor('#f8fafc')  // Very light blue background
+           .fill()
+           .strokeColor('#94a3b8') // Slate-400 medium gray border
+           .lineWidth(0.5)
+           .stroke();
+        
+        // Setup distribution table columns (two columns per row)
+        const colWidth = tableWidth / 2;
+        const colPadding = 10;
+        
+        // Create distribution table using 2-column layout
+        // First row is for Ratings 1-3, second row for Ratings 4-5
+        
+        // Draw column divider
+        doc.moveTo(tableX + colWidth, distY)
+           .lineTo(tableX + colWidth, distY + 30)
+           .stroke();
            
-        // Add formatted distribution data as a nice grid
-        let yPos = distY + 25;
+        // Draw scale terminology at bottom
+        doc.moveDown(2)
+          .fontSize(8)
+          .font(FONT.NORMAL)
+          .fillColor('#64748b') // Slate-500
+          .text('1=Needs Dev, 2=Developing, 3=Meets Expectations, 4=Exceeds Expectations, 5=Outstanding', 
+                { align: 'center', width: doc.page.width - 120, indent: 60 });
         
-        doc.fontSize(9)
-           .font(FONT.NORMAL)
-           .fillColor('#475569');  // Slate-600
+        // Format and display rating distribution data
+        // First three ratings in left column
+        let leftCol = "";
+        // Last two ratings in right column
+        let rightCol = "";
         
-        // Create a 3-column grid for better layout (ratings 1-3, 4-5)
-        let col1 = '';
-        let col2 = '';
-        
+        // Format rating 1-3 distribution 
         for (let i = 1; i <= 3; i++) {
           const count = distribution[i] || distribution[i.toString()] || 0;
-          col1 += `Rating ${i}: ${count} ${count === 1 ? 'response' : 'responses'}\n`;
+          leftCol += `Rating ${i}: ${count} ${count === 1 ? 'response' : 'responses'}   `;
         }
         
+        // Format rating 4-5 distribution
         for (let i = 4; i <= 5; i++) {
           const count = distribution[i] || distribution[i.toString()] || 0;
-          col2 += `Rating ${i}: ${count} ${count === 1 ? 'response' : 'responses'}\n`;
+          rightCol += `Rating ${i}: ${count} ${count === 1 ? 'response' : 'responses'}   `;
         }
         
-        // Draw the grid columns
-        doc.text(col1, 60, yPos, { width: 100, align: 'left' });
-        doc.text(col2, 160, yPos, { width: 100, align: 'left' });
-        
+        // Display the ratings with proper vertical centering
+        doc.fontSize(9)
+           .font(FONT.NORMAL)
+           .fillColor('#334155')  // Slate-700
+           .text(leftCol, 
+                 tableX + colPadding, 
+                 distY + 10, 
+                 { width: colWidth - colPadding * 2, align: 'left' });
+                 
+        doc.text(rightCol, 
+                 tableX + colWidth + colPadding, 
+                 distY + 10, 
+                 { width: colWidth - colPadding * 2, align: 'left' });
       } else {
         console.log(`No distribution data for question ${question.questionId || index + 1}`);
       }
