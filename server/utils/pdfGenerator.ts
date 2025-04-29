@@ -379,14 +379,41 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
      .font('Helvetica')
      .text(`This report includes all ${totalQuestions} questions from your assessment.`);
   
+  // Log information about question details
+  if (!reportData.questionDetails || reportData.questionDetails.length === 0) {
+    console.warn("No question details available for PDF report");
+    
+    doc.moveDown(1)
+       .fontSize(12)
+       .font('Helvetica-Bold')
+       .text("No detailed question data available", { align: 'center' });
+       
+    return;
+  }
+  
+  console.log(`Processing ${reportData.questionDetails.length} questions for PDF report`);
+  
+  // Make a copy and ensure questions are sorted properly
+  const sortedQuestions = [...reportData.questionDetails].sort((a, b) => {
+    // First try to sort by questionId
+    const aId = a.questionId || a.id || 0;
+    const bId = b.questionId || b.id || 0;
+    return aId - bId;
+  });
+  
   // Group questions by category
   const questionsByCategory: Record<string, any[]> = {};
-  reportData.questionDetails.forEach((question: any) => {
-    if (!questionsByCategory[question.category]) {
-      questionsByCategory[question.category] = [];
+  sortedQuestions.forEach((question: any) => {
+    // Use category or competency or default to "General"
+    const category = question.category || question.competency || 'General';
+    
+    if (!questionsByCategory[category]) {
+      questionsByCategory[category] = [];
     }
-    questionsByCategory[question.category].push(question);
+    questionsByCategory[category].push(question);
   });
+  
+  console.log(`Grouped questions into ${Object.keys(questionsByCategory).length} categories`);
   
   // Create a section for each category
   Object.entries(questionsByCategory).forEach(([category, questions]) => {
@@ -397,6 +424,8 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
     doc.fontSize(16)
        .font('Helvetica-Bold')
        .text(category, { underline: true });
+    
+    console.log(`Adding ${questions.length} questions for category "${category}"`);
     
     // Add each question and its responses
     questions.forEach((question, index) => {
@@ -410,11 +439,16 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
            .text(`${category} (continued)`, { underline: true });
       }
       
+      // Get question text with fallback options
+      const questionText = question.question || 
+                          question.questionText || 
+                          `Question ${question.questionId || index + 1}`;
+      
       // Question number and text
       doc.moveDown(1)
          .fontSize(12)
          .font('Helvetica-Bold')
-         .text(`Question ${index + 1}: ${question.question}`);
+         .text(`Question ${index + 1}: ${questionText}`);
       
       // Self vs Others rating
       doc.moveDown(0.5)

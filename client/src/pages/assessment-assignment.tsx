@@ -310,7 +310,17 @@ export default function AssessmentAssignmentPage() {
   };
 
   const handleDownloadReport = () => {
-    downloadReportMutation.mutate();
+    try {
+      console.log("Initiating download for assignment ID:", assignmentId);
+      downloadReportMutation.mutate();
+    } catch (error) {
+      console.error("Error in handleDownloadReport:", error);
+      toast({
+        title: "Download error",
+        description: "An error occurred while trying to download the report. Please try again.",
+        variant: "destructive",
+      });
+    }
   };
 
   function getStatusBadge(status: string) {
