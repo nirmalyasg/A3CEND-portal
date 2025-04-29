@@ -190,23 +190,8 @@ reportsRouter.get('/inline-view/:assignmentId', requireAuth, async (req: Request
       // Add direct response data processing for inline view too
       // This will enhance data extraction by directly querying raw response data
       try {
-        // Get direct response data to ensure we're not missing anything
-        const rawResponsesResult = await storage.db.execute(sql`
-          SELECT 
-            ar.id,
-            ar.respondent_id,
-            ar.is_draft,
-            ar.response_data,
-            resp.relationship,
-            resp.is_self_assessment
-          FROM 
-            assessment_responses ar
-          JOIN 
-            assessment_respondents resp ON ar.respondent_id = resp.id
-          WHERE 
-            resp.assessment_assignment_id = ${assignmentId}
-            AND ar.is_draft = false
-        `);
+        // Use the storage interface's getRawAssessmentResponses function instead of direct DB access
+        const rawResponsesResult = await storage.getRawAssessmentResponses(assignmentId);
         
         if (rawResponsesResult.rows && rawResponsesResult.rows.length > 0) {
           console.log(`[Inline View] Found ${rawResponsesResult.rows.length} raw responses for enhanced processing`);

@@ -164,14 +164,24 @@ function addHeader(doc: PDFKit.PDFDocument, report: AssessmentReport): void {
      .fillColor('#4f46e5')
      .fill();
   
-  // Add logo if available
-  const logoFilePath = path.join(__dirname, '../../public/logo.png');
+  // Use a reliable approach for the logo - omit dynamic image loading to avoid path issues
   try {
-    if (fs.existsSync(logoFilePath)) {
-      doc.image(logoFilePath, 50, 30, { width: 120 });
-    }
+    // Place the A3cend logo with custom rendering instead of loading from file
+    // Draw a colored rectangle for logo representation
+    doc.rect(50, 30, 120, 40)
+       .fillColor('#f8fafc')  // Slate-50 for background
+       .fill();
+       
+    doc.fontSize(16)
+       .font(FONT.BOLD)
+       .fillColor('#4f46e5')  // Indigo-600 for A3cend text 
+       .text('A3CEND', 50, 40, { width: 120, align: 'center' });
+       
+    doc.fontSize(10)
+       .fillColor('#475569')  // Slate-600 for tagline
+       .text('LEARNING MANAGEMENT', 50, 60, { width: 120, align: 'center' });
   } catch (error) {
-    console.error("Error loading logo:", error);
+    console.error("Error rendering logo:", error);
   }
   
   // Add title with enhanced styling
