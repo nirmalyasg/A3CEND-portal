@@ -67,7 +67,57 @@ reportsRouter.get('/download/:assignmentId', requireAuth, async (req: Request, r
         console.log(`[Download PDF] Report contains ${questionCount} questions`);
         
         if (questionCount < 50) {
-          console.warn(`[Download PDF] Warning: Report has fewer than 50 questions (${questionCount})`);
+          console.warn(`[Download PDF] Warning: Report has fewer than 50 questions (${questionCount}). Fetching all assessment questions...`);
+          
+          try {
+            // Get the assignment to find the assessment ID
+            const assignment = await storage.getAssessmentAssignment(assessmentId);
+            if (assignment && assignment.assessmentId) {
+              // Get the assessment with all questions
+              const assessment = await storage.getAssessment(assignment.assessmentId);
+              
+              if (assessment && assessment.questions && Array.isArray(assessment.questions)) {
+                console.log(`[Download PDF] Found ${assessment.questions.length} questions in the assessment`);
+                
+                // Create a map of existing question details by ID for easy lookup
+                const existingQuestionMap = new Map();
+                if (report.reportData.questionDetails) {
+                  report.reportData.questionDetails.forEach(q => {
+                    if (q.questionId) {
+                      existingQuestionMap.set(q.questionId, q);
+                    }
+                  });
+                }
+                
+                // Ensure report.reportData.questionDetails is an array
+                if (!report.reportData.questionDetails) {
+                  report.reportData.questionDetails = [];
+                }
+                
+                // Add any missing questions from the assessment
+                for (const question of assessment.questions) {
+                  if (!existingQuestionMap.has(question.id)) {
+                    console.log(`[Download PDF] Adding missing question ID ${question.id} to report`);
+                    
+                    // Add the missing question with placeholders for ratings
+                    report.reportData.questionDetails.push({
+                      questionId: question.id,
+                      question: question.question,
+                      category: question.category || question.competency || 'General',
+                      selfRating: null,
+                      averageRating: 0,
+                      responseCounts: {},
+                      relationshipRatings: []
+                    });
+                  }
+                }
+                
+                console.log(`[Download PDF] Updated report now contains ${report.reportData.questionDetails.length} questions`);
+              }
+            }
+          } catch (error) {
+            console.error('[Download PDF] Error fetching all assessment questions:', error);
+          }
         }
       }
       

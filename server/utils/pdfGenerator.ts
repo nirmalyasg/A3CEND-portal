@@ -541,61 +541,106 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
 
 /**
  * Draws a visual representation of self vs. others ratings
+ * Enhanced to include a more visually appealing bar chart
  */
 function drawRatingVisual(doc: PDFKit.PDFDocument, selfRating: number | string, othersRating: number | string): void {
-  if (selfRating === 'N/A' && othersRating === 'N/A') {
+  if ((selfRating === 'N/A' || selfRating === null) && (othersRating === 'N/A' || othersRating === null)) {
+    doc.moveDown(1)
+       .fontSize(10)
+       .font('Helvetica-Italic')
+       .text('No rating data available for this question.', { align: 'center' });
     return; // Skip visual if no ratings available
   }
   
   doc.moveDown(1);
   const startY = doc.y;
   
-  // Draw title
-  doc.fontSize(10)
+  // Draw title with more context
+  doc.fontSize(11)
      .font('Helvetica-Bold')
-     .text('Rating Comparison:', 50, startY);
+     .text('Rating Comparison: Self vs Others', 50, startY);
   
-  // Draw scale
+  // Draw scale with improved styling
   const scaleStartX = 100;
-  const scaleWidth = 300;
-  const scaleY = startY + 20;
+  const scaleWidth = 350;  // Wider scale for better visualization
+  const scaleY = startY + 25;
+  const barHeight = 25;    // Taller bars for better visibility
   
-  // Draw scale background
-  doc.rect(scaleStartX, scaleY, scaleWidth, 20).fill('#f0f0f0');
+  // Draw light background grid for the chart
+  doc.rect(scaleStartX, scaleY - 5, scaleWidth, barHeight * 2 + 15).fill('#f8f9fa');
+  doc.rect(scaleStartX, scaleY - 5, scaleWidth, barHeight * 2 + 15).stroke('#e5e7eb');
   
-  // Draw scale divisions
+  // Draw scale divisions with better vertical lines
   for (let i = 0; i <= 5; i++) {
     const x = scaleStartX + (i * scaleWidth / 5);
-    doc.moveTo(x, scaleY - 5)
-       .lineTo(x, scaleY + 25)
+    
+    // Draw vertical grid lines
+    doc.strokeColor('#d1d5db')
+       .moveTo(x, scaleY - 5)
+       .lineTo(x, scaleY + barHeight * 2 + 10)
        .stroke();
        
-    doc.fontSize(8)
+    // Draw scale numbers with better positioning
+    doc.fillColor('#000')
+       .fontSize(9)
        .font('Helvetica')
-       .text(i.toString(), x - 3, scaleY + 26);
+       .text(i.toString(), x - 3, scaleY + barHeight * 2 + 12);
   }
   
-  // Draw self rating if available
-  if (selfRating !== 'N/A') {
-    const selfX = scaleStartX + (Number(selfRating) * scaleWidth / 5);
-    doc.circle(selfX, scaleY + 10, 8)
-       .fillAndStroke('#2563eb', '#000');
+  // Self rating bar (top)
+  if (selfRating !== 'N/A' && selfRating !== null) {
+    const selfValue = Number(selfRating);
+    const selfBarWidth = (selfValue / 5) * scaleWidth;
     
-    doc.fontSize(9)
-       .text('Self', selfX + 15, scaleY + 6);
-  }
-  
-  // Draw others rating if available
-  if (othersRating !== 'N/A') {
-    const othersX = scaleStartX + (Number(othersRating) * scaleWidth / 5);
-    doc.rect(othersX - 8, scaleY + 2, 16, 16)
-       .fillAndStroke('#16a34a', '#000');
+    // Draw "Self" label
+    doc.fillColor('#000')
+       .fontSize(10)
+       .font('Helvetica-Bold')
+       .text('Self:', 50, scaleY + 7);
     
-    doc.fontSize(9)
-       .text('Others', othersX + 15, scaleY + 18);
+    // Draw self rating bar
+    doc.rect(scaleStartX, scaleY, selfBarWidth, barHeight)
+       .fillColor('#4f46e5')
+       .fill();
+    
+    // Draw rating value at the end of the bar
+    doc.fillColor('#000')
+       .fontSize(10)
+       .font('Helvetica-Bold')
+       .text(selfValue.toString(), scaleStartX + selfBarWidth + 5, scaleY + 7);
   }
   
-  doc.moveDown(2);
+  // Others rating bar (bottom)
+  if (othersRating !== 'N/A' && othersRating !== null) {
+    const othersValue = Number(othersRating);
+    const othersBarWidth = (othersValue / 5) * scaleWidth;
+    
+    // Draw "Others" label
+    doc.fillColor('#000')
+       .fontSize(10)
+       .font('Helvetica-Bold')
+       .text('Others:', 50, scaleY + barHeight + 7);
+    
+    // Draw others rating bar
+    doc.rect(scaleStartX, scaleY + barHeight, othersBarWidth, barHeight)
+       .fillColor('#10b981')
+       .fill();
+    
+    // Draw rating value at the end of the bar
+    doc.fillColor('#000')
+       .fontSize(10)
+       .font('Helvetica-Bold')
+       .text(othersValue.toString(), scaleStartX + othersBarWidth + 5, scaleY + barHeight + 7);
+  }
+  
+  // Add rating scale description below the chart
+  doc.moveDown(2.5)
+     .fillColor('#000')
+     .fontSize(9)
+     .font('Helvetica-Italic')
+     .text('Scale: 1 = Needs Development, 2 = Developing, 3 = Meets Expectations, 4 = Exceeds Expectations, 5 = Outstanding', { align: 'center' });
+  
+  doc.moveDown(1.5);
 }
 
 /**
