@@ -649,7 +649,7 @@ function drawRatingVisual(doc: PDFKit.PDFDocument, selfRating: number | string, 
   doc.moveDown(2.5)
      .fillColor('#000')
      .fontSize(9)
-     .font('Helvetica-Italic')
+     .font('Helvetica') // Use regular Helvetica instead of Italic which may not be available
      .text('Scale: 1 = Needs Development, 2 = Developing, 3 = Meets Expectations, 4 = Exceeds Expectations, 5 = Outstanding', { align: 'center' });
   
   doc.moveDown(1.5);
@@ -664,7 +664,7 @@ function drawFrequencyDistribution(doc: PDFKit.PDFDocument, distribution: Record
   if (!distribution || Object.keys(distribution).length === 0) {
     doc.moveDown(1)
        .fontSize(10)
-       .font('Helvetica-Italic')
+       .font('Helvetica')
        .text('No response distribution data available.', { align: 'center' });
     doc.moveDown(1);
     return;
@@ -699,7 +699,7 @@ function drawFrequencyDistribution(doc: PDFKit.PDFDocument, distribution: Record
   
   // Draw legend for rating scale at the top
   doc.fontSize(9)
-     .font('Helvetica-Italic')
+     .font('Helvetica')
      .fillColor('#555')
      .text('Number of respondents who gave each rating:', 50, chartY - 20);
   
@@ -759,7 +759,7 @@ function drawFrequencyDistribution(doc: PDFKit.PDFDocument, distribution: Record
   doc.moveDown(Object.keys(distribution).length * 0.8 + 1.5)
      .fillColor('#000')
      .fontSize(9)
-     .font('Helvetica-Italic')
+     .font('Helvetica')
      .text('Rating Scale: 1 = Needs Development, 5 = Outstanding', { align: 'center' });
   
   doc.moveDown(1);
