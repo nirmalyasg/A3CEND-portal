@@ -1,6 +1,7 @@
 import { Request, Response, Router } from 'express';
 import { storage } from '../storage';
 import { generate360AssessmentReportPDF } from '../utils/pdfGenerator';
+import { sql } from 'drizzle-orm';
 import fs from 'fs';
 import path from 'path';
 
@@ -190,6 +191,155 @@ reportsRouter.get('/inline-view/:assignmentId', requireAuth, async (req: Request
           console.error('[Inline View] Error fetching all assessment questions:', error);
         }
       }
+      
+      // Add direct response data processing for inline view too
+      // This will enhance data extraction by directly querying raw response data
+      try {
+        // Get direct response data to ensure we're not missing anything
+        const rawResponsesResult = await storage.db.execute(sql`
+          SELECT 
+            ar.id,
+            ar.respondent_id,
+            ar.is_draft,
+            ar.response_data,
+            resp.relationship,
+            resp.is_self_assessment
+          FROM 
+            assessment_responses ar
+          JOIN 
+            assessment_respondents resp ON ar.respondent_id = resp.id
+          WHERE 
+            resp.assessment_assignment_id = ${assignmentId}
+            AND ar.is_draft = false
+        `);
+        
+        if (rawResponsesResult.rows && rawResponsesResult.rows.length > 0) {
+          console.log(`[Inline View] Found ${rawResponsesResult.rows.length} raw responses for enhanced processing`);
+          
+          // Create a map of existing question details
+          const existingQuestionMap = new Map();
+          if (report.reportData.questionDetails) {
+            report.reportData.questionDetails.forEach(q => {
+              if (q.questionId) {
+                existingQuestionMap.set(q.questionId, q);
+              }
+            });
+          }
+          
+          // Process raw response data to extract all answers
+          for (const response of rawResponsesResult.rows) {
+            if (!response.response_data || !response.response_data.answers) {
+              continue;
+            }
+            
+            const responseRelationship = response.is_self_assessment ? 'self' : (response.relationship || 'other');
+            
+            // Process each answer in this response
+            for (const answer of response.response_data.answers) {
+              const questionId = answer.questionId;
+              if (!questionId) continue;
+              
+              // Get or create question detail
+              let questionDetail = existingQuestionMap.get(questionId);
+              if (!questionDetail) {
+                // Create new question detail if it doesn't exist
+                questionDetail = {
+                  questionId,
+                  question: answer.question || '',
+                  questionText: answer.question || '',
+                  category: answer.category || 'Uncategorized',
+                  competency: answer.category || 'Uncategorized',
+                  selfRating: null,
+                  averageRating: null,
+                  relationshipRatings: [],
+                  responseCounts: {},
+                  comments: [],
+                  frequencyDistribution: {}
+                };
+                
+                if (!report.reportData.questionDetails) {
+                  report.reportData.questionDetails = [];
+                }
+                
+                report.reportData.questionDetails.push(questionDetail);
+                existingQuestionMap.set(questionId, questionDetail);
+                
+                console.log(`[Inline View] Created new question detail for ID ${questionId}`);
+              }
+              
+              // Ensure relationshipRatings array exists
+              if (!questionDetail.relationshipRatings) {
+                questionDetail.relationshipRatings = [];
+              }
+              
+              // Handle self assessment data
+              if (responseRelationship === 'self' && typeof answer.answer === 'number') {
+                // Update self rating directly
+                questionDetail.selfRating = answer.answer;
+                
+                // Add or update self rating in relationshipRatings
+                const existingSelfRating = questionDetail.relationshipRatings.find(r => r.relationship === 'self');
+                if (existingSelfRating) {
+                  existingSelfRating.rating = answer.answer;
+                  if (answer.comments) {
+                    existingSelfRating.comments = answer.comments;
+                  }
+                } else {
+                  // Add new self rating
+                  questionDetail.relationshipRatings.push({
+                    relationship: 'self',
+                    rating: answer.answer,
+                    comments: answer.comments || '',
+                    respondentId: response.respondent_id
+                  });
+                }
+              }
+              // Handle other respondent data
+              else if (typeof answer.answer === 'number') {
+                // Add to relationship ratings
+                questionDetail.relationshipRatings.push({
+                  relationship: responseRelationship,
+                  rating: answer.answer,
+                  comments: answer.comments || '',
+                  respondentId: response.respondent_id
+                });
+                
+                // Update response counts
+                if (!questionDetail.responseCounts) {
+                  questionDetail.responseCounts = {};
+                }
+                
+                // Update frequency distribution
+                if (!questionDetail.frequencyDistribution) {
+                  questionDetail.frequencyDistribution = {};
+                }
+                
+                const ratingKey = answer.answer.toString();
+                questionDetail.frequencyDistribution[ratingKey] = (questionDetail.frequencyDistribution[ratingKey] || 0) + 1;
+              }
+            }
+          }
+          
+          // Calculate average ratings for each question
+          if (report.reportData.questionDetails) {
+            report.reportData.questionDetails.forEach(question => {
+              // Calculate average of other ratings
+              const otherRatings = question.relationshipRatings?.filter(r => r.relationship !== 'self' && typeof r.rating === 'number')
+                .map(r => r.rating) || [];
+              
+              if (otherRatings.length > 0) {
+                const sum = otherRatings.reduce((total, rating) => total + rating, 0);
+                question.averageRating = sum / otherRatings.length;
+              }
+            });
+          }
+          
+          console.log(`[Inline View] Enhanced data processing complete for ${report.reportData.questionDetails?.length || 0} questions`);
+        }
+      } catch (enhancementError) {
+        console.error('[Inline View] Error during enhanced data processing:', enhancementError);
+        // Continue with existing data even if enhancement fails
+      }
     }
     
     console.log(`[Inline View] Generating PDF for assessment report: ${report.id}`);
@@ -258,13 +408,26 @@ reportsRouter.get('/download/:assignmentId', requireAuth, async (req: Request, r
       });
     }
 
-    // Get the report
-    const report = await storage.getAssessmentReport(assignmentId);
+    // Try to get existing report or generate real-time report
+    let report = await storage.getAssessmentReport(assignmentId);
+    
+    // If no stored report exists, generate a real-time one
     if (!report) {
-      return res.status(404).json({ 
-        success: false, 
-        error: "Report not found" 
-      });
+      console.log(`[Download PDF] No stored report found for assignment ${assignmentId}, generating real-time report`);
+      const realTimeReport = await storage.generateRealTimeAssessmentReport(assignmentId);
+      
+      // Format it to match the expected structure
+      report = {
+        id: 0, // Temporary ID
+        assessmentId: assignment.assessmentId,
+        assessmentAssignmentId: assignmentId,
+        assignedToUserId: assignment.assignedToUserId,
+        reportData: realTimeReport.reportData,
+        reportUrl: null,
+        generatedAt: new Date(),
+        createdAt: new Date(),
+        updatedAt: new Date()
+      };
     }
 
     console.log(`Generating PDF for assessment report: ${report.id}`);
@@ -394,6 +557,157 @@ reportsRouter.get('/download/:assignmentId', requireAuth, async (req: Request, r
           } catch (error) {
             console.error('[Download PDF] Error fetching all assessment questions:', error);
           }
+        }
+      }
+      
+      // Add direct response data processing
+      // This will enhance data extraction by directly querying raw response data
+      if (report.reportData) {
+        try {
+          // Get direct response data to ensure we're not missing anything
+          const rawResponsesResult = await storage.db.execute(sql`
+            SELECT 
+              ar.id,
+              ar.respondent_id,
+              ar.is_draft,
+              ar.response_data,
+              resp.relationship,
+              resp.is_self_assessment
+            FROM 
+              assessment_responses ar
+            JOIN 
+              assessment_respondents resp ON ar.respondent_id = resp.id
+            WHERE 
+              resp.assessment_assignment_id = ${assignmentId}
+              AND ar.is_draft = false
+          `);
+          
+          if (rawResponsesResult.rows && rawResponsesResult.rows.length > 0) {
+            console.log(`[Download PDF] Found ${rawResponsesResult.rows.length} raw responses for enhanced processing`);
+            
+            // Create a map of existing question details
+            const existingQuestionMap = new Map();
+            if (report.reportData.questionDetails) {
+              report.reportData.questionDetails.forEach(q => {
+                if (q.questionId) {
+                  existingQuestionMap.set(q.questionId, q);
+                }
+              });
+            }
+            
+            // Process raw response data to extract all answers
+            for (const response of rawResponsesResult.rows) {
+              if (!response.response_data || !response.response_data.answers) {
+                continue;
+              }
+              
+              const responseRelationship = response.is_self_assessment ? 'self' : (response.relationship || 'other');
+              
+              // Process each answer in this response
+              for (const answer of response.response_data.answers) {
+                const questionId = answer.questionId;
+                if (!questionId) continue;
+                
+                // Get or create question detail
+                let questionDetail = existingQuestionMap.get(questionId);
+                if (!questionDetail) {
+                  // Create new question detail if it doesn't exist
+                  questionDetail = {
+                    questionId,
+                    question: answer.question || '',
+                    questionText: answer.question || '',
+                    category: answer.category || 'Uncategorized',
+                    competency: answer.category || 'Uncategorized',
+                    selfRating: null,
+                    averageRating: null,
+                    relationshipRatings: [],
+                    responseCounts: {},
+                    comments: [],
+                    frequencyDistribution: {}
+                  };
+                  
+                  if (!report.reportData.questionDetails) {
+                    report.reportData.questionDetails = [];
+                  }
+                  
+                  report.reportData.questionDetails.push(questionDetail);
+                  existingQuestionMap.set(questionId, questionDetail);
+                  
+                  console.log(`[Download PDF] Created new question detail for ID ${questionId}`);
+                }
+                
+                // Ensure relationshipRatings array exists
+                if (!questionDetail.relationshipRatings) {
+                  questionDetail.relationshipRatings = [];
+                }
+                
+                // Handle self assessment data
+                if (responseRelationship === 'self' && typeof answer.answer === 'number') {
+                  // Update self rating directly
+                  questionDetail.selfRating = answer.answer;
+                  
+                  // Add or update self rating in relationshipRatings
+                  const existingSelfRating = questionDetail.relationshipRatings.find(r => r.relationship === 'self');
+                  if (existingSelfRating) {
+                    existingSelfRating.rating = answer.answer;
+                    if (answer.comments) {
+                      existingSelfRating.comments = answer.comments;
+                    }
+                  } else {
+                    // Add new self rating
+                    questionDetail.relationshipRatings.push({
+                      relationship: 'self',
+                      rating: answer.answer,
+                      comments: answer.comments || '',
+                      respondentId: response.respondent_id
+                    });
+                  }
+                }
+                // Handle other respondent data
+                else if (typeof answer.answer === 'number') {
+                  // Add to relationship ratings
+                  questionDetail.relationshipRatings.push({
+                    relationship: responseRelationship,
+                    rating: answer.answer,
+                    comments: answer.comments || '',
+                    respondentId: response.respondent_id
+                  });
+                  
+                  // Update response counts
+                  if (!questionDetail.responseCounts) {
+                    questionDetail.responseCounts = {};
+                  }
+                  
+                  // Update frequency distribution
+                  if (!questionDetail.frequencyDistribution) {
+                    questionDetail.frequencyDistribution = {};
+                  }
+                  
+                  const ratingKey = answer.answer.toString();
+                  questionDetail.frequencyDistribution[ratingKey] = (questionDetail.frequencyDistribution[ratingKey] || 0) + 1;
+                }
+              }
+            }
+            
+            // Calculate average ratings for each question
+            if (report.reportData.questionDetails) {
+              report.reportData.questionDetails.forEach(question => {
+                // Calculate average of other ratings
+                const otherRatings = question.relationshipRatings?.filter(r => r.relationship !== 'self' && typeof r.rating === 'number')
+                  .map(r => r.rating) || [];
+                
+                if (otherRatings.length > 0) {
+                  const sum = otherRatings.reduce((total, rating) => total + rating, 0);
+                  question.averageRating = sum / otherRatings.length;
+                }
+              });
+            }
+            
+            console.log(`[Download PDF] Enhanced data processing complete for ${report.reportData.questionDetails?.length || 0} questions`);
+          }
+        } catch (enhancementError) {
+          console.error('[Download PDF] Error during enhanced data processing:', enhancementError);
+          // Continue with existing data even if enhancement fails
         }
       }
       
