@@ -4524,12 +4524,45 @@ Format your response as a structured JSON with the following fields:
         };
       }
       
-      // In a real implementation, this would generate a PDF and return a URL
-      // For now, we'll just return a mock URL
-      return {
-        success: true,
-        url: `/api/reports/download/${assessmentAssignmentId}`,
-      };
+      // Import the PDF generator and S3 utils dynamically to avoid circular dependencies
+      const { generate360AssessmentReportPDF } = await import('./utils/pdfGenerator');
+      const { uploadBufferToS3, generateAssessmentReportKey } = await import('./utils/s3Utils');
+      
+      try {
+        console.log(`Generating PDF for assessment report: ${report.id}`);
+        
+        // Generate PDF from the report data
+        const { pdfBuffer } = await generate360AssessmentReportPDF(report);
+        
+        // Generate a meaningful filename
+        const s3Key = generateAssessmentReportKey(report.assessmentId, report.assignedToUserId);
+        
+        // Upload the PDF buffer to S3
+        const url = await uploadBufferToS3(pdfBuffer, s3Key, 'application/pdf');
+        
+        // If we have a report URL, save it to the report record
+        if (url) {
+          const [updated] = await db.update(assessmentReports)
+            .set({ reportUrl: url })
+            .where(eq(assessmentReports.id, report.id))
+            .returning();
+            
+          console.log(`Updated report ${report.id} with URL: ${url.substring(0, 50)}...`);
+        }
+        
+        return {
+          success: true,
+          url
+        };
+      } catch (pdfError) {
+        console.error("Error generating or uploading PDF for assessment report:", pdfError);
+        
+        // As a fallback, return a download endpoint URL that will handle generation on-demand
+        return {
+          success: true,
+          url: `/api/reports/download/${assessmentAssignmentId}`,
+        };
+      }
     } catch (error) {
       console.error("Error downloading assessment report:", error);
       return {
