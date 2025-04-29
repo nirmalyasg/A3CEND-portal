@@ -482,6 +482,31 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
   
   return (
     <div className="space-y-8">
+      {/* Top action bar with prominent download button */}
+      <div className="flex justify-between items-center bg-muted/20 p-4 rounded-lg border mb-6">
+        <div>
+          <h2 className="text-xl font-bold">360° Assessment Report</h2>
+          <p className="text-sm text-muted-foreground">
+            Complete assessment with detailed feedback from {report.summary.completedResponses} responses
+          </p>
+        </div>
+        <Button 
+          onClick={onDownload} 
+          disabled={isDownloading} 
+          size="lg"
+          className="bg-primary hover:bg-primary/90"
+        >
+          {isDownloading ? (
+            <>Downloading PDF...</>
+          ) : (
+            <>
+              <Download className="h-5 w-5 mr-2" />
+              Download Complete PDF Report
+            </>
+          )}
+        </Button>
+      </div>
+    
       <div className="flex justify-between items-center">
         <div>
           <h2 className="text-2xl font-bold mb-2">{currentQuestion.category || "Competency"}</h2>
@@ -493,18 +518,6 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
             </p>
           </div>
         </div>
-        <Button 
-          onClick={onDownload} 
-          disabled={isDownloading}
-          className="gap-2"
-        >
-          {isDownloading ? 'Downloading...' : (
-            <>
-              <Download className="h-4 w-4" />
-              Download Report
-            </>
-          )}
-        </Button>
       </div>
       
       <div className="bg-muted p-4 rounded-lg mb-6">
