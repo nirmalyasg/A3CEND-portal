@@ -199,7 +199,7 @@ function addSummary(doc: PDFKit.PDFDocument, reportData: any): void {
   // Check if summary data exists
   if (!reportData.summary) {
     doc.fontSize(12)
-       .font('Helvetica')
+       .font(FONT.NORMAL)
        .text('No summary data available.');
     return;
   }
@@ -259,7 +259,7 @@ function addCompetencyBreakdown(doc: PDFKit.PDFDocument, reportData: any): void 
   // Add competency breakdown section title
   doc.moveDown(1)
      .fontSize(18)
-     .font('Helvetica-Bold')
+     .font(FONT.BOLD)
      .text('Competency Scores', { underline: true });
   
   // Check if category scores exist
@@ -368,7 +368,7 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
   // Add detailed responses section title
   doc.moveDown(1)
      .fontSize(18)
-     .font('Helvetica-Bold')
+     .font(FONT.BOLD)
      .text('Detailed Question Responses', { underline: true });
   
   // Check if question details exist
@@ -582,7 +582,7 @@ function drawRatingVisual(doc: PDFKit.PDFDocument, selfRating: number | string, 
   
   // Draw title with more context
   doc.fontSize(11)
-     .font('Helvetica-Bold')
+     .font(FONT.BOLD)
      .text('Rating Comparison: Self vs Others', 50, startY);
   
   // Draw scale with improved styling
@@ -787,7 +787,7 @@ function addRecommendations(doc: PDFKit.PDFDocument, reportData: any): void {
   
   // Add recommendations section title
   doc.fontSize(18)
-     .font('Helvetica-Bold')
+     .font(FONT.BOLD)
      .text('Recommendations', { underline: true });
   
   // Check if recommendations exist
