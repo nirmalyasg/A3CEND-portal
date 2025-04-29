@@ -15,7 +15,9 @@ import {
   ChevronRight,
   Download,
   MessageSquare,
-  MessageSquareOff
+  MessageSquareOff,
+  FileText,
+  ExternalLink
 } from 'lucide-react';
 import {
   Card,
@@ -90,6 +92,48 @@ const formatRelationship = (relationship: string) => {
 };
 
 export function SimpleAssessmentReport({ report, onDownload, isDownloading }: SimpleAssessmentReportProps) {
+  // Extract assignment ID from URL or props
+  const getAssignmentId = () => {
+    try {
+      // First look in the URL path (e.g., /assessment-assignments/123)
+      const pathSegments = window.location.pathname.split('/');
+      const idFromPath = pathSegments[pathSegments.length - 1];
+      if (idFromPath && !isNaN(parseInt(idFromPath))) {
+        return parseInt(idFromPath);
+      }
+      
+      // Then try URL query params
+      const urlParams = new URLSearchParams(window.location.search);
+      const idFromQuery = urlParams.get('id') || urlParams.get('assignmentId');
+      if (idFromQuery && !isNaN(parseInt(idFromQuery))) {
+        return parseInt(idFromQuery);
+      }
+      
+      // If there's an assignmentId in the report data, use that
+      if ((report as any).assessmentAssignmentId) {
+        return (report as any).assessmentAssignmentId;
+      }
+      
+      console.warn("Could not determine assignment ID for PDF view");
+      return null;
+    } catch (e) {
+      console.error("Error getting assignment ID:", e);
+      return null;
+    }
+  };
+  
+  // Open the PDF in a new tab
+  const openPdfInBrowser = () => {
+    const assignmentId = getAssignmentId();
+    if (assignmentId) {
+      console.log(`Opening PDF view for assignment ID: ${assignmentId}`);
+      window.open(`/api/reports/inline-view/${assignmentId}`, '_blank');
+    } else {
+      console.error("Unable to open PDF: Missing assignment ID");
+      // This fallback should really never happen if we have a report
+      onDownload(); // Fall back to download if we can't determine the ID
+    }
+  };
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [loadingQuestionText, setLoadingQuestionText] = useState(false);
   const [fetchedQuestionText, setFetchedQuestionText] = useState<string | null>(null);
