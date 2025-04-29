@@ -200,89 +200,52 @@ export default function AssessmentAssignmentPage() {
 
   const downloadReportMutation = useMutation({
     mutationFn: async () => {
-      // First try to get the URL from the API (works with existing code)
-      const url = `/api/assessments-360/assignments/${assignmentId}/report/download`;
-      console.log("Getting download URL from:", url);
+      console.log("Starting download process for assignment ID:", assignmentId);
+      
+      // Use the direct download endpoint which returns the PDF data directly
+      // This is the most reliable method since it doesn't depend on S3 URLs
+      const directUrl = `/api/assessments-360/reports/download/${assignmentId}`;
+      console.log("Using direct PDF download URL:", directUrl);
       
       try {
-        const response = await apiRequest(url, {
-          method: "GET",
-          headers: { Accept: "application/json" }
-        });
-        
-        console.log("Download API response:", response);
-        
-        // Extract the URL from the response
-        let reportUrl = null;
-        
-        // Check all possible URL locations in the response
-        if (response?.data?.url) {
-          reportUrl = response.data.url;
-        } else if (response?.url) {
-          reportUrl = response.url;
-        } else if (typeof response === 'object') {
-          // Try all possible paths for URL
-          for (const key of Object.keys(response)) {
-            if (typeof response[key] === 'string' && (
-                response[key].startsWith('http') || 
-                response[key].startsWith('/api/')
-            )) {
-              reportUrl = response[key];
-              break;
-            }
-            
-            if (typeof response[key] === 'object' && response[key] !== null) {
-              for (const nestedKey of Object.keys(response[key])) {
-                if (typeof response[key][nestedKey] === 'string' && (
-                    response[key][nestedKey].startsWith('http') ||
-                    response[key][nestedKey].startsWith('/api/')
-                )) {
-                  reportUrl = response[key][nestedKey];
-                  break;
-                }
-              }
-              if (reportUrl) break;
-            }
-          }
+        // Check if the URL is valid
+        if (!directUrl) {
+          throw new Error("No valid download URL found");
         }
         
-        // If we found a URL, use it
-        if (reportUrl) {
-          console.log("Found report URL:", reportUrl);
+        // Ensure the URL is absolute
+        const absoluteUrl = directUrl.startsWith('/') 
+          ? window.location.origin + directUrl 
+          : directUrl;
+        
+        console.log("Opening PDF in new window with URL:", absoluteUrl);
+        
+        // Open the PDF in a new browser window or tab
+        // The 'noopener' and 'noreferrer' options increase security
+        const newWindow = window.open(absoluteUrl, '_blank', 'noopener,noreferrer');
+        
+        // Check if the window was blocked by a popup blocker
+        if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
+          console.warn("Popup window may have been blocked. Attempting alternative download method...");
           
-          // If it's a relative URL, prepend the origin
-          if (reportUrl.startsWith('/')) {
-            reportUrl = window.location.origin + reportUrl;
-          }
+          // Alternative method: create an invisible iframe
+          const iframe = document.createElement('iframe');
+          iframe.style.display = 'none';
+          document.body.appendChild(iframe);
+          iframe.src = absoluteUrl;
           
-          // Open the URL in a new window
-          window.open(reportUrl, "_blank");
-          return { success: true, url: reportUrl };
+          // Clean up the iframe after loading
+          setTimeout(() => {
+            if (iframe && iframe.parentNode) {
+              iframe.parentNode.removeChild(iframe);
+            }
+          }, 5000);
         }
         
-        // If we didn't find a URL, try the direct download endpoint
-        console.log("No URL found in response, trying direct download endpoint");
-        
-        // Use the direct download endpoint
-        const directUrl = `/api/assessments-360/reports/download/${assignmentId}`;
-        console.log("Opening direct download URL:", directUrl);
-        
-        // Open in a new window
-        window.open(directUrl, "_blank");
-        return { success: true, url: directUrl };
+        return { success: true, url: absoluteUrl };
       } catch (error) {
-        console.error("Error in download flow:", error);
-        
-        // Fallback to direct URL if the API call fails
-        console.log("API call failed, trying direct download as fallback");
-        
-        // Use the direct download endpoint as fallback
-        const directUrl = `/api/assessments-360/reports/download/${assignmentId}`;
-        console.log("Opening fallback direct download URL:", directUrl);
-        
-        // Open in a new window
-        window.open(directUrl, "_blank");
-        return { success: true, url: directUrl };
+        console.error("Error opening PDF:", error);
+        throw error;
       }
     },
     onSuccess: (response) => {

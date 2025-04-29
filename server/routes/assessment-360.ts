@@ -518,34 +518,47 @@ assessment360Router.get("/reports/download/:id", requireAuth, async (req: Reques
     if (!report) {
       return res.status(404).json({ success: false, error: "Report not found" });
     }
+
+    console.log("[Direct Download] Retrieved report data with", 
+      report.reportData?.questionDetails?.length || 0, "questions");
     
-    // Import the PDF generator
+    // Import the PDF generator and fs module
     const { generate360AssessmentReportPDF } = await import('../utils/pdfGenerator');
+    const fs = await import('fs');
     
-    // Generate the PDF with all 50 questions
-    const { pdfBuffer, filePath } = await generate360AssessmentReportPDF(report);
-    
-    // Set the appropriate headers for PDF download
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="assessment-report-${assessmentAssignmentId}.pdf"`);
-    res.setHeader('Content-Length', pdfBuffer.length);
-    
-    // Send the PDF buffer directly to the client
-    res.send(pdfBuffer);
-    
-    // Clean up the temporary file
     try {
-      if (filePath) {
-        fs.unlink(filePath, (err) => {
-          if (err) {
-            console.error(`Error deleting temporary file ${filePath}:`, err);
-          } else {
-            console.log(`Temporary file ${filePath} deleted`);
-          }
-        });
+      // Generate the PDF with all 50 questions
+      console.log("[Direct Download] Generating PDF with all questions...");
+      const { pdfBuffer, filePath } = await generate360AssessmentReportPDF(report);
+      console.log("[Direct Download] PDF generated successfully, buffer size:", pdfBuffer.length);
+      
+      // Set the appropriate headers for PDF download
+      res.setHeader('Content-Type', 'application/pdf');
+      // Use inline instead of attachment to display in the browser
+      res.setHeader('Content-Disposition', `inline; filename="assessment-report-${assessmentAssignmentId}.pdf"`);
+      res.setHeader('Content-Length', pdfBuffer.length);
+      
+      // Send the PDF buffer directly to the client
+      res.send(pdfBuffer);
+      
+      // Clean up the temporary file
+      try {
+        if (filePath) {
+          fs.unlink(filePath, (err: NodeJS.ErrnoException | null) => {
+            if (err) {
+              console.error(`Error deleting temporary file ${filePath}:`, err);
+            } else {
+              console.log(`Temporary file ${filePath} deleted`);
+            }
+          });
+        }
+      } catch (error) {
+        console.error("Error cleaning up temporary PDF file:", error);
       }
-    } catch (error) {
-      console.error("Error cleaning up temporary PDF file:", error);
+    } catch (pdfError: unknown) {
+      console.error("[Direct Download] PDF generation error:", pdfError);
+      const errorMessage = pdfError instanceof Error ? pdfError.message : "Unknown PDF generation error";
+      return res.status(500).json({ success: false, error: "Error generating PDF: " + errorMessage });
     }
   } catch (error) {
     console.error("Error generating assessment report PDF:", error);
