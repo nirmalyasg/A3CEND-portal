@@ -200,92 +200,96 @@ export default function AssessmentAssignmentPage() {
 
   const downloadReportMutation = useMutation({
     mutationFn: async () => {
-      // Use the assignments route directly
+      // First try to get the URL from the API (works with existing code)
       const url = `/api/assessments-360/assignments/${assignmentId}/report/download`;
-      console.log("Downloading report from URL:", url);
-      return apiRequest(
-        url,
-        {
+      console.log("Getting download URL from:", url);
+      
+      try {
+        const response = await apiRequest(url, {
           method: "GET",
           headers: { Accept: "application/json" }
         });
-    },
-    onSuccess: (response) => {
-      console.log("Download API response:", response);
-      console.log("Response type:", typeof response);
-      console.log("Response structure keys:", Object.keys(response));
-      
-      // Add debugging for data property
-      if (response.data) {
-        console.log("data property type:", typeof response.data);
-        console.log("data property keys:", Object.keys(response.data));
-      }
-      
-      // First check format with data.url
-      if (response?.data?.url) {
-        console.log("Opening URL from data.url:", response.data.url);
-        window.open(response.data.url, "_blank");
-        return;
-      }
-      
-      // Then check top-level url
-      if (response?.url) {
-        console.log("Opening URL from top level:", response.url);
-        window.open(response.url, "_blank");
-        return;
-      }
-      
-      // If neither format is present, check nested structures
-      if (typeof response === 'object') {
-        // Try all possible paths for URL
-        for (const key of Object.keys(response)) {
-          if (typeof response[key] === 'string' && (
-              response[key].startsWith('http') || 
-              response[key].startsWith('/api/')
-          )) {
-            console.log(`Found URL at key "${key}":`, response[key]);
-            
-            // If it's a relative URL, prepend the origin
-            let fullUrl = response[key];
-            if (fullUrl.startsWith('/')) {
-              fullUrl = window.location.origin + fullUrl;
+        
+        console.log("Download API response:", response);
+        
+        // Extract the URL from the response
+        let reportUrl = null;
+        
+        // Check all possible URL locations in the response
+        if (response?.data?.url) {
+          reportUrl = response.data.url;
+        } else if (response?.url) {
+          reportUrl = response.url;
+        } else if (typeof response === 'object') {
+          // Try all possible paths for URL
+          for (const key of Object.keys(response)) {
+            if (typeof response[key] === 'string' && (
+                response[key].startsWith('http') || 
+                response[key].startsWith('/api/')
+            )) {
+              reportUrl = response[key];
+              break;
             }
             
-            window.open(fullUrl, "_blank");
-            return;
-          }
-          
-          if (typeof response[key] === 'object' && response[key] !== null) {
-            console.log(`Checking nested object at key "${key}":`, response[key]);
-            for (const nestedKey of Object.keys(response[key])) {
-              console.log(`Checking nested value at "${key}.${nestedKey}":`, response[key][nestedKey]);
-              
-              // Check for both absolute and relative URLs
-              if (typeof response[key][nestedKey] === 'string' && (
-                  response[key][nestedKey].startsWith('http') ||
-                  response[key][nestedKey].startsWith('/api/')
-              )) {
-                console.log(`Found URL at nested path "${key}.${nestedKey}":`, response[key][nestedKey]);
-                
-                // If it's a relative URL, prepend the origin
-                let fullUrl = response[key][nestedKey];
-                if (fullUrl.startsWith('/')) {
-                  fullUrl = window.location.origin + fullUrl;
+            if (typeof response[key] === 'object' && response[key] !== null) {
+              for (const nestedKey of Object.keys(response[key])) {
+                if (typeof response[key][nestedKey] === 'string' && (
+                    response[key][nestedKey].startsWith('http') ||
+                    response[key][nestedKey].startsWith('/api/')
+                )) {
+                  reportUrl = response[key][nestedKey];
+                  break;
                 }
-                
-                window.open(fullUrl, "_blank");
-                return;
               }
+              if (reportUrl) break;
             }
           }
         }
+        
+        // If we found a URL, use it
+        if (reportUrl) {
+          console.log("Found report URL:", reportUrl);
+          
+          // If it's a relative URL, prepend the origin
+          if (reportUrl.startsWith('/')) {
+            reportUrl = window.location.origin + reportUrl;
+          }
+          
+          // Open the URL in a new window
+          window.open(reportUrl, "_blank");
+          return { success: true, url: reportUrl };
+        }
+        
+        // If we didn't find a URL, try the direct download endpoint
+        console.log("No URL found in response, trying direct download endpoint");
+        
+        // Use the direct download endpoint
+        const directUrl = `/api/assessments-360/reports/download/${assignmentId}`;
+        console.log("Opening direct download URL:", directUrl);
+        
+        // Open in a new window
+        window.open(directUrl, "_blank");
+        return { success: true, url: directUrl };
+      } catch (error) {
+        console.error("Error in download flow:", error);
+        
+        // Fallback to direct URL if the API call fails
+        console.log("API call failed, trying direct download as fallback");
+        
+        // Use the direct download endpoint as fallback
+        const directUrl = `/api/assessments-360/reports/download/${assignmentId}`;
+        console.log("Opening fallback direct download URL:", directUrl);
+        
+        // Open in a new window
+        window.open(directUrl, "_blank");
+        return { success: true, url: directUrl };
       }
-      
-      console.error("No URL found in response:", response);
-      toast({
-        title: "No report URL available",
-        description: "Could not extract download URL from server response. Please try again.",
-        variant: "destructive",
+    },
+    onSuccess: (response) => {
+      console.log("Download successful:", response);
+      toast({ 
+        title: "Report downloading",
+        description: "Your report is being downloaded in a new tab."
       });
     },
     onError: (error: Error) => {

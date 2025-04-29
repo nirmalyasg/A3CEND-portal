@@ -491,6 +491,7 @@ assessment360Router.get("/assignments/:id/report/download", requireAuth, async (
 
 // Add direct PDF download endpoint
 assessment360Router.get("/reports/download/:id", requireAuth, async (req: Request, res: Response) => {
+  console.log("[Direct Download] Request received for assessment report, ID:", req.params.id);
   try {
     const assessmentAssignmentId = parseInt(req.params.id);
     

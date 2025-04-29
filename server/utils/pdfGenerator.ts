@@ -416,9 +416,13 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
   console.log(`Grouped questions into ${Object.keys(questionsByCategory).length} categories`);
   
   // Create a section for each category
+  let categoryCount = 0;
   Object.entries(questionsByCategory).forEach(([category, questions]) => {
-    // Add a new page for each category
-    doc.addPage();
+    // Add a new page for each category (except the first one if we're at the beginning of the document)
+    if (categoryCount > 0 || doc.y > doc.page.height - 400) {
+      doc.addPage();
+    }
+    categoryCount++;
     
     // Add category title
     doc.fontSize(16)
