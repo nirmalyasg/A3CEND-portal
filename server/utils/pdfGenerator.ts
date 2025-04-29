@@ -448,10 +448,16 @@ function addSummary(doc: PDFKit.PDFDocument, reportData: any): void {
   
   doc.moveDown(1.5);           // Better spacing after the header
   
+  // Define variable to track strengths Y position 
+  let sharedStrengthsY = doc.y;
+  
   // Add strengths section with improved styling
   if (reportData.summary.topStrengths && reportData.summary.topStrengths.length > 0) {
     // Create a styled container for strengths
     const strengthsY = doc.y;
+    // Store this position for use in development areas section
+    sharedStrengthsY = strengthsY;
+    
     const containerWidth = (pageWidth - (2 * containerMargin)) / 2 - 15; // Half width - some margin
     
     // Draw container background
@@ -501,13 +507,13 @@ function addSummary(doc: PDFKit.PDFDocument, reportData: any): void {
   
   // Add development areas section with improved styling
   if (reportData.summary.topDevelopmentAreas && reportData.summary.topDevelopmentAreas.length > 0) {
-    // Get current Y position for dev areas (or use the strengthsY value if it exists)
+    // Get current Y position for dev areas
     let devsY = doc.y;
     
     // If strengths exist, use their Y position so the boxes align horizontally
     if (reportData.summary.topStrengths && reportData.summary.topStrengths.length > 0) {
-      // strengthsY was defined in the strengths section
-      devsY = typeof strengthsY !== 'undefined' ? strengthsY : doc.y;
+      // Use the stored sharedStrengthsY variable that was set in the strengths section
+      devsY = sharedStrengthsY;
       // Reset current Y position to match strengths section
       doc.y = devsY;
     }
@@ -582,9 +588,17 @@ function addSummary(doc: PDFKit.PDFDocument, reportData: any): void {
        .lineWidth(0.5)
        .stroke();
     
-    // Add a colored header strip to the card
-    doc.roundedRect(containerMargin, insightCardY, insightCardWidth, 24, { topLeft: 10, topRight: 10, bottomLeft: 0, bottomRight: 0 })
+    // Add a colored header strip to the card - using a regular rectangle since we can't specify corner radiuses individually
+    doc.rect(containerMargin, insightCardY, insightCardWidth, 24)
        .fillColor('#0ea5e9')  // Sky-500 for header
+       .fill();
+       
+    // Round just the top corners manually with small arcs
+    doc.circle(containerMargin + 10, insightCardY + 10, 10)
+       .fillColor('#0ea5e9')
+       .fill();
+    doc.circle(containerMargin + insightCardWidth - 10, insightCardY + 10, 10)
+       .fillColor('#0ea5e9')
        .fill();
     
     // Add "Insights & Recommendations" header text
