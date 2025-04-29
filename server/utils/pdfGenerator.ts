@@ -3,6 +3,14 @@ import fs from 'fs';
 import path from 'path';
 import { AssessmentReport } from '@shared/schema';
 
+// Define font constants to avoid typos and ensure we use available fonts
+const FONT = {
+  NORMAL: 'Helvetica',
+  BOLD: 'Helvetica-Bold',
+  // PDFKit only supports these standard fonts without additional configuration
+  // Avoid using Helvetica-Italic or Helvetica-BoldItalic
+};
+
 /**
  * Generates a PDF for a 360-degree assessment report
  * @param report The assessment report data
@@ -13,83 +21,88 @@ export async function generate360AssessmentReportPDF(
   report: AssessmentReport,
   outputPath?: string
 ): Promise<{ filePath: string; pdfBuffer: Buffer }> {
-  // Get user name from report data
-  const reportData = report.reportData as any;
-  const userName = reportData?.userInfo?.name || 'User';
-  
-  // Create a PDF document with our desired configuration
-  const doc = new PDFDocument({
-    size: 'A4',
-    margin: 50,
-    info: {
-      Title: `360 Assessment Report - ${userName}`,
-      Author: 'Ascend LMS',
-      Subject: '360 Degree Assessment Report',
-      Keywords: 'assessment, 360, feedback, leadership, competencies',
-    },
-  });
-
-  // If no outputPath provided, create one in temp directory with timestamp
-  if (!outputPath) {
-    const tempDir = path.join(process.cwd(), 'tmp');
-    
-    // Ensure temp directory exists
-    if (!fs.existsSync(tempDir)) {
-      fs.mkdirSync(tempDir, { recursive: true });
-    }
-    
-    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-    outputPath = path.join(tempDir, `assessment-report-${report.id}-${timestamp}.pdf`);
-  }
-
-  // Create a write stream to the output file
-  const writeStream = fs.createWriteStream(outputPath);
-  
-  // Create a Buffer to store the PDF data in memory
-  const chunks: Buffer[] = [];
-  doc.on('data', (chunk) => {
-    chunks.push(chunk);
-  });
-  
-  // Prepare a promise that resolves when the PDF is fully written
-  const pdfWritten = new Promise<void>((resolve, reject) => {
-    writeStream.on('finish', () => resolve());
-    writeStream.on('error', reject);
-  });
-
-  // Prepare a promise that resolves when the PDF is fully built in memory
-  const pdfBufferCreated = new Promise<Buffer>((resolve) => {
-    doc.on('end', () => {
-      const pdfBuffer = Buffer.concat(chunks);
-      resolve(pdfBuffer);
-    });
-  });
-
-  // Pipe the PDF output to the file
-  doc.pipe(writeStream);
-
   try {
-    // Start building the PDF content
-    await buildAssessmentReportPDF(doc, report);
+    // Get user name from report data
+    const reportData = report.reportData as any;
+    const userName = reportData?.userInfo?.name || 'User';
+    
+    // Create a PDF document with our desired configuration
+    const doc = new PDFDocument({
+      size: 'A4',
+      margin: 50,
+      info: {
+        Title: `360 Assessment Report - ${userName}`,
+        Author: 'Ascend LMS',
+        Subject: '360 Degree Assessment Report',
+        Keywords: 'assessment, 360, feedback, leadership, competencies',
+      },
+    });
 
-    // Finalize the PDF document here (only once)
-    doc.end();
-  } catch (error) {
-    console.error("Error building PDF:", error);
-    // Make sure to always end the document even if there's an error
-    try {
-      doc.end();
-    } catch (endError) {
-      console.error("Error ending PDF document:", endError);
+    // If no outputPath provided, create one in temp directory with timestamp
+    if (!outputPath) {
+      const tempDir = path.join(process.cwd(), 'tmp');
+      
+      // Ensure temp directory exists
+      if (!fs.existsSync(tempDir)) {
+        fs.mkdirSync(tempDir, { recursive: true });
+      }
+      
+      const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+      outputPath = path.join(tempDir, `assessment-report-${report.id}-${timestamp}.pdf`);
     }
+
+    // Create a write stream to the output file
+    const writeStream = fs.createWriteStream(outputPath);
+    
+    // Create a Buffer to store the PDF data in memory
+    const chunks: Buffer[] = [];
+    doc.on('data', (chunk) => {
+      chunks.push(chunk);
+    });
+    
+    // Prepare a promise that resolves when the PDF is fully written
+    const pdfWritten = new Promise<void>((resolve, reject) => {
+      writeStream.on('finish', () => resolve());
+      writeStream.on('error', reject);
+    });
+
+    // Prepare a promise that resolves when the PDF is fully built in memory
+    const pdfBufferCreated = new Promise<Buffer>((resolve) => {
+      doc.on('end', () => {
+        const pdfBuffer = Buffer.concat(chunks);
+        resolve(pdfBuffer);
+      });
+    });
+
+    // Pipe the PDF output to the file
+    doc.pipe(writeStream);
+
+    try {
+      // Start building the PDF content
+      await buildAssessmentReportPDF(doc, report);
+
+      // Finalize the PDF document here (only once)
+      doc.end();
+    } catch (error) {
+      console.error("Error building PDF:", error);
+      // Make sure to always end the document even if there's an error
+      try {
+        doc.end();
+      } catch (endError) {
+        console.error("Error ending PDF document:", endError);
+      }
+      throw error;
+    }
+
+    // Wait for both the file to be written and the buffer to be created
+    await pdfWritten;
+    const pdfBuffer = await pdfBufferCreated;
+
+    return { filePath: outputPath, pdfBuffer };
+  } catch (error) {
+    console.error("Error in generate360AssessmentReportPDF:", error);
     throw error;
   }
-
-  // Wait for both the file to be written and the buffer to be created
-  await pdfWritten;
-  const pdfBuffer = await pdfBufferCreated;
-
-  return { filePath: outputPath, pdfBuffer };
 }
 
 /**
@@ -143,7 +156,7 @@ async function buildAssessmentReportPDF(doc: PDFKit.PDFDocument, report: Assessm
 function addHeader(doc: PDFKit.PDFDocument, report: AssessmentReport): void {
   // Add title
   doc.fontSize(24)
-     .font('Helvetica-Bold')
+     .font(FONT.BOLD)
      .text('360° Competency Assessment Report', { align: 'center' });
   
   // Add report generation date
@@ -369,7 +382,7 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
   // Add explanation for rating scale
   doc.moveDown(1)
      .fontSize(11)
-     .font('Helvetica-Oblique')
+     .font(FONT.NORMAL)
      .text('Rating Scale: 1 = Needs Significant Development, 2 = Needs Some Development, 3 = Meets Expectations, 4 = Exceeds Expectations, 5 = Outstanding Strength');
   
   // Count total questions to ensure all are included
@@ -521,7 +534,7 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
         console.log(`No distribution data for question ${question.questionId || index + 1}`);
         doc.moveDown(0.5)
            .fontSize(10)
-           .font('Helvetica-Italic')
+           .font(FONT.NORMAL)
            .text('No response distribution data available for this question.', { align: 'center' });
         doc.moveDown(0.5);
       }
