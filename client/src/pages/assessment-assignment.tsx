@@ -210,23 +210,52 @@ export default function AssessmentAssignmentPage() {
           headers: { Accept: "application/json" }
         });
     },
-    onSuccess: (data) => {
-      console.log("Download response:", data);
-      // First check if data contains a data property with url
-      if (data?.data?.url) {
-        console.log("Opening URL:", data.data.url);
-        window.open(data.data.url, "_blank");
-      } else if (data?.url) {
-        console.log("Opening URL (direct):", data.url);
-        window.open(data.url, "_blank");
-      } else {
-        console.error("No URL found in response:", data);
-        toast({
-          title: "No report URL available",
-          description: "The report URL was not found in the server response. Please try again.",
-          variant: "destructive",
-        });
+    onSuccess: (response) => {
+      console.log("Download API response:", response);
+      
+      // First check format with data.url
+      if (response?.data?.url) {
+        console.log("Opening URL from data.url:", response.data.url);
+        window.open(response.data.url, "_blank");
+        return;
       }
+      
+      // Then check top-level url
+      if (response?.url) {
+        console.log("Opening URL from top level:", response.url);
+        window.open(response.url, "_blank");
+        return;
+      }
+      
+      // If neither format is present, check nested structures
+      if (typeof response === 'object') {
+        // Try all possible paths for URL
+        for (const key of Object.keys(response)) {
+          if (typeof response[key] === 'string' && response[key].startsWith('http')) {
+            console.log(`Found URL at key "${key}":`, response[key]);
+            window.open(response[key], "_blank");
+            return;
+          }
+          
+          if (typeof response[key] === 'object' && response[key] !== null) {
+            for (const nestedKey of Object.keys(response[key])) {
+              if (typeof response[key][nestedKey] === 'string' && 
+                  response[key][nestedKey].startsWith('http')) {
+                console.log(`Found URL at nested path "${key}.${nestedKey}":`, response[key][nestedKey]);
+                window.open(response[key][nestedKey], "_blank");
+                return;
+              }
+            }
+          }
+        }
+      }
+      
+      console.error("No URL found in response:", response);
+      toast({
+        title: "No report URL available",
+        description: "Could not extract download URL from server response. Please try again.",
+        variant: "destructive",
+      });
     },
     onError: (error: Error) => {
       toast({
