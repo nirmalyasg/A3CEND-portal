@@ -196,31 +196,33 @@ reportsRouter.get('/inline-view/:assignmentId', requireAuth, async (req: Request
         if (rawResponsesResult.rows && rawResponsesResult.rows.length > 0) {
           console.log(`[Inline View] Found ${rawResponsesResult.rows.length} raw responses for enhanced processing`);
           
-          // Clear existing question details to prevent duplication
-          // This ensures we only use data from raw responses which is more accurate
+          // Start with a clean slate - remove all existing question details
           report.reportData.questionDetails = [];
           
-          // Create a fresh map for question details
-          const existingQuestionMap = new Map();
+          // Create fresh maps to aggregate data by question ID
+          const questionMap = new Map();
+          const questionResponses = new Map();
           
-          // Process raw response data to extract all answers
+          // First pass: Group all answers by question ID and collect all responses
           for (const response of rawResponsesResult.rows) {
             if (!response.response_data || !response.response_data.answers) {
               continue;
             }
             
             const responseRelationship = response.is_self_assessment ? 'self' : (response.relationship || 'other');
+            const respondentId = response.respondent_id || 0;
             
             // Process each answer in this response
             for (const answer of response.response_data.answers) {
               const questionId = answer.questionId;
               if (!questionId) continue;
               
-              // Get or create question detail
-              let questionDetail = existingQuestionMap.get(questionId);
-              if (!questionDetail) {
-                // Create new question detail if it doesn't exist
-                questionDetail = {
+              // Initialize response collection for this question if needed
+              if (!questionResponses.has(questionId)) {
+                questionResponses.set(questionId, []);
+                
+                // Also initialize the question object with metadata
+                questionMap.set(questionId, {
                   questionId,
                   question: answer.question || '',
                   questionText: answer.question || '',
@@ -232,84 +234,88 @@ reportsRouter.get('/inline-view/:assignmentId', requireAuth, async (req: Request
                   responseCounts: {},
                   comments: [],
                   frequencyDistribution: {}
-                };
-                
-                if (!report.reportData.questionDetails) {
-                  report.reportData.questionDetails = [];
-                }
-                
-                report.reportData.questionDetails.push(questionDetail);
-                existingQuestionMap.set(questionId, questionDetail);
-                
-                console.log(`[Inline View] Created new question detail for ID ${questionId}`);
-              }
-              
-              // Ensure relationshipRatings array exists
-              if (!questionDetail.relationshipRatings) {
-                questionDetail.relationshipRatings = [];
-              }
-              
-              // Handle self assessment data
-              if (responseRelationship === 'self' && typeof answer.answer === 'number') {
-                // Update self rating directly
-                questionDetail.selfRating = answer.answer;
-                
-                // Add or update self rating in relationshipRatings
-                const existingSelfRating = questionDetail.relationshipRatings.find(r => r.relationship === 'self');
-                if (existingSelfRating) {
-                  existingSelfRating.rating = answer.answer;
-                  if (answer.comments) {
-                    existingSelfRating.comments = answer.comments;
-                  }
-                } else {
-                  // Add new self rating
-                  questionDetail.relationshipRatings.push({
-                    relationship: 'self',
-                    rating: answer.answer,
-                    comments: answer.comments || '',
-                    respondentId: response.respondent_id
-                  });
-                }
-              }
-              // Handle other respondent data
-              else if (typeof answer.answer === 'number') {
-                // Add to relationship ratings
-                questionDetail.relationshipRatings.push({
-                  relationship: responseRelationship,
-                  rating: answer.answer,
-                  comments: answer.comments || '',
-                  respondentId: response.respondent_id
                 });
                 
-                // Update response counts
-                if (!questionDetail.responseCounts) {
-                  questionDetail.responseCounts = {};
-                }
-                
-                // Update frequency distribution
-                if (!questionDetail.frequencyDistribution) {
-                  questionDetail.frequencyDistribution = {};
-                }
-                
-                const ratingKey = answer.answer.toString();
-                questionDetail.frequencyDistribution[ratingKey] = (questionDetail.frequencyDistribution[ratingKey] || 0) + 1;
+                console.log(`[Inline View] Created new question entry for ID ${questionId}: "${answer.question?.substring(0, 30)}..."`);
               }
+              
+              // Only store the response data, not the full question details yet
+              questionResponses.get(questionId).push({
+                relationship: responseRelationship,
+                rating: answer.answer,
+                comments: answer.comments || '',
+                respondentId: respondentId
+              });
             }
           }
           
-          // Calculate average ratings for each question
-          if (report.reportData.questionDetails) {
-            report.reportData.questionDetails.forEach(question => {
-              // Calculate average of other ratings
-              const otherRatings = question.relationshipRatings?.filter(r => r.relationship !== 'self' && typeof r.rating === 'number')
-                .map(r => r.rating) || [];
-              
-              if (otherRatings.length > 0) {
-                const sum = otherRatings.reduce((total, rating) => total + rating, 0);
-                question.averageRating = sum / otherRatings.length;
+          // Second pass: Process all responses for each question and add to report
+          for (const [questionId, responses] of questionResponses) {
+            const questionDetail = questionMap.get(questionId);
+            if (!questionDetail) continue; // Should never happen
+            
+            // Clear any existing data that might have been present
+            questionDetail.relationshipRatings = [];
+            questionDetail.frequencyDistribution = {};
+            questionDetail.selfRating = null;
+            
+            // Variables to calculate ratings by relationship type
+            let selfRatingValue = null;
+            let othersTotal = 0;
+            let othersCount = 0;
+            
+            // Frequency distribution by rating value
+            const frequencyCounts = {};
+            
+            // Process each response for this question
+            for (const response of responses) {
+              // Skip invalid ratings
+              if (response.rating === null || response.rating === undefined || isNaN(response.rating)) {
+                continue;
               }
-            });
+              
+              // Add to relationship ratings array
+              questionDetail.relationshipRatings.push({
+                relationship: response.relationship,
+                rating: response.rating,
+                comments: response.comments || '',
+                respondentId: response.respondentId
+              });
+              
+              // Update frequency distribution
+              const ratingKey = response.rating.toString();
+              frequencyCounts[ratingKey] = (frequencyCounts[ratingKey] || 0) + 1;
+              
+              // If it's a self rating, capture it separately
+              if (response.relationship === 'self') {
+                selfRatingValue = response.rating;
+              } else {
+                // If not self, add to others average calculation
+                othersTotal += response.rating;
+                othersCount++;
+              }
+            }
+            
+            // Set frequency distribution on the question detail
+            questionDetail.frequencyDistribution = frequencyCounts;
+            
+            // Set the self rating if found
+            if (selfRatingValue !== null) {
+              questionDetail.selfRating = selfRatingValue;
+            }
+            
+            // Calculate others average
+            if (othersCount > 0) {
+              questionDetail.averageRating = othersTotal / othersCount;
+            }
+            
+            // Add the processed question detail to the report
+            report.reportData.questionDetails.push(questionDetail);
           }
+          
+          console.log(`[Inline View] Successfully processed ${report.reportData.questionDetails.length} unique questions with their responses`);
+          
+          // We don't need to calculate averages here as we already did it in the previous step
           
           console.log(`[Inline View] Enhanced data processing complete for ${report.reportData.questionDetails?.length || 0} questions`);
         }
@@ -536,55 +542,39 @@ reportsRouter.get('/download/:assignmentId', requireAuth, async (req: Request, r
       // This will enhance data extraction by directly querying raw response data
       if (report.reportData) {
         try {
-          // Get direct response data to ensure we're not missing anything
-          const rawResponsesResult = await storage.db.execute(sql`
-            SELECT 
-              ar.id,
-              ar.respondent_id,
-              ar.is_draft,
-              ar.response_data,
-              resp.relationship,
-              resp.is_self_assessment
-            FROM 
-              assessment_responses ar
-            JOIN 
-              assessment_respondents resp ON ar.respondent_id = resp.id
-            WHERE 
-              resp.assessment_assignment_id = ${assignmentId}
-              AND ar.is_draft = false
-          `);
+          // Use the storage interface's getRawAssessmentResponses function 
+          const rawResponsesResult = await storage.getRawAssessmentResponses(assignmentId);
           
           if (rawResponsesResult.rows && rawResponsesResult.rows.length > 0) {
             console.log(`[Download PDF] Found ${rawResponsesResult.rows.length} raw responses for enhanced processing`);
             
-            // Create a map of existing question details
-            const existingQuestionMap = new Map();
-            if (report.reportData.questionDetails) {
-              report.reportData.questionDetails.forEach(q => {
-                if (q.questionId) {
-                  existingQuestionMap.set(q.questionId, q);
-                }
-              });
-            }
+            // Start with a clean slate - remove all existing question details
+            report.reportData.questionDetails = [];
             
-            // Process raw response data to extract all answers
+            // Create fresh maps to aggregate data by question ID
+            const questionMap = new Map();
+            const questionResponses = new Map();
+            
+            // First pass: Group all answers by question ID and collect all responses
             for (const response of rawResponsesResult.rows) {
               if (!response.response_data || !response.response_data.answers) {
                 continue;
               }
               
               const responseRelationship = response.is_self_assessment ? 'self' : (response.relationship || 'other');
+              const respondentId = response.respondent_id || 0;
               
               // Process each answer in this response
               for (const answer of response.response_data.answers) {
                 const questionId = answer.questionId;
                 if (!questionId) continue;
                 
-                // Get or create question detail
-                let questionDetail = existingQuestionMap.get(questionId);
-                if (!questionDetail) {
-                  // Create new question detail if it doesn't exist
-                  questionDetail = {
+                // Initialize response collection for this question if needed
+                if (!questionResponses.has(questionId)) {
+                  questionResponses.set(questionId, []);
+                  
+                  // Also initialize the question object with metadata
+                  questionMap.set(questionId, {
                     questionId,
                     question: answer.question || '',
                     questionText: answer.question || '',
@@ -596,86 +586,86 @@ reportsRouter.get('/download/:assignmentId', requireAuth, async (req: Request, r
                     responseCounts: {},
                     comments: [],
                     frequencyDistribution: {}
-                  };
-                  
-                  if (!report.reportData.questionDetails) {
-                    report.reportData.questionDetails = [];
-                  }
-                  
-                  report.reportData.questionDetails.push(questionDetail);
-                  existingQuestionMap.set(questionId, questionDetail);
-                  
-                  console.log(`[Download PDF] Created new question detail for ID ${questionId}`);
-                }
-                
-                // Ensure relationshipRatings array exists
-                if (!questionDetail.relationshipRatings) {
-                  questionDetail.relationshipRatings = [];
-                }
-                
-                // Handle self assessment data
-                if (responseRelationship === 'self' && typeof answer.answer === 'number') {
-                  // Update self rating directly
-                  questionDetail.selfRating = answer.answer;
-                  
-                  // Add or update self rating in relationshipRatings
-                  const existingSelfRating = questionDetail.relationshipRatings.find(r => r.relationship === 'self');
-                  if (existingSelfRating) {
-                    existingSelfRating.rating = answer.answer;
-                    if (answer.comments) {
-                      existingSelfRating.comments = answer.comments;
-                    }
-                  } else {
-                    // Add new self rating
-                    questionDetail.relationshipRatings.push({
-                      relationship: 'self',
-                      rating: answer.answer,
-                      comments: answer.comments || '',
-                      respondentId: response.respondent_id
-                    });
-                  }
-                }
-                // Handle other respondent data
-                else if (typeof answer.answer === 'number') {
-                  // Add to relationship ratings
-                  questionDetail.relationshipRatings.push({
-                    relationship: responseRelationship,
-                    rating: answer.answer,
-                    comments: answer.comments || '',
-                    respondentId: response.respondent_id
                   });
                   
-                  // Update response counts
-                  if (!questionDetail.responseCounts) {
-                    questionDetail.responseCounts = {};
-                  }
-                  
-                  // Update frequency distribution
-                  if (!questionDetail.frequencyDistribution) {
-                    questionDetail.frequencyDistribution = {};
-                  }
-                  
-                  const ratingKey = answer.answer.toString();
-                  questionDetail.frequencyDistribution[ratingKey] = (questionDetail.frequencyDistribution[ratingKey] || 0) + 1;
+                  console.log(`[Download PDF] Created new question entry for ID ${questionId}: "${answer.question?.substring(0, 30)}..."`);
                 }
+                
+                // Store the response data
+                questionResponses.get(questionId).push({
+                  relationship: responseRelationship,
+                  rating: answer.answer,
+                  comments: answer.comments || '',
+                  respondentId: respondentId
+                });
               }
             }
             
-            // Calculate average ratings for each question
-            if (report.reportData.questionDetails) {
-              report.reportData.questionDetails.forEach(question => {
-                // Calculate average of other ratings
-                const otherRatings = question.relationshipRatings?.filter(r => r.relationship !== 'self' && typeof r.rating === 'number')
-                  .map(r => r.rating) || [];
-                
-                if (otherRatings.length > 0) {
-                  const sum = otherRatings.reduce((total, rating) => total + rating, 0);
-                  question.averageRating = sum / otherRatings.length;
+            // Second pass: Process all responses for each question and add to report
+            for (const [questionId, responses] of questionResponses.entries()) {
+              const questionDetail = questionMap.get(questionId);
+              if (!questionDetail) continue; // Should never happen
+              
+              // Clear any existing data that might have been present
+              questionDetail.relationshipRatings = [];
+              questionDetail.frequencyDistribution = {};
+              questionDetail.selfRating = null;
+              
+              // Variables to calculate ratings by relationship type
+              let selfRatingValue = null;
+              let othersTotal = 0;
+              let othersCount = 0;
+              
+              // Frequency distribution by rating value
+              const frequencyCounts = {};
+              
+              // Process each response for this question
+              for (const response of responses) {
+                // Skip invalid ratings
+                if (response.rating === null || response.rating === undefined || isNaN(Number(response.rating))) {
+                  continue;
                 }
-              });
+                
+                // Add to relationship ratings array
+                questionDetail.relationshipRatings.push({
+                  relationship: response.relationship,
+                  rating: response.rating,
+                  comments: response.comments || '',
+                  respondentId: response.respondentId
+                });
+                
+                // Update frequency distribution
+                const ratingKey = response.rating.toString();
+                frequencyCounts[ratingKey] = (frequencyCounts[ratingKey] || 0) + 1;
+                
+                // If it's a self rating, capture it separately
+                if (response.relationship === 'self') {
+                  selfRatingValue = response.rating;
+                } else {
+                  // If not self, add to others average calculation
+                  othersTotal += Number(response.rating);
+                  othersCount++;
+                }
+              }
+              
+              // Set frequency distribution on the question detail
+              questionDetail.frequencyDistribution = frequencyCounts;
+              
+              // Set the self rating if found
+              if (selfRatingValue !== null) {
+                questionDetail.selfRating = selfRatingValue;
+              }
+              
+              // Calculate others average
+              if (othersCount > 0) {
+                questionDetail.averageRating = othersTotal / othersCount;
+              }
+              
+              // Add the processed question detail to the report
+              report.reportData.questionDetails.push(questionDetail);
             }
             
-            console.log(`[Download PDF] Enhanced data processing complete for ${report.reportData.questionDetails?.length || 0} questions`);
+            console.log(`[Download PDF] Successfully processed ${report.reportData.questionDetails.length} unique questions with their responses`);
           }
         } catch (enhancementError) {
           console.error('[Download PDF] Error during enhanced data processing:', enhancementError);
