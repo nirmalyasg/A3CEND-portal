@@ -3980,6 +3980,51 @@ export class DatabaseStorage implements IStorage {
       const trueOverallScore = ratingsCount > 0 ? totalRatings / ratingsCount : 0;
       console.log(`[Storage] Calculated true overall score: ${trueOverallScore} from ${ratingsCount} total ratings`);
       
+      // Update pre-populated question details with actual data from responses
+      // This is the key fix - we're ensuring all questions initialized earlier get any response data
+      console.log(`[Storage] Pre-populated ${questionDetails.length} questions, updating with real data from ${Object.keys(categories).length} categories`);
+      
+      // Create a questionId -> question object map for easier lookup
+      const questionMap = new Map();
+      for (const categoryData of Object.values(categories)) {
+        for (const [questionIdStr, questionData] of Object.entries(categoryData.questions)) {
+          const questionId = parseInt(questionIdStr);
+          if (!isNaN(questionId)) {
+            questionMap.set(questionId, { 
+              ...questionData, 
+              questionId,
+              category: categoryData.questions[questionIdStr].category || Object.keys(categories).find(cat => 
+                categoryData.questions[questionIdStr] === categories[cat].questions[questionIdStr]
+              ) || 'General'
+            });
+          }
+        }
+      }
+      
+      // Update each pre-populated question with data from responses if available
+      for (let i = 0; i < questionDetails.length; i++) {
+        const questionId = questionDetails[i].questionId;
+        const responseData = questionMap.get(questionId);
+        
+        if (responseData) {
+          // Update the pre-populated question with response data
+          const averageRating = responseData.othersRatings && responseData.othersRatings.length > 0
+              ? responseData.othersRatings.reduce((sum, rating) => sum + rating, 0) / responseData.othersRatings.length
+              : 0;
+              
+          questionDetails[i] = {
+            ...questionDetails[i],
+            category: responseData.category || questionDetails[i].category,
+            selfRating: responseData.selfRating,
+            averageRating,
+            responseCounts: responseData.responseCounts || {},
+            relationshipRatings: responseData.relationshipRatings || []
+          };
+        }
+      }
+      
+      console.log(`[Storage] Final report contains ${questionDetails.length} questions with complete data`);
+      
       // Create the report data
       const reportData = {
         summary: {
