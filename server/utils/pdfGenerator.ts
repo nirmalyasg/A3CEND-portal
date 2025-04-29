@@ -1421,40 +1421,37 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
  * Enhanced to include a more visually appealing bar chart with cleaner style
  */
 function drawRatingVisual(doc: PDFKit.PDFDocument, selfRating: number | string, othersRating: number | string): void {
-  if ((selfRating === 'N/A' || selfRating === null) && (othersRating === 'N/A' || othersRating === null)) {
-    doc.moveDown(1)
+  if ((selfRating === 'N/A' || selfRating === null || selfRating === 0) && 
+      (othersRating === 'N/A' || othersRating === null || othersRating === 0)) {
+    doc.moveDown(0.5)
        .fontSize(10)
        .font(FONT.NORMAL)
+       .fillColor('#64748b')  // Slate-500
        .text('No rating data available for this question.', { align: 'center' });
     return; // Skip visual if no ratings available
   }
   
-  doc.moveDown(1);
+  doc.moveDown(0.5);
   const startY = doc.y;
   
-  // Draw title with more context
-  doc.fontSize(12)
-     .font(FONT.BOLD)
-     .text('Rating Comparison: Self vs Others', { align: 'center' });
-  
-  // Calculate available width for better scaling
+  // Calculate available width for better scaling - more compact layout
   const pageWidth = doc.page.width;
   const margin = 50;
   const availableWidth = pageWidth - 2 * margin;
   
   // Draw scale with improved styling
-  const scaleStartX = margin + 50; // Add space for labels
-  const scaleWidth = availableWidth - 100; // Leave space for labels
-  const scaleY = startY + 30;
-  const barHeight = 30; // Taller bars for better visibility
-  const barGap = 15;    // Gap between bars
+  const scaleStartX = margin + 40; // Less space for labels
+  const scaleWidth = availableWidth - 90; // Leave space for labels
+  const scaleY = startY + 15; // Less space at top
+  const barHeight = 20; // Shorter bars for compact display
+  const barGap = 10;    // Smaller gap between bars
   
   // Draw light background for the chart
-  doc.rect(scaleStartX, scaleY - 5, scaleWidth, barHeight * 2 + barGap + 15)
-     .fillColor('#f8f9fa')
+  doc.rect(scaleStartX, scaleY - 5, scaleWidth, barHeight * 2 + barGap + 10)
+     .fillColor('#f8fafc')  // Slate-50 for background
      .fill()
-     .strokeColor('#e5e7eb')
-     .lineWidth(1)
+     .strokeColor('#e2e8f0')  // Slate-200 for border
+     .lineWidth(0.5)
      .stroke();
   
   // Draw scale divisions with better styling
@@ -1462,90 +1459,92 @@ function drawRatingVisual(doc: PDFKit.PDFDocument, selfRating: number | string, 
     const x = scaleStartX + (i * scaleWidth / 5);
     
     // Draw vertical grid lines
-    doc.strokeColor('#d1d5db')
+    doc.strokeColor('#e2e8f0')  // Slate-200 for grid
        .lineWidth(0.5)
        .moveTo(x, scaleY - 5)
-       .lineTo(x, scaleY + barHeight * 2 + barGap + 10)
+       .lineTo(x, scaleY + barHeight * 2 + barGap + 5)
        .stroke();
        
     // Draw scale numbers with better positioning
-    doc.fillColor('#333')
-       .fontSize(9)
-       .font('Helvetica')
-       .text(i.toString(), x - 4, scaleY + barHeight * 2 + barGap + 12, { width: 8, align: 'center' });
+    doc.fillColor('#64748b')  // Slate-500 for text
+       .fontSize(8)
+       .font(FONT.NORMAL)
+       .text(i.toString(), x - 3, scaleY + barHeight * 2 + barGap + 7, { width: 6, align: 'center' });
   }
-  
-  // Add a "X-axis" label
-  doc.fillColor('#333')
-     .fontSize(9)
-     .font('Helvetica-Bold')
-     .text('Rating Scale', scaleStartX + scaleWidth/2 - 25, scaleY + barHeight * 2 + barGap + 30);
   
   // Handle and draw self-rating bar
   let selfValue: number | null = null;
-  if (selfRating !== 'N/A' && selfRating !== null && !isNaN(Number(selfRating))) {
+  if (selfRating !== 'N/A' && selfRating !== null && selfRating !== 0 && !isNaN(Number(selfRating))) {
     selfValue = Number(selfRating);
-    const selfBarWidth = (selfValue / 5) * scaleWidth;
+    const selfBarWidth = Math.max(4, (selfValue / 5) * scaleWidth); // Minimum 4px width
     
     // Draw "Self" label
-    doc.fillColor('#000')
-       .fontSize(10)
-       .font('Helvetica-Bold')
-       .text('Self:', margin, scaleY + barHeight/2 - 5, { width: 45, align: 'right' });
+    doc.fillColor('#334155')  // Slate-700
+       .fontSize(9)
+       .font(FONT.BOLD)
+       .text('Self:', margin, scaleY + barHeight/2 - 5, { width: 35, align: 'right' });
     
     // Draw self rating bar with rounded corners
-    doc.roundedRect(scaleStartX, scaleY, selfBarWidth, barHeight, 3)
-       .fillColor('#4f46e5') // Blue for self
+    doc.roundedRect(scaleStartX, scaleY, selfBarWidth, barHeight, 2)
+       .fillColor('#4f46e5') // Indigo-600 for self
        .fill();
     
     // Draw rating value at the end of the bar
-    doc.fillColor('#000')
-       .fontSize(11)
-       .font('Helvetica-Bold')
-       .text(selfValue.toFixed(1), scaleStartX + selfBarWidth + 5, scaleY + barHeight/2 - 5);
+    const valueX = scaleStartX + selfBarWidth + 5;
+    // Make sure value doesn't exceed page width
+    const adjustedX = Math.min(valueX, pageWidth - 50);
+    
+    doc.fillColor('#334155')  // Slate-700
+       .fontSize(9)
+       .font(FONT.BOLD)
+       .text(selfValue.toFixed(1), adjustedX, scaleY + barHeight/2 - 5);
   } else {
     // Show N/A for self
-    doc.fillColor('#000')
-       .fontSize(10)
-       .font('Helvetica-Bold')
-       .text('Self:', margin, scaleY + barHeight/2 - 5, { width: 45, align: 'right' });
+    doc.fillColor('#334155')  // Slate-700
+       .fontSize(9)
+       .font(FONT.BOLD)
+       .text('Self:', margin, scaleY + barHeight/2 - 5, { width: 35, align: 'right' });
     
-    doc.fillColor('#666')
-       .fontSize(11)
+    doc.fillColor('#64748b')  // Slate-500
+       .fontSize(9)
        .text('N/A', scaleStartX + 5, scaleY + barHeight/2 - 5);
   }
   
   // Handle and draw others-rating bar
   let othersValue: number | null = null;
-  if (othersRating !== 'N/A' && othersRating !== null && !isNaN(Number(othersRating))) {
+  if (othersRating !== 'N/A' && othersRating !== null && othersRating !== 0 && !isNaN(Number(othersRating))) {
     othersValue = Number(othersRating);
-    const othersBarWidth = (othersValue / 5) * scaleWidth;
+    const othersBarWidth = Math.max(4, (othersValue / 5) * scaleWidth); // Minimum 4px width
     
     // Draw "Others" label
-    doc.fillColor('#000')
-       .fontSize(10)
-       .font('Helvetica-Bold')
-       .text('Others:', margin, scaleY + barHeight + barGap + barHeight/2 - 5, { width: 45, align: 'right' });
+    doc.fillColor('#334155')  // Slate-700
+       .fontSize(9)
+       .font(FONT.BOLD)
+       .text('Others:', margin, scaleY + barHeight + barGap + barHeight/2 - 5, { width: 35, align: 'right' });
     
     // Draw others rating bar with rounded corners
-    doc.roundedRect(scaleStartX, scaleY + barHeight + barGap, othersBarWidth, barHeight, 3)
-       .fillColor('#10b981') // Green for others
+    doc.roundedRect(scaleStartX, scaleY + barHeight + barGap, othersBarWidth, barHeight, 2)
+       .fillColor('#10b981') // Emerald-500 for others
        .fill();
     
     // Draw rating value at the end of the bar
-    doc.fillColor('#000')
-       .fontSize(11)
-       .font('Helvetica-Bold')
-       .text(othersValue.toFixed(1), scaleStartX + othersBarWidth + 5, scaleY + barHeight + barGap + barHeight/2 - 5);
+    const valueX = scaleStartX + othersBarWidth + 5;
+    // Make sure value doesn't exceed page width
+    const adjustedX = Math.min(valueX, pageWidth - 50);
+    
+    doc.fillColor('#334155')  // Slate-700
+       .fontSize(9)
+       .font(FONT.BOLD)
+       .text(othersValue.toFixed(1), adjustedX, scaleY + barHeight + barGap + barHeight/2 - 5);
   } else {
     // Show N/A for others
-    doc.fillColor('#000')
-       .fontSize(10)
-       .font('Helvetica-Bold')
-       .text('Others:', margin, scaleY + barHeight + barGap + barHeight/2 - 5, { width: 45, align: 'right' });
+    doc.fillColor('#334155')  // Slate-700
+       .fontSize(9)
+       .font(FONT.BOLD)
+       .text('Others:', margin, scaleY + barHeight + barGap + barHeight/2 - 5, { width: 35, align: 'right' });
     
-    doc.fillColor('#666')
-       .fontSize(11)
+    doc.fillColor('#64748b')  // Slate-500
+       .fontSize(9)
        .text('N/A', scaleStartX + 5, scaleY + barHeight + barGap + barHeight/2 - 5);
   }
   
@@ -1553,24 +1552,29 @@ function drawRatingVisual(doc: PDFKit.PDFDocument, selfRating: number | string, 
   if (selfValue !== null && othersValue !== null) {
     const difference = selfValue - othersValue;
     const differenceText = difference > 0 ? `+${difference.toFixed(1)}` : difference.toFixed(1);
-    const differenceColor = difference > 0 ? '#4f46e5' : (difference < 0 ? '#ef4444' : '#333');
+    const differenceColor = difference > 0 ? '#4f46e5' : (difference < 0 ? '#ef4444' : '#64748b');
     
-    doc.moveDown(2.5)
-       .fillColor(differenceColor)
-       .fontSize(10)
-       .font('Helvetica-Bold')
-       .text(`Difference (Self - Others): ${differenceText}`, { align: 'center' });
+    // Ensure we have enough space for the difference text
+    doc.moveDown(1.5);
+    doc.fillColor(differenceColor)
+       .fontSize(9)
+       .font(FONT.BOLD)
+       .text(`Difference: ${differenceText}`, { align: 'center' });
   }
   
-  // Add rating scale description below the chart
-  doc.moveDown(0.5)
-     .fillColor('#000')
-     .fontSize(9)
-     .font('Helvetica')
-     .text('Scale: 1 = Needs Development, 2 = Developing, 3 = Meets Expectations, 4 = Exceeds Expectations, 5 = Outstanding', 
-           { align: 'center' });
+  // Add rating scale description below the chart - more compact
+  if (doc.y < scaleY + barHeight * 2 + barGap + 30) {
+    doc.y = scaleY + barHeight * 2 + barGap + 30;
+  }
   
-  doc.moveDown(1);
+  // Add compact scale description
+  doc.fillColor('#64748b')  // Slate-500 for text
+     .fontSize(8)
+     .font(FONT.NORMAL)
+     .text('1=Needs Dev, 2=Developing, 3=Meets Expectations, 4=Exceeds Expectations, 5=Outstanding', 
+           { align: 'center', width: pageWidth - 100, indent: 50 });
+  
+  doc.moveDown(0.5);
 }
 
 /**
@@ -1582,22 +1586,17 @@ function drawFrequencyDistribution(doc: PDFKit.PDFDocument, distribution: Record
   if (!distribution || Object.keys(distribution).length === 0) {
     doc.moveDown(1)
        .fontSize(10)
-       .font('Helvetica')
+       .font(FONT.NORMAL)
        .text('No response distribution data available.', { align: 'center' });
     doc.moveDown(1);
     return;
   }
   
-  doc.moveDown(1);
+  doc.moveDown(0.5);
   const startY = doc.y;
   
-  // Draw title with better styling
-  doc.fontSize(12)
-     .font('Helvetica-Bold')
-     .text('Response Distribution', { align: 'center' });
-  
-  // Calculate available space
-  const availableWidth = doc.page.width - 100; // 50px margin on each side
+  // Calculate available space with more realistic margins
+  const availableWidth = doc.page.width - 120; // More margin to avoid cutting off
   
   // Find the maximum frequency to scale the chart properly
   const maxFrequency = Math.max(1, ...Object.values(distribution));
@@ -1608,32 +1607,35 @@ function drawFrequencyDistribution(doc: PDFKit.PDFDocument, distribution: Record
       return parseInt(ratingA) - parseInt(ratingB);
     });
   
-  // Chart dimensions with improved sizing for VERTICAL bars
-  const barWidth = 40;                // Width of each vertical bar
-  const barGap = 20;                  // Gap between bars
-  const maxBarHeight = 120;           // Maximum height for bars
-  const labelHeight = 20;             // Height for labels below bars
-  const valueHeight = 20;             // Height for values above bars
+  // Chart dimensions with improved sizing for VERTICAL bars - smaller to fit better
+  const barWidth = 30;                // Reduced width of each vertical bar
+  const barGap = 10;                  // Reduced gap between bars
+  const maxBarHeight = 80;            // Reduced maximum height for bars
+  
   const totalBarWidth = sortedEntries.length * (barWidth + barGap); // Total width needed for all bars
   
   // Calculate starting position to center the chart
   const chartStartX = (doc.page.width - totalBarWidth) / 2;
-  const chartStartY = startY + 30; // Space for title and axis labels
+  const chartStartY = startY + 10; // Less space for title and axis labels
   const chartBottomY = chartStartY + maxBarHeight; // Y position of x-axis
   
   // Draw X and Y axes for the chart
   doc.moveTo(chartStartX - 10, chartStartY)
      .lineTo(chartStartX - 10, chartBottomY + 5)
+     .strokeColor('#64748b')  // Slate-500 for axes
+     .lineWidth(0.5)
      .stroke(); // Y axis
   
   doc.moveTo(chartStartX - 10, chartBottomY)
      .lineTo(chartStartX + totalBarWidth, chartBottomY)
      .stroke(); // X axis
   
-  // Draw Y-axis labels (number of responses)
-  for (let i = 0; i <= 4; i++) {
-    const value = Math.ceil(maxFrequency * i / 4);
-    const yPos = chartBottomY - (i * maxBarHeight / 4);
+  // Draw Y-axis labels (number of responses) - only draw if max frequency > 1
+  const yAxisLabels = maxFrequency <= 3 ? maxFrequency : 3; // Use fewer labels if max is small
+  
+  for (let i = 0; i <= yAxisLabels; i++) {
+    const value = Math.ceil(maxFrequency * i / yAxisLabels);
+    const yPos = chartBottomY - (i * maxBarHeight / yAxisLabels);
     
     // Draw tick mark
     doc.moveTo(chartStartX - 15, yPos)
@@ -1642,14 +1644,17 @@ function drawFrequencyDistribution(doc: PDFKit.PDFDocument, distribution: Record
     
     // Draw value
     doc.fontSize(8)
-       .font('Helvetica')
-       .text(value.toString(), chartStartX - 30, yPos - 4, { width: 20, align: 'right' });
+       .font(FONT.NORMAL)
+       .fillColor('#64748b')  // Slate-500 for labels
+       .text(value.toString(), chartStartX - 25, yPos - 4, { width: 15, align: 'right' });
   }
   
-  // Y-axis label
-  doc.fontSize(9)
-     .font('Helvetica-Bold')
-     .text('Number of Responses', chartStartX - 60, chartStartY + maxBarHeight/2 - 20, { width: 50, align: 'center' });
+  // Y-axis label - more compact
+  doc.fontSize(8)
+     .font(FONT.BOLD)
+     .fillColor('#64748b')  // Slate-500
+     .text('Number of', chartStartX - 45, chartStartY + maxBarHeight/2 - 15, { width: 35, align: 'center' })
+     .text('Responses', chartStartX - 45, chartStartY + maxBarHeight/2, { width: 35, align: 'center' });
   
   // Color palette for bars based on rating values
   const getBarColor = (rating: number | string): string => {
@@ -1670,43 +1675,42 @@ function drawFrequencyDistribution(doc: PDFKit.PDFDocument, distribution: Record
   // Draw each vertical bar
   sortedEntries.forEach(([rating, frequency], index) => {
     const barX = chartStartX + (index * (barWidth + barGap));
-    const barHeight = Math.max(5, (frequency / maxFrequency) * maxBarHeight); // Minimum height of 5px
+    const barHeight = Math.max(4, (frequency / maxFrequency) * maxBarHeight); // Minimum height of 4px
     const barY = chartBottomY - barHeight;
     const barColor = getBarColor(rating);
     
     // Draw vertical bar with rounded top corners
-    doc.roundedRect(barX, barY, barWidth, barHeight, 3)
+    doc.roundedRect(barX, barY, barWidth, barHeight, 2)
        .fillColor(barColor)
        .fill();
     
     // Draw rating number below the bar
-    doc.fontSize(10)
-       .font('Helvetica-Bold')
-       .fillColor('#000')
+    doc.fontSize(9)
+       .font(FONT.NORMAL)
+       .fillColor('#334155')  // Slate-700
        .text(rating, barX, chartBottomY + 5, { width: barWidth, align: 'center' });
     
-    // Draw frequency count above the bar
-    doc.fontSize(10)
-       .font('Helvetica-Bold')
-       .fillColor('#000')
-       .text(frequency.toString(), barX, barY - 15, { width: barWidth, align: 'center' });
-    
-    // Add percentage calculation as a small label
-    const percentage = totalResponses > 0 ? Math.round((frequency / totalResponses) * 100) : 0;
-    doc.fontSize(8)
-       .font('Helvetica')
-       .fillColor('#555')
-       .text(`(${percentage}%)`, barX, barY - 25, { width: barWidth, align: 'center' });
+    // Draw frequency count above the bar - only if there's enough space
+    if (barHeight > 15) { // Only show count if bar is tall enough
+      doc.fontSize(9)
+         .font(FONT.BOLD)
+         .fillColor('#334155')  // Slate-700
+         .text(frequency.toString(), barX, barY - 12, { width: barWidth, align: 'center' });
+    }
   });
   
-  // Add a note about the rating scale
-  doc.moveDown(Object.keys(distribution).length * 0.8 + 1.5)
-     .fillColor('#000')
-     .fontSize(9)
-     .font('Helvetica')
-     .text('Rating Scale: 1 = Needs Development, 5 = Outstanding', { align: 'center' });
+  // Move to a position below the chart accounting for the full chart height
+  doc.y = chartBottomY + 25;
   
-  doc.moveDown(1);
+  // Add a compact note about the rating scale
+  doc.fontSize(8)
+     .fillColor('#64748b')  // Slate-500
+     .font(FONT.NORMAL)
+     .text('Rating Scale: 1=Needs Dev, 2=Developing, 3=Meets Expectations, 4=Exceeds Expectations, 5=Outstanding', 
+           60, doc.y, { width: doc.page.width - 120, align: 'center' });
+  
+  // Ensure we move down past the chart
+  doc.moveDown(0.5);
 }
 
 /**
