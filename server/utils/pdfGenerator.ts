@@ -1109,88 +1109,31 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
   console.log(`Sorted questions IDs: ${sortedQuestions.slice(0, 5).map(q => q.questionId || q.id).join(', ')}...`);
   
   
-  // Group questions by category
-  const questionsByCategory: Record<string, any[]> = {};
-  sortedQuestions.forEach((question: any) => {
-    // Use category or competency or a meaningful default
-    const category = question.category || question.competency || 'Leadership Competencies';
+  // Don't group questions by category - all questions will be displayed sequentially 
+  // without category headers
+  console.log(`Processing ${sortedQuestions.length} questions in sequence`);
+  
+  // Add each question and its responses
+  sortedQuestions.forEach((question, index) => {
+    // Get question text and estimate its rendered height
+    const questionText = question.question || 
+                        question.questionText || 
+                        `Question ${question.questionId || index + 1}`;
     
-    if (!questionsByCategory[category]) {
-      questionsByCategory[category] = [];
-    }
-    questionsByCategory[category].push(question);
-  });
-  
-  console.log(`Grouped questions into ${Object.keys(questionsByCategory).length} categories`);
-  
-  // Create a section for each category
-  let categoryCount = 0;
-  const minSpaceNeeded = 300; // Minimum space needed for a category section
-  
-  Object.entries(questionsByCategory).forEach(([category, questions]) => {
-    // Check if we need a new page - add a page if:
-    // 1. This isn't the first category, AND
-    // 2. We don't have enough space left on the page
-    const isNotFirstCategory = categoryCount > 0;
-    const needsNewPage = doc.y > doc.page.height - minSpaceNeeded;
+    // Estimate the total space needed for this question
+    const hasResponses = question.relationshipRatings && 
+                         Array.isArray(question.relationshipRatings) && 
+                         question.relationshipRatings.length > 0;
     
-    if (isNotFirstCategory && needsNewPage) {
+    // We need less space if there are no visualizations (typically 150px)
+    // We need more space if there are many relationship types (up to 450px)
+    // Add buffer for safety
+    const estimatedSpaceNeeded = hasResponses ? 400 : 200;
+    
+    // Check if we need a new page - more intelligent space estimation 
+    if (doc.y > doc.page.height - estimatedSpaceNeeded) {
       doc.addPage();
     }
-    
-    categoryCount++;
-    
-    // Add category title with better styling
-    doc.fontSize(16)
-       .font(FONT.BOLD)
-       .fillColor('#0f172a')  // Slate-900 for category title
-       .text(category, 50, doc.y, { align: 'left' });
-       
-    // Add a styled underline
-    doc.moveDown(0.2)
-       .strokeColor('#4f46e5')  // Indigo-600 for underline
-       .lineWidth(1.5)
-       .moveTo(50, doc.y)
-       .lineTo(300, doc.y)
-       .stroke();
-    
-    console.log(`Adding ${questions.length} questions for category "${category}"`);
-    
-    // Add each question and its responses
-    questions.forEach((question, index) => {
-      // Get question text and estimate its rendered height
-      const questionText = question.question || 
-                          question.questionText || 
-                          `Question ${question.questionId || index + 1}`;
-      
-      // Estimate the total space needed for this question
-      const hasResponses = question.relationshipRatings && 
-                           Array.isArray(question.relationshipRatings) && 
-                           question.relationshipRatings.length > 0;
-      
-      // We need less space if there are no visualizations (typically 150px)
-      // We need more space if there are many relationship types (up to 450px)
-      // Add buffer for safety
-      const estimatedSpaceNeeded = hasResponses ? 400 : 200;
-      
-      // Check if we need a new page - more intelligent space estimation 
-      if (doc.y > doc.page.height - estimatedSpaceNeeded) {
-        doc.addPage();
-        
-        // Add category title on new page with better styling
-        doc.fontSize(16)
-           .font(FONT.BOLD)
-           .fillColor('#0f172a')  // Slate-900 for title
-           .text(`${category} (continued)`, 50, doc.y, { align: 'left' });
-        
-        // Add a styled underline
-        doc.moveDown(0.2)
-           .strokeColor('#4f46e5')  // Indigo-600 for underline
-           .lineWidth(1.5)
-           .moveTo(50, doc.y)
-           .lineTo(250, doc.y)
-           .stroke();
-      }
       
       // Question number and text with enhanced styling
       doc.moveDown(0.8);
