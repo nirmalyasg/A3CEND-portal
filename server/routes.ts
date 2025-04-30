@@ -36,6 +36,7 @@ import { assessmentReportSummariesRouter } from "./routes/assessment-report-summ
 import { registerTranscriptRoutes } from "./routes/transcript-routes-updated"; // Updated transcript routes for Jitsi and Teams
 import { userAssessmentInsightsRouter } from "./routes/user-assessment-insights"; // User profile assessment insights
 import minimalDevelopmentPlansRouter from "./routes/minimal-development-plans"; // Minimal schema-compatible version
+import developmentPlansRouter from "./routes/development-plans"; // Standard development plans router
 import userStatsRouter from "./routes/user-stats"; // User statistics for profile page
 import { reportsRouter } from "./routes/reports"; // PDF reports generation and download
 import { registerSessionNotesRoutes } from "./routes/session-notes-routes"; // Routes for session notes
@@ -487,6 +488,9 @@ export function registerRoutes(app: Express): Server {
   
   // Use minimal development plans router for special endpoints like plan-focus-areas
   app.use("/api/minimal-development-plans", minimalDevelopmentPlansRouter);
+  
+  // Mount the standard development plans router for complete CRUD operations
+  app.use("/api/development-plans", developmentPlansRouter);
   
   // Mount test focus areas router (no auth required) for debugging
   app.use("/api/test", testFocusAreasRouter);
