@@ -48,6 +48,24 @@ reportsRouter.get('/inline-view/:assignmentId', requireAuth, async (req: Request
       });
     }
 
+    // Get the user's information for the report
+    let userName = 'User';
+    if (assignment.assignedToUser) {
+      userName = assignment.assignedToUser.displayName || assignment.assignedToUser.username || 'User';
+      console.log(`[Inline View] Found user name: ${userName} from assignedToUser`);
+    } else {
+      // If we don't have the user information in assignment, get it directly
+      try {
+        const user = await storage.getUser(assignment.assignedToUserId);
+        if (user) {
+          userName = user.displayName || user.username || 'User';
+          console.log(`[Inline View] Found user name: ${userName} directly from user ID: ${assignment.assignedToUserId}`);
+        }
+      } catch (error) {
+        console.error(`[Inline View] Error fetching user: ${error.message}`);
+      }
+    }
+
     // Always generate a fresh real-time report to ensure latest data
     console.log(`[Inline View] Generating fresh real-time report for assignment ${assignmentId}`);
     const realTimeReport = await storage.generateRealTimeAssessmentReport(assignmentId);
@@ -58,7 +76,21 @@ reportsRouter.get('/inline-view/:assignmentId', requireAuth, async (req: Request
       assessmentId: assignment.assessmentId,
       assessmentAssignmentId: assignmentId,
       assignedToUserId: assignment.assignedToUserId,
-      reportData: realTimeReport.reportData,
+      reportData: {
+        ...realTimeReport.reportData,
+        // Add user information to the report data to ensure it's accessible in the PDF generator
+        userInfo: {
+          name: userName,
+          id: assignment.assignedToUserId
+        },
+        assignment: {
+          ...assignment,
+          user: {
+            displayName: userName,
+            id: assignment.assignedToUserId
+          }
+        }
+      },
       reportUrl: null,
       generatedAt: new Date(),
       createdAt: new Date(),
