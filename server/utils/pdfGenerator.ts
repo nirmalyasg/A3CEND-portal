@@ -202,9 +202,14 @@ function addHeader(doc: PDFKit.PDFDocument, report: AssessmentReport): void {
      .fillColor('#475569')  // Slate-600 for details
      .text(`Generated on ${date}`, 180, 75, { align: 'right' });
   
-  // Get user name from report data
+  // Get user name from report data with multiple fallbacks
   const reportData = report.reportData as any;
-  const userName = reportData?.userInfo?.name || 'User';
+  const userName = reportData?.userInfo?.name || 
+                  reportData?.assignment?.user?.displayName ||
+                  reportData?.assignment?.user?.username ||
+                  reportData?.user?.displayName ||
+                  reportData?.user?.username ||
+                  'User';
   
   // Add recipient information with better styling
   doc.fontSize(16)
@@ -212,10 +217,14 @@ function addHeader(doc: PDFKit.PDFDocument, report: AssessmentReport): void {
      .fillColor('#334155')  // Slate-700 for subtitles
      .text(`Assessment for: ${userName}`, 50, 100);
      
-  // Add a report ID for reference
+  // Add a report ID for reference with more robust ID detection
+  const reportId = report.id || 
+                 reportData?.assignment?.id || 
+                 `A-${Date.now().toString().substring(8)}`;
+                 
   doc.fontSize(8)
      .fillColor('#94a3b8')  // Slate-400 for subtle text
-     .text(`Report ID: ${report.id || 'Generated'}`, 50, 125);
+     .text(`Report ID: ${reportId}`, 50, 125);
   
   doc.moveDown(2);
 }
@@ -365,25 +374,42 @@ function addSummary(doc: PDFKit.PDFDocument, reportData: any): void {
        align: 'center'
      });
   
-  // Calculate response rate and determine color
-  const responseRate = reportData.summary.responseRate;
-  const responseRateText = responseRate !== undefined && responseRate !== null ? 
-    `${(responseRate * 100).toFixed(0)}%` : 'N/A';
-    
-  let rateColor = '#64748b';   // Slate-500 as default
-  if (responseRateText !== 'N/A') {
-    const rate = parseInt(responseRateText);
-    if (rate >= 90) {
-      rateColor = '#15803d';   // Green-700 for excellent response
-    } else if (rate >= 70) {
-      rateColor = '#16a34a';   // Green-600 for good response
-    } else if (rate >= 50) {
-      rateColor = '#facc15';   // Yellow-400 for average response
-    } else if (rate >= 30) {
-      rateColor = '#f97316';   // Orange-500 for below average
-    } else {
-      rateColor = '#ef4444';   // Red-500 for poor response
+  // Calculate response rate and determine color with better handling of edge cases
+  let responseRate = reportData.summary.responseRate;
+  
+  // Default values to handle edge cases
+  if (responseRate === undefined || responseRate === null) {
+    responseRate = 0;
+  }
+  
+  // Ensure response rate is a number between 0 and 1
+  if (typeof responseRate === 'number' && !isNaN(responseRate)) {
+    // If greater than 1, assume it's already a percentage and normalize
+    if (responseRate > 1) {
+      responseRate = responseRate / 100;
     }
+    // Clamp between 0 and 1
+    responseRate = Math.max(0, Math.min(1, responseRate));
+  } else {
+    responseRate = 0;
+  }
+  
+  // Format as percentage string
+  const responseRateText = `${(responseRate * 100).toFixed(0)}%`;
+  
+  // Determine color based on response rate
+  let rateColor = '#64748b';   // Slate-500 as default
+  const rate = parseInt(responseRateText);
+  if (rate >= 90) {
+    rateColor = '#15803d';   // Green-700 for excellent response
+  } else if (rate >= 70) {
+    rateColor = '#16a34a';   // Green-600 for good response
+  } else if (rate >= 50) {
+    rateColor = '#facc15';   // Yellow-400 for average response
+  } else if (rate >= 30) {
+    rateColor = '#f97316';   // Orange-500 for below average
+  } else {
+    rateColor = '#ef4444';   // Red-500 for poor response
   }
   
   // Draw response rate circle with enhanced styling
@@ -396,10 +422,11 @@ function addSummary(doc: PDFKit.PDFDocument, reportData: any): void {
      .fill();
   
   // Add response rate text with better positioning and size
-  doc.fontSize(20)             // Larger text
+  // Using standard font size for consistency
+  doc.fontSize(18)             // Slightly smaller than the score for better fit
      .font(FONT.BOLD)
      .fillColor('#ffffff')     // White text for contrast
-     .text(responseRateText, rateCircleX - 20, rateCircleY - 12, { 
+     .text(responseRateText, rateCircleX - 20, rateCircleY - 10, { 
        width: 40, 
        align: 'center'
      });
@@ -407,9 +434,9 @@ function addSummary(doc: PDFKit.PDFDocument, reportData: any): void {
   // Calculate completed and total responses safely
   const completedResponses = reportData.summary.completedResponses || 0;
   const pendingResponses = reportData.summary.pendingResponses || 0;
-  const totalResponses = completedResponses + pendingResponses;
+  const totalResponses = Math.max(1, completedResponses + pendingResponses); // Ensure at least 1
   
-  // Add response count text with better spacing
+  // Add response count text with better spacing and handling
   doc.fontSize(9)
      .font(FONT.NORMAL)
      .fillColor('#ffffff')     // White text
