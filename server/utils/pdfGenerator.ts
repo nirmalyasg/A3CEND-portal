@@ -30,9 +30,6 @@ export async function generate360AssessmentReportPDF(
     const doc = new PDFDocument({
       size: 'A4',
       margin: 50,
-      bufferPages: true, // Enable page buffering for correct page numbering
-      autoFirstPage: true, // Create the first page automatically
-      layout: 'portrait',
       info: {
         Title: `360 Assessment Report - ${userName}`,
         Author: 'Ascend LMS',
@@ -118,9 +115,14 @@ async function buildAssessmentReportPDF(doc: PDFKit.PDFDocument, report: Assessm
     // Parse the report data and generate the PDF
     const reportData = report.reportData as any;
     
-    // Remove the default first blank page created by PDFKit by not adding an explicit page
-    // The first page is already created automatically on PDFDocument instantiation
-    // doc.page should be 1 and we're already on the first page (index 0)
+    // Make sure we start with page 0
+    if (doc.bufferedPageRange().count === 0) {
+      // If no pages exist yet, add the first page
+      doc.addPage();
+    }
+    
+    // Go to the first page
+    doc.switchToPage(0);
     
     // Add logo and header
     addHeader(doc, report);
@@ -131,29 +133,16 @@ async function buildAssessmentReportPDF(doc: PDFKit.PDFDocument, report: Assessm
     // Add competency breakdown section
     addCompetencyBreakdown(doc, reportData);
     
-    // Add detailed questions and responses (if questiions exist)
-    if (reportData.questionDetails && reportData.questionDetails.length > 0) {
-      addDetailedResponses(doc, reportData);
-    }
+    // Add detailed questions and responses
+    addDetailedResponses(doc, reportData);
     
     // Add recommendations section if any
     if (reportData.recommendations && reportData.recommendations.length > 0) {
       addRecommendations(doc, reportData);
     }
     
-    // Important: Add footer with page numbers before finalizing the document
-    // This also ensures we don't add blank pages at the end by going back to the last content page
+    // Add footer with page numbers before finalizing the document
     addFooter(doc);
-    
-    // Force finalize the PDF by ending on the last actual page
-    // This helps prevent any blank pages at the end
-    const pageRange = doc.bufferedPageRange();
-    if (pageRange.count > 0) {
-      // Switch to the last used page
-      doc.switchToPage(pageRange.count - 1);
-    }
-    
-    console.log(`PDF completed with ${doc.bufferedPageRange().count} pages`);
   } catch (error) {
     console.error("Error building assessment report PDF:", error);
     // Re-throw the error to be handled by the caller
@@ -936,15 +925,9 @@ function addCompetencyBreakdown(doc: PDFKit.PDFDocument, reportData: any): void 
  * Adds the detailed responses section to the PDF with enhanced visual representations
  */
 function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
-  // First, check if question details exist - if not, return early
-  if (!reportData.questionDetails || !Array.isArray(reportData.questionDetails) || reportData.questionDetails.length === 0) {
-    return;
-  }
-  
   // Add detailed responses section title with better styling
-  doc.addPage(); // Start on a fresh page to avoid page overflow
-  
-  doc.fontSize(20)
+  doc.moveDown(1)
+     .fontSize(20)
      .font(FONT.BOLD)
      .fillColor('#0f172a')  // Slate-900 for title
      .text('Detailed Question Responses', { align: 'center' });
@@ -956,6 +939,15 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
      .lineTo(titleX + titleWidth, doc.y)
      .strokeColor('#e2e8f0')
      .stroke();
+  
+  // Check if question details exist
+  if (!reportData.questionDetails || reportData.questionDetails.length === 0) {
+    doc.fontSize(12)
+       .font(FONT.NORMAL)
+       .fillColor('#64748b')  // Slate-500 for message
+       .text('No detailed question responses available.', { align: 'center' });
+    return;
+  }
   
   // Add explanation for rating scale in a styled box
   doc.moveDown(1);
@@ -2164,17 +2156,14 @@ function addRecommendations(doc: PDFKit.PDFDocument, reportData: any): void {
  * Adds the footer with page numbers and copyright information to each page
  */
 function addFooter(doc: PDFKit.PDFDocument): void {
-  // Get the correct page range from the buffer - this runs before doc.end() is called
+  // Get the correct page range from the buffer
   const pageRange = doc.bufferedPageRange();
   const startPage = pageRange.start;
   const totalPages = pageRange.count;
   const currentYear = new Date().getFullYear();
   
-  // Check for any blank/empty pages (those with little to no content)
-  // and only add footers to pages with actual content
   for (let i = 0; i < totalPages; i++) {
     const pageIndex = startPage + i;
-    
     try {
       doc.switchToPage(pageIndex);
       
@@ -2217,10 +2206,5 @@ function addFooter(doc: PDFKit.PDFDocument): void {
       // Continue with the next page if there's an error
       continue;
     }
-  }
-  
-  // Return to the last content page to avoid creating a blank ending page
-  if (totalPages > 0) {
-    doc.switchToPage(totalPages - 1);
   }
 }
