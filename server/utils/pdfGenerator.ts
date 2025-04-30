@@ -131,16 +131,29 @@ async function buildAssessmentReportPDF(doc: PDFKit.PDFDocument, report: Assessm
     // Add competency breakdown section
     addCompetencyBreakdown(doc, reportData);
     
-    // Add detailed questions and responses
-    addDetailedResponses(doc, reportData);
+    // Add detailed questions and responses (if questiions exist)
+    if (reportData.questionDetails && reportData.questionDetails.length > 0) {
+      addDetailedResponses(doc, reportData);
+    }
     
     // Add recommendations section if any
     if (reportData.recommendations && reportData.recommendations.length > 0) {
       addRecommendations(doc, reportData);
     }
     
-    // Add footer with page numbers before finalizing the document
+    // Important: Add footer with page numbers before finalizing the document
+    // This also ensures we don't add blank pages at the end by going back to the last content page
     addFooter(doc);
+    
+    // Force finalize the PDF by ending on the last actual page
+    // This helps prevent any blank pages at the end
+    const pageRange = doc.bufferedPageRange();
+    if (pageRange.count > 0) {
+      // Switch to the last used page
+      doc.switchToPage(pageRange.count - 1);
+    }
+    
+    console.log(`PDF completed with ${doc.bufferedPageRange().count} pages`);
   } catch (error) {
     console.error("Error building assessment report PDF:", error);
     // Re-throw the error to be handled by the caller
@@ -923,9 +936,15 @@ function addCompetencyBreakdown(doc: PDFKit.PDFDocument, reportData: any): void 
  * Adds the detailed responses section to the PDF with enhanced visual representations
  */
 function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
+  // First, check if question details exist - if not, return early
+  if (!reportData.questionDetails || !Array.isArray(reportData.questionDetails) || reportData.questionDetails.length === 0) {
+    return;
+  }
+  
   // Add detailed responses section title with better styling
-  doc.moveDown(1)
-     .fontSize(20)
+  doc.addPage(); // Start on a fresh page to avoid page overflow
+  
+  doc.fontSize(20)
      .font(FONT.BOLD)
      .fillColor('#0f172a')  // Slate-900 for title
      .text('Detailed Question Responses', { align: 'center' });
@@ -937,15 +956,6 @@ function addDetailedResponses(doc: PDFKit.PDFDocument, reportData: any): void {
      .lineTo(titleX + titleWidth, doc.y)
      .strokeColor('#e2e8f0')
      .stroke();
-  
-  // Check if question details exist
-  if (!reportData.questionDetails || reportData.questionDetails.length === 0) {
-    doc.fontSize(12)
-       .font(FONT.NORMAL)
-       .fillColor('#64748b')  // Slate-500 for message
-       .text('No detailed question responses available.', { align: 'center' });
-    return;
-  }
   
   // Add explanation for rating scale in a styled box
   doc.moveDown(1);
