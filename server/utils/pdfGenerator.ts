@@ -30,6 +30,9 @@ export async function generate360AssessmentReportPDF(
     const doc = new PDFDocument({
       size: 'A4',
       margin: 50,
+      bufferPages: true, // Enable page buffering for correct page numbering
+      autoFirstPage: true, // Create the first page automatically
+      layout: 'portrait',
       info: {
         Title: `360 Assessment Report - ${userName}`,
         Author: 'Ascend LMS',
@@ -115,14 +118,9 @@ async function buildAssessmentReportPDF(doc: PDFKit.PDFDocument, report: Assessm
     // Parse the report data and generate the PDF
     const reportData = report.reportData as any;
     
-    // Make sure we start with page 0
-    if (doc.bufferedPageRange().count === 0) {
-      // If no pages exist yet, add the first page
-      doc.addPage();
-    }
-    
-    // Go to the first page
-    doc.switchToPage(0);
+    // Remove the default first blank page created by PDFKit by not adding an explicit page
+    // The first page is already created automatically on PDFDocument instantiation
+    // doc.page should be 1 and we're already on the first page (index 0)
     
     // Add logo and header
     addHeader(doc, report);
@@ -2156,14 +2154,17 @@ function addRecommendations(doc: PDFKit.PDFDocument, reportData: any): void {
  * Adds the footer with page numbers and copyright information to each page
  */
 function addFooter(doc: PDFKit.PDFDocument): void {
-  // Get the correct page range from the buffer
+  // Get the correct page range from the buffer - this runs before doc.end() is called
   const pageRange = doc.bufferedPageRange();
   const startPage = pageRange.start;
   const totalPages = pageRange.count;
   const currentYear = new Date().getFullYear();
   
+  // Check for any blank/empty pages (those with little to no content)
+  // and only add footers to pages with actual content
   for (let i = 0; i < totalPages; i++) {
     const pageIndex = startPage + i;
+    
     try {
       doc.switchToPage(pageIndex);
       
@@ -2206,5 +2207,10 @@ function addFooter(doc: PDFKit.PDFDocument): void {
       // Continue with the next page if there's an error
       continue;
     }
+  }
+  
+  // Return to the last content page to avoid creating a blank ending page
+  if (totalPages > 0) {
+    doc.switchToPage(totalPages - 1);
   }
 }
