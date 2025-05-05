@@ -36,7 +36,6 @@ export async function getUploadUrl(req: Request, res: Response) {
       Key: key,
       ContentType: "application/zip",
     });
-
     // Generate presigned URL
     const uploadUrl = await getSignedUrl(s3Client, command, { 
       expiresIn: 3600,

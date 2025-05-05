@@ -3,14 +3,31 @@ import { useNavigate, Link } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { insertUserSchema } from "@shared/schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useAuth } from "@/hooks/use-auth";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, ChevronRight, Users, LineChart, BrainCircuit, Sparkles, AlertCircle, Eye, EyeOff } from "lucide-react";
+import {
+  Loader2,
+  ChevronRight,
+  Users,
+  LineChart,
+  BrainCircuit,
+  Sparkles,
+  AlertCircle,
+  Eye,
+  EyeOff,
+} from "lucide-react";
 
 export default function AuthPage() {
   const navigate = useNavigate();
@@ -18,25 +35,28 @@ export default function AuthPage() {
   const [loginError, setLoginError] = useState<string | null>(null);
   const [registerError, setRegisterError] = useState<string | null>(null);
   const [showLoginPassword, setShowLoginPassword] = useState<boolean>(false);
-  const [showRegisterPassword, setShowRegisterPassword] = useState<boolean>(false);
+  const [showRegisterPassword, setShowRegisterPassword] =
+    useState<boolean>(false);
 
   const loginForm = useForm({
-    resolver: zodResolver(insertUserSchema.pick({ username: true, password: true })),
+    resolver: zodResolver(
+      insertUserSchema.pick({ username: true, password: true }),
+    ),
     defaultValues: { username: "", password: "" },
   });
 
   const registerForm = useForm({
     resolver: zodResolver(insertUserSchema),
-    defaultValues: { 
-      username: "", 
-      password: "", 
-      displayName: "", 
-      email: "", 
-      userType: "learner" as 'learner' | 'coach' | 'admin',
+    defaultValues: {
+      username: "",
+      password: "",
+      displayName: "",
+      email: "",
+      userType: "learner" as "learner" | "coach" | "admin",
       passwordChangeRequired: true,
       company: "",
       department: "",
-      jobTitle: ""
+      jobTitle: "",
     },
   });
 
@@ -44,10 +64,10 @@ export default function AuthPage() {
     // Check for login success
     if (user) {
       // Check if there's a redirect path stored from login
-      const redirectPath = sessionStorage.getItem('loginRedirectPath');
+      const redirectPath = sessionStorage.getItem("loginRedirectPath");
       if (redirectPath) {
         // Clear the stored path
-        sessionStorage.removeItem('loginRedirectPath');
+        sessionStorage.removeItem("loginRedirectPath");
         // Navigate to the stored path
         navigate(redirectPath);
       } else {
@@ -55,13 +75,13 @@ export default function AuthPage() {
         navigate("/");
       }
     }
-    
+
     // Check for logout success flag
-    const logoutSuccess = sessionStorage.getItem('logoutSuccess');
-    if (logoutSuccess === 'true' && !user) {
+    const logoutSuccess = sessionStorage.getItem("logoutSuccess");
+    if (logoutSuccess === "true" && !user) {
       // Clear the flag
-      sessionStorage.removeItem('logoutSuccess');
-      sessionStorage.removeItem('logoutError');
+      sessionStorage.removeItem("logoutSuccess");
+      sessionStorage.removeItem("logoutError");
     }
   }, [user, navigate]);
 
@@ -70,17 +90,17 @@ export default function AuthPage() {
     try {
       await loginMutation.mutateAsync(data);
     } catch (error) {
-      console.error('Login failed:', error);
-      setLoginError('Invalid username or password. Please try again.');
+      console.error("Login failed:", error);
+      setLoginError("Invalid username or password. Please try again.");
     }
   };
 
-  const handleRegister = async (data: { 
-    username: string; 
-    password: string; 
+  const handleRegister = async (data: {
+    username: string;
+    password: string;
     displayName: string;
     email: string;
-    userType: 'learner' | 'coach' | 'admin';
+    userType: "learner" | "coach" | "admin";
     passwordChangeRequired: boolean;
     company?: string;
     department?: string;
@@ -90,8 +110,10 @@ export default function AuthPage() {
     try {
       await registerMutation.mutateAsync(data);
     } catch (error) {
-      console.error('Registration failed:', error);
-      setRegisterError('Registration failed. This username or email may already be in use.');
+      console.error("Registration failed:", error);
+      setRegisterError(
+        "Registration failed. This username or email may already be in use.",
+      );
     }
   };
 
@@ -110,17 +132,18 @@ export default function AuthPage() {
         <div className="max-w-lg mx-auto">
           <div className="mb-10">
             <div className="mb-4">
-              <img 
-                src="https://lh3.googleusercontent.com/pw/AP1GczPiVp-V_m4N8vViS6JQcVgjjaupX3HT3t9CMSHknMZxarntvAg_lwXxs5DpIDAArJ9713M60mBLXfj0_dTJN_nFvxoY5L70eiCoonNyCxvcewUyX2aq=w2400" 
-                alt="A3CEND" 
-                className="h-20 mb-6" 
+              <img
+                src="https://lh3.googleusercontent.com/pw/AP1GczPiVp-V_m4N8vViS6JQcVgjjaupX3HT3t9CMSHknMZxarntvAg_lwXxs5DpIDAArJ9713M60mBLXfj0_dTJN_nFvxoY5L70eiCoonNyCxvcewUyX2aq=w2400"
+                alt="A3CEND"
+                className="h-20 mb-6"
               />
             </div>
             <h1 className="text-5xl font-bold text-[#028096] leading-tight mb-4">
               <span className="block mt-2">Development Portal</span>
             </h1>
             <p className="text-xl text-gray-600 my-6">
-              Transform your workforce with AI-powered skill assessment and personalized learning experiences.
+              Transform your workforce with AI-powered skill assessment and
+              personalized learning experiences.
             </p>
           </div>
 
@@ -130,38 +153,58 @@ export default function AuthPage() {
                 <Users className="h-6 w-6 text-[#04aac4]" />
               </div>
               <div>
-                <h3 className="text-lg font-semibold text-[#028096]">Collaborative Learning</h3>
-                <p className="text-gray-600 mt-1">Create a culture of continuous improvement through team collaboration.</p>
+                <h3 className="text-lg font-semibold text-[#028096]">
+                  Collaborative Learning
+                </h3>
+                <p className="text-gray-600 mt-1">
+                  Create a culture of continuous improvement through team
+                  collaboration.
+                </p>
               </div>
             </div>
-            
+
             <div className="flex items-start gap-4">
               <div className="bg-[#fa6793]/10 p-3 rounded-xl">
                 <LineChart className="h-6 w-6 text-[#fa6793]" />
               </div>
               <div>
-                <h3 className="text-lg font-semibold text-[#028096]">Skill Assessment</h3>
-                <p className="text-gray-600 mt-1">Identify gaps and opportunities for targeted professional development.</p>
+                <h3 className="text-lg font-semibold text-[#028096]">
+                  Skill Assessment
+                </h3>
+                <p className="text-gray-600 mt-1">
+                  Identify gaps and opportunities for targeted professional
+                  development.
+                </p>
               </div>
             </div>
-            
+
             <div className="flex items-start gap-4">
               <div className="bg-[#04aac4]/10 p-3 rounded-xl">
                 <BrainCircuit className="h-6 w-6 text-[#04aac4]" />
               </div>
               <div>
-                <h3 className="text-lg font-semibold text-[#028096]">AI-Powered Insights</h3>
-                <p className="text-gray-600 mt-1">Advanced analytics and personalized recommendations for optimal growth.</p>
+                <h3 className="text-lg font-semibold text-[#028096]">
+                  AI-Powered Insights
+                </h3>
+                <p className="text-gray-600 mt-1">
+                  Advanced analytics and personalized recommendations for
+                  optimal growth.
+                </p>
               </div>
             </div>
-            
+
             <div className="flex items-start gap-4">
               <div className="bg-[#fa6793]/10 p-3 rounded-xl">
                 <Sparkles className="h-6 w-6 text-[#fa6793]" />
               </div>
               <div>
-                <h3 className="text-lg font-semibold text-[#028096]">Personalized Learning</h3>
-                <p className="text-gray-600 mt-1">Customized learning paths tailored to individual needs and goals.</p>
+                <h3 className="text-lg font-semibold text-[#028096]">
+                  Personalized Learning
+                </h3>
+                <p className="text-gray-600 mt-1">
+                  Customized learning paths tailored to individual needs and
+                  goals.
+                </p>
               </div>
             </div>
           </div>
@@ -171,37 +214,43 @@ export default function AuthPage() {
       {/* Right Section - Authentication */}
       <div className="md:w-1/2 p-10 flex items-center justify-center relative overflow-hidden">
         {/* Background Image with Blue Overlay - positioned more to the left */}
-        <div className="absolute inset-0 bg-cover" style={{
-          backgroundImage: "url('https://lh3.googleusercontent.com/pw/AP1GczProK9DOoqb6q4G_xDL8DkCoLrVrpUD6PFoszWl29xYDVJE_bXtryD2OjjLaA3HiorrBElxpbI_EWt0Yc71anHVkxFoSs3Pt4JU_VvA5i42gHoHvQ11=w2400')",
-          backgroundPosition: "left center"
-        }}></div>
+        <div
+          className="absolute inset-0 bg-cover"
+          style={{
+            backgroundImage:
+              "url('https://lh3.googleusercontent.com/pw/AP1GczProK9DOoqb6q4G_xDL8DkCoLrVrpUD6PFoszWl29xYDVJE_bXtryD2OjjLaA3HiorrBElxpbI_EWt0Yc71anHVkxFoSs3Pt4JU_VvA5i42gHoHvQ11=w2400')",
+            backgroundPosition: "left center",
+          }}
+        ></div>
         <div className="absolute inset-0 bg-[#04aac4]/80"></div>
-        
+
         {/* Abstract background pattern overlay for additional visual interest */}
         <div className="absolute inset-0 opacity-20">
           <div className="absolute top-10 right-10 w-40 h-40 rounded-full bg-[#fa6793]/30"></div>
           <div className="absolute bottom-20 left-20 w-60 h-60 rounded-full bg-[#fa6793]/20"></div>
           <div className="absolute top-1/2 left-1/4 w-20 h-20 rounded-full bg-[#fa6793]/30"></div>
         </div>
-        
+
         <div className="relative z-10 w-full max-w-md">
           <div className="text-white mb-8 text-center">
             <h2 className="text-3xl font-bold">Welcome</h2>
-            <p className="mt-2 text-white/80">Sign in to access your personalized learning experience</p>
+            <p className="mt-2 text-white/80">
+              Sign in to access your personalized learning experience
+            </p>
           </div>
-          
+
           <Card className="border-0 shadow-xl bg-white/10 backdrop-blur-md">
             <CardContent className="pt-6">
               <Tabs defaultValue="login">
                 <TabsList className="grid w-full grid-cols-2 mb-6 bg-white/20">
-                  <TabsTrigger 
-                    value="login" 
-                    className="data-[state=active]:bg-white data-[state=active]:text-[#fa6793] data-[state=inactive]:text-white/90 data-[state=active]:shadow-none rounded-md transition-all py-3"
+                  <TabsTrigger
+                    value="login"
+                    className="data-[state=active]:bg-white data-[state=active]:text-[#fa6793] data-[state=inactive]:text-white/90 data-[state=active]:shadow-none py-3"
                   >
                     Login
                   </TabsTrigger>
-                  <TabsTrigger 
-                    value="register" 
+                  <TabsTrigger
+                    value="register"
                     className="data-[state=active]:bg-white data-[state=active]:text-[#fa6793] data-[state=inactive]:text-white/90 data-[state=active]:shadow-none rounded-md transition-all py-3"
                   >
                     Register
@@ -210,19 +259,24 @@ export default function AuthPage() {
 
                 <TabsContent value="login">
                   <Form {...loginForm}>
-                    <form onSubmit={loginForm.handleSubmit(handleLogin)} className="space-y-5">
+                    <form
+                      onSubmit={loginForm.handleSubmit(handleLogin)}
+                      className="space-y-5"
+                    >
                       <FormField
                         control={loginForm.control}
                         name="username"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-white font-medium">Username or Email</FormLabel>
+                            <FormLabel className="text-white font-medium">
+                              Username or Email
+                            </FormLabel>
                             <FormControl>
-                              <Input 
-                                {...field} 
-                                autoComplete="username" 
+                              <Input
+                                {...field}
+                                autoComplete="username"
                                 className="h-11 bg-white/20 border-0 text-white placeholder:text-white/60 focus-visible:ring-white/30"
-                                placeholder="Enter your username or email" 
+                                placeholder="Enter your username or email"
                               />
                             </FormControl>
                             <FormMessage className="text-red-200" />
@@ -234,22 +288,30 @@ export default function AuthPage() {
                         name="password"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-white font-medium">Password</FormLabel>
+                            <FormLabel className="text-white font-medium">
+                              Password
+                            </FormLabel>
                             <FormControl>
                               <div className="relative">
-                                <Input 
-                                  type={showLoginPassword ? "text" : "password"} 
-                                  {...field} 
-                                  autoComplete="current-password" 
+                                <Input
+                                  type={showLoginPassword ? "text" : "password"}
+                                  {...field}
+                                  autoComplete="current-password"
                                   className="h-11 bg-white/20 border-0 text-white placeholder:text-white/60 focus-visible:ring-white/30 pr-10"
                                   placeholder="Enter your password"
                                 />
                                 <button
                                   type="button"
                                   className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/70 hover:text-white transition-colors focus:outline-none"
-                                  onClick={() => setShowLoginPassword(!showLoginPassword)}
+                                  onClick={() =>
+                                    setShowLoginPassword(!showLoginPassword)
+                                  }
                                   tabIndex={-1}
-                                  aria-label={showLoginPassword ? "Hide password" : "Show password"}
+                                  aria-label={
+                                    showLoginPassword
+                                      ? "Hide password"
+                                      : "Show password"
+                                  }
                                 >
                                   {showLoginPassword ? (
                                     <EyeOff className="h-5 w-5" />
@@ -271,8 +333,8 @@ export default function AuthPage() {
                           </AlertDescription>
                         </Alert>
                       )}
-                      <Button 
-                        type="submit" 
+                      <Button
+                        type="submit"
                         className="w-full h-11 font-medium text-base bg-[#fa6793] text-white hover:bg-[#fa6793]/90 shadow-md group"
                         disabled={loginMutation.isPending}
                       >
@@ -283,8 +345,8 @@ export default function AuthPage() {
                         <ChevronRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
                       </Button>
                       <div className="mt-4 text-center">
-                        <Link 
-                          to="/forgot-password" 
+                        <Link
+                          to="/forgot-password"
                           className="text-white/90 hover:text-white text-sm hover:underline transition-colors"
                         >
                           Forgot your password?
@@ -296,42 +358,54 @@ export default function AuthPage() {
 
                 <TabsContent value="register">
                   <Form {...registerForm}>
-                    <form onSubmit={registerForm.handleSubmit((data) => {
+                    <form
+                      onSubmit={registerForm.handleSubmit((data) => {
                         const formattedData = {
                           ...data,
-                          userType: data.userType as 'learner' | 'coach' | 'admin'
+                          userType: data.userType as
+                            | "learner"
+                            | "coach"
+                            | "admin",
                         };
                         handleRegister(formattedData);
-                      })} className="space-y-4">
+                      })}
+                      className="space-y-4"
+                    >
                       {/* Account Type Selection - Moved to the top */}
                       <FormField
                         control={registerForm.control}
                         name="userType"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-white font-medium">Account Type</FormLabel>
+                            <FormLabel className="text-white font-medium">
+                              Account Type
+                            </FormLabel>
                             <div className="flex gap-4 mt-2">
                               <div
                                 className={`border rounded-lg p-3 flex-1 text-center cursor-pointer transition-all ${
-                                  field.value === 'learner'
-                                    ? 'border-white bg-white/30 text-white'
-                                    : 'border-white/30 text-white/80 hover:bg-white/10'
+                                  field.value === "learner"
+                                    ? "border-white bg-white/30 text-white"
+                                    : "border-white/30 text-white/80 hover:bg-white/10"
                                 }`}
-                                onClick={() => field.onChange('learner')}
+                                onClick={() => field.onChange("learner")}
                               >
                                 <div className="font-medium">Learner</div>
-                                <div className="text-xs text-white/80 mt-1">Take courses & assessments</div>
+                                <div className="text-xs text-white/80 mt-1">
+                                  Take courses & assessments
+                                </div>
                               </div>
                               <div
                                 className={`border rounded-lg p-3 flex-1 text-center cursor-pointer transition-all ${
-                                  field.value === 'coach'
-                                    ? 'border-white bg-white/30 text-white'
-                                    : 'border-white/30 text-white/80 hover:bg-white/10'
+                                  field.value === "coach"
+                                    ? "border-white bg-white/30 text-white"
+                                    : "border-white/30 text-white/80 hover:bg-white/10"
                                 }`}
-                                onClick={() => field.onChange('coach')}
+                                onClick={() => field.onChange("coach")}
                               >
                                 <div className="font-medium">Coach</div>
-                                <div className="text-xs text-white/80 mt-1">Mentor & guide learners</div>
+                                <div className="text-xs text-white/80 mt-1">
+                                  Mentor & guide learners
+                                </div>
                               </div>
                             </div>
                             <FormMessage className="text-red-200" />
@@ -345,10 +419,12 @@ export default function AuthPage() {
                         name="displayName"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-white font-medium">Full Name</FormLabel>
+                            <FormLabel className="text-white font-medium">
+                              Full Name
+                            </FormLabel>
                             <FormControl>
-                              <Input 
-                                {...field} 
+                              <Input
+                                {...field}
                                 className="h-11 bg-white/20 border-0 text-white placeholder:text-white/60 focus-visible:ring-white/30"
                                 placeholder="Enter your full name"
                               />
@@ -362,12 +438,14 @@ export default function AuthPage() {
                         name="email"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-white font-medium">Email</FormLabel>
+                            <FormLabel className="text-white font-medium">
+                              Email
+                            </FormLabel>
                             <FormControl>
-                              <Input 
-                                {...field} 
+                              <Input
+                                {...field}
                                 type="email"
-                                autoComplete="email" 
+                                autoComplete="email"
                                 className="h-11 bg-white/20 border-0 text-white placeholder:text-white/60 focus-visible:ring-white/30"
                                 placeholder="Enter your email address"
                               />
@@ -381,11 +459,13 @@ export default function AuthPage() {
                         name="username"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-white font-medium">Username</FormLabel>
+                            <FormLabel className="text-white font-medium">
+                              Username
+                            </FormLabel>
                             <FormControl>
-                              <Input 
-                                {...field} 
-                                autoComplete="username" 
+                              <Input
+                                {...field}
+                                autoComplete="username"
                                 className="h-11 bg-white/20 border-0 text-white placeholder:text-white/60 focus-visible:ring-white/30"
                                 placeholder="Choose a username"
                               />
@@ -399,22 +479,34 @@ export default function AuthPage() {
                         name="password"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-white font-medium">Password</FormLabel>
+                            <FormLabel className="text-white font-medium">
+                              Password
+                            </FormLabel>
                             <FormControl>
                               <div className="relative">
-                                <Input 
-                                  type={showRegisterPassword ? "text" : "password"} 
-                                  {...field} 
-                                  autoComplete="new-password" 
+                                <Input
+                                  type={
+                                    showRegisterPassword ? "text" : "password"
+                                  }
+                                  {...field}
+                                  autoComplete="new-password"
                                   className="h-11 bg-white/20 border-0 text-white placeholder:text-white/60 focus-visible:ring-white/30 pr-10"
                                   placeholder="Create a password"
                                 />
                                 <button
                                   type="button"
                                   className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/70 hover:text-white transition-colors focus:outline-none"
-                                  onClick={() => setShowRegisterPassword(!showRegisterPassword)}
+                                  onClick={() =>
+                                    setShowRegisterPassword(
+                                      !showRegisterPassword,
+                                    )
+                                  }
                                   tabIndex={-1}
-                                  aria-label={showRegisterPassword ? "Hide password" : "Show password"}
+                                  aria-label={
+                                    showRegisterPassword
+                                      ? "Hide password"
+                                      : "Show password"
+                                  }
                                 >
                                   {showRegisterPassword ? (
                                     <EyeOff className="h-5 w-5" />
@@ -428,7 +520,7 @@ export default function AuthPage() {
                           </FormItem>
                         )}
                       />
-                      
+
                       {/* Additional fields for learner registration */}
                       {registerForm.watch("userType") === "learner" && (
                         <>
@@ -437,10 +529,12 @@ export default function AuthPage() {
                             name="company"
                             render={({ field }) => (
                               <FormItem>
-                                <FormLabel className="text-white font-medium">Company</FormLabel>
+                                <FormLabel className="text-white font-medium">
+                                  Company
+                                </FormLabel>
                                 <FormControl>
-                                  <Input 
-                                    {...field} 
+                                  <Input
+                                    {...field}
                                     className="h-11 bg-white/20 border-0 text-white placeholder:text-white/60 focus-visible:ring-white/30"
                                     placeholder="Enter your company name"
                                   />
@@ -449,16 +543,18 @@ export default function AuthPage() {
                               </FormItem>
                             )}
                           />
-                          
+
                           <FormField
                             control={registerForm.control}
                             name="department"
                             render={({ field }) => (
                               <FormItem>
-                                <FormLabel className="text-white font-medium">Department</FormLabel>
+                                <FormLabel className="text-white font-medium">
+                                  Department
+                                </FormLabel>
                                 <FormControl>
-                                  <Input 
-                                    {...field} 
+                                  <Input
+                                    {...field}
                                     className="h-11 bg-white/20 border-0 text-white placeholder:text-white/60 focus-visible:ring-white/30"
                                     placeholder="Enter your department"
                                   />
@@ -467,16 +563,18 @@ export default function AuthPage() {
                               </FormItem>
                             )}
                           />
-                          
+
                           <FormField
                             control={registerForm.control}
                             name="jobTitle"
                             render={({ field }) => (
                               <FormItem>
-                                <FormLabel className="text-white font-medium">Job Title</FormLabel>
+                                <FormLabel className="text-white font-medium">
+                                  Job Title
+                                </FormLabel>
                                 <FormControl>
-                                  <Input 
-                                    {...field} 
+                                  <Input
+                                    {...field}
                                     className="h-11 bg-white/20 border-0 text-white placeholder:text-white/60 focus-visible:ring-white/30"
                                     placeholder="Enter your job title"
                                   />
@@ -495,8 +593,8 @@ export default function AuthPage() {
                           </AlertDescription>
                         </Alert>
                       )}
-                      <Button 
-                        type="submit" 
+                      <Button
+                        type="submit"
                         className="w-full h-11 mt-6 font-medium text-base bg-[#fa6793] text-white hover:bg-[#fa6793]/90 shadow-md group"
                         disabled={registerMutation.isPending}
                       >

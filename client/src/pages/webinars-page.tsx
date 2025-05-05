@@ -961,7 +961,7 @@ function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSu
 }) {
   const { toast } = useToast();
   
-  // Create webinar update schema based on create schema
+// Create webinar update schema based on create schema
   const webinarUpdateSchema = createWebinarSchema.extend({
     prerequisites: z.object({
       requiredSkills: z.array(z.number()),
