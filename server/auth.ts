@@ -71,10 +71,7 @@ async function assignDefaultAssessmentsToUser(userId: number) {
 
 async function comparePasswords(supplied: string, stored: string) {
   try {
-    console.log("[Auth] Comparing passwords:", {
-      supplied: supplied.substring(0, 3) + '...',  // Log only first 3 chars for security
-      stored: stored.substring(0, 3) + '...'
-    });
+  
 
     // Normal password comparison logic
     const [storedHash, salt] = stored.split(".");
@@ -139,19 +136,16 @@ export function setupAuth(app: Express) {
   );
 
   passport.serializeUser((user, done) => {
-    console.log("[Auth] Serializing user:", user.id);
     done(null, user.id);
   });
 
   passport.deserializeUser(async (id: number, done) => {
     try {
-      console.log("[Auth] Deserializing user:", id);
       const user = await storage.getUser(id);
       if (!user) {
         console.log("[Auth] User not found during deserialization:", id);
         return done(null, false);
       }
-      console.log("[Auth] User deserialized successfully:", user.id);
       done(null, user);
     } catch (err) {
       console.error("[Auth] Deserialization error:", err);

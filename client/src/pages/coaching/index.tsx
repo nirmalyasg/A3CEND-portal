@@ -6,45 +6,79 @@ import { useAuth } from "@/hooks/use-auth";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Loader2, Calendar, Clock, Video, Eye, Edit, AlertCircle, CheckCircle, AlertTriangle } from "lucide-react";
+import {
+  Loader2,
+  Calendar,
+  Clock,
+  Video,
+  Eye,
+  Edit,
+  AlertCircle,
+  CheckCircle,
+  AlertTriangle,
+} from "lucide-react";
 import { useCoachCheck } from "@/components/coaching/coach-check";
 import MyCoach from "@/components/coaching/my-coach";
 import { format, isFuture, isPast } from "date-fns";
-
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { EditSessionForm } from "../coaching-sessions";
 // SessionsList component to display coaching sessions
 function SessionsList() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [selectedSession, setSelectedSession] =
+    useState<CoachingSession | null>(null);
 
   // Fetch user's coaching sessions
-  const { data: sessionsResponse, isLoading } = useQuery<{ success: boolean, data: CoachingSession[] }>({
+  const { data: sessionsResponse, isLoading } = useQuery<{
+    success: boolean;
+    data: CoachingSession[];
+  }>({
     queryKey: ["/api/coaching-sessions"],
   });
-  
+
   // Extract the sessions from the API response
   const sessions = sessionsResponse?.success ? sessionsResponse.data : [];
 
   // Group sessions by status and date
   const upcomingSessions = sessions
-    ?.filter(s => isFuture(new Date(s.scheduledAt)) && s.status !== 'cancelled')
-    .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
-  
+    ?.filter(
+      (s) => isFuture(new Date(s.scheduledAt)) && s.status !== "cancelled",
+    )
+    .sort(
+      (a, b) =>
+        new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime(),
+    );
+
   // Mark past sessions as completed for display purposes
   const pastSessions = sessions
-    ?.filter(s => isPast(new Date(s.scheduledAt)) && s.status !== 'cancelled')
-    .map(session => ({
+    ?.filter((s) => isPast(new Date(s.scheduledAt)) && s.status !== "cancelled")
+    .map((session) => ({
       ...session,
-      status: 'completed' // Override status for past sessions
+      status: "completed", // Override status for past sessions
     }))
-    .sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime());
-  
+    .sort(
+      (a, b) =>
+        new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime(),
+    );
+
   const cancelledSessions = sessions
-    ?.filter(s => s.status === 'cancelled')
-    .sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime());
+    ?.filter((s) => s.status === "cancelled")
+    .sort(
+      (a, b) =>
+        new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime(),
+    );
 
   // Handle edit session click
   const handleEditSession = (session: CoachingSession) => {
-    navigate(`/coaching/sessions/${session.id}/edit`);
+    // navigate(`/coaching/sessions/${session.id}/edit`);
+    setSelectedSession(session);
   };
 
   if (isLoading) {
@@ -59,65 +93,88 @@ function SessionsList() {
     <div>
       <div className="flex justify-between items-center mb-4">
         <h2 className="text-xl font-semibold">My Coaching Sessions</h2>
-        <Button 
+        <Button
           variant="outline"
           onClick={() => navigate("/coaching/sessions")}
         >
           View All Sessions
         </Button>
       </div>
-      
+      <Dialog
+        open={!!selectedSession}
+        onOpenChange={(open) => !open && setSelectedSession(null)}
+      >
+        <DialogContent
+          className="max-w-2xl"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <DialogHeader>
+            <DialogTitle>Edit Coaching Session</DialogTitle>
+          </DialogHeader>
+          {selectedSession && (
+            <EditSessionForm
+              session={selectedSession}
+              onUpdated={() => setSelectedSession(null)}
+              onCancel={() => setSelectedSession(null)}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
       <Tabs defaultValue="upcoming" className="mt-4">
         <TabsList className="inline-flex p-1 bg-blue-50 rounded-lg">
-          <TabsTrigger 
-            value="upcoming" 
+          <TabsTrigger
+            value="upcoming"
             className="rounded-md px-4 py-2 data-[state=active]:bg-white data-[state=active]:text-[#04aac4] text-gray-600 transition-all"
           >
             Upcoming
           </TabsTrigger>
-          <TabsTrigger 
-            value="past" 
+          <TabsTrigger
+            value="past"
             className="rounded-md px-4 py-2 data-[state=active]:bg-white data-[state=active]:text-[#04aac4] text-gray-600 transition-all"
           >
             Past
           </TabsTrigger>
-          <TabsTrigger 
-            value="cancelled" 
+          <TabsTrigger
+            value="cancelled"
             className="rounded-md px-4 py-2 data-[state=active]:bg-white data-[state=active]:text-[#04aac4] text-gray-600 transition-all"
           >
             Cancelled
           </TabsTrigger>
         </TabsList>
-        
+
         <TabsContent value="upcoming" className="mt-4">
           {upcomingSessions?.length === 0 ? (
             <div className="text-center py-10">
-              <p className="text-muted-foreground">You don't have any upcoming coaching sessions.</p>
-              <Button 
-                className="mt-4 bg-[#fa6793] hover:bg-[#fa6793]/90 text-white" 
-                onClick={() => navigate("/coaching/sessions/schedule")}
+              <p className="text-muted-foreground">
+                You don't have any upcoming coaching sessions.
+              </p>
+              {/* <Button
+                className="mt-4 bg-[#fa6793] hover:bg-[#fa6793]/90 text-white"
+              onClick={() => navigate("/coaching/sessions/schedule")}
               >
                 <Calendar className="mr-2 h-4 w-4" />
                 Schedule a Session
-              </Button>
+              </Button> */}
             </div>
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
               {upcomingSessions.map((session) => (
-                <SessionCard 
-                  key={session.id} 
-                  session={session} 
+                <SessionCard
+                  key={session.id}
+                  session={session}
                   onEditSession={handleEditSession}
                 />
               ))}
             </div>
           )}
         </TabsContent>
-        
+
         <TabsContent value="past" className="mt-4">
           {pastSessions?.length === 0 ? (
             <div className="text-center py-10">
-              <p className="text-muted-foreground">You don't have any past coaching sessions.</p>
+              <p className="text-muted-foreground">
+                You don't have any past coaching sessions.
+              </p>
             </div>
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
@@ -127,11 +184,13 @@ function SessionsList() {
             </div>
           )}
         </TabsContent>
-        
+
         <TabsContent value="cancelled" className="mt-4">
           {cancelledSessions?.length === 0 ? (
             <div className="text-center py-10">
-              <p className="text-muted-foreground">You don't have any cancelled coaching sessions.</p>
+              <p className="text-muted-foreground">
+                You don't have any cancelled coaching sessions.
+              </p>
             </div>
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
@@ -147,29 +206,29 @@ function SessionsList() {
 }
 
 // SessionCard component to display individual coaching session
-function SessionCard({ 
-  session, 
-  onEditSession 
-}: { 
-  session: CoachingSession; 
+function SessionCard({
+  session,
+  onEditSession,
+}: {
+  session: CoachingSession;
   onEditSession?: (session: CoachingSession) => void;
 }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const isUpcoming = isFuture(new Date(session.scheduledAt));
-  const isCancelled = session.status === 'cancelled';
-  const isCompleted = session.status === 'completed';
-  
+  const isCancelled = session.status === "cancelled";
+  const isCompleted = session.status === "completed";
+
   // Format the date and time for display
-  const formattedDate = format(new Date(session.scheduledAt), 'MMMM d, yyyy');
-  const formattedTime = format(new Date(session.scheduledAt), 'h:mm a');
-  
+  const formattedDate = format(new Date(session.scheduledAt), "MMMM d, yyyy");
+  const formattedTime = format(new Date(session.scheduledAt), "h:mm a");
+
   // Calculate days remaining
   const now = new Date();
   const sessionTime = new Date(session.scheduledAt);
   const diffMs = sessionTime.getTime() - now.getTime();
   const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-  
+
   // Determine status badge color and text
   let statusBadge = null;
   if (isCancelled) {
@@ -194,19 +253,19 @@ function SessionCard({
       </div>
     );
   }
-  
+
   return (
-    <div className={`border rounded-md overflow-hidden ${
-      isCancelled ? 'bg-gray-50' : 
-      isCompleted ? 'bg-white' : 
-      'bg-white'
-    }`}>
+    <div
+      className={`border rounded-md overflow-hidden ${
+        isCancelled ? "bg-gray-50" : isCompleted ? "bg-white" : "bg-white"
+      }`}
+    >
       <div className="p-3">
         <div className="flex items-center justify-between">
           <div className="text-lg font-semibold">Session with Coach</div>
           {statusBadge}
         </div>
-        
+
         <div className="flex gap-1 items-center mt-2">
           <Calendar className="h-4 w-4 text-gray-500" />
           <span>{formattedDate}</span>
@@ -214,45 +273,52 @@ function SessionCard({
           <span>{formattedTime}</span>
           <span className="ml-1">{session.duration} minutes</span>
         </div>
-        
+
         {isUpcoming && (
           <div className="mt-1 text-sm text-[#fa6793]">
             {diffDays > 0 && `${diffDays} days remaining`}
           </div>
         )}
-        
+
         <div className="text-sm mt-3 p-2 bg-blue-50 rounded">
           <div className="font-medium">
-            {session.meetingType === 'jitsi' ? 'In-App Meeting' : 
-             session.meetingType === 'teams' ? 'Microsoft Teams Meeting' : 
-             'Online Meeting'}
+            {session.meetingType === "jitsi"
+              ? "In-App Meeting"
+              : session.meetingType === "teams"
+                ? "Microsoft Teams Meeting"
+                : "Online Meeting"}
           </div>
           <div className="text-xs text-gray-600 mt-1">
             Join the coaching session online
           </div>
-          
+
           {/* Display meeting URL */}
           {session.meetingUrl && (
             <div className="mt-2 p-2 bg-white rounded overflow-hidden border border-blue-100">
-              <p className="text-xs text-gray-600 font-mono truncate" title={session.meetingUrl}>
-                {session.meetingUrl.length > 40 
-                  ? `${session.meetingUrl.substring(0, 40)}...` 
-                  : session.meetingUrl
-                }
+              <p
+                className="text-xs text-gray-600 font-mono truncate"
+                title={session.meetingUrl}
+              >
+                {session.meetingUrl.length > 40
+                  ? `${session.meetingUrl.substring(0, 40)}...`
+                  : session.meetingUrl}
               </p>
             </div>
           )}
-          
+
           {/* Join meeting button for upcoming sessions */}
           {isUpcoming && (
-            <Button 
-              className="w-full mt-2 bg-green-600 hover:bg-green-700 text-white" 
+            <Button
+              className="w-full mt-2 bg-green-600 hover:bg-green-700 text-white"
               size="sm"
               asChild
             >
-              <a 
-                href={session.meetingUrl || `https://meet.jit.si/a3cend-coaching-${session.id}`} 
-                target="_blank" 
+              <a
+                href={
+                  session.meetingUrl ||
+                  `https://meet.jit.si/a3cend-coaching-${session.id}`
+                }
+                target="_blank"
                 rel="noopener noreferrer"
               >
                 <Video className="mr-2 h-4 w-4" />
@@ -261,7 +327,7 @@ function SessionCard({
             </Button>
           )}
         </div>
-        
+
         <div className="flex mt-4 gap-2">
           <Button
             variant="secondary"
@@ -272,12 +338,11 @@ function SessionCard({
             <Eye className="mr-2 h-4 w-4" />
             View Details
           </Button>
-          
           {isUpcoming && onEditSession && (
             <Button
               variant="outline"
               size="sm"
-              className="flex-1 border-[#fa6793] text-[#fa6793] hover:bg-pink-50"
+              className="flex-1 border-[#fa6793] text-[#fa6793] hover:bg-pink-50 hover:text-[#c02558]"
               onClick={() => onEditSession(session)}
             >
               <Edit className="mr-2 h-4 w-4" />
@@ -293,25 +358,25 @@ function SessionCard({
 export default function CoachingPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  
+
   // Use the coach check hook to determine if user has assigned coaches
   const { hasAssignedCoach, isLoading: checkingCoach } = useCoachCheck();
-  
+
   // We no longer fetch all coaches when user doesn't have assigned coaches
   // as per the requirement to not show any coaches in that case
   const { isLoading: loadingAllCoaches } = useQuery<Coach[]>({
     queryKey: ["/api/coaches"],
     enabled: false, // Disable this query as we don't want to fetch all coaches anymore
   });
-  
+
   // We also don't need skills for filtering when not showing coaches
   const { isLoading: loadingSkills } = useQuery<Skill[]>({
     queryKey: ["/api/skills"],
     enabled: false, // Disable this query as we don't need skills anymore
   });
-  
+
   const isLoading = checkingCoach || loadingAllCoaches || loadingSkills;
-  
+
   if (isLoading) {
     return (
       <DashboardLayout>
@@ -321,7 +386,7 @@ export default function CoachingPage() {
       </DashboardLayout>
     );
   }
-  
+
   return (
     <DashboardLayout>
       <div className="p-6">
@@ -329,29 +394,29 @@ export default function CoachingPage() {
           <div>
             <h1 className="text-2xl font-bold">Coaching</h1>
             <p className="text-muted-foreground">
-              {hasAssignedCoach 
-                ? "View your assigned coach and schedule coaching sessions" 
+              {hasAssignedCoach
+                ? "View your assigned coach and schedule coaching sessions"
                 : "Browse available coaches and schedule coaching sessions"}
             </p>
           </div>
         </div>
-        
+
         <Tabs defaultValue="coaches" className="space-y-4">
           <TabsList className="inline-flex p-1 bg-blue-50 rounded-lg">
-            <TabsTrigger 
-              value="coaches" 
+            <TabsTrigger
+              value="coaches"
               className="rounded-md px-4 py-2 data-[state=active]:bg-white data-[state=active]:text-[#04aac4] text-gray-600 transition-all"
             >
               {hasAssignedCoach ? "My Coach" : "Available Coaches"}
             </TabsTrigger>
-            <TabsTrigger 
-              value="sessions" 
+            <TabsTrigger
+              value="sessions"
               className="rounded-md px-4 py-2 data-[state=active]:bg-white data-[state=active]:text-[#04aac4] text-gray-600 transition-all"
             >
               My Sessions
             </TabsTrigger>
           </TabsList>
-          
+
           <TabsContent value="coaches" className="space-y-4">
             {/* Show assigned coach if the user has one, otherwise show no coaches available message */}
             {hasAssignedCoach ? (
@@ -364,7 +429,7 @@ export default function CoachingPage() {
               </div>
             )}
           </TabsContent>
-          
+
           <TabsContent value="sessions">
             {/* Load and display sessions */}
             <SessionsList />

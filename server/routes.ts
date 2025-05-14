@@ -9,14 +9,29 @@ import { coachingRouter } from "./routes/coaching-routes";
 import { goalsRouter } from "./routes/goals";
 import express from "express";
 import session from "express-session";
-import { testS3Connection, testBucketPath, checkFileExistsInS3 } from "./utils/s3";
-import { coachCohorts, cohortCoaches, coaches, webinars, coachingSessions, developmentPlans, developmentGoals } from "@shared/schema";
+import {
+  testS3Connection,
+  testBucketPath,
+  checkFileExistsInS3,
+} from "./utils/s3";
+import {sessionNotes,
+  coachCohorts,
+  cohortCoaches,
+  coaches,
+  webinars,
+  coachingSessions,
+  developmentPlans,
+  developmentGoals,
+} from "@shared/schema";
 import { db } from "./db";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql,inArray } from "drizzle-orm";
 import fileUpload from "express-fileupload";
 import { uploadCourseContent, generateSignedUrl } from "./utils/s3";
 import fs from "fs";
-import { summarizeCourseContent, analyzeCourseContentRelevance } from "./utils/openai";
+import {
+  summarizeCourseContent,
+  analyzeCourseContentRelevance,
+} from "./utils/openai";
 import { insertCourseContentSchema } from "@shared/schema";
 import { linkedInRouter } from "./routes/linkedin";
 import { calendarRouter } from "./routes/calendar";
@@ -28,7 +43,7 @@ import { userProfileImageRouter } from "./routes/user-profile-image"; // User pr
 import { assessment360Router } from "./routes/assessment-360"; // 360 assessment routes
 import assessment360DebugRouter from "./routes/assessment-360-debug"; // Debug router for 360 assessment download
 import { assessmentInsightsRouter } from "./routes/assessment-insights"; // Assessment insights for profiles
-import { assessmentReportRouter } from "./routes/assessment-report"; // Assessment report routes 
+import { assessmentReportRouter } from "./routes/assessment-report"; // Assessment report routes
 import { debugAssessmentRouter } from "./routes/debug-assessment"; // Original debugging tools for assessment
 import { debugAssessmentImprovedRouter } from "./routes/debug-assessment-improved"; // Improved debugging tools for assessment
 import { s3ReportsRouter } from "./routes/s3-reports"; // S3 assessment reports router
@@ -67,18 +82,19 @@ import testRoutes from "./routes/test-routes"; // Test routes for calendar funct
 import { testCalendarRouter } from "./routes/test-calendar-routes"; // Test calendar routes
 
 import { createKnowledgeBase, testKnowledgeBase } from "./utils/bedrock";
-import { BUCKET_NAME } from "./config"; 
+import { BUCKET_NAME } from "./config";
 import { listAvailableS3Buckets, validateBucketAccess } from "./utils/s3";
 import { createTeamsMeeting } from "./utils/teams";
 import { SessionData } from "./utils/session";
 import OpenAI from "openai";
 
-
 // Use the getFileContentFromS3 helper from s3.ts instead of implementing it here
 import { getFileContentFromS3 } from "./utils/s3";
 
 // Add testS3ContentAccess function
-async function testS3ContentAccess(courseId: number): Promise<{ success: boolean; message: string }> {
+async function testS3ContentAccess(
+  courseId: number,
+): Promise<{ success: boolean; message: string }> {
   try {
     // Get file content from S3
     console.log("[S3 Test] Testing content access for course:", courseId);
@@ -95,37 +111,42 @@ async function testS3ContentAccess(courseId: number): Promise<{ success: boolean
         const fileContent = await getFileContentFromS3(content.fileKey);
         if (fileContent) validContentCount++;
       } catch (error) {
-        console.error(`[S3 Test] Error accessing content ${content.id}:`, error);
+        console.error(
+          `[S3 Test] Error accessing content ${content.id}:`,
+          error,
+        );
       }
     }
 
     return {
       success: validContentCount > 0,
-      message: validContentCount > 0 ?
-        `Successfully accessed ${validContentCount} content items` :
-        "No content could be accessed"
+      message:
+        validContentCount > 0
+          ? `Successfully accessed ${validContentCount} content items`
+          : "No content could be accessed",
     };
   } catch (error) {
     console.error("[S3 Test] Error:", error);
     return {
       success: false,
-      message: error instanceof Error ? error.message : "Failed to test content access"
+      message:
+        error instanceof Error
+          ? error.message
+          : "Failed to test content access",
     };
   }
 }
 
-
 //Helper function to check all required permissions
 async function checkAllRequiredPermissions() {
-    const s3Result = await testS3Connection();
-    const bedrockResult = await testKnowledgeBase(123); // Use any number as course ID for testing
+  const s3Result = await testS3Connection();
+  const bedrockResult = await testKnowledgeBase(123); // Use any number as course ID for testing
 
-    return {
-        s3: s3Result,
-        bedrock: bedrockResult
-    };
+  return {
+    s3: s3Result,
+    bedrock: bedrockResult,
+  };
 }
-
 
 export function registerRoutes(app: Express): Server {
   // IMPORTANT: We're not using global fileUpload middleware anymore
@@ -144,8 +165,8 @@ export function registerRoutes(app: Express): Server {
     store: storage.sessionStore,
     cookie: {
       secure: app.get("env") === "production",
-      maxAge: 24 * 60 * 60 * 1000 // 24 hours
-    }
+      maxAge: 24 * 60 * 60 * 1000, // 24 hours
+    },
   };
 
   if (app.get("env") === "production") {
@@ -168,148 +189,172 @@ export function registerRoutes(app: Express): Server {
   app.use("/api/lominger", lomingerRouter); // Lominger competencies routes
   app.use("/api/goals", goalsRouter); // User goals routes
   // Mount 360 assessment router - adding path parameter to avoid Express path collision
-  app.use("/api/assessments-360", (req, res, next) => {
-    console.log(`[360 Assessment Router] Path: ${req.path}, Method: ${req.method}, User: ${req.user?.id}`);
-    next();
-  }, assessment360Router); // 360 assessment routes
-  
+  app.use(
+    "/api/assessments-360",
+    (req, res, next) => {
+      console.log(
+        `[360 Assessment Router] Path: ${req.path}, Method: ${req.method}, User: ${req.user?.id}`,
+      );
+      next();
+    },
+    assessment360Router,
+  ); // 360 assessment routes
+
   // Mount 360 assessment debug router for download troubleshooting
   app.use("/api/assessments-360-debug", assessment360DebugRouter);
-  
+
   // Mount assessment insights router for profile integration
   app.use("/api/assessment-insights", assessmentInsightsRouter);
-  
+
   // Mount assessment report router
   app.use("/api/assessment-reports", assessmentReportRouter);
-  
+
   // Mount user-specific assessment insights for profile page
   app.use("/api/user-assessment-insights", userAssessmentInsightsRouter);
-  
+
   // Mount debug assessment tools (admin only)
   app.use("/api/debug-assessment", debugAssessmentRouter);
-  
+
   // Mount improved debug assessment tools (authentication required)
   app.use("/api/debug-assessment-improved", debugAssessmentImprovedRouter);
 
   // Mount S3 reports router for fetching assessment reports
   app.use("/api/s3-reports", s3ReportsRouter);
-  
+
   // Mount reports router for PDF generation and download
   app.use("/api/reports", reportsRouter);
-  
+
   // Mount assessment report summaries router for report summaries
   app.use("/api/assessment-report-summaries", assessmentReportSummariesRouter);
-  
+
   // Mount test focus areas router for debugging
   app.use("/api/test-focus-areas", testFocusAreasRouter);
-  
+
   // Mount test calendar routes for testing calendar functionality
   app.use("/api/test-calendar", testCalendarRouter);
-  
+
   // Mount coach linked goals router for viewing learner's goals linked to coaching sessions
   app.use("/api/coach-linked-goals", coachesLinkedGoalsRouter);
-  
+
   // Mount test endpoints for calendar whitelist and Gmail compatibility testing
   app.use("/api/test-endpoints", testRouter);
-  
+
   // Register transcript routes for Teams and Jitsi meeting integration
   registerTranscriptRoutes(app);
-  
+
   // Create dedicated direct endpoints for minimal development plans
   // This is to ensure the development plan creation dialog works even when there are authentication issues
-  
+
   // Direct endpoint for user-relevant-skills with no auth requirement
-  app.get("/api/minimal-development-plans/user-relevant-skills", async (req, res) => {
-    // Set content type to application/json explicitly
-    res.setHeader('Content-Type', 'application/json');
-    
-    try {
-      if (!req.isAuthenticated || !req.isAuthenticated() || !req.user) {
-        console.log('[DIRECT API] No authenticated user, returning empty skills array');
-        return res.status(200).json({ 
+  app.get(
+    "/api/minimal-development-plans/user-relevant-skills",
+    async (req, res) => {
+      // Set content type to application/json explicitly
+      res.setHeader("Content-Type", "application/json");
+
+      try {
+        if (!req.isAuthenticated || !req.isAuthenticated() || !req.user) {
+          console.log(
+            "[DIRECT API] No authenticated user, returning empty skills array",
+          );
+          return res.status(200).json({
+            success: true,
+            skills: [],
+          });
+        }
+
+        const userId = req.user.id;
+        console.log(
+          `[DIRECT API] Fetching skills for authenticated user: ${userId}`,
+        );
+
+        // Use a simple direct query to get all skills
+        const result = await db.execute(
+          sql`SELECT id, name, description FROM skills ORDER BY name ASC`,
+        );
+
+        return res.status(200).json({
           success: true,
-          skills: [] 
+          skills: result.rows || [],
+        });
+      } catch (error) {
+        console.error("[DIRECT API] Error fetching skills:", error);
+        // Even on error, return empty array with 200 status to avoid breaking the UI
+        return res.status(200).json({
+          success: true,
+          skills: [],
         });
       }
-      
-      const userId = req.user.id;
-      console.log(`[DIRECT API] Fetching skills for authenticated user: ${userId}`);
-      
-      // Use a simple direct query to get all skills
-      const result = await db.execute(sql`SELECT id, name, description FROM skills ORDER BY name ASC`);
-      
-      return res.status(200).json({
-        success: true,
-        skills: result.rows || []
-      });
-    } catch (error) {
-      console.error('[DIRECT API] Error fetching skills:', error);
-      // Even on error, return empty array with 200 status to avoid breaking the UI
-      return res.status(200).json({ 
-        success: true,
-        skills: [] 
-      });
-    }
-  });
-  
+    },
+  );
+
   // Direct endpoint for user-relevant-learning-paths with no auth requirement
-  app.get("/api/minimal-development-plans/user-relevant-learning-paths", async (req, res) => {
-    // Set content type to application/json explicitly
-    res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    
-    try {
-      if (!req.isAuthenticated || !req.isAuthenticated() || !req.user) {
-        console.log('[DIRECT API] No authenticated user, returning empty learning paths array');
-        return res.status(200).json({ 
+  app.get(
+    "/api/minimal-development-plans/user-relevant-learning-paths",
+    async (req, res) => {
+      // Set content type to application/json explicitly
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+
+      try {
+        if (!req.isAuthenticated || !req.isAuthenticated() || !req.user) {
+          console.log(
+            "[DIRECT API] No authenticated user, returning empty learning paths array",
+          );
+          return res.status(200).json({
+            success: true,
+            learningPaths: [],
+            assignedLearningPathIds: [],
+          });
+        }
+
+        const userId = req.user.id;
+        console.log(
+          `[DIRECT API] Fetching learning paths for authenticated user: ${userId}`,
+        );
+
+        // Use a simple direct query to get all learning paths
+        const result = await db.execute(
+          sql`SELECT id, title, description FROM learning_paths ORDER BY title ASC`,
+        );
+
+        return res.status(200).json({
+          success: true,
+          learningPaths: result.rows || [],
+          assignedLearningPathIds: [],
+        });
+      } catch (error) {
+        console.error("[DIRECT API] Error fetching learning paths:", error);
+        // Even on error, return empty array with 200 status to avoid breaking the UI
+        return res.status(200).json({
           success: true,
           learningPaths: [],
-          assignedLearningPathIds: []
+          assignedLearningPathIds: [],
         });
       }
-      
-      const userId = req.user.id;
-      console.log(`[DIRECT API] Fetching learning paths for authenticated user: ${userId}`);
-      
-      // Use a simple direct query to get all learning paths
-      const result = await db.execute(sql`SELECT id, title, description FROM learning_paths ORDER BY title ASC`);
-      
-      return res.status(200).json({
-        success: true,
-        learningPaths: result.rows || [],
-        assignedLearningPathIds: []
-      });
-    } catch (error) {
-      console.error('[DIRECT API] Error fetching learning paths:', error);
-      // Even on error, return empty array with 200 status to avoid breaking the UI
-      return res.status(200).json({
-        success: true,
-        learningPaths: [],
-        assignedLearningPathIds: []
-      });
-    }
-  });
-  
+    },
+  );
+
   // Direct endpoint for focus areas - this is critical for development plan creation
   app.get("/api/focus-areas", async (req, res) => {
-    // Set content type to application/json explicitly  
-    res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    
+    // Set content type to application/json explicitly
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+
     try {
-      console.log('[DIRECT API] Fetching focus areas');
-      
+      console.log("[DIRECT API] Fetching focus areas");
+
       // Query all focus areas directly
       const result = await db.execute(sql`
         SELECT id, name, description
         FROM focus_areas
         ORDER BY name ASC
       `);
-      
+
       console.log(`[DIRECT API] Found ${result.rows.length} focus areas`);
-      
+
       // If the focus_areas table is empty or doesn't exist, create some default focus areas
       if (!result.rows || result.rows.length === 0) {
-        console.log('[DIRECT API] No focus areas found, creating defaults');
-        
+        console.log("[DIRECT API] No focus areas found, creating defaults");
+
         try {
           // First check if the table exists
           const tableCheck = await db.execute(sql`
@@ -318,19 +363,36 @@ export function registerRoutes(app: Express): Server {
               WHERE table_name = 'focus_areas'
             )
           `);
-          
-          const tableExists = tableCheck.rows && tableCheck.rows[0] && tableCheck.rows[0].exists;
-          
+
+          const tableExists =
+            tableCheck.rows && tableCheck.rows[0] && tableCheck.rows[0].exists;
+
           if (tableExists) {
             // Table exists, insert some default focus areas
             const defaultFocusAreas = [
-              { name: 'Leadership Development', description: 'Improving leadership skills and capabilities' },
-              { name: 'Technical Skills', description: 'Enhancing job-specific technical competencies' },
-              { name: 'Communication', description: 'Developing effective communication skills' },
-              { name: 'Problem Solving', description: 'Improving analytical and problem-solving abilities' },
-              { name: 'Teamwork', description: 'Enhancing collaboration and team effectiveness' }
+              {
+                name: "Leadership Development",
+                description: "Improving leadership skills and capabilities",
+              },
+              {
+                name: "Technical Skills",
+                description: "Enhancing job-specific technical competencies",
+              },
+              {
+                name: "Communication",
+                description: "Developing effective communication skills",
+              },
+              {
+                name: "Problem Solving",
+                description:
+                  "Improving analytical and problem-solving abilities",
+              },
+              {
+                name: "Teamwork",
+                description: "Enhancing collaboration and team effectiveness",
+              },
             ];
-            
+
             // Insert the default focus areas
             for (const focusArea of defaultFocusAreas) {
               await db.execute(sql`
@@ -338,227 +400,344 @@ export function registerRoutes(app: Express): Server {
                 VALUES (${focusArea.name}, ${focusArea.description}, NOW(), NOW())
               `);
             }
-            
+
             // Query again to get the newly inserted focus areas
             const newResult = await db.execute(sql`
               SELECT id, name, description
               FROM focus_areas
               ORDER BY name ASC
             `);
-            
-            console.log(`[DIRECT API] Created ${defaultFocusAreas.length} default focus areas`);
-            
+
+            console.log(
+              `[DIRECT API] Created ${defaultFocusAreas.length} default focus areas`,
+            );
+
             return res.status(200).json({
               success: true,
-              data: newResult.rows || []
+              data: newResult.rows || [],
             });
           } else {
             // Table doesn't exist, return an empty array
-            console.log('[DIRECT API] focus_areas table does not exist');
+            console.log("[DIRECT API] focus_areas table does not exist");
             return res.status(200).json({
               success: true,
-              data: []
+              data: [],
             });
           }
         } catch (innerError) {
-          console.error('[DIRECT API] Error creating default focus areas:', innerError);
+          console.error(
+            "[DIRECT API] Error creating default focus areas:",
+            innerError,
+          );
           return res.status(200).json({
             success: true,
-            data: []
+            data: [],
           });
         }
       }
-      
+
       return res.status(200).json({
         success: true,
-        data: result.rows || []
+        data: result.rows || [],
       });
     } catch (error) {
-      console.error('[DIRECT API] Error fetching focus areas:', error);
+      console.error("[DIRECT API] Error fetching focus areas:", error);
       // Even on error, return empty array with 200 status
       return res.status(200).json({
         success: true,
-        data: []
+        data: [],
       });
     }
   });
-  
-  console.log('Created direct endpoints for minimal development plans API');
-  
+
+  console.log("Created direct endpoints for minimal development plans API");
+
   // Direct endpoint for development plans - more reliable than router filtering
   app.get("/api/development-plans", async (req, res) => {
     // Set content type to application/json explicitly
-    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
     // Set cache control headers to prevent caching
-    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-    res.setHeader('Pragma', 'no-cache');
-    res.setHeader('Expires', '0');
-    
+    res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+    res.setHeader("Pragma", "no-cache");
+    res.setHeader("Expires", "0");
+
     try {
       if (!req.isAuthenticated || !req.isAuthenticated() || !req.user) {
-        console.log('[DIRECT API] No authenticated user, returning empty development plans array');
+        console.log(
+          "[DIRECT API] No authenticated user, returning empty development plans array",
+        );
         return res.status(200).json([]);
       }
-      
+  
       const userId = req.user.id;
-      console.log(`[DIRECT API] Fetching development plans for authenticated user: ${userId}`);
-      
+      console.log(
+        `[DIRECT API] Fetching development plans for authenticated user: ${userId}`,
+      );
+
       // Get plans from database
-      const plans = await db.select()
+      const plans = await db
+        .select()
         .from(developmentPlans)
         .where(eq(developmentPlans.userId, userId));
-      
+
       // Then get goals in a separate query
       const plansWithGoals = await Promise.all(
-        plans.map(async (plan) => {
-          const goals = await db.select()
-            .from(developmentGoals)
-            .where(eq(developmentGoals.planId, plan.id));
-          
-          return {
-            ...plan,
-            goals
-          };
-        })
-      );
-      
+            plans.map(async (plan) => {
+              const goals = await db
+                .select()
+                .from(developmentGoals)
+                .where(eq(developmentGoals.planId, plan.id));
+              const goalIds = goals.map(goal => goal.id);
+
+              const notes = await db
+                .select()
+                .from(sessionNotes)
+                .where(inArray(sessionNotes.goalId, goalIds));
+
+              // Attach sessionNotes to each goal
+              const goalsWithNotes = goals.map(goal => ({
+                ...goal,
+                sessionNotes: notes.filter(note => note.goalId === goal.id),
+              }));
+              console.log("goalsWithNotes: ", JSON.stringify(goalsWithNotes,null,2))
+
+              // return {
+              //   ...plan,
+              //   goals: goalsWithNotes,
+              // };
+
+              return {
+                ...plan,
+                goals,
+              };
+            }),
+          );
+
       return res.status(200).json(plansWithGoals);
     } catch (error) {
-      console.error('[DIRECT API] Error fetching development plans:', error);
+      console.error("[DIRECT API] Error fetching development plans:", error);
       // Return empty array with 200 status to avoid breaking the UI
       return res.status(200).json([]);
     }
   });
-  
-  app.post("/api/development-plans", async (req, res) => {
+  app.post("/api/development-plans/session", async (req, res) => {
     // Set content type to application/json explicitly
-    res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    // Set cache control headers to prevent caching
+    res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+    res.setHeader("Pragma", "no-cache");
+    res.setHeader("Expires", "0");
+
     try {
       if (!req.isAuthenticated || !req.isAuthenticated() || !req.user) {
-        console.log('[DIRECT API] No authenticated user, cannot create development plan');
-        return res.status(401).json({ success: false, message: 'Authentication required' });
+        console.log(
+          "[DIRECT API] No authenticated user, returning empty development plans array",
+        );
+        return res.status(200).json([]);
       }
-      
+      const isSession = req.body?.isSession;
+      const learnerId = req.body?.learnerId;
+      const userId = learnerId || req.user.id;
+      console.log(
+        `[DIRECT API] Fetching development plans for authenticated user: ${userId}`,
+      );
+
+      // Get plans from database
+      const plans = await db
+        .select()
+        .from(developmentPlans)
+        .where(eq(developmentPlans.userId, userId));
+
+      // Then get goals in a separate query
+      const plansWithGoals = isSession
+        ? await Promise.all(
+            plans.map(async (plan) => {
+              const goals = await db
+                .select()
+                .from(developmentGoals)
+                .where(
+                  and(
+                    eq(developmentGoals.planId, plan.id),
+                    eq(developmentGoals.isLinkedToCoachingSessions, true),
+                  ),
+                );
+
+              return {
+                ...plan,
+                goals,
+              };
+            }),
+          )
+        : await Promise.all(
+            plans.map(async (plan) => {
+              const goals = await db
+                .select()
+                .from(developmentGoals)
+                .where(eq(developmentGoals.planId, plan.id));
+
+              return {
+                ...plan,
+                goals,
+              };
+            }),
+          );
+
+      return res.status(200).json(plansWithGoals);
+    } catch (error) {
+      console.error("[DIRECT API] Error fetching development plans:", error);
+      // Return empty array with 200 status to avoid breaking the UI
+      return res.status(200).json([]);
+    }
+  });
+
+  app.post("/api/development-plans", async (req, res) => {
+    // Set content type to application/json explicitly
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+
+    try {
+      if (!req.isAuthenticated || !req.isAuthenticated() || !req.user) {
+        console.log(
+          "[DIRECT API] No authenticated user, cannot create development plan",
+        );
+        return res
+          .status(401)
+          .json({ success: false, message: "Authentication required" });
+      }
+
       const userId = req.user.id;
-      console.log(`[DIRECT API] Creating development plan for authenticated user: ${userId}`);
-      
+      console.log(
+        `[DIRECT API] Creating development plan for authenticated user: ${userId}`,
+      );
+
       // Log the incoming request body for debugging
-      console.log('[DIRECT API] Received plan data:', JSON.stringify(req.body));
-      
+      console.log("[DIRECT API] Received plan data:", JSON.stringify(req.body));
+
       // Extract plan data from request, ensuring proper date format
       // Only include fields that are defined in the schema to prevent issues
       const planData = {
         userId,
         title: req.body.title,
-        description: req.body.description || '',
-        startDate: req.body.startDate ? new Date(req.body.startDate) : new Date(),
-        endDate: req.body.targetCompletionDate ? new Date(req.body.targetCompletionDate) : null,
-        status: req.body.status || 'draft',
+        description: req.body.description || "",
+        startDate: req.body.startDate
+          ? new Date(req.body.startDate)
+          : new Date(),
+        endDate: req.body.targetCompletionDate
+          ? new Date(req.body.targetCompletionDate)
+          : null,
+        status: req.body.status || "draft",
         focusAreaId: req.body.focusAreaId || null,
         // Store focus areas directly in the database as a PostgreSQL array
-        focus_areas: Array.isArray(req.body.focusAreas) ? req.body.focusAreas : [],
+        focus_areas: Array.isArray(req.body.focusAreas)
+          ? req.body.focusAreas
+          : [],
         createdAt: new Date(),
-        updatedAt: new Date()
+        updatedAt: new Date(),
       };
-      
+
       // Log focus areas for debugging
-      console.log('[DIRECT API] Focus areas being saved:', Array.isArray(req.body.focusAreas) ? req.body.focusAreas : []);
-      
-      console.log('[DIRECT API] Processed plan data:', JSON.stringify(planData));
-      
+      console.log(
+        "[DIRECT API] Focus areas being saved:",
+        Array.isArray(req.body.focusAreas) ? req.body.focusAreas : [],
+      );
+
+      console.log(
+        "[DIRECT API] Processed plan data:",
+        JSON.stringify(planData),
+      );
+
       // Insert plan
-      const [insertedPlan] = await db.insert(developmentPlans)
+      const [insertedPlan] = await db
+        .insert(developmentPlans)
         .values(planData)
         .returning();
-      
+
       return res.status(201).json({
         success: true,
-        data: insertedPlan
+        data: insertedPlan,
       });
     } catch (error) {
-      console.error('[DIRECT API] Error creating development plan:', error);
-      return res.status(500).json({ 
-        success: false, 
-        message: 'Failed to create development plan',
-        error: error instanceof Error ? error.message : String(error)
+      console.error("[DIRECT API] Error creating development plan:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Failed to create development plan",
+        error: error instanceof Error ? error.message : String(error),
       });
     }
   });
-  
+
   // Use minimal development plans router for special endpoints like plan-focus-areas
   app.use("/api/minimal-development-plans", minimalDevelopmentPlansRouter);
-  
+
   // Mount the standard development plans router for complete CRUD operations
   app.use("/api/development-plans", developmentPlansRouter);
-  
+
   // Mount test focus areas router (no auth required) for debugging
   app.use("/api/test", testFocusAreasRouter);
-  
+
   // Mount admin dashboard metrics router for admin dashboard statistics
   app.use("/api/admin", adminDashboardMetricsRouter);
-  
+
   // Mount user statistics endpoint for profile page
   app.use("/api/user-stats", userStatsRouter);
-  
+
   // Register session notes routes
   registerSessionNotesRoutes(app);
-  
+
   // Register course content search routes
   registerContentRoutes(app);
-  
+
   // Register all notes routes for the notes dashboard
   registerAllNotesRoutes(app);
-  
+
   // Register resource summary routes for the action details page
   registerResourceSummaryRoutes(app);
-  
+
   // Register action item routes for completing/uncompleting action items
   app.use("/api/notes", actionItemRouter);
-  
+
   // Register coach-specific routes
   app.use("/api/coach", coachRoutes);
-  
+
   // Register coach profile image upload routes
   app.use("/api/coaches", coachProfileImageRouter);
   app.use("/api/users", userProfileImageRouter);
-  
+
   // Register test upload router for file upload testing
   app.use("/api/coaches", testUploadRouter);
-  
+
   // Register multer test upload router
   app.use("/api", multerTestRouter);
-  
+
   // Register standalone upload router
   app.use("/api", standaloneUploadRouter);
-  
+
   // Register coach-learner assignment routes
   app.use("/api/coach-learner-assignments", coachLearnerAssignmentsRouter);
-  
+
   // Register dashboard API routes for learner onboarding
   // Must be registered before general api/courses route to handle /api/courses/enrolled properly
   app.use("/api", dashboardApiRouter);
-  
+
   // Register course and webinar enrollment routes
   app.use("/api/enrollments", enrollmentsRouter);
-  
+
   // Register test focus areas endpoint for debugging
   app.use("/api/test-focus-areas", testFocusAreasRouter);
-  
+
   // Direct endpoint for accessing notes - only shows notes from sessions the user is part of
   app.get("/api/direct-notes", async (req, res) => {
     try {
       // Get the authenticated user
       if (!req.user || !req.user.id) {
-        return res.status(401).json({ 
-          success: false, 
-          message: "Authentication required" 
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required",
         });
       }
-      
+
       const userId = req.user.id;
       console.log(`Fetching notes for authenticated user: ${userId}`);
-      
+
       // Use raw SQL query to get notes from sessions where the user is either:
       // 1. The author of the note
       // 2. The user in the coaching session
@@ -589,64 +768,65 @@ export function registerRoutes(app: Express): Server {
           cs.user_id = ${userId} OR
           (cs.coach_id IN (SELECT id FROM coaches WHERE user_id = ${userId}))
       `);
-      
+
       console.log(`Found ${result.rows.length} notes for user ${userId}`);
-      
+
       // Format data for frontend
       const notes = result.rows.map((note: any) => ({
         id: note.id,
         sessionId: note.session_id,
         authorId: note.author_id,
         content: note.content,
-        noteType: note.note_type || 'note',
-        timestamp: note.timestamp || note.created_at || new Date().toISOString(),
+        noteType: note.note_type || "note",
+        timestamp:
+          note.timestamp || note.created_at || new Date().toISOString(),
         isPrivate: note.is_private || false,
-        isAction: note.note_type === 'action_item',
+        isAction: note.note_type === "action_item",
         actionDueDate: note.action_due_date,
         resourceLink: note.resource_link,
         actionCompleted: note.action_completed || false,
         createdAt: note.created_at,
         author: {
           id: note.author_id,
-          displayName: note.author_name || 'User'
+          displayName: note.author_name || "User",
         },
         session: {
           id: note.session_id,
           topic: note.session_topic || `Session ${note.session_id}`,
-          scheduledAt: note.session_scheduled_at
-        }
+          scheduledAt: note.session_scheduled_at,
+        },
       }));
-      
+
       return res.json({
         success: true,
-        data: notes
+        data: notes,
       });
     } catch (error) {
       console.error("Error in direct-notes endpoint:", error);
       return res.status(500).json({
         success: false,
         message: "Failed to fetch notes",
-        error: error instanceof Error ? error.message : String(error)
+        error: error instanceof Error ? error.message : String(error),
       });
     }
   });
-  
+
   // Register Jitsi token generation routes
   app.use("/api/jitsi", jitsiRouter);
-  
+
   // Register delete routers for entity management
   // Configure delete routers to use more specific paths to avoid intercepting GET requests
   // These routers will handle DELETE requests at /api/courses/:id, etc., but not GET requests
   // Register delete routers for specific resource paths
-  app.use('/api/courses', courseDeleteRouter);
-  app.use('/api/webinars', webinarDeleteRouter);
-  app.use('/api/assessments', assessmentDeleteRouter);
-  app.use('/api/coaches', coachDeleteRouter);
-  app.use('/api/users', userDeleteRouter);
-  
+  app.use("/api/courses", courseDeleteRouter);
+  app.use("/api/webinars", webinarDeleteRouter);
+  app.use("/api/assessments", assessmentDeleteRouter);
+  app.use("/api/coaches", coachDeleteRouter);
+  app.use("/api/users", userDeleteRouter);
+
   // Mount test routes for calendar functionality
-  app.use('/api/test-calendar', testRoutes);
-  
+  app.use("/api/test-calendar", testRoutes);
+
   // Register Jitsi token verification routes
   app.use(jitsiVerificationRouter);
 
@@ -655,18 +835,22 @@ export function registerRoutes(app: Express): Server {
     try {
       // Log the request path to help with debugging route confusion
       console.log("🔍 ROUTES: Received request at path:", req.path);
-      
+
       // Redirect to the proper endpoint for /courses/enrolled to avoid conflict with dashboard API
       if (req.path === "/api/courses/enrolled") {
-        console.log("🔍 ROUTES: This is a request for /api/courses/enrolled, skipping general courses handler");
+        console.log(
+          "🔍 ROUTES: This is a request for /api/courses/enrolled, skipping general courses handler",
+        );
         return next();
       }
-      
+
       console.log("Fetching courses for user:", {
         isAuthenticated: req.isAuthenticated(),
-        user: req.user ? { id: req.user.id, username: req.user.username } : null,
+        user: req.user
+          ? { id: req.user.id, username: req.user.username }
+          : null,
         isAdmin: req.user?.isAdmin,
-        userType: req.user?.userType
+        userType: req.user?.userType,
       });
 
       // Check authentication
@@ -674,17 +858,20 @@ export function registerRoutes(app: Express): Server {
         console.log("User is not authenticated, returning 401");
         return res.status(401).json({
           success: false,
-          message: "Authentication required"
+          message: "Authentication required",
         });
       }
 
       // If admin or coach, return all courses
-      if (req.user?.isAdmin || req.user?.userType === 'coach') {
+      if (req.user?.isAdmin || req.user?.userType === "coach") {
         const courses = await storage.getAllCourses();
-        console.log(`${req.user?.isAdmin ? 'Admin' : 'Coach'} courses retrieved:`, courses?.length);
+        console.log(
+          `${req.user?.isAdmin ? "Admin" : "Coach"} courses retrieved:`,
+          courses?.length,
+        );
         return res.json({
           success: true,
-          data: courses || []
+          data: courses || [],
         });
       }
 
@@ -693,63 +880,76 @@ export function registerRoutes(app: Express): Server {
       if (!userId) {
         return res.status(401).json({
           success: false,
-          message: "Authentication required"
+          message: "Authentication required",
         });
       }
 
       // Get courses from learning paths
       const components = await storage.getUserLearningPathComponents(userId);
       const learningPathCourses = components?.courses || [];
-      console.log("User courses from learning paths:", learningPathCourses.length);
-      
+      console.log(
+        "User courses from learning paths:",
+        learningPathCourses.length,
+      );
+
       // Get courses from direct enrollments
       const employee = await storage.getEmployeeByUserId(userId);
       let enrolledCourses: any[] = [];
-      
+
       if (employee && employee.employeeId) {
         // Get all course enrollments for this employee
-        const courseEnrollments = await storage.getEmployeeCourseEnrollments(employee.employeeId);
-        console.log(`Found ${courseEnrollments.length} course enrollments for employee ${employee.employeeId}`);
-        
+        const courseEnrollments = await storage.getEmployeeCourseEnrollments(
+          employee.employeeId,
+        );
+        console.log(
+          `Found ${courseEnrollments.length} course enrollments for employee ${employee.employeeId}`,
+        );
+
         // Fetch course details for each enrollment
         const courseDetails = await Promise.all(
           courseEnrollments.map(async (enrollment) => {
             try {
               return await storage.getCourse(enrollment.courseId);
             } catch (error) {
-              console.error(`Error fetching course ${enrollment.courseId}:`, error);
+              console.error(
+                `Error fetching course ${enrollment.courseId}:`,
+                error,
+              );
               return null;
             }
-          })
+          }),
         );
-        
+
         // Filter out null results (courses that couldn't be found)
-        enrolledCourses = courseDetails.filter(course => course !== null);
+        enrolledCourses = courseDetails.filter((course) => course !== null);
         console.log(`Retrieved ${enrolledCourses.length} enrolled courses`);
       }
-      
+
       // Combine courses from learning paths and direct enrollments, removing duplicates
       const combinedCourses = [...learningPathCourses];
-      
+
       // Add enrolled courses that aren't already in the list
       for (const enrolledCourse of enrolledCourses) {
-        if (enrolledCourse && !combinedCourses.some(c => c.id === enrolledCourse.id)) {
+        if (
+          enrolledCourse &&
+          !combinedCourses.some((c) => c.id === enrolledCourse.id)
+        ) {
           combinedCourses.push(enrolledCourse);
         }
       }
-      
+
       console.log(`Returning ${combinedCourses.length} total courses to user`);
 
       res.json({
         success: true,
-        data: combinedCourses
+        data: combinedCourses,
       });
     } catch (error) {
       console.error("Error fetching courses:", error);
       res.status(500).json({
         success: false,
         message: "Failed to fetch courses",
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
@@ -758,30 +958,32 @@ export function registerRoutes(app: Express): Server {
     try {
       const courseId = parseInt(req.params.id);
       console.log(`Fetching course with ID: ${courseId}`);
-      
+
       const course = await storage.getCourse(courseId);
-      
+
       if (!course) {
         console.log(`Course with ID ${courseId} not found`);
-        return res.status(404).json({ 
+        return res.status(404).json({
           success: false,
-          message: "Course not found" 
+          message: "Course not found",
         });
       }
-      
-      console.log(`Successfully retrieved course: ${course.title} (ID: ${course.id})`);
-      
+
+      console.log(
+        `Successfully retrieved course: ${course.title} (ID: ${course.id})`,
+      );
+
       // Use the same response format as other endpoints for consistency
       res.json({
         success: true,
-        data: course
+        data: course,
       });
     } catch (error) {
       console.error("Error fetching course:", error);
       res.status(500).json({
         success: false,
         message: "Failed to fetch course",
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
@@ -792,17 +994,20 @@ export function registerRoutes(app: Express): Server {
       if (!req.user?.isAdmin) {
         return res.status(403).json({
           success: false,
-          message: "Only administrators can create courses"
+          message: "Only administrators can create courses",
         });
       }
 
-      console.log("Creating course with data:", JSON.stringify(req.body, null, 2));
+      console.log(
+        "Creating course with data:",
+        JSON.stringify(req.body, null, 2),
+      );
 
       // Validate required fields first
       if (!req.body.title || !req.body.description || !req.body.category) {
         return res.status(400).json({
           success: false,
-          message: "Missing required fields"
+          message: "Missing required fields",
         });
       }
 
@@ -811,35 +1016,43 @@ export function registerRoutes(app: Express): Server {
         description: req.body.description.trim(),
         category: req.body.category.trim(),
         skillIds: Array.isArray(req.body.skillIds) ? req.body.skillIds : [],
-        format: req.body.format || 'self-paced',
-        difficulty: req.body.difficulty || 'beginner',
-        estimatedDuration: Math.max(1, parseInt(req.body.estimatedDuration?.toString() || '0')),
+        format: req.body.format || "self-paced",
+        difficulty: req.body.difficulty || "beginner",
+        estimatedDuration: Math.max(
+          1,
+          parseInt(req.body.estimatedDuration?.toString() || "0"),
+        ),
         prerequisites: {
           requiredSkills: [],
           requiredCourses: [],
-          recommendedSkills: []
+          recommendedSkills: [],
         },
-        learningObjectives: Array.isArray(req.body.learningObjectives) ?
-          req.body.learningObjectives.filter(obj => typeof obj === 'string' && obj.trim().length > 0) : [],
-        isActive: true
+        learningObjectives: Array.isArray(req.body.learningObjectives)
+          ? req.body.learningObjectives.filter(
+              (obj) => typeof obj === "string" && obj.trim().length > 0,
+            )
+          : [],
+        isActive: true,
       };
 
-      console.log("Processed course data:", JSON.stringify(courseData, null, 2));
+      console.log(
+        "Processed course data:",
+        JSON.stringify(courseData, null, 2),
+      );
 
       const course = await storage.createCourse(courseData);
       console.log("Created course:", JSON.stringify(course, null, 2));
 
       return res.status(200).json({
         success: true,
-        data: course
+        data: course,
       });
-
     } catch (error) {
       console.error("Error creating course:", error);
       return res.status(500).json({
         success: false,
         message: "Failed to create course",
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
@@ -850,7 +1063,7 @@ export function registerRoutes(app: Express): Server {
       if (!req.user?.isAdmin) {
         return res.status(403).json({
           success: false,
-          message: "Only administrators can update courses"
+          message: "Only administrators can update courses",
         });
       }
 
@@ -858,14 +1071,14 @@ export function registerRoutes(app: Express): Server {
       if (isNaN(courseId)) {
         return res.status(400).json({
           success: false,
-          message: "Invalid course ID"
+          message: "Invalid course ID",
         });
       }
 
       console.log("[Knowledge Base] Update request received:", {
         courseId,
         body: req.body,
-        user: req.user.id
+        user: req.user.id,
       });
 
       // Validate that course exists
@@ -873,46 +1086,93 @@ export function registerRoutes(app: Express): Server {
       if (!existingCourse) {
         return res.status(404).json({
           success: false,
-          message: "Course not found"
+          message: "Course not found",
         });
       }
 
       // Format knowledge base data if provided
       let knowledge_base;
       if (req.body.knowledge_base) {
-        const coursePrefix = `courses/course_${courseId}_${req.body.title?.toLowerCase().replace(/[^a-z0-9]/g, '_') || existingCourse.title.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
+        const coursePrefix = `courses/course_${courseId}_${req.body.title?.toLowerCase().replace(/[^a-z0-9]/g, "_") || existingCourse.title.toLowerCase().replace(/[^a-z0-9]/g, "_")}`;
 
         knowledge_base = {
           enabled: Boolean(req.body.knowledge_base.enabled),
           modelId: req.body.knowledge_base.modelId || "anthropic.claude-v2",
-          maxTokens: Math.min(4096, Math.max(1, parseInt(req.body.knowledge_base.maxTokens?.toString() || "1000"))),
-          temperature: Math.min(1, Math.max(0, parseFloat(req.body.knowledge_base.temperature?.toString() || "0.7"))),
-          contextInstructions: Array.isArray(req.body.knowledge_base.contextInstructions) ?
-            req.body.knowledge_base.contextInstructions.filter(Boolean) : [],
+          maxTokens: Math.min(
+            4096,
+            Math.max(
+              1,
+              parseInt(req.body.knowledge_base.maxTokens?.toString() || "1000"),
+            ),
+          ),
+          temperature: Math.min(
+            1,
+            Math.max(
+              0,
+              parseFloat(
+                req.body.knowledge_base.temperature?.toString() || "0.7",
+              ),
+            ),
+          ),
+          contextInstructions: Array.isArray(
+            req.body.knowledge_base.contextInstructions,
+          )
+            ? req.body.knowledge_base.contextInstructions.filter(Boolean)
+            : [],
           dataSource: {
             type: "s3",
             config: {
               bucketName: BUCKET_NAME,
               prefix: coursePrefix,
-              fileTypes: [".pdf", ".txt", ".doc", ".docx"]
-            }
+              fileTypes: [".pdf", ".txt", ".doc", ".docx"],
+            },
           },
           modelConfiguration: {
             parameters: {
-              maxTokens: Math.min(4096, Math.max(1, parseInt(req.body.knowledge_base.maxTokens?.toString() || "1000"))),
-              temperature: Math.min(1, Math.max(0, parseFloat(req.body.knowledge_base.temperature?.toString() || "0.7"))),
-              topP: Math.min(1, Math.max(0, parseFloat(req.body.knowledge_base.topP?.toString() || "0.7"))),
-              topK: Math.min(100, Math.max(1, parseInt(req.body.knowledge_base.topK?.toString() || "50")))
+              maxTokens: Math.min(
+                4096,
+                Math.max(
+                  1,
+                  parseInt(
+                    req.body.knowledge_base.maxTokens?.toString() || "1000",
+                  ),
+                ),
+              ),
+              temperature: Math.min(
+                1,
+                Math.max(
+                  0,
+                  parseFloat(
+                    req.body.knowledge_base.temperature?.toString() || "0.7",
+                  ),
+                ),
+              ),
+              topP: Math.min(
+                1,
+                Math.max(
+                  0,
+                  parseFloat(req.body.knowledge_base.topP?.toString() || "0.7"),
+                ),
+              ),
+              topK: Math.min(
+                100,
+                Math.max(
+                  1,
+                  parseInt(req.body.knowledge_base.topK?.toString() || "50"),
+                ),
+              ),
             },
-            promptTemplate: req.body.knowledge_base.promptTemplate || "Please answer the following question based on the course materials:"
-          }
+            promptTemplate:
+              req.body.knowledge_base.promptTemplate ||
+              "Please answer the following question based on the course materials:",
+          },
         };
 
         // Create or update the knowledge base in AWS Bedrock
         if (knowledge_base.enabled) {
           console.log("[Knowledge Base] Creating/updating knowledge base:", {
             courseId,
-            config: knowledge_base
+            config: knowledge_base,
           });
 
           try {
@@ -923,7 +1183,8 @@ export function registerRoutes(app: Express): Server {
             return res.status(500).json({
               success: false,
               message: "Failed to create knowledge base",
-              error: kbError instanceof Error ? kbError.message : "Unknown error"
+              error:
+                kbError instanceof Error ? kbError.message : "Unknown error",
             });
           }
         }
@@ -932,32 +1193,43 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Log raw request data for debugging
-      console.log("[PATCH Course] Raw request body:", JSON.stringify(req.body, null, 2));
-      
+      console.log(
+        "[PATCH Course] Raw request body:",
+        JSON.stringify(req.body, null, 2),
+      );
+
       // Process skillIds if provided
       let skillIds = existingCourse.skillIds;
       if (req.body.skillIds !== undefined) {
         if (Array.isArray(req.body.skillIds)) {
           // Convert string IDs to numbers if needed
-          skillIds = req.body.skillIds.map(id => typeof id === 'string' ? parseInt(id, 10) : id);
+          skillIds = req.body.skillIds.map((id) =>
+            typeof id === "string" ? parseInt(id, 10) : id,
+          );
           console.log("[PATCH Course] Processed skillIds:", skillIds);
         } else {
-          console.warn("[PATCH Course] skillIds not in expected format:", req.body.skillIds);
+          console.warn(
+            "[PATCH Course] skillIds not in expected format:",
+            req.body.skillIds,
+          );
         }
       }
-      
+
       // Process category if provided
       let category = existingCourse.category;
-      if (typeof req.body.category === 'string' && req.body.category.trim()) {
+      if (typeof req.body.category === "string" && req.body.category.trim()) {
         category = req.body.category.trim();
         console.log("[PATCH Course] Setting category to:", category);
       }
-      
+
       // Prepare learning objectives
       let learningObjectives = existingCourse.learningObjectives;
       if (Array.isArray(req.body.learningObjectives)) {
         learningObjectives = req.body.learningObjectives;
-        console.log("[PATCH Course] Setting learningObjectives:", learningObjectives);
+        console.log(
+          "[PATCH Course] Setting learningObjectives:",
+          learningObjectives,
+        );
       }
 
       // Update course data with careful handling of each field
@@ -968,21 +1240,27 @@ export function registerRoutes(app: Express): Server {
         skillIds: skillIds,
         format: req.body.format || existingCourse.format,
         difficulty: req.body.difficulty || existingCourse.difficulty,
-        estimatedDuration: req.body.estimatedDuration ?
-          Math.max(1, parseInt(req.body.estimatedDuration.toString())) : existingCourse.estimatedDuration,
+        estimatedDuration: req.body.estimatedDuration
+          ? Math.max(1, parseInt(req.body.estimatedDuration.toString()))
+          : existingCourse.estimatedDuration,
         isActive: req.body.isActive ?? existingCourse.isActive,
         prerequisites: req.body.prerequisites || existingCourse.prerequisites,
         learningObjectives: learningObjectives,
-        knowledge_base
+        knowledge_base,
       };
-      
+
       // Log prepared courseData for storage
-      console.log("[PATCH Course] Prepared courseData for update:", 
-        JSON.stringify({
-          ...courseData,
-          skillIds: courseData.skillIds,  // Explicitly include skillIds for logging
-          category: courseData.category    // Explicitly include category for logging
-        }, null, 2)
+      console.log(
+        "[PATCH Course] Prepared courseData for update:",
+        JSON.stringify(
+          {
+            ...courseData,
+            skillIds: courseData.skillIds, // Explicitly include skillIds for logging
+            category: courseData.category, // Explicitly include category for logging
+          },
+          null,
+          2,
+        ),
       );
 
       console.log("[Knowledge Base] Updating course with data:", courseData);
@@ -991,23 +1269,25 @@ export function registerRoutes(app: Express): Server {
       if (!updatedCourse) {
         return res.status(500).json({
           success: false,
-          message: "Failed to update course"
+          message: "Failed to update course",
         });
       }
 
-      console.log("[Knowledge Base] Course updated successfully:", updatedCourse);
+      console.log(
+        "[Knowledge Base] Course updated successfully:",
+        updatedCourse,
+      );
 
       return res.status(200).json({
         success: true,
-        data: updatedCourse
+        data: updatedCourse,
       });
-
     } catch (error) {
       console.error("[Knowledge Base] Error updating course:", error);
       return res.status(500).json({
         success: false,
         message: "Failed to update course",
-        error: error instanceof Error ? error.message : "Internal server error"
+        error: error instanceof Error ? error.message : "Internal server error",
       });
     }
   });
@@ -1017,122 +1297,146 @@ export function registerRoutes(app: Express): Server {
     try {
       console.log("Fetching webinars for user:", {
         isAuthenticated: req.isAuthenticated(),
-        user: req.user ? { id: req.user.id, username: req.user.username } : null,
+        user: req.user
+          ? { id: req.user.id, username: req.user.username }
+          : null,
         isAdmin: req.user?.isAdmin,
-        userType: req.user?.userType
+        userType: req.user?.userType,
       });
-      
+
       // Check authentication
       if (!req.isAuthenticated()) {
         console.log("User is not authenticated, returning 401");
         return res.status(401).json({
           success: false,
-          message: "Authentication required"
+          message: "Authentication required",
         });
       }
-      
+
       // If admin or coach, return all webinars
-      if (req.user?.isAdmin || req.user?.userType === 'coach') {
+      if (req.user?.isAdmin || req.user?.userType === "coach") {
         const webinars = await storage.getAllWebinars();
-        console.log(`${req.user?.isAdmin ? 'Admin' : 'Coach'} webinars retrieved:`, webinars?.length);
+        console.log(
+          `${req.user?.isAdmin ? "Admin" : "Coach"} webinars retrieved:`,
+          webinars?.length,
+        );
         return res.json({
           success: true,
-          data: webinars || []
+          data: webinars || [],
         });
       }
 
       // For regular users, get webinars from their assigned learning paths and direct enrollments
       const userId = req.user?.id;
       if (!userId) {
-        return res.status(401).json({ 
+        return res.status(401).json({
           success: false,
-          message: "Authentication required" 
+          message: "Authentication required",
         });
       }
 
       // Get webinars from learning paths
       const components = await storage.getUserLearningPathComponents(userId);
       const learningPathWebinars = components?.webinars || [];
-      console.log("User webinars from learning paths:", learningPathWebinars.length);
-      
+      console.log(
+        "User webinars from learning paths:",
+        learningPathWebinars.length,
+      );
+
       // Get webinars from direct enrollments
       const employee = await storage.getEmployeeByUserId(userId);
       let enrolledWebinars: any[] = [];
-      
+
       if (employee && employee.employeeId) {
         // Get all webinar enrollments for this employee
-        const webinarEnrollments = await storage.getEmployeeWebinarEnrollments(employee.employeeId);
-        console.log(`Found ${webinarEnrollments.length} webinar enrollments for employee ${employee.employeeId}`);
-        
+        const webinarEnrollments = await storage.getEmployeeWebinarEnrollments(
+          employee.employeeId,
+        );
+        console.log(
+          `Found ${webinarEnrollments.length} webinar enrollments for employee ${employee.employeeId}`,
+        );
+
         // Fetch webinar details for each enrollment
         const webinarDetails = await Promise.all(
           webinarEnrollments.map(async (enrollment) => {
             try {
               return await storage.getWebinar(enrollment.webinarId);
             } catch (error) {
-              console.error(`Error fetching webinar ${enrollment.webinarId}:`, error);
+              console.error(
+                `Error fetching webinar ${enrollment.webinarId}:`,
+                error,
+              );
               return null;
             }
-          })
+          }),
         );
-        
+
         // Filter out null results (webinars that couldn't be found)
-        enrolledWebinars = webinarDetails.filter(webinar => webinar !== null);
+        enrolledWebinars = webinarDetails.filter((webinar) => webinar !== null);
         console.log(`Retrieved ${enrolledWebinars.length} enrolled webinars`);
       }
-      
+
       // Combine webinars from learning paths and direct enrollments, removing duplicates
       const combinedWebinars = [...learningPathWebinars];
-      
+
       // Add enrolled webinars that aren't already in the list
       for (const enrolledWebinar of enrolledWebinars) {
-        if (enrolledWebinar && !combinedWebinars.some(w => w.id === enrolledWebinar.id)) {
+        if (
+          enrolledWebinar &&
+          !combinedWebinars.some((w) => w.id === enrolledWebinar.id)
+        ) {
           combinedWebinars.push(enrolledWebinar);
         }
       }
-      
-      console.log(`Returning ${combinedWebinars.length} total webinars to user`);
+
+      console.log(
+        `Returning ${combinedWebinars.length} total webinars to user`,
+      );
 
       res.json(combinedWebinars);
     } catch (error) {
       console.error("Error fetching webinars:", error);
       res.status(500).json({
         message: "Failed to fetch webinars",
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
-  
+
   // Create webinar endpoint
   app.post("/api/webinars", async (req, res) => {
     try {
       if (!req.user?.isAdmin) {
         return res.status(403).json({
           success: false,
-          message: "Only administrators can create webinars"
+          message: "Only administrators can create webinars",
         });
       }
-      
+
       console.log("Creating webinar with data:", req.body);
-      
+
       // Make sure skillIds is an array of numbers
       let skillIds = req.body.skillIds || [];
       if (!Array.isArray(skillIds)) {
         skillIds = [parseInt(skillIds)];
       } else {
-        skillIds = skillIds.map((id: string | number) => typeof id === 'string' ? parseInt(id) : id);
+        skillIds = skillIds.map((id: string | number) =>
+          typeof id === "string" ? parseInt(id) : id,
+        );
       }
-      
+
       // Validate attendees and cohorts
-      const attendees = Array.isArray(req.body.attendees) ? req.body.attendees : [];
+      const attendees = Array.isArray(req.body.attendees)
+        ? req.body.attendees
+        : [];
       const cohorts = Array.isArray(req.body.cohorts) ? req.body.cohorts : [];
-      
+
       // Parse the scheduled date - maintain the exact time user selected without timezone conversion
       console.log("Input scheduledAt from client:", req.body.scheduledAt);
       // Use the exact string provided by the client to avoid timezone issues
       const scheduledAt = new Date(req.body.scheduledAt);
       console.log("Parsed scheduledAt on server:", scheduledAt);
-      
+
       // Add missing required fields for webinar creation
       const webinarData: Omit<typeof webinars.$inferInsert, "id"> = {
         title: req.body.title,
@@ -1149,18 +1453,20 @@ export function registerRoutes(app: Express): Server {
         meetingId: null,
         calendarEventId: null,
         meetingPassword: null,
-        registrationDeadline: new Date(scheduledAt.getTime() - 24 * 60 * 60 * 1000), // 1 day before
+        registrationDeadline: new Date(
+          scheduledAt.getTime() - 24 * 60 * 60 * 1000,
+        ), // 1 day before
         materials: req.body.materials || [],
         prerequisites: req.body.prerequisites || {
           requiredSkills: [],
           recommendedSkills: [],
-          requiredLevel: 1
+          requiredLevel: 1,
         },
         isActive: true,
         attendees,
         cohorts,
         createdAt: new Date(),
-        updatedAt: new Date()
+        updatedAt: new Date(),
       };
 
       // Create webinar first
@@ -1174,58 +1480,71 @@ export function registerRoutes(app: Express): Server {
           const individualAttendees = await Promise.all(
             (attendees || []).map(async (userId: number) => {
               const user = await db.query.users.findFirst({
-                where: (users, { eq }) => eq(users.id, userId)
+                where: (users, { eq }) => eq(users.id, userId),
               });
               return user?.email ? { email: user.email } : null;
-            })
+            }),
           );
-          
+
           // Then gather cohort attendees
           const cohortAttendeesArrays = await Promise.all(
             (cohorts || []).map(async (cohortId: number) => {
               const employeeCohort = await db.query.employeeCohorts.findFirst({
                 where: (cohorts, { eq }) => eq(cohorts.id, cohortId),
                 with: {
-                  employees: true
-                }
+                  employees: true,
+                },
               });
-              
+
               if (!employeeCohort || !employeeCohort.employees) {
                 console.log(`No employees found for cohort ${cohortId}`);
                 return [];
               }
-              
+
               // Return an array of email objects for this cohort
               return employeeCohort.employees
-                .filter(emp => emp && emp.email)
-                .map(emp => ({ email: emp.email }));
-            })
+                .filter((emp) => emp && emp.email)
+                .map((emp) => ({ email: emp.email }));
+            }),
           );
-          
+
           // Combine all attendee arrays with better handling of nullable values
           const validAttendees = [
             // Include current user if available
             ...(req.user?.email ? [{ email: req.user.email }] : []),
             // Include SMTP user as fallback if specified and different from user
-            ...(process.env.SMTP_USER && (!req.user?.email || req.user.email !== process.env.SMTP_USER) ? 
-              [{ email: process.env.SMTP_USER }] : []),
+            ...(process.env.SMTP_USER &&
+            (!req.user?.email || req.user.email !== process.env.SMTP_USER)
+              ? [{ email: process.env.SMTP_USER }]
+              : []),
             // Include individual attendees (filtering out nulls)
-            ...individualAttendees.filter((a): a is { email: string } => Boolean(a?.email)),
+            ...individualAttendees.filter((a): a is { email: string } =>
+              Boolean(a?.email),
+            ),
             // Include cohort attendees
-            ...cohortAttendeesArrays.flat().filter((a): a is { email: string } => Boolean(a?.email))
-          ].filter((value, index, self) => 
-            // Remove duplicates based on email
-            index === self.findIndex((t) => t.email === value.email));
-          
-          console.log(`Processing ${validAttendees.length} valid attendees for calendar invites`);
+            ...cohortAttendeesArrays
+              .flat()
+              .filter((a): a is { email: string } => Boolean(a?.email)),
+          ].filter(
+            (value, index, self) =>
+              // Remove duplicates based on email
+              index === self.findIndex((t) => t.email === value.email),
+          );
+
+          console.log(
+            `Processing ${validAttendees.length} valid attendees for calendar invites`,
+          );
 
           // Create Teams meeting
           const meeting = await createTeamsMeeting(
             webinar.title,
             webinar.description,
             new Date(webinar.scheduledAt),
-            new Date(new Date(webinar.scheduledAt).getTime() + (webinar.duration * 60000)),
-            validAttendees
+            new Date(
+              new Date(webinar.scheduledAt).getTime() +
+                webinar.duration * 60000,
+            ),
+            validAttendees,
           );
 
           // Create calendar event
@@ -1233,50 +1552,56 @@ export function registerRoutes(app: Express): Server {
             title: webinar.title,
             description: webinar.description,
             startTime: new Date(webinar.scheduledAt),
-            endTime: new Date(new Date(webinar.scheduledAt).getTime() + (webinar.duration * 60000)),
+            endTime: new Date(
+              new Date(webinar.scheduledAt).getTime() +
+                webinar.duration * 60000,
+            ),
             location: meeting.meetingJoinUrl,
             url: meeting.meetingJoinUrl,
             organizer: {
               name: "Learning Management System",
-              email: process.env.SMTP_USER || "lms@example.com"
+              email: process.env.SMTP_USER || "lms@example.com",
             },
-            attendees: validAttendees.map(a => ({ 
-              name: a.email.split('@')[0],
-              email: a.email 
-            }))
+            attendees: validAttendees.map((a) => ({
+              name: a.email.split("@")[0],
+              email: a.email,
+            })),
           };
 
           // Update webinar with meeting details
-          await db.update(webinars).set({
-            meetingUrl: meeting.meetingJoinUrl,
-            meetingId: meeting.meetingId,
-            calendarEventId: meeting.conferenceId
-          }).where(eq(webinars.id, webinar.id));
+          await db
+            .update(webinars)
+            .set({
+              meetingUrl: meeting.meetingJoinUrl,
+              meetingId: meeting.meetingId,
+              calendarEventId: meeting.conferenceId,
+            })
+            .where(eq(webinars.id, webinar.id));
 
           // Send calendar invites
           await sendCalendarInvite(calendarEvent);
-          
+
           console.log("Successfully created Teams meeting for webinar");
         } catch (error) {
           console.error("Error creating Teams meeting:", error);
           // Note: We don't fail the webinar creation if Teams meeting creation fails
         }
       }
-      
+
       // Return the created webinar
       console.log("Webinar created successfully:", webinar);
-      
+
       res.status(201).json({
         success: true,
         message: "Webinar created successfully",
-        data: webinar
+        data: webinar,
       });
     } catch (error) {
       console.error("Error creating webinar:", error);
       res.status(500).json({
         success: false,
         message: "Failed to create webinar",
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
@@ -1293,115 +1618,137 @@ export function registerRoutes(app: Express): Server {
       console.error("Error fetching webinar:", error);
       res.status(500).json({
         message: "Failed to fetch webinar",
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
-  
+
   // Update webinar endpoint
   app.patch("/api/webinars/:id", async (req, res) => {
     try {
       if (!req.user?.isAdmin) {
         return res.status(403).json({
           success: false,
-          message: "Only administrators can update webinars"
+          message: "Only administrators can update webinars",
         });
       }
-      
+
       const webinarId = parseInt(req.params.id);
       if (isNaN(webinarId)) {
         return res.status(400).json({
           success: false,
-          message: "Invalid webinar ID"
+          message: "Invalid webinar ID",
         });
       }
-      
+
       // Get the original webinar to check what's changed
       const webinar = await storage.getWebinar(webinarId);
       if (!webinar) {
         return res.status(404).json({
           success: false,
-          message: "Webinar not found"
+          message: "Webinar not found",
         });
       }
-      
-      console.log('Debug - Received webinar update:', req.body);
-      
+
+      console.log("Debug - Received webinar update:", req.body);
+
       // Normalize the data for update
       const updateData = {
-        ...req.body
+        ...req.body,
       };
-      
+
       // Make sure all date fields are properly converted to Date objects
       if (updateData.scheduledAt) {
         // Keep the exact time selected by the user without timezone adjustments
-        console.log("Update - Input scheduledAt from client:", updateData.scheduledAt);
+        console.log(
+          "Update - Input scheduledAt from client:",
+          updateData.scheduledAt,
+        );
         updateData.scheduledAt = new Date(updateData.scheduledAt);
-        console.log("Update - Parsed scheduledAt on server:", updateData.scheduledAt);
+        console.log(
+          "Update - Parsed scheduledAt on server:",
+          updateData.scheduledAt,
+        );
       }
-      
+
       if (updateData.registrationDeadline) {
-        updateData.registrationDeadline = new Date(updateData.registrationDeadline);
+        updateData.registrationDeadline = new Date(
+          updateData.registrationDeadline,
+        );
       }
-      
+
       // Ensure array fields are properly formatted arrays of integers
       if (updateData.skillIds) {
-        updateData.skillIds = Array.isArray(updateData.skillIds) 
-          ? updateData.skillIds.map(id => typeof id === 'number' ? id : Number(id))
+        updateData.skillIds = Array.isArray(updateData.skillIds)
+          ? updateData.skillIds.map((id) =>
+              typeof id === "number" ? id : Number(id),
+            )
           : [];
       }
-      
+
       if (updateData.attendees) {
         updateData.attendees = Array.isArray(updateData.attendees)
-          ? updateData.attendees.map(id => typeof id === 'number' ? id : Number(id))
+          ? updateData.attendees.map((id) =>
+              typeof id === "number" ? id : Number(id),
+            )
           : [];
       }
-      
+
       if (updateData.cohorts) {
         updateData.cohorts = Array.isArray(updateData.cohorts)
-          ? updateData.cohorts.map(id => typeof id === 'number' ? id : Number(id))
+          ? updateData.cohorts.map((id) =>
+              typeof id === "number" ? id : Number(id),
+            )
           : [];
       }
-      
-      console.log('Debug - Processed webinar update:', updateData);
-      
+
+      console.log("Debug - Processed webinar update:", updateData);
+
       // Update the webinar data through storage
       const updatedWebinar = await storage.updateWebinar(webinarId, updateData);
-      
+
       // Check if time/date was changed or other important details
-      const timeChanged = updateData.scheduledAt && 
-        new Date(updateData.scheduledAt).getTime() !== new Date(webinar.scheduledAt).getTime();
-      const durationChanged = updateData.duration && updateData.duration !== webinar.duration;
-      const detailsChanged = 
-        (updateData.title && updateData.title !== webinar.title) || 
-        (updateData.description && updateData.description !== webinar.description) ||
-        (updateData.meetingType && updateData.meetingType !== webinar.meetingType);
-      
+      const timeChanged =
+        updateData.scheduledAt &&
+        new Date(updateData.scheduledAt).getTime() !==
+          new Date(webinar.scheduledAt).getTime();
+      const durationChanged =
+        updateData.duration && updateData.duration !== webinar.duration;
+      const detailsChanged =
+        (updateData.title && updateData.title !== webinar.title) ||
+        (updateData.description &&
+          updateData.description !== webinar.description) ||
+        (updateData.meetingType &&
+          updateData.meetingType !== webinar.meetingType);
+
       // Only update calendar invites if important details changed
-      const shouldUpdateCalendar = timeChanged || durationChanged || detailsChanged;
-      
+      const shouldUpdateCalendar =
+        timeChanged || durationChanged || detailsChanged;
+
       // If calendar update required and meeting URL exists (meaning calendar was sent before)
       if (shouldUpdateCalendar && webinar.meetingUrl) {
         try {
           // Directly call the regeneration function from the calendar utilities
           // Instead of going through the HTTP endpoint
           console.log("Regenerating calendar invite for webinar", webinarId);
-          
+
           // Get the webinar with all details
           const fullWebinar = await db.query.webinars.findFirst({
-            where: (webinars, { eq }) => eq(webinars.id, webinarId)
+            where: (webinars, { eq }) => eq(webinars.id, webinarId),
           });
-          
+
           if (!fullWebinar) {
-            throw new Error("Webinar not found when regenerating calendar invite");
+            throw new Error(
+              "Webinar not found when regenerating calendar invite",
+            );
           }
-          
+
           // Get attendees info
           const attendees = await Promise.all([
             // Get individual attendees
             ...(fullWebinar.attendees || []).map(async (id) => {
               const user = await db.query.users.findFirst({
-                where: (users, { eq }) => eq(users.id, id)
+                where: (users, { eq }) => eq(users.id, id),
               });
               return { email: user?.email };
             }),
@@ -1409,82 +1756,94 @@ export function registerRoutes(app: Express): Server {
             ...(fullWebinar.cohorts || []).map(async (cohortId) => {
               // Get the employee cohort record with its employeeIds array
               const cohort = await db.query.employeeCohorts.findFirst({
-                where: (cohorts, { eq }) => eq(cohorts.id, cohortId)
+                where: (cohorts, { eq }) => eq(cohorts.id, cohortId),
               });
-              
-              if (!cohort || !cohort.employeeIds || cohort.employeeIds.length === 0) {
+
+              if (
+                !cohort ||
+                !cohort.employeeIds ||
+                cohort.employeeIds.length === 0
+              ) {
                 console.log(`No employees found for cohort ${cohortId}`);
                 return [];
               }
-              
+
               // Fetch the employee profiles for those IDs
               const employees = await Promise.all(
                 cohort.employeeIds.map(async (employeeId) => {
                   return await db.query.hrmsProfiles.findFirst({
-                    where: (profiles, { eq }) => eq(profiles.id, employeeId)
+                    where: (profiles, { eq }) => eq(profiles.id, employeeId),
                   });
-                })
+                }),
               );
-              
+
               // Map to email objects and filter out undefined/null
               return employees
-                .filter(emp => emp && emp.email)
-                .map(emp => ({ email: emp!.email! }));
-            })
+                .filter((emp) => emp && emp.email)
+                .map((emp) => ({ email: emp!.email! }));
+            }),
           ]);
-          
+
           // Get current user/admin email
           const currentUser = await db.query.users.findFirst({
-            where: (users, { eq }) => eq(users.id, req.user?.id || 1)
+            where: (users, { eq }) => eq(users.id, req.user?.id || 1),
           });
-          
+
           // Combine all attendees including the admin user and flatten arrays with better handling
           const validAttendees = [
             // Include current user if available
             ...(currentUser?.email ? [{ email: currentUser.email }] : []),
             // Include SMTP user as fallback if current user email is missing or different
-            ...(process.env.SMTP_USER && (!currentUser?.email || currentUser.email !== process.env.SMTP_USER) ? 
-              [{ email: process.env.SMTP_USER }] : []),
+            ...(process.env.SMTP_USER &&
+            (!currentUser?.email || currentUser.email !== process.env.SMTP_USER)
+              ? [{ email: process.env.SMTP_USER }]
+              : []),
             // Include all other attendees with proper filtering
             ...attendees
               .flat()
-              .filter((attendee): attendee is { email: string } => 
-                Boolean(attendee?.email))
-          ].filter((value, index, self) => 
-            // Remove duplicates based on email
-            index === self.findIndex((t) => t.email === value.email));
-          
+              .filter((attendee): attendee is { email: string } =>
+                Boolean(attendee?.email),
+              ),
+          ].filter(
+            (value, index, self) =>
+              // Remove duplicates based on email
+              index === self.findIndex((t) => t.email === value.email),
+          );
+
           // Create calendar event
           const calendarEvent = {
             title: fullWebinar.title,
             description: fullWebinar.description,
             startTime: new Date(fullWebinar.scheduledAt),
-            endTime: new Date(new Date(fullWebinar.scheduledAt).getTime() + (fullWebinar.duration * 60000)),
-            location: fullWebinar.meetingUrl || "Online",  // Ensure location is never null
+            endTime: new Date(
+              new Date(fullWebinar.scheduledAt).getTime() +
+                fullWebinar.duration * 60000,
+            ),
+            location: fullWebinar.meetingUrl || "Online", // Ensure location is never null
             url: fullWebinar.meetingUrl,
             organizer: {
               name: "Learning Management System",
-              email: process.env.SMTP_USER || "lms@example.com"
+              email: process.env.SMTP_USER || "lms@example.com",
             },
-            attendees: validAttendees.map(a => ({ 
-              name: a.email.split('@')[0],
-              email: a.email 
-            }))
+            attendees: validAttendees.map((a) => ({
+              name: a.email.split("@")[0],
+              email: a.email,
+            })),
           };
-          
+
           // Send calendar invites
           const result = await sendCalendarInvite(calendarEvent);
-          
+
           // Use the result directly
           const updateResult = {
             success: true,
             meeting: {
               meetingUrl: fullWebinar.meetingUrl,
-              meetingId: fullWebinar.meetingId
+              meetingId: fullWebinar.meetingId,
             },
-            calendarInvite: result
+            calendarInvite: result,
           };
-          
+
           // If calendar update was successful, include the details in the response
           if (updateResult.success) {
             return res.json({
@@ -1492,30 +1851,37 @@ export function registerRoutes(app: Express): Server {
               data: updatedWebinar,
               calendarUpdate: {
                 success: true,
-                message: 'Calendar invite has been updated and sent to participants',
-                details: updateResult.meeting
-              }
+                message:
+                  "Calendar invite has been updated and sent to participants",
+                details: updateResult.meeting,
+              },
             });
           }
         } catch (calendarError) {
-          console.error("Error regenerating calendar invite for webinar:", calendarError);
+          console.error(
+            "Error regenerating calendar invite for webinar:",
+            calendarError,
+          );
           // We continue even if calendar update fails - the main update was successful
         }
       }
-      
+
       return res.json({
         success: true,
         data: updatedWebinar,
-        ...(shouldUpdateCalendar && !webinar.meetingUrl ? {
-          message: 'Webinar updated. Calendar invite needs to be generated.'
-        } : {})
+        ...(shouldUpdateCalendar && !webinar.meetingUrl
+          ? {
+              message:
+                "Webinar updated. Calendar invite needs to be generated.",
+            }
+          : {}),
       });
     } catch (error) {
       console.error("Error updating webinar:", error);
       res.status(500).json({
         success: false,
         message: "Failed to update webinar",
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
@@ -1525,48 +1891,50 @@ export function registerRoutes(app: Express): Server {
     try {
       console.log("Fetching assessments for user:", {
         isAuthenticated: req.isAuthenticated(),
-        user: req.user ? { id: req.user.id, username: req.user.username } : null,
+        user: req.user
+          ? { id: req.user.id, username: req.user.username }
+          : null,
         isAdmin: req.user?.isAdmin,
-        userType: req.user?.userType
+        userType: req.user?.userType,
       });
-      
+
       // Check authentication
       if (!req.isAuthenticated()) {
         console.log("User is not authenticated, returning 401");
         return res.status(401).json({
           success: false,
-          message: "Authentication required"
+          message: "Authentication required",
         });
       }
-      
+
       // If admin, return all assessments
       if (req.user?.isAdmin) {
         const assessments = await storage.getAllAssessments();
         return res.json({
           success: true,
-          data: assessments || []
+          data: assessments || [],
         });
       }
 
       // For regular users, get assessments from their assigned learning paths
       const userId = req.user?.id;
       if (!userId) {
-        return res.status(401).json({ 
+        return res.status(401).json({
           success: false,
-          message: "Authentication required" 
+          message: "Authentication required",
         });
       }
 
       const components = await storage.getUserLearningPathComponents(userId);
       res.json({
         success: true,
-        data: components.assessments || []
+        data: components.assessments || [],
       });
     } catch (error) {
       console.error("Error fetching assessments:", error);
       res.status(500).json({
         message: "Failed to fetch assessments",
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
@@ -1576,54 +1944,58 @@ export function registerRoutes(app: Express): Server {
       const assessmentId = parseInt(req.params.id);
       const assessment = await storage.getAssessment(assessmentId);
       if (!assessment) {
-        return res.status(404).json({ 
+        return res.status(404).json({
           success: false,
-          message: "Assessment not found" 
+          message: "Assessment not found",
         });
       }
       res.json({
         success: true,
-        data: assessment
+        data: assessment,
       });
     } catch (error) {
       console.error("Error fetching assessment:", error);
       res.status(500).json({
         success: false,
         message: "Failed to fetch assessment",
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
-  
+
   app.patch("/api/assessments/:id", async (req, res) => {
     try {
       // Check if the user is an admin
       if (!req.user?.isAdmin) {
         return res.status(403).json({
           success: false,
-          message: "Only administrators can update assessments"
+          message: "Only administrators can update assessments",
         });
       }
 
       const assessmentId = parseInt(req.params.id);
       const assessment = await storage.getAssessment(assessmentId);
-      
+
       if (!assessment) {
-        return res.status(404).json({ 
+        return res.status(404).json({
           success: false,
-          message: "Assessment not found" 
+          message: "Assessment not found",
         });
       }
 
-      console.log("Updating assessment with data:", JSON.stringify(req.body, null, 2));
+      console.log(
+        "Updating assessment with data:",
+        JSON.stringify(req.body, null, 2),
+      );
 
       // Process learning path IDs if provided
-      let learningPathIds = req.body.learningPathIds || assessment.learningPathIds || [];
+      let learningPathIds =
+        req.body.learningPathIds || assessment.learningPathIds || [];
       if (!Array.isArray(learningPathIds)) {
         learningPathIds = [parseInt(learningPathIds)];
       } else {
-        learningPathIds = learningPathIds.map((id) => 
-          typeof id === 'string' ? parseInt(id) : id
+        learningPathIds = learningPathIds.map((id) =>
+          typeof id === "string" ? parseInt(id) : id,
         );
       }
 
@@ -1632,8 +2004,8 @@ export function registerRoutes(app: Express): Server {
       if (!Array.isArray(skillIds)) {
         skillIds = [parseInt(skillIds)];
       } else {
-        skillIds = skillIds.map((id) => 
-          typeof id === 'string' ? parseInt(id) : id
+        skillIds = skillIds.map((id) =>
+          typeof id === "string" ? parseInt(id) : id,
         );
       }
 
@@ -1654,27 +2026,30 @@ export function registerRoutes(app: Express): Server {
         ...req.body,
         learningPathIds,
         skillIds,
-        responseDeadline
+        responseDeadline,
       };
-      
+
       // Remove any properties that might cause issues
       if (updatedData.valueToISOString) {
         delete updatedData.valueToISOString;
       }
 
-      const updatedAssessment = await storage.updateAssessment(assessmentId, updatedData);
-      
-      res.json({ 
-        success: true, 
+      const updatedAssessment = await storage.updateAssessment(
+        assessmentId,
+        updatedData,
+      );
+
+      res.json({
+        success: true,
         data: updatedAssessment,
-        message: "Assessment updated successfully" 
+        message: "Assessment updated successfully",
       });
     } catch (error) {
       console.error("Error updating assessment:", error);
       res.status(500).json({
         success: false,
         message: "Failed to update assessment",
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
@@ -1686,25 +2061,30 @@ export function registerRoutes(app: Express): Server {
       if (!req.user?.isAdmin) {
         return res.status(403).json({
           success: false,
-          message: "Only administrators can create assessments"
+          message: "Only administrators can create assessments",
         });
       }
 
-      console.log("Creating assessment with data:", JSON.stringify(req.body, null, 2));
+      console.log(
+        "Creating assessment with data:",
+        JSON.stringify(req.body, null, 2),
+      );
 
       // Ensure skillIds is an array of numbers
       let skillIds = req.body.skillIds || [];
       if (!Array.isArray(skillIds)) {
         skillIds = [parseInt(skillIds)];
       } else {
-        skillIds = skillIds.map((id: string | number) => typeof id === 'string' ? parseInt(id) : id);
+        skillIds = skillIds.map((id: string | number) =>
+          typeof id === "string" ? parseInt(id) : id,
+        );
       }
 
       // Validate required fields
       if (!req.body.title || !req.body.description || !req.body.type) {
         return res.status(400).json({
           success: false,
-          message: "Missing required fields"
+          message: "Missing required fields",
         });
       }
 
@@ -1714,20 +2094,30 @@ export function registerRoutes(app: Express): Server {
         description: req.body.description.trim(),
         type: req.body.type.trim(),
         skillIds: skillIds,
-        duration: Math.max(1, parseInt(req.body.duration?.toString() || '60')),
-        passingScore: Math.max(1, parseInt(req.body.passingScore?.toString() || '70')),
+        duration: Math.max(1, parseInt(req.body.duration?.toString() || "60")),
+        passingScore: Math.max(
+          1,
+          parseInt(req.body.passingScore?.toString() || "70"),
+        ),
         questions: Array.isArray(req.body.questions) ? req.body.questions : [],
         isActive: req.body.isActive ?? true,
-        learningPathIds: Array.isArray(req.body.learningPathIds) ? req.body.learningPathIds : [],
-        externalLink: req.body.externalLink || null
+        learningPathIds: Array.isArray(req.body.learningPathIds)
+          ? req.body.learningPathIds
+          : [],
+        externalLink: req.body.externalLink || null,
       };
-      
+
       // Log the external link if present
       if (req.body.externalLink) {
-        console.log(`Creating assessment with external link: ${req.body.externalLink}`);
+        console.log(
+          `Creating assessment with external link: ${req.body.externalLink}`,
+        );
       }
 
-      console.log("Processed assessment data:", JSON.stringify(assessmentData, null, 2));
+      console.log(
+        "Processed assessment data:",
+        JSON.stringify(assessmentData, null, 2),
+      );
 
       // Create the assessment
       const assessment = await storage.createAssessment(assessmentData);
@@ -1735,14 +2125,14 @@ export function registerRoutes(app: Express): Server {
 
       return res.status(201).json({
         success: true,
-        data: assessment
+        data: assessment,
       });
     } catch (error) {
       console.error("Error creating assessment:", error);
       return res.status(500).json({
         success: false,
         message: "Failed to create assessment",
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
@@ -1768,48 +2158,50 @@ export function registerRoutes(app: Express): Server {
       console.error("Error fetching coaching topics:", error);
       res.status(500).json({
         message: "Failed to fetch coaching topics",
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
-  
+
   // Update coaching topics for a coach
   app.patch("/api/coach/:coachId/topics", async (req, res) => {
     try {
       const coachId = parseInt(req.params.coachId);
       const { topics } = req.body;
-      
+
       if (!coachId || isNaN(coachId)) {
         return res.status(400).json({ message: "Invalid coach ID" });
       }
-      
+
       if (!Array.isArray(topics)) {
-        return res.status(400).json({ 
+        return res.status(400).json({
           message: "Invalid topics data. Expected an array of topic IDs.",
-          receivedData: topics
+          receivedData: topics,
         });
       }
-      
+
       // Ensure all topic IDs are valid numbers
-      const topicIds = topics.map(id => parseInt(id)).filter(id => !isNaN(id));
-      
+      const topicIds = topics
+        .map((id) => parseInt(id))
+        .filter((id) => !isNaN(id));
+
       console.log(`[API] Updating topics for coach ID: ${coachId}`, topicIds);
-      
+
       // Update coach topics in the database
       await storage.updateCoachTopics(coachId, topicIds);
-      
+
       // Return success response
-      res.json({ 
-        success: true, 
+      res.json({
+        success: true,
         message: "Coach topics updated successfully",
         coachId,
-        topicCount: topicIds.length
+        topicCount: topicIds.length,
       });
     } catch (error) {
       console.error("Error updating coach topics:", error);
       res.status(500).json({
         message: "Failed to update coach topics",
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
@@ -1818,20 +2210,22 @@ export function registerRoutes(app: Express): Server {
   app.get("/api/coaches", async (req, res) => {
     try {
       // Import the generateSignedUrl function from s3.ts
-      const { generateSignedUrl } = await import('./utils/s3');
-      
+      const { generateSignedUrl } = await import("./utils/s3");
+
       console.log("[API] /api/coaches: Getting all coaches");
       const coaches = await storage.getAllCoaches();
-      
+
       // Check if coaches were found
       if (!coaches || coaches.length === 0) {
-        console.log("[API] /api/coaches: No coaches returned from storage.getAllCoaches(), attempting direct DB query");
-        
+        console.log(
+          "[API] /api/coaches: No coaches returned from storage.getAllCoaches(), attempting direct DB query",
+        );
+
         // Fallback to direct DB query if no coaches were found
         try {
           // Use the pool from server/db.ts
-          const { pool } = await import('../server/db');
-          
+          const { pool } = await import("../server/db");
+
           // Execute a direct SQL query
           const result = await pool.query(`
             SELECT 
@@ -1853,133 +2247,177 @@ export function registerRoutes(app: Express): Server {
               certifications
             FROM coaches
           `);
-          
-          if (result && result.rows && result.rows.length > 0) {
-            console.log(`[API] /api/coaches: Found ${result.rows.length} coaches via direct SQL`);
-            
-            // Process each coach to ensure complex data types are properly handled
-            const processedCoaches = await Promise.all(result.rows.map(async coach => {
-              try {
-                // Generate signed URL for profile image if it exists
-                let profileImageUrl = coach.profileImage;
-                if (coach.profileImage) {
-                  try {
-                    profileImageUrl = await generateSignedUrl(coach.profileImage);
-                    console.log(`[API] Generated signed URL for coach ${coach.id}'s profile image`);
-                  } catch (urlError) {
-                    console.error(`[API] Error generating signed URL for coach ${coach.id}'s profile image:`, urlError);
-                  }
-                }
-                
-                return {
-                  ...coach,
-                  profileImage: profileImageUrl, // Use the signed URL
-                  availability: (() => {
-                    // Parse the availability if it's a string
-                    const parsedAvailability = typeof coach.availability === 'string' 
-                      ? JSON.parse(coach.availability) 
-                      : (coach.availability || {});
 
-                    // Ensure the object has the expected properties
-                    const normalizedAvailability = {
+          if (result && result.rows && result.rows.length > 0) {
+            console.log(
+              `[API] /api/coaches: Found ${result.rows.length} coaches via direct SQL`,
+            );
+
+            // Process each coach to ensure complex data types are properly handled
+            const processedCoaches = await Promise.all(
+              result.rows.map(async (coach) => {
+                try {
+                  // Generate signed URL for profile image if it exists
+                  let profileImageUrl = coach.profileImage;
+                  if (coach.profileImage) {
+                    try {
+                      profileImageUrl = await generateSignedUrl(
+                        coach.profileImage,
+                      );
+                      console.log(
+                        `[API] Generated signed URL for coach ${coach.id}'s profile image`,
+                      );
+                    } catch (urlError) {
+                      console.error(
+                        `[API] Error generating signed URL for coach ${coach.id}'s profile image:`,
+                        urlError,
+                      );
+                    }
+                  }
+
+                  return {
+                    ...coach,
+                    profileImage: profileImageUrl, // Use the signed URL
+                    availability: (() => {
+                      // Parse the availability if it's a string
+                      const parsedAvailability =
+                        typeof coach.availability === "string"
+                          ? JSON.parse(coach.availability)
+                          : coach.availability || {};
+
+                      // Ensure the object has the expected properties
+                      const normalizedAvailability = {
+                        availabilitySlots: [],
+                        recurringAvailability: [],
+                        generalAvailability:
+                          parsedAvailability.generalAvailability || "",
+                        timezone: parsedAvailability.timezone || "UTC",
+                      };
+
+                      // Check if we have the new format with availabilitySlots
+                      if (Array.isArray(parsedAvailability.availabilitySlots)) {
+                        normalizedAvailability.availabilitySlots =
+                          parsedAvailability.availabilitySlots;
+                      }
+
+                      // Check if we have the new format with recurringAvailability
+                      if (
+                        Array.isArray(parsedAvailability.recurringAvailability)
+                      ) {
+                        normalizedAvailability.recurringAvailability =
+                          parsedAvailability.recurringAvailability;
+                      }
+                      // Check if we have the old format with weeklySchedule
+                      else if (
+                        Array.isArray(parsedAvailability.weeklySchedule)
+                      ) {
+                        // Convert old format to new format
+                        normalizedAvailability.recurringAvailability =
+                          parsedAvailability.weeklySchedule.map((day) => {
+                            const slots = Array.isArray(day.slots)
+                              ? day.slots.map((slot) => ({
+                                  startTime:
+                                    slot.start || slot.startTime || "09:00",
+                                  endTime: slot.end || slot.endTime || "17:00",
+                                }))
+                              : [];
+
+                            return {
+                              day: day.day,
+                              slots: slots,
+                              repeatWeekly: true,
+                            };
+                          });
+                      }
+
+                      return normalizedAvailability;
+                    })(),
+                    certifications:
+                      typeof coach.certifications === "string"
+                        ? JSON.parse(coach.certifications)
+                        : Array.isArray(coach.certifications)
+                          ? coach.certifications
+                          : [],
+                    expertiseAreas:
+                      typeof coach.expertiseAreas === "string"
+                        ? JSON.parse(coach.expertiseAreas)
+                        : Array.isArray(coach.expertiseAreas)
+                          ? coach.expertiseAreas
+                          : [],
+                    languages:
+                      typeof coach.languages === "string"
+                        ? JSON.parse(coach.languages)
+                        : Array.isArray(coach.languages)
+                          ? coach.languages
+                          : [],
+                  };
+                } catch (parseError) {
+                  console.error(`[API] Error parsing coach data:`, parseError);
+                  // Return with minimal valid structure if parsing fails
+                  return {
+                    id: coach.id,
+                    userId: coach.userId || 0,
+                    name: coach.name || "",
+                    email: coach.email || "",
+                    bio: coach.bio || "",
+                    briefProfile: coach.briefProfile || "",
+                    linkedinProfile: coach.linkedinProfile || "",
+                    location: coach.location || "",
+                    profileImage: coach.profileImage || null,
+                    isActive: coach.isActive !== false,
+                    createdAt: coach.createdAt || null,
+                    currency: coach.currency || "USD",
+                    availability: {
                       availabilitySlots: [],
                       recurringAvailability: [],
-                      generalAvailability: parsedAvailability.generalAvailability || '',
-                      timezone: parsedAvailability.timezone || 'UTC'
-                    };
+                      generalAvailability: "",
+                      timezone: "UTC",
+                    },
+                    certifications: [],
+                    expertiseAreas: [],
+                    languages: [],
+                  };
+                }
+              }),
+            );
 
-                    // Check if we have the new format with availabilitySlots
-                    if (Array.isArray(parsedAvailability.availabilitySlots)) {
-                      normalizedAvailability.availabilitySlots = parsedAvailability.availabilitySlots;
-                    }
-
-                    // Check if we have the new format with recurringAvailability
-                    if (Array.isArray(parsedAvailability.recurringAvailability)) {
-                      normalizedAvailability.recurringAvailability = parsedAvailability.recurringAvailability;
-                    } 
-                    // Check if we have the old format with weeklySchedule
-                    else if (Array.isArray(parsedAvailability.weeklySchedule)) {
-                      // Convert old format to new format
-                      normalizedAvailability.recurringAvailability = parsedAvailability.weeklySchedule.map(day => {
-                        const slots = Array.isArray(day.slots) ? day.slots.map(slot => ({
-                          startTime: slot.start || slot.startTime || "09:00",
-                          endTime: slot.end || slot.endTime || "17:00"
-                        })) : [];
-
-                        return {
-                          day: day.day,
-                          slots: slots,
-                          repeatWeekly: true
-                        };
-                      });
-                    }
-
-                    return normalizedAvailability;
-                  })(),
-                  certifications: typeof coach.certifications === 'string' ? 
-                                 JSON.parse(coach.certifications) : 
-                                 (Array.isArray(coach.certifications) ? coach.certifications : []),
-                  expertiseAreas: typeof coach.expertiseAreas === 'string' ? 
-                                 JSON.parse(coach.expertiseAreas) : 
-                                 (Array.isArray(coach.expertiseAreas) ? coach.expertiseAreas : []),
-                  languages: typeof coach.languages === 'string' ? 
-                           JSON.parse(coach.languages) : 
-                           (Array.isArray(coach.languages) ? coach.languages : [])
-                };
-              } catch (parseError) {
-                console.error(`[API] Error parsing coach data:`, parseError);
-                // Return with minimal valid structure if parsing fails
-                return {
-                  id: coach.id,
-                  userId: coach.userId || 0,
-                  name: coach.name || '',
-                  email: coach.email || '',
-                  bio: coach.bio || '',
-                  briefProfile: coach.briefProfile || '',
-                  linkedinProfile: coach.linkedinProfile || '',
-                  location: coach.location || '',
-                  profileImage: coach.profileImage || null,
-                  isActive: coach.isActive !== false,
-                  createdAt: coach.createdAt || null,
-                  currency: coach.currency || 'USD',
-                  availability: { availabilitySlots: [], recurringAvailability: [], generalAvailability: '', timezone: 'UTC' },
-                  certifications: [],
-                  expertiseAreas: [],
-                  languages: []
-                };
-              }
-            }));
-            
             return res.json(processedCoaches);
           }
         } catch (fallbackError) {
           console.error("[API] Error in fallback query:", fallbackError);
         }
       }
-      
+
       // Process coaches from storage to add signed URLs for profile images
-      const processedCoaches = await Promise.all(coaches.map(async coach => {
-        if (coach.profileImage) {
-          try {
-            const signedUrl = await generateSignedUrl(coach.profileImage);
-            return {
-              ...coach,
-              profileImage: signedUrl
-            };
-          } catch (urlError) {
-            console.error(`[API] Error generating signed URL for coach ${coach.id}'s profile image:`, urlError);
+      const processedCoaches = await Promise.all(
+        coaches.map(async (coach) => {
+          if (coach.profileImage) {
+            try {
+              const signedUrl = await generateSignedUrl(coach.profileImage);
+              return {
+                ...coach,
+                profileImage: signedUrl,
+              };
+            } catch (urlError) {
+              console.error(
+                `[API] Error generating signed URL for coach ${coach.id}'s profile image:`,
+                urlError,
+              );
+            }
           }
-        }
-        return coach;
-      }));
-      
-      console.log(`[API] /api/coaches: Returning ${processedCoaches.length} coaches from storage with signed URLs`);
+          return coach;
+        }),
+      );
+
+      console.log(
+        `[API] /api/coaches: Returning ${processedCoaches.length} coaches from storage with signed URLs`,
+      );
       res.json(processedCoaches);
     } catch (error) {
       console.error("[API] Error fetching coaches:", error);
       res.status(500).json({
         message: "Failed to fetch coaches",
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
@@ -1987,23 +2425,26 @@ export function registerRoutes(app: Express): Server {
   app.get("/api/coaches/:id", async (req, res) => {
     try {
       // Import the generateSignedUrl function from s3.ts
-      const { generateSignedUrl } = await import('./utils/s3');
-      
+      const { generateSignedUrl } = await import("./utils/s3");
+
       console.log(`[API] /api/coaches/${req.params.id}: Getting coach by ID`);
       const coachId = parseInt(req.params.id);
-      
+
       // First try storage method
       let coach = await storage.getCoach(coachId);
-      
+
       // If coach wasn't found in storage, try direct database query
       if (!coach) {
         try {
-          console.log(`[API] Coach with ID ${coachId} not found in storage, trying direct DB query`);
+          console.log(
+            `[API] Coach with ID ${coachId} not found in storage, trying direct DB query`,
+          );
           // Use the pool from server/db.ts
-          const { pool } = await import('../server/db');
-          
+          const { pool } = await import("../server/db");
+
           // Execute a direct SQL query
-          const result = await pool.query(`
+          const result = await pool.query(
+            `
             SELECT 
               id, 
               user_id as "userId", 
@@ -2023,135 +2464,177 @@ export function registerRoutes(app: Express): Server {
               certifications
             FROM coaches
             WHERE id = $1
-          `, [coachId]);
-          
+          `,
+            [coachId],
+          );
+
           if (result?.rows?.length > 0) {
             console.log(`[API] Found coach with ID ${coachId} via direct SQL`);
             const rawCoach = result.rows[0];
-            
+
             // Process fields that need JSON parsing
             // Parse the availability if it's a string
-            const parsedAvailability = typeof rawCoach.availability === 'string' 
-              ? JSON.parse(rawCoach.availability) 
-              : (rawCoach.availability || {});
-            
+            const parsedAvailability =
+              typeof rawCoach.availability === "string"
+                ? JSON.parse(rawCoach.availability)
+                : rawCoach.availability || {};
+
             // Apply the same normalization as in the list endpoint
             const normalizedAvailability = {
               availabilitySlots: [],
               recurringAvailability: [],
-              generalAvailability: parsedAvailability.generalAvailability || '',
-              timezone: parsedAvailability.timezone || 'UTC'
+              generalAvailability: parsedAvailability.generalAvailability || "",
+              timezone: parsedAvailability.timezone || "UTC",
             };
 
             // Check if we have the new format with availabilitySlots
             if (Array.isArray(parsedAvailability.availabilitySlots)) {
-              normalizedAvailability.availabilitySlots = parsedAvailability.availabilitySlots;
+              normalizedAvailability.availabilitySlots =
+                parsedAvailability.availabilitySlots;
             }
 
             // Check if we have the new format with recurringAvailability
             if (Array.isArray(parsedAvailability.recurringAvailability)) {
-              normalizedAvailability.recurringAvailability = parsedAvailability.recurringAvailability;
-            } 
+              normalizedAvailability.recurringAvailability =
+                parsedAvailability.recurringAvailability;
+            }
             // Check if we have the old format with weeklySchedule
             else if (Array.isArray(parsedAvailability.weeklySchedule)) {
               // Convert old format to new format
-              normalizedAvailability.recurringAvailability = parsedAvailability.weeklySchedule.map(day => {
-                const slots = Array.isArray(day.slots) ? day.slots.map(slot => ({
-                  startTime: slot.start || slot.startTime || "09:00",
-                  endTime: slot.end || slot.endTime || "17:00"
-                })) : [];
+              normalizedAvailability.recurringAvailability =
+                parsedAvailability.weeklySchedule.map((day) => {
+                  const slots = Array.isArray(day.slots)
+                    ? day.slots.map((slot) => ({
+                        startTime: slot.start || slot.startTime || "09:00",
+                        endTime: slot.end || slot.endTime || "17:00",
+                      }))
+                    : [];
 
-                return {
-                  day: day.day,
-                  slots: slots,
-                  repeatWeekly: true
-                };
-              });
+                  return {
+                    day: day.day,
+                    slots: slots,
+                    repeatWeekly: true,
+                  };
+                });
             }
 
             // Load drizzle operators for session lookup
-            const { eq, and, or, gte } = await import('drizzle-orm');
-            
+            const { eq, and, or, gte } = await import("drizzle-orm");
+
             // Find active sessions for this coach
-            const activeSessions = await db.select()
+            const activeSessions = await db
+              .select()
               .from(coachingSessions)
               .where(
                 and(
                   eq(coachingSessions.coachId, coachId),
                   or(
-                    eq(coachingSessions.status, 'scheduled'),
-                    eq(coachingSessions.status, 'confirmed')
-                  )
-                )
+                    eq(coachingSessions.status, "scheduled"),
+                    eq(coachingSessions.status, "confirmed"),
+                  ),
+                ),
               );
-            
-            console.log(`[API] Found ${activeSessions.length} active coaching sessions for coach ${coachId}`);
-            
+
+            console.log(
+              `[API] Found ${activeSessions.length} active coaching sessions for coach ${coachId}`,
+            );
+
             // Mark slots as booked if they correspond to scheduled sessions
             if (Array.isArray(normalizedAvailability.availabilitySlots)) {
-              normalizedAvailability.availabilitySlots = normalizedAvailability.availabilitySlots.map(slot => {
-                // Check if this slot corresponds to a booked session
-                for (const session of activeSessions) {
-                  const sessionDate = new Date(session.scheduledAt);
-                  const sessionDateStr = sessionDate.toISOString().split('T')[0];  // YYYY-MM-DD
-                  const hours = sessionDate.getHours().toString().padStart(2, '0');
-                  const minutes = sessionDate.getMinutes().toString().padStart(2, '0');
-                  const sessionTimeStr = `${hours}:${minutes}`;
-                  
-                  if (slot.date === sessionDateStr && slot.startTime === sessionTimeStr) {
-                    console.log(`[API] Found matching session ${session.id} for slot ${slot.date} ${slot.startTime}`);
-                    return {
-                      ...slot,
-                      status: 'booked',
-                      sessionId: session.id
-                    };
+              normalizedAvailability.availabilitySlots =
+                normalizedAvailability.availabilitySlots.map((slot) => {
+                  // Check if this slot corresponds to a booked session
+                  for (const session of activeSessions) {
+                    const sessionDate = new Date(session.scheduledAt);
+                    const sessionDateStr = sessionDate
+                      .toISOString()
+                      .split("T")[0]; // YYYY-MM-DD
+                    const hours = sessionDate
+                      .getHours()
+                      .toString()
+                      .padStart(2, "0");
+                    const minutes = sessionDate
+                      .getMinutes()
+                      .toString()
+                      .padStart(2, "0");
+                    const sessionTimeStr = `${hours}:${minutes}`;
+
+                    if (
+                      slot.date === sessionDateStr &&
+                      slot.startTime === sessionTimeStr
+                    ) {
+                      console.log(
+                        `[API] Found matching session ${session.id} for slot ${slot.date} ${slot.startTime}`,
+                      );
+                      return {
+                        ...slot,
+                        status: "booked",
+                        sessionId: session.id,
+                      };
+                    }
                   }
-                }
-                return slot;
-              });
+                  return slot;
+                });
             }
-            
+
             coach = {
               ...rawCoach,
               availability: normalizedAvailability,
-              certifications: typeof rawCoach.certifications === 'string' ? 
-                            JSON.parse(rawCoach.certifications) : 
-                            (Array.isArray(rawCoach.certifications) ? rawCoach.certifications : []),
-              expertiseAreas: typeof rawCoach.expertiseAreas === 'string' ? 
-                            JSON.parse(rawCoach.expertiseAreas) : 
-                            (Array.isArray(rawCoach.expertiseAreas) ? rawCoach.expertiseAreas : []),
-              languages: typeof rawCoach.languages === 'string' ? 
-                        JSON.parse(rawCoach.languages) : 
-                        (Array.isArray(rawCoach.languages) ? rawCoach.languages : [])
+              certifications:
+                typeof rawCoach.certifications === "string"
+                  ? JSON.parse(rawCoach.certifications)
+                  : Array.isArray(rawCoach.certifications)
+                    ? rawCoach.certifications
+                    : [],
+              expertiseAreas:
+                typeof rawCoach.expertiseAreas === "string"
+                  ? JSON.parse(rawCoach.expertiseAreas)
+                  : Array.isArray(rawCoach.expertiseAreas)
+                    ? rawCoach.expertiseAreas
+                    : [],
+              languages:
+                typeof rawCoach.languages === "string"
+                  ? JSON.parse(rawCoach.languages)
+                  : Array.isArray(rawCoach.languages)
+                    ? rawCoach.languages
+                    : [],
             };
           }
         } catch (directQueryError) {
-          console.error(`[API] Error in direct query for coach ${coachId}:`, directQueryError);
+          console.error(
+            `[API] Error in direct query for coach ${coachId}:`,
+            directQueryError,
+          );
         }
       }
-      
+
       // If coach still not found, return 404
       if (!coach) {
         return res.status(404).json({ message: "Coach not found" });
       }
-      
+
       // Generate signed URL for profile image if it exists
       if (coach.profileImage) {
         try {
           const signedUrl = await generateSignedUrl(coach.profileImage);
-          console.log(`[API] Generated signed URL for coach ${coachId}'s profile image: ${signedUrl}`);
+          console.log(
+            `[API] Generated signed URL for coach ${coachId}'s profile image: ${signedUrl}`,
+          );
           coach.profileImage = signedUrl;
         } catch (urlError) {
-          console.error(`[API] Error generating signed URL for coach ${coachId}'s profile image:`, urlError);
+          console.error(
+            `[API] Error generating signed URL for coach ${coachId}'s profile image:`,
+            urlError,
+          );
         }
       }
-      
+
       res.json(coach);
     } catch (error) {
       console.error("Error fetching coach:", error);
       res.status(500).json({
         message: "Failed to fetch coach",
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
@@ -2161,7 +2644,7 @@ export function registerRoutes(app: Express): Server {
   const handleCoachUpdate = async (req: Request, res: Response) => {
     try {
       // Safely extract coach ID from params
-      const coachIdParam = req.params['id'];
+      const coachIdParam = req.params["id"];
       if (!coachIdParam) {
         return res.status(400).json({ message: "Missing coach ID parameter" });
       }
@@ -2172,77 +2655,100 @@ export function registerRoutes(app: Express): Server {
       }
 
       console.log(`[API] Updating coach with ID: ${coachId}`);
-      
+
       // Get the current coach data
       const coach = await storage.getCoach(coachId);
       if (!coach) {
         console.log(`[API] Coach not found with ID: ${coachId}`);
         return res.status(404).json({ message: "Coach not found" });
       }
-      
+
       // Parse request body if needed
       let updateData = req.body;
-      if (typeof updateData === 'string') {
+      if (typeof updateData === "string") {
         try {
           updateData = JSON.parse(updateData);
         } catch (parseError) {
           console.error(`[API] Error parsing request body: ${parseError}`);
-          return res.status(400).json({ message: "Invalid request body format" });
+          return res
+            .status(400)
+            .json({ message: "Invalid request body format" });
         }
       }
-      
+
       console.log(`[API] Update data:`, JSON.stringify(updateData, null, 2));
-      
+
       // Handle availability data properly to ensure no data loss
       if (updateData.availability) {
         // Make sure the original availability is loaded
-        const existingAvailability = coach.availability || { 
-          generalAvailability: "", 
-          timezone: "UTC", 
-          availabilitySlots: [], 
-          recurringAvailability: [] 
+        const existingAvailability = coach.availability || {
+          generalAvailability: "",
+          timezone: "UTC",
+          availabilitySlots: [],
+          recurringAvailability: [],
         };
-        
+
         // Get the incoming availability data
         const incomingAvailability = updateData.availability;
-        
-        console.log("Existing availability:", JSON.stringify(existingAvailability, null, 2));
-        console.log("Incoming availability:", JSON.stringify(incomingAvailability, null, 2));
-        
+
+        console.log(
+          "Existing availability:",
+          JSON.stringify(existingAvailability, null, 2),
+        );
+        console.log(
+          "Incoming availability:",
+          JSON.stringify(incomingAvailability, null, 2),
+        );
+
         // Ensure incoming data has all the required fields
         if (!incomingAvailability.timezone) {
-          incomingAvailability.timezone = existingAvailability.timezone || "UTC";
+          incomingAvailability.timezone =
+            existingAvailability.timezone || "UTC";
         }
-        
+
         if (!incomingAvailability.generalAvailability) {
-          incomingAvailability.generalAvailability = existingAvailability.generalAvailability || "";
+          incomingAvailability.generalAvailability =
+            existingAvailability.generalAvailability || "";
         }
-        
+
         // Check if we're performing a direct availability slot update
-        const isAvailabilitySlotsUpdate = 
-          updateData.isAvailabilitySlotsUpdate === true || 
-          req.headers['x-availability-slots-update'] === 'true';
-        
+        const isAvailabilitySlotsUpdate =
+          updateData.isAvailabilitySlotsUpdate === true ||
+          req.headers["x-availability-slots-update"] === "true";
+
         // Get existing and incoming slots arrays
-        const existingSlots = Array.isArray(existingAvailability.availabilitySlots) 
-          ? existingAvailability.availabilitySlots 
+        const existingSlots = Array.isArray(
+          existingAvailability.availabilitySlots,
+        )
+          ? existingAvailability.availabilitySlots
           : [];
-          
-        const incomingSlots = Array.isArray(incomingAvailability.availabilitySlots) 
-          ? incomingAvailability.availabilitySlots 
+
+        const incomingSlots = Array.isArray(
+          incomingAvailability.availabilitySlots,
+        )
+          ? incomingAvailability.availabilitySlots
           : [];
-        
-        console.log(`[API] Availability update: ${isAvailabilitySlotsUpdate ? 'DIRECT SLOTS UPDATE' : 'NORMAL UPDATE'}`);
-        console.log(`[API] Slots before update: Existing=${existingSlots.length}, Incoming=${incomingSlots.length}`);
-        
+
+        console.log(
+          `[API] Availability update: ${isAvailabilitySlotsUpdate ? "DIRECT SLOTS UPDATE" : "NORMAL UPDATE"}`,
+        );
+        console.log(
+          `[API] Slots before update: Existing=${existingSlots.length}, Incoming=${incomingSlots.length}`,
+        );
+
         // Handle explicit slot update
-        if (isAvailabilitySlotsUpdate && 'availabilitySlots' in incomingAvailability) {
+        if (
+          isAvailabilitySlotsUpdate &&
+          "availabilitySlots" in incomingAvailability
+        ) {
           // Client is explicitly updating availability slots - REPLACE rather than merge
-          console.log(`[API] REPLACING availability slots: Incoming=${incomingSlots.length} slots will completely replace existing=${existingSlots.length} slots`);
-          
+          console.log(
+            `[API] REPLACING availability slots: Incoming=${incomingSlots.length} slots will completely replace existing=${existingSlots.length} slots`,
+          );
+
           // Directly use the incoming slots - this enables deletion
           incomingAvailability.availabilitySlots = incomingSlots;
-          
+
           // Remove the special flag to avoid persisting it in the database
           delete updateData.isAvailabilitySlotsUpdate;
         }
@@ -2250,102 +2756,132 @@ export function registerRoutes(app: Express): Server {
         else if (incomingSlots.length > 0) {
           // For regular updates (not direct slot operations), merge to avoid data loss
           console.log(`[API] Standard update with slot merging`);
-          
+
           // Client is sending data, merge with existing slots to avoid losing slots
           // not included in this particular update
           const allSlots = [...existingSlots, ...incomingSlots];
-          
+
           // Use a map to deduplicate slots based on date-time combination
           const slotMap = new Map();
-          
-          allSlots.forEach(slot => {
+
+          allSlots.forEach((slot) => {
             const key = `${slot.date}-${slot.startTime}-${slot.endTime}`;
             slotMap.set(key, slot);
           });
-          
+
           // Convert map back to array
           incomingAvailability.availabilitySlots = Array.from(slotMap.values());
-          
-          console.log(`[API] Merged availability slots: ${existingSlots.length} existing + ${incomingSlots.length} incoming = ${incomingAvailability.availabilitySlots.length} total`);
-        } else if (existingSlots.length > 0 && !('availabilitySlots' in incomingAvailability)) {
+
+          console.log(
+            `[API] Merged availability slots: ${existingSlots.length} existing + ${incomingSlots.length} incoming = ${incomingAvailability.availabilitySlots.length} total`,
+          );
+        } else if (
+          existingSlots.length > 0 &&
+          !("availabilitySlots" in incomingAvailability)
+        ) {
           // If no incoming slots specified and not a direct update, preserve existing
-          console.log("[API] Preserving existing availability slots:", existingSlots.length);
+          console.log(
+            "[API] Preserving existing availability slots:",
+            existingSlots.length,
+          );
           incomingAvailability.availabilitySlots = existingSlots;
         }
-        
+
         // Same logic for recurring availability
-        const existingRecurring = Array.isArray(existingAvailability.recurringAvailability) 
-          ? existingAvailability.recurringAvailability 
+        const existingRecurring = Array.isArray(
+          existingAvailability.recurringAvailability,
+        )
+          ? existingAvailability.recurringAvailability
           : [];
-          
-        const incomingRecurring = Array.isArray(incomingAvailability.recurringAvailability) 
-          ? incomingAvailability.recurringAvailability 
+
+        const incomingRecurring = Array.isArray(
+          incomingAvailability.recurringAvailability,
+        )
+          ? incomingAvailability.recurringAvailability
           : [];
-          
+
         if (incomingRecurring.length > 0) {
           // Merge recurring availability entries
           const allRecurring = [...existingRecurring, ...incomingRecurring];
-          
+
           // Use a map to deduplicate based on day
           const recurringMap = new Map();
-          
-          allRecurring.forEach(item => {
+
+          allRecurring.forEach((item) => {
             // Make sure item.day exists
             if (!item.day) {
-              console.log("Skipping invalid recurring availability item:", item);
+              console.log(
+                "Skipping invalid recurring availability item:",
+                item,
+              );
               return;
             }
-            
+
             const key = item.day;
-            
+
             // If we already have this day in the map, prioritize the one with more slots
             // or the more recent one
             if (recurringMap.has(key)) {
               const existingItem = recurringMap.get(key);
               const existingSlotCount = existingItem.slots?.length || 0;
               const newSlotCount = item.slots?.length || 0;
-              
+
               if (newSlotCount >= existingSlotCount) {
                 // New item has more slots or same number, use it
                 recurringMap.set(key, item);
-                console.log(`Prioritizing new recurring availability for ${key} with ${newSlotCount} slots over ${existingSlotCount} slots`);
+                console.log(
+                  `Prioritizing new recurring availability for ${key} with ${newSlotCount} slots over ${existingSlotCount} slots`,
+                );
               }
             } else {
               // New day, just add it
               recurringMap.set(key, item);
             }
           });
-          
+
           // Convert map back to array
-          incomingAvailability.recurringAvailability = Array.from(recurringMap.values());
-          
-          console.log(`Merged recurring availability: ${existingRecurring.length} existing + ${incomingRecurring.length} incoming = ${incomingAvailability.recurringAvailability.length} total`);
+          incomingAvailability.recurringAvailability = Array.from(
+            recurringMap.values(),
+          );
+
+          console.log(
+            `Merged recurring availability: ${existingRecurring.length} existing + ${incomingRecurring.length} incoming = ${incomingAvailability.recurringAvailability.length} total`,
+          );
         } else if (existingRecurring.length > 0) {
           // If no incoming recurring but existing recurring exist, preserve them
-          console.log("Preserving existing recurring availability:", existingRecurring.length);
+          console.log(
+            "Preserving existing recurring availability:",
+            existingRecurring.length,
+          );
           incomingAvailability.recurringAvailability = existingRecurring;
         }
-        
+
         // Ensure the update data has the merged availability
         updateData.availability = incomingAvailability;
-        
+
         // Debug final availability data
-        console.log("Final availability data for update:", JSON.stringify(updateData.availability, null, 2));
+        console.log(
+          "Final availability data for update:",
+          JSON.stringify(updateData.availability, null, 2),
+        );
       }
-      
+
       // Update the coach profile
       const updatedCoach = await storage.updateCoach(coachId, updateData);
-      
+
       // Log updated coach data
       console.log("[API] Coach updated successfully:", updatedCoach.id);
-      console.log("[API] Updated coach availability:", JSON.stringify(updatedCoach.availability, null, 2));
-      
+      console.log(
+        "[API] Updated coach availability:",
+        JSON.stringify(updatedCoach.availability, null, 2),
+      );
+
       res.json(updatedCoach);
     } catch (error) {
       console.error("[API] Error updating coach:", error);
       res.status(500).json({
         message: "Failed to update coach",
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   };
@@ -2353,33 +2889,34 @@ export function registerRoutes(app: Express): Server {
   // Support both PUT and PATCH methods for coach updates
   app.put("/api/coaches/:id", handleCoachUpdate);
   app.patch("/api/coaches/:id", handleCoachUpdate);
-  
+
   // Get a coach's assigned learners
   app.get("/api/coaches/:id/assigned-learners", async (req, res) => {
     try {
       const coachId = parseInt(req.params.id);
-      
+
       if (isNaN(coachId)) {
-        return res.status(400).json({ 
-          success: false, 
-          message: "Invalid coach ID" 
+        return res.status(400).json({
+          success: false,
+          message: "Invalid coach ID",
         });
       }
-      
+
       console.log(`[API] Getting assigned learners for coach ID: ${coachId}`);
-      
+
       // Check if the coach exists
       const coach = await storage.getCoach(coachId);
       if (!coach) {
-        return res.status(404).json({ 
-          success: false, 
-          message: "Coach not found" 
+        return res.status(404).json({
+          success: false,
+          message: "Coach not found",
         });
       }
-      
+
       // Get the assigned learners
-      const assignments = await storage.getCoachLearnerAssignmentsByCoach(coachId);
-      
+      const assignments =
+        await storage.getCoachLearnerAssignmentsByCoach(coachId);
+
       // Fetch user details for each learner
       const enhancedAssignments = await Promise.all(
         assignments.map(async (assignment) => {
@@ -2387,21 +2924,21 @@ export function registerRoutes(app: Express): Server {
           const learner = await storage.getUser(assignment.learnerId);
           return {
             ...assignment,
-            learner: learner || undefined
+            learner: learner || undefined,
           };
-        })
+        }),
       );
-      
+
       return res.json({
         success: true,
-        data: enhancedAssignments
+        data: enhancedAssignments,
       });
     } catch (error) {
       console.error(`[API] Error getting assigned learners for coach:`, error);
-      return res.status(500).json({ 
-        success: false, 
+      return res.status(500).json({
+        success: false,
         message: "Failed to fetch assigned learners",
-        error: error instanceof Error ? error.message : "Unknown error"
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
@@ -2410,109 +2947,134 @@ export function registerRoutes(app: Express): Server {
   app.get("/api/coaches/:id/availability", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      console.log("[API] /api/coaches/" + id + "/availability: Getting coach availability");
-      
+      console.log(
+        "[API] /api/coaches/" +
+          id +
+          "/availability: Getting coach availability",
+      );
+
       if (isNaN(id)) {
-        return res.status(400).json({ success: false, message: "Invalid coach ID" });
+        return res
+          .status(400)
+          .json({ success: false, message: "Invalid coach ID" });
       }
-      
+
       // Use direct DB query using the pool
       let coach = null;
       try {
         // Use the pool from server/db.ts
-        const { pool } = await import('./db');
-        
+        const { pool } = await import("./db");
+
         // Execute a direct SQL query
-        const result = await pool.query(`
+        const result = await pool.query(
+          `
           SELECT 
             id, 
             availability
           FROM coaches
           WHERE id = $1
-        `, [id]);
-        
+        `,
+          [id],
+        );
+
         if (result && result.rows && result.rows.length > 0) {
           coach = {
             ...result.rows[0],
-            availability: typeof result.rows[0].availability === 'string' 
-              ? JSON.parse(result.rows[0].availability) 
-              : (result.rows[0].availability || {})
+            availability:
+              typeof result.rows[0].availability === "string"
+                ? JSON.parse(result.rows[0].availability)
+                : result.rows[0].availability || {},
           };
         }
       } catch (error) {
-        console.error(`[API] Direct DB query for coach availability failed:`, error);
+        console.error(
+          `[API] Direct DB query for coach availability failed:`,
+          error,
+        );
       }
-      
+
       if (!coach) {
-        return res.status(404).json({ success: false, message: "Coach not found" });
+        return res
+          .status(404)
+          .json({ success: false, message: "Coach not found" });
       }
-      
+
       // Extract availability from coach data
       let availability = coach.availability || {
         availabilitySlots: [],
         recurringAvailability: [],
         timezone: "UTC",
-        generalAvailability: ""
+        generalAvailability: "",
       };
-      
+
       // Handle legacy format (weeklySchedule instead of recurringAvailability)
       if (availability.weeklySchedule && !availability.recurringAvailability) {
-        console.log("[API] Converting legacy weeklySchedule to recurringAvailability format");
+        console.log(
+          "[API] Converting legacy weeklySchedule to recurringAvailability format",
+        );
         // Convert weeklySchedule to recurringAvailability format
-        availability.recurringAvailability = availability.weeklySchedule.map(schedule => ({
-          day: schedule.day,
-          slots: schedule.slots.map(slot => ({
-            startTime: slot.start,
-            endTime: slot.end
-          })),
-          repeatWeekly: true
-        }));
+        availability.recurringAvailability = [];
+        //   availability.weeklySchedule.map(schedule => ({
+        //   day: schedule.day,
+        //   slots: schedule.slots.map(slot => ({
+        //     startTime: slot.start,
+        //     endTime: slot.end
+        //   })),
+        //   repeatWeekly: true
+        // }));
       }
-      
+
       // Ensure availabilitySlots exists
       if (!availability.availabilitySlots) {
         availability.availabilitySlots = [];
       }
-      
+
       // Generate availabilitySlots from weeklySchedule for the next 4 weeks if no slots exist
-      if (availability.recurringAvailability && 
-          availability.recurringAvailability.length > 0 && 
-          availability.availabilitySlots.length === 0) {
-        
-        console.log("[API] Generating availability slots from recurring schedule");
-        
-        const dayMapping: {[key: string]: number} = {
-          "Monday": 1,
-          "Tuesday": 2,
-          "Wednesday": 3,
-          "Thursday": 4,
-          "Friday": 5,
-          "Saturday": 6,
-          "Sunday": 0
+      if (
+        availability.recurringAvailability &&
+        availability.recurringAvailability.length > 0 &&
+        availability.availabilitySlots.length === 0
+      ) {
+        console.log(
+          "[API] Generating availability slots from recurring schedule",
+        );
+
+        const dayMapping: { [key: string]: number } = {
+          Monday: 1,
+          Tuesday: 2,
+          Wednesday: 3,
+          Thursday: 4,
+          Friday: 5,
+          Saturday: 6,
+          Sunday: 0,
         };
-        
+
         const availabilitySlots = [];
         const today = new Date();
         const next4Weeks = new Date(today);
         next4Weeks.setDate(today.getDate() + 28);
-        
+
         // For each recurring availability pattern
         for (const recurring of availability.recurringAvailability) {
           const dayOfWeek = dayMapping[recurring.day];
-          if (dayOfWeek !== undefined && recurring.slots && recurring.slots.length > 0) {
+          if (
+            dayOfWeek !== undefined &&
+            recurring.slots &&
+            recurring.slots.length > 0
+          ) {
             // Generate dates for the next 4 weeks for this day
             let currentDate = new Date(today);
             while (currentDate <= next4Weeks) {
               if (currentDate.getDay() === dayOfWeek && currentDate > today) {
-                const dateStr = currentDate.toISOString().split('T')[0];
-                
+                const dateStr = currentDate.toISOString().split("T")[0];
+
                 // Add each time slot for this day
                 for (const slot of recurring.slots) {
                   availabilitySlots.push({
                     date: dateStr,
                     startTime: slot.startTime || slot.start,
                     endTime: slot.endTime || slot.end,
-                    status: 'available'
+                    status: "available",
                   });
                 }
               }
@@ -2520,89 +3082,112 @@ export function registerRoutes(app: Express): Server {
             }
           }
         }
-        
+
         // Add the generated slots to the availability
         availability.availabilitySlots = availabilitySlots;
       }
-      
+
       // Get all scheduled coaching sessions for this coach
-      const { db } = await import('./db');
-      const { coachingSessions } = await import('@shared/schema');
-      const { eq, and, gte, or } = await import('drizzle-orm');
-      
+      const { db } = await import("./db");
+      const { coachingSessions } = await import("@shared/schema");
+      const { eq, and, gte, or } = await import("drizzle-orm");
+
       // Get active coaching sessions for this coach (scheduled or confirmed, not cancelled)
-      const activeSessions = await db.select()
+      const activeSessions = await db
+        .select()
         .from(coachingSessions)
         .where(
           and(
             eq(coachingSessions.coachId, id),
             or(
-              eq(coachingSessions.status, 'scheduled'),
-              eq(coachingSessions.status, 'confirmed')
+              eq(coachingSessions.status, "scheduled"),
+              eq(coachingSessions.status, "confirmed"),
             ),
-            gte(coachingSessions.scheduledAt, new Date(new Date().setHours(0, 0, 0, 0))) // Only get today or future sessions
-          )
+            gte(
+              coachingSessions.scheduledAt,
+              new Date(new Date().setHours(0, 0, 0, 0)),
+            ), // Only get today or future sessions
+          ),
         );
-      
-      console.log(`[API] Found ${activeSessions.length} active coaching sessions for coach ${id}`);
-      
+
+      console.log(
+        `[API] Found ${activeSessions.length} active coaching sessions for coach ${id}`,
+      );
+
       // Mark slots as booked if they correspond to scheduled sessions
-      if (availability.availabilitySlots && availability.availabilitySlots.length > 0) {
+      if (
+        availability.availabilitySlots &&
+        availability.availabilitySlots.length > 0
+      ) {
         // Log all slots before processing for debugging
-        console.log(`[API] All coach availability slots before processing: ${JSON.stringify(availability.availabilitySlots)}`);
-        
-        availability.availabilitySlots = availability.availabilitySlots.map(slot => {
-          // If the slot is already marked as booked or tentative, don't change it
-          if (slot.status === 'booked' || slot.status === 'tentative') {
-            console.log(`[API] Slot ${slot.date} ${slot.startTime} is already marked as ${slot.status}`);
-            return slot;
-          }
-          
-          // Check each session to see if it matches this slot
-          for (const session of activeSessions) {
-            const sessionDate = new Date(session.scheduledAt);
-            const sessionDateStr = sessionDate.toISOString().split('T')[0];
-            const sessionTimeStr = sessionDate.toTimeString().split(' ')[0].substring(0, 5); // Get HH:MM format
-            
-            if (slot.date === sessionDateStr && slot.startTime === sessionTimeStr) {
-              // This slot matches a scheduled session, mark it as booked
-              console.log(`[API] Marking slot ${slot.date} ${slot.startTime} as booked for session ${session.id}`);
-              return {
-                ...slot,
-                status: 'booked',
-                sessionId: session.id
-              };
+        console.log(
+          `[API] All coach availability slots before processing: ${JSON.stringify(availability.availabilitySlots)}`,
+        );
+
+        availability.availabilitySlots = availability.availabilitySlots.map(
+          (slot) => {
+            // If the slot is already marked as booked or tentative, don't change it
+            if (slot.status === "booked" || slot.status === "tentative") {
+              console.log(
+                `[API] Slot ${slot.date} ${slot.startTime} is already marked as ${slot.status}`,
+              );
+              return slot;
             }
-          }
-          return slot;
-        });
+
+            // Check each session to see if it matches this slot
+            for (const session of activeSessions) {
+              const sessionDate = new Date(session.scheduledAt);
+              const sessionDateStr = sessionDate.toISOString().split("T")[0];
+              const sessionTimeStr = sessionDate
+                .toTimeString()
+                .split(" ")[0]
+                .substring(0, 5); // Get HH:MM format
+
+              if (
+                slot.date === sessionDateStr &&
+                slot.startTime === sessionTimeStr
+              ) {
+                // This slot matches a scheduled session, mark it as booked
+                console.log(
+                  `[API] Marking slot ${slot.date} ${slot.startTime} as booked for session ${session.id}`,
+                );
+                return {
+                  ...slot,
+                  status: "booked",
+                  sessionId: session.id,
+                };
+              }
+            }
+            return slot;
+          },
+        );
       }
-      
+
       res.json({
         success: true,
-        data: availability
+        data: availability,
       });
     } catch (error) {
       console.error(`[API] /api/coaches/:id/availability Error:`, error);
-      res.status(500).json({ 
-        success: false, 
+      res.status(500).json({
+        success: false,
         message: "Failed to fetch coach availability",
-        error: error instanceof Error ? error.message : "Unknown error"
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
-  
+
   // Upload coach profile image
   app.post("/api/coaches/:id/profile-image", async (req, res) => {
     try {
       if (!req.files || Object.keys(req.files).length === 0) {
         return res.status(400).json({
-          message: "No file uploaded"
+          message: "No file uploaded",
         });
       }
-      
+
       // Safely extract coach ID from params
-      const coachIdParam = req.params['id'];
+      const coachIdParam = req.params["id"];
       if (!coachIdParam) {
         return res.status(400).json({ message: "Missing coach ID parameter" });
       }
@@ -2611,66 +3196,70 @@ export function registerRoutes(app: Express): Server {
       if (isNaN(coachId)) {
         return res.status(400).json({ message: "Invalid coach ID format" });
       }
-      
-      console.log(`[API] Uploading profile image for coach with ID: ${coachId}`);
-      
+
+      console.log(
+        `[API] Uploading profile image for coach with ID: ${coachId}`,
+      );
+
       // Verify coach exists
       const coach = await storage.getCoach(coachId);
       if (!coach) {
         console.log(`[API] Coach not found with ID: ${coachId}`);
         return res.status(404).json({ message: "Coach not found" });
       }
-      
+
       const uploadedFile = req.files.file;
       if (Array.isArray(uploadedFile)) {
         return res.status(400).json({
-          message: "Multiple files not supported"
+          message: "Multiple files not supported",
         });
       }
-      
+
       // Generate a unique file name
       const fileName = `coach_${coachId}_${Date.now()}_${uploadedFile.name}`;
-      
+
       // Use the same S3 utility function that's used for course content
       const { uploadCourseContent } = await import("./utils/s3");
-      
+
       console.log("[API] File details:", {
         name: uploadedFile.name,
         size: uploadedFile.size,
         mimetype: uploadedFile.mimetype,
         hasData: !!uploadedFile.data,
         dataLength: uploadedFile.data ? uploadedFile.data.length : 0,
-        isTempFile: !!uploadedFile.tempFilePath
+        isTempFile: !!uploadedFile.tempFilePath,
       });
-      
+
       // Ensure we have the file data as a buffer
       let fileBuffer = uploadedFile.data;
-      
+
       // Upload to S3 (reusing the course content upload utility with a different prefix)
       const { fileKey, url } = await uploadCourseContent(
         fileBuffer,
         fileName,
         uploadedFile.mimetype,
-        `coach-profiles/${coachId}/`
+        `coach-profiles/${coachId}/`,
       );
-      
+
       console.log(`[API] File uploaded successfully to S3, URL: ${url}`);
-      
+
       // Update the coach profile with the image URL
       const updatedCoach = await storage.updateCoachProfileImage(coachId, url);
-      
-      console.log(`[API] Coach profile image updated successfully for coach ID: ${coachId}`);
-      
+
+      console.log(
+        `[API] Coach profile image updated successfully for coach ID: ${coachId}`,
+      );
+
       res.json({
         success: true,
         data: updatedCoach,
-        message: "Profile image uploaded successfully"
+        message: "Profile image uploaded successfully",
       });
     } catch (error) {
       console.error("[API] Error uploading coach profile image:", error);
       res.status(500).json({
         message: "Failed to upload profile image",
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
@@ -2730,32 +3319,37 @@ export function registerRoutes(app: Express): Server {
 
   app.get("/api/coaching-sessions/:id", async (req, res) => {
     try {
+      console.log("[routes]: Fetching coaching session by ID", req.params);
       const sessionId = parseInt(req.params.id);
       const session = await db.query.coachingSessions.findFirst({
         where: (sessions, { eq }) => eq(sessions.id, sessionId),
         with: {
           coach: {
             with: {
-              user: true
-            }
+              user: true,
+            },
           },
-          user: true
-        }
+          user: true,
+        },
       });
 
       if (!session) {
-        return res.status(404).json({ 
-          success: false, 
-          message: "Coaching session not found" 
+        return res.status(404).json({
+          success: false,
+          message: "Coaching session not found",
         });
       }
 
       // Check permissions - only admin or the session participants can view it
       const userId = (req.session as SessionData).userId;
-      if (!req.user?.isAdmin && session.userId !== userId && session.coach.userId !== userId) {
+      if (
+        !req.user?.isAdmin &&
+        session.userId !== userId &&
+        session.coach.userId !== userId
+      ) {
         return res.status(403).json({
           success: false,
-          message: "You don't have permission to view this coaching session"
+          message: "You don't have permission to view this coaching session",
         });
       }
 
@@ -2765,7 +3359,7 @@ export function registerRoutes(app: Express): Server {
       res.status(500).json({
         success: false,
         message: "Failed to fetch coaching session",
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
@@ -2833,16 +3427,18 @@ export function registerRoutes(app: Express): Server {
     try {
       // Require user to be authenticated
       if (!req.isAuthenticated()) {
-        return res.status(401).json({ 
-          success: false, 
-          message: "Authentication required" 
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required",
         });
       }
 
       // Get userType from query params
       const userType = req.query.userType as string;
-      console.log(`Received request for users with userType: ${userType || 'none'}`);
-      
+      console.log(
+        `Received request for users with userType: ${userType || "none"}`,
+      );
+
       // Get users from storage
       let users;
       if (userType) {
@@ -2852,14 +3448,14 @@ export function registerRoutes(app: Express): Server {
         console.log(`Found ${users.length} users with type ${userType}`);
       } else {
         // Otherwise get all users
-        console.log('Fetching all users (no type filter)');
+        console.log("Fetching all users (no type filter)");
         users = await storage.getAllUsers();
         console.log(`Found ${users.length} total users`);
       }
 
-      return res.json({ 
-        success: true, 
-        data: users 
+      return res.json({
+        success: true,
+        data: users,
       });
     } catch (error) {
       console.error("[Users] Error fetching users:", error);
@@ -2875,7 +3471,9 @@ export function registerRoutes(app: Express): Server {
     try {
       const userId = parseInt(req.params.userId);
       if (!req.user || req.user.id !== userId) {
-        return res.status(403).json({ message: "Unauthorized access to profile" });
+        return res
+          .status(403)
+          .json({ message: "Unauthorized access to profile" });
       }
 
       const profile = await storage.getUserProfile(userId);
@@ -2895,10 +3493,19 @@ export function registerRoutes(app: Express): Server {
     try {
       const userId = parseInt(req.params.userId);
       if (!req.user || req.user.id !== userId) {
-        return res.status(403).json({ message: "Unauthorized access to profile" });
+        return res
+          .status(403)
+          .json({ message: "Unauthorized access to profile" });
       }
 
-      const { phone, skills, careerAspirations, jobTitle, department, companyName } = req.body;
+      const {
+        phone,
+        skills,
+        careerAspirations,
+        jobTitle,
+        department,
+        companyName,
+      } = req.body;
 
       const result = await storage.updateUserProfile(userId, {
         phone,
@@ -2906,7 +3513,7 @@ export function registerRoutes(app: Express): Server {
         careerAspirations,
         jobTitle,
         department,
-        companyName
+        companyName,
       });
 
       if (!result.success) {
@@ -2917,20 +3524,22 @@ export function registerRoutes(app: Express): Server {
       const updatedProfile = await storage.getUserProfile(userId);
       res.json({
         message: "Profile updated successfully",
-        profile: updatedProfile
+        profile: updatedProfile,
       });
     } catch (error) {
       console.error("Error updating user profile:", error);
       res.status(500).json({ message: "Failed to update profile" });
     }
   });
-  
+
   // Enhanced profile with assessment insights
   app.get("/api/enhanced-profile/:userId", async (req, res) => {
     try {
-      console.log(`[DEBUG] Enhanced profile requested for user ID: ${req.params.userId}`);
+      console.log(
+        `[DEBUG] Enhanced profile requested for user ID: ${req.params.userId}`,
+      );
       const userId = parseInt(req.params.userId);
-      
+
       // Remove the user check to allow managers/HR to view employee profiles
       // if (!req.user || req.user.id !== userId) {
       //   console.log(`[DEBUG] Unauthorized access to enhanced profile. Request user: ${req.user?.id}, Requested profile: ${userId}`);
@@ -2944,51 +3553,76 @@ export function registerRoutes(app: Express): Server {
         console.log(`[DEBUG] Profile not found for user: ${userId}`);
         return res.status(404).json({ message: "Profile not found" });
       }
-      console.log(`[DEBUG] Profile data retrieved successfully for user: ${userId}`);
-      
+      console.log(
+        `[DEBUG] Profile data retrieved successfully for user: ${userId}`,
+      );
+
       // Get assessment insights
       console.log(`[DEBUG] Fetching assessment insights for user: ${userId}`);
       let assessmentInsights = await storage.getUserAssessmentInsights(userId);
       console.log(`[DEBUG] Assessment insights result:`, assessmentInsights);
-      
+
       // For Ana Garcia (user ID 21), trigger report generation if no assessment insights found
-      if (userId === 21 && (!assessmentInsights || !assessmentInsights.hasAssessmentReports)) {
-        console.log(`[DEBUG] Attempting to generate assessment report for Ana Garcia (ID 21)`);
-        
+      if (
+        userId === 21 &&
+        (!assessmentInsights || !assessmentInsights.hasAssessmentReports)
+      ) {
+        console.log(
+          `[DEBUG] Attempting to generate assessment report for Ana Garcia (ID 21)`,
+        );
+
         // Check if Ana has any assessment assignments
         const assignments = await db.query.assessmentAssignments.findMany({
           where: eq(assessmentAssignments.assignedToUserId, userId),
-          orderBy: desc(assessmentAssignments.completedAt)
+          orderBy: desc(assessmentAssignments.completedAt),
         });
-        
+
         if (assignments && assignments.length > 0) {
-          console.log(`[DEBUG] Found ${assignments.length} assessment assignments for Ana Garcia`);
-          
+          console.log(
+            `[DEBUG] Found ${assignments.length} assessment assignments for Ana Garcia`,
+          );
+
           // Look for 360 assessment assignment - ID 11 is known to be the leadership assessment
-          const leadershipAssignment = assignments.find(a => a.assessmentId === 11);
-          
+          const leadershipAssignment = assignments.find(
+            (a) => a.assessmentId === 11,
+          );
+
           if (leadershipAssignment) {
             try {
               // Try to generate a report
-              console.log(`[DEBUG] Generating report for Ana Garcia's leadership assessment`);
-              await storage.generateOpenAIAssessmentReport(leadershipAssignment.id);
-              
+              console.log(
+                `[DEBUG] Generating report for Ana Garcia's leadership assessment`,
+              );
+              await storage.generateOpenAIAssessmentReport(
+                leadershipAssignment.id,
+              );
+
               // Fetch the insights again
-              const updatedInsights = await storage.getUserAssessmentInsights(userId);
+              const updatedInsights =
+                await storage.getUserAssessmentInsights(userId);
               if (updatedInsights) {
-                console.log(`[DEBUG] Successfully generated new assessment insights for Ana Garcia`);
+                console.log(
+                  `[DEBUG] Successfully generated new assessment insights for Ana Garcia`,
+                );
                 assessmentInsights = updatedInsights;
               }
             } catch (genError) {
-              console.error(`[DEBUG] Error generating assessment report for Ana Garcia:`, genError);
+              console.error(
+                `[DEBUG] Error generating assessment report for Ana Garcia:`,
+                genError,
+              );
             }
           }
         }
       }
-      
+
       // Combine data
       // Add skills based on job role if the skills array is empty
-      if (profile.tms && Array.isArray(profile.tms.skills) && profile.tms.skills.length === 0) {
+      if (
+        profile.tms &&
+        Array.isArray(profile.tms.skills) &&
+        profile.tms.skills.length === 0
+      ) {
         // For Ana Garcia (Market Research Analyst)
         if (profile.hrms.jobTitle === "Market Research Analyst") {
           profile.tms.skills = [
@@ -2997,11 +3631,11 @@ export function registerRoutes(app: Express): Server {
             "Statistical Modeling",
             "R Programming",
             "Survey Design",
-            "Visualization"
+            "Visualization",
           ];
         }
       }
-      
+
       // Prepare the default assessment data structure
       const defaultAssessmentData = {
         hasAssessmentReports: false,
@@ -3010,19 +3644,21 @@ export function registerRoutes(app: Express): Server {
         blindSpots: [],
         hiddenStrengths: [],
         recommendations: [],
-        reportsCount: 0
+        reportsCount: 0,
       };
-      
+
       // Use real assessment insights data when available
       const enhancedProfile = {
         ...profile,
-        assessmentData: assessmentInsights || defaultAssessmentData
+        assessmentData: assessmentInsights || defaultAssessmentData,
       };
-      
-      console.log(`[DEBUG] Enhanced profile data for user ${userId} prepared with assessment data:`, 
-        assessmentInsights?.hasAssessmentReports ? 
-        `Reports: ${assessmentInsights.reportsCount}, Strengths: ${assessmentInsights.topStrengths?.length || 0}, Development Areas: ${assessmentInsights.topDevelopmentAreas?.length || 0}` : 
-        'No assessment reports available');
+
+      console.log(
+        `[DEBUG] Enhanced profile data for user ${userId} prepared with assessment data:`,
+        assessmentInsights?.hasAssessmentReports
+          ? `Reports: ${assessmentInsights.reportsCount}, Strengths: ${assessmentInsights.topStrengths?.length || 0}, Development Areas: ${assessmentInsights.topDevelopmentAreas?.length || 0}`
+          : "No assessment reports available",
+      );
 
       res.json(enhancedProfile);
     } catch (error) {
@@ -3049,27 +3685,28 @@ export function registerRoutes(app: Express): Server {
       console.error("Error fetching employee profile:", error);
       res.status(500).json({
         message: "Failed to fetch employee profile",
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
-  
-
 
   // Add S3 connection test endpoint
   app.get("/api/test-s3-connection", async (_req, res) => {
     try {
       const result = await testS3Connection();
       if (result.success) {
-        res.json({ status: 'success', message: result.message });
+        res.json({ status: "success", message: result.message });
       } else {
-        res.status(500).json({ status: 'error', message: result.message });
+        res.status(500).json({ status: "error", message: result.message });
       }
     } catch (error) {
       console.error("Error testing S3 connection:", error);
       res.status(500).json({
-        status: 'error',
-        message: error instanceof Error ? error.message : 'Failed to test S3 connection'
+        status: "error",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Failed to test S3 connection",
       });
     }
   });
@@ -3083,7 +3720,7 @@ export function registerRoutes(app: Express): Server {
       console.error("Error fetching skills:", error);
       res.status(500).json({
         message: "Failed to fetch skills",
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
@@ -3097,7 +3734,7 @@ export function registerRoutes(app: Express): Server {
       console.error("Error fetching employee cohorts:", error);
       res.status(500).json({
         message: "Failed to fetch employee cohorts",
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
@@ -3114,7 +3751,7 @@ export function registerRoutes(app: Express): Server {
       console.error("Error fetching employee cohort:", error);
       res.status(500).json({
         message: "Failed to fetch employee cohort",
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
@@ -3128,11 +3765,10 @@ export function registerRoutes(app: Express): Server {
       console.error("Error fetching employees:", error);
       res.status(500).json({
         message: "Failed to fetch employees",
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
-
 
   // Add coach cohorts endpoint
   app.get("/api/coach-cohorts", async (req, res) => {
@@ -3152,7 +3788,7 @@ export function registerRoutes(app: Express): Server {
       console.error("Error fetching coach cohorts:", error);
       res.status(500).json({
         message: "Failed to fetch coach cohorts",
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
@@ -3180,7 +3816,7 @@ export function registerRoutes(app: Express): Server {
       console.error("Error fetching coach cohort:", error);
       res.status(500).json({
         message: "Failed to fetch coach cohort",
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
@@ -3188,21 +3824,34 @@ export function registerRoutes(app: Express): Server {
   // Update the course content upload endpoint
   app.post("/api/courses/:courseId/content", async (req, res) => {
     try {
-      console.log("⭐ DOCUMENT UPLOAD: Received upload request for course content");
-      console.log("DOCUMENT UPLOAD: Request headers:", JSON.stringify(req.headers, null, 2));
+      console.log(
+        "⭐ DOCUMENT UPLOAD: Received upload request for course content",
+      );
+      console.log(
+        "DOCUMENT UPLOAD: Request headers:",
+        JSON.stringify(req.headers, null, 2),
+      );
       console.log("DOCUMENT UPLOAD: Request has files?", !!req.files);
-      console.log("DOCUMENT UPLOAD: Request body keys:", Object.keys(req.body || {}));
-      
+      console.log(
+        "DOCUMENT UPLOAD: Request body keys:",
+        Object.keys(req.body || {}),
+      );
+
       // No longer using summary generation - all uploads go directly to storage
-      console.log(`🔄 DOCUMENT UPLOAD: Direct file upload without summary generation`);
-      
+      console.log(
+        `🔄 DOCUMENT UPLOAD: Direct file upload without summary generation`,
+      );
+
       // Input validation
       const courseId = parseInt(req.params.courseId);
       if (isNaN(courseId)) {
-        console.log("❌ DOCUMENT UPLOAD: Invalid course ID format:", req.params.courseId);
+        console.log(
+          "❌ DOCUMENT UPLOAD: Invalid course ID format:",
+          req.params.courseId,
+        );
         return res.status(400).json({
           success: false,
-          message: "Invalid course ID"
+          message: "Invalid course ID",
         });
       }
       console.log("✅ DOCUMENT UPLOAD: Course ID validated:", courseId);
@@ -3214,21 +3863,21 @@ export function registerRoutes(app: Express): Server {
         console.log("❌ DOCUMENT UPLOAD: Course not found with ID:", courseId);
         return res.status(404).json({
           success: false,
-          message: "Course not found"
+          message: "Course not found",
         });
       }
       console.log("✅ DOCUMENT UPLOAD: Course found:", {
         id: course.id,
-        title: course.title
+        title: course.title,
       });
 
       // File upload validation
       console.log("🔍 DOCUMENT UPLOAD: Checking file in request:", {
         hasFiles: !!req.files,
         fileKeys: req.files ? Object.keys(req.files) : [],
-        requestContentType: req.headers['content-type'] || 'none'
+        requestContentType: req.headers["content-type"] || "none",
       });
-      
+
       // Debug all request information
       console.log("📋 DOCUMENT UPLOAD: Full request information:", {
         method: req.method,
@@ -3237,30 +3886,33 @@ export function registerRoutes(app: Express): Server {
         body: Object.keys(req.body || {}),
         query: req.query,
         params: req.params,
-        files: req.files ? Object.keys(req.files).map(key => ({
-          key,
-          name: req.files[key].name,
-          size: req.files[key].size,
-          type: req.files[key].mimetype
-        })) : 'No files',
+        files: req.files
+          ? Object.keys(req.files).map((key) => ({
+              key,
+              name: req.files[key].name,
+              size: req.files[key].size,
+              type: req.files[key].mimetype,
+            }))
+          : "No files",
       });
-      
-      if (!req.files || !('file' in req.files)) {
+
+      if (!req.files || !("file" in req.files)) {
         console.log("❌ DOCUMENT UPLOAD: No file found in request");
         return res.status(400).json({
           success: false,
-          message: "No file uploaded. Make sure the form includes a file field named 'file'."
+          message:
+            "No file uploaded. Make sure the form includes a file field named 'file'.",
         });
       }
 
       const uploadedFile = req.files.file;
       console.log("✅ DOCUMENT UPLOAD: File found in request");
-      
+
       if (Array.isArray(uploadedFile)) {
         console.log("❌ DOCUMENT UPLOAD: Multiple files not supported");
         return res.status(400).json({
           success: false,
-          message: "Multiple files not supported"
+          message: "Multiple files not supported",
         });
       }
       console.log("✅ DOCUMENT UPLOAD: Valid single file uploaded");
@@ -3270,7 +3922,7 @@ export function registerRoutes(app: Express): Server {
       if (!category || !title) {
         return res.status(400).json({
           success: false,
-          message: "Category and title are required"
+          message: "Category and title are required",
         });
       }
 
@@ -3278,7 +3930,7 @@ export function registerRoutes(app: Express): Server {
       const fileMimeType = uploadedFile.mimetype;
       const filePath = uploadedFile.tempFilePath; // Get the temp file path
 
-      console.log('Debug - Upload request:', {
+      console.log("Debug - Upload request:", {
         fileName,
         fileMimeType,
         fileSize: uploadedFile.size,
@@ -3287,29 +3939,29 @@ export function registerRoutes(app: Express): Server {
         title,
         description,
         isRequired,
-        courseId
+        courseId,
       });
 
       try {
         // Read the file from temp path
         const fileBuffer = await fs.promises.readFile(filePath);
-        
-        console.log('Debug - File buffer:', {
+
+        console.log("Debug - File buffer:", {
           isBuffer: Buffer.isBuffer(fileBuffer),
-          size: fileBuffer.length
+          size: fileBuffer.length,
         });
-        
+
         // Upload file to S3 with clean course title as the folder name
         const { fileKey, url } = await uploadCourseContent(
           fileBuffer,
           fileName,
           fileMimeType,
-          course.title
+          course.title,
         );
 
         // No longer extracting or summarizing content
-        console.log('Document uploaded to S3 with key:', fileKey);
-        
+        console.log("Document uploaded to S3 with key:", fileKey);
+
         // Skip content processing - only store the file metadata and URL
 
         // Create content record with status, error, and summary fields
@@ -3318,179 +3970,203 @@ export function registerRoutes(app: Express): Server {
           title: title.trim(),
           description: description ? description.trim() : null,
           category: category.trim(),
-          contentType: fileMimeType.split('/')[0],
+          contentType: fileMimeType.split("/")[0],
           fileKey,
           url,
-          isRequired: isRequired === 'true',
+          isRequired: isRequired === "true",
           isActive: true,
           // Include status, error, and summary fields
-          status: 'pending' as 'pending' | 'processing' | 'completed' | 'error', // Initial status
+          status: "pending" as "pending" | "processing" | "completed" | "error", // Initial status
           error: null,
           summary: null,
           metadata: {
             fileSize: uploadedFile.size,
             mimeType: fileMimeType,
             fileName: fileName,
-            uploadedAt: new Date().toISOString()
+            uploadedAt: new Date().toISOString(),
           },
           createdAt: new Date(),
-          updatedAt: new Date()
+          updatedAt: new Date(),
         };
 
-        console.log('Debug - Content data:', contentData);
+        console.log("Debug - Content data:", contentData);
 
         // Create the course content record in the database
         const uploadedContent = await storage.createCourseContent(contentData);
         console.log(`✅ Created course content with ID: ${uploadedContent.id}`);
-        
+
         // No document processing or summarization needed
-        console.log(`✅ Document upload complete for content ${uploadedContent.id}`);
-        
+        console.log(
+          `✅ Document upload complete for content ${uploadedContent.id}`,
+        );
+
         // Status is already set to 'pending' in the contentData object
         // The content is already created successfully
 
-        console.log('Debug - Upload successful:', uploadedContent);
+        console.log("Debug - Upload successful:", uploadedContent);
 
         // No automatic document processing - wait for manual summarize button click
-        console.log(`✅ Content uploaded without automatic summarization: ${uploadedContent.id}`);
-        
+        console.log(
+          `✅ Content uploaded without automatic summarization: ${uploadedContent.id}`,
+        );
+
         return res.status(200).json({
           success: true,
           data: uploadedContent,
-          message: "Content uploaded successfully. Click the 'Generate Summary' button to process the document."
+          message:
+            "Content uploaded successfully. Click the 'Generate Summary' button to process the document.",
         });
-
       } catch (uploadError) {
-        console.error('Debug - Upload or storage error:', uploadError);
+        console.error("Debug - Upload or storage error:", uploadError);
         throw uploadError;
       }
-
     } catch (error) {
       console.error("Error uploading course content:", error);
       res.status(500).json({
         success: false,
         message: "Failed to upload course content",
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
 
   // Endpoint for manually triggering document summarization
-  app.post("/api/courses/:courseId/content/:contentId/summarize", async (req, res) => {
-    try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ success: false, message: 'Not authenticated' });
-      }
-      
-      const courseId = parseInt(req.params.courseId);
-      const contentId = parseInt(req.params.contentId);
-
-      if (isNaN(courseId) || isNaN(contentId)) {
-        return res.status(400).json({ 
-          success: false, 
-          message: 'Invalid course or content ID' 
-        });
-      }
-      
-      // First, validate the content exists and belongs to the course
-      const content = await storage.getCourseContentById(contentId);
-      
-      if (!content) {
-        return res.status(404).json({
-          success: false,
-          message: 'Content not found'
-        });
-      }
-      
-      if (content.courseId !== courseId) {
-        return res.status(400).json({
-          success: false,
-          message: 'Content does not belong to the specified course'
-        });
-      }
-      
-      if (!content.fileKey) {
-        return res.status(400).json({
-          success: false,
-          message: 'Content does not have an associated file'
-        });
-      }
-      
-      // Update content status to processing
-      await storage.updateCourseContent(contentId, {
-        status: 'processing',
-        error: null
-      });
-
-      // Import document processor dynamically to avoid circular dependencies
-      const { DocumentProcessor } = await import('./services/document-processor');
-      const documentProcessor = new DocumentProcessor();
-      
-      // Create a processing request with all required information
-      const processingRequest = {
-        fileKey: content.fileKey,
-        contentId: content.id,
-        courseId: content.courseId,
-        title: content.title,
-        contentType: content.contentType,
-        metadata: content.metadata
-      };
-      
-      // Start processing in the background
-      res.status(202).json({
-        success: true,
-        message: 'Summary generation started',
-        contentId: contentId
-      });
-      
-      // Add detailed logging about the processing request
-      console.log(`🔄 Starting summarization for content ID ${contentId}:`, {
-        fileKey: processingRequest.fileKey,
-        contentId: processingRequest.contentId,
-        courseId: processingRequest.courseId,
-        title: processingRequest.title,
-        contentType: processingRequest.contentType,
-        hasMetadata: !!processingRequest.metadata,
-        metadataKeys: processingRequest.metadata ? Object.keys(processingRequest.metadata) : []
-      });
-      
-      // Process the document after sending the response
-      setTimeout(async () => {
-        try {
-          console.log(`🔄 Manual summarization: Processing document ${contentId} with file key: ${processingRequest.fileKey}`);
-          
-          // Process the document
-          const processingResult = await documentProcessor.processDocument(processingRequest);
-          
-          console.log(`Manual summarization result for ${contentId}:`, {
-            success: processingResult.success,
-            hasSummary: processingResult.metadata?.hasSummary,
-            processingTime: processingResult.metadata?.processingTime,
-            contentLength: processingResult.metadata?.contentLength
-          });
-        } catch (processingError) {
-          console.error(`❌ Error during manual document summarization:`, processingError);
-          
-          // Update content status to 'error'
-          try {
-            await storage.updateCourseContent(contentId, { 
-              status: 'error',
-              error: processingError instanceof Error ? processingError.message : 'Unknown processing error'
-            });
-          } catch (updateError) {
-            console.error(`Failed to update content status after error:`, updateError);
-          }
+  app.post(
+    "/api/courses/:courseId/content/:contentId/summarize",
+    async (req, res) => {
+      try {
+        if (!req.isAuthenticated()) {
+          return res
+            .status(401)
+            .json({ success: false, message: "Not authenticated" });
         }
-      }, 0);
-    } catch (error) {
-      console.error("❌ Error initiating document summarization:", error);
-      return res.status(500).json({
-        success: false,
-        message: "Failed to initiate document summarization",
-        error: error instanceof Error ? error.message : 'Unknown error'
-      });
-    }
-  });
+
+        const courseId = parseInt(req.params.courseId);
+        const contentId = parseInt(req.params.contentId);
+
+        if (isNaN(courseId) || isNaN(contentId)) {
+          return res.status(400).json({
+            success: false,
+            message: "Invalid course or content ID",
+          });
+        }
+
+        // First, validate the content exists and belongs to the course
+        const content = await storage.getCourseContentById(contentId);
+
+        if (!content) {
+          return res.status(404).json({
+            success: false,
+            message: "Content not found",
+          });
+        }
+
+        if (content.courseId !== courseId) {
+          return res.status(400).json({
+            success: false,
+            message: "Content does not belong to the specified course",
+          });
+        }
+
+        if (!content.fileKey) {
+          return res.status(400).json({
+            success: false,
+            message: "Content does not have an associated file",
+          });
+        }
+
+        // Update content status to processing
+        await storage.updateCourseContent(contentId, {
+          status: "processing",
+          error: null,
+        });
+
+        // Import document processor dynamically to avoid circular dependencies
+        const { DocumentProcessor } = await import(
+          "./services/document-processor"
+        );
+        const documentProcessor = new DocumentProcessor();
+
+        // Create a processing request with all required information
+        const processingRequest = {
+          fileKey: content.fileKey,
+          contentId: content.id,
+          courseId: content.courseId,
+          title: content.title,
+          contentType: content.contentType,
+          metadata: content.metadata,
+        };
+
+        // Start processing in the background
+        res.status(202).json({
+          success: true,
+          message: "Summary generation started",
+          contentId: contentId,
+        });
+
+        // Add detailed logging about the processing request
+        console.log(`🔄 Starting summarization for content ID ${contentId}:`, {
+          fileKey: processingRequest.fileKey,
+          contentId: processingRequest.contentId,
+          courseId: processingRequest.courseId,
+          title: processingRequest.title,
+          contentType: processingRequest.contentType,
+          hasMetadata: !!processingRequest.metadata,
+          metadataKeys: processingRequest.metadata
+            ? Object.keys(processingRequest.metadata)
+            : [],
+        });
+
+        // Process the document after sending the response
+        setTimeout(async () => {
+          try {
+            console.log(
+              `🔄 Manual summarization: Processing document ${contentId} with file key: ${processingRequest.fileKey}`,
+            );
+
+            // Process the document
+            const processingResult =
+              await documentProcessor.processDocument(processingRequest);
+
+            console.log(`Manual summarization result for ${contentId}:`, {
+              success: processingResult.success,
+              hasSummary: processingResult.metadata?.hasSummary,
+              processingTime: processingResult.metadata?.processingTime,
+              contentLength: processingResult.metadata?.contentLength,
+            });
+          } catch (processingError) {
+            console.error(
+              `❌ Error during manual document summarization:`,
+              processingError,
+            );
+
+            // Update content status to 'error'
+            try {
+              await storage.updateCourseContent(contentId, {
+                status: "error",
+                error:
+                  processingError instanceof Error
+                    ? processingError.message
+                    : "Unknown processing error",
+              });
+            } catch (updateError) {
+              console.error(
+                `Failed to update content status after error:`,
+                updateError,
+              );
+            }
+          }
+        }, 0);
+      } catch (error) {
+        console.error("❌ Error initiating document summarization:", error);
+        return res.status(500).json({
+          success: false,
+          message: "Failed to initiate document summarization",
+          error: error instanceof Error ? error.message : "Unknown error",
+        });
+      }
+    },
+  );
 
   // Update the course content listing endpoint
   app.get("/api/courses/:courseId/content", async (req, res) => {
@@ -3499,7 +4175,7 @@ export function registerRoutes(app: Express): Server {
       if (isNaN(courseId)) {
         return res.status(400).json({
           success: false,
-          message: "Invalid course ID"
+          message: "Invalid course ID",
         });
       }
 
@@ -3507,19 +4183,23 @@ export function registerRoutes(app: Express): Server {
 
       // Get all content items for the course
       const content = await storage.getCourseContent(courseId);
-      console.log(`📋 Retrieved ${content.length} content items for course ${courseId}`);
+      console.log(
+        `📋 Retrieved ${content.length} content items for course ${courseId}`,
+      );
 
       // Filter out inactive content
-      const activeContent = content.filter(item => item.isActive);
+      const activeContent = content.filter((item) => item.isActive);
       console.log(`✅ ${activeContent.length} active content items found`);
-      
+
       // Log metadata info for debugging
-      activeContent.forEach(item => {
+      activeContent.forEach((item) => {
         const metadata = item.metadata || {};
         console.log(`Item #${item.id} "${item.title}":`, {
-          fileKey: item.fileKey ? `${item.fileKey.substring(0, 20)}...` : 'null',
-          fileSize: metadata.fileSize || 'unknown',
-          mimeType: metadata.mimeType || 'unknown'
+          fileKey: item.fileKey
+            ? `${item.fileKey.substring(0, 20)}...`
+            : "null",
+          fileSize: metadata.fileSize || "unknown",
+          mimeType: metadata.mimeType || "unknown",
         });
       });
 
@@ -3535,59 +4215,69 @@ export function registerRoutes(app: Express): Server {
                 console.log(`❌ File not found in S3: ${item.fileKey}`);
                 // Update item metadata in database to mark as unavailable
                 try {
-                  await storage.updateCourseContentStatus(item.id, 'error', 'File not found in storage');
+                  await storage.updateCourseContentStatus(
+                    item.id,
+                    "error",
+                    "File not found in storage",
+                  );
                 } catch (statusError) {
-                  console.error(`Could not update content status: ${statusError.message}`);
+                  console.error(
+                    `Could not update content status: ${statusError.message}`,
+                  );
                 }
                 return {
                   ...item,
                   isActive: false,
                   url: null,
-                  error: 'File not found in storage'
+                  error: "File not found in storage",
                 };
               }
 
               // Generate signed URL only if file exists
-              console.log(`🔗 Generating signed URL for content: ${item.title}`);
+              console.log(
+                `🔗 Generating signed URL for content: ${item.title}`,
+              );
               const url = await generateSignedUrl(
                 item.fileKey,
-                item.metadata?.mimeType || 'application/octet-stream'
+                item.metadata?.mimeType || "application/octet-stream",
               );
-              
+
               // No background processing needed - all documents are ready to access immediately
 
               return {
                 ...item,
                 url,
                 signedUrl: url,
-                directDownload: true
+                directDownload: true,
               };
             } catch (error) {
-              console.error('❌ Error processing content item:', {
+              console.error("❌ Error processing content item:", {
                 contentId: item.id,
                 fileKey: item.fileKey,
-                error
+                error,
               });
               return {
                 ...item,
                 url: null,
                 signedUrl: null,
-                error: 'Failed to access content',
-                directDownload: false
+                error: "Failed to access content",
+                directDownload: false,
               };
             }
           }
           return item;
-        })
+        }),
       );
 
       // Only return items that are still active and accessible
-      const availableContent = contentWithUrls.filter(item => item.isActive && !item.error);
+      const availableContent = contentWithUrls.filter(
+        (item) => item.isActive && !item.error,
+      );
 
-      console.log('📊 Content response summary:', {
+      console.log("📊 Content response summary:", {
         totalItems: contentWithUrls.length,
         availableItems: availableContent.length,
-        itemsWithUrls: availableContent.filter(item => item.url).length
+        itemsWithUrls: availableContent.filter((item) => item.url).length,
       });
 
       res.json(availableContent);
@@ -3596,7 +4286,7 @@ export function registerRoutes(app: Express): Server {
       res.status(500).json({
         success: false,
         message: "Failed to fetch course content",
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
@@ -3610,23 +4300,24 @@ export function registerRoutes(app: Express): Server {
 
       if (result.success) {
         res.json({
-          status: 'success',
+          status: "success",
           message: result.message,
           exists: result.exists,
-          path: specificPath
+          path: specificPath,
         });
       } else {
         res.status(500).json({
-          status: 'error',
+          status: "error",
           message: result.message,
-          path: specificPath
+          path: specificPath,
         });
       }
     } catch (error) {
       console.error("Error testing bucket path:", error);
       res.status(500).json({
-        status: 'error',
-        message: error instanceof Error ? error.message : 'Failed to test bucket path'
+        status: "error",
+        message:
+          error instanceof Error ? error.message : "Failed to test bucket path",
       });
     }
   });
@@ -3634,41 +4325,43 @@ export function registerRoutes(app: Express): Server {
   // Add authentication check middleware
   app.post("/api/courses/:courseId/chat", async (req, res) => {
     try {
-      const courseId =parseInt(req.params.courseId);
+      const courseId = parseInt(req.params.courseId);
       if (!req.isAuthenticated() || !req.user) {
         return res.status(401).json({
           success: false,
-          message: "Authentication required"
+          message: "Authentication required",
         });
       }
 
-      const course = await storage.getCourse(courseId);      console.log("[Chat] Course data:", {
+      const course = await storage.getCourse(courseId);
+      console.log("[Chat] Course data:", {
         courseId,
         foundCourse: !!course,
         knowledgeBase: course?.knowledge_base,
-        userId: req.user.id
+        userId: req.user.id,
       });
 
       if (!course) {
         return res.status(404).json({
           success: false,
-          message: "Course not found"
+          message: "Course not found",
         });
       }
 
       // Parse knowledge_base if it's a string
-      const knowledgeBase = typeof course.knowledge_base === 'string'
-        ? JSON.parse(course.knowledge_base)
-        : course.knowledge_base;
+      const knowledgeBase =
+        typeof course.knowledge_base === "string"
+          ? JSON.parse(course.knowledge_base)
+          : course.knowledge_base;
 
       if (!knowledgeBase?.enabled) {
         console.log("[Chat] Knowledge base not enabled:", {
           courseId,
-          knowledgeBase
+          knowledgeBase,
         });
         return res.status(400).json({
           success: false,
-          message: "Course knowledge base is not enabled"
+          message: "Course knowledge base is not enabled",
         });
       }
 
@@ -3677,15 +4370,16 @@ export function registerRoutes(app: Express): Server {
       res.json({
         success: true,
         data: {
-          message: "Knowledge base integration is being set up. Please try again later."
-        }
+          message:
+            "Knowledge base integration is being set up. Please try again later.",
+        },
       });
-
     } catch (error) {
       console.error("[Chat] Error in course chat endpoint:", error);
       res.status(500).json({
         success: false,
-        message: error instanceof Error ? error.message : "Internal server error"
+        message:
+          error instanceof Error ? error.message : "Internal server error",
       });
     }
   });
@@ -3697,7 +4391,7 @@ export function registerRoutes(app: Express): Server {
       if (!req.isAuthenticated() || !req.user) {
         return res.status(401).json({
           success: false,
-          message: "Authentication required"
+          message: "Authentication required",
         });
       }
 
@@ -3705,19 +4399,20 @@ export function registerRoutes(app: Express): Server {
       if (!course) {
         return res.status(404).json({
           success: false,
-          message: "Course not found"
+          message: "Course not found",
         });
       }
 
       // Parse knowledge base configuration
-      const knowledgeBase = typeof course.knowledge_base === 'string'
-        ? JSON.parse(course.knowledge_base)
-        : course.knowledge_base;
+      const knowledgeBase =
+        typeof course.knowledge_base === "string"
+          ? JSON.parse(course.knowledge_base)
+          : course.knowledge_base;
 
       console.log("[Chat Test] Running diagnostics:", {
         courseId,
         hasKnowledgeBase: !!knowledgeBase,
-        modelId: knowledgeBase?.modelId
+        modelId: knowledgeBase?.modelId,
       });
 
       // Test S3 content access
@@ -3734,14 +4429,14 @@ export function registerRoutes(app: Express): Server {
       res.json({
         success: s3Test.success && bedrockTest.success,
         s3Test,
-        bedrockTest
+        bedrockTest,
       });
-
     } catch (error) {
       console.error("[Chat Test] Error running diagnostics:", error);
       res.status(500).json({
         success: false,
-        message: error instanceof Error ? error.message : "Internal server error"
+        message:
+          error instanceof Error ? error.message : "Internal server error",
       });
     }
   });
@@ -3754,86 +4449,92 @@ export function registerRoutes(app: Express): Server {
       if (!req.user?.isAdmin) {
         return res.status(403).json({
           success: false,
-          message: "Only administrators can access this test endpoint"
+          message: "Only administrators can access this test endpoint",
         });
       }
-      
+
       const { text } = req.body;
-      
-      if (!text || typeof text !== 'string' || text.length < 10) {
+
+      if (!text || typeof text !== "string" || text.length < 10) {
         return res.status(400).json({
           success: false,
-          message: "Valid text content is required (minimum 10 characters)"
+          message: "Valid text content is required (minimum 10 characters)",
         });
       }
-      
-      console.log('⭐⭐⭐ DIRECT OPENAI TEST: Starting direct test of summarizeCourseContent');
-      
+
+      console.log(
+        "⭐⭐⭐ DIRECT OPENAI TEST: Starting direct test of summarizeCourseContent",
+      );
+
       try {
         // First try with the utility function
-        console.log(`🔄 Attempting summarization with main utility function (text length: ${text.length})`);
+        console.log(
+          `🔄 Attempting summarization with main utility function (text length: ${text.length})`,
+        );
         const summary = await summarizeCourseContent(text);
-        
+
         return res.json({
           success: true,
           summary,
-          method: 'utility',
+          method: "utility",
           textLength: text.length,
-          apiKey: process.env.OPENAI_API_KEY ? 'Available' : 'Missing'
+          apiKey: process.env.OPENAI_API_KEY ? "Available" : "Missing",
         });
       } catch (utilityError) {
-        console.error('❌ Failed with utility function:', utilityError);
-        
+        console.error("❌ Failed with utility function:", utilityError);
+
         // Fall back to a direct OpenAI call
         try {
-          console.log('🔄 Attempting direct OpenAI API call');
-          
+          console.log("🔄 Attempting direct OpenAI API call");
+
           const openai = new OpenAI({
-            apiKey: process.env.OPENAI_API_KEY
+            apiKey: process.env.OPENAI_API_KEY,
           });
-          
+
           const response = await openai.chat.completions.create({
             model: "gpt-3.5-turbo",
             messages: [
               {
                 role: "system",
-                content: "You are a learning content expert who summarizes educational materials concisely."
+                content:
+                  "You are a learning content expert who summarizes educational materials concisely.",
               },
-              { 
-                role: "user", 
-                content: `Summarize the following text in one paragraph:\n\n${text.substring(0, 1000)}${text.length > 1000 ? '...' : ''}`
-              }
+              {
+                role: "user",
+                content: `Summarize the following text in one paragraph:\n\n${text.substring(0, 1000)}${text.length > 1000 ? "..." : ""}`,
+              },
             ],
-            max_tokens: 300
+            max_tokens: 300,
           });
-          
-          const directSummary = response.choices[0]?.message?.content || "No summary generated";
-          
+
+          const directSummary =
+            response.choices[0]?.message?.content || "No summary generated";
+
           return res.json({
             success: true,
             summary: directSummary,
-            method: 'direct',
+            method: "direct",
             textLength: text.length,
-            apiKey: process.env.OPENAI_API_KEY ? 'Available' : 'Missing',
-            error: utilityError.message
+            apiKey: process.env.OPENAI_API_KEY ? "Available" : "Missing",
+            error: utilityError.message,
           });
         } catch (directError) {
-          console.error('❌ Direct OpenAI API call also failed:', directError);
-          
+          console.error("❌ Direct OpenAI API call also failed:", directError);
+
           return res.status(500).json({
             success: false,
             message: "Both utility function and direct API call failed",
             utilityError: utilityError.message,
-            directError: directError.message
+            directError: directError.message,
           });
         }
       }
     } catch (error) {
-      console.error('❌ Error in test route:', error);
+      console.error("❌ Error in test route:", error);
       return res.status(500).json({
         success: false,
         message: "Test failed",
-        error: error.message
+        error: error.message,
       });
     }
   });
@@ -3845,37 +4546,40 @@ export function registerRoutes(app: Express): Server {
       if (isNaN(courseId)) {
         return res.status(400).json({
           success: false,
-          message: "Invalid course ID"
+          message: "Invalid course ID",
         });
       }
 
-      console.log("[Chat Diagnostic] Starting diagnostic test for course:", courseId);
+      console.log(
+        "[Chat Diagnostic] Starting diagnostic test for course:",
+        courseId,
+      );
 
       // Get course details first
       const course = await storage.getCourse(courseId);
       if (!course) {
         return res.status(404).json({
           success: false,
-          message: "Course not found"
+          message: "Course not found",
         });
       }
 
       console.log("[Chat Diagnostic] Course found:", {
         id: course.id,
         title: course.title,
-        hasKnowledgeBase: !!course.knowledge_base
+        hasKnowledgeBase: !!course.knowledge_base,
       });
 
       // Get course content
       const content = await storage.getCourseContent(courseId);
       console.log("[Chat Diagnostic] Content retrieved:", {
         count: content?.length,
-        items: content?.map(c => ({
+        items: content?.map((c) => ({
           id: c.id,
           title: c.title,
           fileKey: c.fileKey,
-          isActive: c.isActive
-        }))
+          isActive: c.isActive,
+        })),
       });
 
       // Run the chat endpoint test
@@ -3888,22 +4592,21 @@ export function registerRoutes(app: Express): Server {
           course: {
             id: course.id,
             title: course.title,
-            knowledge_base: course.knowledge_base
+            knowledge_base: course.knowledge_base,
           },
           content: {
             count: content?.length,
-            active: content?.filter(c => c.isActive).length
+            active: content?.filter((c) => c.isActive).length,
           },
-          testResult
-        }
+          testResult,
+        },
       });
-
     } catch (error) {
       console.error("[Chat Diagnostic] Error running diagnostic:", error);
       res.status(500).json({
         success: false,
         message: "Failed to run chat diagnostic",
-        error: error instanceof Error ? error.message : "Unknown error"
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
@@ -3914,7 +4617,7 @@ export function registerRoutes(app: Express): Server {
       if (!req.user?.isAdmin) {
         return res.status(403).json({
           success: false,
-          message: "Only administrators can list S3 buckets"
+          message: "Only administrators can list S3 buckets",
         });
       }
 
@@ -3923,33 +4626,32 @@ export function registerRoutes(app: Express): Server {
       if (!bucketsResult.success) {
         return res.status(500).json({
           success: false,
-          message: bucketsResult.message
+          message: bucketsResult.message,
         });
       }
 
       // Test access for each bucket
       const bucketsWithAccess = await Promise.all(
-        bucketsResult.buckets.map(async bucket => {
+        bucketsResult.buckets.map(async (bucket) => {
           const access = await validateBucketAccess(bucket.name);
           return {
             ...bucket,
             hasAccess: access.success,
-            permissions: access.permissions || []
+            permissions: access.permissions || [],
           };
-        })
+        }),
       );
 
       res.json({
         success: true,
-        data: bucketsWithAccess
+        data: bucketsWithAccess,
       });
-
     } catch (error) {
       console.error("[S3] Error handling bucket list request:", error);
       res.status(500).json({
         success: false,
         message: "Failed to list S3 buckets",
-        error: error instanceof Error ? error.message : "Unknown error"
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
@@ -3960,7 +4662,7 @@ export function registerRoutes(app: Express): Server {
       if (!req.user?.isAdmin) {
         return res.status(403).json({
           success: false,
-          message: "Only administrators can validate bucket access"
+          message: "Only administrators can validate bucket access",
         });
       }
 
@@ -3968,19 +4670,18 @@ export function registerRoutes(app: Express): Server {
       if (!bucketName) {
         return res.status(400).json({
           success: false,
-          message: "Bucket name is required"
+          message: "Bucket name is required",
         });
       }
 
       const access = await validateBucketAccess(bucketName);
       res.json(access);
-
     } catch (error) {
       console.error("[S3] Error validating bucket access:", error);
       res.status(500).json({
         success: false,
         message: "Failed to validate bucket access",
-        error: error instanceof Error ? error.message : "Unknown error"
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
@@ -3991,7 +4692,7 @@ export function registerRoutes(app: Express): Server {
       if (!req.user?.isAdmin) {
         return res.status(403).json({
           success: false,
-          message: "Only administrators can test knowledge base creation"
+          message: "Only administrators can test knowledge base creation",
         });
       }
 
@@ -3999,13 +4700,13 @@ export function registerRoutes(app: Express): Server {
       if (isNaN(courseId)) {
         return res.status(400).json({
           success: false,
-          message: "Invalid course ID"
+          message: "Invalid course ID",
         });
       }
 
       console.log("[Knowledge Base Test] Starting test for course:", {
         courseId,
-        config: req.body
+        config: req.body,
       });
 
       // Create a test knowledge base
@@ -4016,21 +4717,20 @@ export function registerRoutes(app: Express): Server {
 
       console.log("[Knowledge Base Test] Results:", {
         creation: result,
-        test: testResult
+        test: testResult,
       });
 
       res.json({
         success: true,
         creation: result,
-        test: testResult
+        test: testResult,
       });
-
     } catch (error) {
       console.error("[Knowledge Base Test] Error:", error);
       res.status(500).json({
         success: false,
         message: "Failed to test knowledge base",
-        error: error instanceof Error ? error.message : "Unknown error"
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
@@ -4040,7 +4740,7 @@ export function registerRoutes(app: Express): Server {
       if (!req.isAuthenticated() || !req.user) {
         return res.status(401).json({
           success: false,
-          message: "Authentication required"
+          message: "Authentication required",
         });
       }
 
@@ -4048,7 +4748,7 @@ export function registerRoutes(app: Express): Server {
       if (!courseId) {
         return res.status(400).json({
           success: false,
-          message: "Invalid course ID"
+          message: "Invalid course ID",
         });
       }
 
@@ -4057,47 +4757,51 @@ export function registerRoutes(app: Express): Server {
         courseId,
         foundCourse: !!course,
         knowledgeBase: course?.knowledge_base,
-        userId: req.user.id
+        userId: req.user.id,
       });
 
       if (!course) {
         return res.status(404).json({
           success: false,
-          message: "Course not found"
+          message: "Course not found",
         });
       }
 
       // Format the knowledge base configuration
       const knowledgeBaseConfig = {
         name: req.body.name || `kb-course-${courseId}-${Date.now()}`,
-        description: req.body.description || `Knowledge base for course: ${course.title}`,
+        description:
+          req.body.description || `Knowledge base for course: ${course.title}`,
         vectorStore: {
           type: "vector",
-          dimensions: 1536
+          dimensions: 1536,
         },
         dataSource: {
           type: "s3",
           config: {
             bucketName: BUCKET_NAME,
             prefix: `courses/course_${courseId}`,
-            fileTypes: [".pdf", ".txt", ".doc", ".docx"]
-          }
+            fileTypes: [".pdf", ".txt", ".doc", ".docx"],
+          },
         },
         embeddingModel: {
           modelId: "amazon.titan-embed-text-v1",
           maxTokens: 1000,
           chunkSize: 300,
-          overlapSize: 50
-        }
+          overlapSize: 50,
+        },
       };
 
-      console.log("[Knowledge Base] Formatted config:", JSON.stringify(knowledgeBaseConfig, null, 2));
+      console.log(
+        "[Knowledge Base] Formatted config:",
+        JSON.stringify(knowledgeBaseConfig, null, 2),
+      );
 
       try {
         const result = await createKnowledgeBase(courseId, knowledgeBaseConfig);
         return res.json({
           success: true,
-          data: result
+          data: result,
         });
       } catch (error: any) {
         console.error("[Knowledge Base] Creation error:", error);
@@ -4115,9 +4819,9 @@ export function registerRoutes(app: Express): Server {
                 "bedrock:UpdateKnowledgeBase",
                 "bedrock:DeleteKnowledgeBase",
                 `s3:GetObject for bucket: ${BUCKET_NAME}`,
-                `s3:ListBucket for bucket: ${BUCKET_NAME}`
-              ]
-            }
+                `s3:ListBucket for bucket: ${BUCKET_NAME}`,
+              ],
+            },
           });
         }
 
@@ -4127,15 +4831,18 @@ export function registerRoutes(app: Express): Server {
       console.error("[Knowledge Base] Error:", error);
       return res.status(500).json({
         success: false,
-        message: error instanceof Error ? error.message : "Failed to create knowledge base",
-        error: error instanceof Error ? error.stack : undefined
+        message:
+          error instanceof Error
+            ? error.message
+            : "Failed to create knowledge base",
+        error: error instanceof Error ? error.stack : undefined,
       });
     }
   });
 
   // Coaching sessions endpoints moved to /server/routes/coaching-routes.ts
   // The routes are now handled by the coachingRouter registered above
-  
+
   /* 
   // Original coaching routes - now handled by dedicated router
   app.get("/api/coaching-sessions", async (req, res) => {
@@ -4876,31 +5583,31 @@ export function registerRoutes(app: Express): Server {
       if (!req.isAuthenticated() || !req.user) {
         return res.status(401).json({
           success: false,
-          message: "Authentication required"
+          message: "Authentication required",
         });
       }
 
       const results = await checkAllRequiredPermissions();
 
-      const allPermissionsGranted = results.bedrock.success && results.s3.success;
+      const allPermissionsGranted =
+        results.bedrock.success && results.s3.success;
 
       return res.json({
         success: allPermissionsGranted,
         details: {
           bedrock: results.bedrock,
-          s3: results.s3
+          s3: results.s3,
         },
         message: allPermissionsGranted
           ? "All required permissions are correctly configured"
-          : "Some permissions are missing or incorrectly configured"
+          : "Some permissions are missing or incorrectly configured",
       });
-
     } catch (error) {
       console.error("[Permission Check] Error:", error);
       return res.status(500).json({
         success: false,
         message: "Failed to check permissions",
-        error: error instanceof Error ? error.message : "Unknown error"
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });
@@ -4909,104 +5616,129 @@ export function registerRoutes(app: Express): Server {
   app.post("/api/content/:contentId/generate-summary", async (req, res) => {
     try {
       const contentId = parseInt(req.params.contentId);
-      
+
       // Validate content ID
       if (isNaN(contentId)) {
-        return res.status(400).json({ success: false, message: "Invalid content ID" });
+        return res
+          .status(400)
+          .json({ success: false, message: "Invalid content ID" });
       }
-      
+
       console.log(`🔄 Generating summary for content ID ${contentId}`);
-      
+
       // Get content details
       const content = await storage.getCourseContentById(contentId);
-      
+
       if (!content) {
-        return res.status(404).json({ success: false, message: "Content not found" });
+        return res
+          .status(404)
+          .json({ success: false, message: "Content not found" });
       }
-      
+
       if (!content.fileKey) {
-        return res.status(400).json({ success: false, message: "Content has no associated file" });
+        return res
+          .status(400)
+          .json({ success: false, message: "Content has no associated file" });
       }
-      
+
       // Update content status to 'processing'
-      await storage.updateCourseContent(contentId, { 
-        status: 'processing',
-        error: null // Clear any previous errors
+      await storage.updateCourseContent(contentId, {
+        status: "processing",
+        error: null, // Clear any previous errors
       });
-      
+
       // Import document processor dynamically to avoid circular dependencies
       try {
-        const { DocumentProcessor } = await import('./services/document-processor');
+        const { DocumentProcessor } = await import(
+          "./services/document-processor"
+        );
         const documentProcessor = new DocumentProcessor();
-        
+
         // Start background processing
         setTimeout(async () => {
           try {
             console.log(`🔄 Background: Processing document ${contentId}`);
-            
+
             // Create a processing request with all required information
             const processingRequest = {
               fileKey: content.fileKey,
               contentId: content.id,
               courseId: content.courseId,
               title: content.title,
-              contentType: content.contentType
+              contentType: content.contentType,
             };
-            
+
             // Process the document
-            const processingResult = await documentProcessor.processDocument(processingRequest);
-            
+            const processingResult =
+              await documentProcessor.processDocument(processingRequest);
+
             if (processingResult.success) {
-              console.log(`✅ Background: Document ${contentId} processed successfully:`, {
-                hasSummary: processingResult.metadata?.hasSummary,
-                processingTime: processingResult.metadata?.processingTime,
-                contentLength: processingResult.metadata?.contentLength
-              });
+              console.log(
+                `✅ Background: Document ${contentId} processed successfully:`,
+                {
+                  hasSummary: processingResult.metadata?.hasSummary,
+                  processingTime: processingResult.metadata?.processingTime,
+                  contentLength: processingResult.metadata?.contentLength,
+                },
+              );
             } else {
-              console.error(`❌ Background: Document ${contentId} processing failed:`, processingResult.error);
-              
+              console.error(
+                `❌ Background: Document ${contentId} processing failed:`,
+                processingResult.error,
+              );
+
               // Update content status to 'error'
-              await storage.updateCourseContent(contentId, { 
-                status: 'error',
-                error: processingResult.error
+              await storage.updateCourseContent(contentId, {
+                status: "error",
+                error: processingResult.error,
               });
             }
           } catch (procError) {
-            console.error(`❌ Background: Failed to process document ${contentId}:`, procError);
+            console.error(
+              `❌ Background: Failed to process document ${contentId}:`,
+              procError,
+            );
             // Update content status to 'error'
-            await storage.updateCourseContent(contentId, { 
-              status: 'error',
-              error: procError instanceof Error ? procError.message : "Document processing failed"
+            await storage.updateCourseContent(contentId, {
+              status: "error",
+              error:
+                procError instanceof Error
+                  ? procError.message
+                  : "Document processing failed",
             });
           }
         }, 100); // Short delay to return response quickly
-        
+
         // Return success immediately, processing continues in the background
-        return res.status(200).json({ 
-          success: true, 
-          message: "Summary generation started", 
+        return res.status(200).json({
+          success: true,
+          message: "Summary generation started",
           contentId,
-          courseId: content.courseId
+          courseId: content.courseId,
         });
       } catch (importError) {
-        console.error('❌ Failed to import document processor:', importError);
-        
+        console.error("❌ Failed to import document processor:", importError);
+
         // Update content status to 'error'
-        await storage.updateCourseContent(contentId, { 
-          status: 'error',
-          error: importError instanceof Error ? importError.message : "Failed to load document processor"
+        await storage.updateCourseContent(contentId, {
+          status: "error",
+          error:
+            importError instanceof Error
+              ? importError.message
+              : "Failed to load document processor",
         });
-        
-        return res.status(500).json({ 
-          success: false, 
-          message: "Failed to initiate summary generation"
+
+        return res.status(500).json({
+          success: false,
+          message: "Failed to initiate summary generation",
         });
       }
     } catch (error) {
-      console.error('Error generating summary:', error);
-      return res.status(500).json({ 
-        success: false, 
-        message: error instanceof Error ? error.message : "Failed to generate summary" 
+      console.error("Error generating summary:", error);
+      return res.status(500).json({
+        success: false,
+        message:
+          error instanceof Error ? error.message : "Failed to generate summary",
       });
     }
   });
@@ -5020,87 +5752,97 @@ export function registerRoutes(app: Express): Server {
       if (!req.isAuthenticated()) {
         return res.status(401).json({
           success: false,
-          message: "Authentication required"
+          message: "Authentication required",
         });
       }
-      
+
       console.log("=== RUNNING CALENDAR NOTIFICATION TEST ===");
-      
+
       // Get the test email address and verify SendGrid API key
-      const testEmail = process.env.TEST_EMAIL || 'nirmalya@smartgenlearn.com';
+      const testEmail = process.env.TEST_EMAIL || "nirmalya@smartgenlearn.com";
       console.log(`Using test email: ${testEmail}`);
-      console.log(`SendGrid API key configured: ${Boolean(process.env.SENDGRID_API_KEY)}`);
-      
+      console.log(
+        `SendGrid API key configured: ${Boolean(process.env.SENDGRID_API_KEY)}`,
+      );
+
       if (!process.env.SENDGRID_API_KEY) {
         return res.status(400).json({
           success: false,
-          message: "SENDGRID_API_KEY not configured in environment"
+          message: "SENDGRID_API_KEY not configured in environment",
         });
       }
 
       // Import required utilities
-      const { sendCalendarInvite, sendCalendarCancellation, CalendarEvent } = await import('./utils/calendar');
-      
+      const { sendCalendarInvite, sendCalendarCancellation, CalendarEvent } =
+        await import("./utils/calendar");
+
       // Create test calendar event (starting in 1 hour, lasting 30 minutes)
       const startTime = new Date();
       startTime.setHours(startTime.getHours() + 1);
       startTime.setMinutes(0); // Start at the next hour
-      
+
       const endTime = new Date(startTime);
       endTime.setMinutes(endTime.getMinutes() + 30); // 30 minute meeting
-      
+
       const calendarEvent = {
         title: "Test Coaching Session - SendGrid",
-        description: "This is a test coaching session to verify SendGrid calendar invite functionality.\n\nPlease ignore this test meeting.",
+        description:
+          "This is a test coaching session to verify SendGrid calendar invite functionality.\n\nPlease ignore this test meeting.",
         startTime: startTime,
         endTime: endTime,
         location: "Virtual Meeting",
         url: "https://example.com/meeting-test",
         organizer: {
           name: "A3CEND Learning Portal",
-          email: "noreply@a3cend.com"
+          email: "noreply@a3cend.com",
         },
         attendees: [
           {
             name: "Test Attendee",
-            email: testEmail
-          }
-        ]
+            email: testEmail,
+          },
+        ],
       };
-      
+
       console.log("Test calendar event created:", {
         title: calendarEvent.title,
         startTime: calendarEvent.startTime.toISOString(),
-        endTime: calendarEvent.endTime.toISOString()
+        endTime: calendarEvent.endTime.toISOString(),
       });
-      
+
       // Step 1: Send calendar invite
       console.log("\n1. Sending calendar invite via SendGrid...");
       const inviteResult = await sendCalendarInvite(calendarEvent);
-      console.log("Calendar invite result:", JSON.stringify(inviteResult, null, 2));
-      
+      console.log(
+        "Calendar invite result:",
+        JSON.stringify(inviteResult, null, 2),
+      );
+
       if (!inviteResult.success) {
         return res.json({
           success: false,
           message: "Calendar invite failed to send",
-          details: { inviteResult }
+          details: { inviteResult },
         });
       }
-      
+
       console.log("Calendar invite sent successfully!");
-      
+
       // Wait 2 seconds before sending cancellation
       console.log("\nWaiting 2 seconds before sending cancellation...");
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+
       // Step 2: Send calendar cancellation
       console.log("\n2. Sending calendar cancellation via SendGrid...");
       const cancellationResult = await sendCalendarCancellation(
-        calendarEvent, 
-        "This was a test meeting that has been cancelled"
+        calendarEvent,
+        "This was a test meeting that has been cancelled",
       );
-      console.log("Calendar cancellation result:", JSON.stringify(cancellationResult, null, 2));
-      
+      console.log(
+        "Calendar cancellation result:",
+        JSON.stringify(cancellationResult, null, 2),
+      );
+
       // Return results
       return res.json({
         success: true,
@@ -5108,15 +5850,15 @@ export function registerRoutes(app: Express): Server {
         details: {
           testEmail,
           inviteResult,
-          cancellationResult
-        }
+          cancellationResult,
+        },
       });
     } catch (error) {
       console.error("Error running calendar test:", error);
       return res.status(500).json({
         success: false,
         message: "Error running calendar test",
-        error: error instanceof Error ? error.message : "Unknown error"
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     }
   });

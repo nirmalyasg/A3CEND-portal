@@ -559,7 +559,7 @@ export const coaches = pgTable("coaches", {
   profileImage: text("profile_image"),
   availability: jsonb("availability").$type<{
     // Calendar-based availability slots
-    availabilitySlots: {
+  availabilitySlots: {
       date: string; // ISO date format (YYYY-MM-DD)
       startTime: string; // 24-hour format (HH:MM)
       endTime: string; // 24-hour format (HH:MM)
@@ -661,13 +661,14 @@ export const coachingSessions = pgTable("coaching_sessions", {
 export const sessionNotes = pgTable("session_notes", {
   id: serial("id").primaryKey(),
   sessionId: integer("session_id").notNull().references(() => coachingSessions.id),
-  authorId: integer("author_id").notNull().references(() => users.id),
-  content: text("content").notNull(),
+  authorId: integer("author_id").references(() => users.id),
+  goalId: integer("goal_id").notNull().references(() => developmentGoals.id),
+content: text("content").notNull(),
   noteType: text("note_type").default('note'), // 'note', 'key_point', 'action_item', 'feedback', 'goal', 'progress', 'action_plan', 'review'
   progressStage: integer("progress_stage").default(1), // Tracks which stage of the coaching process this note belongs to (1-5)
   timestamp: timestamp("timestamp").defaultNow(),
-  isPrivate: boolean("is_private").default(false), // Whether the note is private to the author
-  isAction: boolean("is_action").default(false), // Whether the note is an action item
+isPrivate: boolean("is_private").default(false), // Whether the note is private to the author
+isAction: boolean("is_action").default(false), // Whether the note is an action item
   actionDueDate: timestamp("action_due_date"), // Due date for action items
   actionAssignee: text("action_assignee"), // Assignee for action items
   actionCompleted: boolean("action_completed").default(false), // Whether the action item is completed

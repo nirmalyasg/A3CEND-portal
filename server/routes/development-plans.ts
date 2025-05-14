@@ -138,7 +138,7 @@ router.get('/:id', isAuthenticated, async (req: Request, res: Response) => {
 // Create a new development plan
 router.post('/', isAuthenticated, async (req: Request, res: Response) => {
   try {
-    const userId = req.user?.id;
+  const userId = req.user?.id;
     if (!userId) {
       return res.status(401).json({ success: false, message: 'User not authenticated' });
     }

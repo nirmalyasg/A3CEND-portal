@@ -332,10 +332,10 @@ export default function AssessmentAnalysisPage() {
     setIsAnalyzing(true);
     setProcessingError(null);
     setCurrentDocumentId(documentId);
-    
     try {
       // Find the document in our local cache
       const document = documents?.find(doc => doc.id === documentId);
+    console.log({documentId},document)
       
       if (!document) {
         throw new Error('Document not found in cache. Please refresh the page and try again.');
@@ -369,7 +369,13 @@ export default function AssessmentAnalysisPage() {
       const response = await fetch('/api/debug-assessment-improved/analyze-by-url', {
         method: 'POST',
         credentials: 'include',
-        body: formData,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          documentId: documentId,
+          documentUrl: documentUrl,
+        }),
       });
       
       console.log('Server response status:', response.status, response.statusText);
@@ -1340,7 +1346,9 @@ export default function AssessmentAnalysisPage() {
                         .filter(d => d.documentType === 'assessment')
                         .sort((a, b) => b.id - a.id)
                         .map((doc) => (
-                          <div key={doc.id} className="flex items-center justify-between border rounded-lg p-3">
+                          <div onClick={()=>{
+                            console.log("doc.metadata?.uploadDate",doc.metadata?.uploadDate)
+                          }} key={doc.id} className="flex items-center justify-between border rounded-lg p-3">
                             <div className="flex items-center">
                               <FileText className="h-5 w-5 mr-3 text-muted-foreground" />
                               <div>

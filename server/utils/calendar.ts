@@ -509,7 +509,8 @@ NOTE: This cancellation has been sent from the A1 - Leading at the Frontline pro
               filename: 'meeting-cancellation.ics',
               content: Buffer.from(icalContent).toString('base64'),
               contentType: 'text/calendar; charset=utf-8; method=CANCEL',
-              disposition: 'attachment',
+              // disposition: 'attachment',
+              disposition: '',
               contentId: 'calendar-cancellation'
             }
           ],
@@ -585,6 +586,7 @@ export async function sendCalendarInvite(
   }
 ): Promise<{ success: boolean; message: string; details?: any }> {
   try {
+
     console.log(`==== CALENDAR INVITE DEBUG START ====`);
     console.log(`Calendar invite requested for: ${event.title}`);
     console.log(`Start time: ${event.startTime.toISOString()}`);
@@ -832,7 +834,8 @@ NOTE: This invitation was sent from the Learning Management System. Please mark 
               filename: 'invite.ics',
               content: Buffer.from(icalContent).toString('base64'),
               contentType: 'text/calendar; charset=utf-8; method=REQUEST',
-              disposition: 'attachment',
+              // disposition: 'attachment',
+              disposition: '',
               contentId: 'calendar-invite'
             }
           ],

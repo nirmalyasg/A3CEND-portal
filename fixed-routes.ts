@@ -34,6 +34,7 @@ export function registerRoutes(app: Express): Server {
   // Get coaching session by ID
   app.get('/api/coaching-sessions/:id', async (req: Request, res: Response) => {
     try {
+      console.log("[fixed routes]: Fetching coaching session by ID",req.params)
       if (!isAuthenticated(req.session)) {
         return res.status(401).json({ success: false, error: "Authentication required" });
       }
@@ -128,7 +129,7 @@ export function registerRoutes(app: Express): Server {
       if (updatedFields.scheduledDate) {
         updatedSession.scheduledDate = new Date(updatedFields.scheduledDate);
       }
-      
+      console.log("[fixed routes]: Updating coaching session:",updatedSession)
       const result = await storage.updateCoachingSession(sessionId, updatedSession);
       
       return res.json({ success: true, data: result });

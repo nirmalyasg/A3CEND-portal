@@ -68,6 +68,7 @@ import {
 import DashboardLayout from '@/components/layout/dashboard-layout';
 import CoacheesTab from '@/components/coaching/coachees-tab';
 import { cn } from '@/lib/utils';
+import { CoachingSession } from '@shared/schema';
 
 // Define types for the API responses
 interface ApiResponse<T> {
@@ -111,26 +112,26 @@ interface RecurringAvailability {
   repeatWeekly: boolean;
 }
 
-interface CoachSession {
-  id: number;
-  coachId: number;
-  userId: number;
-  topic: string;
-  description: string;
-  scheduledAt: string;
-  duration: number;
-  status: string;
-  notes: string | null;
-  createdAt: string;
-  updatedAt: string;
-  learner?: {
-    id: number;
-    name: string;
-    email?: string;
-    profileImage?: string;
-  };
-  learnerName?: string;
-}
+// interface CoachSession {
+//   id: number;
+//   coachId: number;
+//   userId: number;
+//   topic: string;
+//   description: string;
+//   scheduledAt: string;
+//   duration: number;
+//   status: string;
+//   notes: string | null;
+//   createdAt: string;
+//   updatedAt: string;
+//   learner?: {
+//     id: number;
+//     name: string;
+//     email?: string;
+//     profileImage?: string;
+//   };
+//   learnerName?: string;
+// }
 
 interface SessionNote {
   id: number;
@@ -830,7 +831,7 @@ export default function CoachDashboard() {
     data: coachSessionsResponse,
     isLoading: sessionsLoading,
     error: sessionsError
-  } = useQuery<ApiResponse<CoachSession[]>>({
+  } = useQuery<ApiResponse<CoachingSession[]>>({
     queryKey: ['/api/coach/sessions'],
     enabled: isAuthenticated && (user?.userType === 'coach' || user?.isAdmin)
   });
@@ -1363,7 +1364,7 @@ export default function CoachDashboard() {
     };
     
     // Session card renderer for consistent UI
-    const renderSessionCard = (session: CoachSession, showJoin: boolean = false) => {
+    const renderSessionCard = (session: CoachingSession, showJoin: boolean = false) => {
       const sessionDate = new Date(session.scheduledAt);
       const now = new Date();
       const isToday = sessionDate.toDateString() === now.toDateString();
@@ -1449,10 +1450,10 @@ export default function CoachDashboard() {
                   
                   {/* Enhanced learner information with improved styling */}
                   <div className="flex items-center mt-2 mb-3 bg-slate-50 p-2.5 rounded-md">
-                    {session.learner?.profileImage ? (
+                    {session.user?.profileImage ? (
                       <img 
-                        src={session.learner.profileImage} 
-                        alt={session.learner.name || 'Learner'} 
+                        src={session.user?.profileImage} 
+                        alt={session.user?.name || 'Learner'} 
                         className="h-8 w-8 rounded-full mr-2 object-cover"
                       />
                     ) : (
@@ -1462,11 +1463,11 @@ export default function CoachDashboard() {
                     )}
                     <div>
                       <div className="text-sm font-medium">
-                        {session.learner?.name || session.learnerName || 'Unknown Learner'}
+                      {/* {session?.user?.displayName || 'Unknown Learner'} */}
                       </div>
-                      {session.learner?.email && (
+                      {session.user?.email && (
                         <div className="text-xs text-muted-foreground">
-                          {session.learner.email}
+                          {session.user.email}
                         </div>
                       )}
                     </div>
@@ -1548,7 +1549,7 @@ export default function CoachDashboard() {
     };
     
     // Render section with title and sessions list
-    const renderSessionSection = (title: string, sessions: CoachSession[] | undefined, showJoin: boolean = false) => {
+    const renderSessionSection = (title: string, sessions: CoachingSession[] | undefined, showJoin: boolean = false) => {
       if (!sessions || sessions.length === 0) return null;
       
       // Filter sessions by search term if there is one
@@ -1594,7 +1595,7 @@ export default function CoachDashboard() {
     }
     
     // Filter sessions based on search term and other filters
-    const filterSessions = (sessions: CoachSession[] | undefined) => {
+    const filterSessions = (sessions: CoachingSession[] | undefined) => {
       if (!sessions) return [];
       
       let filtered = sessions;

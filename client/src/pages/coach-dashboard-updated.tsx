@@ -93,6 +93,7 @@ import {
 import DashboardLayout from '@/components/layout/dashboard-layout';
 import CoacheesTab from '@/components/coaching/coachees-tab';
 import { cn } from '@/lib/utils';
+import { CoachingSession } from '@shared/schema';
 
 // Define types for the API responses
 interface ApiResponse<T> {
@@ -152,29 +153,29 @@ interface RecurringAvailability {
   repeatWeekly: boolean;
 }
 
-interface CoachSession {
-  id: number;
-  coachId: number;
-  userId: number;
-  topic: string;
-  description: string;
-  scheduledAt: string;
-  duration: number;
-  status: string;
-  notes: string | null;
-  createdAt: string;
-  updatedAt: string;
-  // Add meeting fields needed for the CoachingSessionCard component
-  meetingUrl?: string;
-  meetingType?: string;
-  learner?: {
-    id: number;
-    name: string;
-    email?: string;
-    profileImage?: string;
-  };
-  learnerName?: string;
-}
+// interface CoachSession {
+//   id: number;
+//   coachId: number;
+//   userId: number;
+//   topic: string;
+//   description: string;
+//   scheduledAt: string;
+//   duration: number;
+//   status: string;
+//   notes: string | null;
+//   createdAt: string;
+//   updatedAt: string;
+//   // Add meeting fields needed for the CoachingSessionCard component
+//   meetingUrl?: string;
+//   meetingType?: string;
+//   learner?: {
+//     id: number;
+//     name: string;
+//     email?: string;
+//     profileImage?: string;
+//   };
+//   learnerName?: string;
+// }
 
 interface SessionNote {
   id: number;
@@ -1118,7 +1119,7 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
 // Dashboard Tab Component
 const DashboardTab: React.FC<{ 
   coachProfile: CoachProfile | null; 
-  coachSessions: CoachSession[] | null;
+  coachSessions: CoachingSession[] | null;
   activeTab: string;
   setActiveTab: (tab: string) => void;
 }> = ({ coachProfile, coachSessions, activeTab, setActiveTab }) => {
@@ -1252,7 +1253,7 @@ const DashboardTab: React.FC<{
                         {new Date(session.scheduledAt).toLocaleDateString()} • {new Date(session.scheduledAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
                       </p>
                       <p className="text-sm mt-1">
-                        With: {session.learner?.name || session.learnerName || 'Unknown Learner'}
+                        With: {session.user?.displayName || 'Unknown Learner'}
                       </p>
                     </div>
                     <Button variant="outline" size="sm" className="border-[#fa6793]/30 text-[#fa6793] hover:bg-[#fa6793]/5" asChild>
@@ -1363,7 +1364,7 @@ const DashboardTab: React.FC<{
 
 // Sessions Tab Component
 const SessionsTab: React.FC<{
-  coachSessions: CoachSession[] | null;
+  coachSessions: CoachingSession[] | null;
   formatDate: (dateString: string) => string;
   coachProfile: CoachProfile | null;
 }> = ({ coachSessions, formatDate, coachProfile }) => {
@@ -1416,7 +1417,7 @@ const SessionsTab: React.FC<{
           if (includeBasedOnStatus) {
             // Build the title, including search term filtering
             const title = session.topic;
-            const learnerName = session.learner?.name || session.learnerName || 'Unknown Learner';
+            const learnerName = session.user?.displayName|| 'Unknown Learner';
             
             if (searchTerm && 
                 !title.toLowerCase().includes(searchTerm.toLowerCase()) && 
@@ -1444,8 +1445,8 @@ const SessionsTab: React.FC<{
               sessionId: session.id,
               startTime,
               endTime,
-              learnerName,
-              learnerImage: session.learner?.profileImage
+          learnerName,
+              learnerImage: session.user?.profileImage
             });
           }
         }
@@ -1581,7 +1582,7 @@ const SessionsTab: React.FC<{
   };
   
   // Render a session card for both calendar and list views
-  const renderSessionCard = (session: CoachSession) => {
+  const renderSessionCard = (session: CoachingSession) => {
     const sessionDate = new Date(session.scheduledAt);
     const isPast = sessionDate < new Date();
     const isCancelled = session.status === 'cancelled';
@@ -1877,12 +1878,12 @@ const SessionsTab: React.FC<{
                     meetingType: session.meetingType || 'jitsi',
                     userId: session.userId,
                     coachId: session.coachId,
-                    user: session.learner ? {
-                      id: session.learner.id,
-                      displayName: session.learner.displayName || 'Unknown Learner',
+                    user: session.user ? {
+                      id: session.user.id,
+                      displayName: session.user.displayName || 'Unknown Learner',
                       // Only add these properties if they exist in the data model
-                      ...(session.learner.email && { email: session.learner.email }),
-                      profileImage: session.learner.profileImage
+                      ...(session.user.email && { email: session.user.email }),
+                      profileImage: session.user.profileImage
                     } : {
                       id: session.userId,
                       displayName: session.learnerName || 'Unknown Learner'
@@ -3147,7 +3148,7 @@ export default function CoachDashboard() {
     data: coachSessionsResponse,
     isLoading: sessionsLoading,
     error: sessionsError
-  } = useQuery<ApiResponse<CoachSession[]>>({
+  } = useQuery<ApiResponse<CoachingSession[]>>({
     queryKey: ['/api/coach/sessions'],
     enabled: isAuthenticated && (user?.userType === 'coach' || user?.isAdmin)
   });

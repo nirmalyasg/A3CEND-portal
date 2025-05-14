@@ -108,13 +108,13 @@ app.use('/api/debug-360', assessment360DebugRouter);
 
 // Debug middleware to log session and auth state
 app.use((req, res, next) => {
-  console.log("Request debug:", {
-    path: req.path,
-    hasSession: !!req.session,
-    isAuthenticated: req.isAuthenticated?.(),
-    sessionID: req.sessionID,
-    user: req.user ? { id: req.user.id } : null
-  });
+  // console.log("Request debug:", {
+  //   path: req.path,
+  //   hasSession: !!req.session,
+  //   isAuthenticated: req.isAuthenticated?.(),
+  //   sessionID: req.sessionID,
+  //   user: req.user ? { id: req.user.id } : null
+  // });
   next();
 });
 
@@ -170,7 +170,7 @@ app.use((req, res, next) => {
     res.status(status).json({ message });
   });
 
-  if (app.get("env") === "development") {
+if (app.get("env") === "development") {
     await setupVite(app, server);
   } else {
     serveStatic(app);

@@ -20,7 +20,7 @@ router.get('/sessions', requireCoach, async (req, res) => {
       });
     }
     
-    const sessions = await storage.getCoachingSessions(coach.id);
+  const sessions = await storage.getCoachingSessions(coach.id);
     
     return res.json({
       success: true,

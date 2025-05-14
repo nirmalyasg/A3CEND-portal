@@ -338,8 +338,7 @@ export default function MyCoach({ userId }: MyCoachProps) {
     .filter(Boolean) as { assignment: CoachLearnerAssignment, coach: Coach }[];
   
   const navigate = useNavigate();
-
-  return (
+   return (
     <div className="grid gap-8">
       {assignedCoaches.map(({ coach }) => (
         <Card
@@ -349,6 +348,7 @@ export default function MyCoach({ userId }: MyCoachProps) {
           <div className="flex flex-col items-center p-6 border-b border-blue-50">
             <Avatar className="h-28 w-28 mb-4 border-3 border-[#04aac4]">
               <AvatarImage src={coach.profileImage || undefined} alt={coach.name} />
+               
               <AvatarFallback className="bg-[#04aac4] text-white text-xl">{(coach.name || "Coach").split(' ').map(n => n[0]).join('')}</AvatarFallback>
             </Avatar>
             <div className="text-center w-full">
@@ -404,7 +404,7 @@ export default function MyCoach({ userId }: MyCoachProps) {
           <div className="p-5">
             <Button
               variant="outline"
-              className="w-full border-[#04aac4] text-[#04aac4] hover:bg-[#04aac4]/10"
+              className="w-full border-[#04aac4] text-[#04aac4] hover:bg-[#04aac4]/10 hover:text-[#036a79]"
               onClick={(e) => {
                 e.stopPropagation();
                 navigate(`/coaching/profile/${coach.id}`);

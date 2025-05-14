@@ -26,14 +26,18 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
-import { 
+import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue
+  SelectValue,
 } from "@/components/ui/select";
 import { format, isBefore, isAfter, isSameDay, startOfDay } from "date-fns";
 import { CalendarIcon } from "lucide-react";
@@ -43,26 +47,32 @@ const formSchema = z.object({
   title: z.string().min(2, {
     message: "Title must be at least 2 characters.",
   }),
-  status: z.enum(["not_started", "in_progress", "completed"]).default("not_started"),
+  status: z
+    .enum(["not_started", "in_progress", "completed"])
+    .default("not_started"),
   planId: z.number(),
   learningPathId: z.number().nullable().optional(),
   // Simple goal description replacing focus area
   goalDescription: z.string().min(2, {
-    message: "Brief goal description is required."
+    message: "Brief goal description is required.",
   }),
   // SMART goal fields
-  specificObjective: z.string().min(2, {
-    message: "Specific objective is required for a SMART goal."
-  }),
-  measurableOutcome: z.string().min(2, {
-    message: "Measurable outcome is required for a SMART goal."
-  }),
-  achievableSteps: z.string().min(2, {
-    message: "Achievable steps are required for a SMART goal."
-  }),
-  relevanceExplanation: z.string().min(2, {
-    message: "Relevance explanation is required for a SMART goal."
-  }),
+  specificObjective: z.string().optional(),
+  //   .min(2, {
+  //   message: "Specific objective is required for a SMART goal."
+  // }),
+  measurableOutcome: z.string().optional(),
+  // .min(2, {
+  //   message: "Measurable outcome is required for a SMART goal."
+  // }),
+  achievableSteps: z.string().optional(),
+  // .min(2, {
+  //   message: "Achievable steps are required for a SMART goal."
+  // }),
+  relevanceExplanation: z.string().optional(),
+  //   .min(2, {
+  //   message: "Relevance explanation is required for a SMART goal."
+  // }),
   isLinkedToCoachingSessions: z.boolean().default(false),
 });
 
@@ -119,49 +129,64 @@ interface LearningPath {
   description?: string;
 }
 
-export default function CreateGoalDialog({ 
-  open, 
-  onOpenChange, 
+export default function CreateGoalDialog({
+  open,
+  onOpenChange,
   planId,
-  onSubmit 
+  onSubmit,
 }: CreateGoalDialogProps) {
   // Fetch the current plan to get its date constraints and focus areas
   const { data: planData } = useQuery<ExtendedDevelopmentPlan>({
-    queryKey: ['/api/development-plans', planId],
+    queryKey: ["/api/development-plans", planId],
     enabled: open && !!planId, // Only fetch when dialog is open and planId exists
   });
 
   // Extract plan start and end dates with debugging
-  const planStartDate = planData?.startDate ? new Date(planData.startDate) : null;
-  const planEndDate = planData?.targetCompletionDate ? new Date(planData.targetCompletionDate) : null;
-  
+  const planStartDate = planData?.startDate
+    ? new Date(planData.startDate)
+    : null;
+  const planEndDate = planData?.targetCompletionDate
+    ? new Date(planData.targetCompletionDate)
+    : null;
+
   // Log the plan's date constraints
   useEffect(() => {
     if (planStartDate && planEndDate) {
       // Plan date constraints loaded
     }
   }, [planStartDate, planEndDate, planId]);
-  
-
 
   // Utilize useState to create a unique timestamp each time the dialog opens
   const [timestamp, setTimestamp] = useState(() => Date.now());
-  
+
   // Update the timestamp whenever the dialog opens or the plan ID changes
   useEffect(() => {
     if (open) {
       const newTimestamp = Date.now();
-      console.log(`🕒 Dialog opened for plan ${planId} - generating new timestamp: ${newTimestamp}`);
+      console.log(
+        `🕒 Dialog opened for plan ${planId} - generating new timestamp: ${newTimestamp}`,
+      );
       setTimestamp(newTimestamp);
     }
   }, [open, planId]);
-  
+
   // Create the query key array with the timestamp
-  const focusAreasQueryKey = [`/api/minimal-development-plans/plan-focus-areas/${planId}`, planId, timestamp];
-  console.log(`📣 Using focus areas query for Plan ID: ${planId} with timestamp: ${timestamp}`);
-  
+  const focusAreasQueryKey = [
+    `/api/minimal-development-plans/plan-focus-areas/${planId}`,
+    planId,
+    timestamp,
+  ];
+  console.log(
+    `📣 Using focus areas query for Plan ID: ${planId} with timestamp: ${timestamp}`,
+  );
+
   // Fetch focus areas with unique timestamp to avoid caching
-  const { data: focusAreasResponse, isLoading: isLoadingFocusAreas, isError: isFocusAreasError, error: focusAreasError } = useQuery<FocusAreasResponse>({
+  const {
+    data: focusAreasResponse,
+    isLoading: isLoadingFocusAreas,
+    isError: isFocusAreasError,
+    error: focusAreasError,
+  } = useQuery<FocusAreasResponse>({
     queryKey: focusAreasQueryKey,
     enabled: open && !!planId, // Only fetch when dialog is open and planId exists
     retry: 3, // Retry failed requests up to 3 times
@@ -171,7 +196,7 @@ export default function CreateGoalDialog({
     gcTime: 0, // Don't keep the cache (React Query v5 uses gcTime instead of cacheTime)
     refetchOnReconnect: true, // Fetch fresh data when reconnecting
   });
-  
+
   // Add debug logging for focus areas response
   useEffect(() => {
     console.log("DEBUG FOCUS AREAS - Request:", {
@@ -182,49 +207,65 @@ export default function CreateGoalDialog({
       error: focusAreasError,
     });
     console.log("DEBUG FOCUS AREAS - Response:", focusAreasResponse);
-  }, [planId, focusAreasResponse, isLoadingFocusAreas, isFocusAreasError, focusAreasError]);
-  
+  }, [
+    planId,
+    focusAreasResponse,
+    isLoadingFocusAreas,
+    isFocusAreasError,
+    focusAreasError,
+  ]);
+
   // No longer need to fetch learning paths as we'll use the plan's learning path
   // All learning path references have been removed to prevent unused variable errors
-  
+
   // Extract focus areas from the response with explicit debugging
   // We no longer need to parse focus areas since we're using a simple text field
   // But we'll keep this code for compatibility with other components that might use it
   const rawFocusAreas = focusAreasResponse?.focusAreas || [];
-  
+
   // Make sure we handle all possible cases of focus areas
   let focusAreas: string[] = [];
   if (Array.isArray(rawFocusAreas)) {
     // Filter out any empty strings, undefined, or null values
     focusAreas = rawFocusAreas
-      .filter(area => area && typeof area === 'string' && area !== '')
-      .map(area => area); // Keep as is
-  } else if (rawFocusAreas && typeof rawFocusAreas === 'string') {
+      .filter((area) => area && typeof area === "string" && area !== "")
+      .map((area) => area); // Keep as is
+  } else if (rawFocusAreas && typeof rawFocusAreas === "string") {
     // Handle case where rawFocusAreas might be a string instead of array
     focusAreas = [rawFocusAreas];
   }
-  
+
   console.log("DEBUG FOCUS AREAS - Raw array:", rawFocusAreas);
-  console.log("DEBUG FOCUS AREAS - Raw array type:", rawFocusAreas ? typeof rawFocusAreas : 'null/undefined');
+  console.log(
+    "DEBUG FOCUS AREAS - Raw array type:",
+    rawFocusAreas ? typeof rawFocusAreas : "null/undefined",
+  );
   console.log("DEBUG FOCUS AREAS - Filtered array:", focusAreas);
   console.log("DEBUG FOCUS AREAS - Plan ID:", planId);
   console.log("DEBUG FOCUS AREAS - Plan data:", planData);
-  console.log("DEBUG FOCUS AREAS - Response success:", focusAreasResponse?.success);
+  console.log(
+    "DEBUG FOCUS AREAS - Response success:",
+    focusAreasResponse?.success,
+  );
 
   // Transform focus areas into skill options for the dropdown
   const skillOptions = focusAreas.map((skill: string, index: number) => {
     return {
       id: index + 1, // Generate temporary IDs for the dropdown
-      name: skill
+      name: skill,
     };
   });
-  
+
   // Check if plan has an assigned learning path
-  const hasAssignedLearningPath = planData?.learningPathIds && planData.learningPathIds.length > 0;
-  const assignedLearningPathId = hasAssignedLearningPath && planData?.learningPathIds ? planData.learningPathIds[0] : null;
-  
+  const hasAssignedLearningPath =
+    planData?.learningPathIds && planData.learningPathIds.length > 0;
+  const assignedLearningPathId =
+    hasAssignedLearningPath && planData?.learningPathIds
+      ? planData.learningPathIds[0]
+      : null;
+
   // Removed debug logging effect
-  
+
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -241,23 +282,29 @@ export default function CreateGoalDialog({
       isLinkedToCoachingSessions: false,
     },
   });
-  
+
   // Reset form when dialog is opened/closed or when data is loaded
   // Note: we're forcing a re-render with the timestamp in the dependency array
   // This ensures that we get fresh data each time the dialog opens
   useEffect(() => {
     if (open) {
-      console.log(`🔄 Dialog opened for plan ID: ${planId} - Resetting form with timestamp ${timestamp}`);
-      
+      console.log(
+        `🔄 Dialog opened for plan ID: ${planId} - Resetting form with timestamp ${timestamp}`,
+      );
+
       // Extract dates from focusAreasResponse if available
-      const focusAreaStartDate = focusAreasResponse?.startDate ? new Date(focusAreasResponse.startDate) : null;
-      const focusAreaEndDate = focusAreasResponse?.endDate ? new Date(focusAreasResponse.endDate) : null;
-      
+      const focusAreaStartDate = focusAreasResponse?.startDate
+        ? new Date(focusAreasResponse.startDate)
+        : null;
+      const focusAreaEndDate = focusAreasResponse?.endDate
+        ? new Date(focusAreasResponse.endDate)
+        : null;
+
       // Prefer focusAreasResponse dates first (since they are specific to this plan)
       // Then fall back to general plan dates, and finally null if neither is available
       const startDate = focusAreaStartDate || planStartDate || null;
       const targetDate = focusAreaEndDate || planEndDate || null;
-      
+
       // Set up the form with simplified fields
       // If user has an assigned learning path, pre-select it in the form
       form.reset({
@@ -274,9 +321,18 @@ export default function CreateGoalDialog({
         isLinkedToCoachingSessions: false,
       });
     }
-  }, [open, planId, form, hasAssignedLearningPath, assignedLearningPathId, 
-      focusAreasResponse, planStartDate, planEndDate, timestamp]);
-  
+  }, [
+    open,
+    planId,
+    form,
+    hasAssignedLearningPath,
+    assignedLearningPathId,
+    focusAreasResponse,
+    planStartDate,
+    planEndDate,
+    timestamp,
+  ]);
+
   // We no longer need the date constraint checker since we've removed date fields
   // Keeping a simplified version for future use if needed
   const isDateDisabled = useMemo(() => {
@@ -298,19 +354,21 @@ export default function CreateGoalDialog({
       // Include goal description in the API
       description: values.goalDescription,
       // Using plan end date instead of goal-specific date
-      timeBound: planEndDate ? `Goal to be completed by ${format(planEndDate, 'PPP')}` : null,
+      timeBound: planEndDate
+        ? `Goal to be completed by ${format(planEndDate, "PPP")}`
+        : null,
     };
-    
-    console.log('Submitting goal with fields:', {
+
+    console.log("Submitting goal with fields:", {
       title: values.title,
       planId: values.planId,
       goalDescription: values.goalDescription,
-      allValues: transformedValues
+      allValues: transformedValues,
     });
-    
+
     // Submit the transformed values
     onSubmit(transformedValues);
-    
+
     // Reset the form with our simplified fields
     form.reset({
       title: "",
@@ -331,13 +389,18 @@ export default function CreateGoalDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[650px] md:max-w-[750px] max-h-[90vh] overflow-y-auto">
         <DialogHeader className="sticky top-0 bg-background z-10 pb-3 mb-2 border-b">
-          <DialogTitle className="text-xl font-bold">Add Development Goal</DialogTitle>
+          <DialogTitle className="text-xl font-bold">
+            Add Development Goal
+          </DialogTitle>
           <DialogDescription>
             Create a new goal for your development plan.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+          <form
+            onSubmit={form.handleSubmit(handleSubmit)}
+            className="space-y-4"
+          >
             <FormField
               control={form.control}
               name="title"
@@ -345,7 +408,7 @@ export default function CreateGoalDialog({
                 <FormItem>
                   <FormLabel>Goal Title</FormLabel>
                   <FormControl>
-                    <Input 
+                    <Input
                       placeholder="Enter a title for your goal"
                       {...field}
                     />
@@ -357,7 +420,7 @@ export default function CreateGoalDialog({
                 </FormItem>
               )}
             />
-            
+
             <FormField
               control={form.control}
               name="goalDescription"
@@ -365,7 +428,7 @@ export default function CreateGoalDialog({
                 <FormItem>
                   <FormLabel>Brief Goal Description</FormLabel>
                   <FormControl>
-                    <Textarea 
+                    <Textarea
                       placeholder="Briefly describe what you want to achieve with this goal"
                       className="resize-none"
                       {...field}
@@ -373,7 +436,8 @@ export default function CreateGoalDialog({
                     />
                   </FormControl>
                   <FormDescription>
-                    Provide a simple description before adding SMART details below
+                    Provide a simple description before adding SMART details
+                    below
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -381,26 +445,31 @@ export default function CreateGoalDialog({
             />
             {/* Hidden status field - we'll set it to not_started by default */}
             <input type="hidden" name="status" value="not_started" />
-            
+
             {/* Hidden learning path field - will use the plan's learning path */}
-            <input 
-              type="hidden" 
-              name="learningPathId" 
-              id="learningPathId" 
-              value={hasAssignedLearningPath && assignedLearningPathId ? assignedLearningPathId.toString() : ""}
+            <input
+              type="hidden"
+              name="learningPathId"
+              id="learningPathId"
+              value={
+                hasAssignedLearningPath && assignedLearningPathId
+                  ? assignedLearningPathId.toString()
+                  : ""
+              }
             />
-            
+
             {/* No longer need a hidden skillId field - simple text description is used instead */}
-            
+
             {/* SMART Goal Framework Fields */}
-            <div className="space-y-4 mt-6 p-4 border rounded-lg bg-muted/20">
-              <div className="mb-2">
+            {/* <div className="space-y-4 mt-6 p-4 border rounded-lg bg-muted/20"> */}
+            <div className="mt-4">
+              {/* <div className="mb-2">
                 <h3 className="text-lg font-medium">SMART Goal Framework</h3>
                 <p className="text-sm text-muted-foreground">
                   Define your goal using the SMART criteria: Specific, Measurable, Achievable, Relevant, and Time-bound
                 </p>
-              </div>
-              
+              </div> */}
+              {/* 
               <FormField
                 control={form.control}
                 name="specificObjective"
@@ -487,8 +556,8 @@ export default function CreateGoalDialog({
                     <FormMessage />
                   </FormItem>
                 )}
-              />
-              
+              /> */}
+
               <FormField
                 control={form.control}
                 name="isLinkedToCoachingSessions"
@@ -501,29 +570,27 @@ export default function CreateGoalDialog({
                       />
                     </FormControl>
                     <div className="space-y-1 leading-none">
-                      <FormLabel>Link to Coaching Sessions</FormLabel>
+                      <FormLabel>Make the goal visible to the coach</FormLabel>
                       <FormDescription>
-                        Track this goal in your coaching sessions for accountability and support
+                        Track this goal in your coaching sessions for
+                        accountability and support
                       </FormDescription>
                     </div>
                   </FormItem>
                 )}
               />
             </div>
-            
+
             <DialogFooter className="sticky bottom-0 bg-background z-10 pt-4 mt-2 border-t">
               <div className="flex flex-col sm:flex-row gap-2 items-center w-full sm:w-auto sm:justify-end">
-                <Button 
-                  type="button" 
-                  variant="outline" 
+                <Button
+                  type="button"
+                  variant="outline"
                   onClick={() => onOpenChange(false)}
                 >
                   Cancel
                 </Button>
-                <Button 
-                  type="submit" 
-                  className="w-full sm:w-auto"
-                >
+                <Button type="submit" className="w-full sm:w-auto">
                   Create Goal
                 </Button>
               </div>

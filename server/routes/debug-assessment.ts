@@ -198,7 +198,7 @@ router.post("/test-pdf-analysis", requireAuth, requireAdmin, async (req: Request
     // Extract text from PDF
     let pdfText: string;
     try {
-      // Use our custom wrapper to avoid debug mode issues
+    // Use our custom wrapper to avoid debug mode issues
       const { parsePdf } = await import('../utils/pdf-parser');
       const pdfData = await parsePdf(pdfFile.data, {
         // Use minimal parsing options
