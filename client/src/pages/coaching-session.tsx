@@ -77,7 +77,46 @@ interface SessionNotesPanelProps {
   initialAction?: boolean;
   onClose?: () => void;
 }
-
+// Define the SessionNote interface
+export interface SessionNoteType {
+  id: number;
+  sessionId: number;
+  authorId: number;
+  content: string;
+  noteType?:
+    | "note"
+    | "action_item"
+    | "feedback"
+    | "goal"
+    | "progress"
+    | "action_plan"
+    | "review";
+  timestamp: string;
+  isPrivate: boolean;
+  isAction?: boolean;
+  actionDueDate?: string;
+  resourceLink?: string;
+  actionCompleted?: boolean;
+  progressStage?: string;
+  author?: {
+    id: number;
+    displayName: string;
+    profileImage?: string;
+  };
+  goalId?: number;
+  goal:{
+    id:number;
+    title: string;
+    description: string;
+  }|null
+}
+export interface SelectedResource{
+  id: number;
+  title: string;
+  url: string;
+  courseId: number;
+  courseName: string
+}
 const SessionNotesPanel = ({
   sessionId,
   userId,
@@ -96,13 +135,7 @@ const SessionNotesPanel = ({
   );
   const [deleteNote, setDeleteNote] = useState<SessionNoteType | null>(null);
   const [showDeleteNoteDialog, setShowDeleteNoteDialog] = useState(false);
-  const [selectedResource, setSelectedResource] = useState<{
-    id: number;
-    title: string;
-    url: string;
-    courseId: number;
-    courseName: string;
-  } | null>(null);
+  const [selectedResource, setSelectedResource] = useState<SelectedResource | null>(null);
   const [progressStage, setProgressStage] = useState<string>("none");
   const [internalActiveTab, setInternalActiveTab] = useState<
     "all" | "action_items"
@@ -113,39 +146,7 @@ const SessionNotesPanel = ({
   const activeTab = externalActiveTab || internalActiveTab;
   const setActiveTab = externalSetActiveTab || setInternalActiveTab;
   const [showActionPanel, setShowActionPanel] = useState(false);
-  // Define the SessionNote interface
-  interface SessionNoteType {
-    id: number;
-    sessionId: number;
-    authorId: number;
-    content: string;
-    noteType?:
-      | "note"
-      | "action_item"
-      | "feedback"
-      | "goal"
-      | "progress"
-      | "action_plan"
-      | "review";
-    timestamp: string;
-    isPrivate: boolean;
-    isAction?: boolean;
-    actionDueDate?: string;
-    resourceLink?: string;
-    actionCompleted?: boolean;
-    progressStage?: string;
-    author?: {
-      id: number;
-      displayName: string;
-      profileImage?: string;
-    };
-    goalId?: number;
-    goal:{
-      id:number;
-      title: string;
-      description: string;
-    }|null
-  }
+  
   const clearState = ()=>{
     setEditNote(null);
     setNoteContent("");
@@ -173,6 +174,7 @@ const SessionNotesPanel = ({
   //   }
   // },[notesData])
   // Mutation to save a new note
+  
   const createNoteMutation = useMutation({
     mutationFn: async (noteData: InsertSessionNote) => {
       return await apiRequest(`/api/coaching-sessions/${sessionId}/notes`, {
@@ -188,13 +190,14 @@ const SessionNotesPanel = ({
 
       toast({ title: successMessage });
       // Clear all form fields
-      setNoteContent("");
-      setIsAction(false);
-      setIsPrivate(false);
-      setProgressStage("none");
-      setActionDueDate(undefined);
-      setSelectedResource(null);
+      // setNoteContent("");
+      // setIsAction(false);
+      // setIsPrivate(false);
+      // setProgressStage("none");
+      // setActionDueDate(undefined);
+      // setSelectedResource(null);
       refetchNotes(); // Refresh the notes list
+      clearState()
     },
     onError: (error: Error) => {
       let errorTitle = "Failed to save note";
@@ -209,8 +212,7 @@ const SessionNotesPanel = ({
       });
     },
   });
-
-  // Mutation to update a note/action item
+   // Mutation to update a note/action item
   const updateNoteMutation = useMutation({
     mutationFn: async ({
       noteId,
@@ -240,6 +242,7 @@ const SessionNotesPanel = ({
       });
     },
   });
+ 
   const deleteNoteMutation = useMutation({
     mutationFn: async ({
       noteId,
@@ -511,7 +514,6 @@ const SessionNotesPanel = ({
       });
   };
   const onEditNote = (note: SessionNoteType) => {
-    console.log("note", note, note.isAction || false);
     if (note.id === editNote?.id) {
       clearState()
       return;
@@ -538,8 +540,7 @@ const SessionNotesPanel = ({
     setSelectedGoal(note.goalId || null);
     setShowActionPanel(note.isAction || false);
   };
-  console.log({ isAction, showActionPanel },notesData);
-
+ 
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
@@ -835,6 +836,12 @@ const SessionNotesPanel = ({
                 learnerId={learnerId}
                 setSelectedGoal={setSelectedGoal}
                 selectedGoal={selectedGoal}
+                handleSaveNote={handleSaveNote}
+                createNoteMutation={createNoteMutation}
+                editNote={editNote}
+                updateNoteMutation={updateNoteMutation}
+                noteContent={noteContent}
+                setNoteContent={setNoteContent}
               />
             )}
             {/* <label className="flex items-center text-xs">
@@ -996,6 +1003,36 @@ const SessionNotesPanel = ({
   );
 };
 
+const NoteBox = ({isAction })=>{
+  return (
+    <div className="flex justify-between items-center">
+      <div className="text-xs text-muted-foreground">
+        {isAction
+          ? "Create an action item to track follow-ups"
+          : "Take notes during your coaching session"}
+      </div>
+      <Button
+        onClick={handleSaveNote}
+        disabled={createNoteMutation.isPending || !noteContent.trim()}
+        size="default"
+        className="flex items-center gap-1.5"
+      >
+        {createNoteMutation.isPending || updateNoteMutation.isPending ? (
+          <Loader2 className="h-4 w-4 animate-spin" />
+        ) : isAction ? (
+          <FileText className="h-4 w-4" />
+        ) : (
+          <Save className="h-4 w-4" />
+        )}
+        {editNote
+          ? "Update Note"
+          : isAction
+            ? "Save Action Item"
+            : "Save Note"}
+      </Button>
+    </div>
+  )
+}
 export default function CoachingSessionPage() {
   const { sessionId } = useParams<{ sessionId: string }>();
   const { user } = useAuth();

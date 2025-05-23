@@ -15,3 +15,8 @@ export function getInitials(name: string): string {
     .join("")
     .toUpperCase();
 }
+
+export const CLIENT_METTING_TYPE={
+  teams:"Teams",
+  jitsi:"In App Meeting",
+}

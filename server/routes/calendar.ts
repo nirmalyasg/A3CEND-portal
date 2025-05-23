@@ -605,7 +605,7 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
           url: appMeetingUrl,
           organizer: {
             name: coach.displayName || coach.email.split('@')[0],
-            email: process.env.SMTP_USER || "noreply@example.com"
+            email: process.env.SMTP_USER || "noreply@a3cend.com"
           },
           attendees: attendees.map(a => ({
             name: a.email.split('@')[0],

@@ -112,23 +112,42 @@ export const coachWelcomeTemplate = (coachName: string, loginLink: string) => ({
 });
 
 // Template for registration emails
+// export const registrationTemplate = (userName: string, resetLink: string) => ({
+//   subject: 'Welcome to A3CEND Learning Platform - Complete Your Registration',
+//   html: `
+//     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 5px;">
+//       <div style="text-align: center; margin-bottom: 20px;">
+//         <img src="https://a3cend-kb.s3.ap-south-1.amazonaws.com/branding/a3cend-logo.png" alt="A3CEND Learning" style="max-width: 200px;">
+//       </div>
+//       <h2 style="color: #333; text-align: center;">Welcome to A3CEND Learning!</h2>
+//       <p>Hello ${userName},</p>
+//       <p>Thank you for registering with A3CEND Learning Platform. We're excited to have you join our community of learners and professionals.</p>
+//       <p>To ensure the security of your account, please set up a secure password by clicking the button below:</p>
+//       <div style="text-align: center; margin: 30px 0;">
+//         <a href="${resetLink}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">Set Your Password</a>
+//       </div>
+//       <p>If the button above doesn't work, you can also copy and paste the following link into your browser:</p>
+//       <p style="word-break: break-all; font-size: 14px;">${resetLink}</p>
+//       <p>This link will expire in 24 hours for security reasons.</p>
+//       <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eaeaea;">
+//         <p style="font-size: 12px; color: #666; text-align: center;">
+//           If you did not register for an account, please ignore this email or contact support.
+//         </p>
+//       </div>
+//     </div>
+//   `,
+// });
 export const registrationTemplate = (userName: string, resetLink: string) => ({
   subject: 'Welcome to A3CEND Learning Platform - Complete Your Registration',
   html: `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 5px;">
       <div style="text-align: center; margin-bottom: 20px;">
-        <img src="https://a3cend-kb.s3.ap-south-1.amazonaws.com/branding/a3cend-logo.png" alt="A3CEND Learning" style="max-width: 200px;">
+        <img src="https://lh3.googleusercontent.com/pw/AP1GczP-ahdR0Q9C85hXU9Lb8V3MB5jE68GCdyaBZJweYfO8BtEHXmz_19914AXHUxU-4Ey3atLxwP9DpB3ZCVpBbAWzIuzK5Q2BHs4Cm8eCE-i2e4cBbTd5=w2400" alt="A3CEND Learning" style="max-width: 200px;">
       </div>
       <h2 style="color: #333; text-align: center;">Welcome to A3CEND Learning!</h2>
       <p>Hello ${userName},</p>
       <p>Thank you for registering with A3CEND Learning Platform. We're excited to have you join our community of learners and professionals.</p>
-      <p>To ensure the security of your account, please set up a secure password by clicking the button below:</p>
-      <div style="text-align: center; margin: 30px 0;">
-        <a href="${resetLink}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">Set Your Password</a>
-      </div>
-      <p>If the button above doesn't work, you can also copy and paste the following link into your browser:</p>
-      <p style="word-break: break-all; font-size: 14px;">${resetLink}</p>
-      <p>This link will expire in 24 hours for security reasons.</p>
+      
       <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eaeaea;">
         <p style="font-size: 12px; color: #666; text-align: center;">
           If you did not register for an account, please ignore this email or contact support.

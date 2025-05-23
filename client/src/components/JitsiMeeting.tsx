@@ -556,6 +556,26 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
     }
   };
 
+  const sendFeedbackEmail = async ()=>{
+    try {
+      const response = await apiRequest(`/api/feedback/send`, {
+        method: "POST",
+        body: JSON.stringify({
+          sessionId,
+          feedbackUrl: `${window.location.origin}/feedback?sid=${sessionId}`,
+        }),
+      });
+
+      if (response.success) {
+      console.log("Feedback email sent successfully", response?.message)
+      } else {
+        throw new Error(response?.error||response?.message || "Failed to send feedback email");
+      }
+    } catch (error) {
+      console.error("Error sending feedback email:", error);
+      
+    }
+  }
   const handleReadyToClose = () => {
     // When Jitsi signals it's ready to close, save transcript and close
     autoSaveTranscriptAndClose();
@@ -570,6 +590,7 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
     console.log("Left meeting");
     // When user leaves meeting, save transcript and close
     autoSaveTranscriptAndClose();
+    sendFeedbackEmail()
   };
 
   const handleParticipantJoined = (event: any) => {

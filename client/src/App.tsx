@@ -103,6 +103,8 @@ import AdminDashboard from "@/pages/admin/admin-dashboard";
 import AdminAssessmentAssignments from "@/pages/admin-assessment-assignments";
 import ChrysleysAssessmentStatus from "@/pages/chryselys-assessment-status";
 import Admin360AssessmentStatus from "@/pages/admin-360-assessment-status";
+import { SessionFeedback } from "@/pages/Feedback";
+import DevelopmentPlanDetailsPage from "./pages/development-plan-page-details";
 
 function AppRoutes() {
   // Removed debug log
@@ -173,6 +175,7 @@ function AppRoutes() {
       <Route path="/coaching/coaches" element={<ProtectedRoute><CoachingPage /></ProtectedRoute>} />
       <Route path="/coaching/profile/:id" element={<ProtectedRoute>{withRouteParams(CoachingProfilePage)()}</ProtectedRoute>} />
       <Route path="/coaching/schedule/:id" element={<ProtectedRoute>{withRouteParams(CoachingSessionsPage)()}</ProtectedRoute>} />
+      <Route path="/feedback" element={<ProtectedRoute><SessionFeedback /></ProtectedRoute>} />
       <Route path="/coaching/sessions" element={<ProtectedRoute><CoachingSessionsPage /></ProtectedRoute>} />
       <Route path="/coaching/coachees" element={<ProtectedRoute><CoachingCoacheesPage /></ProtectedRoute>} />
       <Route path="/coaching/sessions/:sessionId" element={<ProtectedRoute>{withRouteParams(CoachingSessionDetailsPage)()}</ProtectedRoute>} />
@@ -192,6 +195,7 @@ function AppRoutes() {
       <Route path="/user-profile" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
       <Route path="/profile/:id" element={<ProtectedRoute>{withRouteParams(UserProfile)()}</ProtectedRoute>} />
       <Route path="/development-plan" element={<ProtectedRoute><DevelopmentPlanPage /></ProtectedRoute>} />
+      <Route path="/development-plan/:id" element={<ProtectedRoute><DevelopmentPlanDetailsPage /></ProtectedRoute>} />
       <Route path="/elearning" element={<ProtectedRoute><ElearningPage /></ProtectedRoute>} />
       
       {/* Main Learning and Development Pages */}

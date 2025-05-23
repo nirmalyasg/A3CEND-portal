@@ -734,7 +734,7 @@ export function ScheduleSessionForm({
       notes: "",
       topic: "",
       meetingType: "jitsi",
-    },
+    }
   });
 
   // Fetch the list of coaches (only for admin users)
@@ -925,11 +925,12 @@ export function ScheduleSessionForm({
         setIsTimeSlotValid(true);
         return;
       }
-
+      console.log("availableTimeSlots",availableTimeSlots)
+      if(!availableTimeSlots?.length)return
       // Check if selected time is in available slots
-      const isValid = availableTimeSlots.some((slot) => {
+      const isValid = availableTimeSlots.some((slot,i) => {
         const slotTime = new Date(slot).getTime();
-        const selectedTime = new Date(scheduledAt).getTime();
+        const selectedTime = new Date(scheduledAt).getTime(); 
         // Allow a 5-minute window for matching
         return Math.abs(slotTime - selectedTime) < 5 * 60 * 1000;
       });
@@ -939,7 +940,7 @@ export function ScheduleSessionForm({
       console.error("Error validating time slot:", error);
       setIsTimeSlotValid(true); // Fallback to allowing any time
     }
-  }, [selectedCoach, availableTimeSlots, form]);
+  }, [selectedCoach, availableTimeSlots, form, form.watch('scheduledAt')]);
 
   const createMutation = useMutation({
     mutationFn: async (data: SessionFormValues & { userId?: number }) => {

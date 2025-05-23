@@ -14,7 +14,8 @@ import {
   testBucketPath,
   checkFileExistsInS3,
 } from "./utils/s3";
-import {sessionNotes,
+import {
+  sessionNotes,
   coachCohorts,
   cohortCoaches,
   coaches,
@@ -22,9 +23,10 @@ import {sessionNotes,
   coachingSessions,
   developmentPlans,
   developmentGoals,
+  users,
 } from "@shared/schema";
 import { db } from "./db";
-import { and, eq, sql,inArray } from "drizzle-orm";
+import { and, eq, sql, inArray } from "drizzle-orm";
 import fileUpload from "express-fileupload";
 import { uploadCourseContent, generateSignedUrl } from "./utils/s3";
 import fs from "fs";
@@ -90,6 +92,7 @@ import OpenAI from "openai";
 
 // Use the getFileContentFromS3 helper from s3.ts instead of implementing it here
 import { getFileContentFromS3 } from "./utils/s3";
+import { feedbackRouter } from "./routes/feedback";
 
 // Add testS3ContentAccess function
 async function testS3ContentAccess(
@@ -185,6 +188,7 @@ export function registerRoutes(app: Express): Server {
   app.use("/api/linkedin", linkedInRouter); // Added route registration
   app.use("/api/calendar", calendarRouter); // Calendar integration routes
   app.use("/api/coaching-sessions", coachingRouter); // Coaching session routes
+  app.use("/api/feedback", feedbackRouter); // Coaching session routes
   app.use("/api/email", emailTestRouter); // Email testing routes
   app.use("/api/lominger", lomingerRouter); // Lominger competencies routes
   app.use("/api/goals", goalsRouter); // User goals routes
@@ -468,8 +472,9 @@ export function registerRoutes(app: Express): Server {
         );
         return res.status(200).json([]);
       }
-  
+
       const userId = req.user.id;
+      const isCoach = req.user.userType === "coach"
       console.log(
         `[DIRECT API] Fetching development plans for authenticated user: ${userId}`,
       );
@@ -482,36 +487,205 @@ export function registerRoutes(app: Express): Server {
 
       // Then get goals in a separate query
       const plansWithGoals = await Promise.all(
-            plans.map(async (plan) => {
-              const goals = await db
-                .select()
-                .from(developmentGoals)
-                .where(eq(developmentGoals.planId, plan.id));
-              const goalIds = goals.map(goal => goal.id);
+        plans.map(async (plan) => {
+          const goals = await db
+            .select()
+            .from(developmentGoals)
+            .where(eq(developmentGoals.planId, plan.id));
+          const goalIds = goals.map((goal) => goal.id);
 
-              const notes = await db
-                .select()
-                .from(sessionNotes)
-                .where(inArray(sessionNotes.goalId, goalIds));
+          // const notes = await db
+          //   .select()
+          //   .from(sessionNotes)
+          //   .where(inArray(sessionNotes.goalId, goalIds));
 
-              // Attach sessionNotes to each goal
-              const goalsWithNotes = goals.map(goal => ({
-                ...goal,
-                sessionNotes: notes.filter(note => note.goalId === goal.id),
-              }));
-              console.log("goalsWithNotes: ", JSON.stringify(goalsWithNotes,null,2))
+          // // Attach sessionNotes to each goal
+          // const goalsWithNotes = goals.map(goal => ({
+          //   ...goal,
+          //   sessionNotes: notes.filter(note => note.goalId === goal.id),
+          // }));
+          const notesWithAuthors = await db
+            .select({
+              note: sessionNotes,
+              author: {
+                id: users.id,
+                displayName: users.displayName,
+                profileImage: users.profileImage,
+                userType: users.userType
+              },
+            })
+            .from(sessionNotes)
+            .leftJoin(users, eq(sessionNotes.authorId, users.id))
+            .where(
+              and(
+                inArray(sessionNotes.goalId, goalIds),
+                  // eq(sessionNotes.authorId, userId),
+                  eq(sessionNotes.noteType, "action_item")
+              ),
+            );
 
-              // return {
-              //   ...plan,
-              //   goals: goalsWithNotes,
-              // };
+          const groupedNotesByGoal: Record<number, any[]> = {};
 
-              return {
-                ...plan,
-                goals,
-              };
-            }),
+          for (const { note, author } of notesWithAuthors) {
+            const goalId = note.goalId;
+            //if note author is not the user or coach, skip it
+            if(author?.id !== userId && author?.userType!=="coach"){
+              continue;
+            }
+            //if note is private and author is not the user, skip it
+            if(author?.id !== userId&&note?.isPrivate){
+              continue;
+            }
+            const noteWithAuthor = {
+              ...note,
+              author,
+            };
+
+            if (!groupedNotesByGoal[goalId]) {
+              groupedNotesByGoal[goalId] = [];
+            }
+
+            groupedNotesByGoal[goalId].push(noteWithAuthor);
+          }
+          const goalsWithNotes = goals.map((goal) => ({
+            ...goal,
+            sessionNotes: groupedNotesByGoal[goal.id] ?? [],
+          }));
+          console.log(
+            "goalsWithNotes: ",
+            JSON.stringify(goalsWithNotes, null, 2),
           );
+
+          return {
+            ...plan,
+            goals: goalsWithNotes,
+          };
+
+          // return {
+          //   ...plan,
+          //   goals,
+          // };
+        }),
+      );
+
+      return res.status(200).json(plansWithGoals);
+    } catch (error) {
+      console.error("[DIRECT API] Error fetching development plans:", error);
+      // Return empty array with 200 status to avoid breaking the UI
+      return res.status(200).json([]);
+    }
+  });
+  app.get("/api/development-plans/:id", async (req, res) => {
+    // Set content type to application/json explicitly
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    // Set cache control headers to prevent caching
+    res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+    res.setHeader("Pragma", "no-cache");
+    res.setHeader("Expires", "0");
+
+    try {
+      if (!req.isAuthenticated || !req.isAuthenticated() || !req.user) {
+        console.log(
+          "[DIRECT API] No authenticated user, returning empty development plans array",
+        );
+        return res.status(200).json([]);
+      }
+      const planId = req.params.id;
+      
+      const userId = req.user.id;
+      const isCoach = req.user.userType === "coach"
+      console.log(
+        `[DIRECT API] Fetching development plans for authenticated user: ${userId}`,
+      );
+
+      // Get plans from database
+      const plans = await db
+        .select()
+        .from(developmentPlans)
+        .where(and(eq(developmentPlans.userId, userId),eq(developmentPlans.id, planId)));
+
+      // Then get goals in a separate query
+      const plansWithGoals = await Promise.all(
+        plans.map(async (plan) => {
+          const goals = await db
+            .select()
+            .from(developmentGoals)
+            .where(eq(developmentGoals.planId, plan.id));
+          const goalIds = goals.map((goal) => goal.id);
+
+          // const notes = await db
+          //   .select()
+          //   .from(sessionNotes)
+          //   .where(inArray(sessionNotes.goalId, goalIds));
+
+          // // Attach sessionNotes to each goal
+          // const goalsWithNotes = goals.map(goal => ({
+          //   ...goal,
+          //   sessionNotes: notes.filter(note => note.goalId === goal.id),
+          // }));
+          const notesWithAuthors = await db
+            .select({
+              note: sessionNotes,
+              author: {
+                id: users.id,
+                displayName: users.displayName,
+                profileImage: users.profileImage,
+                userType: users.userType
+              },
+            })
+            .from(sessionNotes)
+            .leftJoin(users, eq(sessionNotes.authorId, users.id))
+            .where(
+              and(
+                inArray(sessionNotes.goalId, goalIds),
+                  // eq(sessionNotes.authorId, userId),
+                  eq(sessionNotes.noteType, "action_item")
+              ),
+            );
+
+          const groupedNotesByGoal: Record<number, any[]> = {};
+
+          for (const { note, author } of notesWithAuthors) {
+            const goalId = note.goalId;
+            //if note author is not the user or coach, skip it
+            if(author?.id !== userId && author?.userType!=="coach"){
+              continue;
+            }
+            //if note is private and author is not the user, skip it
+            if(author?.id !== userId&&note?.isPrivate){
+              continue;
+            }
+            const noteWithAuthor = {
+              ...note,
+              author,
+            };
+
+            if (!groupedNotesByGoal[goalId]) {
+              groupedNotesByGoal[goalId] = [];
+            }
+
+            groupedNotesByGoal[goalId].push(noteWithAuthor);
+          }
+          const goalsWithNotes = goals.map((goal) => ({
+            ...goal,
+            sessionNotes: groupedNotesByGoal[goal.id] ?? [],
+          }));
+          console.log(
+            "goalsWithNotes: ",
+            JSON.stringify(goalsWithNotes, null, 2),
+          );
+
+          return {
+            ...plan,
+            goals: goalsWithNotes,
+          };
+
+          // return {
+          //   ...plan,
+          //   goals,
+          // };
+        }),
+      );
 
       return res.status(200).json(plansWithGoals);
     } catch (error) {
@@ -759,17 +933,23 @@ export function registerRoutes(app: Express): Server {
           cs.topic AS session_topic,
           cs.scheduled_at AS session_scheduled_at,
           cs.user_id AS session_user_id,
-          cs.coach_id AS session_coach_id
+          cs.coach_id AS session_coach_id,
+          g.id as "developmentGoalId",
+          g.title as "goalTitle",
+          g.description as "goalDescription",
+          g.status as "goalStatus",
+          g.priority as "goalPriority",
+          g.progress as "goalProgress"
         FROM session_notes n
         JOIN users u ON n.author_id = u.id
-        JOIN coaching_sessions cs ON n.session_id = cs.id
+        LEFT JOIN coaching_sessions cs ON n.session_id = cs.id
+        LEFT JOIN development_goals g ON n.goal_id = g.id
         WHERE 
           n.author_id = ${userId} OR
           cs.user_id = ${userId} OR
           (cs.coach_id IN (SELECT id FROM coaches WHERE user_id = ${userId}))
-      `);
-
-      console.log(`Found ${result.rows.length} notes for user ${userId}`);
+        ORDER BY n.timestamp
+      `); 
 
       // Format data for frontend
       const notes = result.rows.map((note: any) => ({
@@ -795,6 +975,113 @@ export function registerRoutes(app: Express): Server {
           topic: note.session_topic || `Session ${note.session_id}`,
           scheduledAt: note.session_scheduled_at,
         },
+        goal: note.developmentGoalId?{
+          id: note.developmentGoalId,
+          title: note.goalTitle,
+          description: note.goalDescription,
+          status: note.goalStatus,
+          priority: note.goalPriority,
+          progress: note.goalProgress,
+        }:null
+      }));
+
+      return res.json({
+        success: true,
+        data: notes,
+      });
+    } catch (error) {
+      console.error("Error in direct-notes endpoint:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch notes",
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  });
+  app.get("/api/direct-notes/:id", async (req, res) => {
+    try {
+      // Get the authenticated user
+      if (!req.user || !req.user.id) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required",
+        });
+      }
+
+      const userId = req.user.id;
+      console.log(`Fetching notes for authenticated user: ${userId}`);
+
+      // Use raw SQL query to get notes from sessions where the user is either:
+      // 1. The author of the note
+      // 2. The user in the coaching session
+      // 3. The coach in the coaching session
+      const result = await db.execute(`
+        SELECT 
+          n.id, 
+          n.session_id, 
+          n.author_id, 
+          n.content, 
+          n.timestamp, 
+          n.is_private, 
+          n.created_at,
+          n.note_type,
+          n.action_completed,
+          n.action_due_date,
+          n.resource_link,
+          u.display_name AS author_name,
+          cs.topic AS session_topic,
+          cs.scheduled_at AS session_scheduled_at,
+          cs.user_id AS session_user_id,
+          cs.coach_id AS session_coach_id,
+          g.id as "developmentGoalId",
+          g.title as "goalTitle",
+          g.description as "goalDescription",
+          g.status as "goalStatus",
+          g.priority as "goalPriority",
+          g.progress as "goalProgress"
+        FROM session_notes n
+        JOIN users u ON n.author_id = u.id
+        LEFT JOIN coaching_sessions cs ON n.session_id = cs.id
+        LEFT JOIN development_goals g ON n.goal_id = g.id
+        WHERE 
+        n.id = ${req.params.id} 
+      
+       `);
+
+      console.log(`Found ${req.params.id} notes for user ${userId}`,JSON.stringify(result.rows,null,2));
+
+      // Format data for frontend
+      const notes = result.rows.map((note: any) => ({
+        id: note.id,
+        sessionId: note.session_id,
+        authorId: note.author_id,
+        content: note.content,
+        noteType: note.note_type || "note",
+        timestamp:
+          note.timestamp || note.created_at || new Date().toISOString(),
+        isPrivate: note.is_private || false,
+        isAction: note.note_type === "action_item",
+        actionDueDate: note.action_due_date,
+        resourceLink: note.resource_link,
+        actionCompleted: note.action_completed || false,
+        createdAt: note.created_at,
+        author: {
+          id: note.author_id,
+          displayName: note.author_name || "User",
+        },
+        session: {
+          id: note.session_id,
+          topic: note.session_topic || `Session ${note.session_id}`,
+          scheduledAt: note.session_scheduled_at,
+        },
+        goal: note.developmentGoalId?{
+          id: note.developmentGoalId,
+          title: note.goalTitle,
+          description: note.goalDescription,
+          status: note.goalStatus,
+          priority: note.goalPriority,
+          progress: note.goalProgress,
+        }:null
       }));
 
       return res.json({

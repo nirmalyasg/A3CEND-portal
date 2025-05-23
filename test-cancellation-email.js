@@ -35,7 +35,7 @@ async function testCancellationEmail() {
     );
     
     console.log('Generated calendar event with UID:', uid);
-    
+    const email = process.env.EMAIL_FROM
     // Send the email with calendar attachment
     const result = await sendEmail({
       to: 'harisadhan.sengupta@gmail.com', // Using a test email from the system

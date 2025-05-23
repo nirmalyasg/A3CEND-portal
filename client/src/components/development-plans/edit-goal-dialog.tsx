@@ -99,11 +99,15 @@ export default function EditGoalDialog({ open, onOpenChange, goal, onSubmit }: E
   const showCompletedDate = watchStatus === 'completed';
 
   // Update progress to 100% when status is completed
-  useEffect(() => {
-    if (watchStatus === 'completed' && form.getValues('progress') !== 100) {
-      form.setValue('progress', 100);
-    }
-  }, [watchStatus, form]);
+  // useEffect(() => {
+  //   if (watchStatus === 'completed' && form.getValues('progress') !== 100) {
+  //     form.setValue('progress', 100);
+  //   }else if(watchStatus==='in_progress'&& form.getValues('progress') !== 50){
+  //     form.setValue('progress', 50)
+  //   }else{
+  //     form.setValue('progress', 0)
+  //   }
+  // }, [watchStatus, form]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -146,7 +150,7 @@ export default function EditGoalDialog({ open, onOpenChange, goal, onSubmit }: E
               )}
             />
             <div className="grid grid-cols-2 gap-4">
-              <FormField
+              {/* <FormField
                 control={form.control}
                 name="status"
                 render={({ field }) => (
@@ -167,7 +171,7 @@ export default function EditGoalDialog({ open, onOpenChange, goal, onSubmit }: E
                     <FormMessage />
                   </FormItem>
                 )}
-              />
+              /> */}
               <FormField
                 control={form.control}
                 name="priority"
@@ -191,7 +195,7 @@ export default function EditGoalDialog({ open, onOpenChange, goal, onSubmit }: E
                 )}
               />
             </div>
-            <FormField
+            {/* <FormField
               control={form.control}
               name="progress"
               render={({ field }) => (
@@ -209,7 +213,7 @@ export default function EditGoalDialog({ open, onOpenChange, goal, onSubmit }: E
                   <FormMessage />
                 </FormItem>
               )}
-            />
+            /> */}
             <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}

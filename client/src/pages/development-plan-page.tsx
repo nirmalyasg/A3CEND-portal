@@ -18,6 +18,8 @@ import {
   CheckCircle2,
   Clock,
   Edit,
+  ExternalLink,
+  Eye,
   Plus,
   Trash2,
 } from "lucide-react";
@@ -32,6 +34,12 @@ import CreateGoalDialog from "@/components/development-plans/create-goal-dialog"
 import EditPlanDialog from "@/components/development-plans/edit-plan-dialog";
 import EditGoalDialog from "@/components/development-plans/edit-goal-dialog";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { SessionNote } from "@shared/schema";
+import { getInitials } from "@/lib/utils";
+import { Link, useNavigate } from "react-router-dom";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Progress } from "@/components/ui/progress";
 
 // Type definitions based on shared schema
 interface DevelopmentPlan {
@@ -49,16 +57,22 @@ interface DevelopmentPlan {
   updatedAt: string | null;
   goals: DevelopmentGoal[];
 }
-
+interface SessionWithAuthor extends SessionNote {
+  author: {
+    id: number;
+    displayName: string;
+    profileImage: string | null;
+  };
+}
 interface DevelopmentGoal {
   id: number;
   title: string;
   description: string | null;
-  status: "not_started" | "in_progress" | "completed";
   planId: number;
   competencyId: number | null;
   skillId: number | null;
   progress: number | null;
+  status: "not_started" | "in_progress" | "completed";
   priority: "low" | "medium" | "high";
   startDate: string | null;
   targetCompletionDate: string | null;
@@ -66,8 +80,37 @@ interface DevelopmentGoal {
   learningPathId: number | null;
   createdAt: string | null;
   updatedAt: string | null;
+  sessionNotes: SessionWithAuthor[];
 }
+// Status badge color mapping
+export const getStatusColor = (status: string) => {
+  switch (status) {
+    case "draft":
+      return "bg-slate-500";
+    case "in_progress":
+      return "bg-blue-500";
+    case "completed":
+      return "bg-green-500";
+    case "not_started":
+      return "bg-slate-500";
+    default:
+      return "bg-slate-500";
+  }
+};
 
+// Priority badge color mapping
+export const getPriorityColor = (priority: string) => {
+  switch (priority) {
+    case "low":
+      return "bg-slate-500";
+    case "medium":
+      return "bg-yellow-500";
+    case "high":
+      return "bg-red-500";
+    default:
+      return "bg-slate-500";
+  }
+};
 export default function DevelopmentPlanPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -96,7 +139,7 @@ export default function DevelopmentPlanPage() {
     retry: 1,
   });
 
-  console.log("Fetched development plans:", plans)
+  console.log("Fetched development plans:", plans);
 
   // Create a new plan
   const createPlanMutation = useMutation({
@@ -495,41 +538,11 @@ export default function DevelopmentPlanPage() {
     }
   }
 
-  // Status badge color mapping
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "draft":
-        return "bg-slate-500";
-      case "in_progress":
-        return "bg-blue-500";
-      case "completed":
-        return "bg-green-500";
-      case "not_started":
-        return "bg-slate-500";
-      default:
-        return "bg-slate-500";
-    }
-  };
-
-  // Priority badge color mapping
-  const getPriorityColor = (priority: string) => {
-    switch (priority) {
-      case "low":
-        return "bg-slate-500";
-      case "medium":
-        return "bg-yellow-500";
-      case "high":
-        return "bg-red-500";
-      default:
-        return "bg-slate-500";
-    }
-  };
-
   return (
     <DashboardLayout>
       <div className="container mx-auto py-6">
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-3xl font-bold">My Development Plan</h1>
+          <h1 className="text-3xl font-bold">My Development Plans</h1>
           <Button onClick={() => setIsCreatePlanOpen(true)}>
             <Plus className="mr-2 h-4 w-4" /> Create New Plan
           </Button>
@@ -571,11 +584,17 @@ export default function DevelopmentPlanPage() {
                   <TabsTrigger value="in_progress">In Progress</TabsTrigger>
                   <TabsTrigger value="completed">Completed</TabsTrigger>
                 </TabsList>
-
                 <TabsContent value={activeTab} className="mt-4">
-                  <div className="grid grid-cols-1 gap-6">
+                  <div className="grid md:grid-cols-2 gap-6 ">
                     {filteredPlans?.map((plan) => (
-                      <Card key={plan.id} className="overflow-hidden">
+                      <Card
+                        key={plan.id}
+                        className="overflow-hidden flex-col flex h-full border-l-4 hover:shadow-lg transition-shadow"
+                        style={{
+                          borderColor:
+                            plan.status === "completed" ? "#10b981" : "#3b82f6",
+                        }}
+                      >
                         <CardHeader className="bg-slate-50">
                           <div className="flex justify-between items-start">
                             <div>
@@ -657,37 +676,38 @@ export default function DevelopmentPlanPage() {
                               No goals added to this plan yet.
                             </p>
                           ) : (
-                            <div className="space-y-4">
-                              {plan.goals.map((goal) => (
-                                <Card
-                                  key={goal.id}
-                                  className="border-l-4"
-                                  style={{
-                                    borderLeftColor:
-                                      goal.status === "completed"
-                                        ? "#10b981"
-                                        : "#3b82f6",
-                                  }}
-                                >
-                                  <CardContent className="p-4">
-                                    <div className="flex justify-between items-start">
-                                      <div>
-                                        <div className="flex items-center gap-2">
-                                          {goal.status === "completed" && (
-                                            <CheckCircle2 className="h-4 w-4 text-green-500" />
+                            <ScrollArea className="max-h-[70vh] overflow-scroll">
+                              <div className="space-y-4">
+                                {plan.goals.map((goal) => (
+                                  <Card
+                                    key={goal.id}
+                                    className="border-l-4"
+                                    style={{
+                                      borderLeftColor:
+                                        goal.status === "completed"
+                                          ? "#10b981"
+                                          : "#3b82f6",
+                                    }}
+                                  >
+                                    <CardContent className="p-4">
+                                      <div className="flex justify-between items-start">
+                                        <div>
+                                          <div className="flex items-center gap-2">
+                                            {goal.status === "completed" && (
+                                              <CheckCircle2 className="h-4 w-4 text-green-500" />
+                                            )}
+                                            <h4 className="font-medium">
+                                              {goal.title}
+                                            </h4>
+                                          </div>
+                                          {goal.description && (
+                                            <p className="text-sm text-muted-foreground mt-1">
+                                              {goal.description}
+                                            </p>
                                           )}
-                                          <h4 className="font-medium">
-                                            {goal.title}
-                                          </h4>
                                         </div>
-                                        {goal.description && (
-                                          <p className="text-sm text-muted-foreground mt-1">
-                                            {goal.description}
-                                          </p>
-                                        )}
-                                      </div>
-                                      <div className="flex space-x-2 items-center">
-                                        <Badge
+                                        <div className="flex space-x-2 items-center">
+                                          {/* <Badge
                                           className={getStatusColor(
                                             goal.status,
                                           )}
@@ -697,82 +717,300 @@ export default function DevelopmentPlanPage() {
                                             : goal.status === "not_started"
                                               ? "Not Started"
                                               : "Completed"}
-                                        </Badge>
-                                        <Badge
-                                          className={getPriorityColor(
-                                            goal.priority,
-                                          )}
-                                        >
-                                          {goal.priority
-                                            .charAt(0)
-                                            .toUpperCase() +
-                                            goal.priority.slice(1)}
-                                        </Badge>
-                                        <Button
-                                          variant="ghost"
-                                          size="icon"
-                                          onClick={() => {
-                                            setSelectedGoal(goal);
-                                            setIsEditGoalOpen(true);
-                                          }}
-                                        >
-                                          <Edit className="h-4 w-4" />
-                                        </Button>
-                                        <Button
-                                          variant="ghost"
-                                          size="icon"
-                                          onClick={() => {
-                                            setSelectedGoal(goal);
-                                            setIsDeleteGoalOpen(true);
-                                          }}
-                                        >
-                                          <Trash2 className="h-4 w-4" />
-                                        </Button>
+                                        </Badge> */}
+                                          <Badge
+                                            className={getPriorityColor(
+                                              goal.priority,
+                                            )}
+                                          >
+                                            {goal.priority
+                                              .charAt(0)
+                                              .toUpperCase() +
+                                              goal.priority.slice(1)}
+                                          </Badge>
+                                          <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            onClick={() => {
+                                              setSelectedGoal(goal);
+                                              setIsEditGoalOpen(true);
+                                            }}
+                                          >
+                                            <Edit className="h-4 w-4" />
+                                          </Button>
+                                          <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            onClick={() => {
+                                              setSelectedGoal(goal);
+                                              setIsDeleteGoalOpen(true);
+                                            }}
+                                          >
+                                            <Trash2 className="h-4 w-4" />
+                                          </Button>
+                                        </div>
                                       </div>
-                                    </div>
-                                    <div className="flex gap-4 mt-2 text-xs text-muted-foreground">
-                                      {goal.startDate && (
-                                        <div className="flex items-center">
-                                          <Calendar className="mr-1 h-3 w-3" />
-                                          Start:{" "}
-                                          {format(
-                                            new Date(goal.startDate),
-                                            "MMM d, yyyy",
-                                          )}
-                                        </div>
-                                      )}
-                                      {goal.targetCompletionDate && (
-                                        <div className="flex items-center">
-                                          <Clock className="mr-1 h-3 w-3" />
-                                          Target:{" "}
-                                          {format(
-                                            new Date(goal.targetCompletionDate),
-                                            "MMM d, yyyy",
-                                          )}
-                                        </div>
-                                      )}
-                                      {goal.progress !== null && (
+                                      <div className="flex gap-4 mt-2 text-xs text-muted-foreground">
+                                        {goal.startDate && (
+                                          <div className="flex items-center">
+                                            <Calendar className="mr-1 h-3 w-3" />
+                                            Start:{" "}
+                                            {format(
+                                              new Date(goal.startDate),
+                                              "MMM d, yyyy",
+                                            )}
+                                          </div>
+                                        )}
+                                        {goal.targetCompletionDate && (
+                                          <div className="flex items-center">
+                                            <Clock className="mr-1 h-3 w-3" />
+                                            Target:{" "}
+                                            {format(
+                                              new Date(
+                                                goal.targetCompletionDate,
+                                              ),
+                                              "MMM d, yyyy",
+                                            )}
+                                          </div>
+                                        )}
+                                        {/* {goal.progress !== null && (
                                         <div className="flex items-center">
                                           Progress: {goal.progress}%
                                         </div>
-                                      )}
-                                    </div>
-                                  </CardContent>
-                                </Card>
-                              ))}
-                            </div>
+                                      )} */}
+                                      </div>
+                                      <div className="w-full">
+                                        {goal.progress !== null && (
+                                          <div className="my-2">
+                                            <p className="text-sm text-muted-foreground mb-1">
+                                              Progress: {goal.progress}%
+                                            </p>
+
+                                            <Progress
+                                              value={goal.progress}
+                                              className="h-2"
+                                            />
+                                          </div>
+                                        )}
+                                      </div>
+                                      {/* action items and notes */}
+                                      {goal?.sessionNotes?.length ? (
+                                        <div className="mt-6 flex flex-col gap-4">
+                                          {goal?.sessionNotes?.map((note) => (
+                                            <div
+                                              key={note.id}
+                                              className={`p-3 rounded-md shadow-sm ${
+                                                note.noteType === "action_item"
+                                                  ? note.actionCompleted
+                                                    ? "bg-green-50 border border-green-100"
+                                                    : "bg-blue-50 border border-blue-100"
+                                                  : note.isPrivate
+                                                    ? "bg-yellow-50 border border-yellow-100"
+                                                    : "bg-white border border-gray-100"
+                                              }`}
+                                            >
+                                              <div className="flex items-center justify-between mb-1">
+                                                <div className="flex items-center flex-wrap">
+                                                  <Avatar className="h-5 w-5 mr-1.5">
+                                                    <AvatarImage
+                                                      src={
+                                                        note.author
+                                                          ?.profileImage ||
+                                                        undefined
+                                                      }
+                                                      alt={
+                                                        note.author
+                                                          ?.displayName ||
+                                                        "User"
+                                                      }
+                                                    />
+                                                    <AvatarFallback className="text-xs">
+                                                      {getInitials(
+                                                        note.author
+                                                          ?.displayName ||
+                                                          "User",
+                                                      )}
+                                                    </AvatarFallback>
+                                                  </Avatar>
+                                                  <span className="text-xs font-medium">
+                                                    {note.author?.displayName ||
+                                                      "Unknown"}
+                                                  </span>
+
+                                                  {note.isPrivate && (
+                                                    <span className="ml-1.5 text-xs px-1 py-0 bg-yellow-100 text-yellow-800 rounded text-[10px]">
+                                                      Private
+                                                    </span>
+                                                  )}
+
+                                                  {/* Action item badges */}
+                                                  {note.noteType ===
+                                                    "action_item" && (
+                                                    <>
+                                                      <span className="ml-1.5 text-xs px-1 py-0 bg-blue-100 text-blue-800 rounded text-[10px]">
+                                                        Action
+                                                      </span>
+                                                      <span
+                                                        className={`ml-1.5 text-xs px-1 py-0 ${
+                                                          note.actionCompleted
+                                                            ? "bg-green-100 text-green-800"
+                                                            : "bg-amber-100 text-amber-800"
+                                                        } rounded text-[10px]`}
+                                                      >
+                                                        {note.actionCompleted
+                                                          ? "Completed"
+                                                          : "Pending"}
+                                                      </span>
+                                                    </>
+                                                  )}
+
+                                                  {/* Progress Stage badges for structured notes */}
+                                                  {note.noteType &&
+                                                    note.noteType !==
+                                                      "action_item" &&
+                                                    note.noteType !==
+                                                      "note" && (
+                                                      <span
+                                                        className={`ml-1.5 text-xs px-1 py-0 
+                                                    ${
+                                                      note.noteType ===
+                                                      "feedback"
+                                                        ? "bg-purple-100 text-purple-800"
+                                                        : note.noteType ===
+                                                            "goal"
+                                                          ? "bg-blue-100 text-blue-800"
+                                                          : note.noteType ===
+                                                              "progress"
+                                                            ? "bg-indigo-100 text-indigo-800"
+                                                            : note.noteType ===
+                                                                "action_plan"
+                                                              ? "bg-cyan-100 text-cyan-800"
+                                                              : note.noteType ===
+                                                                  "review"
+                                                                ? "bg-green-100 text-green-800"
+                                                                : "bg-gray-100 text-gray-800"
+                                                    } rounded text-[10px]`}
+                                                      >
+                                                        {note.noteType ===
+                                                        "feedback"
+                                                          ? "Feedback"
+                                                          : note.noteType ===
+                                                              "goal"
+                                                            ? "Goal"
+                                                            : note.noteType ===
+                                                                "progress"
+                                                              ? "Progress"
+                                                              : note.noteType ===
+                                                                  "action_plan"
+                                                                ? "Action Plan"
+                                                                : note.noteType ===
+                                                                    "review"
+                                                                  ? "Review"
+                                                                  : String(
+                                                                      note.noteType,
+                                                                    )}
+                                                      </span>
+                                                    )}
+
+                                                  {/* Stage number badge */}
+                                                  {note.progressStage &&
+                                                    note.progressStage !==
+                                                      "none" && (
+                                                      <span className="ml-1.5 text-xs px-1 py-0 bg-gray-100 text-gray-800 rounded text-[10px]">
+                                                        Stage{" "}
+                                                        {note.progressStage}
+                                                      </span>
+                                                    )}
+                                                </div>
+                                                <span className="text-[10px] text-muted-foreground">
+                                                  {format(
+                                                    new Date(
+                                                      note?.timestamp ||
+                                                        undefined,
+                                                    ),
+                                                    "MMM d, HH:mm",
+                                                  )}
+                                                </span>
+                                              </div>
+
+                                              {note.noteType ===
+                                                "action_item" && (
+                                                <div className="flex flex-wrap items-center text-[10px] text-muted-foreground mb-1">
+                                                  {note.actionDueDate && (
+                                                    <span className="mr-3">
+                                                      Due:{" "}
+                                                      {format(
+                                                        new Date(
+                                                          note.actionDueDate,
+                                                        ),
+                                                        "PPP",
+                                                      )}
+                                                    </span>
+                                                  )}
+                                                  {note.resourceLink && (
+                                                    <div className="flex items-center mt-1">
+                                                      <ExternalLink className="h-3 w-3 mr-1 text-primary" />
+                                                      <a
+                                                        href={note.resourceLink}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="text-primary hover:underline truncate max-w-[200px]"
+                                                      >
+                                                        {note.resourceLink}
+                                                      </a>
+                                                    </div>
+                                                  )}
+                                                </div>
+                                              )}
+
+                                              <div className="flex flex-col gap-2 items-start">
+                                                <p
+                                                  className={`text-xs font-semibold whitespace-pre-wrap ${
+                                                    note.noteType ===
+                                                      "action_item" &&
+                                                    note.actionCompleted
+                                                      ? "line-through opacity-70"
+                                                      : ""
+                                                  }`}
+                                                >
+                                                  {note.content}
+                                                </p>
+                                              </div>
+                                            </div>
+                                          ))}
+                                        </div>
+                                      ) : null}
+                                    </CardContent>
+                                  </Card>
+                                ))}
+                              </div>
+                            </ScrollArea>
                           )}
                         </CardContent>
-                        <CardFooter className="bg-slate-50 border-t">
-                          <div className="text-xs text-muted-foreground">
-                            Created:{" "}
+                        <CardFooter className="bg-slate-50 border-t mt-auto flex items-center justify-between pt-4">
+                          <p className="text-xs text-muted-foreground">
+                            Createds:{" "}
                             {plan.createdAt
                               ? format(new Date(plan.createdAt), "MMM d, yyyy")
                               : "N/A"}
                             {plan.updatedAt &&
                               plan.createdAt !== plan.updatedAt &&
                               ` • Updated: ${format(new Date(plan.updatedAt), "MMM d, yyyy")}`}
-                          </div>
+                          </p>
+
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            asChild
+                            className="h-8 px-3 py-1 text-xs"
+                          >
+                            <Link to={`/development-plan/${plan.id}`}>
+                              <span className="flex items-center gap-1">
+                                <Eye className="h-3.5 w-3.5" />
+                                View Details
+                              </span>
+                            </Link>
+                          </Button>
                         </CardFooter>
                       </Card>
                     ))}

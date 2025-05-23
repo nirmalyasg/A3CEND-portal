@@ -329,7 +329,8 @@ export async function sendCalendarCancellation(
         message: "SendGrid API key missing. Cannot send cancellation emails."
       };
     }
-    
+    const EMAIL_FROM =process.env.EMAIL_FROM||"noreply@a3cend.com"
+  console.log("sendCalendarCancellation email from ", EMAIL_FROM)
     // Generate cancellation iCalendar file (METHOD:CANCEL)
     const calendar = ical({ name: 'Learning Management System Calendar' });
     
@@ -377,7 +378,7 @@ export async function sendCalendarCancellation(
     // Add organizer - for cancellations, we use the A1 program as organizer consistently
     calendarEvent.organizer({
       name: "A1 - Leading at the Frontline",
-      email: process.env.EMAIL_FROM || 'noreply@a3cend.com'
+      email: EMAIL_FROM
     });
     
     // Add attendees - properly formatted for cancellation
@@ -488,7 +489,8 @@ NOTE: This cancellation has been sent from the A1 - Leading at the Frontline pro
           'Content-class': 'urn:content-classes:calendarmessage',
           'X-MS-Exchange-Calendar-Series-Instance': 'Yes',
           'X-Calendar-Msg-Type': 'CANCEL',
-          'X-MS-Exchange-CalendarItemType': 'Meeting'
+          'X-MS-Exchange-CalendarItemType': 'Meeting',
+          'Content-disposition':''
         };
 
         console.log(`Sending cancellation email to ${recipientEmail}...`);
@@ -498,7 +500,7 @@ NOTE: This cancellation has been sent from the A1 - Leading at the Frontline pro
           to: recipientEmail,
           from: {
             name: "A1 - Leading at the Frontline",
-            email: process.env.EMAIL_FROM || 'noreply@a3cend.com',
+            email: EMAIL_FROM,
           },
           subject: emailSubject,
           text: textContent,
@@ -509,8 +511,8 @@ NOTE: This cancellation has been sent from the A1 - Leading at the Frontline pro
               filename: 'meeting-cancellation.ics',
               content: Buffer.from(icalContent).toString('base64'),
               contentType: 'text/calendar; charset=utf-8; method=CANCEL',
-              // disposition: 'attachment',
-              disposition: '',
+              disposition: 'attachment',
+              // disposition: '',
               contentId: 'calendar-cancellation'
             }
           ],
@@ -620,6 +622,8 @@ export async function sendCalendarInvite(
         }
       };
     }
+    const EMAIL_FROM =process.env.EMAIL_FROM||"noreply@a3cend.com"
+    console.log("sendCalendarInvite email from ", EMAIL_FROM)
 
     // Use the actual attendees of the event to send emails
     // In development mode, we will not filter emails
@@ -811,7 +815,8 @@ NOTE: This invitation was sent from the Learning Management System. Please mark 
           'Content-class': 'urn:content-classes:calendarmessage',
           'X-MS-TNEF-Correlator': '',
           'X-MS-Exchange-Calendar-Series-Instance': 'Yes',
-          'X-Calendar-Msg-Type': 'REQUEST'
+          'X-Calendar-Msg-Type': 'REQUEST',
+          'Content-disposition':''
         };
 
         // Send email using SendGrid with improved options
@@ -819,7 +824,7 @@ NOTE: This invitation was sent from the Learning Management System. Please mark 
           to: recipientEmail,
           from: {
             name: "A1 - Leading at the Frontline",
-            email: process.env.EMAIL_FROM || 'noreply@a3cend.com',
+            email: EMAIL_FROM,
           },
           subject: emailSubject,
           text: textContent,
@@ -834,8 +839,8 @@ NOTE: This invitation was sent from the Learning Management System. Please mark 
               filename: 'invite.ics',
               content: Buffer.from(icalContent).toString('base64'),
               contentType: 'text/calendar; charset=utf-8; method=REQUEST',
-              // disposition: 'attachment',
-              disposition: '',
+              disposition: 'attachment',
+              // disposition: '',
               contentId: 'calendar-invite'
             }
           ],

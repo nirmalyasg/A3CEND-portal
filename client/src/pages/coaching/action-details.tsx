@@ -41,6 +41,8 @@ import {
   Home,
   UserIcon,
   ClipboardListIcon,
+  Target,
+  Trash2,
 } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
@@ -48,6 +50,13 @@ import { useAuth } from "@/hooks/use-auth";
 import { format } from "date-fns";
 import CourseBrowser from "@/components/CourseBrowser";
 import { getEmbedUrl, isVideoUrl } from "@/lib/video-utils";
+import { SessionWithGoals } from "./notes-and-actions";
+import { getPriorityColor, getStatusColor } from "../development-plan-page";
+import { SelectedResource, SessionNoteType } from "../coaching-session";
+import { apiRequest } from "@/lib/queryClient";
+import ActionItemPanel from "@/components/ActionItemPanel";
+import { useRoute } from "wouter";
+import ConfirmDialog from "@/components/ui/confirm-dialog";
 
 // Define the resource type for CourseBrowser component
 interface CourseResource {
@@ -439,9 +448,9 @@ export default function ActionDetailsPage() {
   // Get all notes from all sessions the user is part of
   const { data: allNotesData, isLoading: loadingAllNotes } = useQuery<{
     success: boolean;
-    data: SessionNote[];
+    data: SessionWithGoals[];
   }>({
-    queryKey: ["/api/direct-notes"],
+    queryKey: [`/api/direct-notes/${id}`],
   });
 
   // Find the specific action item
@@ -692,8 +701,8 @@ export default function ActionDetailsPage() {
                           </>
                         ) : (
                           <>
-                            <CircleDashed className="h-3.5 w-3.5 mr-1" /> In
-                            Progress
+                            <CircleDashed className="h-3.5 w-3.5 mr-1" />
+                            In Progress
                           </>
                         )}
                       </Badge>
@@ -707,7 +716,74 @@ export default function ActionDetailsPage() {
                         {action.content}
                       </p>
                     </div>
-
+                    {action?.goal && (
+                      <div className="mb-6 ">
+                        <h3 className="text-md my-3 font-semibold flex items-center">
+                          <Target className="h-4 w-4 mr-2" />
+                          Goal
+                        </h3>
+                        <Card
+                          key={action?.goal.id}
+                          className="border-l-4"
+                          style={{
+                            borderLeftColor:
+                              action?.goal.status === "completed"
+                                ? "#10b981"
+                                : "#3b82f6",
+                          }}
+                        >
+                          <CardContent className="p-4">
+                            <div className="flex justify-between items-start">
+                              <div>
+                                <div className="flex items-center gap-2">
+                                  {action?.goal.status === "completed" && (
+                                    <CheckCircle2 className="h-4 w-4 text-green-500" />
+                                  )}
+                                  <h4 className="font-medium">
+                                    {action?.goal.title}
+                                  </h4>
+                                </div>
+                                {action?.goal.description && (
+                                  <p className="text-sm text-muted-foreground mt-1">
+                                    {action?.goal.description}
+                                  </p>
+                                )}
+                              </div>
+                              <div className="flex space-x-2 items-center">
+                                {/* <Badge
+                                  className={getStatusColor(
+                                    action?.goal.status,
+                                  )}
+                                >
+                                  {action?.goal.status === "in_progress"
+                                    ? "In Progress"
+                                    : action?.goal.status === "not_started"
+                                      ? "Not Started"
+                                      : "Completed"}
+                                </Badge> */}
+                                <Badge
+                                  className={getPriorityColor(
+                                    action?.goal.priority,
+                                  )}
+                                >
+                                  {action?.goal.priority
+                                    .charAt(0)
+                                    .toUpperCase() +
+                                    action?.goal.priority.slice(1)}
+                                </Badge>
+                              </div>
+                            </div>
+                            <div className="flex gap-4 mt-2 text-xs text-muted-foreground">
+                              {action?.goal.progress !== null && (
+                                <div className="flex items-center">
+                                  Progress: {action?.goal.progress}%
+                                </div>
+                              )}
+                            </div>
+                          </CardContent>
+                        </Card>
+                      </div>
+                    )}
                     {/* Date section */}
                     <div className="mb-6">
                       <h3 className="text-md font-semibold mb-3 flex items-center">
@@ -802,36 +878,38 @@ export default function ActionDetailsPage() {
                           <Video className="h-4 w-4 mr-2" />
                           Related Session
                         </h3>
-                        <Card>
-                          <CardContent className="p-4">
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-3">
-                                <div className="bg-purple-100 p-2 rounded-full">
-                                  <Video className="h-5 w-5 text-purple-600" />
-                                </div>
-                                <div>
-                                  <div className="font-medium">
-                                    {action.session.topic ||
-                                      `Session ${action.sessionId}`}
+                        {action?.sessionId && (
+                          <Card>
+                            <CardContent className="p-4">
+                              <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-3">
+                                  <div className="bg-purple-100 p-2 rounded-full">
+                                    <Video className="h-5 w-5 text-purple-600" />
                                   </div>
-                                  <div className="text-xs text-muted-foreground">
-                                    {format(
-                                      new Date(action.session.scheduledAt),
-                                      "MMM d, yyyy • h:mm a",
-                                    )}
+                                  <div>
+                                    <div className="font-medium">
+                                      {action.session.topic ||
+                                        `Session ${action.sessionId}`}
+                                    </div>
+                                    <div className="text-xs text-muted-foreground">
+                                      {format(
+                                        new Date(action.session.scheduledAt),
+                                        "MMM d, yyyy • h:mm a",
+                                      )}
+                                    </div>
                                   </div>
                                 </div>
+                                <Link
+                                  to={`/coaching/sessions/${action.sessionId}`}
+                                >
+                                  <Button variant="outline" size="sm">
+                                    View Session
+                                  </Button>
+                                </Link>
                               </div>
-                              <Link
-                                to={`/coaching/sessions/${action.sessionId}`}
-                              >
-                                <Button variant="outline" size="sm">
-                                  View Session
-                                </Button>
-                              </Link>
-                            </div>
-                          </CardContent>
-                        </Card>
+                            </CardContent>
+                          </Card>
+                        )}
                       </div>
                     )}
                   </CardContent>
@@ -988,7 +1066,8 @@ export default function ActionDetailsPage() {
                         )}
                       </>
                     )}
-                  </CardContent>
+                  <ActionNoteButton note={action} />
+</CardContent>
                 </Card>
               </div>
             </div>
@@ -998,3 +1077,257 @@ export default function ActionDetailsPage() {
     </DashboardLayout>
   );
 }
+const ActionNoteButton = ({ note }: { note: SessionWithGoals }) => {
+  const { toast } = useToast();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const [noteContent, setNoteContent] = useState("");
+  const [isPrivate, setIsPrivate] = useState(false);
+  const [isAction, setIsAction] = useState(true);
+  const [actionDueDate, setActionDueDate] = useState<Date | undefined>(
+    undefined,
+  );
+  const [deleteNote, setDeleteNote] = useState<SessionNoteType | null>(null);
+  const [showDeleteNoteDialog, setShowDeleteNoteDialog] = useState(false);
+  const [selectedResource, setSelectedResource] =
+    useState<SelectedResource | null>(null);
+  const [progressStage, setProgressStage] = useState<string>("none");
+
+  const [selectedGoal, setSelectedGoal] = useState<number | null>(null);
+  const [editNote, setEditNote] = useState<SessionWithGoals | null>(null);
+
+  const [showActionPanel, setShowActionPanel] = useState(false);
+
+  const clearState = () => {
+    setEditNote(null);
+    setNoteContent("");
+    setIsPrivate(false);
+    setIsAction(false);
+    setProgressStage("none");
+    setActionDueDate(undefined);
+    setSelectedResource(null);
+    setSelectedGoal(null);
+    setShowActionPanel(false);
+  };
+
+  const deleteNoteMutation = useMutation({
+    mutationFn: async ({ noteId }: { noteId: number }) => {
+      return await apiRequest(`/api/notes/${noteId}/delete`, {
+        method: "DELETE",
+      });
+    },
+    onSuccess: () => {
+      toast({ title: "Note Deleted successfully" });
+      clearState();
+      navigate(-1);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to delete",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Mutation to update a note/action item
+  const updateNoteMutation = useMutation({
+    mutationFn: async ({
+      noteId,
+      data,
+    }: {
+      noteId: number;
+      data: Partial<SessionNoteType>;
+    }) => {
+      return await apiRequest(`/api/notes/${noteId}/edit`, {
+        method: "PATCH",
+        body: JSON.stringify(data),
+      });
+    },
+    onSuccess: () => {
+      toast({ title: "Updated successfully" });
+      queryClient.invalidateQueries({
+        queryKey: [`/api/direct-notes/${note.id}`],
+      });
+      clearState();
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to update",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateNote = () => {
+    if (!noteContent.trim()) {
+      toast({
+        title: "Cannot save empty note",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Determine note type based on checkboxes
+    let noteType:
+      | "note"
+      | "action_item"
+      | "feedback"
+      | "goal"
+      | "progress"
+      | "action_plan"
+      | "review" = "note";
+    if (isAction) {
+      noteType = "action_item";
+    } else if (progressStage && progressStage !== "none") {
+      // Set noteType based on the progress stage
+      switch (progressStage) {
+        case "1":
+          noteType = "feedback";
+          break;
+        case "2":
+          noteType = "goal";
+          break;
+        case "3":
+        case "4":
+          noteType = "progress";
+          break;
+        case "5":
+          noteType = "review";
+          break;
+        default:
+          noteType = "note";
+      }
+    }
+
+    const updatedNote: any = {
+      // Using any temporarily while we update the schema
+      content: noteContent,
+      timestamp: new Date(),
+      isPrivate,
+      noteType,
+      // goalId: selectedGoal,
+    };
+
+    // Add progress stage if selected (and not "none")
+    if (progressStage && progressStage !== "none") {
+      updatedNote.progressStage = progressStage;
+    }
+
+    // Add action properties if it's an action item
+    if (isAction) {
+      updatedNote.isAction = true;
+      updatedNote.goalId = selectedGoal;
+      if (actionDueDate) {
+        updatedNote.actionDueDate = actionDueDate;
+      }
+      if (selectedResource) {
+        updatedNote.resourceLink = selectedResource?.url;
+      }
+      updatedNote.actionCompleted = false;
+    }
+    if (!editNote?.id) {
+      toast({
+        title: "Failed to update note",
+        description: "No note selected",
+        variant: "destructive",
+      });
+      return;
+    }
+    updateNoteMutation.mutate({ noteId: editNote?.id, data: updatedNote });
+  };
+  const handleSaveNote = () => {
+    updateNote();
+  };
+
+  const onEditNote = (note: SessionWithGoals) => {
+    console.log("note", note.id === editNote?.id, note, note.isAction || false);
+
+    setEditNote(note);
+    setNoteContent(note.content);
+    setIsPrivate(note.isPrivate);
+    setIsAction(note.isAction || false);
+    setProgressStage(note.progressStage || "none");
+    setActionDueDate(
+      note.actionDueDate ? new Date(note.actionDueDate) : undefined,
+    );
+    setSelectedResource(
+      note.resourceLink
+        ? {
+            id: 0,
+            title: "",
+            url: note.resourceLink,
+            courseId: 0,
+            courseName: "",
+          }
+        : null,
+    );
+    setSelectedGoal(note.goal?.id || null);
+    setShowActionPanel(true);
+  };
+  const handleDeleteNote = () => {
+       deleteNoteMutation.mutate({ noteId: note.id });
+    
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+    
+      <div>
+        <Button
+          className="w-full"
+          onClick={() => {
+            onEditNote(note);
+          }}
+        >
+          <FileEdit className="h-4 w-4 mr-2" />
+          Edit Action Item
+        </Button>
+        {showActionPanel && (
+          <ActionItemPanel
+            isAction={showActionPanel}
+            setIsAction={setShowActionPanel}
+            onSelectResource={(resource) => {
+              setSelectedResource(resource);
+            }}
+            selectedResource={selectedResource}
+            actionDueDate={actionDueDate}
+            setActionDueDate={setActionDueDate}
+            learnerId={user?.id || 0}
+            setSelectedGoal={setSelectedGoal}
+            selectedGoal={selectedGoal}
+            handleSaveNote={handleSaveNote}
+            updateNoteMutation={updateNoteMutation}
+            editNote={editNote}
+            noteContent={noteContent}
+            setNoteContent={setNoteContent}
+            showIsPrivate={true}
+            isPrivate={isPrivate}
+            setIsPrivate={setIsPrivate}
+          />
+        )}
+      </div>
+      <div>
+        <Button
+          variant={"destructive"}
+          className="w-full"
+          onClick={() => {
+            setShowDeleteNoteDialog(true);
+          }}
+        >
+          <Trash2 className="h-4 w-4 mr-2" />
+          Delete Action Item
+        </Button>
+        <ConfirmDialog
+          open={showDeleteNoteDialog}
+          onOpenChange={setShowDeleteNoteDialog}
+          title="Delete Note"
+          description="Are you sure you want to delete this note? This action cannot be undone."
+          onConfirm={handleDeleteNote}
+        />
+      </div>
+    </div>
+  );
+};

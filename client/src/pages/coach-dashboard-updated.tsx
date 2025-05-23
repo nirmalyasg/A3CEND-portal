@@ -1,25 +1,64 @@
-import React, { useEffect, useState, useRef } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '@/hooks/use-auth';
-import { useToast } from '@/hooks/use-toast';
-import { Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
-import { Textarea } from '@/components/ui/textarea';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import CoachingSessionCard from '@/components/coaching/CoachingSessionCard';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar as CalendarComponent } from '@/components/ui/calendar';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { format } from 'date-fns';
+import React, { useEffect, useState, useRef } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/use-auth";
+import { useToast } from "@/hooks/use-toast";
+import { Navigate, Link, useLocation, useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import CoachingSessionCard from "@/components/coaching/CoachingSessionCard";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Calendar as CalendarComponent } from "@/components/ui/calendar";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { format } from "date-fns";
 
 // Define coach-learner assignment interface for type checking
 interface CoachLearnerAssignment {
@@ -39,13 +78,13 @@ interface CoachLearnerAssignment {
     profileImage?: string;
   };
 }
-import { 
-  UserIcon, 
-  CalendarIcon, 
-  ClipboardListIcon, 
-  UsersIcon, 
-  Clock, 
-  CalendarDays, 
+import {
+  UserIcon,
+  CalendarIcon,
+  ClipboardListIcon,
+  UsersIcon,
+  Clock,
+  CalendarDays,
   CalendarClock,
   PencilIcon,
   Plus,
@@ -88,12 +127,13 @@ import {
   Loader2,
   BarChart2,
   Zap,
-  List
-} from 'lucide-react';
-import DashboardLayout from '@/components/layout/dashboard-layout';
-import CoacheesTab from '@/components/coaching/coachees-tab';
-import { cn } from '@/lib/utils';
-import { CoachingSession } from '@shared/schema';
+  List,
+} from "lucide-react";
+import DashboardLayout from "@/components/layout/dashboard-layout";
+import CoacheesTab from "@/components/coaching/coachees-tab";
+import { cn } from "@/lib/utils";
+import { CoachingSession } from "@shared/schema";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
 // Define types for the API responses
 interface ApiResponse<T> {
@@ -143,7 +183,7 @@ interface AvailabilitySlot {
   date: string;
   startTime: string;
   endTime: string;
-  status: 'available' | 'booked' | 'tentative';
+  status: "available" | "booked" | "tentative";
   sessionId?: number;
 }
 
@@ -182,7 +222,7 @@ interface SessionNote {
   sessionId: number;
   authorId: number;
   content: string;
-  noteType?: 'note' | 'key_point' | 'action_item';
+  noteType?: "note" | "key_point" | "action_item";
   timestamp: string;
   isPrivate: boolean;
   isAction?: boolean;
@@ -211,7 +251,10 @@ interface SessionNote {
 // Define the navigation section structure
 // We create a function that returns the sections rather than a constant
 // This ensures that every time activeTab changes, the sections are updated properly
-const createCoachNavSections = (activeTab: string, setTabFn: (tab: string) => void) => {
+const createCoachNavSections = (
+  activeTab: string,
+  setTabFn: (tab: string) => void,
+) => {
   // Return the navigation sections with updated active states
   return [
     {
@@ -219,28 +262,28 @@ const createCoachNavSections = (activeTab: string, setTabFn: (tab: string) => vo
       label: "Dashboard",
       icon: Home,
       items: [
-        { 
-          to: "#", 
-          onClick: () => setTabFn('dashboard'), 
-          label: "Coach Dashboard", 
+        {
+          to: "#",
+          onClick: () => setTabFn("dashboard"),
+          label: "Coach Dashboard",
           icon: Home,
-          active: activeTab === 'dashboard'
+          active: activeTab === "dashboard",
         },
-      ]
+      ],
     },
     {
       id: "profile",
       label: "Profile",
       icon: User,
       items: [
-        { 
-          to: "#", 
-          onClick: () => setTabFn('profile'), 
-          label: "My Profile", 
+        {
+          to: "#",
+          onClick: () => setTabFn("profile"),
+          label: "My Profile",
           icon: User,
-          active: activeTab === 'profile'
+          active: activeTab === "profile",
         },
-      ]
+      ],
     },
     {
       id: "availability",
@@ -249,70 +292,70 @@ const createCoachNavSections = (activeTab: string, setTabFn: (tab: string) => vo
       items: [
         {
           to: "#",
-          onClick: () => setTabFn('availability'),
+          onClick: () => setTabFn("availability"),
           label: "Manage Availability",
           icon: Clock,
-          active: activeTab === 'availability'
+          active: activeTab === "availability",
         },
-      ]
+      ],
     },
     {
       id: "coachees",
       label: "My Coachees",
       icon: UsersIcon,
       items: [
-        { 
-          to: "#", 
-          onClick: () => setTabFn('coachees'), 
-          label: "Assigned Coachees", 
+        {
+          to: "#",
+          onClick: () => setTabFn("coachees"),
+          label: "Assigned Coachees",
           icon: UsersIcon,
-          active: activeTab === 'coachees'
+          active: activeTab === "coachees",
         },
-      ]
+      ],
     },
     {
       id: "sessions",
       label: "Sessions",
       icon: CalendarIcon,
       items: [
-        { 
-          to: "/coach-dashboard?tab=sessions", 
+        {
+          to: "/coach-dashboard?tab=sessions",
           onClick: (e) => {
             if (e) e.preventDefault();
-            setTabFn('sessions');
-          }, 
-          label: "Upcoming Sessions", 
+            setTabFn("sessions");
+          },
+          label: "Upcoming Sessions",
           icon: CalendarIcon,
-          active: activeTab === 'sessions'
+          active: activeTab === "sessions",
         },
-        { 
-          to: "/coach-dashboard?tab=coachees", 
+        {
+          to: "/coach-dashboard?tab=coachees",
           onClick: (e) => {
             if (e) e.preventDefault();
-            setTabFn('coachees');
-          }, 
-          label: "My Coachees", 
+            setTabFn("coachees");
+          },
+          label: "My Coachees",
           icon: UsersIcon,
-          active: activeTab === 'coachees'
+          active: activeTab === "coachees",
         },
-      ]
+      ],
     },
     {
       id: "notes",
       label: "Notes & Actions",
       icon: ClipboardListIcon,
       items: [
-        { 
-          to: "/coach-dashboard?tab=notes", 
+        {
+          to: "/coach-dashboard?tab=notes",
           onClick: (e) => {
             if (e) e.preventDefault();
-            setTabFn('notes');
-          }, 
-          label: "Session Notes", 
+            setTabFn("notes");
+          },
+          label: "Session Notes",
           icon: ClipboardListIcon,
-          active: activeTab === 'notes'
+          active: activeTab === "notes",
         },
-      ]
+      ],
     },
   ];
 };
@@ -328,122 +371,141 @@ interface ProfileTabProps {
 }
 
 // Tab Components
-const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditProfile, setShowEditProfile, handleUpdateCoachProfile, setShowNewSlotDialog }) => {
+const ProfileTab: React.FC<ProfileTabProps> = ({
+  coachProfile,
+  user,
+  showEditProfile,
+  setShowEditProfile,
+  handleUpdateCoachProfile,
+  setShowNewSlotDialog,
+}) => {
   // Reference for file input
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [profileTab, setProfileTab] = useState("professional");
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  
+
   // Handle profile image upload
   const handleProfileImageUpload = async (file: File) => {
     if (!coachProfile?.id) {
       toast({
-        title: 'Error',
-        description: 'Coach profile ID not found',
-        variant: 'destructive',
+        title: "Error",
+        description: "Coach profile ID not found",
+        variant: "destructive",
       });
       return;
     }
-    
+
     // Create a FormData object to send the file
     const formData = new FormData();
-    formData.append('file', file);
-    
+    formData.append("file", file);
+
     try {
       toast({
-        title: 'Uploading',
-        description: 'Uploading profile image...',
+        title: "Uploading",
+        description: "Uploading profile image...",
       });
-      
+
       // Send the image file to the server
-      const response = await fetch(`/api/coaches/${coachProfile.id}/profile-image`, {
-        method: 'POST',
-        body: formData,
-      });
-      
+      const response = await fetch(
+        `/api/coaches/${coachProfile.id}/profile-image`,
+        {
+          method: "POST",
+          body: formData,
+        },
+      );
+
       if (!response.ok) {
-        throw new Error('Failed to upload profile image');
+        throw new Error("Failed to upload profile image");
       }
-      
+
       const result = await response.json();
-      
+
       // Show success message
       toast({
-        title: 'Success',
-        description: 'Profile image uploaded successfully',
+        title: "Success",
+        description: "Profile image uploaded successfully",
       });
-      
+
       // Refresh the coach profile to show the new image
-      queryClient.invalidateQueries({ queryKey: ['/api/coach/profile'] });
+      queryClient.invalidateQueries({ queryKey: ["/api/coach/profile"] });
     } catch (error) {
-      console.error('Error uploading profile image:', error);
+      console.error("Error uploading profile image:", error);
       toast({
-        title: 'Error',
-        description: `Failed to upload profile image: ${error instanceof Error ? error.message : 'Unknown error'}`,
-        variant: 'destructive',
+        title: "Error",
+        description: `Failed to upload profile image: ${error instanceof Error ? error.message : "Unknown error"}`,
+        variant: "destructive",
       });
     }
   };
-  
+
   // Dialog state - removed showAddSlotDialog as it's now managed in parent component
-  const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(
+    new Date(),
+  );
   const [startTime, setStartTime] = useState("09:00");
   const [endTime, setEndTime] = useState("10:00");
-  
+
   // Handle adding a new availability slot
   const handleAddAvailabilitySlot = () => {
     if (!selectedDate) {
       toast({
         title: "Error",
         description: "Please select a date",
-        variant: "destructive"
+        variant: "destructive",
       });
       return;
     }
-    
+
     // Validate time inputs
     if (!startTime || !endTime) {
       toast({
         title: "Error",
         description: "Please select both start and end times",
-        variant: "destructive"
+        variant: "destructive",
       });
       return;
     }
-    
+
     // In a real implementation, we would make an API call to save the slot
     // For now, show a success message
     toast({
       title: "Availability slot added",
       description: "Your availability slot has been added successfully",
-      variant: "default"
+      variant: "default",
     });
-    
+
     // This would be handled in parent component now
   };
-  
+
   return (
     <div className="space-y-6">
       {/* The dialog for adding new availability slots has been moved to the parent component */}
-      
+
       <div className="bg-white rounded-md shadow-sm border">
         {/* Coach profile header - similar to the admin view */}
         <div className="flex flex-col md:flex-row md:items-start p-4 md:p-6 gap-6 relative">
           <div className="md:w-1/4 flex flex-col items-center md:items-start">
             <div className="relative">
               <Avatar className="h-28 w-28 mb-2">
-                <AvatarImage src={coachProfile?.profileImage || ''} alt={coachProfile?.name} />
-                <AvatarFallback className="text-3xl bg-primary/10 text-primary">{coachProfile?.name?.charAt(0) || user?.username?.charAt(0)}</AvatarFallback>
+                <AvatarImage
+                  src={coachProfile?.profileImage || ""}
+                  alt={coachProfile?.name}
+                />
+                <AvatarFallback className="text-3xl bg-primary/10 text-primary">
+                  {coachProfile?.name?.charAt(0) || user?.username?.charAt(0)}
+                </AvatarFallback>
               </Avatar>
               {showEditProfile && (
-                <div className="absolute bottom-2 right-0 bg-primary text-white p-1 rounded-full cursor-pointer"
-                    onClick={() => fileInputRef.current?.click()}>
-                  <input 
-                    type="file" 
-                    ref={fileInputRef} 
-                    className="hidden" 
-                    accept="image/*" 
+                <div
+                  className="absolute bottom-2 right-0 bg-primary text-white p-1 rounded-full cursor-pointer"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    className="hidden"
+                    accept="image/*"
                     onChange={(e) => {
                       if (e.target.files && e.target.files[0]) {
                         handleProfileImageUpload(e.target.files[0]);
@@ -454,121 +516,138 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                 </div>
               )}
             </div>
-            
+
             <div className="mt-2 text-center md:text-left">
               <h2 className="text-xl font-bold">{coachProfile?.name}</h2>
               <div className="flex items-center mt-1 justify-center md:justify-start">
-                <Badge 
-                  variant="outline" 
-                  className={`${coachProfile?.isActive ? 'bg-green-50 text-green-700 border-green-200' : 'bg-red-50 text-red-700 border-red-200'} rounded-full`}
+                <Badge
+                  variant="outline"
+                  className={`${coachProfile?.isActive ? "bg-green-50 text-green-700 border-green-200" : "bg-red-50 text-red-700 border-red-200"} rounded-full`}
                 >
-                  {coachProfile?.isActive ? 'Active' : 'Inactive'}
+                  {coachProfile?.isActive ? "Active" : "Inactive"}
                 </Badge>
               </div>
             </div>
           </div>
-          
+
           <div className="md:w-2/4 space-y-3">
             <div className="flex items-center gap-2">
               <MapPin className="h-4 w-4 text-primary/80 shrink-0" />
-              <span className="text-sm">{coachProfile?.location || 'Location not specified'}</span>
+              <span className="text-sm">
+                {coachProfile?.location || "Location not specified"}
+              </span>
             </div>
-            
+
             <div className="flex items-center gap-2">
               <Mail className="h-4 w-4 text-primary/80 shrink-0" />
               <span className="text-sm">{coachProfile?.email}</span>
             </div>
-            
-            {coachProfile?.expertiseAreas && coachProfile.expertiseAreas.length > 0 && (
-              <div className="flex items-start gap-2">
-                <Compass className="h-4 w-4 text-primary/80 shrink-0 mt-1" />
-                <div>
-                  <span className="text-sm font-medium">Areas of Expertise:</span>
-                  <div className="flex flex-wrap gap-1 mt-1">
-                    {coachProfile.expertiseAreas.map((area: string, index: number) => (
-                      <Badge key={index} variant="outline" className="bg-primary/5 hover:bg-primary/5 text-primary border-primary/20">
-                        {area}
-                      </Badge>
-                    ))}
+
+            {coachProfile?.expertiseAreas &&
+              coachProfile.expertiseAreas.length > 0 && (
+                <div className="flex items-start gap-2">
+                  <Compass className="h-4 w-4 text-primary/80 shrink-0 mt-1" />
+                  <div>
+                    <span className="text-sm font-medium">
+                      Areas of Expertise:
+                    </span>
+                    <div className="flex flex-wrap gap-1 mt-1">
+                      {coachProfile.expertiseAreas.map(
+                        (area: string, index: number) => (
+                          <Badge
+                            key={index}
+                            variant="outline"
+                            className="bg-primary/5 hover:bg-primary/5 text-primary border-primary/20"
+                          >
+                            {area}
+                          </Badge>
+                        ),
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
-            
+              )}
+
             {coachProfile?.languages && coachProfile.languages.length > 0 && (
               <div className="flex items-start gap-2">
                 <Globe className="h-4 w-4 text-primary/80 shrink-0 mt-1" />
                 <div>
                   <span className="text-sm font-medium">Languages:</span>
                   <div className="flex flex-wrap gap-1 mt-1">
-                    {coachProfile.languages.map((language: string, index: number) => (
-                      <Badge key={index} variant="outline" className="bg-blue-50 hover:bg-blue-50 text-blue-700 border-blue-200">
-                        {language}
-                      </Badge>
-                    ))}
+                    {coachProfile.languages.map(
+                      (language: string, index: number) => (
+                        <Badge
+                          key={index}
+                          variant="outline"
+                          className="bg-blue-50 hover:bg-blue-50 text-blue-700 border-blue-200"
+                        >
+                          {language}
+                        </Badge>
+                      ),
+                    )}
                   </div>
                 </div>
               </div>
             )}
           </div>
-          
+
           {/* Action buttons */}
           <div className="md:w-1/4 flex md:justify-end mt-4 md:mt-0">
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               onClick={() => setShowEditProfile(!showEditProfile)}
               className="flex items-center gap-1"
             >
               <PencilIcon className="h-3.5 w-3.5" />
-              {showEditProfile ? 'Cancel Edit' : 'Edit Profile'}
+              {showEditProfile ? "Cancel Edit" : "Edit Profile"}
             </Button>
           </div>
         </div>
-        
+
         {/* Tabs for different profile sections - similar to admin view */}
         <div className="border-t">
           <div className="flex border-b overflow-x-auto">
             <button
-              className={`px-4 py-2 font-medium text-sm transition-colors relative whitespace-nowrap ${profileTab === 'professional' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
-              onClick={() => setProfileTab('professional')}
+              className={`px-4 py-2 font-medium text-sm transition-colors relative whitespace-nowrap ${profileTab === "professional" ? "text-primary border-b-2 border-primary" : "text-muted-foreground hover:text-foreground"}`}
+              onClick={() => setProfileTab("professional")}
             >
               <FileText className="h-4 w-4 inline mr-1" />
               Professional Profile
             </button>
             <button
-              className={`px-4 py-2 font-medium text-sm transition-colors relative whitespace-nowrap ${profileTab === 'expertise' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
-              onClick={() => setProfileTab('expertise')}
+              className={`px-4 py-2 font-medium text-sm transition-colors relative whitespace-nowrap ${profileTab === "expertise" ? "text-primary border-b-2 border-primary" : "text-muted-foreground hover:text-foreground"}`}
+              onClick={() => setProfileTab("expertise")}
             >
               <Star className="h-4 w-4 inline mr-1" />
               Areas of Expertise
             </button>
             <button
-              className={`px-4 py-2 font-medium text-sm transition-colors relative whitespace-nowrap ${profileTab === 'languages' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
-              onClick={() => setProfileTab('languages')}
+              className={`px-4 py-2 font-medium text-sm transition-colors relative whitespace-nowrap ${profileTab === "languages" ? "text-primary border-b-2 border-primary" : "text-muted-foreground hover:text-foreground"}`}
+              onClick={() => setProfileTab("languages")}
             >
               <Globe className="h-4 w-4 inline mr-1" />
               Languages
             </button>
             <button
-              className={`px-4 py-2 font-medium text-sm transition-colors relative whitespace-nowrap ${profileTab === 'certifications' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
-              onClick={() => setProfileTab('certifications')}
+              className={`px-4 py-2 font-medium text-sm transition-colors relative whitespace-nowrap ${profileTab === "certifications" ? "text-primary border-b-2 border-primary" : "text-muted-foreground hover:text-foreground"}`}
+              onClick={() => setProfileTab("certifications")}
             >
               <Award className="h-4 w-4 inline mr-1" />
               Certifications
             </button>
             <button
-              className={`px-4 py-2 font-medium text-sm transition-colors relative whitespace-nowrap ${profileTab === 'education' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
-              onClick={() => setProfileTab('education')}
+              className={`px-4 py-2 font-medium text-sm transition-colors relative whitespace-nowrap ${profileTab === "education" ? "text-primary border-b-2 border-primary" : "text-muted-foreground hover:text-foreground"}`}
+              onClick={() => setProfileTab("education")}
             >
               <GraduationCap className="h-4 w-4 inline mr-1" />
               Education
             </button>
           </div>
         </div>
-        
+
         {/* Tab content */}
         <div className="p-6">
-          {profileTab === 'professional' && (
+          {profileTab === "professional" && (
             <div className="space-y-6">
               {/* Professional Profile */}
               <div className="rounded-md bg-slate-50 p-5">
@@ -576,17 +655,17 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                   <FileText className="h-5 w-5 text-primary" />
                   <h3 className="font-medium">Professional Bio</h3>
                 </div>
-                
+
                 {showEditProfile ? (
                   <div className="space-y-4">
-                    <Textarea 
+                    <Textarea
                       className="min-h-[150px]"
                       placeholder="Enter your professional bio"
-                      defaultValue={coachProfile?.bio || ''}
+                      defaultValue={coachProfile?.bio || ""}
                       id="coach-bio"
                     />
                     <div className="flex justify-end">
-                      <Button 
+                      <Button
                         onClick={handleUpdateCoachProfile}
                         className="flex items-center gap-1"
                       >
@@ -597,28 +676,30 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                   </div>
                 ) : (
                   <div className="prose prose-sm max-w-none">
-                    <p>{coachProfile?.bio || 'No professional bio available.'}</p>
+                    <p>
+                      {coachProfile?.bio || "No professional bio available."}
+                    </p>
                   </div>
                 )}
               </div>
-              
+
               {/* Brief Profile */}
               <div className="rounded-md bg-slate-50 p-5">
                 <div className="flex items-center gap-2 mb-3">
                   <FileText className="h-5 w-5 text-primary" />
                   <h3 className="font-medium">Brief Profile</h3>
                 </div>
-                
+
                 {showEditProfile ? (
                   <div className="space-y-4">
-                    <Textarea 
+                    <Textarea
                       className="min-h-[100px]"
                       placeholder="Enter a brief profile description"
-                      defaultValue={coachProfile?.briefProfile || ''}
+                      defaultValue={coachProfile?.briefProfile || ""}
                       id="coach-brief-profile"
                     />
                     <div className="flex justify-end">
-                      <Button 
+                      <Button
                         onClick={handleUpdateCoachProfile}
                         className="flex items-center gap-1"
                       >
@@ -629,27 +710,30 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                   </div>
                 ) : (
                   <div className="prose prose-sm max-w-none">
-                    <p>{coachProfile?.briefProfile || 'No brief profile available.'}</p>
+                    <p>
+                      {coachProfile?.briefProfile ||
+                        "No brief profile available."}
+                    </p>
                   </div>
                 )}
               </div>
-              
+
               {/* LinkedIn Profile */}
               <div className="rounded-md bg-slate-50 p-5">
                 <div className="flex items-center gap-2 mb-3">
                   <Linkedin className="h-5 w-5 text-primary" />
                   <h3 className="font-medium">LinkedIn Profile</h3>
                 </div>
-                
+
                 {showEditProfile ? (
                   <div className="space-y-4">
-                    <Input 
+                    <Input
                       placeholder="Enter your LinkedIn profile URL"
-                      defaultValue={coachProfile?.linkedinProfile || ''}
+                      defaultValue={coachProfile?.linkedinProfile || ""}
                       id="coach-linkedin"
                     />
                     <div className="flex justify-end">
-                      <Button 
+                      <Button
                         onClick={handleUpdateCoachProfile}
                         className="flex items-center gap-1"
                       >
@@ -661,266 +745,19 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                 ) : (
                   <div className="flex items-center">
                     {coachProfile?.linkedinProfile ? (
-                      <a 
-                        href={coachProfile.linkedinProfile} 
-                        target="_blank" 
+                      <a
+                        href={coachProfile.linkedinProfile}
+                        target="_blank"
                         rel="noopener noreferrer"
                         className="text-primary hover:underline flex items-center"
                       >
-                        View LinkedIn Profile <ExternalLink className="h-3.5 w-3.5 ml-1" />
+                        View LinkedIn Profile{" "}
+                        <ExternalLink className="h-3.5 w-3.5 ml-1" />
                       </a>
                     ) : (
-                      <p className="text-muted-foreground">No LinkedIn profile provided.</p>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-          
-          {profileTab === 'expertise' && (
-            <div className="space-y-6">
-              <div className="rounded-md bg-slate-50 p-5">
-                <div className="flex items-center gap-2 mb-3">
-                  <Compass className="h-5 w-5 text-primary" />
-                  <h3 className="font-medium">Areas of Expertise</h3>
-                </div>
-                
-                {showEditProfile ? (
-                  <div className="space-y-4">
-                    <Textarea 
-                      className="min-h-[100px]"
-                      placeholder="Enter your areas of expertise (comma-separated)"
-                      defaultValue={coachProfile?.expertiseAreas?.join(', ') || ''}
-                      id="coach-expertise"
-                    />
-                    <div className="flex justify-end">
-                      <Button 
-                        onClick={handleUpdateCoachProfile}
-                        className="flex items-center gap-1"
-                      >
-                        <Save className="h-4 w-4" />
-                        Save Changes
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex flex-wrap gap-2">
-                    {coachProfile?.expertiseAreas && coachProfile.expertiseAreas.length > 0 ? (
-                      coachProfile.expertiseAreas.map((area, index) => (
-                        <Badge key={index} className="bg-primary/10 text-primary hover:bg-primary/10 border-0">
-                          {area}
-                        </Badge>
-                      ))
-                    ) : (
-                      <p className="text-sm text-muted-foreground">No areas of expertise specified.</p>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-          
-          {profileTab === 'languages' && (
-            <div className="space-y-6">
-              <div className="rounded-md bg-slate-50 p-5">
-                <div className="flex items-center gap-2 mb-3">
-                  <Globe className="h-5 w-5 text-primary" />
-                  <h3 className="font-medium">Languages</h3>
-                </div>
-                
-                {showEditProfile ? (
-                  <div className="space-y-4">
-                    <Textarea 
-                      className="min-h-[100px]"
-                      placeholder="Enter the languages you speak (comma-separated)"
-                      defaultValue={coachProfile?.languages?.join(', ') || ''}
-                      id="coach-languages"
-                    />
-                    <div className="flex justify-end">
-                      <Button 
-                        onClick={handleUpdateCoachProfile}
-                        className="flex items-center gap-1"
-                      >
-                        <Save className="h-4 w-4" />
-                        Save Changes
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex flex-wrap gap-2">
-                    {coachProfile?.languages && coachProfile.languages.length > 0 ? (
-                      coachProfile.languages.map((language, index) => (
-                        <Badge key={index} variant="outline" className="bg-blue-50 hover:bg-blue-50 text-blue-700 border-blue-200">
-                          {language}
-                        </Badge>
-                      ))
-                    ) : (
-                      <p className="text-sm text-muted-foreground">No languages specified.</p>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-          
-          {profileTab === 'certifications' && (
-            <div className="space-y-6">
-              <div className="rounded-md bg-slate-50 p-5">
-                <div className="flex items-center gap-2 mb-3">
-                  <Award className="h-5 w-5 text-primary" />
-                  <h3 className="font-medium">Certifications</h3>
-                </div>
-                
-                {showEditProfile ? (
-                  <div className="space-y-4">
-                    {/* Simplified certification editing - this could be expanded with dynamic fields */}
-                    <Textarea 
-                      className="min-h-[100px]"
-                      placeholder="Enter your certifications (one per line)"
-                      defaultValue={
-                        Array.isArray(coachProfile?.certifications) 
-                          ? coachProfile.certifications.join('\n') 
-                          : typeof coachProfile?.certifications === 'string'
-                            ? JSON.parse(coachProfile.certifications as string).join('\n')
-                            : ''
-                      }
-                      id="coach-certifications"
-                    />
-                    <div className="flex justify-end">
-                      <Button 
-                        onClick={handleUpdateCoachProfile}
-                        className="flex items-center gap-1"
-                      >
-                        <Save className="h-4 w-4" />
-                        Save Changes
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {coachProfile?.certifications && 
-                     (Array.isArray(coachProfile.certifications) ? 
-                      coachProfile.certifications.length > 0 : 
-                      typeof coachProfile.certifications === 'string' && 
-                      JSON.parse(coachProfile.certifications as string).length > 0) ? (
-                      
-                      // Handle both array and JSON string formats
-                      (Array.isArray(coachProfile.certifications) ? 
-                        coachProfile.certifications : 
-                        JSON.parse(coachProfile.certifications as string)
-                      ).map((cert: any, index: number) => {
-                        // Safely extract the certification name
-                        let certName = '';
-                        if (typeof cert === 'string') {
-                          certName = cert;
-                        } else if (cert && typeof cert === 'object') {
-                          // Handle object with name property
-                          certName = cert.name || 'Unknown Certification';
-                        } else {
-                          certName = 'Unknown Certification';
-                        }
-                        
-                        return (
-                          <div key={index} className="p-3 border rounded-md">
-                            <div className="flex items-center gap-2">
-                              <Award className="h-4 w-4 text-primary" />
-                              <h4 className="font-medium">{certName}</h4>
-                            </div>
-                            {/* If cert is an object, display additional details */}
-                            {cert && typeof cert === 'object' && cert.issuer && (
-                              <div className="ml-6 mt-1 text-sm text-muted-foreground">
-                                Issued by: {cert.issuer}
-                                {cert.year && ` (${cert.year})`}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })
-                    ) : (
-                      <p className="text-sm text-muted-foreground">No certifications specified.</p>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-          
-          {profileTab === 'education' && (
-            <div className="space-y-6">
-              <div className="rounded-md bg-slate-50 p-5">
-                <div className="flex items-center gap-2 mb-3">
-                  <GraduationCap className="h-5 w-5 text-primary" />
-                  <h3 className="font-medium">Education</h3>
-                </div>
-                
-                {showEditProfile ? (
-                  <div className="space-y-4">
-                    {/* Simplified education editing - this could be expanded with dynamic fields */}
-                    <Textarea 
-                      className="min-h-[100px]"
-                      placeholder="Enter your education (one per line)"
-                      defaultValue={
-                        Array.isArray(coachProfile?.education) 
-                          ? coachProfile.education.join('\n') 
-                          : typeof coachProfile?.education === 'string'
-                            ? JSON.parse(coachProfile.education as string).join('\n')
-                            : ''
-                      }
-                      id="coach-education"
-                    />
-                    <div className="flex justify-end">
-                      <Button 
-                        onClick={handleUpdateCoachProfile}
-                        className="flex items-center gap-1"
-                      >
-                        <Save className="h-4 w-4" />
-                        Save Changes
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {coachProfile?.education && 
-                     (Array.isArray(coachProfile.education) ? 
-                      coachProfile.education.length > 0 : 
-                      typeof coachProfile.education === 'string' && 
-                      JSON.parse(coachProfile.education as string).length > 0) ? (
-                      
-                      // Handle both array and JSON string formats
-                      (Array.isArray(coachProfile.education) ? 
-                        coachProfile.education : 
-                        JSON.parse(coachProfile.education as string)
-                      ).map((edu: any, index: number) => {
-                        // Safely extract the education info
-                        let eduText = '';
-                        if (typeof edu === 'string') {
-                          eduText = edu;
-                        } else if (edu && typeof edu === 'object') {
-                          // Handle object with degree property
-                          eduText = edu.degree || 'Unknown Degree';
-                        } else {
-                          eduText = 'Unknown Education';
-                        }
-                        
-                        return (
-                          <div key={index} className="p-3 border rounded-md">
-                            <div className="flex items-center gap-2">
-                              <GraduationCap className="h-4 w-4 text-primary" />
-                              <h4 className="font-medium">{eduText}</h4>
-                            </div>
-                            {/* If education is an object, display additional details */}
-                            {edu && typeof edu === 'object' && edu.institution && (
-                              <div className="ml-6 mt-1 text-sm text-muted-foreground">
-                                {edu.institution}
-                                {edu.year && ` (${edu.year})`}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })
-                    ) : (
-                      <p className="text-sm text-muted-foreground">No education details specified.</p>
+                      <p className="text-muted-foreground">
+                        No LinkedIn profile provided.
+                      </p>
                     )}
                   </div>
                 )}
@@ -928,14 +765,291 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
             </div>
           )}
 
-          {profileTab === 'availability' && (
+          {profileTab === "expertise" && (
+            <div className="space-y-6">
+              <div className="rounded-md bg-slate-50 p-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <Compass className="h-5 w-5 text-primary" />
+                  <h3 className="font-medium">Areas of Expertise</h3>
+                </div>
+
+                {showEditProfile ? (
+                  <div className="space-y-4">
+                    <Textarea
+                      className="min-h-[100px]"
+                      placeholder="Enter your areas of expertise (comma-separated)"
+                      defaultValue={
+                        coachProfile?.expertiseAreas?.join(", ") || ""
+                      }
+                      id="coach-expertise"
+                    />
+                    <div className="flex justify-end">
+                      <Button
+                        onClick={handleUpdateCoachProfile}
+                        className="flex items-center gap-1"
+                      >
+                        <Save className="h-4 w-4" />
+                        Save Changes
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {coachProfile?.expertiseAreas &&
+                    coachProfile.expertiseAreas.length > 0 ? (
+                      coachProfile.expertiseAreas.map((area, index) => (
+                        <Badge
+                          key={index}
+                          className="bg-primary/10 text-primary hover:bg-primary/10 border-0"
+                        >
+                          {area}
+                        </Badge>
+                      ))
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        No areas of expertise specified.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {profileTab === "languages" && (
+            <div className="space-y-6">
+              <div className="rounded-md bg-slate-50 p-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <Globe className="h-5 w-5 text-primary" />
+                  <h3 className="font-medium">Languages</h3>
+                </div>
+
+                {showEditProfile ? (
+                  <div className="space-y-4">
+                    <Textarea
+                      className="min-h-[100px]"
+                      placeholder="Enter the languages you speak (comma-separated)"
+                      defaultValue={coachProfile?.languages?.join(", ") || ""}
+                      id="coach-languages"
+                    />
+                    <div className="flex justify-end">
+                      <Button
+                        onClick={handleUpdateCoachProfile}
+                        className="flex items-center gap-1"
+                      >
+                        <Save className="h-4 w-4" />
+                        Save Changes
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {coachProfile?.languages &&
+                    coachProfile.languages.length > 0 ? (
+                      coachProfile.languages.map((language, index) => (
+                        <Badge
+                          key={index}
+                          variant="outline"
+                          className="bg-blue-50 hover:bg-blue-50 text-blue-700 border-blue-200"
+                        >
+                          {language}
+                        </Badge>
+                      ))
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        No languages specified.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {profileTab === "certifications" && (
+            <div className="space-y-6">
+              <div className="rounded-md bg-slate-50 p-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <Award className="h-5 w-5 text-primary" />
+                  <h3 className="font-medium">Certifications</h3>
+                </div>
+
+                {showEditProfile ? (
+                  <div className="space-y-4">
+                    {/* Simplified certification editing - this could be expanded with dynamic fields */}
+                    <Textarea
+                      className="min-h-[100px]"
+                      placeholder="Enter your certifications (one per line)"
+                      defaultValue={
+                        Array.isArray(coachProfile?.certifications)
+                          ? coachProfile.certifications.join("\n")
+                          : typeof coachProfile?.certifications === "string"
+                            ? JSON.parse(
+                                coachProfile.certifications as string,
+                              ).join("\n")
+                            : ""
+                      }
+                      id="coach-certifications"
+                    />
+                    <div className="flex justify-end">
+                      <Button
+                        onClick={handleUpdateCoachProfile}
+                        className="flex items-center gap-1"
+                      >
+                        <Save className="h-4 w-4" />
+                        Save Changes
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {coachProfile?.certifications &&
+                    (Array.isArray(coachProfile.certifications)
+                      ? coachProfile.certifications.length > 0
+                      : typeof coachProfile.certifications === "string" &&
+                        JSON.parse(coachProfile.certifications as string)
+                          .length > 0) ? (
+                      // Handle both array and JSON string formats
+                      (Array.isArray(coachProfile.certifications)
+                        ? coachProfile.certifications
+                        : JSON.parse(coachProfile.certifications as string)
+                      ).map((cert: any, index: number) => {
+                        // Safely extract the certification name
+                        let certName = "";
+                        if (typeof cert === "string") {
+                          certName = cert;
+                        } else if (cert && typeof cert === "object") {
+                          // Handle object with name property
+                          certName = cert.name || "Unknown Certification";
+                        } else {
+                          certName = "Unknown Certification";
+                        }
+
+                        return (
+                          <div key={index} className="p-3 border rounded-md">
+                            <div className="flex items-center gap-2">
+                              <Award className="h-4 w-4 text-primary" />
+                              <h4 className="font-medium">{certName}</h4>
+                            </div>
+                            {/* If cert is an object, display additional details */}
+                            {cert &&
+                              typeof cert === "object" &&
+                              cert.issuer && (
+                                <div className="ml-6 mt-1 text-sm text-muted-foreground">
+                                  Issued by: {cert.issuer}
+                                  {cert.year && ` (${cert.year})`}
+                                </div>
+                              )}
+                          </div>
+                        );
+                      })
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        No certifications specified.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {profileTab === "education" && (
+            <div className="space-y-6">
+              <div className="rounded-md bg-slate-50 p-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <GraduationCap className="h-5 w-5 text-primary" />
+                  <h3 className="font-medium">Education</h3>
+                </div>
+
+                {showEditProfile ? (
+                  <div className="space-y-4">
+                    {/* Simplified education editing - this could be expanded with dynamic fields */}
+                    <Textarea
+                      className="min-h-[100px]"
+                      placeholder="Enter your education (one per line)"
+                      defaultValue={
+                        Array.isArray(coachProfile?.education)
+                          ? coachProfile.education.join("\n")
+                          : typeof coachProfile?.education === "string"
+                            ? JSON.parse(coachProfile.education as string).join(
+                                "\n",
+                              )
+                            : ""
+                      }
+                      id="coach-education"
+                    />
+                    <div className="flex justify-end">
+                      <Button
+                        onClick={handleUpdateCoachProfile}
+                        className="flex items-center gap-1"
+                      >
+                        <Save className="h-4 w-4" />
+                        Save Changes
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {coachProfile?.education &&
+                    (Array.isArray(coachProfile.education)
+                      ? coachProfile.education.length > 0
+                      : typeof coachProfile.education === "string" &&
+                        JSON.parse(coachProfile.education as string).length >
+                          0) ? (
+                      // Handle both array and JSON string formats
+                      (Array.isArray(coachProfile.education)
+                        ? coachProfile.education
+                        : JSON.parse(coachProfile.education as string)
+                      ).map((edu: any, index: number) => {
+                        // Safely extract the education info
+                        let eduText = "";
+                        if (typeof edu === "string") {
+                          eduText = edu;
+                        } else if (edu && typeof edu === "object") {
+                          // Handle object with degree property
+                          eduText = edu.degree || "Unknown Degree";
+                        } else {
+                          eduText = "Unknown Education";
+                        }
+
+                        return (
+                          <div key={index} className="p-3 border rounded-md">
+                            <div className="flex items-center gap-2">
+                              <GraduationCap className="h-4 w-4 text-primary" />
+                              <h4 className="font-medium">{eduText}</h4>
+                            </div>
+                            {/* If education is an object, display additional details */}
+                            {edu &&
+                              typeof edu === "object" &&
+                              edu.institution && (
+                                <div className="ml-6 mt-1 text-sm text-muted-foreground">
+                                  {edu.institution}
+                                  {edu.year && ` (${edu.year})`}
+                                </div>
+                              )}
+                          </div>
+                        );
+                      })
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        No education details specified.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {profileTab === "availability" && (
             <div className="space-y-6">
               <div className="rounded-md bg-slate-50 p-5">
                 <div className="flex items-center gap-2 mb-3">
                   <CalendarDays className="h-5 w-5 text-primary" />
                   <h3 className="font-medium">Manage Availability</h3>
                 </div>
-                
+
                 <div className="space-y-6">
                   {/* Timezone Section */}
                   <div className="border rounded-md p-4">
@@ -943,25 +1057,49 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                     <div className="space-y-3">
                       {showEditProfile ? (
                         <div className="space-y-4">
-                          <Select defaultValue={coachProfile?.availability?.timezone || 'UTC'}>
+                          <Select
+                            defaultValue={
+                              coachProfile?.availability?.timezone || "UTC"
+                            }
+                          >
                             <SelectTrigger>
                               <SelectValue placeholder="Select your timezone" />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="UTC">UTC (Coordinated Universal Time)</SelectItem>
-                              <SelectItem value="America/New_York">Eastern Time (ET)</SelectItem>
-                              <SelectItem value="America/Chicago">Central Time (CT)</SelectItem>
-                              <SelectItem value="America/Denver">Mountain Time (MT)</SelectItem>
-                              <SelectItem value="America/Los_Angeles">Pacific Time (PT)</SelectItem>
-                              <SelectItem value="Europe/London">London (GMT)</SelectItem>
-                              <SelectItem value="Europe/Paris">Central European Time (CET)</SelectItem>
-                              <SelectItem value="Asia/Tokyo">Japan Standard Time (JST)</SelectItem>
-                              <SelectItem value="Asia/Kolkata">India Standard Time (IST)</SelectItem>
-                              <SelectItem value="Australia/Sydney">Australian Eastern Time (AET)</SelectItem>
+                              <SelectItem value="UTC">
+                                UTC (Coordinated Universal Time)
+                              </SelectItem>
+                              <SelectItem value="America/New_York">
+                                Eastern Time (ET)
+                              </SelectItem>
+                              <SelectItem value="America/Chicago">
+                                Central Time (CT)
+                              </SelectItem>
+                              <SelectItem value="America/Denver">
+                                Mountain Time (MT)
+                              </SelectItem>
+                              <SelectItem value="America/Los_Angeles">
+                                Pacific Time (PT)
+                              </SelectItem>
+                              <SelectItem value="Europe/London">
+                                London (GMT)
+                              </SelectItem>
+                              <SelectItem value="Europe/Paris">
+                                Central European Time (CET)
+                              </SelectItem>
+                              <SelectItem value="Asia/Tokyo">
+                                Japan Standard Time (JST)
+                              </SelectItem>
+                              <SelectItem value="Asia/Kolkata">
+                                India Standard Time (IST)
+                              </SelectItem>
+                              <SelectItem value="Australia/Sydney">
+                                Australian Eastern Time (AET)
+                              </SelectItem>
                             </SelectContent>
                           </Select>
                           <div className="flex justify-end">
-                            <Button 
+                            <Button
                               onClick={handleUpdateCoachProfile}
                               className="flex items-center gap-1"
                             >
@@ -973,82 +1111,118 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                       ) : (
                         <div className="flex items-center">
                           <Clock className="h-4 w-4 mr-2 text-muted-foreground" />
-                          <span>{coachProfile?.availability?.timezone || 'UTC (Coordinated Universal Time)'}</span>
+                          <span>
+                            {coachProfile?.availability?.timezone ||
+                              "UTC (Coordinated Universal Time)"}
+                          </span>
                         </div>
                       )}
                     </div>
                   </div>
-                  
+
                   {/* Available Time Slots */}
                   <div className="border rounded-md p-4">
                     <div className="flex justify-between items-center mb-3">
                       <h4 className="font-medium">Your Available Time Slots</h4>
                       <div>
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
+                        <Button
+                          variant="outline"
+                          size="sm"
                           className="mr-2"
-                          onClick={() => setShowNewSlotDialog && setShowNewSlotDialog(true)}
+                          onClick={() =>
+                            setShowNewSlotDialog && setShowNewSlotDialog(true)
+                          }
                         >
                           <Plus className="h-4 w-4 mr-1" />
                           Add New Slot
                         </Button>
                       </div>
                     </div>
-                    
+
                     <div className="space-y-3">
-                      {coachProfile?.availability?.availabilitySlots && coachProfile.availability.availabilitySlots.length > 0 ? (
+                      {coachProfile?.availability?.availabilitySlots &&
+                      coachProfile.availability.availabilitySlots.length > 0 ? (
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                          {coachProfile.availability.availabilitySlots.map((slot, index) => (
-                            <div key={index} className="border rounded-md p-3 relative">
-                              <div className={`absolute top-2 right-2 px-2 py-1 text-xs rounded-full ${
-                                slot.status === 'available' ? 'bg-green-100 text-green-700' : 
-                                slot.status === 'booked' ? 'bg-red-100 text-red-700' : 
-                                'bg-amber-100 text-amber-700'
-                              }`}>
-                                {slot.status.charAt(0).toUpperCase() + slot.status.slice(1)}
-                              </div>
-                              <div className="mt-4">
-                                <p className="font-medium">{new Date(slot.date).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</p>
-                                <p className="text-sm text-muted-foreground">
-                                  {slot.startTime} - {slot.endTime}
-                                </p>
-                              </div>
-                              {showEditProfile && slot.status === 'available' && (
-                                <div className="mt-3 flex justify-end">
-                                  <Button variant="outline" size="sm" className="text-red-600 hover:text-red-700 text-xs">
-                                    <Trash2 className="h-3 w-3 mr-1" />
-                                    Remove
-                                  </Button>
+                          {coachProfile.availability.availabilitySlots.map(
+                            (slot, index) => (
+                              <div
+                                key={index}
+                                className="border rounded-md p-3 relative"
+                              >
+                                <div
+                                  className={`absolute top-2 right-2 px-2 py-1 text-xs rounded-full ${
+                                    slot.status === "available"
+                                      ? "bg-green-100 text-green-700"
+                                      : slot.status === "booked"
+                                        ? "bg-red-100 text-red-700"
+                                        : "bg-amber-100 text-amber-700"
+                                  }`}
+                                >
+                                  {slot.status.charAt(0).toUpperCase() +
+                                    slot.status.slice(1)}
                                 </div>
-                              )}
-                            </div>
-                          ))}
+                                <div className="mt-4">
+                                  <p className="font-medium">
+                                    {new Date(slot.date).toLocaleDateString(
+                                      "en-US",
+                                      {
+                                        weekday: "long",
+                                        month: "short",
+                                        day: "numeric",
+                                      },
+                                    )}
+                                  </p>
+                                  <p className="text-sm text-muted-foreground">
+                                    {slot.startTime} - {slot.endTime}
+                                  </p>
+                                </div>
+                                {showEditProfile &&
+                                  slot.status === "available" && (
+                                    <div className="mt-3 flex justify-end">
+                                      <Button
+                                        variant="outline"
+                                        size="sm"
+                                        className="text-red-600 hover:text-red-700 text-xs"
+                                      >
+                                        <Trash2 className="h-3 w-3 mr-1" />
+                                        Remove
+                                      </Button>
+                                    </div>
+                                  )}
+                              </div>
+                            ),
+                          )}
                         </div>
                       ) : (
                         <div className="text-center py-8 border border-dashed rounded-md bg-slate-50">
                           <Calendar className="h-12 w-12 mx-auto text-slate-300" />
-                          <p className="mt-2 text-sm text-muted-foreground">No availability slots configured</p>
-                          <p className="text-xs text-muted-foreground">Add time slots when you're available for coaching sessions</p>
+                          <p className="mt-2 text-sm text-muted-foreground">
+                            No availability slots configured
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            Add time slots when you're available for coaching
+                            sessions
+                          </p>
                         </div>
                       )}
                     </div>
                   </div>
-                  
+
                   {/* Recurring Availability */}
                   <div className="border rounded-md p-4">
                     <div className="flex justify-between items-center mb-3">
                       <h4 className="font-medium">Recurring Availability</h4>
                       <div>
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
+                        <Button
+                          variant="outline"
+                          size="sm"
                           className="mr-2"
                           onClick={() => {
                             toast({
                               title: "Adding Recurring Availability",
-                              description: "This feature will be enhanced in an upcoming update.",
-                              variant: "default"
+                              description:
+                                "This feature will be enhanced in an upcoming update.",
+                              variant: "default",
                             });
                           }}
                         >
@@ -1057,51 +1231,88 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
                         </Button>
                       </div>
                     </div>
-                    
+
                     <div className="space-y-3">
-                      {coachProfile?.availability?.recurringAvailability && coachProfile.availability.recurringAvailability.length > 0 ? (
+                      {coachProfile?.availability?.recurringAvailability &&
+                      coachProfile.availability.recurringAvailability.length >
+                        0 ? (
                         <div className="space-y-4">
-                          {coachProfile.availability.recurringAvailability.map((recur, index) => (
-                            <div key={index} className="border rounded-md p-3">
-                              <div className="flex justify-between items-center">
-                                <p className="font-medium">{recur.day}</p>
-                                <Badge variant="outline" className={recur.repeatWeekly ? 'bg-blue-50 text-blue-700 border-blue-200' : ''}>
-                                  {recur.repeatWeekly ? 'Weekly' : 'Once'}
-                                </Badge>
-                              </div>
-                              <div className="mt-2 space-y-2">
-                                {recur.slots.map((timeSlot, idx) => (
-                                  <div key={idx} className="flex items-center text-sm">
-                                    <Clock className="h-3.5 w-3.5 mr-2 text-muted-foreground" />
-                                    <span>{timeSlot.startTime} - {timeSlot.endTime}</span>
-                                    {showEditProfile && (
-                                      <Button variant="ghost" size="sm" className="ml-auto h-6 w-6 p-0 text-red-600">
-                                        <X className="h-4 w-4" />
-                                      </Button>
-                                    )}
-                                  </div>
-                                ))}
-                              </div>
-                              {showEditProfile && (
-                                <div className="mt-3 flex justify-end gap-2">
-                                  <Button variant="outline" size="sm" className="text-xs">
-                                    <PencilIcon className="h-3 w-3 mr-1" />
-                                    Edit
-                                  </Button>
-                                  <Button variant="outline" size="sm" className="text-red-600 hover:text-red-700 text-xs">
-                                    <Trash2 className="h-3 w-3 mr-1" />
-                                    Remove
-                                  </Button>
+                          {coachProfile.availability.recurringAvailability.map(
+                            (recur, index) => (
+                              <div
+                                key={index}
+                                className="border rounded-md p-3"
+                              >
+                                <div className="flex justify-between items-center">
+                                  <p className="font-medium">{recur.day}</p>
+                                  <Badge
+                                    variant="outline"
+                                    className={
+                                      recur.repeatWeekly
+                                        ? "bg-blue-50 text-blue-700 border-blue-200"
+                                        : ""
+                                    }
+                                  >
+                                    {recur.repeatWeekly ? "Weekly" : "Once"}
+                                  </Badge>
                                 </div>
-                              )}
-                            </div>
-                          ))}
+                                <div className="mt-2 space-y-2">
+                                  {recur.slots.map((timeSlot, idx) => (
+                                    <div
+                                      key={idx}
+                                      className="flex items-center text-sm"
+                                    >
+                                      <Clock className="h-3.5 w-3.5 mr-2 text-muted-foreground" />
+                                      <span>
+                                        {timeSlot.startTime} -{" "}
+                                        {timeSlot.endTime}
+                                      </span>
+                                      {showEditProfile && (
+                                        <Button
+                                          variant="ghost"
+                                          size="sm"
+                                          className="ml-auto h-6 w-6 p-0 text-red-600"
+                                        >
+                                          <X className="h-4 w-4" />
+                                        </Button>
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
+                                {showEditProfile && (
+                                  <div className="mt-3 flex justify-end gap-2">
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      className="text-xs"
+                                    >
+                                      <PencilIcon className="h-3 w-3 mr-1" />
+                                      Edit
+                                    </Button>
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      className="text-red-600 hover:text-red-700 text-xs"
+                                    >
+                                      <Trash2 className="h-3 w-3 mr-1" />
+                                      Remove
+                                    </Button>
+                                  </div>
+                                )}
+                              </div>
+                            ),
+                          )}
                         </div>
                       ) : (
                         <div className="text-center py-8 border border-dashed rounded-md bg-slate-50">
                           <Repeat className="h-12 w-12 mx-auto text-slate-300" />
-                          <p className="mt-2 text-sm text-muted-foreground">No recurring availability configured</p>
-                          <p className="text-xs text-muted-foreground">Set up recurring weekly time slots when you're available</p>
+                          <p className="mt-2 text-sm text-muted-foreground">
+                            No recurring availability configured
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            Set up recurring weekly time slots when you're
+                            available
+                          </p>
                         </div>
                       )}
                     </div>
@@ -1116,13 +1327,45 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
   );
 };
 
+const StarRating = ({ rating }: { rating: number }) => {
+  return (
+    <div className="flex items-center gap-1">
+      {[...Array(5)].map((_, i) => {
+        const fillLevel = Math.min(1, Math.max(0, rating - i)); // 1 for full, 0.x for partial, 0 for empty
+
+        return (
+          <div key={i} className="relative h-4 w-4">
+            {/* Background star (empty) */}
+            <Star className="h-4 w-4 text-gray-300" />
+            {/* Foreground filled star */}
+            {fillLevel > 0 && (
+              <div
+                className="absolute top-0 left-0 h-4 overflow-hidden"
+                style={{ width: `${fillLevel * 100}%` }}
+              >
+                <Star className="h-4 w-4 fill-[#fa6793] text-[#fa6793]" />
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
 // Dashboard Tab Component
-const DashboardTab: React.FC<{ 
-  coachProfile: CoachProfile | null; 
+const DashboardTab: React.FC<{
+  coachProfile: CoachProfile | null;
   coachSessions: CoachingSession[] | null;
   activeTab: string;
   setActiveTab: (tab: string) => void;
 }> = ({ coachProfile, coachSessions, activeTab, setActiveTab }) => {
+  const { data, isLoading, error, refetch } = useQuery<
+    ApiResponse<{ success: boolean; rating: number | null }>
+  >({
+    queryKey: ["/api/feedback/rating"],
+  });
+  console.log("Rating data:", data);
   return (
     <div className="space-y-6">
       {/* Enhanced Welcome card with the specified color theme */}
@@ -1130,28 +1373,44 @@ const DashboardTab: React.FC<{
         <CardContent className="pt-6 pb-6">
           <div className="flex flex-col md:flex-row md:items-center gap-4">
             <Avatar className="h-16 w-16 border-2 border-[#fa6793]/30">
-              <AvatarImage src={coachProfile?.profileImage || ''} alt={coachProfile?.name} />
-              <AvatarFallback className="bg-[#fa6793]/20 text-[#fa6793] text-xl">{coachProfile?.name?.charAt(0)}</AvatarFallback>
+              <AvatarImage
+                src={coachProfile?.profileImage || ""}
+                alt={coachProfile?.name}
+              />
+              <AvatarFallback className="bg-[#fa6793]/20 text-[#fa6793] text-xl">
+                {coachProfile?.name?.charAt(0)}
+              </AvatarFallback>
             </Avatar>
             <div>
-              <h2 className="text-2xl font-bold text-[#028096]">Welcome, {coachProfile?.name}</h2>
-              <p className="text-muted-foreground">Here's an overview of your coaching activities</p>
+              <h2 className="text-2xl font-bold text-[#028096]">
+                Welcome, {coachProfile?.name}
+              </h2>
+              <p className="text-muted-foreground">
+                Here's an overview of your coaching activities
+              </p>
               <div className="flex items-center mt-2 gap-2">
-                <Badge variant="outline" className="bg-[#fa6793]/10 text-[#fa6793] border-[#fa6793]/30">
+                <Badge
+                  variant="outline"
+                  className="bg-[#fa6793]/10 text-[#fa6793] border-[#fa6793]/30"
+                >
                   <Clock className="h-3 w-3 mr-1" /> Coach
                 </Badge>
-                {coachProfile?.expertiseAreas && coachProfile.expertiseAreas.length > 0 && (
-                  <Badge variant="outline" className="bg-[#04aac4]/10 text-[#04aac4] border-[#04aac4]/30">
-                    {coachProfile.expertiseAreas[0]}
-                  </Badge>
-                )}
+                {coachProfile?.expertiseAreas &&
+                  coachProfile.expertiseAreas.length > 0 && (
+                    <Badge
+                      variant="outline"
+                      className="bg-[#04aac4]/10 text-[#04aac4] border-[#04aac4]/30"
+                    >
+                      {coachProfile.expertiseAreas[0]}
+                    </Badge>
+                  )}
               </div>
             </div>
             <div className="ml-auto mt-4 md:mt-0 hidden md:block">
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 className="bg-white border-[#fa6793]/30 text-[#fa6793] hover:bg-[#fa6793]/5"
-                onClick={() => setActiveTab('availability')}
+                onClick={() => setActiveTab("availability")}
               >
                 <Clock className="h-4 w-4 mr-2" />
                 Manage Availability
@@ -1160,7 +1419,7 @@ const DashboardTab: React.FC<{
           </div>
         </CardContent>
       </Card>
-      
+
       {/* Enhanced Coach Stats Card with theme colors */}
       <Card className="border shadow-sm">
         <CardHeader className="pb-2">
@@ -1176,8 +1435,12 @@ const DashboardTab: React.FC<{
                 <CalendarDays className="h-4 w-4 mr-2" />
                 Total Sessions
               </h3>
-              <p className="text-3xl font-bold text-[#fa6793] mt-2">{coachSessions?.length || 0}</p>
-              <p className="text-xs text-muted-foreground mt-1">All time sessions</p>
+              <p className="text-3xl font-bold text-[#fa6793] mt-2">
+                {coachSessions?.length || 0}
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">
+                All time sessions
+              </p>
             </div>
             <div className="bg-[#04aac4]/10 p-4 rounded-lg border border-[#04aac4]/20 hover:shadow-sm transition-shadow">
               <h3 className="text-sm font-medium text-[#04aac4] flex items-center">
@@ -1185,9 +1448,15 @@ const DashboardTab: React.FC<{
                 Upcoming Sessions
               </h3>
               <p className="text-3xl font-bold text-[#04aac4] mt-2">
-                {coachSessions?.filter(s => new Date(s.scheduledAt) > new Date() && s.status !== 'cancelled').length || 0}
+                {coachSessions?.filter(
+                  (s) =>
+                    new Date(s.scheduledAt) > new Date() &&
+                    s.status !== "cancelled",
+                ).length || 0}
               </p>
-              <p className="text-xs text-muted-foreground mt-1">Scheduled upcoming sessions</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                Scheduled upcoming sessions
+              </p>
             </div>
             <div className="bg-[#ff97a6]/15 p-4 rounded-lg border border-[#ff97a6]/30 hover:shadow-sm transition-shadow">
               <h3 className="text-sm font-medium text-[#fa6793] flex items-center">
@@ -1195,19 +1464,38 @@ const DashboardTab: React.FC<{
                 Average Rating
               </h3>
               <div className="flex items-center mt-2">
-                <span className="text-3xl font-bold text-[#fa6793] mr-1">4.8</span>
-                <div className="flex">
-                  {[1, 2, 3, 4, 5].map((_, i) => (
+                {isLoading ? (
+                  <div>
+                    <LoadingSpinner size="sm" />
+                  </div>
+                ) : data?.data?.rating === null ? (
+                  <>
+                    <p className="text-xs text-center text-muted-foreground">
+                      No rating yet
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-3xl font-bold text-[#fa6793] mr-1">
+                      {data?.data?.rating}
+                    </span>
+                    <div className="flex">
+                      {/* {[1, 2, 3, 4, 5].map((_, i) => (
                     <Star key={i} className="h-4 w-4 fill-[#fa6793] text-[#fa6793]" />
-                  ))}
-                </div>
+                  ))} */}
+                      <StarRating rating={data?.data?.rating || 4.6} />
+                    </div>
+                  </>
+                )}
               </div>
-              <p className="text-xs text-muted-foreground mt-1">Based on learner feedback</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                Based on learner feedback
+              </p>
             </div>
           </div>
         </CardContent>
       </Card>
-      
+
       {/* Grid layout for side-by-side cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Enhanced Upcoming sessions preview with theme colors */}
@@ -1220,95 +1508,128 @@ const DashboardTab: React.FC<{
             <CardDescription>Your next coaching sessions</CardDescription>
           </CardHeader>
           <CardContent>
-            {coachSessions?.filter(session => 
-              new Date(session.scheduledAt) > new Date() && 
-              session.status !== 'cancelled'
-            ).slice(0, 2).map(session => {
-              // Calculate if meeting is available to join (15 min before to 30 min after session end)
-              const sessionDate = new Date(session.scheduledAt);
-              const now = new Date();
-              const meetingStartWindow = new Date(sessionDate);
-              meetingStartWindow.setMinutes(meetingStartWindow.getMinutes() - 15);
-              
-              const meetingEndWindow = new Date(sessionDate);
-              meetingEndWindow.setMinutes(meetingEndWindow.getMinutes() + session.duration + 30);
-              
-              const canJoinMeeting = now >= meetingStartWindow && 
-                                    now <= meetingEndWindow && 
-                                    session.status === 'scheduled';
-              
-              // Create a fallback meeting URL for Jitsi meetings if no URL is provided
-              const effectiveMeetingUrl = session.meetingUrl || 
-                (session.meetingType === 'jitsi' ? `https://meet.jit.si/a3cend-coaching-${session.id}` : undefined);
-              
-              return (
-                <div key={session.id} className="flex flex-col gap-3 py-3 border-b last:border-0">
-                  <div className="flex items-start gap-3">
-                    <div className="bg-[#fa6793]/10 p-2 rounded-full">
-                      <CalendarIcon className="h-5 w-5 text-[#fa6793]" />
-                    </div>
-                    <div className="flex-1">
-                      <h4 className="font-medium">{session.topic}</h4>
-                      <p className="text-sm text-muted-foreground">
-                        {new Date(session.scheduledAt).toLocaleDateString()} • {new Date(session.scheduledAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
-                      </p>
-                      <p className="text-sm mt-1">
-                        With: {session.user?.displayName || 'Unknown Learner'}
-                      </p>
-                    </div>
-                    <Button variant="outline" size="sm" className="border-[#fa6793]/30 text-[#fa6793] hover:bg-[#fa6793]/5" asChild>
-                      <Link to={`/coaching/sessions/${session.id}`}>
-                        View
-                      </Link>
-                    </Button>
-                  </div>
-                  
-                  {/* Join meeting button - simplified for side layout */}
-                  {effectiveMeetingUrl && canJoinMeeting && (
-                    <div className="mt-1 ml-10">
-                      <Button 
-                        className="bg-[#028096] hover:bg-[#04aac4]" 
+            {coachSessions
+              ?.filter(
+                (session) =>
+                  new Date(session.scheduledAt) > new Date() &&
+                  session.status !== "cancelled",
+              )
+              .slice(0, 2)
+              .map((session) => {
+                // Calculate if meeting is available to join (15 min before to 30 min after session end)
+                const sessionDate = new Date(session.scheduledAt);
+                const now = new Date();
+                const meetingStartWindow = new Date(sessionDate);
+                meetingStartWindow.setMinutes(
+                  meetingStartWindow.getMinutes() - 15,
+                );
+
+                const meetingEndWindow = new Date(sessionDate);
+                meetingEndWindow.setMinutes(
+                  meetingEndWindow.getMinutes() + session.duration + 30,
+                );
+
+                const canJoinMeeting =
+                  now >= meetingStartWindow &&
+                  now <= meetingEndWindow &&
+                  session.status === "scheduled";
+
+                // Create a fallback meeting URL for Jitsi meetings if no URL is provided
+                const effectiveMeetingUrl =
+                  session.meetingUrl ||
+                  (session.meetingType === "jitsi"
+                    ? `https://meet.jit.si/a3cend-coaching-${session.id}`
+                    : undefined);
+
+                return (
+                  <div
+                    key={session.id}
+                    className="flex flex-col gap-3 py-3 border-b last:border-0"
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="bg-[#fa6793]/10 p-2 rounded-full">
+                        <CalendarIcon className="h-5 w-5 text-[#fa6793]" />
+                      </div>
+                      <div className="flex-1">
+                        <h4 className="font-medium">{session.topic}</h4>
+                        <p className="text-sm text-muted-foreground">
+                          {new Date(session.scheduledAt).toLocaleDateString()} •{" "}
+                          {new Date(session.scheduledAt).toLocaleTimeString(
+                            [],
+                            { hour: "2-digit", minute: "2-digit" },
+                          )}
+                        </p>
+                        <p className="text-sm mt-1">
+                          With: {session.user?.displayName || "Unknown Learner"}
+                        </p>
+                      </div>
+                      <Button
+                        variant="outline"
                         size="sm"
+                        className="border-[#fa6793]/30 text-[#fa6793] hover:bg-[#fa6793]/5"
                         asChild
                       >
-                        <a 
-                          href={effectiveMeetingUrl} 
-                          target="_blank" 
-                          rel="noopener noreferrer"
-                        >
-                          <Video className="h-4 w-4 mr-2" />
-                          Join Meeting Now
-                        </a>
+                        <Link to={`/coaching/sessions/${session.id}`}>
+                          View
+                        </Link>
                       </Button>
                     </div>
-                  )}
-                </div>
-              );
-            })}
-            
-            {(!coachSessions || coachSessions.filter(session => 
-              new Date(session.scheduledAt) > new Date() && 
-              session.status !== 'cancelled'
-            ).length === 0) && (
+
+                    {/* Join meeting button - simplified for side layout */}
+                    {effectiveMeetingUrl && canJoinMeeting && (
+                      <div className="mt-1 ml-10">
+                        <Button
+                          className="bg-[#028096] hover:bg-[#04aac4]"
+                          size="sm"
+                          asChild
+                        >
+                          <a
+                            href={effectiveMeetingUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <Video className="h-4 w-4 mr-2" />
+                            Join Meeting Now
+                          </a>
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+            {(!coachSessions ||
+              coachSessions.filter(
+                (session) =>
+                  new Date(session.scheduledAt) > new Date() &&
+                  session.status !== "cancelled",
+              ).length === 0) && (
               <div className="text-center py-6">
                 <CalendarIcon className="h-10 w-10 text-muted-foreground/60 mx-auto mb-3" />
                 <p className="text-muted-foreground">No upcoming sessions</p>
               </div>
             )}
-            
-            {coachSessions && coachSessions.filter(session => 
-              new Date(session.scheduledAt) > new Date() && 
-              session.status !== 'cancelled'
-            ).length > 2 && (
-              <div className="flex justify-center mt-4">
-                <Button variant="link" className="text-[#fa6793] hover:text-[#fa6793]/80" onClick={() => setActiveTab('sessions')}>
-                  View All
-                </Button>
-              </div>
-            )}
+
+            {coachSessions &&
+              coachSessions.filter(
+                (session) =>
+                  new Date(session.scheduledAt) > new Date() &&
+                  session.status !== "cancelled",
+              ).length > 2 && (
+                <div className="flex justify-center mt-4">
+                  <Button
+                    variant="link"
+                    className="text-[#fa6793] hover:text-[#fa6793]/80"
+                    onClick={() => setActiveTab("sessions")}
+                  >
+                    View All
+                  </Button>
+                </div>
+              )}
           </CardContent>
-        </Card>
-        
+        </Card>Your Development Journey
+
+
         {/* Enhanced quick actions with theme colors */}
         <Card className="border shadow-sm">
           <CardHeader className="pb-2">
@@ -1319,38 +1640,53 @@ const DashboardTab: React.FC<{
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4">
-              <Card className="border-[#fa6793]/10 hover:border-[#fa6793]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#fa6793]/5" onClick={() => setActiveTab('availability')}>
+              <Card
+                className="border-[#fa6793]/10 hover:border-[#fa6793]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#fa6793]/5"
+                onClick={() => setActiveTab("availability")}
+              >
                 <CardContent className="p-4 flex items-center">
                   <div className="h-12 w-12 rounded-full bg-[#fa6793]/10 flex items-center justify-center mr-4">
                     <CalendarClock className="h-6 w-6 text-[#fa6793]" />
                   </div>
                   <div>
                     <h3 className="font-medium mb-1">Manage Availability</h3>
-                    <p className="text-sm text-muted-foreground">Update your coaching slots</p>
+                    <p className="text-sm text-muted-foreground">
+                      Update your coaching slots
+                    </p>
                   </div>
                 </CardContent>
               </Card>
-              
-              <Card className="border-[#04aac4]/10 hover:border-[#04aac4]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#04aac4]/5" onClick={() => setActiveTab('sessions')}>
+
+              <Card
+                className="border-[#04aac4]/10 hover:border-[#04aac4]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#04aac4]/5"
+                onClick={() => setActiveTab("sessions")}
+              >
                 <CardContent className="p-4 flex items-center">
                   <div className="h-12 w-12 rounded-full bg-[#04aac4]/10 flex items-center justify-center mr-4">
                     <CalendarIcon className="h-6 w-6 text-[#04aac4]" />
                   </div>
                   <div>
                     <h3 className="font-medium mb-1">View Sessions</h3>
-                    <p className="text-sm text-muted-foreground">Manage upcoming sessions</p>
+                    <p className="text-sm text-muted-foreground">
+                      Manage upcoming sessions
+                    </p>
                   </div>
                 </CardContent>
               </Card>
-              
-              <Card className="border-[#028096]/10 hover:border-[#028096]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#028096]/5" onClick={() => setActiveTab('notes')}>
+
+              <Card
+                className="border-[#028096]/10 hover:border-[#028096]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#028096]/5"
+                onClick={() => setActiveTab("notes")}
+              >
                 <CardContent className="p-4 flex items-center">
                   <div className="h-12 w-12 rounded-full bg-[#028096]/10 flex items-center justify-center mr-4">
                     <FileText className="h-6 w-6 text-[#028096]" />
                   </div>
                   <div>
                     <h3 className="font-medium mb-1">Notes & Actions</h3>
-                    <p className="text-sm text-muted-foreground">Review session notes</p>
+                    <p className="text-sm text-muted-foreground">
+                      Review session notes
+                    </p>
                   </div>
                 </CardContent>
               </Card>
@@ -1368,19 +1704,25 @@ const SessionsTab: React.FC<{
   formatDate: (dateString: string) => string;
   coachProfile: CoachProfile | null;
 }> = ({ coachSessions, formatDate, coachProfile }) => {
-  const [timeFilter, setTimeFilter] = useState<'upcoming' | 'past' | 'all'>('upcoming');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'confirmed' | 'cancelled'>('all');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [viewMode, setViewMode] = useState<'calendar' | 'list'>('calendar');
-  const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
+  const [timeFilter, setTimeFilter] = useState<"upcoming" | "past" | "all">(
+    "upcoming",
+  );
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "confirmed" | "cancelled"
+  >("all");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [viewMode, setViewMode] = useState<"calendar" | "list">("calendar");
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(
+    new Date(),
+  );
   const [selectedMonth, setSelectedMonth] = useState<Date>(new Date());
-  
+
   // Transform sessions and availability slots into event objects for the calendar
   const createCalendarEvents = () => {
     const events: {
       date: Date;
       title: string;
-      type: 'session' | 'availability';
+      type: "session" | "availability";
       status: string;
       sessionId?: number;
       startTime: string;
@@ -1388,229 +1730,259 @@ const SessionsTab: React.FC<{
       learnerName?: string;
       learnerImage?: string;
     }[] = [];
-    
+
     // Add coaching sessions to events
     if (coachSessions) {
-      coachSessions.forEach(session => {
+      coachSessions.forEach((session) => {
         const sessionDate = new Date(session.scheduledAt);
         // Only include sessions in the filter criteria
         const isPast = sessionDate < new Date();
-        
-        if ((timeFilter === 'upcoming' && !isPast) || 
-            (timeFilter === 'past' && isPast) || 
-            timeFilter === 'all') {
-          
+
+        if (
+          (timeFilter === "upcoming" && !isPast) ||
+          (timeFilter === "past" && isPast) ||
+          timeFilter === "all"
+        ) {
           // Apply the same cancelled session filtering as in the list view
           let includeBasedOnStatus = false;
-          
-          if (statusFilter === 'cancelled') {
+
+          if (statusFilter === "cancelled") {
             // Only show cancelled sessions when specifically selected
-            includeBasedOnStatus = session.status === 'cancelled';
-          } else if (statusFilter === 'confirmed') {
+            includeBasedOnStatus = session.status === "cancelled";
+          } else if (statusFilter === "confirmed") {
             // When 'confirmed' is selected, don't show cancelled sessions
-            includeBasedOnStatus = session.status !== 'cancelled';
+            includeBasedOnStatus = session.status !== "cancelled";
           } else {
             // When 'all' is selected in the dropdown, we still don't show cancelled sessions by default
-            includeBasedOnStatus = session.status !== 'cancelled';
+            includeBasedOnStatus = session.status !== "cancelled";
           }
-          
+
           if (includeBasedOnStatus) {
             // Build the title, including search term filtering
             const title = session.topic;
-            const learnerName = session.user?.displayName|| 'Unknown Learner';
-            
-            if (searchTerm && 
-                !title.toLowerCase().includes(searchTerm.toLowerCase()) && 
-                !learnerName.toLowerCase().includes(searchTerm.toLowerCase())) {
+            const learnerName = session.user?.displayName || "Unknown Learner";
+
+            if (
+              searchTerm &&
+              !title.toLowerCase().includes(searchTerm.toLowerCase()) &&
+              !learnerName.toLowerCase().includes(searchTerm.toLowerCase())
+            ) {
               return; // Skip this session if search term doesn't match
             }
-            
+
             // Extract hours and minutes from the scheduled time
             const hours = sessionDate.getHours();
             const minutes = sessionDate.getMinutes();
-            const startTime = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
-            
+            const startTime = `${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}`;
+
             // Calculate end time based on duration
             const endDate = new Date(sessionDate);
             endDate.setMinutes(endDate.getMinutes() + session.duration);
             const endHours = endDate.getHours();
             const endMinutes = endDate.getMinutes();
-            const endTime = `${endHours.toString().padStart(2, '0')}:${endMinutes.toString().padStart(2, '0')}`;
-            
+            const endTime = `${endHours.toString().padStart(2, "0")}:${endMinutes.toString().padStart(2, "0")}`;
+
             events.push({
               date: sessionDate,
               title: session.topic,
-              type: 'session',
+              type: "session",
               status: session.status,
               sessionId: session.id,
               startTime,
               endTime,
-          learnerName,
-              learnerImage: session.user?.profileImage
+              learnerName,
+              learnerImage: session.user?.profileImage,
             });
           }
         }
       });
     }
-    
+
     // Add availability slots to events if they exist
-    if (coachProfile?.availability?.availabilitySlots && timeFilter !== 'past') {
-      coachProfile.availability.availabilitySlots.forEach(slot => {
-        if (slot.status === 'available') {
-          const [year, month, day] = slot.date.split('-').map(Number);
+    if (
+      coachProfile?.availability?.availabilitySlots &&
+      timeFilter !== "past"
+    ) {
+      coachProfile.availability.availabilitySlots.forEach((slot) => {
+        if (slot.status === "available") {
+          const [year, month, day] = slot.date.split("-").map(Number);
           const slotDate = new Date(year, month - 1, day);
-          
+
           // Make sure the slot is in the future since we don't want past availability slots
           const today = new Date();
           today.setHours(0, 0, 0, 0);
-          
+
           if (slotDate >= today) {
             events.push({
               date: slotDate,
-              title: 'Available',
-              type: 'availability',
-              status: 'available',
+              title: "Available",
+              type: "availability",
+              status: "available",
               startTime: slot.startTime,
-              endTime: slot.endTime
+              endTime: slot.endTime,
             });
           }
         }
       });
     }
-    
+
     return events;
   };
-  
+
   const calendarEvents = createCalendarEvents();
-  
+
   // Helper function to get a consistent date string format
   const getDateStr = (date: Date): string => {
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
   };
-  
+
   // Group events by date for the calendar view
-  const eventsByDate = calendarEvents.reduce((acc, event) => {
-    const dateStr = getDateStr(event.date);
-    if (!acc[dateStr]) {
-      acc[dateStr] = [];
-    }
-    acc[dateStr].push(event);
-    return acc;
-  }, {} as Record<string, typeof calendarEvents>);
-  
+  const eventsByDate = calendarEvents.reduce(
+    (acc, event) => {
+      const dateStr = getDateStr(event.date);
+      if (!acc[dateStr]) {
+        acc[dateStr] = [];
+      }
+      acc[dateStr].push(event);
+      return acc;
+    },
+    {} as Record<string, typeof calendarEvents>,
+  );
+
   // Get sessions for the selected date
   const getSessionsForDate = (date: Date | undefined) => {
     if (!date) return [];
-    
+
     const dateStr = getDateStr(date);
     return eventsByDate[dateStr] || [];
   };
-  
+
   const selectedDateEvents = getSessionsForDate(selectedDate);
-  
+
   // Filter sessions as before for the list view
-  const filteredSessions = coachSessions?.filter(session => {
-    // Filter by time
-    const sessionDate = new Date(session.scheduledAt);
-    const now = new Date();
-    
-    if (timeFilter === 'upcoming' && sessionDate < now) return false;
-    if (timeFilter === 'past' && sessionDate >= now) return false;
-    
-    // Filter by status - By default don't show cancelled sessions unless explicitly selected
-    if (statusFilter === 'cancelled') {
-      // Only show cancelled sessions when specifically selected
-      if (session.status !== 'cancelled') return false;
-    } else if (statusFilter === 'confirmed') {
-      // When 'confirmed' is selected, don't show cancelled sessions
-      if (session.status === 'cancelled') return false;
-    } else {
-      // When 'all' is selected in the dropdown, we still don't show cancelled sessions by default
-      // Only show non-cancelled sessions unless user specifically selects to see cancelled ones
-      if (session.status === 'cancelled') return false;
-    }
-    
-    // Filter by search term (topic or learner name)
-    if (searchTerm) {
-      const searchLower = searchTerm.toLowerCase();
-      const learnerName = session.learner?.name || session.learnerName || '';
-      const matchesTopic = session.topic.toLowerCase().includes(searchLower);
-      const matchesLearner = learnerName.toLowerCase().includes(searchLower);
-      
-      if (!matchesTopic && !matchesLearner) {
-        return false;
+  const filteredSessions = coachSessions
+    ?.filter((session) => {
+      // Filter by time
+      const sessionDate = new Date(session.scheduledAt);
+      const now = new Date();
+
+      if (timeFilter === "upcoming" && sessionDate < now) return false;
+      if (timeFilter === "past" && sessionDate >= now) return false;
+
+      // Filter by status - By default don't show cancelled sessions unless explicitly selected
+      if (statusFilter === "cancelled") {
+        // Only show cancelled sessions when specifically selected
+        if (session.status !== "cancelled") return false;
+      } else if (statusFilter === "confirmed") {
+        // When 'confirmed' is selected, don't show cancelled sessions
+        if (session.status === "cancelled") return false;
+      } else {
+        // When 'all' is selected in the dropdown, we still don't show cancelled sessions by default
+        // Only show non-cancelled sessions unless user specifically selects to see cancelled ones
+        if (session.status === "cancelled") return false;
       }
-    }
-    
-    return true;
-  }).sort((a, b) => {
-    if (timeFilter === 'upcoming' || timeFilter === 'all') {
-      return new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime();
-    } else {
-      return new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime();
-    }
-  });
+
+      // Filter by search term (topic or learner name)
+      if (searchTerm) {
+        const searchLower = searchTerm.toLowerCase();
+        const learnerName = session.learner?.name || session.learnerName || "";
+        const matchesTopic = session.topic.toLowerCase().includes(searchLower);
+        const matchesLearner = learnerName.toLowerCase().includes(searchLower);
+
+        if (!matchesTopic && !matchesLearner) {
+          return false;
+        }
+      }
+
+      return true;
+    })
+    .sort((a, b) => {
+      if (timeFilter === "upcoming" || timeFilter === "all") {
+        return (
+          new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime()
+        );
+      } else {
+        return (
+          new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime()
+        );
+      }
+    });
 
   // Function to render calendar day cells with event indicators
   const renderDayContents = (day: Date) => {
     // Use UTC methods to avoid timezone issues when getting date string
-    const dateStr = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+    const dateStr = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
     const dayEvents = eventsByDate[dateStr] || [];
-    
+
     // Check if there are any events on this day
     const hasEvents = dayEvents.length > 0;
-    
+
     // Count session and availability events
-    const sessionCount = dayEvents.filter(e => e.type === 'session').length;
-    const availabilityCount = dayEvents.filter(e => e.type === 'availability').length;
-    
+    const sessionCount = dayEvents.filter((e) => e.type === "session").length;
+    const availabilityCount = dayEvents.filter(
+      (e) => e.type === "availability",
+    ).length;
+
     return (
       <div className="h-full w-full">
         <div>{day.getDate()}</div>
         {hasEvents && (
           <div className="flex gap-1 mt-1">
             {sessionCount > 0 && (
-              <div className="h-1.5 w-1.5 rounded-full bg-primary" title={`${sessionCount} session(s)`} />
+              <div
+                className="h-1.5 w-1.5 rounded-full bg-primary"
+                title={`${sessionCount} session(s)`}
+              />
             )}
             {availabilityCount > 0 && (
-              <div className="h-1.5 w-1.5 rounded-full bg-green-500" title={`${availabilityCount} available slot(s)`} />
+              <div
+                className="h-1.5 w-1.5 rounded-full bg-green-500"
+                title={`${availabilityCount} available slot(s)`}
+              />
             )}
           </div>
         )}
       </div>
     );
   };
-  
+
   // Render a session card for both calendar and list views
   const renderSessionCard = (session: CoachingSession) => {
     const sessionDate = new Date(session.scheduledAt);
     const isPast = sessionDate < new Date();
-    const isCancelled = session.status === 'cancelled';
-    
+    const isCancelled = session.status === "cancelled";
+
     // For sessions that will appear in the top section
     const now = new Date();
     const meetingStartWindow = new Date(sessionDate);
     meetingStartWindow.setMinutes(meetingStartWindow.getMinutes() - 15);
-    
+
     const meetingEndWindow = new Date(sessionDate);
-    meetingEndWindow.setMinutes(meetingEndWindow.getMinutes() + session.duration + 30);
-    
-    const canJoinMeeting = now >= meetingStartWindow && 
-                           now <= meetingEndWindow && 
-                           session.status === 'scheduled';
-    
+    meetingEndWindow.setMinutes(
+      meetingEndWindow.getMinutes() + session.duration + 30,
+    );
+
+    const canJoinMeeting =
+      now >= meetingStartWindow &&
+      now <= meetingEndWindow &&
+      session.status === "scheduled";
+
     // Always use the internal meeting URL for consistency
     const internalMeetingUrl = `/coaching/sessions/${session.id}/meeting`;
-    
+
     // Always use the internal embedded JaaS meeting page
     const effectiveMeetingUrl = internalMeetingUrl;
-    
+
     return (
-      <div 
-        key={session.id} 
+      <div
+        key={session.id}
         className={cn(
-          "border rounded-lg p-4 transition-all hover:border-primary/50", 
-          isCancelled ? "border-red-200 bg-red-50/50" : (isPast ? "border-gray-200" : "border-primary/20 bg-primary/5")
+          "border rounded-lg p-4 transition-all hover:border-primary/50",
+          isCancelled
+            ? "border-red-200 bg-red-50/50"
+            : isPast
+              ? "border-gray-200"
+              : "border-primary/20 bg-primary/5",
         )}
       >
         <div className="flex items-start justify-between">
@@ -1618,14 +1990,23 @@ const SessionsTab: React.FC<{
             <div className="flex items-center gap-2">
               <h4 className="font-medium">{session.topic}</h4>
               {isCancelled && <Badge variant="destructive">Cancelled</Badge>}
-              {!isCancelled && isPast && <Badge variant="outline">Completed</Badge>}
-              {!isCancelled && !isPast && <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">Upcoming</Badge>}
+              {!isCancelled && isPast && (
+                <Badge variant="outline">Completed</Badge>
+              )}
+              {!isCancelled && !isPast && (
+                <Badge
+                  variant="outline"
+                  className="bg-green-50 text-green-700 border-green-200"
+                >
+                  Upcoming
+                </Badge>
+              )}
             </div>
             <p className="text-sm text-muted-foreground mt-1">
               {formatDate(session.scheduledAt)} • {session.duration} min
             </p>
           </div>
-          
+
           <Link to={`/coaching/sessions/${session.id}`}>
             <Button variant="ghost" size="sm">
               <Eye className="h-4 w-4 mr-1" />
@@ -1633,25 +2014,30 @@ const SessionsTab: React.FC<{
             </Button>
           </Link>
         </div>
-        
+
         <div className="mt-3 pt-3 border-t flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Avatar className="h-6 w-6">
-              <AvatarImage src={session.learner?.profileImage || ''} alt={session.learner?.name || session.learnerName || 'Learner'} />
+              <AvatarImage
+                src={session.learner?.profileImage || ""}
+                alt={session.learner?.name || session.learnerName || "Learner"}
+              />
               <AvatarFallback>
-                {session.learner?.name 
+                {session.learner?.name
                   ? session.learner.name.charAt(0)
-                  : session.learnerName 
+                  : session.learnerName
                     ? session.learnerName.charAt(0)
-                    : 'L'
-                }
+                    : "L"}
               </AvatarFallback>
             </Avatar>
             <span className="text-sm">
-              {session.learner?.displayName || session.user?.displayName || session.learnerName || 'Unknown Learner'}
+              {session.learner?.displayName ||
+                session.user?.displayName ||
+                session.learnerName ||
+                "Unknown Learner"}
             </span>
           </div>
-          
+
           {!isPast && !isCancelled && canJoinMeeting && (
             <Button size="sm" variant="default" asChild>
               <Link to={effectiveMeetingUrl}>
@@ -1666,12 +2052,12 @@ const SessionsTab: React.FC<{
       </div>
     );
   };
-  
+
   // Render event card for calendar day view (includes both sessions and availability slots)
-  const renderEventCard = (event: typeof calendarEvents[0]) => {
-    if (event.type === 'session') {
+  const renderEventCard = (event: (typeof calendarEvents)[0]) => {
+    if (event.type === "session") {
       // Find the matching session
-      const session = coachSessions?.find(s => s.id === event.sessionId);
+      const session = coachSessions?.find((s) => s.id === event.sessionId);
       if (session) {
         return (
           <div key={`session-${event.sessionId}`} className="mb-2">
@@ -1683,7 +2069,7 @@ const SessionsTab: React.FC<{
     } else {
       // Render availability slot
       return (
-        <div 
+        <div
           key={`avail-${event.date.toISOString()}-${event.startTime}`}
           className="border rounded-lg p-4 mb-2 bg-green-50 border-green-200"
         >
@@ -1691,10 +2077,16 @@ const SessionsTab: React.FC<{
             <div>
               <div className="flex items-center gap-2">
                 <h4 className="font-medium">Available Slot</h4>
-                <Badge variant="outline" className="bg-green-100 text-green-700 border-green-300">Available</Badge>
+                <Badge
+                  variant="outline"
+                  className="bg-green-100 text-green-700 border-green-300"
+                >
+                  Available
+                </Badge>
               </div>
               <p className="text-sm text-muted-foreground mt-1">
-                {format(event.date, 'E, MMM d')} • {event.startTime} - {event.endTime}
+                {format(event.date, "E, MMM d")} • {event.startTime} -{" "}
+                {event.endTime}
               </p>
             </div>
           </div>
@@ -1702,38 +2094,41 @@ const SessionsTab: React.FC<{
       );
     }
   };
-  
+
   return (
     <div className="space-y-6">
       <div className="bg-white p-6 rounded-md shadow-sm border">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
           <h2 className="text-xl font-bold">Coaching Sessions</h2>
-          
+
           <div className="flex flex-col sm:flex-row items-center gap-3">
             <div className="flex items-center gap-2">
               {/* Add a view toggle for calendar/list */}
               <div className="flex rounded-md overflow-hidden border">
-                <Button 
-                  variant={viewMode === 'calendar' ? 'default' : 'outline'} 
+                <Button
+                  variant={viewMode === "calendar" ? "default" : "outline"}
                   size="sm"
                   className="rounded-none rounded-l-md"
-                  onClick={() => setViewMode('calendar')}
+                  onClick={() => setViewMode("calendar")}
                 >
                   <CalendarDays className="h-4 w-4 mr-1.5" />
                   Calendar
                 </Button>
-                <Button 
-                  variant={viewMode === 'list' ? 'default' : 'outline'} 
+                <Button
+                  variant={viewMode === "list" ? "default" : "outline"}
                   size="sm"
                   className="rounded-none rounded-r-md"
-                  onClick={() => setViewMode('list')}
+                  onClick={() => setViewMode("list")}
                 >
                   <List className="h-4 w-4 mr-1.5" />
                   List
                 </Button>
               </div>
-              
-              <Select value={timeFilter} onValueChange={(value) => setTimeFilter(value as any)}>
+
+              <Select
+                value={timeFilter}
+                onValueChange={(value) => setTimeFilter(value as any)}
+              >
                 <SelectTrigger className="w-[130px]">
                   <SelectValue />
                 </SelectTrigger>
@@ -1743,8 +2138,11 @@ const SessionsTab: React.FC<{
                   <SelectItem value="all">All Sessions</SelectItem>
                 </SelectContent>
               </Select>
-              
-              <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as any)}>
+
+              <Select
+                value={statusFilter}
+                onValueChange={(value) => setStatusFilter(value as any)}
+              >
                 <SelectTrigger className="w-[130px]">
                   <SelectValue />
                 </SelectTrigger>
@@ -1755,29 +2153,29 @@ const SessionsTab: React.FC<{
                 </SelectContent>
               </Select>
             </div>
-            
+
             <div className="relative w-full sm:w-auto">
               <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input 
+              <Input
                 placeholder="Search sessions..."
                 className="pl-8 w-full sm:w-[200px]"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
               {searchTerm && (
-                <X 
-                  className="absolute right-2 top-2.5 h-4 w-4 text-muted-foreground cursor-pointer hover:text-foreground" 
-                  onClick={() => setSearchTerm('')}
+                <X
+                  className="absolute right-2 top-2.5 h-4 w-4 text-muted-foreground cursor-pointer hover:text-foreground"
+                  onClick={() => setSearchTerm("")}
                 />
               )}
             </div>
           </div>
         </div>
-        
-        {viewMode === 'calendar' ? (
+
+        {viewMode === "calendar" ? (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="md:col-span-2">
-              <CalendarComponent 
+              <CalendarComponent
                 mode="single"
                 selected={selectedDate}
                 onSelect={setSelectedDate}
@@ -1788,34 +2186,39 @@ const SessionsTab: React.FC<{
                   hasEvents: (date) => {
                     const dateStr = getDateStr(date);
                     return !!eventsByDate[dateStr];
-                  }
+                  },
                 }}
                 modifiersClassNames={{
-                  hasEvents: "font-medium text-primary"
+                  hasEvents: "font-medium text-primary",
                 }}
                 components={{
                   Day: (props) => {
                     const { date, displayMonth } = props;
-                    const isSelected = selectedDate && date.getDate() === selectedDate.getDate() && 
-                                       date.getMonth() === selectedDate.getMonth() &&
-                                       date.getFullYear() === selectedDate.getFullYear();
-                    
+                    const isSelected =
+                      selectedDate &&
+                      date.getDate() === selectedDate.getDate() &&
+                      date.getMonth() === selectedDate.getMonth() &&
+                      date.getFullYear() === selectedDate.getFullYear();
+
                     return (
-                      <div 
-                        onClick={() => setSelectedDate(date)} 
+                      <div
+                        onClick={() => setSelectedDate(date)}
                         className={cn(
                           "h-9 w-9 p-0 font-normal text-center cursor-pointer rounded-md relative",
-                          isSelected ? "bg-primary text-primary-foreground" : "hover:bg-accent",
-                          date.getMonth() !== displayMonth.getMonth() && "text-muted-foreground opacity-50"
+                          isSelected
+                            ? "bg-primary text-primary-foreground"
+                            : "hover:bg-accent",
+                          date.getMonth() !== displayMonth.getMonth() &&
+                            "text-muted-foreground opacity-50",
                         )}
                       >
                         {renderDayContents(date)}
                       </div>
                     );
-                  }
+                  },
                 }}
               />
-              
+
               <div className="mt-4 flex gap-4 text-sm">
                 <div className="flex items-center">
                   <div className="h-3 w-3 rounded-full bg-primary mr-2" />
@@ -1827,22 +2230,26 @@ const SessionsTab: React.FC<{
                 </div>
               </div>
             </div>
-            
+
             <div className="border rounded-md p-4">
               {selectedDate ? (
                 <>
                   <h3 className="font-bold text-md mb-4">
-                    {format(selectedDate, 'EEEE, MMMM d, yyyy')}
+                    {format(selectedDate, "EEEE, MMMM d, yyyy")}
                   </h3>
-                  
+
                   {selectedDateEvents.length > 0 ? (
                     <div className="space-y-3">
-                      {selectedDateEvents.map(event => renderEventCard(event))}
+                      {selectedDateEvents.map((event) =>
+                        renderEventCard(event),
+                      )}
                     </div>
                   ) : (
                     <div className="text-center py-8">
                       <CalendarClock className="h-12 w-12 text-muted-foreground/60 mx-auto mb-3" />
-                      <h4 className="font-medium mb-1">No sessions on this day</h4>
+                      <h4 className="font-medium mb-1">
+                        No sessions on this day
+                      </h4>
                       <p className="text-sm text-muted-foreground">
                         Select another day or add availability slots
                       </p>
@@ -1863,11 +2270,14 @@ const SessionsTab: React.FC<{
         ) : (
           <div className="space-y-4">
             {filteredSessions && filteredSessions.length > 0 ? (
-              filteredSessions.map(session => (
+              filteredSessions.map((session) => (
                 <CoachingSessionCard
                   key={session.id}
                   session={{
-                    id: typeof session.id === 'number' ? session.id : Number(session.id), // Make sure ID is number
+                    id:
+                      typeof session.id === "number"
+                        ? session.id
+                        : Number(session.id), // Make sure ID is number
                     topic: session.topic,
                     scheduledAt: session.scheduledAt,
                     duration: session.duration,
@@ -1875,26 +2285,31 @@ const SessionsTab: React.FC<{
                     notes: session.notes === null ? undefined : session.notes,
                     // Always use internal meeting URL format for consistency across the application
                     meetingUrl: `/coaching/sessions/${session.id}/meeting`,
-                    meetingType: session.meetingType || 'jitsi',
+                    meetingType: session.meetingType || "jitsi",
                     userId: session.userId,
                     coachId: session.coachId,
-                    user: session.user ? {
-                      id: session.user.id,
-                      displayName: session.user.displayName || 'Unknown Learner',
-                      // Only add these properties if they exist in the data model
-                      ...(session.user.email && { email: session.user.email }),
-                      profileImage: session.user.profileImage
-                    } : {
-                      id: session.userId,
-                      displayName: session.learnerName || 'Unknown Learner'
-                      // Remove references to non-existent properties
-                    },
+                    user: session.user
+                      ? {
+                          id: session.user.id,
+                          displayName:
+                            session.user.displayName || "Unknown Learner",
+                          // Only add these properties if they exist in the data model
+                          ...(session.user.email && {
+                            email: session.user.email,
+                          }),
+                          profileImage: session.user.profileImage,
+                        }
+                      : {
+                          id: session.userId,
+                          displayName: session.learnerName || "Unknown Learner",
+                          // Remove references to non-existent properties
+                        },
                     coach: {
                       id: coachProfile?.id || 0,
-                      name: coachProfile?.name || '',
+                      name: coachProfile?.name || "",
                       userId: coachProfile?.userId || 0,
-                      profileImage: coachProfile?.profileImage || undefined
-                    }
+                      profileImage: coachProfile?.profileImage || undefined,
+                    },
                   }}
                   isCoach={true}
                   showJoin={true}
@@ -1905,11 +2320,11 @@ const SessionsTab: React.FC<{
                 <SearchX className="h-12 w-12 text-muted-foreground/60 mx-auto mb-3" />
                 <h3 className="text-lg font-medium mb-1">No sessions found</h3>
                 <p className="text-muted-foreground">
-                  {searchTerm 
-                    ? 'Try adjusting your search or filters' 
-                    : (timeFilter === 'upcoming' 
-                      ? 'You have no upcoming coaching sessions' 
-                      : 'No past sessions found')}
+                  {searchTerm
+                    ? "Try adjusting your search or filters"
+                    : timeFilter === "upcoming"
+                      ? "You have no upcoming coaching sessions"
+                      : "No past sessions found"}
                 </p>
               </div>
             )}
@@ -1925,13 +2340,17 @@ const NotesTab: React.FC<{
   sessionNotes: SessionNote[] | null;
   toggleActionCompleteMutation: any;
   assignedLearners?: any[];
-}> = ({ sessionNotes, toggleActionCompleteMutation, assignedLearners = [] }) => {
-  const [filter, setFilter] = useState<'all' | 'actions' | 'notes'>('all');
-  const [search, setSearch] = useState('');
-  const [selectedLearner, setSelectedLearner] = useState<string>('all');
-  const [selectedTab, setSelectedTab] = useState('pending');
+}> = ({
+  sessionNotes,
+  toggleActionCompleteMutation,
+  assignedLearners = [],
+}) => {
+  const [filter, setFilter] = useState<"all" | "actions" | "notes">("all");
+  const [search, setSearch] = useState("");
+  const [selectedLearner, setSelectedLearner] = useState<string>("all");
+  const [selectedTab, setSelectedTab] = useState("pending");
   const navigate = useNavigate();
-  
+
   // Helper function to determine if a date is within 7 days
   const isDateSoon = (date: Date): boolean => {
     const today = new Date();
@@ -1939,7 +2358,7 @@ const NotesTab: React.FC<{
     nextWeek.setDate(today.getDate() + 7);
     return date > today && date < nextWeek;
   };
-  
+
   // Helper function to get initials from a name
   const getInitials = (name: string): string => {
     return name
@@ -1948,25 +2367,46 @@ const NotesTab: React.FC<{
       .join("")
       .toUpperCase();
   };
-  
+
   // Group notes by learner and status
   const getNotesByLearnerAndSession = () => {
-    console.log('Creating notes mapping - session notes count:', sessionNotes?.length || 0);
-    console.log('Creating notes mapping - assigned learners count:', assignedLearners?.length || 0);
-    
+    console.log(
+      "Creating notes mapping - session notes count:",
+      sessionNotes?.length || 0,
+    );
+    console.log(
+      "Creating notes mapping - assigned learners count:",
+      assignedLearners?.length || 0,
+    );
+
     if (!sessionNotes) {
-      console.log('No session notes available');
+      console.log("No session notes available");
       return { notesByLearner: {}, sessionToLearner: {} };
     }
-    
+
     // Create a map of session IDs to learner IDs
-    const sessionToLearner: Record<string, { id: number, name: string, displayName?: string, email?: string, profileImage?: string }> = {};
-    
+    const sessionToLearner: Record<
+      string,
+      {
+        id: number;
+        name: string;
+        displayName?: string;
+        email?: string;
+        profileImage?: string;
+      }
+    > = {};
+
     // Populate the session-to-learner map from notes and assigned learners
     for (const note of sessionNotes) {
-      if (note.session && note.session.id && !sessionToLearner[note.session.id]) {
+      if (
+        note.session &&
+        note.session.id &&
+        !sessionToLearner[note.session.id]
+      ) {
         // Try to find the session in the coach's sessions to get learner info
-        const session = sessionNotes.find(n => n.session?.id === note.session?.id);
+        const session = sessionNotes.find(
+          (n) => n.session?.id === note.session?.id,
+        );
         if (session && session.learner) {
           // Create a learner object with the required properties
           sessionToLearner[note.session.id] = {
@@ -1974,117 +2414,130 @@ const NotesTab: React.FC<{
             name: session.learner.displayName || "Unknown Learner",
             displayName: session.learner.displayName || "Unknown Learner",
             email: session.learner.email,
-            profileImage: session.learner.profileImage
+            profileImage: session.learner.profileImage,
           };
-          console.log(`Mapped session ${note.session.id} to learner ID ${session.learner.id}`);
+          console.log(
+            `Mapped session ${note.session.id} to learner ID ${session.learner.id}`,
+          );
         } else {
           console.log(`No learner found for session ${note.session.id}`);
         }
       }
     }
-    
+
     // Also use assigned learners to enhance our data
     if (assignedLearners && assignedLearners.length > 0) {
       // Add any missing learner info
       for (const assignedLearner of assignedLearners) {
         if (assignedLearner.learner) {
           // Find sessions associated with this learner
-          const sessions = sessionNotes?.filter(note => 
-            note.session && note.learner && note.learner.id === assignedLearner.learner.id
+          const sessions = sessionNotes?.filter(
+            (note) =>
+              note.session &&
+              note.learner &&
+              note.learner.id === assignedLearner.learner.id,
           );
-          
-          for (const session of (sessions || [])) {
+
+          for (const session of sessions || []) {
             if (session.session && session.session.id) {
               sessionToLearner[session.session.id] = {
                 id: assignedLearner.learner.id,
-                name: assignedLearner.learner.displayName || `Learner ${assignedLearner.learner.id}`,
+                name:
+                  assignedLearner.learner.displayName ||
+                  `Learner ${assignedLearner.learner.id}`,
                 email: assignedLearner.learner.email,
-                profileImage: assignedLearner.learner.profileImage
+                profileImage: assignedLearner.learner.profileImage,
               };
             }
           }
         }
       }
     }
-    
+
     // Group notes by learner
     const notesByLearner: Record<string, SessionNote[]> = {};
-    
+
     for (const note of sessionNotes) {
       if (!note.session) continue;
-      
-      let learnerId = 'unknown';
+
+      let learnerId = "unknown";
       if (note.learner && note.learner.id) {
         learnerId = note.learner.id.toString();
       } else if (note.session.id && sessionToLearner[note.session.id]) {
         learnerId = sessionToLearner[note.session.id].id.toString();
       }
-      
+
       if (!notesByLearner[learnerId]) {
         notesByLearner[learnerId] = [];
       }
-      
+
       notesByLearner[learnerId].push(note);
     }
-    
+
     return { notesByLearner, sessionToLearner };
   };
 
   // Define explicit type interfaces to avoid errors
-  type LearnerInfo = { 
-    id: number, 
-    name: string,  // Keep for backward compatibility with existing code
-    displayName: string, // Primary name field that should be used
-    email?: string, 
-    profileImage?: string 
+  type LearnerInfo = {
+    id: number;
+    name: string; // Keep for backward compatibility with existing code
+    displayName: string; // Primary name field that should be used
+    email?: string;
+    profileImage?: string;
   };
-  
+
   // Initialize with empty objects to ensure they are never undefined
   const result = getNotesByLearnerAndSession();
-  const notesByLearner: Record<string, SessionNote[]> = result.notesByLearner || {};
-  const sessionToLearner: Record<string, LearnerInfo> = result.sessionToLearner || {};
-  
+  const notesByLearner: Record<string, SessionNote[]> =
+    result.notesByLearner || {};
+  const sessionToLearner: Record<string, LearnerInfo> =
+    result.sessionToLearner || {};
+
   // Create a list of assigned learner IDs - make sure to properly extract them
-  const assignedLearnerIds = assignedLearners
-    ?.filter(assignment => assignment.learner && assignment.learner.id) 
-    .map(assignment => assignment.learner!.id) || [];
-    
+  const assignedLearnerIds =
+    assignedLearners
+      ?.filter((assignment) => assignment.learner && assignment.learner.id)
+      .map((assignment) => assignment.learner!.id) || [];
+
   // Log the learner IDs for debugging
-  console.log('Assigned learner IDs:', assignedLearnerIds);
-  console.log('Session to learner mapping:', sessionToLearner);
-  console.log('Session notes count:', sessionNotes?.length || 0);
+  console.log("Assigned learner IDs:", assignedLearnerIds);
+  console.log("Session to learner mapping:", sessionToLearner);
+  console.log("Session notes count:", sessionNotes?.length || 0);
 
   // Initialize filteredNotes before using it
-  const filteredNotes: SessionNote[] = (sessionNotes || []).filter(note => {
+  const filteredNotes: SessionNote[] = (sessionNotes || []).filter((note) => {
     // If there's a direct learner association
     if (note.learner && note.learner.id) {
       return assignedLearnerIds.includes(note.learner.id);
     }
-    
+
     // If there's an indirect learner association through the session
     if (note.session && note.session.id && sessionToLearner[note.session.id]) {
       return assignedLearnerIds.includes(sessionToLearner[note.session.id].id);
     }
-    
+
     return false;
   });
-  
+
   // Get a list of learners with notes
-  const learnersWithNotes = Object.keys(notesByLearner).map(learnerId => {
+  const learnersWithNotes = Object.keys(notesByLearner).map((learnerId) => {
     const learnerNotes = notesByLearner[learnerId] || [];
     const learnerSession = learnerNotes[0]?.session;
     const sessionId = learnerSession?.id;
-    
-    const learnerInfo = sessionId && sessionToLearner[sessionId] ? sessionToLearner[sessionId] : null;
-    
-    const pendingActions = learnerNotes.filter(note => 
-      note.isAction && !note.actionCompleted
+
+    const learnerInfo =
+      sessionId && sessionToLearner[sessionId]
+        ? sessionToLearner[sessionId]
+        : null;
+
+    const pendingActions = learnerNotes.filter(
+      (note) => note.isAction && !note.actionCompleted,
     );
-    
-    const completedActions = learnerNotes.filter(note => 
-      note.isAction && note.actionCompleted
+
+    const completedActions = learnerNotes.filter(
+      (note) => note.isAction && note.actionCompleted,
     );
-    
+
     return {
       id: learnerId,
       name: learnerInfo?.name || `Learner ${learnerId}`,
@@ -2092,66 +2545,78 @@ const NotesTab: React.FC<{
       profileImage: learnerInfo?.profileImage,
       pendingActionCount: pendingActions.length,
       completedActionCount: completedActions.length,
-      totalNotes: learnerNotes.length
+      totalNotes: learnerNotes.length,
     };
   });
-  
+
   // Filter for all action items from filtered notes
-  const allActionItems = filteredNotes.filter(note => 
-    note.isAction || note.noteType === 'action_item'
+  const allActionItems = filteredNotes.filter(
+    (note) => note.isAction || note.noteType === "action_item",
   );
-  
+
   // Filter action items by completion status
-  const pendingActions = allActionItems.filter(action => !action.actionCompleted);
-  const completedActions = allActionItems.filter(action => action.actionCompleted);
-  
+  const pendingActions = allActionItems.filter(
+    (action) => !action.actionCompleted,
+  );
+  const completedActions = allActionItems.filter(
+    (action) => action.actionCompleted,
+  );
+
   // Log additional debugging info
-  if (selectedLearner !== 'all') {
+  if (selectedLearner !== "all") {
     console.log("Debugging selected learner:", selectedLearner);
     console.log("Total action items before filtering:", allActionItems.length);
-    console.log("Session to learner mapping:", Object.keys(sessionToLearner).map(sessionId => ({
-      sessionId,
-      learnerId: sessionToLearner[sessionId]?.id
-    })));
+    console.log(
+      "Session to learner mapping:",
+      Object.keys(sessionToLearner).map((sessionId) => ({
+        sessionId,
+        learnerId: sessionToLearner[sessionId]?.id,
+      })),
+    );
   }
-  
+
   // Filter by learner if one is selected
-  const filteredActionItems = allActionItems.filter(action => {
-    if (selectedLearner === 'all') return true;
-    
+  const filteredActionItems = allActionItems.filter((action) => {
+    if (selectedLearner === "all") return true;
+
     // Check if the action has a direct learner association
     if (action.learner && action.learner.id) {
       return action.learner.id.toString() === selectedLearner;
     }
-    
+
     // Check if the action has a session with a learner
     const sessionId = action.session?.id;
     if (sessionId && sessionToLearner[sessionId]) {
       return sessionToLearner[sessionId].id.toString() === selectedLearner;
     }
-    
+
     return false;
   });
-  
+
   // Apply additional filters for pending/completed status
-  const displayedActionItems = filteredActionItems.filter(action => {
-    if (selectedTab === 'pending') return !action.actionCompleted;
-    if (selectedTab === 'completed') return action.actionCompleted;
-    return true;
-  }).sort((a, b) => {
-    // Sort by due date for pending actions (closest first)
-    if (selectedTab === 'pending' && a.actionDueDate && b.actionDueDate) {
-      return new Date(a.actionDueDate).getTime() - new Date(b.actionDueDate).getTime();
-    }
-    // Sort by timestamp for completed actions (most recent first)
-    return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
-  });
-  
+  const displayedActionItems = filteredActionItems
+    .filter((action) => {
+      if (selectedTab === "pending") return !action.actionCompleted;
+      if (selectedTab === "completed") return action.actionCompleted;
+      return true;
+    })
+    .sort((a, b) => {
+      // Sort by due date for pending actions (closest first)
+      if (selectedTab === "pending" && a.actionDueDate && b.actionDueDate) {
+        return (
+          new Date(a.actionDueDate).getTime() -
+          new Date(b.actionDueDate).getTime()
+        );
+      }
+      // Sort by timestamp for completed actions (most recent first)
+      return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
+    });
+
   // Handle toggling action completion status
   const handleToggleComplete = (id: number, completed: boolean) => {
     toggleActionCompleteMutation.mutate({ id, completed });
   };
-  
+
   return (
     <div className="space-y-6">
       <div className="bg-white rounded-lg border shadow-sm">
@@ -2161,20 +2626,25 @@ const NotesTab: React.FC<{
             View and manage notes and action items for your coaching sessions
           </p>
         </div>
-        
-        <Tabs defaultValue="pending" value={selectedTab} onValueChange={setSelectedTab} className="w-full">
+
+        <Tabs
+          defaultValue="pending"
+          value={selectedTab}
+          onValueChange={setSelectedTab}
+          className="w-full"
+        >
           <div className="px-6">
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="pending">Pending Items</TabsTrigger>
               <TabsTrigger value="completed">Completed Items</TabsTrigger>
             </TabsList>
           </div>
-          
+
           <div className="p-6 border-t mt-3">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
               <div className="flex items-center gap-2">
-                <Select 
-                  value={selectedLearner} 
+                <Select
+                  value={selectedLearner}
                   onValueChange={setSelectedLearner}
                 >
                   <SelectTrigger className="w-[180px]">
@@ -2183,144 +2653,217 @@ const NotesTab: React.FC<{
                   <SelectContent>
                     <SelectItem value="all">All Learners</SelectItem>
                     {assignedLearners && assignedLearners.length > 0 ? (
-                      assignedLearners.map(assignment => 
-                        assignment.learner && (
-                          <SelectItem 
-                            key={assignment.learner.id} 
-                            value={assignment.learner.id.toString()}
-                          >
-                            {assignment.learner.displayName || assignment.learner.username || assignment.learner.email || `Learner ${assignment.learner.id}`}
-                          </SelectItem>
-                        )
+                      assignedLearners.map(
+                        (assignment) =>
+                          assignment.learner && (
+                            <SelectItem
+                              key={assignment.learner.id}
+                              value={assignment.learner.id.toString()}
+                            >
+                              {assignment.learner.displayName ||
+                                assignment.learner.username ||
+                                assignment.learner.email ||
+                                `Learner ${assignment.learner.id}`}
+                            </SelectItem>
+                          ),
                       )
                     ) : (
-                      <SelectItem value="none" disabled>No learners assigned</SelectItem>
+                      <SelectItem value="none" disabled>
+                        No learners assigned
+                      </SelectItem>
                     )}
                   </SelectContent>
                 </Select>
               </div>
-              
+
               <div className="relative w-full md:w-auto">
                 <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input 
+                <Input
                   placeholder="Search notes..."
                   className="pl-8 w-full md:w-[250px]"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
                 {search && (
-                  <X 
-                    className="absolute right-2 top-2.5 h-4 w-4 text-muted-foreground cursor-pointer hover:text-foreground" 
-                    onClick={() => setSearch('')}
+                  <X
+                    className="absolute right-2 top-2.5 h-4 w-4 text-muted-foreground cursor-pointer hover:text-foreground"
+                    onClick={() => setSearch("")}
                   />
                 )}
               </div>
             </div>
-            
+
             <TabsContent value="pending" className="mt-0">
               {displayedActionItems.length === 0 ? (
                 <div className="text-center py-12">
                   <ClipboardListIcon className="h-12 w-12 text-muted-foreground/60 mx-auto mb-3" />
-                  <h3 className="text-lg font-medium mb-1">No pending action items</h3>
+                  <h3 className="text-lg font-medium mb-1">
+                    No pending action items
+                  </h3>
                   <p className="text-muted-foreground mb-4">
-                    {selectedLearner === 'all' 
-                      ? 'There are no pending action items for any of your learners' 
-                      : 'This learner has no pending action items'}
+                    {selectedLearner === "all"
+                      ? "There are no pending action items for any of your learners"
+                      : "This learner has no pending action items"}
                   </p>
                 </div>
-              ) : selectedLearner === 'all' ? (
+              ) : selectedLearner === "all" ? (
                 // Group by learner when "All Learners" is selected
                 <div className="space-y-8">
                   {/* Create accordion sections by learner */}
                   <Accordion type="multiple" className="w-full space-y-4">
                     {assignedLearners
-                      .filter(assignment => assignment.learner)
-                      .map(assignment => {
+                      .filter((assignment) => assignment.learner)
+                      .map((assignment) => {
                         // Get actions for this learner
-                        const learnerActions = displayedActionItems.filter(action => {
-                          if (action.learner && action.learner.id === assignment.learner?.id) {
-                            return true;
-                          }
-                          if (action.session?.id && sessionToLearner[action.session.id]?.id === assignment.learner?.id) {
-                            return true;
-                          }
-                          return false;
-                        });
-                          
+                        const learnerActions = displayedActionItems.filter(
+                          (action) => {
+                            if (
+                              action.learner &&
+                              action.learner.id === assignment.learner?.id
+                            ) {
+                              return true;
+                            }
+                            if (
+                              action.session?.id &&
+                              sessionToLearner[action.session.id]?.id ===
+                                assignment.learner?.id
+                            ) {
+                              return true;
+                            }
+                            return false;
+                          },
+                        );
+
                         if (learnerActions.length === 0) return null;
-                        
+
                         return (
-                          <AccordionItem key={assignment.learner?.id} value={assignment.learner?.id.toString()} className="border rounded-lg p-2">
+                          <AccordionItem
+                            key={assignment.learner?.id}
+                            value={assignment.learner?.id.toString()}
+                            className="border rounded-lg p-2"
+                          >
                             <AccordionTrigger className="px-4 py-2 hover:no-underline">
                               <div className="flex items-center gap-2">
                                 <Avatar className="h-8 w-8">
-                                  <AvatarImage src={assignment.learner?.profileImage || undefined} />
-                                  <AvatarFallback>{getInitials(assignment.learner?.displayName || 'U')}</AvatarFallback>
+                                  <AvatarImage
+                                    src={
+                                      assignment.learner?.profileImage ||
+                                      undefined
+                                    }
+                                  />
+                                  <AvatarFallback>
+                                    {getInitials(
+                                      assignment.learner?.displayName || "U",
+                                    )}
+                                  </AvatarFallback>
                                 </Avatar>
                                 <div>
-                                  <div>{assignment.learner?.displayName || assignment.learner?.username || assignment.learner?.email || `Learner ${assignment.learner?.id}`}</div>
-                                  <div className="text-xs text-muted-foreground">{learnerActions.length} action items</div>
+                                  <div>
+                                    {assignment.learner?.displayName ||
+                                      assignment.learner?.username ||
+                                      assignment.learner?.email ||
+                                      `Learner ${assignment.learner?.id}`}
+                                  </div>
+                                  <div className="text-xs text-muted-foreground">
+                                    {learnerActions.length} action items
+                                  </div>
                                 </div>
                               </div>
                             </AccordionTrigger>
                             <AccordionContent className="px-4 pt-2">
                               <div className="space-y-4">
-                                {learnerActions.map(action => (
-                                  <Card 
-                                    key={action.id} 
+                                {learnerActions.map((action) => (
+                                  <Card
+                                    key={action.id}
                                     className="border-l-4 border-l-blue-500 cursor-pointer hover:bg-gray-50 transition-colors"
-                                    onClick={() => navigate(`/coaching/actions/${action.id}`)}
+                                    onClick={() =>
+                                      navigate(`/coaching/actions/${action.id}`)
+                                    }
                                   >
                                     <CardHeader className="pb-2">
                                       <div className="flex justify-between items-start">
                                         <div className="flex items-center">
                                           <Avatar className="h-8 w-8 mr-2">
-                                            <AvatarImage src={action.author?.profileImage || undefined} />
-                                            <AvatarFallback>{getInitials(action.author?.displayName || 'User')}</AvatarFallback>
+                                            <AvatarImage
+                                              src={
+                                                action.author?.profileImage ||
+                                                undefined
+                                              }
+                                            />
+                                            <AvatarFallback>
+                                              {getInitials(
+                                                action.author?.displayName ||
+                                                  "User",
+                                              )}
+                                            </AvatarFallback>
                                           </Avatar>
                                           <div>
-                                            <div className="font-medium">{action.author?.displayName || 'User'}</div>
+                                            <div className="font-medium">
+                                              {action.author?.displayName ||
+                                                "User"}
+                                            </div>
                                             <div className="text-xs text-muted-foreground">
-                                              {format(new Date(action.timestamp), 'MMM d, yyyy • h:mm a')}
+                                              {format(
+                                                new Date(action.timestamp),
+                                                "MMM d, yyyy • h:mm a",
+                                              )}
                                             </div>
                                           </div>
                                         </div>
                                         <div className="flex gap-2">
-                                          <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+                                          <Badge
+                                            variant="outline"
+                                            className="bg-blue-50 text-blue-700 border-blue-200"
+                                          >
                                             Pending
                                           </Badge>
                                         </div>
                                       </div>
                                     </CardHeader>
                                     <CardContent>
-                                      <p className="whitespace-pre-wrap">{action.content}</p>
-                                      
+                                      <p className="whitespace-pre-wrap">
+                                        {action.content}
+                                      </p>
+
                                       {/* Date information */}
                                       <div className="mt-3 space-y-1">
                                         {action.actionDueDate && (
                                           <div className="text-sm flex items-center bg-blue-50 text-blue-700 rounded-md px-2 py-1 w-fit">
                                             <Calendar className="h-4 w-4 mr-1.5" />
-                                            Due: {format(new Date(action.actionDueDate), 'MMM d, yyyy')}
+                                            Due:{" "}
+                                            {format(
+                                              new Date(action.actionDueDate),
+                                              "MMM d, yyyy",
+                                            )}
                                           </div>
                                         )}
                                       </div>
                                     </CardContent>
                                     <CardFooter className="pt-0 pb-3 flex justify-between">
                                       <div className="text-xs text-muted-foreground flex items-center">
-                                        <Link to={`/coaching/sessions/${action.sessionId}`} className="flex items-center hover:underline">
+                                        <Link
+                                          to={`/coaching/sessions/${action.sessionId}`}
+                                          className="flex items-center hover:underline"
+                                        >
                                           <Video className="h-3.5 w-3.5 mr-1" />
-                                          {action.session?.topic || `Session ${action.sessionId}`}
+                                          {action.session?.topic ||
+                                            `Session ${action.sessionId}`}
                                         </Link>
                                       </div>
-                                      <Button 
+                                      <Button
                                         size="sm"
-                                        variant="outline" 
+                                        variant="outline"
                                         className="bg-green-50 hover:bg-green-100 border-green-200 text-green-700"
                                         onClick={(e) => {
                                           e.stopPropagation();
-                                          handleToggleComplete(action.id, !action.actionCompleted);
+                                          handleToggleComplete(
+                                            action.id,
+                                            !action.actionCompleted,
+                                          );
                                         }}
-                                        disabled={toggleActionCompleteMutation.isPending}
+                                        disabled={
+                                          toggleActionCompleteMutation.isPending
+                                        }
                                       >
                                         <CheckCircle className="h-4 w-4 mr-1" />
                                         Mark Complete
@@ -2338,7 +2881,10 @@ const NotesTab: React.FC<{
               ) : (
                 <div className="space-y-8">
                   {/* Due Soon */}
-                  {displayedActionItems.filter(a => a.actionDueDate && isDateSoon(new Date(a.actionDueDate))).length > 0 && (
+                  {displayedActionItems.filter(
+                    (a) =>
+                      a.actionDueDate && isDateSoon(new Date(a.actionDueDate)),
+                  ).length > 0 && (
                     <>
                       <h3 className="text-md font-medium text-red-500 flex items-center">
                         <AlertCircle className="h-4 w-4 mr-2" />
@@ -2346,71 +2892,108 @@ const NotesTab: React.FC<{
                       </h3>
                       <div className="space-y-3">
                         {displayedActionItems
-                          .filter(a => a.actionDueDate && isDateSoon(new Date(a.actionDueDate)))
-                          .map(action => (
-                            <Card 
-                              key={action.id} 
+                          .filter(
+                            (a) =>
+                              a.actionDueDate &&
+                              isDateSoon(new Date(a.actionDueDate)),
+                          )
+                          .map((action) => (
+                            <Card
+                              key={action.id}
                               className="border-l-4 border-l-red-500 cursor-pointer hover:bg-gray-50 transition-colors"
-                              onClick={() => navigate(`/coaching/actions/${action.id}`)}
+                              onClick={() =>
+                                navigate(`/coaching/actions/${action.id}`)
+                              }
                             >
                               <CardHeader className="pb-2">
                                 <div className="flex justify-between items-start">
                                   <div className="flex items-center">
                                     <Avatar className="h-8 w-8 mr-2">
-                                      <AvatarImage src={action.author?.profileImage || undefined} />
-                                      <AvatarFallback>{getInitials(action.author?.displayName || 'User')}</AvatarFallback>
+                                      <AvatarImage
+                                        src={
+                                          action.author?.profileImage ||
+                                          undefined
+                                        }
+                                      />
+                                      <AvatarFallback>
+                                        {getInitials(
+                                          action.author?.displayName || "User",
+                                        )}
+                                      </AvatarFallback>
                                     </Avatar>
                                     <div>
-                                      <div className="font-medium">{action.author?.displayName || 'User'}</div>
+                                      <div className="font-medium">
+                                        {action.author?.displayName || "User"}
+                                      </div>
                                       <div className="text-xs text-muted-foreground">
-                                        {format(new Date(action.timestamp), 'MMM d, yyyy • h:mm a')}
+                                        {format(
+                                          new Date(action.timestamp),
+                                          "MMM d, yyyy • h:mm a",
+                                        )}
                                       </div>
                                     </div>
                                   </div>
                                   <div className="flex gap-2">
-                                    <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200">
+                                    <Badge
+                                      variant="outline"
+                                      className="bg-red-50 text-red-700 border-red-200"
+                                    >
                                       Due Soon
                                     </Badge>
                                   </div>
                                 </div>
                               </CardHeader>
                               <CardContent>
-                                <p className="whitespace-pre-wrap">{action.content}</p>
-                                
+                                <p className="whitespace-pre-wrap">
+                                  {action.content}
+                                </p>
+
                                 {/* Session info for coach to know which learner this is for */}
                                 {action.session && (
                                   <div className="mt-2 text-sm flex items-center gap-1 text-muted-foreground">
                                     <Video className="h-3.5 w-3.5 mr-1" />
-                                    <span className="font-medium">Session:</span> 
+                                    <span className="font-medium">
+                                      Session:
+                                    </span>
                                     {action.session.topic}
-                                    
+
                                     {/* Show learner info if available */}
-                                    {action.session.id && sessionToLearner[action.session.id] && (
-                                      <span className="ml-2 flex items-center">
-                                        <User className="h-3.5 w-3.5 mr-1" />
-                                        <span className="font-medium">Learner:</span> 
-                                        {sessionToLearner[action.session.id].name}
-                                      </span>
-                                    )}
+                                    {action.session.id &&
+                                      sessionToLearner[action.session.id] && (
+                                        <span className="ml-2 flex items-center">
+                                          <User className="h-3.5 w-3.5 mr-1" />
+                                          <span className="font-medium">
+                                            Learner:
+                                          </span>
+                                          {
+                                            sessionToLearner[action.session.id]
+                                              .name
+                                          }
+                                        </span>
+                                      )}
                                   </div>
                                 )}
-                                
+
                                 {/* Date information */}
                                 <div className="mt-3 space-y-1">
                                   {action.actionDueDate && (
                                     <div className="text-sm flex items-center bg-red-50 text-red-700 rounded-md px-2 py-1 w-fit">
                                       <Calendar className="h-4 w-4 mr-1.5" />
-                                      Due: {format(new Date(action.actionDueDate), 'MMM d, yyyy')}
+                                      Due:{" "}
+                                      {format(
+                                        new Date(action.actionDueDate),
+                                        "MMM d, yyyy",
+                                      )}
                                     </div>
                                   )}
-                                  
+
                                   {/* Resource link */}
                                   {action.resourceLink && (
                                     <div className="text-sm flex items-center text-muted-foreground">
                                       <ExternalLink className="h-4 w-4 mr-1.5" />
-                                      <a 
-                                        href={action.resourceLink} 
-                                        target="_blank" 
+                                      <a
+                                        href={action.resourceLink}
+                                        target="_blank"
                                         rel="noopener noreferrer"
                                         className="text-primary hover:underline truncate max-w-[300px]"
                                       >
@@ -2422,27 +3005,40 @@ const NotesTab: React.FC<{
                               </CardContent>
                               <CardFooter className="pt-0 pb-3 flex justify-between">
                                 <div className="text-xs text-muted-foreground flex items-center">
-                                  <Link to={`/coaching/sessions/${action.sessionId}`} className="flex items-center hover:underline">
+                                  <Link
+                                    to={`/coaching/sessions/${action.sessionId}`}
+                                    className="flex items-center hover:underline"
+                                  >
                                     <Video className="h-3.5 w-3.5 mr-1" />
-                                    {action.session?.topic || `Session ${action.sessionId}`}
+                                    {action.session?.topic ||
+                                      `Session ${action.sessionId}`}
                                   </Link>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                  <Button 
+                                  <Button
                                     size="sm"
-                                    variant="outline" 
+                                    variant="outline"
                                     className="bg-green-50 hover:bg-green-100 border-green-200 text-green-700"
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      handleToggleComplete(action.id, !action.actionCompleted);
+                                      handleToggleComplete(
+                                        action.id,
+                                        !action.actionCompleted,
+                                      );
                                     }}
-                                    disabled={toggleActionCompleteMutation.isPending}
+                                    disabled={
+                                      toggleActionCompleteMutation.isPending
+                                    }
                                   >
                                     <CheckCircle className="h-4 w-4 mr-1" />
                                     Mark Complete
                                   </Button>
-                                  <Link to={`/coaching/sessions/${action.sessionId}`}>
-                                    <Button size="sm" variant="outline">View Session</Button>
+                                  <Link
+                                    to={`/coaching/sessions/${action.sessionId}`}
+                                  >
+                                    <Button size="sm" variant="outline">
+                                      View Session
+                                    </Button>
                                   </Link>
                                 </div>
                               </CardFooter>
@@ -2451,78 +3047,121 @@ const NotesTab: React.FC<{
                       </div>
                     </>
                   )}
-                  
+
                   {/* Upcoming/Regular */}
-                  {displayedActionItems.filter(a => !a.actionDueDate || !isDateSoon(new Date(a.actionDueDate))).length > 0 && (
+                  {displayedActionItems.filter(
+                    (a) =>
+                      !a.actionDueDate ||
+                      !isDateSoon(new Date(a.actionDueDate)),
+                  ).length > 0 && (
                     <>
-                      <h3 className="text-md font-medium text-muted-foreground mt-8">Upcoming</h3>
+                      <h3 className="text-md font-medium text-muted-foreground mt-8">
+                        Upcoming
+                      </h3>
                       <div className="space-y-3">
                         {displayedActionItems
-                          .filter(a => !a.actionDueDate || !isDateSoon(new Date(a.actionDueDate)))
-                          .map(action => (
-                            <Card 
-                              key={action.id} 
+                          .filter(
+                            (a) =>
+                              !a.actionDueDate ||
+                              !isDateSoon(new Date(a.actionDueDate)),
+                          )
+                          .map((action) => (
+                            <Card
+                              key={action.id}
                               className="border-l-4 border-l-blue-500 cursor-pointer hover:bg-gray-50 transition-colors"
-                              onClick={() => navigate(`/coaching/actions/${action.id}`)}
+                              onClick={() =>
+                                navigate(`/coaching/actions/${action.id}`)
+                              }
                             >
                               <CardHeader className="pb-2">
                                 <div className="flex justify-between items-start">
                                   <div className="flex items-center">
                                     <Avatar className="h-8 w-8 mr-2">
-                                      <AvatarImage src={action.author?.profileImage || undefined} />
-                                      <AvatarFallback>{getInitials(action.author?.displayName || 'User')}</AvatarFallback>
+                                      <AvatarImage
+                                        src={
+                                          action.author?.profileImage ||
+                                          undefined
+                                        }
+                                      />
+                                      <AvatarFallback>
+                                        {getInitials(
+                                          action.author?.displayName || "User",
+                                        )}
+                                      </AvatarFallback>
                                     </Avatar>
                                     <div>
-                                      <div className="font-medium">{action.author?.displayName || 'User'}</div>
+                                      <div className="font-medium">
+                                        {action.author?.displayName || "User"}
+                                      </div>
                                       <div className="text-xs text-muted-foreground">
-                                        {format(new Date(action.timestamp), 'MMM d, yyyy • h:mm a')}
+                                        {format(
+                                          new Date(action.timestamp),
+                                          "MMM d, yyyy • h:mm a",
+                                        )}
                                       </div>
                                     </div>
                                   </div>
                                   <div className="flex gap-2">
-                                    <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+                                    <Badge
+                                      variant="outline"
+                                      className="bg-blue-50 text-blue-700 border-blue-200"
+                                    >
                                       Pending
                                     </Badge>
                                   </div>
                                 </div>
                               </CardHeader>
                               <CardContent>
-                                <p className="whitespace-pre-wrap">{action.content}</p>
-                                
+                                <p className="whitespace-pre-wrap">
+                                  {action.content}
+                                </p>
+
                                 {/* Session info for coach to know which learner this is for */}
                                 {action.session && (
                                   <div className="mt-2 text-sm flex items-center gap-1 text-muted-foreground">
                                     <Video className="h-3.5 w-3.5 mr-1" />
-                                    <span className="font-medium">Session:</span> 
+                                    <span className="font-medium">
+                                      Session:
+                                    </span>
                                     {action.session.topic}
-                                    
+
                                     {/* Show learner info if available */}
-                                    {action.session.id && sessionToLearner[action.session.id] && (
-                                      <span className="ml-2 flex items-center">
-                                        <User className="h-3.5 w-3.5 mr-1" />
-                                        <span className="font-medium">Learner:</span> 
-                                        {sessionToLearner[action.session.id].name}
-                                      </span>
-                                    )}
+                                    {action.session.id &&
+                                      sessionToLearner[action.session.id] && (
+                                        <span className="ml-2 flex items-center">
+                                          <User className="h-3.5 w-3.5 mr-1" />
+                                          <span className="font-medium">
+                                            Learner:
+                                          </span>
+                                          {
+                                            sessionToLearner[action.session.id]
+                                              .name
+                                          }
+                                        </span>
+                                      )}
                                   </div>
                                 )}
-                                
+
                                 {/* Date information */}
                                 <div className="mt-3 space-y-1">
                                   {action.actionDueDate && (
                                     <div className="text-sm flex items-center bg-gray-100 text-muted-foreground rounded-md px-2 py-1 w-fit">
                                       <Calendar className="h-4 w-4 mr-1.5" />
-                                      Due: {format(new Date(action.actionDueDate), 'MMM d, yyyy')}
+                                      Due:{" "}
+                                      {format(
+                                        new Date(action.actionDueDate),
+                                        "MMM d, yyyy",
+                                      )}
                                     </div>
                                   )}
-                                  
+
                                   {/* Resource link */}
                                   {action.resourceLink && (
                                     <div className="text-sm flex items-center text-muted-foreground">
                                       <ExternalLink className="h-4 w-4 mr-1.5" />
-                                      <a 
-                                        href={action.resourceLink} 
-                                        target="_blank" 
+                                      <a
+                                        href={action.resourceLink}
+                                        target="_blank"
                                         rel="noopener noreferrer"
                                         className="text-primary hover:underline truncate max-w-[300px]"
                                       >
@@ -2534,27 +3173,40 @@ const NotesTab: React.FC<{
                               </CardContent>
                               <CardFooter className="pt-0 pb-3 flex justify-between">
                                 <div className="text-xs text-muted-foreground flex items-center">
-                                  <Link to={`/coaching/sessions/${action.sessionId}`} className="flex items-center hover:underline">
+                                  <Link
+                                    to={`/coaching/sessions/${action.sessionId}`}
+                                    className="flex items-center hover:underline"
+                                  >
                                     <Video className="h-3.5 w-3.5 mr-1" />
-                                    {action.session?.topic || `Session ${action.sessionId}`}
+                                    {action.session?.topic ||
+                                      `Session ${action.sessionId}`}
                                   </Link>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                  <Button 
+                                  <Button
                                     size="sm"
-                                    variant="outline" 
+                                    variant="outline"
                                     className="bg-green-50 hover:bg-green-100 border-green-200 text-green-700"
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      handleToggleComplete(action.id, !action.actionCompleted);
+                                      handleToggleComplete(
+                                        action.id,
+                                        !action.actionCompleted,
+                                      );
                                     }}
-                                    disabled={toggleActionCompleteMutation.isPending}
+                                    disabled={
+                                      toggleActionCompleteMutation.isPending
+                                    }
                                   >
                                     <CheckCircle className="h-4 w-4 mr-1" />
                                     Mark Complete
                                   </Button>
-                                  <Link to={`/coaching/sessions/${action.sessionId}`}>
-                                    <Button size="sm" variant="outline">View Session</Button>
+                                  <Link
+                                    to={`/coaching/sessions/${action.sessionId}`}
+                                  >
+                                    <Button size="sm" variant="outline">
+                                      View Session
+                                    </Button>
                                   </Link>
                                 </div>
                               </CardFooter>
@@ -2566,23 +3218,25 @@ const NotesTab: React.FC<{
                 </div>
               )}
             </TabsContent>
-            
+
             <TabsContent value="completed" className="mt-0">
               {displayedActionItems.length === 0 ? (
                 <div className="text-center py-12">
                   <CheckCircle className="h-12 w-12 text-muted-foreground/60 mx-auto mb-3" />
-                  <h3 className="text-lg font-medium mb-1">No completed action items</h3>
+                  <h3 className="text-lg font-medium mb-1">
+                    No completed action items
+                  </h3>
                   <p className="text-muted-foreground mb-4">
-                    {selectedLearner === 'all' 
-                      ? 'There are no completed action items for any of your learners' 
-                      : 'This learner has no completed action items'}
+                    {selectedLearner === "all"
+                      ? "There are no completed action items for any of your learners"
+                      : "This learner has no completed action items"}
                   </p>
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {displayedActionItems.map(action => (
-                    <Card 
-                      key={action.id} 
+                  {displayedActionItems.map((action) => (
+                    <Card
+                      key={action.id}
                       className="border-l-4 border-l-green-500 opacity-80 cursor-pointer hover:bg-gray-50 transition-colors"
                       onClick={() => navigate(`/coaching/actions/${action.id}`)}
                     >
@@ -2590,60 +3244,81 @@ const NotesTab: React.FC<{
                         <div className="flex justify-between items-start">
                           <div className="flex items-center">
                             <Avatar className="h-8 w-8 mr-2">
-                              <AvatarImage src={action.author?.profileImage || undefined} />
-                              <AvatarFallback>{getInitials(action.author?.displayName || 'User')}</AvatarFallback>
+                              <AvatarImage
+                                src={action.author?.profileImage || undefined}
+                              />
+                              <AvatarFallback>
+                                {getInitials(
+                                  action.author?.displayName || "User",
+                                )}
+                              </AvatarFallback>
                             </Avatar>
                             <div>
-                              <div className="font-medium">{action.author?.displayName || 'User'}</div>
+                              <div className="font-medium">
+                                {action.author?.displayName || "User"}
+                              </div>
                               <div className="text-xs text-muted-foreground">
-                                {format(new Date(action.timestamp), 'MMM d, yyyy • h:mm a')}
+                                {format(
+                                  new Date(action.timestamp),
+                                  "MMM d, yyyy • h:mm a",
+                                )}
                               </div>
                             </div>
                           </div>
                           <div className="flex gap-2">
-                            <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                            <Badge
+                              variant="outline"
+                              className="bg-green-50 text-green-700 border-green-200"
+                            >
                               Completed
                             </Badge>
                           </div>
                         </div>
                       </CardHeader>
                       <CardContent>
-                        <p className="whitespace-pre-wrap line-through text-muted-foreground">{action.content}</p>
-                        
+                        <p className="whitespace-pre-wrap line-through text-muted-foreground">
+                          {action.content}
+                        </p>
+
                         {/* Session info for coach to know which learner this is for */}
                         {action.session && (
                           <div className="mt-2 text-sm flex items-center gap-1 text-muted-foreground">
                             <Video className="h-3.5 w-3.5 mr-1" />
-                            <span className="font-medium">Session:</span> 
+                            <span className="font-medium">Session:</span>
                             {action.session.topic}
-                            
+
                             {/* Show learner info if available */}
-                            {action.session.id && sessionToLearner[action.session.id] && (
-                              <span className="ml-2 flex items-center">
-                                <User className="h-3.5 w-3.5 mr-1" />
-                                <span className="font-medium">Learner:</span> 
-                                {sessionToLearner[action.session.id].name}
-                              </span>
-                            )}
+                            {action.session.id &&
+                              sessionToLearner[action.session.id] && (
+                                <span className="ml-2 flex items-center">
+                                  <User className="h-3.5 w-3.5 mr-1" />
+                                  <span className="font-medium">Learner:</span>
+                                  {sessionToLearner[action.session.id].name}
+                                </span>
+                              )}
                           </div>
                         )}
-                        
+
                         {/* Date information */}
                         <div className="mt-3 space-y-1">
                           {action.actionDueDate && (
                             <div className="text-sm flex items-center bg-gray-100 text-muted-foreground line-through rounded-md px-2 py-1 w-fit">
                               <Calendar className="h-4 w-4 mr-1.5" />
-                              Due: {format(new Date(action.actionDueDate), 'MMM d, yyyy')}
+                              Due:{" "}
+                              {format(
+                                new Date(action.actionDueDate),
+                                "MMM d, yyyy",
+                              )}
                             </div>
                           )}
-                          
+
                           {/* Resource link */}
                           {action.resourceLink && (
                             <div className="text-sm flex items-center text-muted-foreground">
                               <ExternalLink className="h-4 w-4 mr-1.5" />
-                              <a 
-                                href={action.resourceLink} 
-                                target="_blank" 
+                              <a
+                                href={action.resourceLink}
+                                target="_blank"
                                 rel="noopener noreferrer"
                                 className="text-primary hover:underline truncate max-w-[300px] line-through"
                               >
@@ -2655,18 +3330,25 @@ const NotesTab: React.FC<{
                       </CardContent>
                       <CardFooter className="pt-0 pb-3 flex justify-between">
                         <div className="text-xs text-muted-foreground flex items-center">
-                          <Link to={`/coaching/sessions/${action.sessionId}`} className="flex items-center hover:underline">
+                          <Link
+                            to={`/coaching/sessions/${action.sessionId}`}
+                            className="flex items-center hover:underline"
+                          >
                             <Video className="h-3.5 w-3.5 mr-1" />
-                            {action.session?.topic || `Session ${action.sessionId}`}
+                            {action.session?.topic ||
+                              `Session ${action.sessionId}`}
                           </Link>
                         </div>
-                        <Button 
+                        <Button
                           size="sm"
-                          variant="outline" 
+                          variant="outline"
                           className="bg-blue-50 hover:bg-blue-100 border-blue-200 text-blue-700"
                           onClick={(e) => {
                             e.stopPropagation();
-                            handleToggleComplete(action.id, !action.actionCompleted);
+                            handleToggleComplete(
+                              action.id,
+                              !action.actionCompleted,
+                            );
                           }}
                           disabled={toggleActionCompleteMutation.isPending}
                         >
@@ -2681,24 +3363,31 @@ const NotesTab: React.FC<{
             </TabsContent>
           </div>
         </Tabs>
-        
+
         {/* Learner Summary Section */}
-        {selectedLearner === 'all' && (
+        {selectedLearner === "all" && (
           <div className="p-6 border-t mt-4">
             <h3 className="text-md font-medium mb-4">Learner Summaries</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {learnersWithNotes.map(learner => (
-                <Card key={learner.id} className="hover:border-primary/50 transition-colors cursor-pointer"
-                  onClick={() => setSelectedLearner(learner.id.toString())}>
+              {learnersWithNotes.map((learner) => (
+                <Card
+                  key={learner.id}
+                  className="hover:border-primary/50 transition-colors cursor-pointer"
+                  onClick={() => setSelectedLearner(learner.id.toString())}
+                >
                   <CardHeader className="pb-2">
                     <div className="flex items-center">
                       <Avatar className="h-8 w-8 mr-2">
                         <AvatarImage src={learner.profileImage || undefined} />
-                        <AvatarFallback>{getInitials(learner.name)}</AvatarFallback>
+                        <AvatarFallback>
+                          {getInitials(learner.name)}
+                        </AvatarFallback>
                       </Avatar>
                       <div>
                         <div className="font-medium">{learner.name}</div>
-                        <div className="text-xs text-muted-foreground">{learner.email}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {learner.email}
+                        </div>
                       </div>
                     </div>
                   </CardHeader>
@@ -2778,26 +3467,28 @@ const AvailabilityTab: React.FC<{
   showNewSlotDialog,
   setShowNewSlotDialog,
   showRecurringSlotDialog,
-  setShowRecurringSlotDialog
+  setShowRecurringSlotDialog,
 }) => {
   // Add toast to component
   const { toast } = useToast();
-  
+
   // Create handlers for dialog management within this component
   const handleNewSlotClick = () => {
     // Prepare for adding a new time slot
     const date = new Date();
-    const formattedDate = date.toISOString().split('T')[0];
-    
+    const formattedDate = date.toISOString().split("T")[0];
+
     // Open the new slot dialog using the state variable passed through props
     setShowNewSlotDialog(true);
   };
-  
+
   const handleRecurringSlotClick = () => {
     // Open the recurring availability dialog using the state variable passed as props
     setShowRecurringSlotDialog(true);
   };
-  
+
+  console.log("coachProfile?.availability", coachProfile?.availability);
+
   return (
     <div className="space-y-6">
       <div className="bg-white p-6 rounded-md shadow-sm border">
@@ -2825,7 +3516,10 @@ const AvailabilityTab: React.FC<{
         {!showEditProfile && (
           <div className="bg-amber-50 border border-amber-200 rounded-md p-4 mb-6 flex items-center text-amber-800">
             <AlertCircle className="h-5 w-5 mr-2 flex-shrink-0" />
-            <p>Enable edit mode first - Click 'Edit Profile' to add new availability slots</p>
+            <p>
+              Enable edit mode first - Click 'Edit Profile' to add new
+              availability slots
+            </p>
           </div>
         )}
 
@@ -2833,44 +3527,70 @@ const AvailabilityTab: React.FC<{
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">Your Timezone</CardTitle>
-              <CardDescription>Set your primary timezone for scheduling</CardDescription>
+              <CardDescription>
+                Set your primary timezone for scheduling
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="timezone">Your primary timezone</Label>
-                <Select value={timezone} onValueChange={setTimezone} disabled={!showEditProfile}>
+                <Select
+                  value={timezone}
+                  onValueChange={setTimezone}
+                  disabled={!showEditProfile}
+                >
                   <SelectTrigger id="timezone">
                     <SelectValue placeholder="Select timezone" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="UTC">UTC (Coordinated Universal Time)</SelectItem>
-                    <SelectItem value="GMT">GMT (Greenwich Mean Time)</SelectItem>
-                    <SelectItem value="EST">EST (Eastern Standard Time)</SelectItem>
-                    <SelectItem value="CST">CST (Central Standard Time)</SelectItem>
-                    <SelectItem value="MST">MST (Mountain Standard Time)</SelectItem>
-                    <SelectItem value="PST">PST (Pacific Standard Time)</SelectItem>
-                    <SelectItem value="IST">IST (Indian Standard Time)</SelectItem>
-                    <SelectItem value="JST">JST (Japan Standard Time)</SelectItem>
-                    <SelectItem value="AEST">AEST (Australian Eastern Standard Time)</SelectItem>
+                    <SelectItem value="UTC">
+                      UTC (Coordinated Universal Time)
+                    </SelectItem>
+                    <SelectItem value="GMT">
+                      GMT (Greenwich Mean Time)
+                    </SelectItem>
+                    <SelectItem value="EST">
+                      EST (Eastern Standard Time)
+                    </SelectItem>
+                    <SelectItem value="CST">
+                      CST (Central Standard Time)
+                    </SelectItem>
+                    <SelectItem value="MST">
+                      MST (Mountain Standard Time)
+                    </SelectItem>
+                    <SelectItem value="PST">
+                      PST (Pacific Standard Time)
+                    </SelectItem>
+                    <SelectItem value="IST">
+                      IST (Indian Standard Time)
+                    </SelectItem>
+                    <SelectItem value="JST">
+                      JST (Japan Standard Time)
+                    </SelectItem>
+                    <SelectItem value="AEST">
+                      AEST (Australian Eastern Standard Time)
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </CardContent>
             <CardFooter>
-              <Button 
-                onClick={handleUpdateGeneralAvailability} 
+              <Button
+                onClick={handleUpdateGeneralAvailability}
                 disabled={!showEditProfile}
               >
                 Update Timezone
               </Button>
             </CardFooter>
           </Card>
-          
+
           {showEditProfile && (
             <Card>
               <CardHeader>
                 <CardTitle className="text-lg">Add Availability Slot</CardTitle>
-                <CardDescription>Add specific time slots when you're available</CardDescription>
+                <CardDescription>
+                  Add specific time slots when you're available
+                </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
@@ -2882,7 +3602,9 @@ const AvailabilityTab: React.FC<{
                         className="w-full justify-start text-left font-normal"
                       >
                         <CalendarIcon className="mr-2 h-4 w-4" />
-                        {selectedDate ? format(selectedDate, "PPP") : "Select a date"}
+                        {selectedDate
+                          ? format(selectedDate, "PPP")
+                          : "Select a date"}
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0">
@@ -2895,7 +3617,7 @@ const AvailabilityTab: React.FC<{
                     </PopoverContent>
                   </Popover>
                 </div>
-                
+
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="start-time">Start Time</Label>
@@ -2906,18 +3628,22 @@ const AvailabilityTab: React.FC<{
                       <SelectContent>
                         {Array.from({ length: 24 }).map((_, hour) => (
                           <React.Fragment key={hour}>
-                            <SelectItem value={`${hour.toString().padStart(2, '0')}:00`}>
-                              {hour.toString().padStart(2, '0')}:00
+                            <SelectItem
+                              value={`${hour.toString().padStart(2, "0")}:00`}
+                            >
+                              {hour.toString().padStart(2, "0")}:00
                             </SelectItem>
-                            <SelectItem value={`${hour.toString().padStart(2, '0')}:30`}>
-                              {hour.toString().padStart(2, '0')}:30
+                            <SelectItem
+                              value={`${hour.toString().padStart(2, "0")}:30`}
+                            >
+                              {hour.toString().padStart(2, "0")}:30
                             </SelectItem>
                           </React.Fragment>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
-                  
+
                   <div className="space-y-2">
                     <Label htmlFor="end-time">End Time</Label>
                     <Select value={endTime} onValueChange={setEndTime}>
@@ -2927,11 +3653,15 @@ const AvailabilityTab: React.FC<{
                       <SelectContent>
                         {Array.from({ length: 24 }).map((_, hour) => (
                           <React.Fragment key={hour}>
-                            <SelectItem value={`${hour.toString().padStart(2, '0')}:00`}>
-                              {hour.toString().padStart(2, '0')}:00
+                            <SelectItem
+                              value={`${hour.toString().padStart(2, "0")}:00`}
+                            >
+                              {hour.toString().padStart(2, "0")}:00
                             </SelectItem>
-                            <SelectItem value={`${hour.toString().padStart(2, '0')}:30`}>
-                              {hour.toString().padStart(2, '0')}:30
+                            <SelectItem
+                              value={`${hour.toString().padStart(2, "0")}:30`}
+                            >
+                              {hour.toString().padStart(2, "0")}:30
                             </SelectItem>
                           </React.Fragment>
                         ))}
@@ -2941,7 +3671,10 @@ const AvailabilityTab: React.FC<{
                 </div>
               </CardContent>
               <CardFooter>
-                <Button onClick={handleAddAvailabilitySlot} disabled={addAvailabilityMutation.isPending}>
+                <Button
+                  onClick={handleAddAvailabilitySlot}
+                  disabled={addAvailabilityMutation.isPending}
+                >
                   {addAvailabilityMutation.isPending ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -2958,119 +3691,156 @@ const AvailabilityTab: React.FC<{
             </Card>
           )}
         </div>
-        
+
         <div className="mt-8">
-          <h3 className="text-lg font-medium mb-4">Your Available Time Slots</h3>
+          <h3 className="text-lg font-medium mb-4">
+            Your Available Time Slots
+          </h3>
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
             {coachProfile?.availability?.availabilitySlots?.length ? (
               [...coachProfile.availability.availabilitySlots]
-                .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+                .sort(
+                  (a, b) =>
+                    new Date(a.date).getTime() - new Date(b.date).getTime(),
+                )
                 .map((slot, index) => {
-                const isBooked = slot.status === 'booked';
-                const isTentative = slot.status === 'tentative';
-                
-                // Check if the slot is in the past
-                const now = new Date();
-                const slotEndTime = new Date(`${slot.date}T${slot.endTime}`);
-                const isPastSlot = slotEndTime < now;
-                
-                // Create a truly unique key based on slot properties and index
-                // This will ensure React properly tracks which slots are being removed
-                const slotKey = `slot-${slot.date.replace(/-/g, '')}-${slot.startTime.replace(/:/g, '')}-${slot.endTime.replace(/:/g, '')}-${index}`;
-                
-                return (
-                  <div 
-                    key={slotKey} 
-                    className={cn(
-                      "border rounded-md p-4",
-                      isPastSlot ? "bg-gray-50 border-gray-200 opacity-70" :
-                      isBooked ? "bg-blue-50 border-blue-200" : 
-                      isTentative ? "bg-amber-50 border-amber-200" : 
-                      "bg-green-50 border-green-200"
-                    )}
-                  >
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <div className="font-medium">{new Date(slot.date).toLocaleDateString()}</div>
-                        <div className="text-sm text-muted-foreground">{slot.startTime} - {slot.endTime}</div>
-                        
-                        <div className="flex flex-wrap gap-2 mt-2">
-                          <Badge 
-                            variant="outline" 
-                            className={cn(
-                              isBooked ? "bg-blue-100 text-blue-800 border-blue-200" : 
-                              isTentative ? "bg-amber-100 text-amber-800 border-amber-200" : 
-                              "bg-green-100 text-green-800 border-green-200"
-                            )}
-                          >
-                            {isBooked ? "Booked" : isTentative ? "Tentative" : "Available"}
-                          </Badge>
-                          
-                          {isPastSlot && (
-                            <Badge variant="outline" className="bg-gray-100 text-gray-600 border-gray-200">
-                              Past
+                  const isBooked = slot.status === "booked";
+                  const isTentative = slot.status === "tentative";
+
+                  // Check if the slot is in the past
+                  const now = new Date();
+                  const slotEndTime = new Date(`${slot.date}T${slot.endTime}`);
+                  const isPastSlot = slotEndTime < now;
+
+                  // Create a truly unique key based on slot properties and index
+                  // This will ensure React properly tracks which slots are being removed
+                  const slotKey = `slot-${slot.date.replace(/-/g, "")}-${slot.startTime.replace(/:/g, "")}-${slot.endTime.replace(/:/g, "")}-${index}`;
+
+                  return (
+                    <div
+                      key={slotKey}
+                      className={cn(
+                        "border rounded-md p-4",
+                        isPastSlot
+                          ? "bg-gray-50 border-gray-200 opacity-70"
+                          : isBooked
+                            ? "bg-blue-50 border-blue-200"
+                            : isTentative
+                              ? "bg-amber-50 border-amber-200"
+                              : "bg-green-50 border-green-200",
+                      )}
+                    >
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <div className="font-medium">
+                            {new Date(slot.date).toLocaleDateString()}
+                          </div>
+                          <div className="text-sm text-muted-foreground">
+                            {slot.startTime} - {slot.endTime}
+                          </div>
+
+                          <div className="flex flex-wrap gap-2 mt-2">
+                            <Badge
+                              variant="outline"
+                              className={cn(
+                                isBooked
+                                  ? "bg-blue-100 text-blue-800 border-blue-200"
+                                  : isTentative
+                                    ? "bg-amber-100 text-amber-800 border-amber-200"
+                                    : "bg-green-100 text-green-800 border-green-200",
+                              )}
+                            >
+                              {isBooked
+                                ? "Booked"
+                                : isTentative
+                                  ? "Tentative"
+                                  : "Available"}
                             </Badge>
+
+                            {isPastSlot && (
+                              <Badge
+                                variant="outline"
+                                className="bg-gray-100 text-gray-600 border-gray-200"
+                              >
+                                Past
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex space-x-2">
+                          {(isBooked || isTentative) && slot.sessionId && (
+                            <Button variant="ghost" size="sm" asChild>
+                              <Link to={`/coaching/sessions/${slot.sessionId}`}>
+                                View Session
+                              </Link>
+                            </Button>
                           )}
+
+                          {/* Only show delete button for available slots, not in the past, and when in edit mode */}
+                          {!isBooked &&
+                            !isTentative &&
+                            !isPastSlot &&
+                            showEditProfile && (
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                                    disabled={addAvailabilityMutation.isPending}
+                                  >
+                                    {addAvailabilityMutation.isPending ? (
+                                      <Loader2 className="h-4 w-4 animate-spin mr-1" />
+                                    ) : (
+                                      <Trash2 className="h-4 w-4 mr-1" />
+                                    )}
+                                    Delete
+                                  </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>
+                                      Delete Availability Slot
+                                    </AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      Are you sure you want to delete this
+                                      availability slot for{" "}
+                                      {new Date(slot.date).toLocaleDateString()}{" "}
+                                      from {slot.startTime} to {slot.endTime}?
+                                      This action cannot be undone.
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel>
+                                      Cancel
+                                    </AlertDialogCancel>
+                                    <AlertDialogAction
+                                      className="bg-red-500 hover:bg-red-600"
+                                      onClick={() =>
+                                        handleRemoveAvailabilitySlot(index)
+                                      }
+                                    >
+                                      Delete Slot
+                                    </AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
+                            )}
                         </div>
                       </div>
-                      
-                      <div className="flex space-x-2">
-                        {(isBooked || isTentative) && slot.sessionId && (
-                          <Button variant="ghost" size="sm" asChild>
-                            <Link to={`/coaching/sessions/${slot.sessionId}`}>
-                              View Session
-                            </Link>
-                          </Button>
-                        )}
-                        
-                        {/* Only show delete button for available slots, not in the past, and when in edit mode */}
-                        {!isBooked && !isTentative && !isPastSlot && showEditProfile && (
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button 
-                                variant="ghost" 
-                                size="sm"
-                                className="text-red-500 hover:text-red-700 hover:bg-red-50"
-                                disabled={addAvailabilityMutation.isPending}
-                              >
-                                {addAvailabilityMutation.isPending ? (
-                                  <Loader2 className="h-4 w-4 animate-spin mr-1" />
-                                ) : (
-                                  <Trash2 className="h-4 w-4 mr-1" />
-                                )}
-                                Delete
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Delete Availability Slot</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  Are you sure you want to delete this availability slot for {new Date(slot.date).toLocaleDateString()} from {slot.startTime} to {slot.endTime}?
-                                  This action cannot be undone.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction 
-                                  className="bg-red-500 hover:bg-red-600"
-                                  onClick={() => handleRemoveAvailabilitySlot(index)}
-                                >
-                                  Delete Slot
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                        )}
-                      </div>
                     </div>
-                  </div>
-                );
-              })
+                  );
+                })
             ) : (
               <div className="col-span-full text-center py-8">
                 <CalendarDays className="h-12 w-12 text-muted-foreground/60 mx-auto mb-3" />
-                <h4 className="text-lg font-medium mb-1">No availability slots set</h4>
-                <p className="text-muted-foreground mb-4">Add your available time slots above</p>
+                <h4 className="text-lg font-medium mb-1">
+                  No availability slots set
+                </h4>
+                <p className="text-muted-foreground mb-4">
+                  Add your available time slots above
+                </p>
               </div>
             )}
           </div>
@@ -3086,11 +3856,11 @@ export default function CoachDashboard() {
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  
+
   // Get the tab from URL query parameters if exists
   const searchParams = new URLSearchParams(location.search);
-  const tabFromUrl = searchParams.get('tab');
-  
+  const tabFromUrl = searchParams.get("tab");
+
   // State for tabs and forms
   // Default to "coachees" instead of "dashboard" since coach dashboard displays the coachees view
   const [activeTab, setActiveTab] = useState(tabFromUrl || "coachees");
@@ -3100,7 +3870,7 @@ export default function CoachDashboard() {
   const [generalAvailability, setGeneralAvailability] = useState("");
   const [timezone, setTimezone] = useState("UTC");
   const [showEditProfile, setShowEditProfile] = useState(false);
-  
+
   // Dialog states for availability management
   const [showNewSlotDialog, setShowNewSlotDialog] = useState(false);
   const [showRecurringSlotDialog, setShowRecurringSlotDialog] = useState(false);
@@ -3108,26 +3878,26 @@ export default function CoachDashboard() {
   const [recurringStartTime, setRecurringStartTime] = useState("09:00");
   const [recurringEndTime, setRecurringEndTime] = useState("17:00");
   const [repeatWeekly, setRepeatWeekly] = useState(true);
-  
+
   // Dialog management helper functions for availability management
   const handleOpenNewSlotDialog = () => {
     setShowNewSlotDialog(true);
   };
-  
+
   const handleOpenRecurringSlotDialog = () => {
     setShowRecurringSlotDialog(true);
   };
-  
+
   // Determine if user is authenticated
   const isAuthenticated = !!user;
-  
+
   // Handle user type checking with useEffect (must be before any conditional rendering)
   useEffect(() => {
-    if (!isLoading && user && user?.userType !== 'coach' && !user?.isAdmin) {
+    if (!isLoading && user && user?.userType !== "coach" && !user?.isAdmin) {
       toast({
         title: "Access Denied",
         description: "You don't have permission to access the coach dashboard.",
-        variant: "destructive"
+        variant: "destructive",
       });
     }
   }, [isLoading, user, toast]);
@@ -3137,87 +3907,99 @@ export default function CoachDashboard() {
     data: coachProfileResponse,
     isLoading: profileLoading,
     error: profileError,
-    refetch: refetchProfile
+    refetch: refetchProfile,
   } = useQuery<ApiResponse<CoachProfile>>({
-    queryKey: ['/api/coach/profile'],
-    enabled: isAuthenticated && (user?.userType === 'coach' || user?.isAdmin)
+    queryKey: ["/api/coach/profile"],
+    enabled: isAuthenticated && (user?.userType === "coach" || user?.isAdmin),
   });
 
   // Fetch the coach's sessions with type
   const {
     data: coachSessionsResponse,
     isLoading: sessionsLoading,
-    error: sessionsError
+    error: sessionsError,
   } = useQuery<ApiResponse<CoachingSession[]>>({
-    queryKey: ['/api/coach/sessions'],
-    enabled: isAuthenticated && (user?.userType === 'coach' || user?.isAdmin)
+    queryKey: ["/api/coach/sessions"],
+    enabled: isAuthenticated && (user?.userType === "coach" || user?.isAdmin),
   });
-  
+
   // Fetch the coach's session notes
   const {
     data: coachNotesResponse,
     isLoading: notesLoading,
-    error: notesError
+    error: notesError,
   } = useQuery<ApiResponse<SessionNote[]>>({
-    queryKey: ['/api/coach/notes'],
-    enabled: isAuthenticated && (user?.userType === 'coach' || user?.isAdmin)
+    queryKey: ["/api/coach/notes"],
+    enabled: isAuthenticated && (user?.userType === "coach" || user?.isAdmin),
   });
-  
+
   // Extract the data from the responses
-  const coachProfile = coachProfileResponse?.success ? coachProfileResponse.data : null;
-  const coachSessions = coachSessionsResponse?.success ? coachSessionsResponse.data : null;
-  const sessionNotes = coachNotesResponse?.success ? coachNotesResponse.data : null;
-  
+  const coachProfile = coachProfileResponse?.success
+    ? coachProfileResponse.data
+    : null;
+  const coachSessions = coachSessionsResponse?.success
+    ? coachSessionsResponse.data
+    : null;
+  const sessionNotes = coachNotesResponse?.success
+    ? coachNotesResponse.data
+    : null;
+
   // Fetch assigned learners for the coach - use my-learners endpoint
   const {
     data: assignedLearnersResponse,
     isLoading: learnersLoading,
-    error: learnersError
+    error: learnersError,
   } = useQuery<ApiResponse<(CoachLearnerAssignment & { learner?: any })[]>>({
-    queryKey: ['/api/coach-learner-assignments/my-learners'],
-    enabled: isAuthenticated && (user?.userType === 'coach' || user?.isAdmin)
+    queryKey: ["/api/coach-learner-assignments/my-learners"],
+    enabled: isAuthenticated && (user?.userType === "coach" || user?.isAdmin),
   });
-  
+
   // Log when assigned learners are loaded with more detailed information
   useEffect(() => {
     if (assignedLearnersResponse?.success) {
-      console.log('Assigned learners loaded for coach ID:', coachProfile?.id);
-      console.log('Assigned learners data:', assignedLearnersResponse.data);
-      console.log('Number of assigned learners:', assignedLearnersResponse.data.length);
+      console.log("Assigned learners loaded for coach ID:", coachProfile?.id);
+      console.log("Assigned learners data:", assignedLearnersResponse.data);
+      console.log(
+        "Number of assigned learners:",
+        assignedLearnersResponse.data.length,
+      );
     } else if (learnersError) {
-      console.error('Error loading assigned learners:', learnersError);
+      console.error("Error loading assigned learners:", learnersError);
     }
   }, [assignedLearnersResponse, learnersError, coachProfile?.id]);
-  
-  const assignedLearners = assignedLearnersResponse?.success ? assignedLearnersResponse.data : [];
-  
+
+  const assignedLearners = assignedLearnersResponse?.success
+    ? assignedLearnersResponse.data
+    : [];
+
   // Handle errors with useEffect to avoid re-renders
   useEffect(() => {
     if (profileError) {
       toast({
         title: "Error",
         description: "Failed to load coach profile. Please try again later.",
-        variant: "destructive"
+        variant: "destructive",
       });
     }
   }, [profileError, toast]);
-  
+
   useEffect(() => {
     if (sessionsError) {
       toast({
         title: "Error",
-        description: "Failed to load coaching sessions. Please try again later.",
-        variant: "destructive"
+        description:
+          "Failed to load coaching sessions. Please try again later.",
+        variant: "destructive",
       });
     }
   }, [sessionsError, toast]);
-  
+
   useEffect(() => {
     if (notesError) {
       toast({
         title: "Error",
         description: "Failed to load session notes. Please try again later.",
-        variant: "destructive"
+        variant: "destructive",
       });
     }
   }, [notesError, toast]);
@@ -3225,78 +4007,89 @@ export default function CoachDashboard() {
   // Set up mutation for updating coach profile with improved error handling and cache control
   const updateCoachMutation = useMutation({
     mutationFn: async (updatedProfile: Partial<CoachProfile>) => {
-      console.log("Update Coach Mutation - Sending data:", JSON.stringify(updatedProfile));
-      
+      console.log(
+        "Update Coach Mutation - Sending data:",
+        JSON.stringify(updatedProfile),
+      );
+
       const response = await fetch(`/api/coaches/${coachProfile?.id}`, {
-        method: 'PATCH',
+        method: "PATCH",
         headers: {
-          'Content-Type': 'application/json',
-          'Cache-Control': 'no-cache',
-          'Pragma': 'no-cache'
+          "Content-Type": "application/json",
+          "Cache-Control": "no-cache",
+          Pragma: "no-cache",
         },
         body: JSON.stringify(updatedProfile),
-        cache: 'no-cache'
+        cache: "no-cache",
       });
-      
+
       if (!response.ok) {
         const errorText = await response.text();
         console.error(`Server error ${response.status}: ${errorText}`);
-        throw new Error(`Server error: ${response.status} ${response.statusText}`);
+        throw new Error(
+          `Server error: ${response.status} ${response.statusText}`,
+        );
       }
-      
+
       const responseData = await response.json();
       console.log("Update Coach Mutation - Server response:", responseData);
       return responseData;
     },
     onSuccess: (data) => {
       console.log("Update Coach Mutation - Success, data:", data);
-      
+
       toast({
-        title: 'Success',
-        description: 'Your profile has been updated',
+        title: "Success",
+        description: "Your profile has been updated",
       });
-      
+
       // Aggressive cache invalidation to ensure fresh data
-      queryClient.removeQueries({ queryKey: ['/api/coach/profile'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/coach/profile'] });
-      
+      queryClient.removeQueries({ queryKey: ["/api/coach/profile"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/coach/profile"] });
+
       // Hide edit profile panel if it was showing
       setShowEditProfile(false);
     },
     onError: (error) => {
       console.error("Update Coach Mutation - Error:", error);
-      
+
       toast({
-        title: 'Error',
-        description: `Failed to update profile: ${error instanceof Error ? error.message : 'Unknown error'}`,
-        variant: 'destructive',
+        title: "Error",
+        description: `Failed to update profile: ${error instanceof Error ? error.message : "Unknown error"}`,
+        variant: "destructive",
       });
-      
+
       // On error, refresh the data to ensure we have the latest state
       refetchProfile();
     },
   });
-  
+
   // Set up mutation for toggling action item completion status
   const toggleActionCompleteMutation = useMutation({
-    mutationFn: async ({ id, completed }: { id: number, completed: boolean }) => {
+    mutationFn: async ({
+      id,
+      completed,
+    }: {
+      id: number;
+      completed: boolean;
+    }) => {
       const response = await fetch(`/api/notes/${id}/complete`, {
-        method: 'PATCH',
+        method: "PATCH",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({ completed }),
       });
-      
+
       if (!response.ok) {
-        throw new Error('Failed to update action item status');
+        throw new Error("Failed to update action item status");
       }
-      
+
       return response.json();
     },
     onSuccess: () => {
       // Refetch notes data after successful update
-      queryClient.invalidateQueries({ queryKey: ['/api/coach/notes'] });
+      queryClient.invalidateQueries({ queryKey: ["/api/coach/notes"] });
       toast({
         title: "Action item updated",
         description: "The status has been updated successfully",
@@ -3317,36 +4110,36 @@ export default function CoachDashboard() {
     mutationFn: async (newAvailability: Partial<CoachProfile>) => {
       console.log("Sending update to server:", JSON.stringify(newAvailability));
       const response = await fetch(`/api/coaches/${coachProfile?.id}`, {
-        method: 'PATCH',
+        method: "PATCH",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify(newAvailability),
       });
-      
+
       if (!response.ok) {
         const errorText = await response.text();
         console.error("Server error:", errorText);
         throw new Error(`Failed to update availability: ${errorText}`);
       }
-      
+
       const responseData = await response.json();
       console.log("Server response:", responseData);
       return responseData;
     },
     onSuccess: (data) => {
       console.log("Mutation success with data:", data);
-      
+
       toast({
-        title: 'Success',
-        description: 'Availability updated successfully',
+        title: "Success",
+        description: "Availability updated successfully",
       });
-      
+
       // Use a more specific invalidation - we need to make sure the UI updates
-      queryClient.invalidateQueries({ queryKey: ['/api/coach/profile'] });
+      queryClient.invalidateQueries({ queryKey: ["/api/coach/profile"] });
       // Force a refetch
       refetchProfile();
-      
+
       // Reset form inputs
       setSelectedDate(undefined);
       setStartTime("09:00");
@@ -3355,9 +4148,9 @@ export default function CoachDashboard() {
     onError: (error) => {
       console.error("Mutation error:", error);
       toast({
-        title: 'Error',
-        description: `Failed to update availability: ${error instanceof Error ? error.message : 'Unknown error'}`,
-        variant: 'destructive',
+        title: "Error",
+        description: `Failed to update availability: ${error instanceof Error ? error.message : "Unknown error"}`,
+        variant: "destructive",
       });
     },
   });
@@ -3365,7 +4158,9 @@ export default function CoachDashboard() {
   // Set initial values for availability form when profile loads
   useEffect(() => {
     if (coachProfile?.availability) {
-      setGeneralAvailability(coachProfile.availability.generalAvailability || "");
+      setGeneralAvailability(
+        coachProfile.availability.generalAvailability || "",
+      );
       setTimezone(coachProfile.availability.timezone || "UTC");
     }
   }, [coachProfile]);
@@ -3374,20 +4169,20 @@ export default function CoachDashboard() {
   const handleTabChange = (tab: string) => {
     // Update the active tab state
     setActiveTab(tab);
-    
+
     // Update the URL with the new tab parameter
     const newSearchParams = new URLSearchParams(location.search);
-    newSearchParams.set('tab', tab);
+    newSearchParams.set("tab", tab);
     navigate({ search: newSearchParams.toString() });
   };
-  
+
   // Create the coach navigation sections with activeTab and our tab change handler
   const coachNavSections = createCoachNavSections(activeTab, handleTabChange);
-  
+
   // When a top menu item is clicked, select that section and update all UI components accordingly
   const handleTopMenuClick = (tab: string) => {
     console.log(`Top menu clicked: ${tab}`);
-    
+
     // Use our new handleTabChange function to update both state and URL
     handleTabChange(tab);
   };
@@ -3395,7 +4190,7 @@ export default function CoachDashboard() {
   // Show loading state
   if (isLoading || profileLoading) {
     return (
-      <DashboardLayout 
+      <DashboardLayout
         navSections={coachNavSections}
         initialActiveSection={activeTab}
       >
@@ -3415,14 +4210,18 @@ export default function CoachDashboard() {
   }
 
   // Handle coach access redirection
-  if (!isLoading && user && user?.userType !== 'coach' && !user?.isAdmin) {
+  if (!isLoading && user && user?.userType !== "coach" && !user?.isAdmin) {
     return <Navigate to="/" />;
   }
 
   // Format dates for display
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString() + ' at ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return (
+      date.toLocaleDateString() +
+      " at " +
+      date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    );
   };
 
   // Handle adding new availability slot
@@ -3431,52 +4230,54 @@ export default function CoachDashboard() {
       toast({
         title: "Error",
         description: "Please select a date and time range.",
-        variant: "destructive"
+        variant: "destructive",
       });
       return;
     }
-    
+
     // Validate that end time is after start time
     if (startTime >= endTime) {
       toast({
         title: "Error",
         description: "End time must be after start time.",
-        variant: "destructive"
+        variant: "destructive",
       });
       return;
     }
-    
+
     // Validate that the slot is not in the past
     const now = new Date();
-    const formattedDate = format(selectedDate, 'yyyy-MM-dd');
+    const formattedDate = format(selectedDate, "yyyy-MM-dd");
     const slotDateTime = new Date(`${formattedDate}T${startTime}`);
-    
+
     if (slotDateTime < now) {
       toast({
         title: "Error",
         description: "Cannot create availability slots in the past.",
-        variant: "destructive"
+        variant: "destructive",
       });
       return;
     }
-    
+
     // Prepare the update data
-    const availabilitySlots = [...(coachProfile?.availability?.availabilitySlots || [])];
-    
+    const availabilitySlots = [
+      ...(coachProfile?.availability?.availabilitySlots || []),
+    ];
+
     // Add the new slot
     availabilitySlots.push({
-      date: format(selectedDate, 'yyyy-MM-dd'),
+      date: format(selectedDate, "yyyy-MM-dd"),
       startTime,
       endTime,
-      status: 'available'
+      status: "available",
     });
-    
+
     // Update the coach profile
     addAvailabilityMutation.mutate({
       availability: {
         ...coachProfile?.availability,
-        availabilitySlots
-      }
+        availabilitySlots,
+      },
     });
   };
 
@@ -3486,24 +4287,33 @@ export default function CoachDashboard() {
       console.error("No availability slots found or coach ID missing");
       return;
     }
-    
+
     console.log("DELETE SLOT - Removing availability slot at index:", index);
-    console.log("DELETE SLOT - Current slots before removal:", JSON.stringify(coachProfile.availability.availabilitySlots));
-    
+    console.log(
+      "DELETE SLOT - Current slots before removal:",
+      JSON.stringify(coachProfile.availability.availabilitySlots),
+    );
+
     // Create a deep copy of the availability object to prevent reference issues
-    const availabilityCopy = JSON.parse(JSON.stringify(coachProfile.availability));
-    
+    const availabilityCopy = JSON.parse(
+      JSON.stringify(coachProfile.availability),
+    );
+
     // Create a new array without the slot to be removed
-    availabilityCopy.availabilitySlots = coachProfile.availability.availabilitySlots.filter((_, i) => i !== index);
-    
-    console.log("DELETE SLOT - Filtered slots after removal:", JSON.stringify(availabilityCopy.availabilitySlots));
-    
+    availabilityCopy.availabilitySlots =
+      coachProfile.availability.availabilitySlots.filter((_, i) => i !== index);
+
+    console.log(
+      "DELETE SLOT - Filtered slots after removal:",
+      JSON.stringify(availabilityCopy.availabilitySlots),
+    );
+
     // Show toast while processing
     toast({
-      title: 'Processing...',
-      description: 'Removing availability slot',
+      title: "Processing...",
+      description: "Removing availability slot",
     });
-    
+
     try {
       // Create a direct replacement of the entire availability object
       // This will make the server fully replace the availability object instead of merging
@@ -3511,7 +4321,7 @@ export default function CoachDashboard() {
         // Set a special flag to inform the server this is an explicit slot update
         // This ensures the server completely replaces the slots rather than merging
         isAvailabilitySlotsUpdate: true,
-        
+
         availability: {
           // Include all properties exactly as they are in the cleaned copy
           ...availabilityCopy,
@@ -3520,62 +4330,75 @@ export default function CoachDashboard() {
           timezone: availabilityCopy.timezone || "UTC",
           recurringAvailability: availabilityCopy.recurringAvailability || [],
           // This is now the filtered array without the removed slot
-          availabilitySlots: availabilityCopy.availabilitySlots
-        }
+          availabilitySlots: availabilityCopy.availabilitySlots,
+        },
       };
-      
-      console.log("DELETE SLOT - Sending complete replacement payload:", JSON.stringify(updatePayload));
-      console.log(`DELETE SLOT - New payload has ${availabilityCopy.availabilitySlots.length} slots vs original ${coachProfile.availability.availabilitySlots.length} slots`);
-      
+
+      console.log(
+        "DELETE SLOT - Sending complete replacement payload:",
+        JSON.stringify(updatePayload),
+      );
+      console.log(
+        `DELETE SLOT - New payload has ${availabilityCopy.availabilitySlots.length} slots vs original ${coachProfile.availability.availabilitySlots.length} slots`,
+      );
+
       // Make a direct fetch call with controlled caching instead of using the mutation
       const response = await fetch(`/api/coaches/${coachProfile.id}`, {
-        method: 'PATCH',
+        method: "PATCH",
         headers: {
-          'Content-Type': 'application/json',
-          'Cache-Control': 'no-cache, no-store, must-revalidate',
-          'Pragma': 'no-cache',
-          'Expires': '0',
-          'X-Availability-Slots-Update': 'true' // Add a custom header as a secondary indicator
+          "Content-Type": "application/json",
+          "Cache-Control": "no-cache, no-store, must-revalidate",
+          Pragma: "no-cache",
+          Expires: "0",
+          "X-Availability-Slots-Update": "true", // Add a custom header as a secondary indicator
         },
-        body: JSON.stringify(updatePayload)
+        body: JSON.stringify(updatePayload),
       });
-      
+
       if (!response.ok) {
         const errorText = await response.text();
-        console.error(`DELETE SLOT - Server error: ${response.status} - ${errorText}`);
+        console.error(
+          `DELETE SLOT - Server error: ${response.status} - ${errorText}`,
+        );
         throw new Error(`Server error: ${response.status}`);
       }
-      
+
       const result = await response.json();
       console.log("DELETE SLOT - Server response:", result);
-      
+
       // Show success message
       toast({
-        title: 'Success',
-        description: 'Availability slot removed successfully',
+        title: "Success",
+        description: "Availability slot removed successfully",
       });
-      
+
       // Force a complete refetch after the update
-      queryClient.removeQueries({ queryKey: ['/api/coach/profile'] });
-      
+      queryClient.removeQueries({ queryKey: ["/api/coach/profile"] });
+
       // Time delay to ensure server state is settled
       setTimeout(() => {
-        refetchProfile().then(updatedData => {
-          if (updatedData.data?.success && updatedData.data?.data?.availability?.availabilitySlots) {
-            const serverSlots = updatedData.data.data.availability.availabilitySlots;
-            console.log(`DELETE SLOT - After refetch: Server now has ${serverSlots.length} slots`);
+        refetchProfile().then((updatedData) => {
+          if (
+            updatedData.data?.success &&
+            updatedData.data?.data?.availability?.availabilitySlots
+          ) {
+            const serverSlots =
+              updatedData.data.data.availability.availabilitySlots;
+            console.log(
+              `DELETE SLOT - After refetch: Server now has ${serverSlots.length} slots`,
+            );
           }
         });
       }, 500);
     } catch (error) {
       console.error("DELETE SLOT - Error in deletion process:", error);
-      
+
       toast({
-        title: 'Error',
-        description: `Failed to remove availability slot: ${error instanceof Error ? error.message : 'Unknown error'}`,
-        variant: 'destructive',
+        title: "Error",
+        description: `Failed to remove availability slot: ${error instanceof Error ? error.message : "Unknown error"}`,
+        variant: "destructive",
       });
-      
+
       // Refresh to ensure we show the correct state
       refetchProfile();
     }
@@ -3587,8 +4410,8 @@ export default function CoachDashboard() {
       availability: {
         ...coachProfile?.availability,
         generalAvailability,
-        timezone
-      }
+        timezone,
+      },
     });
   };
 
@@ -3597,49 +4420,52 @@ export default function CoachDashboard() {
   const handleProfileImageUpload = async (file: File) => {
     if (!coachProfile?.id) {
       toast({
-        title: 'Error',
-        description: 'Coach profile ID not found',
-        variant: 'destructive',
+        title: "Error",
+        description: "Coach profile ID not found",
+        variant: "destructive",
       });
       return;
     }
-    
+
     // Create a FormData object to send the file
     const formData = new FormData();
-    formData.append('file', file);
-    
+    formData.append("file", file);
+
     try {
       toast({
-        title: 'Uploading',
-        description: 'Uploading profile image...',
+        title: "Uploading",
+        description: "Uploading profile image...",
       });
-      
+
       // Send the image file to the server
-      const response = await fetch(`/api/coaches/${coachProfile.id}/profile-image`, {
-        method: 'POST',
-        body: formData,
-      });
-      
+      const response = await fetch(
+        `/api/coaches/${coachProfile.id}/profile-image`,
+        {
+          method: "POST",
+          body: formData,
+        },
+      );
+
       if (!response.ok) {
-        throw new Error('Failed to upload profile image');
+        throw new Error("Failed to upload profile image");
       }
-      
+
       const result = await response.json();
-      
+
       // Show success message
       toast({
-        title: 'Success',
-        description: 'Profile image uploaded successfully',
+        title: "Success",
+        description: "Profile image uploaded successfully",
       });
-      
+
       // Refresh the coach profile to show the new image
-      queryClient.invalidateQueries({ queryKey: ['/api/coach/profile'] });
+      queryClient.invalidateQueries({ queryKey: ["/api/coach/profile"] });
     } catch (error) {
-      console.error('Error uploading profile image:', error);
+      console.error("Error uploading profile image:", error);
       toast({
-        title: 'Error',
-        description: `Failed to upload profile image: ${error instanceof Error ? error.message : 'Unknown error'}`,
-        variant: 'destructive',
+        title: "Error",
+        description: `Failed to upload profile image: ${error instanceof Error ? error.message : "Unknown error"}`,
+        variant: "destructive",
       });
     }
   };
@@ -3647,106 +4473,120 @@ export default function CoachDashboard() {
   /**
    * Handle the coach profile update
    * This function collects form data and sends it to the server
-   * 
+   *
    * Important notes:
    * - The backend expects certifications and education as string arrays
    * - The frontend may display them as structured objects, but for saving
    *   we need to convert to simple string arrays
    */
   const handleUpdateCoachProfile = () => {
-    const bioElement = document.getElementById('coach-bio') as HTMLTextAreaElement;
-    const briefProfileElement = document.getElementById('coach-brief-profile') as HTMLTextAreaElement;
-    const linkedinElement = document.getElementById('coach-linkedin') as HTMLInputElement;
-    const expertiseElement = document.getElementById('coach-expertise') as HTMLTextAreaElement;
-    const languagesElement = document.getElementById('coach-languages') as HTMLTextAreaElement;
-    const certificationsElement = document.getElementById('coach-certifications') as HTMLTextAreaElement;
-    const educationElement = document.getElementById('coach-education') as HTMLTextAreaElement;
-    
+    const bioElement = document.getElementById(
+      "coach-bio",
+    ) as HTMLTextAreaElement;
+    const briefProfileElement = document.getElementById(
+      "coach-brief-profile",
+    ) as HTMLTextAreaElement;
+    const linkedinElement = document.getElementById(
+      "coach-linkedin",
+    ) as HTMLInputElement;
+    const expertiseElement = document.getElementById(
+      "coach-expertise",
+    ) as HTMLTextAreaElement;
+    const languagesElement = document.getElementById(
+      "coach-languages",
+    ) as HTMLTextAreaElement;
+    const certificationsElement = document.getElementById(
+      "coach-certifications",
+    ) as HTMLTextAreaElement;
+    const educationElement = document.getElementById(
+      "coach-education",
+    ) as HTMLTextAreaElement;
+
     // Prepare the update data
     const updateData: Partial<CoachProfile> = {};
-    
+
     // Bio updates
     if (bioElement) {
       updateData.bio = bioElement.value;
     }
-    
+
     // Brief profile updates
     if (briefProfileElement) {
       updateData.briefProfile = briefProfileElement.value;
     }
-    
+
     // LinkedIn profile updates
     if (linkedinElement) {
       updateData.linkedinProfile = linkedinElement.value;
     }
-    
+
     // Expertise areas updates
     if (expertiseElement) {
       updateData.expertiseAreas = expertiseElement.value
-        .split(',')
-        .map(area => area.trim())
-        .filter(area => area.length > 0);
+        .split(",")
+        .map((area) => area.trim())
+        .filter((area) => area.length > 0);
     }
-    
+
     // Languages updates
     if (languagesElement) {
       updateData.languages = languagesElement.value
-        .split(',')
-        .map(lang => lang.trim())
-        .filter(lang => lang.length > 0);
+        .split(",")
+        .map((lang) => lang.trim())
+        .filter((lang) => lang.length > 0);
     }
-    
+
     // Certifications updates - backend expects JSONB format
     if (certificationsElement) {
       // Split by line and clean up
       const certifications = certificationsElement.value
-        .split('\n')
-        .map(line => line.trim())
-        .filter(line => line.length > 0);
-      
+        .split("\n")
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0);
+
       // Convert to expected JSONB format - a list of strings (not a simple array)
       updateData.certifications = JSON.stringify(certifications) as any;
     }
-    
+
     // Education updates - backend expects JSONB format
     if (educationElement) {
       // Split by line and clean up
       const education = educationElement.value
-        .split('\n')
-        .map(line => line.trim())
-        .filter(line => line.length > 0);
-      
+        .split("\n")
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0);
+
       // Convert to expected JSONB format - a list of strings (not a simple array)
       updateData.education = JSON.stringify(education) as any;
     }
-    
+
     // Display message before update
     toast({
-      title: 'Updating profile...',
-      description: 'Your profile information is being updated',
+      title: "Updating profile...",
+      description: "Your profile information is being updated",
     });
-    
+
     // Send the update
     updateCoachMutation.mutate(updateData);
   };
 
   return (
-    <DashboardLayout 
+    <DashboardLayout
       navSections={coachNavSections}
       initialActiveSection={activeTab}
     >
       <div className="container mx-auto p-4 md:p-6">
-        {activeTab === 'dashboard' && (
-          <DashboardTab 
-            coachProfile={coachProfile} 
+        {activeTab === "dashboard" && (
+          <DashboardTab
+            coachProfile={coachProfile}
             coachSessions={coachSessions}
             activeTab={activeTab}
             setActiveTab={handleTabChange}
           />
         )}
-        
-        {activeTab === 'profile' && (
-          <ProfileTab 
+
+        {activeTab === "profile" && (
+          <ProfileTab
             coachProfile={coachProfile}
             user={user}
             showEditProfile={showEditProfile}
@@ -3754,25 +4594,25 @@ export default function CoachDashboard() {
             handleUpdateCoachProfile={handleUpdateCoachProfile}
           />
         )}
-        
-        {activeTab === 'sessions' && (
-          <SessionsTab 
+
+        {activeTab === "sessions" && (
+          <SessionsTab
             coachSessions={coachSessions}
             formatDate={formatDate}
             coachProfile={coachProfile}
           />
         )}
-        
-        {activeTab === 'notes' && (
-          <NotesTab 
+
+        {activeTab === "notes" && (
+          <NotesTab
             sessionNotes={sessionNotes}
             toggleActionCompleteMutation={toggleActionCompleteMutation}
             assignedLearners={assignedLearners}
           />
         )}
-        
-        {activeTab === 'availability' && (
-          <AvailabilityTab 
+
+        {activeTab === "availability" && (
+          <AvailabilityTab
             coachProfile={coachProfile}
             selectedDate={selectedDate}
             setSelectedDate={setSelectedDate}
@@ -3796,9 +4636,9 @@ export default function CoachDashboard() {
             setShowRecurringSlotDialog={setShowRecurringSlotDialog}
           />
         )}
-        
-        {activeTab === 'coachees' && (
-          <CoacheesTab 
+
+        {activeTab === "coachees" && (
+          <CoacheesTab
             coachProfile={coachProfile}
             coachSessions={coachSessions}
           />
@@ -3811,10 +4651,11 @@ export default function CoachDashboard() {
           <DialogHeader>
             <DialogTitle>Add New Availability Slot</DialogTitle>
             <DialogDescription>
-              Set a new date and time when you are available for coaching sessions.
+              Set a new date and time when you are available for coaching
+              sessions.
             </DialogDescription>
           </DialogHeader>
-          
+
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
               <Label htmlFor="date">Date</Label>
@@ -3824,11 +4665,13 @@ export default function CoachDashboard() {
                     variant="outline"
                     className={cn(
                       "w-full justify-start text-left font-normal",
-                      !selectedDate && "text-muted-foreground"
+                      !selectedDate && "text-muted-foreground",
                     )}
                   >
                     <CalendarIcon className="mr-2 h-4 w-4" />
-                    {selectedDate ? format(selectedDate, "PPP") : "Select a date"}
+                    {selectedDate
+                      ? format(selectedDate, "PPP")
+                      : "Select a date"}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="start">
@@ -3863,10 +4706,15 @@ export default function CoachDashboard() {
               </div>
             </div>
           </div>
-          
+
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowNewSlotDialog(false)}>Cancel</Button>
-            <Button 
+            <Button
+              variant="outline"
+              onClick={() => setShowNewSlotDialog(false)}
+            >
+              Cancel
+            </Button>
+            <Button
               onClick={() => {
                 handleAddAvailabilitySlot();
                 setShowNewSlotDialog(false);
@@ -3880,15 +4728,19 @@ export default function CoachDashboard() {
       </Dialog>
 
       {/* Add Recurring Availability Dialog */}
-      <Dialog open={showRecurringSlotDialog} onOpenChange={setShowRecurringSlotDialog}>
+      <Dialog
+        open={showRecurringSlotDialog}
+        onOpenChange={setShowRecurringSlotDialog}
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Add Recurring Availability</DialogTitle>
             <DialogDescription>
-              Set recurring time slots when you are regularly available for coaching sessions.
+              Set recurring time slots when you are regularly available for
+              coaching sessions.
             </DialogDescription>
           </DialogHeader>
-          
+
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
               <Label htmlFor="day">Day of Week</Label>
@@ -3928,53 +4780,64 @@ export default function CoachDashboard() {
                 />
               </div>
             </div>
-            
+
             <div className="flex items-center space-x-2">
-              <Checkbox 
-                id="repeatWeekly" 
-                checked={repeatWeekly} 
-                onCheckedChange={(checked) => setRepeatWeekly(!!checked)} 
+              <Checkbox
+                id="repeatWeekly"
+                checked={repeatWeekly}
+                onCheckedChange={(checked) => setRepeatWeekly(!!checked)}
               />
               <Label htmlFor="repeatWeekly">Repeat weekly</Label>
             </div>
           </div>
-          
+
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowRecurringSlotDialog(false)}>Cancel</Button>
-            <Button 
+            <Button
+              variant="outline"
+              onClick={() => setShowRecurringSlotDialog(false)}
+            >
+              Cancel
+            </Button>
+            <Button
               onClick={() => {
                 // Handle adding recurring availability
-                const recurringAvailability = [...(coachProfile?.availability?.recurringAvailability || [])];
-                
+                const recurringAvailability = [
+                  ...(coachProfile?.availability?.recurringAvailability || []),
+                ];
+
                 // Check if we already have an entry for this day
-                const existingDayIndex = recurringAvailability.findIndex(item => item.day === selectedDay);
-                
+                const existingDayIndex = recurringAvailability.findIndex(
+                  (item) => item.day === selectedDay,
+                );
+
                 if (existingDayIndex >= 0) {
                   // Add to existing day
                   recurringAvailability[existingDayIndex].slots.push({
                     startTime: recurringStartTime,
-                    endTime: recurringEndTime
+                    endTime: recurringEndTime,
                   });
                 } else {
                   // Create new day entry
                   recurringAvailability.push({
                     day: selectedDay,
-                    slots: [{
-                      startTime: recurringStartTime,
-                      endTime: recurringEndTime
-                    }],
-                    repeatWeekly
+                    slots: [
+                      {
+                        startTime: recurringStartTime,
+                        endTime: recurringEndTime,
+                      },
+                    ],
+                    repeatWeekly,
                   });
                 }
-                
+
                 // Update coach profile
                 addAvailabilityMutation.mutate({
                   availability: {
                     ...coachProfile?.availability,
-                    recurringAvailability
-                  }
+                    recurringAvailability,
+                  },
                 });
-                
+
                 setShowRecurringSlotDialog(false);
               }}
               disabled={recurringStartTime >= recurringEndTime}

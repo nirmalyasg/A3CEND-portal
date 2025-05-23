@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import dotenv from 'dotenv';
+import { CoachingSession } from '@shared/schema';
 
 dotenv.config();
 
@@ -27,26 +28,20 @@ const emailTemplates = {
   registration: (userName: string, resetLink: string) => ({
     subject: 'Welcome to A3CEND Learning Platform - Complete Your Registration',
     html: `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 5px;">
-        <div style="text-align: center; margin-bottom: 20px;">
-          <img src="https://a3cend-kb.s3.ap-south-1.amazonaws.com/branding/a3cend-logo.png" alt="A3CEND Learning" style="max-width: 200px;">
-        </div>
-        <h2 style="color: #333; text-align: center;">Welcome to A3CEND Learning!</h2>
-        <p>Hello ${userName},</p>
-        <p>Thank you for registering with A3CEND Learning Platform. We're excited to have you join our community of learners and professionals.</p>
-        <p>To ensure the security of your account, please set up a secure password by clicking the button below:</p>
-        <div style="text-align: center; margin: 30px 0;">
-          <a href="${resetLink}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">Set Your Password</a>
-        </div>
-        <p>If the button above doesn't work, you can also copy and paste the following link into your browser:</p>
-        <p style="word-break: break-all; font-size: 14px;">${resetLink}</p>
-        <p>This link will expire in 24 hours for security reasons.</p>
-        <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eaeaea;">
-          <p style="font-size: 12px; color: #666; text-align: center;">
-            If you did not register for an account, please ignore this email or contact support.
-          </p>
-        </div>
+       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 5px;">
+      <div style="text-align: center; margin-bottom: 20px;">
+        <img src="https://lh3.googleusercontent.com/pw/AP1GczP-ahdR0Q9C85hXU9Lb8V3MB5jE68GCdyaBZJweYfO8BtEHXmz_19914AXHUxU-4Ey3atLxwP9DpB3ZCVpBbAWzIuzK5Q2BHs4Cm8eCE-i2e4cBbTd5=w2400" alt="A3CEND Learning" style="max-width: 200px;">
       </div>
+      <h2 style="color: #333; text-align: center;">Welcome to A3CEND Learning!</h2>
+      <p>Hello ${userName},</p>
+      <p>Thank you for registering with A3CEND Learning Platform. We're excited to have you join our community of learners and professionals.</p>
+      
+      <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eaeaea;">
+        <p style="font-size: 12px; color: #666; text-align: center;">
+          If you did not register for an account, please ignore this email or contact support.
+        </p>
+      </div>
+    </div>
     `,
   }),
   
@@ -55,7 +50,7 @@ const emailTemplates = {
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 5px;">
         <div style="text-align: center; margin-bottom: 20px;">
-          <img src="https://a3cend-kb.s3.ap-south-1.amazonaws.com/branding/a3cend-logo.png" alt="A3CEND Learning" style="max-width: 200px;">
+          <img src="https://lh3.googleusercontent.com/pw/AP1GczP-ahdR0Q9C85hXU9Lb8V3MB5jE68GCdyaBZJweYfO8BtEHXmz_19914AXHUxU-4Ey3atLxwP9DpB3ZCVpBbAWzIuzK5Q2BHs4Cm8eCE-i2e4cBbTd5=w2400" alt="A3CEND Learning" style="max-width: 200px;">
         </div>
         <h2 style="color: #333; text-align: center;">Password Reset</h2>
         <p>Hello ${userName},</p>
@@ -475,7 +470,7 @@ export async function sendAssessmentReminder(
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 5px;">
           <div style="text-align: center; margin-bottom: 20px;">
-            <img src="https://a3cend-kb.s3.ap-south-1.amazonaws.com/branding/a3cend-logo.png" alt="A3CEND Learning" style="max-width: 200px;">
+            <img src="https://lh3.googleusercontent.com/pw/AP1GczP-ahdR0Q9C85hXU9Lb8V3MB5jE68GCdyaBZJweYfO8BtEHXmz_19914AXHUxU-4Ey3atLxwP9DpB3ZCVpBbAWzIuzK5Q2BHs4Cm8eCE-i2e4cBbTd5=w2400" alt="A3CEND Learning" style="max-width: 200px;">
           </div>
           <h2 style="color: #333; text-align: center;">Assessment Reminder</h2>
           <p>Hello ${name},</p>
@@ -500,6 +495,106 @@ export async function sendAssessmentReminder(
     return { success: true };
   } catch (error) {
     console.error('[Email] Error sending assessment reminder:', error);
+    return { 
+      success: false, 
+      message: error instanceof Error ? error.message : 'Unknown error occurred' 
+    };
+  }
+}
+/**
+ * Sends an assessment reminder email to respondents
+ */
+export async function sendSessionFeedbackEmail(
+  name: string,
+  email: string,
+  topic:string,
+  notes:string,
+  feedbackLink: string
+): Promise<{success: boolean, message?: string}> {
+  try {
+     const emailSubject = `Send your feedback - ${topic} `;
+
+      // HTML email content
+      const htmlContent = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color: #0f766e;">Feedback for the Session: ${topic || ""}</h2>
+
+        <!-- Meeting details -->
+        <div style="background-color: #f0fdfa; padding: 15px; border-radius: 6px; margin: 15px 0; border-left: 4px solid #0f766e;">
+          <p style="margin-top: 0;"><strong>Your feedback is valuable and will help us provide you with the best experience.</strong></p>
+          <p>${notes||''}</p>
+        </div>
+
+
+
+        <!-- Location and join meeting info -->
+        <div style="background-color: #f0fdfa; padding: 15px; border-radius: 6px; margin: 15px 0;">
+
+
+          <div style="margin-top: 15px;">
+            <a href="${feedbackLink}" style="display: inline-block; background-color: #0f766e; color: white; padding: 10px 15px; text-decoration: none; border-radius: 4px; font-weight: bold;">
+              Send Feedback
+            </a>
+            <p style="font-size: 12px; color: #666; margin-top: 5px;">
+              Or copy this link: <a href="${feedbackLink}" style="color: #0f766e; word-break: break-all;">${feedbackLink}</a>
+            </p>
+
+        </div>
+
+        <p style="color: #666; font-size: 12px; margin-top: 30px;">
+          This email was sent from the Learning Management System.<br>
+          Please mark this sender as safe to ensure you receive future communications.
+        </p>
+      </div>`;
+
+      // Plain text version for non-HTML email clients
+      const textContent = `
+      ====== FEEDBACK FOR THE SESSION: ${topic || ""} ======
+
+    Please provide your feedback. Your feedback is valuable and will help us provide you with the best experience.
+
+      Description:
+      ${notes || ""}
+
+
+      NOTE: This is an automated email, please do not reply to this message.
+`;
+    // Send email
+    const result = await transporter.sendMail({
+      from: process.env.SMTP_USER || process.env.EMAIL_FROM || 'noreply@a3cend.com',
+      to: email,
+      subject: emailSubject,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 5px;">
+          <div style="text-align: center; margin-bottom: 20px;">
+            <img src="https://lh3.googleusercontent.com/pw/AP1GczP-ahdR0Q9C85hXU9Lb8V3MB5jE68GCdyaBZJweYfO8BtEHXmz_19914AXHUxU-4Ey3atLxwP9DpB3ZCVpBbAWzIuzK5Q2BHs4Cm8eCE-i2e4cBbTd5=w2400" alt="A3CEND Learning" style="max-width: 200px;">
+          </div>
+          <h2 style="color: #333; text-align: center;">Feedback for the Session: ${topic || ""}</h2>
+          <p>Hello ${name},</p>
+          <p>Please share your feedback.</p>
+          <p>Your feedback is valuable and will help us provide you with the best experience.</p>
+          <p>${notes||''}</p>
+
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${feedbackLink}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">Send Feedback</a>
+          </div>
+          <p>If the button above doesn't work, you can also copy and paste the following link into your browser:</p>
+          <p style="word-break: break-all; font-size: 14px;">${feedbackLink}</p>
+          <p>Thank you for your participation!</p>
+          <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eaeaea;">
+            <p style="font-size: 12px; color: #666; text-align: center;">
+              This is an automated email, please do not reply to this message.
+            </p>
+          </div>
+        </div>
+      `,
+      text:textContent,
+    });
+    console.log("session feedback",result)
+    console.log(`[Email] session feedback email sent to ${email} for ${topic}`);
+    return { success: true, message: "Email sent successfully" };
+  } catch (error) {
+    console.error('[Email] Error sending feedback email:', error);
     return { 
       success: false, 
       message: error instanceof Error ? error.message : 'Unknown error occurred' 

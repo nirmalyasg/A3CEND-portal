@@ -33,6 +33,8 @@ import {
   FileCode,
   FileX,
 } from "lucide-react";
+import { SelectedResource } from "@/pages/coaching-session";
+import { Course } from "@shared/schema";
 
 interface CourseContent {
   id: number;
@@ -53,26 +55,22 @@ interface CourseContent {
   };
 }
 
-interface Course {
-  id: number;
-  title: string;
-  description: string;
-  content?: CourseContent[];
-}
+// interface Course {
+//   id: number;
+//   title: string;
+//   description: string;
+//   content?: CourseContent[];
+// }
 
 interface CourseBrowserProps {
-  onSelectResource: (resource: {
-    id: number;
-    title: string;
-    url: string;
-    courseId: number;
-    courseName: string;
-  }) => void;
+  onSelectResource: (resource: SelectedResource|null) => void;
   buttonLabel?: string;
+  selectedResource:SelectedResource|null
 }
 
 export default function CourseBrowser({
   onSelectResource,
+  selectedResource,
   buttonLabel = "Browse Content",
 }: CourseBrowserProps) {
   const [open, setOpen] = useState(false);
@@ -97,6 +95,8 @@ export default function CourseBrowser({
     enabled: !!selectedCourse, // Fetch whenever a course is selected, regardless of dialog state
   });
 
+  console.log("course data ",coursesData)
+  console.log("selected course content data ",courseContentData)
   const courses = coursesData?.data || [];
 
   // Handle both response formats (array or {success, data})
@@ -172,6 +172,7 @@ export default function CourseBrowser({
     setOpen(false);
   };
 
+  console.log("filteredCourses ",filteredCourses)
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -232,6 +233,7 @@ export default function CourseBrowser({
                       key={course.id}
                       className={`cursor-pointer hover:border-primary ${selectedCourse === course.id ? "border-primary border-2" : ""}`}
                       onClick={() => {
+                        console.log("course",course)
                         setSelectedCourse(course.id);
                         setSelectedTab("content");
                       }}

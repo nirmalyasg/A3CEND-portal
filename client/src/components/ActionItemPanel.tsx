@@ -36,6 +36,7 @@ import {
   ExternalLink,
   X,
   CircleCheckBig,
+  Save,
 } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
@@ -55,6 +56,19 @@ import { useToast } from "@/hooks/use-toast";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Spinner } from "@/components/ui/spinner";
 import CourseBrowser from "./CourseBrowser";
+import { cn } from "@/lib/utils";
+import { SelectedResource, SessionNoteType } from "@/pages/coaching-session";
+import { UseMutationResult } from "@tanstack/react-query";
+import { Textarea } from "./ui/textarea";
+import {
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+  SelectLabel,
+} from "@/components/ui/select";
+import { SessionWithGoals } from "@/pages/coaching/notes-and-actions";
 
 interface CourseContent {
   id: number;
@@ -83,30 +97,25 @@ interface Course {
 }
 
 interface ActionItemPanelProps {
-  onSelectResource: (
-    resource: {
-      id: number;
-      title: string;
-      url: string;
-      courseId: number;
-      courseName: string;
-    } | null,
-  ) => void;
+  onSelectResource: (resource: SelectedResource | null) => void;
   buttonLabel?: string;
   isAction: boolean;
-  selectedResource: {
-    id: number;
-    title: string;
-    url: string;
-    courseId: number;
-    courseName: string;
-  } | null;
+  selectedResource: SelectedResource | null;
   setActionDueDate: React.Dispatch<React.SetStateAction<Date | undefined>>;
   setIsAction: React.Dispatch<React.SetStateAction<boolean>>;
   learnerId: number;
   setSelectedGoal: React.Dispatch<React.SetStateAction<number | null>>;
   selectedGoal: number | null;
-  actionDueDate: Date | undefined
+  actionDueDate: Date | undefined;
+  handleSaveNote: () => void;
+  createNoteMutation?: UseMutationResult<any, unknown, any, unknown>;
+  editNote: SessionNoteType|SessionWithGoals | null;
+  updateNoteMutation?: UseMutationResult<any, unknown, any, unknown>;
+  noteContent: string;
+  setNoteContent: React.Dispatch<React.SetStateAction<string>>;
+  showIsPrivate?: boolean;
+  setIsPrivate?: React.Dispatch<React.SetStateAction<boolean>>;
+  isPrivate?: boolean;
 }
 
 export default function ActionItemPanel({
@@ -119,18 +128,24 @@ export default function ActionItemPanel({
   learnerId,
   setSelectedGoal,
   selectedGoal,
-  actionDueDate
+  actionDueDate,
+  handleSaveNote,
+  createNoteMutation,
+  editNote,
+  updateNoteMutation,
+  noteContent,
+  setNoteContent,
+  showIsPrivate,
+  isPrivate,
+  setIsPrivate,
 }: ActionItemPanelProps) {
-  console.log("action panel: ", isAction)
   const [open, setOpen] = useState(isAction);
-  
-
+  const [selectedTab, setSelectedTab] = useState<string>("action_item");
 
   const onClose = (e: boolean) => {
     setOpen(e);
     setIsAction(e);
   };
-  console.log({actionDueDate})
   return (
     <Dialog open={isAction} onOpenChange={setIsAction}>
       <DialogTrigger asChild>
@@ -139,111 +154,212 @@ export default function ActionItemPanel({
           {buttonLabel}
         </Button> */}
       </DialogTrigger>
-      <DialogContent className="max-w-3xl max-h-[80vh] overflow-scroll flex flex-col">
-        <DialogHeader>
-          <DialogTitle>Browse Course Resources</DialogTitle>
-        </DialogHeader>
+      <DialogContent
+        className={cn(
+          "max-w-3xl max-h-[80vh]",
+          selectedTab === "action_item" && "pb-0",
+        )}
+      >
+        <>
+          
+          <Tabs
+            defaultValue="action_item"
+            value={selectedTab}
+            onValueChange={setSelectedTab}
+            className="flex-1 flex flex-col mt-4"
+          >
+            <TabsList className="grid grid-cols-2">
+              <TabsTrigger value="action_item">Action Item</TabsTrigger>
+              <TabsTrigger value="note">Note</TabsTrigger>
+            </TabsList>
 
-        <div>
-          <div className="flex items-center gap-2 w-full">
-            <div className="flex flex-wrap items-center gap-2 mr-4">
-              <div className="flex flex-col">
-                <label className="text-xs text-muted-foreground mb-1">
-                  Due date
-                </label>
-                <input
-                  type="date"
-                  
-                  value={actionDueDate ? actionDueDate.toISOString().split("T")[0] : ""}
-                  onChange={(e) => {
-                    console.log(e.target.value)
-                    const date = e.target.value
-                      ? new Date(e.target.value)
-                      : undefined;
-                    setActionDueDate(date);
-                  }}
-                  className="w-32 px-2 py-1 border rounded text-xs"
-                  placeholder="Due date"
-                />
-              </div>
-              {/* Start and End date fields removed - we now only use Due Date */}
-            </div>
-
-            <div className="flex gap-2 items-center w-full max-w-lg">
-              <div className="flex flex-col">
-                <label className="text-xs text-muted-foreground mb-1">
-                  Course Resource
-                </label>
-                <div className="flex items-center gap-2">
-                  <CourseBrowser
-                    onSelectResource={(resource) => {
-                      onSelectResource(resource);
-                      // setOpen(false);
-                    }}
-                  />
-                </div>
-              </div>
-              {selectedResource && (
-                <div className="mt-2 p-2 w-full bg-blue-50 border border-blue-100 rounded flex items-start">
-                  <FileCheck className="h-4 w-4 text-blue-600 mt-0.5 mr-2 flex-shrink-0" />
-                  <div className="flex-1 min-w-0">
-                   {selectedResource.title && <p className="text-xs font-medium truncate">
-                      {selectedResource.title}
-                    </p>}
-                    {selectedResource.courseName && <p className="text-xs text-muted-foreground truncate">
-                      From: {selectedResource.courseName}
-                    </p>}
-                    {selectedResource.url && (
-                      <div className="flex items-center mt-1">
-                        <ExternalLink className="h-3 w-3 mr-1 text-primary" />
-                        <a
-                          href={selectedResource.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-xs text-primary hover:underline truncate max-w-[200px]"
-                        >
-                          {selectedResource.url}
-                        </a>
+            <TabsContent value="action_item" className="flex-1 overflow-hidden">
+              <div>
+                <ScrollArea className="h-[50vh]">
+                    {showIsPrivate && (
+                      <div className="my-4">
+                        <label className="flex items-center text-xs">
+                          <input
+                            type="checkbox"
+                            checked={isPrivate}
+                            onChange={(e) =>
+                              setIsPrivate && setIsPrivate(e.target.checked)
+                            }
+                            className="mr-1.5 h-3.5 w-3.5"
+                          />
+                          Private
+                        </label>
                       </div>
                     )}
-                    <div className="flex mt-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-6 text-[10px] text-blue-600 hover:text-blue-800 p-0 mr-2"
-                        onClick={() =>
-                          window.open(selectedResource.url, "_blank")
-                        }
-                      >
-                        <div className="flex items-center gap-2 p-2">
-                          <ExternalLink className="h-3 w-3" />
-                          View
+                  <div className="flex items-center gap-2 mt-2 w-full">
+
+                    <div className="flex flex-wrap items-center gap-2 mr-4">
+                      <div className="flex flex-col">
+                        <label className="text-xs text-muted-foreground mb-1">
+                          Due date
+                        </label>
+                        <input
+                          type="date"
+                          value={
+                            actionDueDate
+                              ? actionDueDate.toISOString().split("T")[0]
+                              : ""
+                          }
+                          onChange={(e) => {
+                            console.log(e.target.value);
+                            const date = e.target.value
+                              ? new Date(e.target.value)
+                              : undefined;
+                            setActionDueDate(date);
+                          }}
+                          className="w-32 px-2 py-1 border rounded text-xs"
+                          placeholder="Due date"
+                        />
+                      </div>
+                      {/* Start and End date fields removed - we now only use Due Date */}
+                    </div>
+
+                    <div className="flex gap-2 items-center w-full max-w-lg">
+                      <div className="flex flex-col">
+                        <label className="text-xs text-muted-foreground mb-1">
+                          Course Resource
+                        </label>
+                        <div className="flex items-center gap-2">
+                          <CourseBrowser
+                            onSelectResource={(resource) => {
+                              onSelectResource(resource);
+                              // setOpen(false);
+                            }}
+                            selectedResource={selectedResource}
+                          />
                         </div>
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-6 p-2 text-[10px] text-red-600 hover:text-red-800 p-0"
-                        onClick={() => onSelectResource(null)}
-                      >
-                        <div className="flex items-center gap-2 p-2">
-                          <X className="h-3 w-3 mr-1" />
-                          Clear
+                      </div>
+                      {selectedResource && (
+                        <div className="mt-2 p-2 w-full bg-blue-50 border border-blue-100 rounded flex items-start">
+                          <FileCheck className="h-4 w-4 text-blue-600 mt-0.5 mr-2 flex-shrink-0" />
+                          <div className="flex-1 min-w-0">
+                            {selectedResource.title && (
+                              <p className="text-xs font-medium truncate">
+                                {selectedResource.title}
+                              </p>
+                            )}
+                            {selectedResource.courseName && (
+                              <p className="text-xs text-muted-foreground truncate">
+                                From: {selectedResource.courseName}
+                              </p>
+                            )}
+                            {selectedResource.url && (
+                              <div className="flex items-center mt-1">
+                                <ExternalLink className="h-3 w-3 mr-1 text-primary" />
+                                <a
+                                  href={selectedResource.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-xs text-primary hover:underline truncate max-w-[200px]"
+                                >
+                                  {selectedResource.url}
+                                </a>
+                              </div>
+                            )}
+                            <div className="flex mt-1">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-6 text-[10px] text-blue-600 hover:text-blue-800 p-0 mr-2"
+                                onClick={() =>
+                                  window.open(selectedResource.url, "_blank")
+                                }
+                              >
+                                <div className="flex items-center gap-2 p-2">
+                                  <ExternalLink className="h-3 w-3" />
+                                  View
+                                </div>
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-6 p-2 text-[10px] text-red-600 hover:text-red-800 p-0"
+                                onClick={() => onSelectResource(null)}
+                              >
+                                <div className="flex items-center gap-2 p-2">
+                                  <X className="h-3 w-3 mr-1" />
+                                  Clear
+                                </div>
+                              </Button>
+                            </div>
+                          </div>
                         </div>
-                      </Button>
+                      )}
                     </div>
                   </div>
-                </div>
-              )}
-            </div>
-          </div>
 
-          <DevelopmentPlan
-            learnerId={learnerId}
-            setSelectedGoal={setSelectedGoal}
-            selectedGoal={selectedGoal}
-          />
-        </div>
+                  <ActionGoal
+                    learnerId={learnerId}
+                    setSelectedGoal={setSelectedGoal}
+                    selectedGoal={selectedGoal}
+                  />
+                </ScrollArea>
+                {selectedGoal && (
+                  <div className="sticky bottom-0 py-2 bg-white flex items-center justify-end">
+                    <Button
+                      className="flex justify-end"
+                      onClick={() => setSelectedTab("note")}
+                    >
+                      Next
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="note" className="flex-1 overflow-hidden">
+              <ScrollArea className="h-[50vh]">
+                <div className="mt-4 mx-2">
+                  <Textarea
+                    placeholder={
+                      isAction
+                        ? "Describe the action to be taken..."
+                        : "Add session notes here..."
+                    }
+                    value={noteContent}
+                    onChange={(e) => setNoteContent(e.target.value)}
+                    className="mb-3 min-h-[150px] text-sm resize-none focus:ring-1 focus:ring-primary focus:border-primary"
+                  />
+
+                  <div className="flex justify-between items-center">
+                    <div className="text-xs text-muted-foreground">
+                      {isAction
+                        ? "Create an action item to track follow-ups"
+                        : "Take notes during your coaching session"}
+                    </div>
+                    <Button
+                      onClick={handleSaveNote}
+                      disabled={
+                        createNoteMutation?.isPending || !noteContent.trim()
+                      }
+                      size="default"
+                      className="flex items-center gap-1.5"
+                    >
+                      {createNoteMutation?.isPending ||
+                      updateNoteMutation?.isPending ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : isAction ? (
+                        <FileText className="h-4 w-4" />
+                      ) : (
+                        <Save className="h-4 w-4" />
+                      )}
+                      {editNote
+                        ? "Update Note"
+                        : isAction
+                          ? "Save Action Item"
+                          : "Save Note"}
+                    </Button>
+                  </div>
+                </div>
+              </ScrollArea>
+            </TabsContent>
+          </Tabs>
+        </>
       </DialogContent>
     </Dialog>
   );
@@ -284,17 +400,20 @@ export interface DevelopmentGoal {
   updatedAt: string | null;
 }
 
-interface DevelopmentPlanProps {
+interface ActionGoalProps {
   learnerId: number;
   setSelectedGoal: React.Dispatch<React.SetStateAction<number | null>>;
   selectedGoal: number | null;
 }
 
-function DevelopmentPlan({
+function ActionGoal({
   learnerId,
   setSelectedGoal,
   selectedGoal,
-}: DevelopmentPlanProps) {
+}: ActionGoalProps) {
+  const [selectedGoals, setSelectedGoals] = useState<DevelopmentGoal[]>([]);
+  const [selectedPlanId, setSelectedPlanId] = useState<number | null>(null);
+
   const fetchPlans = async (): Promise<DevelopmentPlan[]> => {
     const response = await fetch("/api/development-plans/session", {
       method: "POST",
@@ -325,7 +444,20 @@ function DevelopmentPlan({
     queryFn: fetchPlans,
     retry: 1,
   });
-
+  const handlePlanSelect = (value: string) => {
+    const planId = parseInt(value);
+    setSelectedPlanId(planId);
+    const plan = plans?.find((p) => p.id === planId);
+    setSelectedGoals(plan?.goals ?? []);
+  };
+  useEffect(() => {
+    if (!selectedGoal) return;
+    const matchingPlan = plans?.find((p) =>
+      p.goals.some((goal) => goal.id === selectedGoal),
+    );
+    setSelectedPlanId(matchingPlan?.id ?? null);
+    setSelectedGoals(matchingPlan?.goals ?? []);
+  }, [selectedGoal, plans]);
   // Filter plans based on active tab
   // const filteredPlans = plans
   //   plans?.filter((plan) => {
@@ -400,10 +532,10 @@ function DevelopmentPlan({
   return (
     <>
       <div className="mx-auto overflow-scroll py-6">
-        <div className="flex justify-between items-center mb-6">
-          <h1 className="text-3xl font-bold">Add Goals</h1>
+        {/* <div className="flex justify-between items-center mb-6">
+          <h1 className="text-3xl font-bold">Add a Goal</h1>
         </div>
-
+ */}
         {isLoading ? (
           <div className="flex justify-center items-center h-64">
             <Spinner size="lg" />
@@ -430,7 +562,120 @@ function DevelopmentPlan({
               </Alert>
             ) : (
               <div className="mb-6">
-                <div className="grid grid-cols-1 gap-6">
+                <div className="flex flex-col gap-4">
+                  <div className="ml-2">
+                    <Select
+                      value={
+                        selectedPlanId ? selectedPlanId.toString() : undefined
+                      }
+                      onValueChange={handlePlanSelect}
+                    >
+                      <label className="text-muted-foreground text-sm">
+                        Select a Development Plan
+                      </label>
+                      <SelectTrigger className="w-[300px] mt-1">
+                        <SelectValue placeholder="Select a Development Plan" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {plans?.map((plan) => (
+                          <SelectItem key={plan.id} value={plan.id.toString()}>
+                            {plan.title}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {selectedPlanId ? (
+                    <Card>
+                      <CardContent className="pt-4">
+                        {selectedGoals.length === 0 ? (
+                          <p className="text-muted-foreground">
+                            No goals added to this plan yet.
+                          </p>
+                        ) : (
+                          <div>
+                            <div className="flex justify-between items-center mb-4">
+                              <h3 className="text-lg font-semibold">
+                                Select a Goal
+                                {/* ({selectedGoals.length}) */}
+                              </h3>
+                            </div>
+                            <div className="space-y-4">
+                              {selectedGoals.map((goal) => (
+                                <Card
+                                  onClick={() => {
+                                    setSelectedGoal(goal.id);
+                                  }}
+                                  key={goal.id}
+                                  className={`border-l-4 hover:border-primary cursor-pointer ${selectedGoal === goal.id ? "border-primary border-l-[#3b82f6] border-2 border-l-4" : ""}`}
+                                  style={{
+                                    borderLeftColor:
+                                      goal.status === "completed"
+                                        ? "#10b981"
+                                        : "#3b82f6",
+                                  }}
+                                >
+                                  <CardContent className="p-4">
+                                    <div className="flex justify-between items-start">
+                                      <div>
+                                        <div className="flex items-center gap-2">
+                                          {goal.status === "completed" && (
+                                            <CheckCircle2 className="h-4 w-4 text-green-500" />
+                                          )}
+                                          <h4 className="font-medium">
+                                            {goal.title}
+                                          </h4>
+                                        </div>
+                                        {goal.description && (
+                                          <p className="text-sm text-muted-foreground mt-1">
+                                            {goal.description}
+                                          </p>
+                                        )}
+                                      </div>
+                                      <div className="flex space-x-2 items-center">
+                                        {selectedGoal === goal.id && (
+                                          <Check className="h-6 w-6 text-primary" />
+                                        )}
+                                      </div>
+                                    </div>
+                                    <div className="flex gap-4 mt-2 text-xs text-muted-foreground">
+                                      {goal.startDate && (
+                                        <div className="flex items-center">
+                                          <Calendar className="mr-1 h-3 w-3" />
+                                          Start:{" "}
+                                          {format(
+                                            new Date(goal.startDate),
+                                            "MMM d, yyyy",
+                                          )}
+                                        </div>
+                                      )}
+                                      {goal.targetCompletionDate && (
+                                        <div className="flex items-center">
+                                          <Clock className="mr-1 h-3 w-3" />
+                                          Target:{" "}
+                                          {format(
+                                            new Date(goal.targetCompletionDate),
+                                            "MMM d, yyyy",
+                                          )}
+                                        </div>
+                                      )}
+                                      {goal.progress !== null && (
+                                        <div className="flex items-center">
+                                          Progress: {goal.progress}%
+                                        </div>
+                                      )}
+                                    </div>
+                                  </CardContent>
+                                </Card>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  ) : null}
+                  {/* <>
                   {plans?.map((plan) => (
                     <Card key={plan.id} className="overflow-hidden">
                       <CardHeader className="bg-slate-50">
@@ -442,30 +687,6 @@ function DevelopmentPlan({
                             </CardDescription>
                           </div>
                           <div className="flex space-x-2">
-                            {/* <Badge className={getStatusColor(plan.status)}>
-                              {plan.status === "in_progress"
-                                ? "In Progress"
-                                : plan.status.charAt(0).toUpperCase() +
-                                  plan.status.slice(1)}
-                            </Badge>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => {
-                                setSelectedPlan(plan);
-                              }}
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => {
-                                setSelectedPlan(plan);
-                              }}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button> */}
                           </div>
                         </div>
                         <div className="flex gap-4 mt-2 text-sm text-muted-foreground">
@@ -493,16 +714,6 @@ function DevelopmentPlan({
                           <h3 className="text-lg font-semibold">
                             Goals ({plan.goals.length})
                           </h3>
-                          {/* <Button
-                            size="sm"
-                            onClick={() => {
-                              setSelectedPlan(plan);
-                            }}
-                          >
-                            <Plus className="mr-2 h-4 w-4" /> Add Goal
-                          </Button> 
-                        
-                          */}
                         </div>
 
                         {plan.goals.length === 0 ? (
@@ -543,53 +754,11 @@ function DevelopmentPlan({
                                       )}
                                     </div>
                                     <div className="flex space-x-2 items-center">
-                                      {/* <Badge
-                                        className={getStatusColor(goal.status)}
-                                      >
-                                        {goal.status === "in_progress"
-                                          ? "In Progress"
-                                          : goal.status === "not_started"
-                                            ? "Not Started"
-                                            : "Completed"}
-                                      </Badge>
-                                      <Badge
-                                        className={getPriorityColor(
-                                          goal.priority,
-                                        )}
-                                      >
-                                        {goal.priority.charAt(0).toUpperCase() +
-                                          goal.priority.slice(1)}
-                                      </Badge>
-                                      <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        onClick={() => {
-                                          setSelectedGoal(goal);
-                                        }}
-                                      >
-                                        <Edit className="h-3 w-3" />
-                                      </Button> */}
+                                       
                                       {selectedGoal === goal.id && (
                                         <Check className="h-6 w-6 text-primary" />
                                       )}
-                                      {/* <Button
-                                        title={
-                                          selectedGoal === goal.id
-                                            ? "Add goal"
-                                            : "Remove goal"
-                                        }
-                                        variant="ghost"
-                                        size="icon"
-                                        onClick={() => {
-                                          setSelectedGoal(goal.id);
-                                        }}
-                                      >
-                                        {selectedGoal === goal.id ? (
-                                          <CircleCheckBig className="h-6 w-6 text-green-500" />
-                                        ) : (
-                                          <CircleCheckBig className="h-6 w-6" />
-                                        )}
-                                      </Button> */}
+                                     
                                     </div>
                                   </div>
                                   <div className="flex gap-4 mt-2 text-xs text-muted-foreground">
@@ -638,6 +807,7 @@ function DevelopmentPlan({
                       </CardFooter>
                     </Card>
                   ))}
+                  </> */}
                 </div>
               </div>
             )}

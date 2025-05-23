@@ -20,6 +20,7 @@ import standaloneUploadRouter from "./routes/standalone-upload";
 import { coachProfileImageRouter } from "./routes/coach-profile-image";
 import { calendarTestRouter } from "./routes/calendar-test-endpoints";
 import assessment360DebugRouter from "./routes/assessment-360-debug";
+import { scheduledCronJobs } from "./services/cron-scheduler";
 
 const app = express();
 
@@ -181,4 +182,7 @@ if (app.get("env") === "development") {
   server.listen(port, "0.0.0.0", () => {
     log(`Server is running on port ${port}`);
   });
+
+  scheduledCronJobs()
+
 })();

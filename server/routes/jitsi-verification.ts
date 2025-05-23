@@ -28,7 +28,6 @@ router.post('/api/jitsi/verify-token', async (req, res) => {
     // Get the Jitsi credentials from environment variables
     const appId = process.env.VITE_JAAS_APP_ID;
     const jwtKey = process.env.JAAS_PRIVATE_KEY;
-    
     if (!appId || !jwtKey) {
       return res.status(500).json({
         success: false,
