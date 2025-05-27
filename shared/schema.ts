@@ -726,10 +726,16 @@ export const sessionFeedback = pgTable(
     id: serial("id").primaryKey(),
     sessionId: integer("session_id")
       .notNull()
-      .references(() => coachingSessions.id),
+      .references(() => coachingSessions.id, {
+                   onDelete: 'cascade',    // or 'RESTRICT', 'SET NULL', 'NO ACTION'
+                   onUpdate: 'cascade',    // same options as onDelete
+                 }),
     userId: integer("user_id")
       .notNull()
-      .references(() => users.id),
+      .references(() => users.id,{
+                    onDelete: 'cascade',    // or 'RESTRICT', 'SET NULL', 'NO ACTION'
+                    onUpdate: 'cascade',    // same options as onDelete
+                  }),
     // Rating fields
     overallRating: smallint("overall_rating").notNull(), // 1 to 5
 

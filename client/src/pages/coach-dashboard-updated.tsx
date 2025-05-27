@@ -2268,7 +2268,7 @@ const SessionsTab: React.FC<{
             </div>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {filteredSessions && filteredSessions.length > 0 ? (
               filteredSessions.map((session) => (
                 <CoachingSessionCard
@@ -2285,6 +2285,7 @@ const SessionsTab: React.FC<{
                     notes: session.notes === null ? undefined : session.notes,
                     // Always use internal meeting URL format for consistency across the application
                     meetingUrl: `/coaching/sessions/${session.id}/meeting`,
+                    meetingNeedsUpdate:session.meetingNeedsUpdate,
                     meetingType: session.meetingType || "jitsi",
                     userId: session.userId,
                     coachId: session.coachId,

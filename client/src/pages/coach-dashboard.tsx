@@ -848,7 +848,7 @@ export default function CoachDashboard() {
   
   // Extract the data from the responses
   const coachProfile = coachProfileResponse?.success ? coachProfileResponse.data : null;
-  const coachSessions = coachSessionsResponse?.success ? coachSessionsResponse.data : null;
+  const CoachingSession = coachSessionsResponse?.success ? coachSessionsResponse.data : null;
   const sessionNotes = coachNotesResponse?.success ? coachNotesResponse.data : null;
   
   // Handle errors with useEffect to avoid re-renders

@@ -110,7 +110,7 @@ feedbackRouter.post("/send", requireAuth, async (req, res) => {
   if (!user) {
     return res.status(404).json({ success: false, message: "User not found" });
   }
-  if (ADMIN_EMAILS.length && ADMIN_EMAILS.includes(user.email)) {
+  if (ADMIN_EMAILS.length && ADMIN_EMAILS.includes(user?.email)) {
     return res
       .status(200)
       .json({ success: true, message: "Skipped feedback for admin" });

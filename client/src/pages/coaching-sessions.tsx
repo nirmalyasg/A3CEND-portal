@@ -7,8 +7,9 @@ import {
 import { formatDateForDateTimeInput } from "@shared/timezone";
 import { useCoachCheck } from "@/components/coaching/coach-check";
 import { CancelSessionButton } from "@/components/coaching/CancelSessionButton";
-
-// Define User interface for client-side operations
+import { Calendar as CalendarComponent } from "@/components/ui/calendar";
+import { Badge } from "@/components/ui/badge";// Define User interface for client-side operations
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 interface User {
   id: number;
   displayName: string;
@@ -84,12 +85,19 @@ import {
   Eye,
   ClipboardList,
   User,
+  CalendarDays,
+  List,
+  Search,
+  X,
+  SearchX,
+  CalendarClock,
 } from "lucide-react";
 import { format, parseISO, isFuture, isPast } from "date-fns";
 import { z } from "zod";
 import { Link, useParams } from "react-router-dom";
+import { cn } from "@/lib/utils";
 
-function getStatusColor(status: string) {
+export function getStatusColor(status: string) {
   switch (status.toLowerCase()) {
     case "scheduled":
       return "bg-blue-100 text-blue-800";
@@ -203,8 +211,7 @@ function SessionCard({
   const creator = session.creator;
 
   // Enhanced debugging to understand how admin scheduling is detected
-  console.log("Session details:", session,
-              {
+  console.log("Session details:", session, {
     sessionId: session.id,
     userId: session.userId,
     createdBy: session.createdBy,
@@ -734,7 +741,7 @@ export function ScheduleSessionForm({
       notes: "",
       topic: "",
       meetingType: "jitsi",
-    }
+    },
   });
 
   // Fetch the list of coaches (only for admin users)
@@ -925,12 +932,12 @@ export function ScheduleSessionForm({
         setIsTimeSlotValid(true);
         return;
       }
-      console.log("availableTimeSlots",availableTimeSlots)
-      if(!availableTimeSlots?.length)return
+      console.log("availableTimeSlots", availableTimeSlots);
+      if (!availableTimeSlots?.length) return;
       // Check if selected time is in available slots
-      const isValid = availableTimeSlots.some((slot,i) => {
+      const isValid = availableTimeSlots.some((slot, i) => {
         const slotTime = new Date(slot).getTime();
-        const selectedTime = new Date(scheduledAt).getTime(); 
+        const selectedTime = new Date(scheduledAt).getTime();
         // Allow a 5-minute window for matching
         return Math.abs(slotTime - selectedTime) < 5 * 60 * 1000;
       });
@@ -940,7 +947,7 @@ export function ScheduleSessionForm({
       console.error("Error validating time slot:", error);
       setIsTimeSlotValid(true); // Fallback to allowing any time
     }
-  }, [selectedCoach, availableTimeSlots, form, form.watch('scheduledAt')]);
+  }, [selectedCoach, availableTimeSlots, form, form.watch("scheduledAt")]);
 
   const createMutation = useMutation({
     mutationFn: async (data: SessionFormValues & { userId?: number }) => {
@@ -1389,8 +1396,6 @@ export function EditSessionForm({
     },
   });
 
-  
-
   const { data: coachAvailability, isLoading: loadingAvailability } = useQuery<{
     success: boolean;
     data: CoachAvailability;
@@ -1425,17 +1430,17 @@ export function EditSessionForm({
             `[DEBUG] Slot ${slot.date} ${slot.startTime} has status: ${slot.status}`,
           );
         });
-        const formatDate = (slot:AvailabilitySlot)=>{
+        const formatDate = (slot: AvailabilitySlot) => {
           const dateStr = slot.date;
           const startTime = slot.startTime;
           return `${dateStr}T${startTime}`;
-        }
+        };
         // Filter to only include slots with status 'available'
         const filteredSlots = availability.availabilitySlots.filter((slot) => {
           //this slot is the one we are editing, so we need to include it
           //in available slots even if it is booked
-          if(formatDate(slot)===formattedDate){
-            return true
+          if (formatDate(slot) === formattedDate) {
+            return true;
           }
           // Strict checking for available status only - exclude booked or tentative
           const isSlotAvailable = slot.status === "available";
@@ -1449,7 +1454,7 @@ export function EditSessionForm({
 
         filteredSlots.forEach((slot) => {
           // Create datetime string in format YYYY-MM-DDThh:mm
-          const datetimeStr = formatDate(slot)
+          const datetimeStr = formatDate(slot);
           availableSlots.push(datetimeStr);
         });
       }
@@ -1599,11 +1604,14 @@ export function EditSessionForm({
     },
   });
   const onSubmit = (data: EditSessionValues) => {
-    if(new Date(data.scheduledAt) < new Date() && data.status==='scheduled'){
+    if (
+      new Date(data.scheduledAt) < new Date() &&
+      data.status === "scheduled"
+    ) {
       form.setError("scheduledAt", {
         message: "Date is in the past. It cannot be book.",
       });
-     return
+      return;
     }
     if (
       availableTimeSlots?.length &&
@@ -1617,7 +1625,12 @@ export function EditSessionForm({
     updateMutation.mutate(data);
   };
 
-  console.log("[Edit Session] scheduledAt slots:",form.getValues('scheduledAt'),availableTimeSlots,coachAvailability?.data?.availabilitySlots)
+  console.log(
+    "[Edit Session] scheduledAt slots:",
+    form.getValues("scheduledAt"),
+    availableTimeSlots,
+    coachAvailability?.data?.availabilitySlots,
+  );
   if (selectedCoach && loadingAvailability) {
     return (
       <div className="flex justify-center items-center space-x-2 mt-2">
@@ -1625,7 +1638,7 @@ export function EditSessionForm({
       </div>
     );
   }
-   
+
   return (
     <Form {...form}>
       <form
@@ -1843,6 +1856,18 @@ export default function CoachingSessionsPage({
     useState<CoachingSession | null>(null);
   const [coachFilter, setCoachFilter] = useState<string>(coachId || "all");
   const [learnerFilter, setLearnerFilter] = useState<string>("all");
+  const [timeFilter, setTimeFilter] = useState<"upcoming" | "past" | "all">(
+    "upcoming",
+  );
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "confirmed" | "cancelled"
+  >("all");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [viewMode, setViewMode] = useState<"calendar" | "list">("calendar");
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(
+    new Date(),
+  );
+  const [selectedMonth, setSelectedMonth] = useState<Date>(new Date());
 
   // Fetch user's coaching sessions
   const { data: sessionsResponse, isLoading: loadingSessions } = useQuery<{
@@ -1966,7 +1991,361 @@ export default function CoachingSessionsPage({
       </DashboardLayout>
     );
   }
+  const getDateStr = (date: Date): string => {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  };
+  // Filter sessions as before for the list view
+  const filteredSessions = sessions
+    ?.filter((session) => {
+      // Filter by time
+      const sessionDate = new Date(session.scheduledAt);
+      const now = new Date();
 
+      if (timeFilter === "upcoming" && sessionDate < now) return false;
+      if (timeFilter === "past" && sessionDate >= now) return false;
+
+      // Filter by status - By default don't show cancelled sessions unless explicitly selected
+      if (statusFilter === "cancelled") {
+        // Only show cancelled sessions when specifically selected
+        if (session.status !== "cancelled") return false;
+      } else if (statusFilter === "confirmed") {
+        // When 'confirmed' is selected, don't show cancelled sessions
+        if (session.status === "cancelled") return false;
+      } else {
+        // When 'all' is selected in the dropdown, we still don't show cancelled sessions by default
+        // Only show non-cancelled sessions unless user specifically selects to see cancelled ones
+        if (session.status === "cancelled") return false;
+      }
+
+      // Filter by search term (topic or learner name)
+      if (searchTerm) {
+        const searchLower = searchTerm.toLowerCase();
+        const learnerName =
+          session.user?.displayName || session.user?.username || "";
+        const matchesTopic = session?.topic
+          ?.toLowerCase()
+          .includes(searchLower);
+        const matchesLearner = learnerName.toLowerCase().includes(searchLower);
+
+        if (!matchesTopic && !matchesLearner) {
+          return false;
+        }
+      }
+
+      return true;
+    })
+    .sort((a, b) => {
+      if (timeFilter === "upcoming" || timeFilter === "all") {
+        return (
+          new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime()
+        );
+      } else {
+        return (
+          new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime()
+        );
+      }
+    });
+  const createCalendarEvents = () => {
+    const events: {
+      date: Date;
+      title: string;
+      type: "session" | "availability";
+      status: string;
+      sessionId?: number;
+      startTime: string;
+      endTime: string;
+      learnerName?: string;
+      learnerImage?: string;
+    }[] = [];
+
+    // Add coaching sessions to events
+    if (sessions) {
+      sessions.forEach((session) => {
+        const sessionDate = new Date(session.scheduledAt);
+        // Only include sessions in the filter criteria
+        const isPast = sessionDate < new Date();
+
+        if (
+          (timeFilter === "upcoming" && !isPast) ||
+          (timeFilter === "past" && isPast) ||
+          timeFilter === "all"
+        ) {
+          // Apply the same cancelled session filtering as in the list view
+          let includeBasedOnStatus = false;
+
+          if (statusFilter === "cancelled") {
+            // Only show cancelled sessions when specifically selected
+            includeBasedOnStatus = session.status === "cancelled";
+          } else if (statusFilter === "confirmed") {
+            // When 'confirmed' is selected, don't show cancelled sessions
+            includeBasedOnStatus = session.status !== "cancelled";
+          } else {
+            // When 'all' is selected in the dropdown, we still don't show cancelled sessions by default
+            includeBasedOnStatus = session.status !== "cancelled";
+          }
+
+          if (includeBasedOnStatus) {
+            // Build the title, including search term filtering
+            const title = session.topic || "";
+            const learnerName = session.user?.displayName || "Unknown Learner";
+
+            if (
+              searchTerm &&
+              !title.toLowerCase().includes(searchTerm.toLowerCase()) &&
+              !learnerName.toLowerCase().includes(searchTerm.toLowerCase())
+            ) {
+              return; // Skip this session if search term doesn't match
+            }
+
+            // Extract hours and minutes from the scheduled time
+            const hours = sessionDate.getHours();
+            const minutes = sessionDate.getMinutes();
+            const startTime = `${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}`;
+
+            // Calculate end time based on duration
+            const endDate = new Date(sessionDate);
+            endDate.setMinutes(endDate.getMinutes() + session.duration);
+            const endHours = endDate.getHours();
+            const endMinutes = endDate.getMinutes();
+            const endTime = `${endHours.toString().padStart(2, "0")}:${endMinutes.toString().padStart(2, "0")}`;
+
+            events.push({
+              date: sessionDate,
+              title: session.topic || "",
+              type: "session",
+              status: session.status,
+              sessionId: session.id,
+              startTime,
+              endTime,
+              learnerName,
+              learnerImage: session.user?.profileImage,
+            });
+          }
+        }
+      });
+    }
+
+    return events;
+  };
+
+  const calendarEvents = createCalendarEvents();
+
+  // Group events by date for the calendar view
+  const eventsByDate = calendarEvents.reduce(
+    (acc, event) => {
+      const dateStr = getDateStr(event.date);
+      if (!acc[dateStr]) {
+        acc[dateStr] = [];
+      }
+      acc[dateStr].push(event);
+      return acc;
+    },
+    {} as Record<string, typeof calendarEvents>,
+  );
+  // Get sessions for the selected date
+  const getSessionsForDate = (date: Date | undefined) => {
+    if (!date) return [];
+
+    const dateStr = getDateStr(date);
+    return eventsByDate[dateStr] || [];
+  };
+  // Format dates for display
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return (
+      date.toLocaleDateString() +
+      " at " +
+      date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    );
+  };
+
+  const selectedDateEvents = getSessionsForDate(selectedDate);
+
+  // Function to render calendar day cells with event indicators
+  const renderDayContents = (day: Date) => {
+    // Use UTC methods to avoid timezone issues when getting date string
+    const dateStr = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+    const dayEvents = eventsByDate[dateStr] || [];
+
+    // Check if there are any events on this day
+    const hasEvents = dayEvents.length > 0;
+
+    // Count session and availability events
+    const sessionCount = dayEvents.filter((e) => e.type === "session").length;
+    const availabilityCount = dayEvents.filter(
+      (e) => e.type === "availability",
+    ).length;
+
+    return (
+      <div className="h-full w-full">
+        <div>{day.getDate()}</div>
+        {hasEvents && (
+          <div className="flex gap-1 mt-1">
+            {sessionCount > 0 && (
+              <div
+                className="h-1.5 w-1.5 rounded-full bg-primary"
+                title={`${sessionCount} session(s)`}
+              />
+            )}
+            {availabilityCount > 0 && (
+              <div
+                className="h-1.5 w-1.5 rounded-full bg-green-500"
+                title={`${availabilityCount} available slot(s)`}
+              />
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  // Render a session card for both calendar and list views
+  const renderSessionCard = (session: CoachingSession) => {
+    const sessionDate = new Date(session.scheduledAt);
+    const isPast = sessionDate < new Date();
+    const isCancelled = session.status === "cancelled";
+
+    // For sessions that will appear in the top section
+    const now = new Date();
+    const meetingStartWindow = new Date(sessionDate);
+    meetingStartWindow.setMinutes(meetingStartWindow.getMinutes() - 15);
+
+    const meetingEndWindow = new Date(sessionDate);
+    meetingEndWindow.setMinutes(
+      meetingEndWindow.getMinutes() + session.duration + 30,
+    );
+
+    const canJoinMeeting =
+      now >= meetingStartWindow &&
+      now <= meetingEndWindow &&
+      session.status === "scheduled";
+
+    // Always use the internal meeting URL for consistency
+    const internalMeetingUrl = `/coaching/sessions/${session.id}/meeting`;
+
+    // Always use the internal embedded JaaS meeting page
+    const effectiveMeetingUrl = internalMeetingUrl;
+
+    return (
+      <div
+        key={session.id}
+        className={cn(
+          "border rounded-lg p-4 transition-all hover:border-primary/50",
+          isCancelled
+            ? "border-red-200 bg-red-50/50"
+            : isPast
+              ? "border-gray-200"
+              : "border-primary/20 bg-primary/5",
+        )}
+      >
+        <div className="flex items-start justify-between">
+          <div>
+            <div className="flex items-center gap-2">
+              <h4 className="font-medium">{session.topic}</h4>
+              {isCancelled && <Badge variant="destructive">Cancelled</Badge>}
+              {!isCancelled && isPast && (
+                <Badge variant="outline">Completed</Badge>
+              )}
+              {!isCancelled && !isPast && (
+                <Badge
+                  variant="outline"
+                  className="bg-green-50 text-green-700 border-green-200"
+                >
+                  Upcoming
+                </Badge>
+              )}
+            </div>
+            <p className="text-sm text-muted-foreground mt-1">
+              {formatDate(session.scheduledAt)} • {session.duration} min
+            </p>
+          </div>
+
+          <Link to={`/coaching/sessions/${session.id}`}>
+            <Button variant="ghost" size="sm">
+              <Eye className="h-4 w-4 mr-1" />
+              Details
+            </Button>
+          </Link>
+        </div>
+
+        <div className="mt-3 pt-3 border-t flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Avatar className="h-6 w-6">
+              <AvatarImage
+                src={session.user?.profileImage || ""}
+                alt={session.user?.displayName || session?.user?.username || "Learner"}
+              />
+              <AvatarFallback>
+                {session.user?.displayName
+                  ? session.user.displayName.charAt(0)
+                  : session.user?.username
+                    ? session?.user?.username?.charAt(0)
+                    : "L"}
+              </AvatarFallback>
+            </Avatar>
+            <span className="text-sm">
+              {session.user?.displayName ||
+                session.user?.displayName ||
+                session.user?.username ||
+                "Unknown Learner"}
+            </span>
+          </div>
+
+          {!isPast && !isCancelled && canJoinMeeting && (
+            <Button size="sm" variant="default" asChild>
+              <Link to={effectiveMeetingUrl}>
+                <span className="flex items-center gap-1">
+                  <Video className="h-4 w-4 mr-1" />
+                  Join Session
+                </span>
+              </Link>
+            </Button>
+          )}
+        </div>
+      </div>
+    );
+  };
+  // Render event card for calendar day view (includes both sessions and availability slots)
+  const renderEventCard = (event: (typeof calendarEvents)[0]) => {
+    if (event.type === "session") {
+      // Find the matching session
+      const session = sessions?.find((s) => s.id === event.sessionId);
+      if (session) {
+        return (
+          <div key={`session-${event.sessionId}`} className="mb-2">
+            {renderSessionCard(session)}
+          </div>
+        );
+      }
+      return null;
+    } else {
+      // Render availability slot
+      return (
+        <div
+          key={`avail-${event.date.toISOString()}-${event.startTime}`}
+          className="border rounded-lg p-4 mb-2 bg-green-50 border-green-200"
+        >
+          <div className="flex items-start justify-between">
+            <div>
+              <div className="flex items-center gap-2">
+                <h4 className="font-medium">Available Slot</h4>
+                <Badge
+                  variant="outline"
+                  className="bg-green-100 text-green-700 border-green-300"
+                >
+                  Available
+                </Badge>
+              </div>
+              <p className="text-sm text-muted-foreground mt-1">
+                {format(event.date, "E, MMM d")} • {event.startTime} -{" "}
+                {event.endTime}
+              </p>
+            </div>
+          </div>
+        </div>
+      );
+    }
+  };
   return (
     <DashboardLayout initialActiveSection={activeSection}>
       <div className="container py-6">
@@ -2075,8 +2454,201 @@ export default function CoachingSessionsPage({
             )}
           </DialogContent>
         </Dialog>
+        <div className="bg-white py-6 px-4 rounded-md shadow-sm border">
+          <div className="flex flex-col sm:flex-row items-center gap-3 mb-6">
+            <div className="flex items-center gap-2">
+              {/* Add a view toggle for calendar/list */}
+              <div className="flex rounded-md overflow-hidden border">
+                <Button
+                  variant={viewMode === "calendar" ? "default" : "outline"}
+                  size="sm"
+                  className="rounded-none rounded-l-md"
+                  onClick={() => setViewMode("calendar")}
+                >
+                  <CalendarDays className="h-4 w-4 mr-1.5" />
+                  Calendar
+                </Button>
+                <Button
+                  variant={viewMode === "list" ? "default" : "outline"}
+                  size="sm"
+                  className="rounded-none rounded-r-md"
+                  onClick={() => setViewMode("list")}
+                >
+                  <List className="h-4 w-4 mr-1.5" />
+                  List
+                </Button>
+              </div>
 
-        <Tabs defaultValue="upcoming" className="space-y-4">
+              <Select
+                value={timeFilter}
+                onValueChange={(value) => setTimeFilter(value as any)}
+              >
+                <SelectTrigger className="w-[130px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="upcoming">Upcoming</SelectItem>
+                  <SelectItem value="past">Past</SelectItem>
+                  <SelectItem value="all">All Sessions</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Select
+                value={statusFilter}
+                onValueChange={(value) => setStatusFilter(value as any)}
+              >
+                <SelectTrigger className="w-[130px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="confirmed">Confirmed</SelectItem>
+                  <SelectItem value="cancelled">Cancelled</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="relative w-full sm:w-auto">
+              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search sessions..."
+                className="pl-8 w-full sm:w-[200px]"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+              {searchTerm && (
+                <X
+                  className="absolute right-2 top-2.5 h-4 w-4 text-muted-foreground cursor-pointer hover:text-foreground"
+                  onClick={() => setSearchTerm("")}
+                />
+              )}
+            </div>
+          </div>
+
+          {viewMode === "calendar" ? (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="md:col-span-2">
+                <CalendarComponent
+                  mode="single"
+                  selected={selectedDate}
+                  onSelect={setSelectedDate}
+                  className="rounded-md border"
+                  month={selectedMonth}
+                  onMonthChange={setSelectedMonth}
+                  modifiers={{
+                    hasEvents: (date) => {
+                      const dateStr = getDateStr(date);
+                      return !!eventsByDate[dateStr];
+                    },
+                  }}
+                  modifiersClassNames={{
+                    hasEvents: "font-medium text-primary",
+                  }}
+                  components={{
+                    Day: (props) => {
+                      const { date, displayMonth } = props;
+                      const isSelected =
+                        selectedDate &&
+                        date.getDate() === selectedDate.getDate() &&
+                        date.getMonth() === selectedDate.getMonth() &&
+                        date.getFullYear() === selectedDate.getFullYear();
+
+                      return (
+                        <div
+                          onClick={() => setSelectedDate(date)}
+                          className={cn(
+                            "h-9 w-9 p-0 font-normal text-center cursor-pointer rounded-md relative",
+                            isSelected
+                              ? "bg-primary text-primary-foreground"
+                              : "hover:bg-accent",
+                            date.getMonth() !== displayMonth.getMonth() &&
+                              "text-muted-foreground opacity-50",
+                          )}
+                        >
+                          {renderDayContents(date)}
+                        </div>
+                      );
+                    },
+                  }}
+                />
+
+                <div className="mt-4 flex gap-4 text-sm">
+                  <div className="flex items-center">
+                    <div className="h-3 w-3 rounded-full bg-primary mr-2" />
+                    <span>Coaching Sessions</span>
+                  </div>
+                  {/* <div className="flex items-center">
+                    <div className="h-3 w-3 rounded-full bg-green-500 mr-2" />
+                    <span>Available Slots</span>
+                  </div> */}
+                </div>
+              </div>
+
+              <div className="border rounded-md p-4">
+                {selectedDate ? (
+                  <>
+                    <h3 className="font-bold text-md mb-4">
+                      {format(selectedDate, "EEEE, MMMM d, yyyy")}
+                    </h3>
+
+                    {selectedDateEvents.length > 0 ? (
+                      <div className="space-y-3">
+                        {selectedDateEvents.map((event) =>
+                          renderEventCard(event),
+                        )}
+                      </div>
+                    ) : (
+                      <div className="text-center py-8">
+                        <CalendarClock className="h-12 w-12 text-muted-foreground/60 mx-auto mb-3" />
+                        <h4 className="font-medium mb-1">
+                          No sessions on this day
+                        </h4>
+                        <p className="text-sm text-muted-foreground">
+                          Select another day or add availability slots
+                        </p>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="text-center py-8">
+                    <Calendar className="h-12 w-12 text-muted-foreground/60 mx-auto mb-3" />
+                    <h4 className="font-medium mb-1">Select a date</h4>
+                    <p className="text-sm text-muted-foreground">
+                      Choose a date to view sessions and availability
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {filteredSessions && filteredSessions.length > 0 ? (
+                filteredSessions.map((session) => (
+                  <SessionCard
+                    key={session.id}
+                    session={session}
+                    onEditSession={handleEditSession}
+                  />
+                ))
+              ) : (
+                <div className="text-center py-12">
+                  <SearchX className="h-12 w-12 text-muted-foreground/60 mx-auto mb-3" />
+                  <h3 className="text-lg font-medium mb-1">
+                    No sessions found
+                  </h3>
+                  <p className="text-muted-foreground">
+                    {searchTerm
+                      ? "Try adjusting your search or filters"
+                      : timeFilter === "upcoming"
+                        ? "You have no upcoming coaching sessions"
+                        : "No past sessions found"}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+        {/* <Tabs defaultValue="upcoming" className="space-y-4">
           <TabsList>
             <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
             <TabsTrigger value="past">Past</TabsTrigger>
@@ -2140,7 +2712,7 @@ export default function CoachingSessionsPage({
               </div>
             )}
           </TabsContent>
-        </Tabs>
+        </Tabs> */}
       </div>
     </DashboardLayout>
   );
