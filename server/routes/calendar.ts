@@ -612,7 +612,7 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
             email: a.email
           }))
         };
-
+      
         // Update coaching session with meeting details
         // Store both the Jitsi room name (for the component) and the in-app URL (for navigation)
         await pool.query(`
@@ -712,6 +712,7 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
           sessionId
         ]);
 
+      
         // Send calendar invites
         const result = await sendCalendarInvite(calendarEvent);
 

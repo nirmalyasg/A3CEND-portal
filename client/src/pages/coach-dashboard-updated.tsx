@@ -2,7 +2,13 @@ import React, { useEffect, useState, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
-import { Navigate, Link, useLocation, useNavigate } from "react-router-dom";
+import {
+  Navigate,
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -25,6 +31,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ModeToggle } from "@/components/mode-toggle";
+import { CalendarIntegration } from "@/components/calendar/calendar-integration";
 import {
   Select,
   SelectContent,
@@ -46,6 +54,7 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   AlertDialog,
@@ -59,7 +68,19 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { format } from "date-fns";
+import { Switch } from "@/components/ui/switch";
 
+import {
+  Form,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormControl,
+  FormMessage,
+} from "@/components/ui/form";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
 // Define coach-learner assignment interface for type checking
 interface CoachLearnerAssignment {
   id: number;
@@ -128,12 +149,16 @@ import {
   BarChart2,
   Zap,
   List,
+  BrainCircuit,
+  BookCheck,
 } from "lucide-react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import CoacheesTab from "@/components/coaching/coachees-tab";
 import { cn } from "@/lib/utils";
 import { CoachingSession } from "@shared/schema";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { SessionResults } from "./avatar-simulator/results/page";
+import { SessionAnalysisResults } from "./avatar-simulator/session-results/page";
 
 // Define types for the API responses
 interface ApiResponse<T> {
@@ -142,7 +167,7 @@ interface ApiResponse<T> {
   message?: string;
 }
 
-interface CoachProfile {
+export interface CoachProfile {
   id: number;
   name: string;
   email: string;
@@ -357,6 +382,23 @@ const createCoachNavSections = (
         },
       ],
     },
+    {
+      id: "avatar",
+      label: "Practice",
+      icon: BrainCircuit,
+      items: [
+        {
+          to: "/coach-dashboard?tab=avatar",
+          onClick: (e) => {
+            if (e) e.preventDefault();
+            setTabFn("avatar");
+          },
+          label: "Results",
+          icon: BookCheck,
+          active: activeTab === "avatar",
+        },
+      ],
+    },
   ];
 };
 
@@ -481,7 +523,7 @@ const ProfileTab: React.FC<ProfileTabProps> = ({
   return (
     <div className="space-y-6">
       {/* The dialog for adding new availability slots has been moved to the parent component */}
-
+      {/* <ModeToggle /> */}
       <div className="bg-white rounded-md shadow-sm border">
         {/* Coach profile header - similar to the admin view */}
         <div className="flex flex-col md:flex-row md:items-start p-4 md:p-6 gap-6 relative">
@@ -1353,6 +1395,146 @@ const StarRating = ({ rating }: { rating: number }) => {
   );
 };
 
+export function InviteLearnerDialog({
+  coachProfile,
+}: {
+  coachProfile: CoachProfile;
+}) {
+  const coachId = coachProfile?.id;
+
+  const InviteSchema = z.object({
+    email: z.string().email(),
+    name: z.string().optional(),
+    message: z.string().optional(),
+  });
+
+  type InviteFormValues = z.infer<typeof InviteSchema>;
+  const [open, setOpen] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const { toast } = useToast();
+  const form = useForm<InviteFormValues>({
+    resolver: zodResolver(InviteSchema),
+    defaultValues: {
+      email: "",
+      name: "",
+      message: "",
+    },
+  });
+
+  const onSubmit = async (data: InviteFormValues) => {
+    try {
+      setIsSending(true);
+      const res = await fetch("/api/coach-learner-invites", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          ...data,
+          coachId,
+          coachName: coachProfile?.name || "",
+        }),
+      });
+
+      if (res.ok) {
+        setOpen(false);
+        form.reset();
+        toast({
+          title: "Invite Sent",
+          description: "The invite has been sent successfully",
+          variant: "default",
+        });
+      } else {
+        console.error("Failed to send invite");
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to send invite",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        {/* <Button className="bg-white border-[#fa6793]/30 text-[#fa6793] hover:bg-[#fa6793]/5">
+          <Mail className="h-4 w-4" />
+Invite Learner
+        </Button> */}
+        <Card
+          className="border-[#04aac4]/10 hover:border-[#04aac4]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#04aac4]/5"
+         >
+          <CardContent className="p-4 flex items-center">
+            <div className="h-12 w-12 rounded-full bg-[#04aac4]/10 flex items-center justify-center mr-4">
+              <Mail className="h-6 w-6 text-[#04aac4]" />
+            </div>
+            <div>
+              <h3 className="font-medium mb-1">Invite Learner</h3>
+              <p className="text-sm text-muted-foreground">
+                Invite to your coaching sessions
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Invite a Learner</DialogTitle>
+        </DialogHeader>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Email</FormLabel>
+                  <FormControl>
+                    <Input placeholder="name@example.com" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Name (optional)</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Learner's name" {...field} />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="message"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Message (optional)</FormLabel>
+                  <FormControl>
+                    <Textarea placeholder="Write a short message…" {...field} />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+            <Button type="submit" className="w-full">
+              Send Invite
+              {isSending && <LoadingSpinner className="ml-2" />}
+            </Button>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 // Dashboard Tab Component
 const DashboardTab: React.FC<{
   coachProfile: CoachProfile | null;
@@ -1365,7 +1547,6 @@ const DashboardTab: React.FC<{
   >({
     queryKey: ["/api/feedback/rating"],
   });
-  console.log("Rating data:", data);
   return (
     <div className="space-y-6">
       {/* Enhanced Welcome card with the specified color theme */}
@@ -1407,19 +1588,84 @@ const DashboardTab: React.FC<{
               </div>
             </div>
             <div className="ml-auto mt-4 md:mt-0 hidden md:block">
-              <Button
+              {/* <Button
                 variant="outline"
                 className="bg-white border-[#fa6793]/30 text-[#fa6793] hover:bg-[#fa6793]/5"
                 onClick={() => setActiveTab("availability")}
               >
                 <Clock className="h-4 w-4 mr-2" />
                 Manage Availability
-              </Button>
+              </Button> */}
+               
             </div>
           </div>
         </CardContent>
       </Card>
+       
+      <Card className="border shadow-sm">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-lg flex items-center">
+            <Zap className="h-5 w-5 mr-2 text-[#fa6793]" />
+            Quick Actions
+          </CardTitle>
+        </CardHeader>
+        
+        <CardContent>
+          <div className="grid grid-cols-1 gap-4">
+            <InviteLearnerDialog coachProfile={coachProfile} />
+            <Card
+              className="border-[#fa6793]/10 hover:border-[#fa6793]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#fa6793]/5"
+              onClick={() => setActiveTab("availability")}
+            >
+              <CardContent className="p-4 flex items-center">
+                <div className="h-12 w-12 rounded-full bg-[#fa6793]/10 flex items-center justify-center mr-4">
+                  <CalendarClock className="h-6 w-6 text-[#fa6793]" />
+                </div>
+                <div>
+                  <h3 className="font-medium mb-1">Manage Availability</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Update your coaching slots
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
 
+            <Card
+              className="border-[#04aac4]/10 hover:border-[#04aac4]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#04aac4]/5"
+              onClick={() => setActiveTab("sessions")}
+            >
+              <CardContent className="p-4 flex items-center">
+                <div className="h-12 w-12 rounded-full bg-[#04aac4]/10 flex items-center justify-center mr-4">
+                  <CalendarIcon className="h-6 w-6 text-[#04aac4]" />
+                </div>
+                <div>
+                  <h3 className="font-medium mb-1">View Sessions</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Manage upcoming sessions
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card
+              className="border-[#028096]/10 hover:border-[#028096]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#028096]/5"
+              onClick={() => setActiveTab("notes")}
+            >
+              <CardContent className="p-4 flex items-center">
+                <div className="h-12 w-12 rounded-full bg-[#028096]/10 flex items-center justify-center mr-4">
+                  <FileText className="h-6 w-6 text-[#028096]" />
+                </div>
+                <div>
+                  <h3 className="font-medium mb-1">Notes & Actions</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Review session notes
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </CardContent>
+      </Card>
       {/* Enhanced Coach Stats Card with theme colors */}
       <Card className="border shadow-sm">
         <CardHeader className="pb-2">
@@ -1497,7 +1743,8 @@ const DashboardTab: React.FC<{
       </Card>
 
       {/* Grid layout for side-by-side cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      {/* <div className="grid grid-cols-1 md:grid-cols-2 gap-6"> */}
+      <div className="">
         {/* Enhanced Upcoming sessions preview with theme colors */}
         <Card className="border shadow-sm">
           <CardHeader className="pb-2">
@@ -1627,72 +1874,9 @@ const DashboardTab: React.FC<{
                 </div>
               )}
           </CardContent>
-        </Card>Your Development Journey
-
-
-        {/* Enhanced quick actions with theme colors */}
-        <Card className="border shadow-sm">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-lg flex items-center">
-              <Zap className="h-5 w-5 mr-2 text-[#fa6793]" />
-              Quick Actions
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 gap-4">
-              <Card
-                className="border-[#fa6793]/10 hover:border-[#fa6793]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#fa6793]/5"
-                onClick={() => setActiveTab("availability")}
-              >
-                <CardContent className="p-4 flex items-center">
-                  <div className="h-12 w-12 rounded-full bg-[#fa6793]/10 flex items-center justify-center mr-4">
-                    <CalendarClock className="h-6 w-6 text-[#fa6793]" />
-                  </div>
-                  <div>
-                    <h3 className="font-medium mb-1">Manage Availability</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Update your coaching slots
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card
-                className="border-[#04aac4]/10 hover:border-[#04aac4]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#04aac4]/5"
-                onClick={() => setActiveTab("sessions")}
-              >
-                <CardContent className="p-4 flex items-center">
-                  <div className="h-12 w-12 rounded-full bg-[#04aac4]/10 flex items-center justify-center mr-4">
-                    <CalendarIcon className="h-6 w-6 text-[#04aac4]" />
-                  </div>
-                  <div>
-                    <h3 className="font-medium mb-1">View Sessions</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Manage upcoming sessions
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card
-                className="border-[#028096]/10 hover:border-[#028096]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#028096]/5"
-                onClick={() => setActiveTab("notes")}
-              >
-                <CardContent className="p-4 flex items-center">
-                  <div className="h-12 w-12 rounded-full bg-[#028096]/10 flex items-center justify-center mr-4">
-                    <FileText className="h-6 w-6 text-[#028096]" />
-                  </div>
-                  <div>
-                    <h3 className="font-medium mb-1">Notes & Actions</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Review session notes
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </CardContent>
         </Card>
+        {/* Your Development Journey */}
+        {/* Enhanced quick actions with theme colors */}
       </div>
     </div>
   );
@@ -2173,8 +2357,8 @@ const SessionsTab: React.FC<{
         </div>
 
         {viewMode === "calendar" ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="md:col-span-2">
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
+            <div className="md:col-span-3">
               <CalendarComponent
                 mode="single"
                 selected={selectedDate}
@@ -2231,7 +2415,7 @@ const SessionsTab: React.FC<{
               </div>
             </div>
 
-            <div className="border rounded-md p-4">
+            <div className="border rounded-md p-4 md:col-span-2">
               {selectedDate ? (
                 <>
                   <h3 className="font-bold text-md mb-4">
@@ -2285,7 +2469,7 @@ const SessionsTab: React.FC<{
                     notes: session.notes === null ? undefined : session.notes,
                     // Always use internal meeting URL format for consistency across the application
                     meetingUrl: `/coaching/sessions/${session.id}/meeting`,
-                    meetingNeedsUpdate:session.meetingNeedsUpdate,
+                    meetingNeedsUpdate: session.meetingNeedsUpdate,
                     meetingType: session.meetingType || "jitsi",
                     userId: session.userId,
                     coachId: session.coachId,
@@ -3424,6 +3608,123 @@ const NotesTab: React.FC<{
   );
 };
 
+// Calendar Settings Component
+export function CalendarSettings() {
+  const [settings, setSettings] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchSettings();
+  }, []);
+
+  const fetchSettings = async () => {
+    try {
+      const response = await fetch("/api/coach/calendar/settings");
+      const data = await response.json();
+      if (data.success) {
+        setSettings(data.data);
+      }
+    } catch (error) {
+      console.error("Error fetching settings:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const updateSettings = async (newSettings) => {
+    try {
+      const response = await fetch("/api/coach/calendar/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newSettings),
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        setSettings(newSettings);
+      }
+    } catch (error) {
+      console.error("Error updating settings:", error);
+    }
+  };
+
+  const syncCalendar = async () => {
+    try {
+      const response = await fetch("/api/coach/calendar/sync", {
+        method: "POST",
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        alert(
+          `Sync completed: ${data.data.slotsDetected} slots detected, ${data.data.slotsCreated} slots created`,
+        );
+      }
+    } catch (error) {
+      console.error("Error syncing calendar:", error);
+    }
+  };
+
+  if (loading) return <div>Loading...</div>;
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Calendar Integration Settings</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center space-x-2">
+            <Switch
+              checked={settings?.autoSyncEnabled || true}
+              onCheckedChange={(checked) =>
+                updateSettings({ ...settings, autoSyncEnabled: checked })
+              }
+            />
+            <Label>Enable automatic calendar sync</Label>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="bufferBefore">Buffer before (minutes)</Label>
+              <Input
+                id="bufferBefore"
+                type="number"
+                value={settings?.bufferBefore || 15}
+                onChange={(e) =>
+                  updateSettings({
+                    ...settings,
+                    bufferBefore: parseInt(e.target.value),
+                  })
+                }
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="bufferAfter">Buffer after (minutes)</Label>
+              <Input
+                id="bufferAfter"
+                type="number"
+                value={settings?.bufferAfter || 15}
+                onChange={(e) =>
+                  updateSettings({
+                    ...settings,
+                    bufferAfter: parseInt(e.target.value),
+                  })
+                }
+              />
+            </div>
+          </div>
+
+          <Button onClick={syncCalendar} className="w-full">
+            Sync Calendar Now
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 // Availability Tab Component
 const AvailabilityTab: React.FC<{
   coachProfile: CoachProfile | null;
@@ -3472,7 +3773,13 @@ const AvailabilityTab: React.FC<{
 }) => {
   // Add toast to component
   const { toast } = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
 
+  useEffect(() => {
+    if (searchParams.get("calendar") === "connected") {
+      setShowEditProfile(true);
+    }
+  }, [searchParams]);
   // Create handlers for dialog management within this component
   const handleNewSlotClick = () => {
     // Prepare for adding a new time slot
@@ -3488,8 +3795,7 @@ const AvailabilityTab: React.FC<{
     setShowRecurringSlotDialog(true);
   };
 
-  console.log("coachProfile?.availability", coachProfile?.availability);
-
+  console.log("coachProfile", coachProfile);
   return (
     <div className="space-y-6">
       <div className="bg-white p-6 rounded-md shadow-sm border">
@@ -3692,6 +3998,14 @@ const AvailabilityTab: React.FC<{
             </Card>
           )}
         </div>
+        <div className="mt-8">
+          {showEditProfile && process.env.NODE_ENV === "development" && (
+            <CalendarIntegration
+              coachProfile={coachProfile}
+              addAvailabilityMutation={addAvailabilityMutation}
+            />
+          )}
+        </div>
 
         <div className="mt-8">
           <h3 className="text-lg font-medium mb-4">
@@ -3716,6 +4030,9 @@ const AvailabilityTab: React.FC<{
                   // Create a truly unique key based on slot properties and index
                   // This will ensure React properly tracks which slots are being removed
                   const slotKey = `slot-${slot.date.replace(/-/g, "")}-${slot.startTime.replace(/:/g, "")}-${slot.endTime.replace(/:/g, "")}-${index}`;
+                  if (isPastSlot && !isBooked) {
+                    return null;
+                  }
 
                   return (
                     <div
@@ -3851,6 +4168,55 @@ const AvailabilityTab: React.FC<{
   );
 };
 
+const PracticeTab: React.FC<{
+  assignedLearners?: any[];
+}> = ({ assignedLearners = [] }) => {
+  console.log("assignedLearners", assignedLearners);
+  const [selectedLearner, setSelectedLearner] = useState<string>("all");
+  console.log("selectedLearner", selectedLearner);
+  return (
+    <div>
+      <div className="container mx-auto p-8">
+        <div className="mb-8">
+          <Select value={selectedLearner} onValueChange={setSelectedLearner}>
+            <SelectTrigger className="w-[180px]">
+              <SelectValue placeholder="Select Learner" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Learners</SelectItem>
+              {assignedLearners && assignedLearners.length > 0 ? (
+                assignedLearners.map(
+                  (assignment) =>
+                    assignment.learner && (
+                      <SelectItem
+                        key={assignment.learner.id}
+                        value={assignment.learner.id.toString()}
+                      >
+                        {assignment.learner.displayName ||
+                          assignment.learner.username ||
+                          assignment.learner.email ||
+                          `Learner ${assignment.learner.id}`}
+                      </SelectItem>
+                    ),
+                )
+              ) : (
+                <SelectItem value="none" disabled>
+                  No learners assigned
+                </SelectItem>
+              )}
+            </SelectContent>
+          </Select>
+        </div>
+        <h1 className="text-2xl font-bold mb-4">Session Context</h1>
+        <SessionResults
+          userId={
+            selectedLearner === "all" ? undefined : parseInt(selectedLearner)
+          }
+        />
+      </div>
+    </div>
+  );
+};
 export default function CoachDashboard() {
   const { user, isLoading } = useAuth();
   const { toast } = useToast();
@@ -3859,8 +4225,11 @@ export default function CoachDashboard() {
   const queryClient = useQueryClient();
 
   // Get the tab from URL query parameters if exists
-  const searchParams = new URLSearchParams(location.search);
+  // const searchParams = new URLSearchParams(location.search);
+  const [searchParams, setSearchParams] = useSearchParams();
+
   const tabFromUrl = searchParams.get("tab");
+  const transcriptId = searchParams.get("id");
 
   // State for tabs and forms
   // Default to "coachees" instead of "dashboard" since coach dashboard displays the coachees view
@@ -3959,7 +4328,7 @@ export default function CoachDashboard() {
   useEffect(() => {
     if (assignedLearnersResponse?.success) {
       console.log("Assigned learners loaded for coach ID:", coachProfile?.id);
-      console.log("Assigned learners data:", assignedLearnersResponse.data);
+
       console.log(
         "Number of assigned learners:",
         assignedLearnersResponse.data.length,
@@ -4172,14 +4541,23 @@ export default function CoachDashboard() {
     setActiveTab(tab);
 
     // Update the URL with the new tab parameter
-    const newSearchParams = new URLSearchParams(location.search);
-    newSearchParams.set("tab", tab);
-    navigate({ search: newSearchParams.toString() });
+    // const newSearchParams = new URLSearchParams(location.search);
+    // newSearchParams.set("tab", tab);
+    // newSearchParams.set("calendar", 'connected');
+    setSearchParams({ tab });
+    // navigate({ search: newSearchParams.toString() });
   };
 
   // Create the coach navigation sections with activeTab and our tab change handler
-  const coachNavSections = createCoachNavSections(activeTab, handleTabChange);
-
+  let coachNavSections = createCoachNavSections(activeTab, handleTabChange);
+  const isAvatarAllowed =
+    user.username === "nirmalyaiitkgp" ||
+    process.env.NODE_ENV === "development";
+  if (!isAvatarAllowed) {
+    coachNavSections = coachNavSections.filter(
+      (section) => section.id !== "avatar",
+    );
+  }
   // When a top menu item is clicked, select that section and update all UI components accordingly
   const handleTopMenuClick = (tab: string) => {
     console.log(`Top menu clicked: ${tab}`);
@@ -4289,7 +4667,7 @@ export default function CoachDashboard() {
       return;
     }
 
-    console.log("DELETE SLOT - Removing availability slot at index:", index);
+    console.log("DELETE SLOT - Removing availability slot", index);
     console.log(
       "DELETE SLOT - Current slots before removal:",
       JSON.stringify(coachProfile.availability.availabilitySlots),
@@ -4610,6 +4988,15 @@ export default function CoachDashboard() {
             toggleActionCompleteMutation={toggleActionCompleteMutation}
             assignedLearners={assignedLearners}
           />
+        )}
+        {activeTab === "avatar" && (
+          <>
+            {transcriptId ? (
+              <SessionAnalysisResults />
+            ) : (
+              <PracticeTab assignedLearners={assignedLearners} />
+            )}
+          </>
         )}
 
         {activeTab === "availability" && (

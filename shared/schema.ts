@@ -8,7 +8,9 @@ import {
   timestamp,
   smallint,
   unique,
-  on,uniqueIndex
+  on,
+  json,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { relations } from "drizzle-orm";
@@ -607,11 +609,11 @@ export const coaches = pgTable("coaches", {
   bio: text("bio").notNull(),
   briefProfile: text("brief_profile"), // Brief professional summary
   linkedinProfile: text("linkedin_profile"), // LinkedIn profile URL
-  certifications: text("certifications").array(), // Array of certification names/credentials
+  certifications: jsonb("certifications"), // Array of certification names/credentials
   expertiseAreas: text("expertise_areas").array(),
   languages: text("languages").array(),
-  education: text("education").array(), // Array of education details
-  specializations: text("specializations").array(), // Array of specialization areas
+  education: jsonb("education"), // Array of education details
+  specializations: jsonb("specializations"), // Array of specialization areas
   location: text("location").notNull(),
   profileImage: text("profile_image"),
   availability: jsonb("availability").$type<{
@@ -636,6 +638,89 @@ export const coaches = pgTable("coaches", {
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
 });
+export const coachCalendarSettings = pgTable("coach_calendar_settings", {
+  id: serial("id").primaryKey(),
+  coachId: integer("coach_id")
+    .references(() => coaches.id, { onDelete: "cascade", onUpdate: "cascade" })
+    .notNull()
+    .unique(),
+  slotDuration: integer("slot_duration").default(60),
+  autoSyncEnabled: boolean("auto_sync_enabled").default(true),
+  syncFrequency: integer("sync_frequency").default(60), // minutes
+  bufferBefore: integer("buffer_before").default(0), // minutes
+  bufferAfter: integer("buffer_after").default(0), // minutes
+  maxBookingAdvance: integer("max_booking_advance").default(30), // days advance we fetch calendar events
+  minBookingAdvance: integer("min_booking_advance").default(1), // days(not used)
+  startTime: text("start_time").default("09:00"),
+  endTime: text("end_time").default("17:00"),
+  workingHours: json("working_hours"),
+  blackoutDates: json("blackout_dates"),
+  availableTopics: json("available_topics"),
+  lastSyncAt: timestamp("last_sync_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+export const coachAvailabilitySlots = pgTable(
+  "coach_availability_slots",
+  {
+    id: serial("id").primaryKey(),
+    coachId: integer("coach_id")
+      .references(() => coaches.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      })
+      .notNull(),
+    // date: text("date").notNull(),
+    startTime: timestamp("start_time").notNull(),
+    endTime: timestamp("end_time").notNull(),
+    status: text("status").notNull(), // 'available', 'published', 'booked', 'blocked'
+    slotType: text("slot_type").notNull(), // 'calendar_free', 'manual', 'recurring'
+    
+    timezone: text("timezone").default("UTC"),
+    metadata: json("metadata"),
+    sessionId: integer("session_id").references(() => coachingSessions.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at").defaultNow(),
+    updatedAt: timestamp("updated_at").defaultNow(),
+  },
+  (table) => {
+    return {
+      uniqueCoachTimeSlot: uniqueIndex("unique_coach_time_slot").on(
+        table.coachId,
+        table.startTime,
+        table.endTime,
+      ),
+    };
+  },
+);
+export const calendarCredentials = pgTable(
+  "calendar_credentials",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .references(() => users.id, { onDelete: "cascade", onUpdate: "cascade" })
+      .notNull(),
+    provider: text("provider").notNull(), // 'google', 'microsoft'
+    accessToken: text("access_token").notNull(),
+    refreshToken: text("refresh_token"),
+    tokenExpiry: timestamp("token_expiry"),
+    refreshTokenExpiresAt: timestamp("refresh_token_expires_at"),
+    email: text("email"),
+    displayName: text("display_name"),
+    isActive: boolean("is_active").default(true),
+    createdAt: timestamp("created_at").defaultNow(),
+    updatedAt: timestamp("updated_at").defaultNow(),
+  },
+  (table) => {
+    return {
+      userProviderUnique: uniqueIndex("unique_user_provider").on(
+        table.userId,
+        table.provider,
+      ),
+    };
+  },
+);
 
 // Assessment types
 export const assessmentTypes = pgTable("assessment_types", {
@@ -727,15 +812,15 @@ export const sessionFeedback = pgTable(
     sessionId: integer("session_id")
       .notNull()
       .references(() => coachingSessions.id, {
-                   onDelete: 'cascade',    // or 'RESTRICT', 'SET NULL', 'NO ACTION'
-                   onUpdate: 'cascade',    // same options as onDelete
-                 }),
+        onDelete: "cascade", // or 'RESTRICT', 'SET NULL', 'NO ACTION'
+        onUpdate: "cascade", // same options as onDelete
+      }),
     userId: integer("user_id")
       .notNull()
-      .references(() => users.id,{
-                    onDelete: 'cascade',    // or 'RESTRICT', 'SET NULL', 'NO ACTION'
-                    onUpdate: 'cascade',    // same options as onDelete
-                  }),
+      .references(() => users.id, {
+        onDelete: "cascade", // or 'RESTRICT', 'SET NULL', 'NO ACTION'
+        onUpdate: "cascade", // same options as onDelete
+      }),
     // Rating fields
     overallRating: smallint("overall_rating").notNull(), // 1 to 5
 
@@ -754,8 +839,10 @@ export const sessionFeedback = pgTable(
   },
   (table) => {
     return {
-      // 👈 composite unique
-      sessionUserUnique: uniqueIndex('unique_session_user').on(table.sessionId, table.userId),
+      sessionUserUnique: uniqueIndex("unique_session_user").on(
+        table.sessionId,
+        table.userId,
+      ),
     };
   },
 );
@@ -912,6 +999,36 @@ export const coachLearnerAssignments = pgTable("coach_learner_assignments", {
   status: text("status").default("active").$type<"active" | "inactive">(),
   notes: text("notes"),
   updatedAt: timestamp("updated_at"),
+});
+import {
+  pgTable,
+  serial,
+  uuid,
+  text,
+  integer,
+  timestamp,
+} from "drizzle-orm/pg-core";
+
+export const coachLearnerInvites = pgTable("coach_learner_invites", {
+  id: serial("id").primaryKey(),
+  inviteId: uuid("invite_id").notNull().unique().defaultRandom(),
+  coachId: integer("coach_id").notNull().references(() => coaches.id, {
+    onDelete: "cascade",
+  }),
+  learnerId: integer("learner_id").references(() => users.id, {
+    onDelete: "set null",
+  }),
+  email: text("email").notNull().unique(),
+  name: text("name"),
+  status: text("status")
+    .notNull()
+    .default("pending")
+    .$type<"pending" | "accepted" | "rejected" | "expired" | "cancelled">(),
+  message: text("message"),
+  invitedAt: timestamp("invited_at").defaultNow(),
+  respondedAt: timestamp("responded_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 // Update the HRMS Profile type and schema
@@ -1676,6 +1793,9 @@ export type UserDocument = typeof userDocuments.$inferSelect;
 export type ElearningCourse = typeof elearningCourses.$inferSelect;
 export type UserGoal = typeof userGoals.$inferSelect;
 export type MeetingTranscript = typeof meetingTranscripts.$inferSelect;
+export type CoachCalendarSettings = typeof coachCalendarSettings.$inferSelect;
+export type CalendarCredentials = typeof calendarCredentials.$inferSelect;
+export type CoachAvailabilitySlots = typeof coachAvailabilitySlots.$inferSelect;
 
 // 360 Assessment types
 export type AssessmentAssignment = typeof assessmentAssignments.$inferSelect;

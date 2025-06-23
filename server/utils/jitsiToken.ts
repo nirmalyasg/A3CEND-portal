@@ -57,13 +57,13 @@ export function generateJitsiToken(
   userEmail?: string,
   isModerator: boolean = false,
   expiresIn: number = 86400, // 24 hours
+  userId?: number
 ): string {
   if (!appId || !privateKey) {
     throw new Error("Missing Jitsi App ID or Private Key");
   }
 
-  console.log("Using private key from .env: ", privateKey);
-  // Current time in seconds
+   // Current time in seconds
   const now = Math.floor(Date.now() / 1000);
 
   // CRITICAL: Extract EXACTLY the app ID part in the correct format
@@ -105,13 +105,14 @@ export function generateJitsiToken(
     );
   }
 
+  console.log("Using exact appId for both sub and kid:", appIdOnly)
   // Create the JWT payload exactly according to JaaS specification
   // Following the latest Jitsi Meet documentation for JWT tokens
   const payload: JitsiTokenPayload = {
     // Required standard JWT fields - exactly as specified by JaaS
     aud: "jitsi", // Must be exactly 'jitsi'
     iss: "chat", // Must be exactly 'chat' for JaaS
-    sub: appIdOnly, // Must be the appId without domain for proper authentication
+    sub: appId, // Must be the appId without domain for proper authentication
     room: roomName, // The room name (can be "*" for wildcard)
     exp: now + expiresIn,
     nbf: now,
@@ -119,6 +120,7 @@ export function generateJitsiToken(
     // Context object with user and features according to JaaS docs
     context: {
       user: {
+        id:userId?userId+'':undefined,
         // User identification
         name: userName,
         // Optional fields
@@ -153,12 +155,13 @@ export function generateJitsiToken(
     );
 
     // The kid in header MUST match the sub field exactly - this is critical for JaaS
+    const kid = process.env.VITE_JAAS_KID
     const token = jwt.sign(payload, privateKey, {
       algorithm: algorithm,
       header: {
         alg: algorithm, // Must match the algorithm used
         typ: "JWT",
-        kid: appIdOnly, // MUST match the sub value exactly in the payload
+        kid, // MUST match the sub value exactly in the payload
       },
     });
 

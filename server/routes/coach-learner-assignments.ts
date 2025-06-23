@@ -1,10 +1,10 @@
 import express from "express";
 import { storage } from "../storage";
 import { insertCoachLearnerAssignmentSchema } from "@shared/schema";
+import { pool } from "../db";
 import { authenticateAdmin, authenticateCoach } from "../middleware/coach-auth";
 import { requireAuth } from "../middleware/auth";
 import { z } from "zod";
-import { pool } from "../db";
 
 // Schema for bulk assignment with more flexible input handling
 const bulkAssignmentSchema = z.object({

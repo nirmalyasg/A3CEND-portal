@@ -24,9 +24,18 @@ import {
   LogOut,
   Menu,
   User,
-  Clock
+  Clock,
+  BookCheck,
+  ChartNoAxesCombined,
+  UserRound,
+  UserPen,
+  BrainCircuit,
 } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "../../components/ui/avatar";
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from "../../components/ui/avatar";
 import { Button } from "../../components/ui/button";
 import { ScrollArea } from "../../components/ui/scroll-area";
 import { Sheet, SheetContent, SheetTrigger } from "../../components/ui/sheet";
@@ -36,7 +45,10 @@ import { Sheet, SheetContent, SheetTrigger } from "../../components/ui/sheet";
 // const queryClient = new QueryClient();
 
 // Import the shared admin navigation
-import { getAdminNavigationSections, createDashboardSection } from './admin-navigation';
+import {
+  getAdminNavigationSections,
+  createDashboardSection,
+} from "./admin-navigation";
 
 // Navigation section and item interfaces
 interface NavItem {
@@ -44,7 +56,7 @@ interface NavItem {
   label: string;
   icon: any;
   adminOnly?: boolean;
-  coach?: boolean;  // Add property for coach-only items
+  coach?: boolean; // Add property for coach-only items
   items?: NavItem[];
   onClick?: () => void;
 }
@@ -54,7 +66,7 @@ interface NavSection {
   label: string;
   icon: any;
   adminOnly?: boolean;
-  coach?: boolean;  // Add property for coach-only sections
+  coach?: boolean; // Add property for coach-only sections
   items: NavItem[];
 }
 
@@ -75,9 +87,9 @@ const SectionButton = ({
         isActive
           ? "bg-white text-primary font-semibold shadow-sm"
           : "text-white hover:bg-white/20"
-      }`}
+      } ${!section.label ? "hidden" : ""}`}
     >
-      <section.icon className="h-4 w-4 mr-2" />
+      {section?.icon && <section.icon className="h-4 w-4 mr-2" />}
       <span className="text-sm">{section.label}</span>
     </button>
   );
@@ -152,42 +164,68 @@ const MobileNavigation = ({
     </div>
   );
 };
+const getAvatarItems = () => {
+  // // For coach users, only show My Dashboard
+  // if (user?.userType === "coach") {
+  //   return [{ to: "/", label: "My Dashboard", icon: Home }];
+  // }
 
+  const baseItems = [
+    // { to: "/avatar/dashboard", label: "Avatar Simulator", icon: UserRound },
+    // { to: "/avatar/progress", label: "progress", icon: ChartNoAxesCombined },
+    { to: "/avatar/practice", label: "AI Practice", icon: BrainCircuit },
+    { to: "/avatar/results", label: "Result", icon: BookCheck },
+  ];
+
+  return baseItems;
+};
+const avatarSection: NavSection = {
+  id: "avatar",
+  label: "Practice",
+  icon: BrainCircuit,
+  items: getAvatarItems(),
+};
 // Function to get navigation configuration based on user role
 const getNavigationConfig = (user: any) => {
   // Create dashboard items based on user role
   const getDashboardItems = () => {
     // For coach users, only show My Dashboard
-    if (user?.userType === 'coach') {
-      return [
-        { to: "/", label: "My Dashboard", icon: Home }
-      ];
+    if (user?.userType === "coach") {
+      return [{ to: "/", label: "My Dashboard", icon: Home }];
     }
-    
+
     // For non-coach users, show profile and development plan
-    const profileLink = { to: "/user-profile", label: "My Profile", icon: User };
-    
+    const profileLink = {
+      to: "/user-profile",
+      label: "My Profile",
+      icon: User,
+    };
+
     const baseItems = [
       { to: "/", label: "My Dashboard", icon: Home },
       profileLink,
     ];
-    
+
     // Add Development Plan only for non-admin users
     if (!user?.isAdmin) {
-      baseItems.push({ to: "/development-plan", label: "My Development Plan", icon: Target });
+      baseItems.push({
+        to: "/development-plan",
+        label: "My Development Plan",
+        icon: Target,
+      });
     }
-    
+
     return baseItems;
   };
-  
+
   // Default navigation sections for regular users
   const dashboardSection: NavSection = {
     id: "dashboard",
     label: "Dashboard",
     icon: Home,
-    items: getDashboardItems()
+    items: getDashboardItems(),
   };
-  
+
   const learningSection: NavSection = {
     id: "learning",
     label: "Learning",
@@ -198,35 +236,41 @@ const getNavigationConfig = (user: any) => {
       { to: "/webinars", label: "Webinars & Events", icon: Video },
     ],
   };
-  
+
   const assessmentsSection: NavSection = {
     id: "assessments",
     label: "Assessments",
     icon: Award,
     items: [
       { to: "/my-assessments", label: "Assessments", icon: Award },
-      { to: "/assessment-analysis", label: "Assessment Analysis", icon: BarChart2 },
+      {
+        to: "/assessment-analysis",
+        label: "Assessment Analysis",
+        icon: BarChart2,
+      },
     ],
   };
-  
+
   const getNotesAndActionsSection = (user: any): NavSection => ({
     id: "notes",
     label: "Notes & Actions",
     icon: FileText,
-    items: [
-      { to: "/notes", label: "My Notes", icon: FileText },
-    ],
+    items: [{ to: "/notes", label: "My Notes", icon: FileText }],
   });
-  
+
   const sessionsSection: NavSection = {
     id: "sessions",
     label: "My Sessions",
     icon: Calendar,
     items: [
-      { to: "/coaching/sessions", label: "My Coaching Sessions", icon: Calendar },
+      {
+        to: "/coaching/sessions",
+        label: "My Coaching Sessions",
+        icon: Calendar,
+      },
     ],
   };
-  
+
   const coachingSection: NavSection = {
     id: "coaching",
     label: "Coaching",
@@ -236,19 +280,23 @@ const getNavigationConfig = (user: any) => {
       { to: "/coaching/sessions", label: "My Sessions", icon: Calendar },
     ],
   };
-  
+
   let navSections = [dashboardSection];
-  
+  const isAvatarAllowed = user.username === "agarcia" ||process.env.NODE_ENV==='development'
   // Add appropriate sections based on user role
-  if (user?.userType === 'learner' || !user?.userType) {
+  if (user?.userType === "learner" || !user?.userType) {
     navSections = [
       dashboardSection,
       learningSection,
       assessmentsSection,
       coachingSection,
       getNotesAndActionsSection(user),
+      
     ];
-  } else if (user?.userType === 'coach') {
+    if(isAvatarAllowed){
+      navSections.push(avatarSection)
+    }
+  } else if (user?.userType === "coach") {
     navSections = [
       dashboardSection,
       {
@@ -256,29 +304,35 @@ const getNavigationConfig = (user: any) => {
         label: "Availability",
         icon: Clock,
         items: [
-          { to: "/coach-dashboard?tab=availability", label: "Manage Availability", icon: Clock },
+          {
+            to: "/coach-dashboard?tab=availability",
+            label: "Manage Availability",
+            icon: Clock,
+          },
         ],
       },
       {
         id: "coachees",
         label: "My Coachees",
         icon: Users,
-        items: [
-          { to: "/coach-dashboard", label: "My Coachees", icon: Users },
-        ],
+        items: [{ to: "/coach-dashboard", label: "My Coachees", icon: Users }],
       },
       {
         id: "sessions",
         label: "Sessions",
         icon: Calendar,
         items: [
-          { to: "/coach-dashboard?tab=sessions", label: "My Sessions", icon: Calendar },
+          {
+            to: "/coach-dashboard?tab=sessions",
+            label: "My Sessions",
+            icon: Calendar,
+          },
         ],
       },
       getNotesAndActionsSection(user),
-    ];
+     ];
   }
-  
+
   return navSections;
 };
 
@@ -298,195 +352,228 @@ export default function DashboardLayout({
   const location = useLocation();
   const navigate = useNavigate();
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
-  
+
   // Get navigation configuration based on user role
   // For admin users, always use the consistent admin navigation regardless of customNavSections
-  const navSections = user?.isAdmin 
-    ? getAdminNavigationSections() 
-    : (customNavSections || getNavigationConfig(user));
-  
+  const navSections = user?.isAdmin
+    ? getAdminNavigationSections()
+    : customNavSections || getNavigationConfig(user);
+  if (user?.userType === "admin") {
+    navSections.push(avatarSection);
+  }
   // Determine active section based on current path
   const getActiveSectionFromPath = (pathname: string): string => {
     // Special handling for root path - always assign to dashboard
-    if (pathname === '/' || pathname === '') return "dashboard";
-    
+    if (pathname === "/" || pathname === "") return "dashboard";
+
     // Safeguard against undefined path
     if (!pathname) return "dashboard";
-    
+
     // Special handling for assessment assignment pages - always highlight assessments tab
-    if (pathname.startsWith('/assessment-assignments/')) return "assessments";
-    
+    if (pathname.startsWith("/assessment-assignments/")) return "assessments";
+
     // For coach users, ensure consistent navigation when viewing coaching sessions
     // Modified to not override the initialActiveSection for coaching/sessions paths
-    if ((pathname.startsWith('/coaching/profile/') || pathname.startsWith('/coaching/schedule/')) && 
-        !pathname.startsWith('/coaching/sessions/')) return "coaching";
-    
+    if (
+      (pathname.startsWith("/coaching/profile/") ||
+        pathname.startsWith("/coaching/schedule/")) &&
+      !pathname.startsWith("/coaching/sessions/")
+    )
+      return "coaching";
+
     // Special handling for the coach dashboard - always default to "coachees" section
     // (we now handle tab parameters separately in the useEffect)
-    if (pathname === '/coach-dashboard' || pathname.startsWith('/coach-dashboard?')) {
+    if (
+      pathname === "/coach-dashboard" ||
+      pathname.startsWith("/coach-dashboard?")
+    ) {
       return "coachees";
     }
-    
+    if (pathname.startsWith("/avatar")||pathname.startsWith('/coach-dashboard?tab=avatar')) {
+      return "avatar";
+    }
+
+    console.log("navSections", navSections)
     for (const section of navSections) {
-      if (section.items && section.items.some(item => {
-        // Check if the current path matches this item
-        const matchesItem = pathname === item.to;
-        
-        // Check if the current path is a child of this item (only if item.to is not root '/')
-        const isChildOfItem = item.to !== '/' && pathname.startsWith(item.to);
-        
-        // Check for nested subItems match
-        const hasMatchingSubItem = item.items && item.items.some(subItem => 
-          pathname === subItem.to || (subItem.to !== '/' && pathname.startsWith(subItem.to))
-        );
-        
-        return matchesItem || isChildOfItem || hasMatchingSubItem;
-      })) {
+      if (
+        section.items &&
+        section.items.some((item) => {
+          // Check if the current path matches this item
+          const matchesItem = pathname === item.to;
+
+          // Check if the current path is a child of this item (only if item.to is not root '/')
+          const isChildOfItem = item.to !== "/" && pathname.startsWith(item.to);
+
+          // Check for nested subItems match
+          const hasMatchingSubItem =
+            item.items &&
+            item.items.some(
+              (subItem) =>
+                pathname === subItem.to ||
+                (subItem.to !== "/" && pathname.startsWith(subItem.to)),
+            );
+
+          return matchesItem || isChildOfItem || hasMatchingSubItem;
+        })
+      ) {
         return section.id;
       }
     }
-    
+
     return "dashboard"; // Default to dashboard if no match found
   };
-  
+
   // Initialize activeSection, prioritizing URL parameters, then initialActiveSection, then path detection
   const [activeSection, setActiveSection] = useState(() => {
     // First check for tab parameter in URL (highest priority)
     const searchParams = new URLSearchParams(location.search);
-    const tabParam = searchParams.get('tab');
+    const tabParam = searchParams.get("tab");
     if (tabParam) {
       return tabParam;
     }
-    
+
     // Always default to dashboard section if at root path
-    if (location.pathname === '/' || initialActiveSection === 'dashboard') {
-      return 'dashboard';
+    if (location.pathname === "/" || initialActiveSection === "dashboard") {
+      return "dashboard";
     }
 
     // Special case for coaches: For session routes, prioritize initialActiveSection
-    if (user?.userType === 'coach' && 
-        initialActiveSection &&
-        (location.pathname.startsWith('/coaching/sessions/') || 
-         location.pathname.startsWith('/coaching-session-details/') ||
-         location.pathname.includes('/meeting'))) {
+    if (
+      user?.userType === "coach" &&
+      initialActiveSection &&
+      (location.pathname.startsWith("/coaching/sessions/") ||
+        location.pathname.startsWith("/coaching-session-details/") ||
+        location.pathname.includes("/meeting"))
+    ) {
       return initialActiveSection;
     }
 
     // Fall back to initialActiveSection or path detection
     return initialActiveSection || getActiveSectionFromPath(location.pathname);
   });
-  
+
   // Update active section when route changes
   useEffect(() => {
     // Check for tab URL parameter first on all pages
     const searchParams = new URLSearchParams(location.search);
-    const tabParam = searchParams.get('tab');
-    
+    const tabParam = searchParams.get("tab");
+
     // If a tab parameter exists in the URL, use it (highest priority)
     if (tabParam) {
       setActiveSection(tabParam);
       return;
     }
-    
+
     // For coach users viewing coaching sessions, always use initialActiveSection when available
     // This applies to pages that don't have a tab parameter
-    if (user?.userType === 'coach' && 
-        initialActiveSection && 
-        (location.pathname.startsWith('/coaching/sessions/') || 
-         location.pathname.startsWith('/coaching-session-details/') ||
-         location.pathname.includes('/meeting'))) {
+    if (
+      user?.userType === "coach" &&
+      initialActiveSection &&
+      (location.pathname.startsWith("/coaching/sessions/") ||
+        location.pathname.startsWith("/coaching-session-details/") ||
+        location.pathname.includes("/meeting"))
+    ) {
       setActiveSection(initialActiveSection);
       return;
     }
-    
+
     // Special handling for root path - always set to dashboard
-    if (location.pathname === '/') {
-      setActiveSection('dashboard');
+    if (location.pathname === "/") {
+      setActiveSection("dashboard");
       return;
     }
-    
+
     // Check if we're navigating to any dashboard menu item
-    const dashboardLinks = ['/user-profile', '/dashboard'];
-    if (dashboardLinks.some(link => location.pathname === link)) {
-      setActiveSection('dashboard');
+    const dashboardLinks = ["/user-profile", "/dashboard"];
+    if (dashboardLinks.some((link) => location.pathname === link)) {
+      setActiveSection("dashboard");
       return;
     }
-    
+
     // Special case for assessment assignment pages - always highlight assessments tab
-    if (location.pathname.startsWith('/assessment-assignments/')) {
-      setActiveSection('assessments');
+    if (location.pathname.startsWith("/assessment-assignments/")) {
+      setActiveSection("assessments");
       return;
     }
-    
+
     // Special case for coach dashboard without a tab parameter
-    if (location.pathname === '/coach-dashboard' || location.pathname.startsWith('/coach-dashboard?')) {
+    if (
+      location.pathname === "/coach-dashboard" ||
+      location.pathname.startsWith("/coach-dashboard?")
+    ) {
       // Default to "coachees" for the coach dashboard if no tab param
-      setActiveSection('coachees');
+      setActiveSection("coachees");
       return;
     }
-    
+
     // Otherwise use path detection for other sections
     const detectedSection = getActiveSectionFromPath(location.pathname);
     setActiveSection(detectedSection);
   }, [location, user, initialActiveSection]);
-  
+
   // Use the standardized logout function from useAuth hook
   const handleLogout = () => {
     logout();
     // Redirect will be handled in the useAuth hook via sessionStorage
-    navigate('/auth');
+    navigate("/auth");
   };
-  
+
   // Create dashboard items based on user role
   const getDashboardItems = () => {
     // For coach users, only show My Dashboard
-    if (user?.userType === 'coach') {
-      return [
-        { to: "/", label: "My Dashboard", icon: Home }
-      ];
+    if (user?.userType === "coach") {
+      return [{ to: "/", label: "My Dashboard", icon: Home }];
     }
-    
+
     // For non-coach users, show profile and development plan
-    const profileLink = { to: "/user-profile", label: "My Profile", icon: User };
-    
+    const profileLink = {
+      to: "/user-profile",
+      label: "My Profile",
+      icon: User,
+    };
+
     const baseItems = [
       { to: "/", label: "My Dashboard", icon: Home },
       profileLink,
     ];
-    
+
     // Add Development Plan only for non-admin users
     if (!user?.isAdmin) {
-      baseItems.push({ to: "/development-plan", label: "My Development Plan", icon: Target });
+      baseItems.push({
+        to: "/development-plan",
+        label: "My Development Plan",
+        icon: Target,
+      });
     }
-    
+
     return baseItems;
   };
-  
+
   const defaultDashboardSection = {
     id: "dashboard",
     label: "Dashboard",
     icon: Home,
-    items: getDashboardItems()
+    items: getDashboardItems(),
   };
-  
+
   // Get the tab from URL query parameters if exists - this overrides initialActiveSection
   const searchParams = new URLSearchParams(location.search);
-  const tabFromUrl = searchParams.get('tab');
-  
+  const tabFromUrl = searchParams.get("tab");
+
   // Use URL parameter or fall back to activeSection state
   const effectiveActiveSection = tabFromUrl || activeSection;
-  
   // Get current active section
   // If effectiveActiveSection is 'dashboard', always use the default dashboard section
   // This guarantees the dashboard menu is always available
   let currentSection;
-  if (effectiveActiveSection === 'dashboard') {
+  if (effectiveActiveSection === "dashboard") {
     currentSection = defaultDashboardSection;
   } else {
     // For other sections, try to find them in the navSections array
-    currentSection = navSections.find(section => section.id === effectiveActiveSection) || defaultDashboardSection;
+    currentSection =
+      navSections.find((section) => section.id === effectiveActiveSection) ||
+      defaultDashboardSection;
   }
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-white via-primary/5 to-white">
       {/* Top Header Bar - Only show if hideTopMenu is not true */}
@@ -498,24 +585,31 @@ export default function DashboardLayout({
               {/* Mobile Navigation Menu */}
               <Sheet open={isMobileNavOpen} onOpenChange={setIsMobileNavOpen}>
                 <SheetTrigger asChild className="lg:hidden">
-                  <Button variant="ghost" size="icon" className="mr-2 text-white hover:text-white/80 hover:bg-primary-dark">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="mr-2 text-white hover:text-white/80 hover:bg-primary-dark"
+                  >
                     <Menu className="h-5 w-5" />
                   </Button>
                 </SheetTrigger>
-                <SheetContent side="left" className="w-[300px] p-0 border-r-gray-100">
-                  <MobileNavigation 
-                    navSections={navSections} 
-                    onClose={() => setIsMobileNavOpen(false)} 
+                <SheetContent
+                  side="left"
+                  className="w-[300px] p-0 border-r-gray-100"
+                >
+                  <MobileNavigation
+                    navSections={navSections}
+                    onClose={() => setIsMobileNavOpen(false)}
                   />
                 </SheetContent>
               </Sheet>
-              
+
               {/* Logo is shown in the left area */}
               <div className="pl-1 flex items-center">
-                <img 
-                  src="https://lh3.googleusercontent.com/pw/AP1GczP-ahdR0Q9C85hXU9Lb8V3MB5jE68GCdyaBZJweYfO8BtEHXmz_19914AXHUxU-4Ey3atLxwP9DpB3ZCVpBbAWzIuzK5Q2BHs4Cm8eCE-i2e4cBbTd5=w2400" 
-                  alt="A3CEND" 
-                  className="h-8" 
+                <img
+                  src="https://lh3.googleusercontent.com/pw/AP1GczP-ahdR0Q9C85hXU9Lb8V3MB5jE68GCdyaBZJweYfO8BtEHXmz_19914AXHUxU-4Ey3atLxwP9DpB3ZCVpBbAWzIuzK5Q2BHs4Cm8eCE-i2e4cBbTd5=w2400"
+                  alt="A3CEND"
+                  className="h-8"
                 />
               </div>
             </div>
@@ -523,7 +617,7 @@ export default function DashboardLayout({
             {/* Center - Logo and Main Navigation Tabs */}
             <nav className="hidden md:flex items-center absolute left-1/2 transform -translate-x-1/2">
               {/* A3CEND Text */}
-              
+
               {/* Dashboard button always first and guaranteed to be visible */}
               <SectionButton
                 key="dashboard"
@@ -531,19 +625,21 @@ export default function DashboardLayout({
                   id: "dashboard",
                   label: "Dashboard",
                   icon: Home,
-                  items: getDashboardItems()
+                  items: getDashboardItems(),
                 }}
                 isActive={effectiveActiveSection === "dashboard"}
                 onClick={() => {
                   // Update both state and URL with the dashboard section
                   setActiveSection("dashboard");
-                  
+
                   // Update URL query parameter
                   const newSearchParams = new URLSearchParams(location.search);
-                  newSearchParams.set('tab', 'dashboard');
-                  
+                  newSearchParams.set("tab", "dashboard");
+
                   // For custom navigation, check if the dashboard item has an onClick handler
-                  const firstItem = navSections.find(s => s.id === "dashboard")?.items[0];
+                  const firstItem = navSections.find(
+                    (s) => s.id === "dashboard",
+                  )?.items[0];
                   if (firstItem?.onClick) {
                     firstItem.onClick();
                   } else {
@@ -552,39 +648,43 @@ export default function DashboardLayout({
                   }
                 }}
               />
-              
+
               {/* Other section buttons */}
-              {navSections.filter(section => section.id !== "dashboard").map(section => (
-                <SectionButton
-                  key={section.id}
-                  section={section}
-                  isActive={effectiveActiveSection === section.id}
-                  onClick={() => {
-                    // Update both state and URL with the section ID
-                    setActiveSection(section.id);
-                    
-                    // Update URL query parameter
-                    const newSearchParams = new URLSearchParams(location.search);
-                    newSearchParams.set('tab', section.id);
-                    
-                    // If the first item has an onClick handler, use that instead of navigating
-                    if (section.items && section.items.length > 0) {
-                      if (section.items[0].onClick) {
-                        section.items[0].onClick();
-                      } else {
-                        // Navigate with the updated query parameter
-                        const baseUrl = section.items[0].to;
-                        // Append the query string if it's not already there
-                        const hasQuery = baseUrl.includes('?');
-                        const targetUrl = hasQuery 
-                          ? `${baseUrl}&${newSearchParams.toString()}`
-                          : `${baseUrl}?${newSearchParams.toString()}`;
-                        navigate(targetUrl);
+              {navSections
+                .filter((section) => section.id !== "dashboard")
+                .map((section) => (
+                  <SectionButton
+                    key={section.id}
+                    section={section}
+                    isActive={effectiveActiveSection === section.id}
+                    onClick={() => {
+                      // Update both state and URL with the section ID
+                      setActiveSection(section.id);
+
+                      // Update URL query parameter
+                      const newSearchParams = new URLSearchParams(
+                        location.search,
+                      );
+                      newSearchParams.set("tab", section.id);
+
+                      // If the first item has an onClick handler, use that instead of navigating
+                      if (section.items && section.items.length > 0) {
+                        if (section.items[0].onClick) {
+                          section.items[0].onClick();
+                        } else {
+                          // Navigate with the updated query parameter
+                          const baseUrl = section.items[0].to;
+                          // Append the query string if it's not already there
+                          const hasQuery = baseUrl.includes("?");
+                          const targetUrl = hasQuery
+                            ? `${baseUrl}&${newSearchParams.toString()}`
+                            : `${baseUrl}?${newSearchParams.toString()}`;
+                          navigate(targetUrl);
+                        }
                       }
-                    }
-                  }}
-                />
-              ))}
+                    }}
+                  />
+                ))}
             </nav>
 
             {/* Right side - User Profile and Logout */}
@@ -604,7 +704,11 @@ export default function DashboardLayout({
                         {user.displayName || user.username}
                       </span>
                       <span className="text-xs text-white/80 mt-1">
-                        {user.isAdmin ? 'Administrator' : user.userType === 'coach' ? 'Coach' : 'Learner'}
+                        {user.isAdmin
+                          ? "Administrator"
+                          : user.userType === "coach"
+                            ? "Coach"
+                            : "Learner"}
                       </span>
                       <Button
                         onClick={handleLogout}
@@ -630,7 +734,9 @@ export default function DashboardLayout({
       )}
 
       {/* Main Content Area with Sidebar and Content */}
-      <div className={`flex max-w-[1400px] mx-auto ${hideTopMenu ? 'min-h-screen' : 'min-h-[calc(100vh-5rem)]'}`}>
+      <div
+        className={`flex max-w-[1400px] mx-auto ${hideTopMenu ? "min-h-screen" : "min-h-[calc(100vh-5rem)]"}`}
+      >
         {/* Sidebar Navigation with Blue Color Scheme and subtle pink accent */}
         <aside className="hidden lg:block w-64 border-r pt-10 bg-gradient-to-b from-white to-primary/10">
           {currentSection && (

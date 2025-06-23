@@ -208,15 +208,7 @@ NOTE: This reminder was sent from the Learning Management System. Please mark th
           text: textContent,
           html: htmlContent,
           headers,
-          // Add mail settings to improve delivery reliability
-          mail_settings: {
-            bypass_list_management: {
-              enable: true, // Bypass list management for important calendar notifications
-            },
-            sandbox_mode: {
-              enable: false, // Ensure we're sending real emails
-            },
-          },
+          
         });
       } catch (emailError) {
         console.error(

@@ -39,7 +39,7 @@ export function getAppBaseUrl(): string {
     
     // If we reach here, we're in a Replit environment but can't determine the URL
     console.warn("Warning: Unable to determine Replit URL from environment variables. Using fallback URL.");
-    return 'https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev';
+    return process.env.DEV_URL!;
   }
   
   // Default to localhost with port 5000 (our server port)

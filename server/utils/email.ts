@@ -12,7 +12,7 @@ export function createEmailTransporter() {
     secure: process.env.SMTP_SECURE === 'true' || process.env.EMAIL_SECURE === 'true',
     auth: {
       user: process.env.SMTP_USER || process.env.EMAIL_USER,
-      pass: process.env.SMTP_PASS || process.env.EMAIL_PASSWORD,
+      pass: process.env.SMTP_PASS || process.env.EMAIL_PASSWORD||process.env.SMTP_PASSWORD,
     },
     tls: {
       // Do not fail on invalid certificates (helpful for some Office 365 configs)

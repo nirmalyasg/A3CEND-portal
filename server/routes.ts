@@ -68,6 +68,7 @@ import actionItemRouter from "./routes/action-item-routes"; // Action item compl
 import coachRoutes from "./routes/coach"; // Coach-specific routes
 import enrollmentsRouter from "./routes/enrollments"; // Course and webinar enrollments
 import coachLearnerAssignmentsRouter from "./routes/coach-learner-assignments"; // Coach-learner assignments
+import coachLearnerInvitesRouter from "./routes/coach-learner-invites"; // Coach-learner invites
 import dashboardApiRouter from "./routes/dashboard-api"; // Dashboard API routes for learner onboarding
 import adminDashboardMetricsRouter from "./routes/admin-dashboard-metrics"; // Admin dashboard metrics API
 import testFocusAreasRouter from "./routes/test-focus-areas"; // Test focus areas router
@@ -872,6 +873,9 @@ export function registerRoutes(app: Express): Server {
   // Register coach-specific routes
   app.use("/api/coach", coachRoutes);
 
+  // Register coach-learner invite routes
+  app.use("/api/coach-learner-invites", coachLearnerInvitesRouter);
+  
   // Register coach profile image upload routes
   app.use("/api/coaches", coachProfileImageRouter);
   app.use("/api/users", userProfileImageRouter);
@@ -887,6 +891,8 @@ export function registerRoutes(app: Express): Server {
 
   // Register coach-learner assignment routes
   app.use("/api/coach-learner-assignments", coachLearnerAssignmentsRouter);
+
+  
 
   // Register dashboard API routes for learner onboarding
   // Must be registered before general api/courses route to handle /api/courses/enrolled properly

@@ -18,14 +18,15 @@ import { REPLIT_DOMAINS, REPLIT_SLUG, REPLIT_OWNER, IS_REPLIT } from '../replit-
 export function getBaseUrl(req?: Request): string {
   // Log detection attempt
   console.log('[URL Helper] Detecting base URL for application');
-  
+  if(process.env.NODE_ENV === 'development'&&process.env.DEV_URL){
+    return process.env.DEV_URL!
+  }
   // 1. First check if BASE_URL is explicitly configured in environment variables
   if (process.env.BASE_URL && !process.env.BASE_URL.includes('localhost')) {
     console.log(`[URL Helper] Using BASE_URL from environment: ${process.env.BASE_URL}`);
     return process.env.BASE_URL;
   }
-  
-  // 2. Try to extract from the request object (most accurate for the current request)
+   // 2. Try to extract from the request object (most accurate for the current request)
   if (req && req.headers) {
     const protocol = req.headers['x-forwarded-proto'] || req.protocol || 'http';
     const host = req.headers['x-forwarded-host'] || req.headers.host;
@@ -147,3 +148,8 @@ export function createLoginUrl(req?: Request): string {
 export function createRespondentUrl(token: string, req?: Request): string {
   return createAppUrl(`/respond/${encodeURIComponent(token)}`, req);
 }
+export function convertDevUrltoProdUrl(url?:string): string|undefined {
+  return url?.includes(process.env.DEV_URL!) ? url?.replace(process.env.DEV_URL!, process.env.BASE_URL!) : url?.includes(process.env.DEV_HTTP_URL!) ? url?.replace(process.env.DEV_HTTP_URL!, process.env.BASE_URL!): url
+}
+
+

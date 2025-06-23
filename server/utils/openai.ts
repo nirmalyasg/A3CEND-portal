@@ -86,7 +86,7 @@ try {
     } catch (testErrorUnknown) {
       const testError = testErrorUnknown as { message?: string };
       console.error('❌ OpenAI test request failed:', testErrorUnknown);
-      throw new Error(`OpenAI initialization failed: ${testError.message || 'Unknown error'}`);
+      // throw new Error(`OpenAI initialization failed: ${testError.message || 'Unknown error'}`);
     }
   })();
 } catch (errorUnknown) {

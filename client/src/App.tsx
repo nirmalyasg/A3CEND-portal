@@ -1,7 +1,13 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "./lib/queryClient";
 import { Toaster } from "@/components/ui/toaster";
-import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from "react-router-dom";
+import {
+  BrowserRouter as Router,
+  Routes,
+  Route,
+  Navigate,
+  useParams,
+} from "react-router-dom";
 import { AuthProvider } from "@/hooks/use-auth";
 import { StrictMode, Suspense } from "react";
 import React from "react";
@@ -104,7 +110,18 @@ import AdminAssessmentAssignments from "@/pages/admin-assessment-assignments";
 import ChrysleysAssessmentStatus from "@/pages/chryselys-assessment-status";
 import Admin360AssessmentStatus from "@/pages/admin-360-assessment-status";
 import { SessionFeedback } from "@/pages/Feedback";
-import DevelopmentPlanDetailsPage from "./pages/development-plan-page-details";
+import DevelopmentPlanDetailsPage from "@/pages/development-plan-page-details";
+import AdminPage from "@/pages/avatar-simulator/admin/page";
+import PracticePage from "@/pages/avatar-simulator/practice/page";
+import AvatarSelectPage from "@/pages/avatar-simulator/practice/avatar-select/page";
+import PreSessionPage from "@/pages/avatar-simulator/practice/pre-session/page";
+import SessionPage from "@/pages/avatar-simulator/practice/session/page";
+import ResultsPage from "@/pages/avatar-simulator/results/page";
+import TablesPage from "@/pages/avatar-simulator/tables/page";
+import SessionResultsPage from "@/pages/avatar-simulator/session-results/page";
+import OnboardingPage from "@/pages/avatar-simulator/onboarding/page";
+import AvatarSimulatorDashboard from "@/pages/avatar-simulator/dashboard/page";
+import AvatarHomePage from "@/pages/avatar-simulator/page";
 
 function AppRoutes() {
   // Removed debug log
@@ -114,30 +131,30 @@ function AppRoutes() {
       <Route path="/auth" element={<AuthPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
-      <Route 
-        path="/" 
+      <Route
+        path="/"
         element={
           <ProtectedRoute>
             <LearnerHomePage />
           </ProtectedRoute>
-        } 
+        }
       />
       {/* Add dashboard route that maps to the learner home page */}
-      <Route 
-        path="/dashboard" 
+      <Route
+        path="/dashboard"
         element={
           <ProtectedRoute>
             <LearnerHomePage />
           </ProtectedRoute>
-        } 
+        }
       />
-      <Route 
-        path="/courses" 
+      <Route
+        path="/courses"
         element={
           <ProtectedRoute>
             <CoursesPage />
           </ProtectedRoute>
-        } 
+        }
       />
       <Route
         path="/courses/create"
@@ -147,107 +164,751 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
-      <Route 
-        path="/content" 
+      <Route
+        path="/content"
         element={
           <ProtectedRoute>
             <ContentPage />
           </ProtectedRoute>
-        } 
+        }
       />
-      <Route path="/courses/:id" element={<ProtectedRoute>{withRouteParams(CourseDetailsPage)()}</ProtectedRoute>} />
-      <Route path="/courses/:id/edit" element={<ProtectedRoute>{withRouteParams(CourseCreatePage)()}</ProtectedRoute>} />
-      <Route path="/courses/:id/enrollments" element={<ProtectedRoute>{withRouteParams(CourseEnrollmentsList)()}</ProtectedRoute>} />
-      <Route path="/course-enrollments" element={<ProtectedRoute><CourseEnrollmentsList /></ProtectedRoute>} />
-      <Route path="/webinars" element={<ProtectedRoute><WebinarsPage /></ProtectedRoute>} />
-      <Route path="/webinars/:id" element={<ProtectedRoute>{withRouteParams(WebinarDetailsPage)()}</ProtectedRoute>} />
-      <Route path="/webinars/:id/enrollments" element={<ProtectedRoute>{withRouteParams(WebinarEnrollmentsList)()}</ProtectedRoute>} />
-      <Route path="/webinar-enrollments" element={<ProtectedRoute><WebinarEnrollmentsList /></ProtectedRoute>} />
-      <Route path="/assessments" element={<ProtectedRoute><AssessmentsPage /></ProtectedRoute>} />
-      <Route path="/my-assessments" element={<ProtectedRoute><AssessmentsPage /></ProtectedRoute>} />
-      <Route path="/assessments/:id" element={<ProtectedRoute>{withRouteParams(AssessmentDetailsPage)()}</ProtectedRoute>} />
-      <Route path="/assessments/:id/assign" element={<ProtectedRoute>{withRouteParams(AssessmentAssignmentsListPage)()}</ProtectedRoute>} />
-      <Route path="/assessments/report/:reportId" element={<ProtectedRoute>{withRouteParams(AssessmentReportPage)()}</ProtectedRoute>} />
-      <Route path="/assessments/realtime-report/:assignmentId" element={<ProtectedRoute>{withRouteParams(RealTimeAssessmentReportPage)()}</ProtectedRoute>} />
-      <Route path="/assessment-assignments/:id" element={<ProtectedRoute>{withRouteParams(AssessmentAssignmentPage)()}</ProtectedRoute>} />
-      <Route path="/external-assessment/:id" element={<ProtectedRoute>{withRouteParams(ExternalAssessmentRedirect)()}</ProtectedRoute>} />
-      <Route path="/coaching" element={<ProtectedRoute><CoachingPage /></ProtectedRoute>} />
-      <Route path="/coaching/coaches" element={<ProtectedRoute><CoachingPage /></ProtectedRoute>} />
-      <Route path="/coaching/profile/:id" element={<ProtectedRoute>{withRouteParams(CoachingProfilePage)()}</ProtectedRoute>} />
-      <Route path="/coaching/schedule/:id" element={<ProtectedRoute>{withRouteParams(CoachingSessionsPage)()}</ProtectedRoute>} />
-      <Route path="/feedback" element={<ProtectedRoute><SessionFeedback /></ProtectedRoute>} />
-      <Route path="/coaching/sessions" element={<ProtectedRoute><CoachingSessionsPage /></ProtectedRoute>} />
-      <Route path="/coaching/coachees" element={<ProtectedRoute><CoachingCoacheesPage /></ProtectedRoute>} />
-      <Route path="/coaching/sessions/:sessionId" element={<ProtectedRoute>{withRouteParams(CoachingSessionDetailsPage)()}</ProtectedRoute>} />
-      <Route path="/coaching/sessions/:sessionId/meeting" element={<ProtectedRoute>{withRouteParams(CoachingSessionPage)()}</ProtectedRoute>} />
-      <Route path="/coaching-session-details/:id" element={<ProtectedRoute>{withRouteParams(CoachingSessionDetailsPage)()}</ProtectedRoute>} />
-      <Route path="/coaching/notes-and-actions" element={<ProtectedRoute><NotesAndActionsPage /></ProtectedRoute>} />
-      <Route path="/coaching/actions/:id" element={<ProtectedRoute>{withRouteParams(ActionDetailsPage)()}</ProtectedRoute>} />
-      <Route path="/notes" element={<ProtectedRoute><NotesAndActionsPage /></ProtectedRoute>} />
-      <Route path="/learning-paths" element={<ProtectedRoute><LearningPathsPage /></ProtectedRoute>} />
-      <Route path="/learning-paths/create" element={<ProtectedRoute><CreateLearningPath /></ProtectedRoute>} />
-      <Route path="/learning-paths/edit/:id" element={<ProtectedRoute>{withRouteParams(EditLearningPathPage)()}</ProtectedRoute>} />
-      <Route path="/learning-paths/:id" element={<ProtectedRoute>{withRouteParams(LearningPathDetails)()}</ProtectedRoute>} />
-      <Route path="/skills" element={<ProtectedRoute><SkillsPage /></ProtectedRoute>} />
-      <Route path="/skill-framework" element={<ProtectedRoute><SkillFrameworkPage /></ProtectedRoute>} />
-      <Route path="/skill-management" element={<ProtectedRoute><SkillManagementPage /></ProtectedRoute>} />
-      <Route path="/skill-analytics" element={<ProtectedRoute><SkillAnalyticsPage /></ProtectedRoute>} />
-      <Route path="/user-profile" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
-      <Route path="/profile/:id" element={<ProtectedRoute>{withRouteParams(UserProfile)()}</ProtectedRoute>} />
-      <Route path="/development-plan" element={<ProtectedRoute><DevelopmentPlanPage /></ProtectedRoute>} />
-      <Route path="/development-plan/:id" element={<ProtectedRoute><DevelopmentPlanDetailsPage /></ProtectedRoute>} />
-      <Route path="/elearning" element={<ProtectedRoute><ElearningPage /></ProtectedRoute>} />
-      
+      <Route
+        path="/courses/:id"
+        element={
+          <ProtectedRoute>
+            {withRouteParams(CourseDetailsPage)()}
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/courses/:id/edit"
+        element={
+          <ProtectedRoute>{withRouteParams(CourseCreatePage)()}</ProtectedRoute>
+        }
+      />
+      <Route
+        path="/courses/:id/enrollments"
+        element={
+          <ProtectedRoute>
+            {withRouteParams(CourseEnrollmentsList)()}
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/course-enrollments"
+        element={
+          <ProtectedRoute>
+            <CourseEnrollmentsList />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/webinars"
+        element={
+          <ProtectedRoute>
+            <WebinarsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/webinars/:id"
+        element={
+          <ProtectedRoute>
+            {withRouteParams(WebinarDetailsPage)()}
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/webinars/:id/enrollments"
+        element={
+          <ProtectedRoute>
+            {withRouteParams(WebinarEnrollmentsList)()}
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/webinar-enrollments"
+        element={
+          <ProtectedRoute>
+            <WebinarEnrollmentsList />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/assessments"
+        element={
+          <ProtectedRoute>
+            <AssessmentsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/my-assessments"
+        element={
+          <ProtectedRoute>
+            <AssessmentsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/assessments/:id"
+        element={
+          <ProtectedRoute>
+            {withRouteParams(AssessmentDetailsPage)()}
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/assessments/:id/assign"
+        element={
+          <ProtectedRoute>
+            {withRouteParams(AssessmentAssignmentsListPage)()}
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/assessments/report/:reportId"
+        element={
+          <ProtectedRoute>
+            {withRouteParams(AssessmentReportPage)()}
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/assessments/realtime-report/:assignmentId"
+        element={
+          <ProtectedRoute>
+            {withRouteParams(RealTimeAssessmentReportPage)()}
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/assessment-assignments/:id"
+        element={
+          <ProtectedRoute>
+            {withRouteParams(AssessmentAssignmentPage)()}
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/external-assessment/:id"
+        element={
+          <ProtectedRoute>
+            {withRouteParams(ExternalAssessmentRedirect)()}
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/coaching"
+        element={
+          <ProtectedRoute>
+            <CoachingPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/coaching/coaches"
+        element={
+          <ProtectedRoute>
+            <CoachingPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/coaching/profile/:id"
+        element={
+          <ProtectedRoute>
+            {withRouteParams(CoachingProfilePage)()}
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/coaching/schedule/:id"
+        element={
+          <ProtectedRoute>
+            {withRouteParams(CoachingSessionsPage)()}
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/feedback"
+        element={
+          <ProtectedRoute>
+            <SessionFeedback />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/coaching/sessions"
+        element={
+          <ProtectedRoute>
+            <CoachingSessionsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/coaching/coachees"
+        element={
+          <ProtectedRoute>
+            <CoachingCoacheesPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/coaching/sessions/:sessionId"
+        element={
+          <ProtectedRoute>
+            {withRouteParams(CoachingSessionDetailsPage)()}
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/coaching/sessions/:sessionId/meeting"
+        element={
+          <ProtectedRoute>
+            {withRouteParams(CoachingSessionPage)()}
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/coaching-session-details/:id"
+        element={
+          <ProtectedRoute>
+            {withRouteParams(CoachingSessionDetailsPage)()}
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/coaching/notes-and-actions"
+        element={
+          <ProtectedRoute>
+            <NotesAndActionsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/coaching/actions/:id"
+        element={
+          <ProtectedRoute>
+            {withRouteParams(ActionDetailsPage)()}
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/notes"
+        element={
+          <ProtectedRoute>
+            <NotesAndActionsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/learning-paths"
+        element={
+          <ProtectedRoute>
+            <LearningPathsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/learning-paths/create"
+        element={
+          <ProtectedRoute>
+            <CreateLearningPath />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/learning-paths/edit/:id"
+        element={
+          <ProtectedRoute>
+            {withRouteParams(EditLearningPathPage)()}
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/learning-paths/:id"
+        element={
+          <ProtectedRoute>
+            {withRouteParams(LearningPathDetails)()}
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/skills"
+        element={
+          <ProtectedRoute>
+            <SkillsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/skill-framework"
+        element={
+          <ProtectedRoute>
+            <SkillFrameworkPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/skill-management"
+        element={
+          <ProtectedRoute>
+            <SkillManagementPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/skill-analytics"
+        element={
+          <ProtectedRoute>
+            <SkillAnalyticsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/user-profile"
+        element={
+          <ProtectedRoute>
+            <UserProfile />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/profile/:id"
+        element={
+          <ProtectedRoute>{withRouteParams(UserProfile)()}</ProtectedRoute>
+        }
+      />
+      <Route
+        path="/development-plan"
+        element={
+          <ProtectedRoute>
+            <DevelopmentPlanPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/development-plan/:id"
+        element={
+          <ProtectedRoute>
+            <DevelopmentPlanDetailsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/elearning"
+        element={
+          <ProtectedRoute>
+            <ElearningPage />
+          </ProtectedRoute>
+        }
+      />
+
       {/* Main Learning and Development Pages */}
-      <Route path="/learning" element={<ProtectedRoute><LearningPage /></ProtectedRoute>} />
-      <Route path="/development" element={<ProtectedRoute><DevelopmentPage /></ProtectedRoute>} />
-      <Route path="/development/assessment-analysis" element={<ProtectedRoute><AssessmentAnalysisPage /></ProtectedRoute>} />
-      <Route path="/reports" element={<ProtectedRoute><ReportsPage /></ProtectedRoute>} />
-      
+      <Route
+        path="/learning"
+        element={
+          <ProtectedRoute>
+            <LearningPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/development"
+        element={
+          <ProtectedRoute>
+            <DevelopmentPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/development/assessment-analysis"
+        element={
+          <ProtectedRoute>
+            <AssessmentAnalysisPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/reports"
+        element={
+          <ProtectedRoute>
+            <ReportsPage />
+          </ProtectedRoute>
+        }
+      />
+
       {/* Coach Routes */}
-      <Route path="/coach-dashboard" element={<ProtectedRoute><CoachDashboard /></ProtectedRoute>} />
+      <Route
+        path="/coach-dashboard"
+        element={
+          <ProtectedRoute>
+            <CoachDashboard />
+          </ProtectedRoute>
+        }
+      />
+      {/* Coach Routes */}
+      <Route
+        path="/coach-profile"
+        element={
+          <ProtectedRoute>
+            <CoachingProfilePage />
+          </ProtectedRoute>
+        }
+      />
 
       {/* Admin Routes */}
-      <Route path="/admin/dashboard" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
-      <Route path="/admin/employees" element={<ProtectedRoute><EmployeeManagementPage /></ProtectedRoute>} />
-      <Route path="/admin/employees/:id" element={<ProtectedRoute>{withRouteParams(EmployeeDetail)()}</ProtectedRoute>} />
-      <Route path="/admin/roles" element={<ProtectedRoute><RoleManagementPage /></ProtectedRoute>} />
-      <Route path="/admin/roles/:id" element={<ProtectedRoute>{withRouteParams(RoleDetailsPage)()}</ProtectedRoute>} />
-      <Route path="/admin-assessment-assignments" element={<ProtectedRoute><AdminAssessmentAssignments /></ProtectedRoute>} />
-      <Route path="/chryselys-assessment-status" element={<ProtectedRoute><ChrysleysAssessmentStatus /></ProtectedRoute>} />
-      <Route path="/admin-360-assessment-status" element={<ProtectedRoute><Admin360AssessmentStatus /></ProtectedRoute>} />
-      <Route path="/employee-cohorts/create" element={<ProtectedRoute><EmployeeCohorts /></ProtectedRoute>} />
-      <Route path="/employee-cohorts/:id" element={<ProtectedRoute>{withRouteParams(EmployeeCohortDetails)()}</ProtectedRoute>} />
-      <Route path="/employee-cohorts" element={<ProtectedRoute><EmployeeCohorts /></ProtectedRoute>} />
+      <Route
+        path="/admin/dashboard"
+        element={
+          <ProtectedRoute>
+            <AdminDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/employees"
+        element={
+          <ProtectedRoute>
+            <EmployeeManagementPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/employees/:id"
+        element={
+          <ProtectedRoute>{withRouteParams(EmployeeDetail)()}</ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/roles"
+        element={
+          <ProtectedRoute>
+            <RoleManagementPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/roles/:id"
+        element={
+          <ProtectedRoute>{withRouteParams(RoleDetailsPage)()}</ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin-assessment-assignments"
+        element={
+          <ProtectedRoute>
+            <AdminAssessmentAssignments />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/chryselys-assessment-status"
+        element={
+          <ProtectedRoute>
+            <ChrysleysAssessmentStatus />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin-360-assessment-status"
+        element={
+          <ProtectedRoute>
+            <Admin360AssessmentStatus />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/employee-cohorts/create"
+        element={
+          <ProtectedRoute>
+            <EmployeeCohorts />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/employee-cohorts/:id"
+        element={
+          <ProtectedRoute>
+            {withRouteParams(EmployeeCohortDetails)()}
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/employee-cohorts"
+        element={
+          <ProtectedRoute>
+            <EmployeeCohorts />
+          </ProtectedRoute>
+        }
+      />
 
       {/* Coaching Admin Routes */}
-      <Route path="/coaching-admin" element={<ProtectedRoute><CoachingAdmin /></ProtectedRoute>} />
-      <Route path="/coaching/admin" element={<ProtectedRoute><CoachingAdmin /></ProtectedRoute>} />
-      <Route path="/coaching/cohorts" element={<ProtectedRoute><CoachCohortsPage /></ProtectedRoute>} />
-      <Route path="/coaching/cohorts/:id" element={<ProtectedRoute>{withRouteParams(CoachCohortDetailsPage)()}</ProtectedRoute>} />
-      <Route path="/coaching/cohorts/edit/:id" element={<ProtectedRoute>{withRouteParams(EditCoachCohortPage)()}</ProtectedRoute>} />
-      <Route path="/coaching/cohorts/assign/:id" element={<ProtectedRoute>{withRouteParams(AssignCoachesPage)()}</ProtectedRoute>} />
-      
-      {/* Configuration Routes */}
-      <Route path="/teams-config" element={<ProtectedRoute><TeamsConfigPage /></ProtectedRoute>} />
-      <Route path="/email-test" element={<ProtectedRoute><EmailTestPage /></ProtectedRoute>} />
-      <Route path="/lominger-import" element={<ProtectedRoute><LomingerImportPage /></ProtectedRoute>} />
-      <Route path="/assessment-insights-test" element={<ProtectedRoute><AssessmentInsightsTest /></ProtectedRoute>} />
-      <Route path="/assessment-pdf-test" element={<ProtectedRoute><AssessmentPdfTest /></ProtectedRoute>} />
-      <Route path="/test-assessment-report" element={<ProtectedRoute><TestAssessmentReportPage /></ProtectedRoute>} />
-      <Route path="/user-assessment-test" element={<ProtectedRoute><UserAssessmentTest /></ProtectedRoute>} />
-      <Route path="/pdf-analysis-debug" element={<ProtectedRoute><PdfAnalysisDebug /></ProtectedRoute>} />
-      <Route path="/assessment-analysis" element={<ProtectedRoute><AssessmentAnalysisPage /></ProtectedRoute>} />
-      <Route path="/test-dev-paths" element={<ProtectedRoute><TestDevPaths /></ProtectedRoute>} />
-      <Route path="/debug-focus-areas" element={<ProtectedRoute><DebugFocusAreas /></ProtectedRoute>} />
-      <Route path="/test-upload" element={<ProtectedRoute><TestUploadPage /></ProtectedRoute>} />
-      <Route path="/multer-test" element={<ProtectedRoute><MulterTestPage /></ProtectedRoute>} />
-      <Route path="/standalone-upload" element={<ProtectedRoute><StandaloneUploadPage /></ProtectedRoute>} />
-      <Route path="/test-calendar" element={<ProtectedRoute><TestCalendarPage /></ProtectedRoute>} />
-      
-      {/* Assessment Respondent Route (Not Protected) */}
-      <Route path="/respond/:token" element={withRouteParams(AssessmentRespondPage)()} />
+      <Route
+        path="/coaching-admin"
+        element={
+          <ProtectedRoute>
+            <CoachingAdmin />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/coaching/admin"
+        element={
+          <ProtectedRoute>
+            <CoachingAdmin />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/coaching/cohorts"
+        element={
+          <ProtectedRoute>
+            <CoachCohortsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/coaching/cohorts/:id"
+        element={
+          <ProtectedRoute>
+            {withRouteParams(CoachCohortDetailsPage)()}
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/coaching/cohorts/edit/:id"
+        element={
+          <ProtectedRoute>
+            {withRouteParams(EditCoachCohortPage)()}
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/coaching/cohorts/assign/:id"
+        element={
+          <ProtectedRoute>
+            {withRouteParams(AssignCoachesPage)()}
+          </ProtectedRoute>
+        }
+      />
 
+      {/* Configuration Routes */}
+      <Route
+        path="/teams-config"
+        element={
+          <ProtectedRoute>
+            <TeamsConfigPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/email-test"
+        element={
+          <ProtectedRoute>
+            <EmailTestPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/lominger-import"
+        element={
+          <ProtectedRoute>
+            <LomingerImportPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/assessment-insights-test"
+        element={
+          <ProtectedRoute>
+            <AssessmentInsightsTest />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/assessment-pdf-test"
+        element={
+          <ProtectedRoute>
+            <AssessmentPdfTest />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/test-assessment-report"
+        element={
+          <ProtectedRoute>
+            <TestAssessmentReportPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/user-assessment-test"
+        element={
+          <ProtectedRoute>
+            <UserAssessmentTest />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/pdf-analysis-debug"
+        element={
+          <ProtectedRoute>
+            <PdfAnalysisDebug />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/assessment-analysis"
+        element={
+          <ProtectedRoute>
+            <AssessmentAnalysisPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/test-dev-paths"
+        element={
+          <ProtectedRoute>
+            <TestDevPaths />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/debug-focus-areas"
+        element={
+          <ProtectedRoute>
+            <DebugFocusAreas />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/test-upload"
+        element={
+          <ProtectedRoute>
+            <TestUploadPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/multer-test"
+        element={
+          <ProtectedRoute>
+            <MulterTestPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/standalone-upload"
+        element={
+          <ProtectedRoute>
+            <StandaloneUploadPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/test-calendar"
+        element={
+          <ProtectedRoute>
+            <TestCalendarPage />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Assessment Respondent Route (Not Protected) */}
+      <Route
+        path="/respond/:token"
+        element={withRouteParams(AssessmentRespondPage)()}
+      />
+      <Route
+        path="/avatar"
+        element={
+          <ProtectedRoute>
+            <AvatarSimulatorDashboard />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/avatar/admin"
+        element={
+          <ProtectedRoute>
+            <AdminPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/avatar/dashboard"
+        element={
+          <ProtectedRoute>
+            {/* <AvatarSimulatorDashboard /> */}
+            <PracticePage />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/avatar/onboarding"
+        element={
+          <ProtectedRoute>
+            <OnboardingPage />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/avatar/practice"
+        element={
+          <ProtectedRoute>
+            <PracticePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/avatar/practice/avatar-select"
+        element={
+          <ProtectedRoute>
+            <AvatarSelectPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/avatar/practice/pre-session"
+        element={
+          <ProtectedRoute>
+            <PreSessionPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/avatar/practice/session"
+        element={
+          <ProtectedRoute>
+            <SessionPage />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/avatar/results"
+        element={
+          <ProtectedRoute>
+            <ResultsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/avatar/session-results"
+        element={
+          <ProtectedRoute>
+            <SessionResultsPage />
+          </ProtectedRoute>
+        }
+      />
+      {/* <Route path="/avatar/session-results/error" element={<SessionResultsError />} /> */}
+
+      <Route path="/avatar/tables" element={<TablesPage />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );
@@ -276,14 +937,16 @@ class ErrorBoundary extends React.Component<
       return (
         <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-red-50">
           <div className="max-w-md w-full bg-white rounded-lg shadow-md p-6 text-center">
-            <h2 className="text-2xl font-bold text-red-600 mb-4">Something went wrong</h2>
+            <h2 className="text-2xl font-bold text-red-600 mb-4">
+              Something went wrong
+            </h2>
             <p className="text-gray-700 mb-4">
               {this.state.error?.message || "An unknown error occurred"}
             </p>
             <button
               onClick={() => {
                 this.setState({ hasError: false, error: null });
-                window.location.href = '/auth'; // Redirect to auth page to reset state
+                window.location.href = "/auth"; // Redirect to auth page to reset state
               }}
               className="px-4 py-2 bg-primary text-white rounded hover:bg-primary/90 transition-colors"
             >
@@ -297,22 +960,25 @@ class ErrorBoundary extends React.Component<
     return this.props.children;
   }
 }
+import { ThemeProvider } from "@/components/theme-provider";
 
 function App() {
   return (
     <StrictMode>
-      <QueryClientProvider client={queryClient}>
-        <Router>
-          <ErrorBoundary>
-            <AuthProvider>
-              <Suspense fallback={<LoadingFallback />}>
-                <AppRoutes />
-              </Suspense>
-              <Toaster />
-            </AuthProvider>
-          </ErrorBoundary>
-        </Router>
-      </QueryClientProvider>
+      <ThemeProvider defaultTheme="light" storageKey="vite-ui-theme">
+        <QueryClientProvider client={queryClient}>
+          <Router>
+            <ErrorBoundary>
+              <AuthProvider>
+                <Suspense fallback={<LoadingFallback />}>
+                  <AppRoutes />
+                </Suspense>
+                <Toaster />
+              </AuthProvider>
+            </ErrorBoundary>
+          </Router>
+        </QueryClientProvider>
+      </ThemeProvider>
     </StrictMode>
   );
 }

@@ -1,0 +1,36 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//sebbo.net//ical-generator//EN
+NAME:Learning Management System Calendar
+X-WR-CALNAME:Learning Management System Calendar
+TIMEZONE-ID:Asia/Kolkata
+X-WR-TIMEZONE:Asia/Kolkata
+BEGIN:VEVENT
+UID:lms-event-b3b0a43c9afe9ac4@a3cend.com
+SEQUENCE:0
+DTSTAMP:20250528T220444
+DTSTART;TZID=Asia/Kolkata:20250529T142700
+DTEND;TZID=Asia/Kolkata:20250529T152700
+SUMMARY:Coaching Session: pt session 1
+TRANSP:OPAQUE
+LOCATION:http://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk
+ .replit.dev/coaching/sessions/164/meeting
+DESCRIPTION:Join In-App Meeting: http://3265b15b-df70-4dd6-a0ce-cce6fb8158
+ 56-00-22s2f8wa687oz.kirk.replit.dev/coaching/sessions/164/meeting. Please 
+ use this in-app link instead of connecting to Jitsi directly.\n\nJoin meet
+ ing: http://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.rep
+ lit.dev/coaching/sessions/164/meeting
+ORGANIZER;CN="Tahjib Al Sakin":mailto:nirmalya.sengupta@a3cend.com
+ATTENDEE;ROLE=REQ-PARTICIPANT;RSVP=TRUE;CN="sakin":MAILTO:sakin@a3cend.com
+ATTENDEE;ROLE=REQ-PARTICIPANT;RSVP=TRUE;CN="sakin":MAILTO:sakin@parenthese
+ slabs.com
+URL;VALUE=URI:http://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz
+ .kirk.replit.dev/coaching/sessions/164/meeting
+STATUS:CONFIRMED
+X-GOOGLE-CALENDAR-CONTENT-DISPLAY:CHIP
+X-GOOGLE-CALENDAR-CONTENT-ICON:CHIP
+X-MICROSOFT-CDO-IMPORTANCE:High
+X-CALENDARSERVER-ACCESS:PUBLIC
+X-MICROSOFT-CDO-APPT-SEQUENCE:0
+END:VEVENT
+END:VCALENDAR

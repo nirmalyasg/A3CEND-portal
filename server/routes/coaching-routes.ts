@@ -4,7 +4,7 @@ import { coachingSessions, coaches, users, Coach, User } from "@shared/schema";
 import { eq, desc, and, sql } from "drizzle-orm";
 import { requireAuth } from "../middleware/auth";
 export const coachingRouter = Router();
-const getCoachById = async (coachId: number): Promise<Coach | null> => {
+export const getCoachById = async (coachId: number): Promise<Coach | null> => {
   let coach = null;
   try {
     // Use the pool from server/db.ts

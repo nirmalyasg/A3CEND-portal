@@ -1,15 +1,14 @@
-import { MailService } from '@sendgrid/mail';
+import sgMail,{ MailService, MailDataRequired } from "@sendgrid/mail";
 
-// Initialize SendGrid mail service
+// const mailService = new MailService();
+
+// Warn or set API key
 if (!process.env.SENDGRID_API_KEY) {
-  console.warn("SENDGRID_API_KEY environment variable is not set. Email functionality may be limited.");
+  console.warn("SENDGRID_API_KEY is not set. Email sending will fail.");
 } else {
-  console.log("Initializing SendGrid mail service...");
-}
-
-const mailService = new MailService();
-if (process.env.SENDGRID_API_KEY) {
-  mailService.setApiKey(process.env.SENDGRID_API_KEY);
+  // mailService.setApiKey(process.env.SENDGRID_API_KEY);
+  sgMail.setApiKey(process.env.SENDGRID_API_KEY);
+  console.log("SendGrid mail service initialized.");
 }
 
 interface EmailAttachment {
@@ -22,7 +21,7 @@ interface EmailAttachment {
 
 interface EmailAddress {
   name?: string;
-  email: string;  // SendGrid requires 'email' not 'address'
+  email: string;
 }
 
 interface EmailOptions {
@@ -31,155 +30,96 @@ interface EmailOptions {
   subject: string;
   text?: string;
   html?: string;
+  content?: { type: string; value: string }[]; // NEW
   headers?: Record<string, string>;
   attachments?: EmailAttachment[];
   cc?: string | string[] | EmailAddress | EmailAddress[];
   bcc?: string | string[] | EmailAddress | EmailAddress[];
   replyTo?: string | EmailAddress;
-  // SendGrid-specific options
-  customArgs?: Record<string, string>; // Used for SendGrid-specific metadata like event tracking
-  categories?: string[]; // SendGrid categories for email classification
-  sendAt?: number; // Schedule email delivery for future timestamp
-  templateId?: string; // SendGrid template ID if using templates
-  // Mail settings for enhanced delivery control
-  mail_settings?: {
-    bypass_list_management?: {
-      enable: boolean;
-    };
-    sandbox_mode?: {
-      enable: boolean;
-    };
+  customArgs?: Record<string, string>;
+  categories?: string[];
+  sendAt?: number;
+  templateId?: string;
+  mailSettings?: {
+    bypassListManagement?: { enable: boolean };
+    sandboxMode?: { enable: boolean };
   };
 }
 
-/**
- * Send an email using SendGrid
- * @param options Email options
- * @returns A promise that resolves to true if the email was sent successfully
- */
-export async function sendEmail(options: EmailOptions): Promise<boolean> {
+export async function sendEmail(options: MailDataRequired,isMultiple:boolean=false): Promise<boolean> {
   try {
     if (!process.env.SENDGRID_API_KEY) {
-      console.error('SendGrid API key not set. Cannot send email.');
+      console.error("SENDGRID_API_KEY not set. Cannot send email.");
       return false;
     }
 
-    console.log("SendGrid email send requested with options:", {
-      to: typeof options.to === 'string' ? options.to : Array.isArray(options.to) ? `${options.to.length} recipients` : 'Complex recipient',
-      subject: options.subject,
-      hasText: !!options.text,
-      hasHtml: !!options.html,
-      hasAttachments: !!options.attachments
-    });
+    // if (typeof options.to === "string" && !options.to.includes("sakin")) {
+    //   console.log("skipping email for now", options.to);
+    //   return false;
+    // }
+    // TEMP: Filter out unintended test emails
+    // const toAddressList = Array.isArray(options.to)
+    //   ? options.to.map((t) => (typeof t === "string" ? t : t.email))
+    //   : [typeof options.to === "string" ? options.to : options.to?.email];
+ 
 
-    // Process the 'from' field to ensure it's in the correct format for SendGrid
-    let fromField: any;
-    
-    if (typeof options.from === 'string') {
-      // If it's a string, use it directly
-      fromField = options.from;
-      console.log("Using string from address:", fromField);
-    } else if (typeof options.from === 'object' && options.from !== null) {
-      // If it's an object, ensure it has the 'email' property (not 'address')
-      if (options.from.email) {
-        // Already has correct property
-        fromField = {
-          name: options.from.name || 'Learning Portal',
-          email: options.from.email
-        };
-      } else if ('address' in options.from) {
-        // Has the wrong property name ('address' instead of 'email')
-        // This is a TS error but we handle it at runtime
-        const addressValue = (options.from as any).address;
-        fromField = {
-          name: options.from.name || 'Learning Portal',
-          email: addressValue
-        };
-      } else {
-        // Neither property exists, use default
-        fromField = {
-          name: options.from.name || 'Learning Portal',
-          email: process.env.EMAIL_FROM || 'noreply@a3cend.com'
-        };
-      }
-      console.log("Using object from address:", JSON.stringify(fromField));
-    } else {
-      // Default fallback if from is not provided correctly
-      fromField = {
-        name: 'Learning Portal',
-        email: process.env.EMAIL_FROM || 'noreply@a3cend.com'
-      };
-      console.log("Using default from address:", JSON.stringify(fromField));
+    // const fromField =
+    //   typeof options.from === "string"
+    //     ? options.from
+    //     : {
+    //         name: options.from.name || "Learning Portal",
+    //         email:
+    //           "email" in options.from
+    //             ? options.from.email
+    //             : (options.from as any).address || process.env.EMAIL_FROM,
+    //       };
+
+    // const message: MailDataRequired = {
+    //   to: options.to,
+    //   from: fromField,
+    //   subject: options.subject,
+    //   text: options.text || '',
+    //   html: options.html || '',
+    //   ...(options.content ? { content: options.content } : {}),
+    //   ...(options.headers && { headers: options.headers }),
+    //   ...(options.attachments && { attachments: options.attachments }),
+    //   ...(options.cc && { cc: options.cc }),
+    //   ...(options.bcc && { bcc: options.bcc }),
+    //   ...(options.replyTo && { replyTo: options.replyTo }),
+    //   ...(options.customArgs && { customArgs: options.customArgs }),
+    //   ...(options.categories && { categories: options.categories }),
+    //   ...(options.sendAt && { sendAt: options.sendAt }),
+    //   ...(options.templateId && { templateId: options.templateId }),
+    //   mailSettings: options.mailSettings || {
+    //     bypassListManagement: { enable: true },
+    //     sandboxMode: { enable: false },
+    //   },
+    // };
+
+    console.log("Sending email with subject:", options.subject);
+
+    if (
+      options.attachments?.some(
+        (a) => a.type?.includes("text/calendar") || a.filename.endsWith(".ics"),
+      )
+    ) {
+      console.log("Calendar invite detected. CustomArgs:", options.customArgs);
+    }
+    if(isMultiple){
+      await sgMail.sendMultiple(options);
+    }else{
+      
+    await sgMail.send(options);
     }
 
-    // Prepare the message for SendGrid
-    const message: any = {
-      to: options.to,
-      from: fromField, // Now properly formatted
-      subject: options.subject,
-      text: options.text || '',
-      html: options.html || '',
-      mail_settings: options.mail_settings || {
-        bypass_list_management: {
-          enable: true // Bypass unsubscribe/spam lists for important calendar emails
-        },
-        sandbox_mode: {
-          enable: false // Make sure we're sending real emails, not testing
-        }
-      }
-    };
-
-    // Add optional fields if provided
-    if (options.headers) message.headers = options.headers;
-    if (options.attachments) message.attachments = options.attachments;
-    if (options.cc) message.cc = options.cc;
-    if (options.bcc) message.bcc = options.bcc;
-    if (options.replyTo) message.replyTo = options.replyTo;
-    
-    // Add SendGrid-specific options
-    if (options.customArgs) message.customArgs = options.customArgs;
-    if (options.categories) message.categories = options.categories;
-    if (options.sendAt) message.sendAt = options.sendAt;
-    if (options.templateId) message.templateId = options.templateId;
-
-    console.log("Sending email with SendGrid...");
-    
-    // Additional debugging for calendar emails
-    if (options.attachments && options.attachments.some(a => 
-        a.contentType && 
-        (a.contentType.includes('text/calendar') || a.filename.endsWith('.ics'))
-    )) {
-      console.log("Calendar email detected. Adding detailed logs:");
-      console.log("- Email subject:", options.subject);
-      console.log("- Calendar attachment:", options.attachments.find(a => 
-          a.contentType && a.contentType.includes('text/calendar')
-      )?.contentType);
-      console.log("- Has customArgs:", !!options.customArgs);
-      if (options.customArgs) {
-        console.log("- CustomArgs:", JSON.stringify(options.customArgs));
-      }
-      if (options.headers) {
-        console.log("- Headers:", JSON.stringify(options.headers));
-      }
-    }
-    
-    // Send the email
-    await mailService.send(message);
-    
-    // Log success but don't expose sensitive details
-    const recipientInfo = typeof options.to === 'string' 
-      ? options.to 
-      : Array.isArray(options.to) 
-        ? `${options.to.length} recipients`
-        : 'email address';
-    
-    console.log(`Successfully sent email via SendGrid to ${recipientInfo}, subject: ${options.subject}`);
+    console.log(
+      `Email sent to ${options.to} | Subject: ${options.subject}`,
+    );
     return true;
   } catch (error: any) {
-    // Log error details for debugging
-    console.error('SendGrid email error:', error);
-    if (error && error.response) {
-      console.error('SendGrid API error details:', error.response.body);
+    console.error("Failed to send email:", error?.message);
+    if (error?.response?.body) {
+      console.error("SendGrid response:", error.response.body);
     }
     return false;
   }

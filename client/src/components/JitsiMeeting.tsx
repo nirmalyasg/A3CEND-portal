@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import axios from "axios";
+import { useAuth } from "@/hooks/use-auth";
 
 interface JitsiMeetingProps {
   roomName: string;
@@ -49,7 +50,9 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
   const [participantNames, setParticipantNames] = useState<string[]>([]);
   const [jwt, setJwt] = useState<string | undefined>(undefined);
   const apiRef = useRef<any>(null);
-  const [uniqueSessionId] = useState(() => `${Math.random().toString(36).substring(2, 10)}-${Date.now()}`);
+  const [uniqueSessionId] = useState(
+    () => `${Math.random().toString(36).substring(2, 10)}-${Date.now()}`,
+  );
 
   const { toast } = useToast();
   const tokenRetryCountRef = useRef(0);
@@ -192,13 +195,13 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
           const expiresAt = new Date();
           expiresAt.setMinutes(expiresAt.getMinutes() + 15);
           try {
-            sessionStorage.setItem(
-              sessionKey,
-              JSON.stringify({
-                token: response.token,
-                expiresAt: expiresAt.toISOString(),
-              }),
-            );
+            // sessionStorage.setItem(
+            //   sessionKey,
+            //   JSON.stringify({
+            //     token: response.token,
+            //     expiresAt: expiresAt.toISOString(),
+            //   }),
+            // );
             console.log("JWT token cached in session storage");
           } catch (e) {
             console.error("Error caching token:", e);
@@ -556,7 +559,7 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
     }
   };
 
-  const sendFeedbackEmail = async ()=>{
+  const sendFeedbackEmail = async () => {
     try {
       const response = await apiRequest(`/api/feedback/send`, {
         method: "POST",
@@ -567,15 +570,18 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
       });
 
       if (response.success) {
-      console.log("Feedback email sent successfully", response?.message)
+        console.log("Feedback email sent successfully", response?.message);
       } else {
-        throw new Error(response?.error||response?.message || "Failed to send feedback email");
+        throw new Error(
+          response?.error ||
+            response?.message ||
+            "Failed to send feedback email",
+        );
       }
     } catch (error) {
       console.error("Error sending feedback email:", error);
-      
     }
-  }
+  };
   const handleReadyToClose = () => {
     // When Jitsi signals it's ready to close, save transcript and close
     autoSaveTranscriptAndClose();
@@ -590,7 +596,7 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
     console.log("Left meeting");
     // When user leaves meeting, save transcript and close
     autoSaveTranscriptAndClose();
-    sendFeedbackEmail()
+    sendFeedbackEmail();
   };
 
   const handleParticipantJoined = (event: any) => {
@@ -946,34 +952,35 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
         </div>
       )}
 
-      <div className={`h-full ${isLoading ? "hidden" : "block"}`}>
-        <JaaSMeeting
-          appId={jaasAppId}
-          roomName={roomName}
-          jwt={jwt}
-          configOverwrite={configOverwrite}
-          interfaceConfigOverwrite={interfaceConfigOverwrite}
-          userInfo={userInfo}
-          onApiReady={handleApiReady}
-          onReadyToClose={handleReadyToClose}
-          getIFrameRef={(node) => {
-            // The type definition in the SDK seems incorrect
-            // It expects an HTMLDivElement but we need to set iframe styles
-            if (node) {
-              // Find the iframe inside the container if it exists
-              const iframe = node.querySelector("iframe");
-              if (iframe) {
-                iframe.style.height = height;
-                iframe.style.width = width;
-                iframe.style.borderRadius = "0";
-                iframe.style.border = "none";
+      {!isLoading && !hasError && jwt && (
+        <div className={`h-full ${isLoading ? "hidden" : "block"}`}>
+          <JaaSMeeting
+            appId={jaasAppId}
+            roomName={roomName}
+            jwt={jwt}
+            configOverwrite={configOverwrite}
+            interfaceConfigOverwrite={interfaceConfigOverwrite}
+            userInfo={userInfo}
+            onApiReady={handleApiReady}
+            onReadyToClose={handleReadyToClose}
+            getIFrameRef={(node) => {
+              // The type definition in the SDK seems incorrect
+              // It expects an HTMLDivElement but we need to set iframe styles
+              if (node) {
+                // Find the iframe inside the container if it exists
+                const iframe = node.querySelector("iframe");
+                if (iframe) {
+                  iframe.style.height = height;
+                  iframe.style.width = width;
+                  iframe.style.borderRadius = "0";
+                  iframe.style.border = "none";
+                }
               }
-            }
-          }}
-          spinner={Spinner}
-        />
-      </div>
-
+            }}
+            spinner={Spinner}
+          />
+        </div>
+      )}
       {!isLoading && (
         <div className="flex flex-col space-y-4">
           <div className="flex flex-row space-x-2 justify-end">
@@ -999,7 +1006,7 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
               </>
             )}
 
-            <Button
+            {/* <Button
               onClick={() => {
                 // End the meeting through Jitsi API
                 if (apiRef.current) apiRef.current.executeCommand("hangup");
@@ -1010,7 +1017,7 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
               variant="destructive"
             >
               End Meeting
-            </Button>
+            </Button> */}
           </div>
         </div>
       )}

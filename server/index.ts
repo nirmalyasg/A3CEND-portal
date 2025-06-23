@@ -21,7 +21,9 @@ import { coachProfileImageRouter } from "./routes/coach-profile-image";
 import { calendarTestRouter } from "./routes/calendar-test-endpoints";
 import assessment360DebugRouter from "./routes/assessment-360-debug";
 import { scheduledCronJobs } from "./services/cron-scheduler";
-
+import { avatarSimulator } from "./routes/avatar-simulator";
+import { requireAdmin } from "./middleware/auth"
+import googleMSCalendarRouter from './routes/calendar-auth'
 const app = express();
 
 // Basic middleware
@@ -29,8 +31,8 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
 // Global middleware to always set JSON content type for API routes
-app.use('/api', (req, res, next) => {
-  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+app.use("/api", (req, res, next) => {
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
   next();
 });
 
@@ -41,14 +43,14 @@ app.use('/api', (req, res, next) => {
 // Keep a reference to fileUpload for routes that might need it directly
 export const fileUploadMiddleware = fileUpload({
   useTempFiles: true,
-  tempFileDir: '/tmp/',
+  tempFileDir: "/tmp/",
   debug: true,
   safeFileNames: true,
   preserveExtension: true,
   limits: {
     fileSize: 10 * 1024 * 1024, // 10 MB max
-    files: 1
-  }
+    files: 1,
+  },
 });
 
 // Set up session first
@@ -59,8 +61,8 @@ const sessionSettings: session.SessionOptions = {
   store: storage.sessionStore,
   cookie: {
     secure: app.get("env") === "production",
-    maxAge: 24 * 60 * 60 * 1000 // 24 hours
-  }
+    maxAge: 24 * 60 * 60 * 1000, // 24 hours
+  },
 };
 
 if (app.get("env") === "production") {
@@ -73,39 +75,40 @@ app.use(session(sessionSettings));
 setupAuth(app);
 
 // Register routes after auth setup
-app.use('/api/skill-framework', skillFrameworkRouter);
-app.use('/api/analytics', skillAnalyticsRouter);
-app.use('/api/documents', documentsRouter);
-app.use('/api/roles', roleRouter);
-app.use('/api/session', sessionRouter);
+app.use("/api/skill-framework", skillFrameworkRouter);
+app.use("/api/analytics", skillAnalyticsRouter);
+app.use("/api/documents", documentsRouter);
+app.use("/api/roles", roleRouter);
+app.use("/api/session", sessionRouter);
 
 // Add elearning routes - Phase 1: Only file upload
-app.get('/api/elearning/upload-url', elearningRoutes.getUploadUrl);
+app.get("/api/elearning/upload-url", elearningRoutes.getUploadUrl);
 
 // Add calendar routes
-app.use('/api/calendar', calendarRouter);
+app.use("/api/calendar", calendarRouter);
 
 // Add email testing routes
-app.use('/api/email', emailTestRouter);
+app.use("/api/email", emailTestRouter);
 
 // Register course content routes for document upload and summarization
 registerCourseContentRoutes(app);
 
 // Add debug assessment routes for testing S3 integration and PDF processing
-app.use('/api/debug-assessment-improved', debugAssessmentImprovedRouter);
+app.use("/api/debug-assessment-improved", debugAssessmentImprovedRouter);
 
 // Add standalone upload routes for testing file upload
-app.use('/api', standaloneUploadRouter);
+app.use("/api", standaloneUploadRouter);
+app.use("/api/calendar-auth", googleMSCalendarRouter);
 
 // Add coach profile image upload routes
-app.use('/api/coaches', coachProfileImageRouter);
+app.use("/api/coaches", coachProfileImageRouter);
 
 // Add calendar testing routes
-app.use('/api/test', calendarTestRouter);
+app.use("/api/test", calendarTestRouter);
 
 // Add assessment-360 debug routes
-app.use('/api/debug-360', assessment360DebugRouter);
-
+app.use("/api/debug-360", assessment360DebugRouter);
+app.use("/api/avatar", avatarSimulator);
 
 // Debug middleware to log session and auth state
 app.use((req, res, next) => {
@@ -170,8 +173,7 @@ app.use((req, res, next) => {
     console.error("Error:", err);
     res.status(status).json({ message });
   });
-
-if (app.get("env") === "development") {
+  if (app.get("env") === "development") {
     await setupVite(app, server);
   } else {
     serveStatic(app);
@@ -183,6 +185,5 @@ if (app.get("env") === "development") {
     log(`Server is running on port ${port}`);
   });
 
-  scheduledCronJobs()
-
+  scheduledCronJobs();
 })();

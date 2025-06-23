@@ -1013,6 +1013,10 @@ export function ScheduleSessionForm({
     createMutation.mutate(data);
   };
 
+  if(loadingAvailability||loadingCoaches || loadingAssignedCoaches){
+    return <Skeleton className="h-10 w-full" />
+  }
+
   return (
     <Form {...form}>
       <form
@@ -1850,7 +1854,7 @@ export default function CoachingSessionsPage({
   const { toast } = useToast();
   const routeParams = useParams<{ id: string }>();
   const coachId = params?.id || routeParams.id;
-
+  const isAdmin = user?.userType === "admin";
   const [openScheduleDialog, setOpenScheduleDialog] = useState(false);
   const [selectedSession, setSelectedSession] =
     useState<CoachingSession | null>(null);
@@ -2260,10 +2264,10 @@ export default function CoachingSessionsPage({
             </p>
           </div>
 
-          <Link to={`/coaching/sessions/${session.id}`}>
+          <Link to={isAdmin?`/coaching/sessions/${session.id}`:`/coaching/sessions/${session.id}/meeting`}>
             <Button variant="ghost" size="sm">
               <Eye className="h-4 w-4 mr-1" />
-              Details
+              {isAdmin?"Details":"Open Meeting"}
             </Button>
           </Link>
         </div>
@@ -2366,7 +2370,7 @@ export default function CoachingSessionsPage({
               <Button>Schedule New Session</Button>
             </DialogTrigger>
             <DialogContent
-              className="max-w-2xl"
+              className="max-w-2xl overflow-scroll max-h-[90vh]"
               onClick={(e) => e.stopPropagation()}
             >
               <DialogHeader>
@@ -2526,8 +2530,8 @@ export default function CoachingSessionsPage({
           </div>
 
           {viewMode === "calendar" ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="md:col-span-2">
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
+              <div className="md:col-span-3">
                 <CalendarComponent
                   mode="single"
                   selected={selectedDate}
@@ -2584,7 +2588,7 @@ export default function CoachingSessionsPage({
                 </div>
               </div>
 
-              <div className="border rounded-md p-4">
+              <div className="border rounded-md p-4 md:col-span-2">
                 {selectedDate ? (
                   <>
                     <h3 className="font-bold text-md mb-4">

@@ -230,7 +230,22 @@ export const coachingSessionTemplate = (session: any) => {
     `,
   };
 };
-
+export const emailLayoutTemplate = (content:string)=>{
+  return  `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 5px;">
+      <div style="text-align: center; margin-bottom: 20px;">
+        <img src="https://a3cend-kb.s3.ap-south-1.amazonaws.com/branding/a3cend-logo.png" alt="A3CEND Learning" style="max-width: 200px;">
+      </div>
+      ${content}
+      <p>If you have any questions or need assistance, please don't hesitate to contact our support team.</p>
+      <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eaeaea;">
+        <p style="font-size: 12px; color: #666; text-align: center;">
+          This is an automated message from A3CEND Learning Platform. Please do not reply to this email.
+        </p>
+      </div>
+    </div>
+  `
+}
 // Export all templates as a single object
 export const emailTemplates = {
   passwordReset: passwordResetTemplate,
@@ -239,4 +254,5 @@ export const emailTemplates = {
   registration: registrationTemplate,
   respondentRequest: respondentRequestTemplate,
   coachingSession: coachingSessionTemplate,
+  layoutTemplate: emailLayoutTemplate
 };

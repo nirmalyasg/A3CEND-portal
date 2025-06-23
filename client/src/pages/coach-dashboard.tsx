@@ -63,7 +63,7 @@ import {
   Globe,
   Loader2,
   User,
-  Users
+  Users,BrainCircuit,BookCheck
 } from 'lucide-react';
 import DashboardLayout from '@/components/layout/dashboard-layout';
 import CoacheesTab from '@/components/coaching/coachees-tab';
@@ -250,6 +250,20 @@ const createCoachNavSections = (activeTab: string, setTabFn: (tab: string) => vo
           label: "Session Notes", 
           icon: ClipboardListIcon,
           active: activeTab === 'notes'
+        },
+      ]
+    },
+    {
+      id: "avatar",
+      label: "Practice",
+      icon: BrainCircuit,
+      items: [
+        { 
+          to: "#", 
+          onClick: () => setTabFn('avatar'), 
+          label: "Results", 
+          icon: BookCheck,
+          active: activeTab === 'avatar'
         },
       ]
     },
@@ -999,6 +1013,7 @@ export default function CoachDashboard() {
 
   // Create the coach navigation sections with activeTab and setActiveTab
   const coachNavSections = createCoachNavSections(activeTab, setActiveTab);
+  console.log("coach nav section", coachNavSections)
   
   // When a top menu item is clicked, select that section and update all UI components accordingly
   const handleTopMenuClick = (tab: string) => {
@@ -2520,6 +2535,13 @@ export default function CoachDashboard() {
           >
             Notes & Actions
           </Link>
+          <Link 
+            to="/coach-dashboard?tab=avatar" 
+            className={`px-4 py-2 font-medium text-sm transition-colors relative ${activeTab === 'avatar' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
+            onClick={() => handleTopMenuClick('avatar')}
+          >
+            Practice
+          </Link>
         </div>
       </div>
 
@@ -2532,6 +2554,7 @@ export default function CoachDashboard() {
             {activeTab === 'sessions' && 'Coaching Sessions'}
             {activeTab === 'notes' && 'Session Notes & Actions'}
             {activeTab === 'availability' && 'Manage Availability'}
+            {activeTab === 'avatar' && 'Results'}
           </h1>
         </div>
         

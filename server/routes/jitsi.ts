@@ -85,7 +85,7 @@ router.get("/validate-jwt-config", (_req: Request, res: Response) => {
 router.post("/generate-token", (req: Request, res: Response) => {
   try {
     const { roomName, displayName, isHost = false, email } = req.body;
-
+  
     if (!roomName || !displayName) {
       return res.status(400).json({
         success: false,
@@ -94,7 +94,8 @@ router.post("/generate-token", (req: Request, res: Response) => {
       });
     }
 
-    // Get the Jitsi App ID and JWT private key from environment variables
+    const userId = req.user?.id;
+     // Get the Jitsi App ID and JWT private key from environment variables
     const appId = process.env.VITE_JAAS_APP_ID;
     const privateKey = process.env.JAAS_PRIVATE_KEY;
  
@@ -127,6 +128,8 @@ router.post("/generate-token", (req: Request, res: Response) => {
         displayName,
         email,
         isHost,
+        86400,
+        userId
       );
 
       // Log success with minimal details

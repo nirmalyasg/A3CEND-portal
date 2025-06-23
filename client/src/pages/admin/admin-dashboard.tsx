@@ -1,12 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Card,
   CardContent,
@@ -41,6 +36,8 @@ import {
   Target,
 } from "lucide-react";
 import { format } from "date-fns";
+import AvatarSimulatorDashboard from "../avatar-simulator/dashboard/page";
+import { useAuth } from "@/hooks/use-auth";
 
 interface QuickActionProps {
   icon: React.ElementType;
@@ -49,9 +46,14 @@ interface QuickActionProps {
   onClick: () => void;
 }
 
-function QuickAction({ icon: Icon, title, description, onClick }: QuickActionProps) {
+function QuickAction({
+  icon: Icon,
+  title,
+  description,
+  onClick,
+}: QuickActionProps) {
   return (
-    <Card 
+    <Card
       className="border cursor-pointer transition-all hover:border-primary/50 hover:shadow-sm"
       onClick={onClick}
     >
@@ -77,20 +79,34 @@ interface StatCardProps {
   onClick?: () => void;
 }
 
-function StatCard({ value, label, icon: Icon, change, onClick }: StatCardProps) {
+function StatCard({
+  value,
+  label,
+  icon: Icon,
+  change,
+  onClick,
+}: StatCardProps) {
   return (
-    <Card 
-      className={onClick ? "cursor-pointer hover:border-primary/50 hover:shadow-sm transition-all" : ""}
+    <Card
+      className={
+        onClick
+          ? "cursor-pointer hover:border-primary/50 hover:shadow-sm transition-all"
+          : ""
+      }
       onClick={onClick}
     >
       <CardContent className="p-4">
         <div className="flex justify-between items-start">
           <div>
-            <p className="text-xs font-medium text-muted-foreground uppercase">{label}</p>
+            <p className="text-xs font-medium text-muted-foreground uppercase">
+              {label}
+            </p>
             <h3 className="text-2xl font-bold mt-1">{value}</h3>
             {change !== undefined && (
-              <p className={`text-xs mt-1 ${change >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                {change >= 0 ? '↑' : '↓'} {Math.abs(change)}% from last month
+              <p
+                className={`text-xs mt-1 ${change >= 0 ? "text-green-500" : "text-red-500"}`}
+              >
+                {change >= 0 ? "↑" : "↓"} {Math.abs(change)}% from last month
               </p>
             )}
           </div>
@@ -106,7 +122,7 @@ function StatCard({ value, label, icon: Icon, change, onClick }: StatCardProps) 
 interface RecentActivityProps {
   activities: Array<{
     id: number;
-    type: string; 
+    type: string;
     title: string;
     user: string;
     timestamp: Date;
@@ -133,7 +149,10 @@ function RecentActivity({ activities }: RecentActivityProps) {
           {activities.map((activity) => {
             const Icon = activityIcons[activity.type] || Layout;
             return (
-              <div key={activity.id} className="flex items-start gap-4 border-b pb-4 last:border-0">
+              <div
+                key={activity.id}
+                className="flex items-start gap-4 border-b pb-4 last:border-0"
+              >
                 <div className="bg-primary/10 p-2 rounded">
                   <Icon className="h-4 w-4 text-primary" />
                 </div>
@@ -141,10 +160,12 @@ function RecentActivity({ activities }: RecentActivityProps) {
                   <div className="flex justify-between">
                     <p className="text-sm font-medium">{activity.title}</p>
                     <span className="text-xs text-muted-foreground">
-                      {format(activity.timestamp, 'MMM d, h:mm a')}
+                      {format(activity.timestamp, "MMM d, h:mm a")}
                     </span>
                   </div>
-                  <p className="text-xs text-muted-foreground">By {activity.user}</p>
+                  <p className="text-xs text-muted-foreground">
+                    By {activity.user}
+                  </p>
                 </div>
               </div>
             );
@@ -163,11 +184,17 @@ function RecentActivity({ activities }: RecentActivityProps) {
 export default function AdminDashboard() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("overview"); // Default to overview tab
-  
+  const { user } = useAuth();
   // Fetch dashboard metrics from the API with enhanced debugging
-  console.log("About to fetch dashboard metrics from /api/admin/metrics/dashboard");
-  const { data: metricsData, isLoading: isLoadingMetrics, error: metricsError } = useQuery({
-    queryKey: ['/api/admin/metrics/dashboard'],
+  console.log(
+    "About to fetch dashboard metrics from /api/admin/metrics/dashboard",
+  );
+  const {
+    data: metricsData,
+    isLoading: isLoadingMetrics,
+    error: metricsError,
+  } = useQuery({
+    queryKey: ["/api/admin/metrics/dashboard"],
     refetchOnWindowFocus: false,
     staleTime: 0, // Don't cache results for testing
     retry: 5, // Increase retry count to ensure we get data
@@ -186,7 +213,10 @@ export default function AdminDashboard() {
             console.log("Learners count found:", data.data.learners);
           }
           if (data.data.activeUsers !== undefined) {
-            console.log("WARNING: Old API schema detected with activeUsers:", data.data.activeUsers);
+            console.log(
+              "WARNING: Old API schema detected with activeUsers:",
+              data.data.activeUsers,
+            );
           }
         } else {
           console.log("API success but no data property");
@@ -197,21 +227,23 @@ export default function AdminDashboard() {
     },
     onError: (error) => {
       console.error("Dashboard metrics API error - UPDATED:", error);
-    }
+    },
   });
-  
+
   // Log metrics data and errors for debugging
   if (metricsError) {
     console.error("Complete metrics error details:", metricsError);
   }
-  
+
   // Add a loading indicator while metrics are loading
   if (isLoadingMetrics) {
     return (
       <DashboardLayout navSections={[]} initialActiveSection="learning">
         <div className="space-y-6 p-6">
           <div className="flex justify-between items-center">
-            <h1 className="text-2xl font-bold tracking-tight">Admin Dashboard</h1>
+            <h1 className="text-2xl font-bold tracking-tight">
+              Admin Dashboard
+            </h1>
             <div className="flex space-x-2">
               <Button variant="outline" disabled>
                 <Settings className="h-4 w-4 mr-2" />
@@ -223,7 +255,7 @@ export default function AdminDashboard() {
               </Button>
             </div>
           </div>
-          
+
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             {[1, 2, 3, 4].map((i) => (
               <Card key={i} className="w-full opacity-70">
@@ -241,13 +273,15 @@ export default function AdminDashboard() {
               </Card>
             ))}
           </div>
-          
-          <p className="text-center text-muted-foreground">Loading dashboard metrics...</p>
+
+          <p className="text-center text-muted-foreground">
+            Loading dashboard metrics...
+          </p>
         </div>
       </DashboardLayout>
     );
   }
-  
+
   // Define admin dashboard navigation sections
   const adminNavSections = [
     {
@@ -257,8 +291,8 @@ export default function AdminDashboard() {
       items: [
         { to: "/courses", label: "Manage Courses", icon: BookOpen },
         { to: "/webinars", label: "Manage Webinars", icon: Video },
-        { to: "/learning-paths", label: "Learning Paths", icon: BookMarked }
-      ]
+        { to: "/learning-paths", label: "Learning Paths", icon: BookMarked },
+      ],
     },
     {
       id: "development",
@@ -266,8 +300,8 @@ export default function AdminDashboard() {
       icon: GraduationCap,
       items: [
         { to: "/assessments", label: "Assessments", icon: Clipboard },
-        { to: "/development-plan", label: "Development Plans", icon: Target }
-      ]
+        { to: "/development-plan", label: "Development Plans", icon: Target },
+      ],
     },
     {
       id: "coaching",
@@ -275,8 +309,8 @@ export default function AdminDashboard() {
       icon: Users,
       items: [
         { to: "/coaching-admin", label: "Coaching Admin", icon: Users },
-        { to: "/coaching/cohorts", label: "Coach Cohorts", icon: Users }
-      ]
+        { to: "/coaching/cohorts", label: "Coach Cohorts", icon: Users },
+      ],
     },
     {
       id: "people",
@@ -284,8 +318,8 @@ export default function AdminDashboard() {
       icon: Users,
       items: [
         { to: "/admin/employees", label: "Employees", icon: Users },
-        { to: "/employee-cohorts", label: "Employee Cohorts", icon: Users }
-      ]
+        { to: "/employee-cohorts", label: "Employee Cohorts", icon: Users },
+      ],
     },
     {
       id: "system",
@@ -293,14 +327,14 @@ export default function AdminDashboard() {
       icon: Settings,
       items: [
         { to: "/skills", label: "Skills Framework", icon: Database },
-        { to: "/admin/roles", label: "Role Management", icon: Users }
-      ]
-    }
+        { to: "/admin/roles", label: "Role Management", icon: Users },
+      ],
+    },
   ];
-  
+
   // Log the metrics data to help with debugging
   console.log("Raw metrics data:", metricsData);
-  
+
   // Check if we have the expected structure and log what we find
   if (metricsData) {
     if ((metricsData as any).success) {
@@ -325,40 +359,42 @@ export default function AdminDashboard() {
   } else {
     console.log("metricsData is null or undefined");
   }
-  
+
   // Use real metrics data from API, or fall back to the right structure with zeros
   // Explicitly handle the possibility that the API might be returning the old schema
-  const stats = (metricsData as any)?.success ? 
-    // If we have the new format (with coaches/learners)
-    ((metricsData as any)?.data?.coaches !== undefined ? 
-      (metricsData as any)?.data : 
-      // If we have the old format (with activeUsers), map it to the new format
-      {
-        coaches: (metricsData as any)?.data?.activeUsers || 0,
-        learners: 0, // No direct mapping for this in the old format
-        activeCourses: (metricsData as any)?.data?.activeCourses || 0,
-        assessmentsTaken: (metricsData as any)?.data?.assessmentsTaken || 0,
-        changes: {
-          coachChange: (metricsData as any)?.data?.changes?.userChange || 0,
-          learnerChange: 0, // No direct mapping for this in the old format
-          courseChange: (metricsData as any)?.data?.changes?.courseChange || 0,
-          assessmentChange: (metricsData as any)?.data?.changes?.assessmentChange || 0
+  const stats = (metricsData as any)?.success
+    ? // If we have the new format (with coaches/learners)
+      (metricsData as any)?.data?.coaches !== undefined
+      ? (metricsData as any)?.data
+      : // If we have the old format (with activeUsers), map it to the new format
+        {
+          coaches: (metricsData as any)?.data?.activeUsers || 0,
+          learners: 0, // No direct mapping for this in the old format
+          activeCourses: (metricsData as any)?.data?.activeCourses || 0,
+          assessmentsTaken: (metricsData as any)?.data?.assessmentsTaken || 0,
+          changes: {
+            coachChange: (metricsData as any)?.data?.changes?.userChange || 0,
+            learnerChange: 0, // No direct mapping for this in the old format
+            courseChange:
+              (metricsData as any)?.data?.changes?.courseChange || 0,
+            assessmentChange:
+              (metricsData as any)?.data?.changes?.assessmentChange || 0,
+          },
         }
-      }
-    ) : {
-      // Default fallback values if no data is available
-      coaches: 0,
-      learners: 0,
-      activeCourses: 0,
-      assessmentsTaken: 0,
-      changes: {
-        coachChange: 0,
-        learnerChange: 0,
-        courseChange: 0,
-        assessmentChange: 0
-      }
-    };
-  
+    : {
+        // Default fallback values if no data is available
+        coaches: 0,
+        learners: 0,
+        activeCourses: 0,
+        assessmentsTaken: 0,
+        changes: {
+          coachChange: 0,
+          learnerChange: 0,
+          courseChange: 0,
+          assessmentChange: 0,
+        },
+      };
+
   // Sample recent activities - in real app this would come from an API call
   const recentActivities = [
     {
@@ -390,9 +426,12 @@ export default function AdminDashboard() {
       timestamp: new Date(Date.now() - 1000 * 60 * 60 * 8), // 8 hours ago
     },
   ];
-  
+
   return (
-    <DashboardLayout navSections={adminNavSections} initialActiveSection="learning">
+    <DashboardLayout
+      navSections={adminNavSections}
+      initialActiveSection="learning"
+    >
       <div className="space-y-6 p-6">
         <div className="flex justify-between items-center">
           <h1 className="text-2xl font-bold tracking-tight">Admin Dashboard</h1>
@@ -407,8 +446,12 @@ export default function AdminDashboard() {
             </Button>
           </div>
         </div>
-        
-        <Tabs defaultValue={activeTab} onValueChange={setActiveTab} className="space-y-4">
+
+        <Tabs
+          defaultValue={activeTab}
+          onValueChange={setActiveTab}
+          className="space-y-4"
+        >
           <TabsList>
             <TabsTrigger value="overview">
               <LayoutDashboard className="h-4 w-4 mr-2" />
@@ -419,77 +462,77 @@ export default function AdminDashboard() {
               Analytics
             </TabsTrigger>
           </TabsList>
-          
+
           {/* Overview Tab */}
           <TabsContent value="overview" className="space-y-6">
             {/* Summary Stats */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              <StatCard 
-                icon={Users} 
-                label="Coaches" 
-                value={stats.coaches} 
+              <StatCard
+                icon={Users}
+                label="Coaches"
+                value={stats.coaches}
                 change={stats.changes?.coachChange}
                 onClick={() => navigate("/coaching-admin")}
               />
-              <StatCard 
-                icon={Users} 
-                label="Learners" 
-                value={stats.learners} 
+              <StatCard
+                icon={Users}
+                label="Learners"
+                value={stats.learners}
                 change={stats.changes?.learnerChange}
                 onClick={() => navigate("/admin/employees")}
               />
-              <StatCard 
-                icon={BookOpen} 
-                label="Active Courses" 
-                value={stats.activeCourses} 
+              <StatCard
+                icon={BookOpen}
+                label="Active Courses"
+                value={stats.activeCourses}
                 change={stats.changes?.courseChange}
                 onClick={() => navigate("/courses")}
               />
-              <StatCard 
-                icon={GraduationCap} 
-                label="Assessments Taken" 
-                value={stats.assessmentsTaken} 
+              <StatCard
+                icon={GraduationCap}
+                label="Assessments Taken"
+                value={stats.assessmentsTaken}
                 change={stats.changes?.assessmentChange}
                 onClick={() => navigate("/assessments")}
               />
             </div>
-            
+
             {/* Quick Actions & Recent Activity */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="space-y-4">
                 <h2 className="text-lg font-medium">Quick Actions</h2>
                 <div className="grid gap-4 grid-cols-1">
-                  <QuickAction 
-                    icon={PlusCircle} 
-                    title="Create New Course" 
+                  <QuickAction
+                    icon={PlusCircle}
+                    title="Create New Course"
                     description="Set up a new course with content and materials"
                     onClick={() => navigate("/courses")}
                   />
-                  <QuickAction 
-                    icon={UserPlus} 
-                    title="Add New User" 
+                  <QuickAction
+                    icon={UserPlus}
+                    title="Add New User"
                     description="Register a new learner or coach in the system"
                     onClick={() => navigate("/admin/employees")}
                   />
-                  <QuickAction 
-                    icon={Calendar} 
-                    title="Schedule Webinar" 
+                  <QuickAction
+                    icon={Calendar}
+                    title="Schedule Webinar"
                     description="Create a new live webinar event"
                     onClick={() => navigate("/webinars")}
                   />
-                  <QuickAction 
-                    icon={School} 
-                    title="Create Assessment" 
+                  <QuickAction
+                    icon={School}
+                    title="Create Assessment"
                     description="Design a new skills assessment"
                     onClick={() => navigate("/assessments")}
                   />
                 </div>
               </div>
-              
+
               <RecentActivity activities={recentActivities} />
             </div>
           </TabsContent>
-          
+
           {/* Management Tab */}
           <TabsContent value="management" className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -497,28 +540,30 @@ export default function AdminDashboard() {
               <Card>
                 <CardHeader>
                   <CardTitle className="text-lg">Content Management</CardTitle>
-                  <CardDescription>Manage learning materials and resources</CardDescription>
+                  <CardDescription>
+                    Manage learning materials and resources
+                  </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-2">
-                  <Button 
-                    variant="outline" 
-                    className="w-full justify-start text-left" 
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left"
                     onClick={() => navigate("/courses")}
                   >
                     <BookOpen className="h-4 w-4 mr-2" />
                     Manage Courses
                   </Button>
-                  <Button 
-                    variant="outline" 
-                    className="w-full justify-start text-left" 
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left"
                     onClick={() => navigate("/webinars")}
                   >
                     <Video className="h-4 w-4 mr-2" />
                     Manage Webinars
                   </Button>
-                  <Button 
-                    variant="outline" 
-                    className="w-full justify-start text-left" 
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left"
                     onClick={() => navigate("/learning-paths")}
                   >
                     <BookMarked className="h-4 w-4 mr-2" />
@@ -526,25 +571,29 @@ export default function AdminDashboard() {
                   </Button>
                 </CardContent>
               </Card>
-              
+
               {/* Assessment Management Section */}
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg">Assessment Management</CardTitle>
-                  <CardDescription>Manage skills evaluations and tests</CardDescription>
+                  <CardTitle className="text-lg">
+                    Assessment Management
+                  </CardTitle>
+                  <CardDescription>
+                    Manage skills evaluations and tests
+                  </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-2">
-                  <Button 
-                    variant="outline" 
-                    className="w-full justify-start text-left" 
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left"
                     onClick={() => navigate("/assessments")}
                   >
                     <GraduationCap className="h-4 w-4 mr-2" />
                     Manage Assessments
                   </Button>
-                  <Button 
-                    variant="outline" 
-                    className="w-full justify-start text-left" 
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left"
                     onClick={() => navigate("/assessments")}
                   >
                     <Clipboard className="h-4 w-4 mr-2" />
@@ -552,25 +601,27 @@ export default function AdminDashboard() {
                   </Button>
                 </CardContent>
               </Card>
-              
+
               {/* User Management Section */}
               <Card>
                 <CardHeader>
                   <CardTitle className="text-lg">User Management</CardTitle>
-                  <CardDescription>Manage users, roles and permissions</CardDescription>
+                  <CardDescription>
+                    Manage users, roles and permissions
+                  </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-2">
-                  <Button 
-                    variant="outline" 
-                    className="w-full justify-start text-left" 
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left"
                     onClick={() => navigate("/admin/employees")}
                   >
                     <Users className="h-4 w-4 mr-2" />
                     Manage Employees
                   </Button>
-                  <Button 
-                    variant="outline" 
-                    className="w-full justify-start text-left" 
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left"
                     onClick={() => navigate("/coaching-admin")}
                   >
                     <UserPlus className="h-4 w-4 mr-2" />
@@ -578,25 +629,27 @@ export default function AdminDashboard() {
                   </Button>
                 </CardContent>
               </Card>
-              
+
               {/* System Management Section */}
               <Card>
                 <CardHeader>
                   <CardTitle className="text-lg">System Management</CardTitle>
-                  <CardDescription>Configure system settings and data</CardDescription>
+                  <CardDescription>
+                    Configure system settings and data
+                  </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-2">
-                  <Button 
-                    variant="outline" 
-                    className="w-full justify-start text-left" 
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left"
                     onClick={() => navigate("/skills")}
                   >
                     <Database className="h-4 w-4 mr-2" />
                     Skills & Competencies
                   </Button>
-                  <Button 
-                    variant="outline" 
-                    className="w-full justify-start text-left" 
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left"
                     onClick={() => navigate("/teams-config")}
                   >
                     <Settings className="h-4 w-4 mr-2" />
@@ -606,7 +659,7 @@ export default function AdminDashboard() {
               </Card>
             </div>
           </TabsContent>
-          
+
           {/* Analytics Tab */}
           <TabsContent value="analytics" className="space-y-6">
             <Card>
@@ -626,10 +679,7 @@ export default function AdminDashboard() {
                 </div>
               </CardContent>
               <CardFooter>
-                <Button 
-                  className="w-full" 
-                  onClick={() => navigate("/reports")}
-                >
+                <Button className="w-full" onClick={() => navigate("/reports")}>
                   View Detailed Reports
                 </Button>
               </CardFooter>
@@ -637,6 +687,8 @@ export default function AdminDashboard() {
           </TabsContent>
         </Tabs>
       </div>
+
+      {user?.userType === "admin" && <AvatarSimulatorDashboard />}
     </DashboardLayout>
   );
 }

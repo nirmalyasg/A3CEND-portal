@@ -104,18 +104,18 @@ export interface SessionNoteType {
     profileImage?: string;
   };
   goalId?: number;
-  goal:{
-    id:number;
+  goal: {
+    id: number;
     title: string;
     description: string;
-  }|null
+  } | null;
 }
-export interface SelectedResource{
+export interface SelectedResource {
   id: number;
   title: string;
   url: string;
   courseId: number;
-  courseName: string
+  courseName: string;
 }
 const SessionNotesPanel = ({
   sessionId,
@@ -135,7 +135,8 @@ const SessionNotesPanel = ({
   );
   const [deleteNote, setDeleteNote] = useState<SessionNoteType | null>(null);
   const [showDeleteNoteDialog, setShowDeleteNoteDialog] = useState(false);
-  const [selectedResource, setSelectedResource] = useState<SelectedResource | null>(null);
+  const [selectedResource, setSelectedResource] =
+    useState<SelectedResource | null>(null);
   const [progressStage, setProgressStage] = useState<string>("none");
   const [internalActiveTab, setInternalActiveTab] = useState<
     "all" | "action_items"
@@ -146,8 +147,8 @@ const SessionNotesPanel = ({
   const activeTab = externalActiveTab || internalActiveTab;
   const setActiveTab = externalSetActiveTab || setInternalActiveTab;
   const [showActionPanel, setShowActionPanel] = useState(false);
-  
-  const clearState = ()=>{
+
+  const clearState = () => {
     setEditNote(null);
     setNoteContent("");
     setIsPrivate(false);
@@ -157,7 +158,7 @@ const SessionNotesPanel = ({
     setSelectedResource(null);
     setSelectedGoal(null);
     setShowActionPanel(false);
-  }
+  };
   // Query to fetch existing session notes
   const {
     data: notesData,
@@ -174,7 +175,7 @@ const SessionNotesPanel = ({
   //   }
   // },[notesData])
   // Mutation to save a new note
-  
+
   const createNoteMutation = useMutation({
     mutationFn: async (noteData: InsertSessionNote) => {
       return await apiRequest(`/api/coaching-sessions/${sessionId}/notes`, {
@@ -197,7 +198,7 @@ const SessionNotesPanel = ({
       // setActionDueDate(undefined);
       // setSelectedResource(null);
       refetchNotes(); // Refresh the notes list
-      clearState()
+      clearState();
     },
     onError: (error: Error) => {
       let errorTitle = "Failed to save note";
@@ -212,15 +213,15 @@ const SessionNotesPanel = ({
       });
     },
   });
-   // Mutation to update a note/action item
+  // Mutation to update a note/action item
   const updateNoteMutation = useMutation({
     mutationFn: async ({
       noteId,
       data,
     }: {
       noteId: number;
-    data: Partial<SessionNoteType>;
-}) => {
+      data: Partial<SessionNoteType>;
+    }) => {
       return await apiRequest(
         `/api/coaching-sessions/${sessionId}/notes/${noteId}`,
         {
@@ -232,7 +233,7 @@ const SessionNotesPanel = ({
     onSuccess: () => {
       toast({ title: "Updated successfully" });
       refetchNotes(); // Refresh the notes list
-      clearState()
+      clearState();
     },
     onError: (error: Error) => {
       toast({
@@ -242,24 +243,20 @@ const SessionNotesPanel = ({
       });
     },
   });
- 
+
   const deleteNoteMutation = useMutation({
-    mutationFn: async ({
-      noteId,
-     }: {
-      noteId: number;
-    }) => {
+    mutationFn: async ({ noteId }: { noteId: number }) => {
       return await apiRequest(
         `/api/coaching-sessions/${sessionId}/notes/${noteId}`,
         {
           method: "DELETE",
-         },
+        },
       );
     },
     onSuccess: () => {
       toast({ title: "Note Deleted successfully" });
       refetchNotes(); // Refresh the notes list
-      clearState()
+      clearState();
     },
     onError: (error: Error) => {
       toast({
@@ -405,7 +402,6 @@ const SessionNotesPanel = ({
         updatedNote.actionDueDate = actionDueDate;
       }
       if (selectedResource) {
- 
         updatedNote.resourceLink = selectedResource?.url;
       }
       updatedNote.actionCompleted = false;
@@ -428,11 +424,11 @@ const SessionNotesPanel = ({
     }
   };
 
-  const handleDeleteNote = ()=>{
-    if(deleteNote?.id){
-      deleteNoteMutation.mutate({noteId:deleteNote.id});
+  const handleDeleteNote = () => {
+    if (deleteNote?.id) {
+      deleteNoteMutation.mutate({ noteId: deleteNote.id });
     }
-  }
+  };
   const handleToggleActionComplete = (note: SessionNoteType) => {
     if (note.id) {
       updateNoteMutation.mutate({
@@ -515,7 +511,7 @@ const SessionNotesPanel = ({
   };
   const onEditNote = (note: SessionNoteType) => {
     if (note.id === editNote?.id) {
-      clearState()
+      clearState();
       return;
     }
     setEditNote(note);
@@ -540,7 +536,7 @@ const SessionNotesPanel = ({
     setSelectedGoal(note.goalId || null);
     setShowActionPanel(note.isAction || false);
   };
- 
+
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
@@ -752,13 +748,15 @@ const SessionNotesPanel = ({
                         : ""
                     }`}
                   >
-                    {note.content} 
+                    {note.content}
                   </p>
-                  {note?.goal &&  <p
-                    className={`text-xs whitespace-pre-wrap text-muted-foreground`}
-                  >
-                    Goal: {note.goal?.title||''}
-                  </p>}
+                  {note?.goal && (
+                    <p
+                      className={`text-xs whitespace-pre-wrap text-muted-foreground`}
+                    >
+                      Goal: {note.goal?.title || ""}
+                    </p>
+                  )}
                 </div>
                 <div className="flex justify-end items-center">
                   <Button
@@ -780,7 +778,6 @@ const SessionNotesPanel = ({
                   >
                     <Trash2 className="h-2 w-2" />
                   </Button>
-                 
                 </div>
               </div>
             ))
@@ -817,7 +814,7 @@ const SessionNotesPanel = ({
                   setProgressStage("none");
                 }
                 setShowActionPanel(!isAction);
-                editNote&&clearState()
+                editNote && clearState();
               }}
             >
               {!isAction ? "Add Action Item" : "Remove Action Item"}
@@ -1003,7 +1000,7 @@ const SessionNotesPanel = ({
   );
 };
 
-const NoteBox = ({isAction })=>{
+const NoteBox = ({ isAction }) => {
   return (
     <div className="flex justify-between items-center">
       <div className="text-xs text-muted-foreground">
@@ -1024,15 +1021,11 @@ const NoteBox = ({isAction })=>{
         ) : (
           <Save className="h-4 w-4" />
         )}
-        {editNote
-          ? "Update Note"
-          : isAction
-            ? "Save Action Item"
-            : "Save Note"}
+        {editNote ? "Update Note" : isAction ? "Save Action Item" : "Save Note"}
       </Button>
     </div>
-  )
-}
+  );
+};
 export default function CoachingSessionPage() {
   const { sessionId } = useParams<{ sessionId: string }>();
   const { user } = useAuth();
@@ -1048,7 +1041,12 @@ export default function CoachingSessionPage() {
   const [activeTab, setActiveTab] = useState<"all" | "action_items">("all");
   const containerRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
-
+  const [panelStatesBeforeFullscreen, setPanelStatesBeforeFullscreen] =
+    useState({
+      notes: false,
+      actions: false,
+      structured: false,
+    });
   // Query to fetch the coaching session
   const {
     data: sessionData,
@@ -1097,26 +1095,105 @@ export default function CoachingSessionPage() {
 
     updateSession();
   }, [sessionId, session]);
-  const toggleFullscreen = async () => {
-    //skip for now as it's causing issues
-    return;
-    // if (!document.fullscreenElement && containerRef.current) {
-    //   await containerRef.current.requestFullscreen();
-    //   setIsFullscreen(true);
-    // } else if (document.fullscreenElement) {
-    //   await document.exitFullscreen();
-    //   setIsFullscreen(false);
-    // }
-  };
+  // 2. Replace your existing fullscreen useEffect with this enhanced version
   useEffect(() => {
     const handleFullscreenChange = () => {
-      setIsFullscreen(!!document.fullscreenElement);
+      const wasFullscreen = isFullscreen;
+      const isNowFullscreen = !!document.fullscreenElement;
+
+      setIsFullscreen(isNowFullscreen);
+
+      // if (wasFullscreen && !isNowFullscreen) {
+      //   // Exiting fullscreen - restore panel states after a short delay
+      //   setTimeout(() => {
+      //     setShowNotesPanel(panelStatesBeforeFullscreen.notes);
+      //     setShowActionsPanel(panelStatesBeforeFullscreen.actions);
+      //     setShowStructuredNotesPanel(panelStatesBeforeFullscreen.structured);
+      //   }, 150);
+      // } else if (!wasFullscreen && isNowFullscreen) {
+      //   // Entering fullscreen - save current panel states
+      //   setPanelStatesBeforeFullscreen({
+      //     notes: showNotesPanel,
+      //     actions: showActionsPanel,
+      //     structured: showStructuredNotesPanel,
+      //   });
+
+      //   // Optional: Close panels in fullscreen (comment out if you want to keep them open)
+      //   // setShowNotesPanel(false);
+      //   // setShowActionsPanel(false);
+      //   // setShowStructuredNotesPanel(false);
+      // }
     };
 
     document.addEventListener("fullscreenchange", handleFullscreenChange);
-    return () =>
+    document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
+    document.addEventListener("mozfullscreenchange", handleFullscreenChange);
+    document.addEventListener("MSFullscreenChange", handleFullscreenChange);
+
+    return () => {
       document.removeEventListener("fullscreenchange", handleFullscreenChange);
-  }, []);
+      document.removeEventListener(
+        "webkitfullscreenchange",
+        handleFullscreenChange,
+      );
+      document.removeEventListener(
+        "mozfullscreenchange",
+        handleFullscreenChange,
+      );
+      document.removeEventListener(
+        "MSFullscreenChange",
+        handleFullscreenChange,
+      );
+    };
+  }, [
+    isFullscreen,
+    showNotesPanel,
+    showActionsPanel,
+    showStructuredNotesPanel,
+  ]);
+
+  const toggleFullscreen = async () => {
+    try {
+       
+      if (!document.fullscreenElement) {
+        // Entering fullscreen
+        const element = containerRef.current;
+        if (element) {
+          if (element.requestFullscreen) {
+            await element.requestFullscreen();
+          } else if (element.webkitRequestFullscreen) {
+            await element.webkitRequestFullscreen();
+          } else if (element.mozRequestFullScreen) {
+            await element.mozRequestFullScreen();
+          } else if (element.msRequestFullscreen) {
+            await element.msRequestFullscreen();
+          }
+        }
+      } else {
+        // Exiting fullscreen
+        if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else if (document.webkitExitFullscreen) {
+          await document.webkitExitFullscreen();
+        } else if (document.mozCancelFullScreen) {
+          await document.mozCancelFullScreen();
+        } else if (document.msExitFullscreen) {
+          await document.msExitFullscreen();
+        }
+      }
+    } catch (error) {
+      console.error("Error toggling fullscreen:", error);
+      toast({
+        title: "Fullscreen Error",
+        description: "Unable to toggle fullscreen mode",
+        variant: "destructive",
+      });
+    }
+  };
+  const handleTakeNotesClick = () => {
+    setShowNotesPanel(true);
+ 
+  };
   // Handle loading and error states
   if (isLoading) {
     return (
@@ -1241,7 +1318,7 @@ export default function CoachingSessionPage() {
         </div>
 
         {/* Main content area */}
-        <div className="flex-grow overflow-hidden relative">
+        <div ref={containerRef} className="flex-grow overflow-hidden relative">
           {/* Main video area - takes up full width by default */}
           <div className="h-full relative overflow-hidden bg-background">
             {/* Splash screen */}
@@ -1263,10 +1340,10 @@ export default function CoachingSessionPage() {
                 </p>
               </div>
             )}
-            <div ref={containerRef}>
+            <div >
               {/* Meeting Component */}
               {showSplash ? null : session.meetingType === "jitsi" ? ( // Splash screen is shown separately
-                <div className="h-full flex flex-col">
+                <div className="h-screen flex flex-col">
                   <div className="py-2 px-4 bg-background border-b flex items-center justify-between">
                     <h3 className="text-sm font-medium flex items-center">
                       <div className="w-2 h-2 rounded-full bg-green-500 mr-2 animate-pulse"></div>
@@ -1275,10 +1352,7 @@ export default function CoachingSessionPage() {
                     </h3>
                     <div className="flex items-center gap-2">
                       <Button
-                        onClick={() => {
-                          // Toggle menu or directly open notes panel
-                          setShowNotesPanel(true);
-                        }}
+                        onClick={handleTakeNotesClick}
                         variant="outline"
                         size="sm"
                         className="flex items-center gap-1"
@@ -1330,12 +1404,12 @@ export default function CoachingSessionPage() {
                       roomName={`coaching-session-${sessionId}-${session.coachId}-${session.userId}`}
                       displayName={user?.displayName || user?.email || "User"}
                       onClose={() => console.log("In-App Meeting ended")}
-                      height="calc(100vh - 12rem)"
+                      height={isFullscreen?"calc(100vh - 4rem)":"calc(100vh - 12.5rem)"}
                     />
                   </div>
                 </div>
               ) : (
-                <div className="h-full flex flex-col">
+                <div className="h-screen flex flex-col">
                   <div className="py-2 px-4 bg-background border-b flex items-center justify-between">
                     <h3 className="text-sm font-medium flex items-center">
                       <div className="w-2 h-2 rounded-full bg-blue-500 mr-2 animate-pulse"></div>
@@ -1344,10 +1418,7 @@ export default function CoachingSessionPage() {
                     </h3>
                     <div className="flex items-center gap-2">
                       <Button
-                        onClick={() => {
-                          // Toggle menu or directly open notes panel
-                          setShowNotesPanel(true);
-                        }}
+                        onClick={handleTakeNotesClick}
                         variant="outline"
                         size="sm"
                         className="flex items-center gap-1"
@@ -1415,7 +1486,7 @@ export default function CoachingSessionPage() {
 
           {/* Side Panel for Notes - Visible when toggled */}
           <div
-            className={`absolute top-0 right-0 h-full bg-background border-l shadow-lg transition-transform duration-300 ease-in-out w-[450px] z-40 ${showNotesPanel ? "translate-x-0" : "translate-x-full"}`}
+             className={`absolute top-0 right-0 h-full bg-background border-l shadow-lg transition-transform duration-300 ease-in-out w-[450px] z-40 ${showNotesPanel ? "translate-x-0" : "translate-x-full"}`}
           >
             <div className="h-full flex flex-col">
               <div className="flex items-center justify-between p-4 border-b">

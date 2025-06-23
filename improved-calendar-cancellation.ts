@@ -230,15 +230,7 @@ NOTE: This cancellation has been sent from the A1 - Leading at the Frontline pro
           customArgs: {
             "calendar-event-type": "CANCELLED"
           },
-          // Add mail settings to improve delivery reliability
-          mail_settings: {
-            bypass_list_management: {
-              enable: true // Bypass list management for important calendar notifications
-            },
-            sandbox_mode: {
-              enable: false // Ensure we're sending real emails
-            }
-          }
+          
         });
       } catch (emailError) {
         console.error(`Error sending calendar cancellation to ${recipientEmail}:`, emailError);
