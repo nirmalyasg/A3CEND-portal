@@ -7,7 +7,7 @@ import {
 import { User } from "@shared/schema";
 import { getQueryFn, queryClient } from "../lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 type LoginData = {
   username: string;
@@ -19,7 +19,7 @@ type RegisterData = {
   password: string;
   email: string;
   displayName?: string;
-  userType: 'learner' | 'coach' | 'admin';
+  userType: "learner" | "coach" | "admin";
   passwordChangeRequired: boolean;
   // Additional fields for learner registration
   company?: string;
@@ -41,6 +41,9 @@ export const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
+  const [searchParams] = useSearchParams();
+  const redirectTo = searchParams.get("redirect");
+
   const navigate = useNavigate();
   const {
     data: user,
@@ -54,12 +57,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loginMutation = useMutation({
     mutationFn: async (credentials: LoginData) => {
       try {
-        const response = await fetch('/api/login', {
-          method: 'POST',
+        const response = await fetch("/api/login", {
+          method: "POST",
           headers: {
-            'Content-Type': 'application/json',
+            "Content-Type": "application/json",
           },
-          credentials: 'include',
+          credentials: "include",
           body: JSON.stringify(credentials),
         });
 
@@ -76,14 +79,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     onSuccess: (loggedInUser: User) => {
       queryClient.setQueryData(["/api/user"], loggedInUser);
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
-      
+
       // Store the target route in sessionStorage for the AuthPage to use
-      const targetRoute = loggedInUser.userType === 'coach' 
-        ? '/coach-dashboard' 
-        : '/';
-      
-      sessionStorage.setItem('loginRedirectPath', targetRoute);
-      
+      const targetRoute =
+        loggedInUser.userType === "coach" ? "/coach-dashboard" : "/";
+
+      sessionStorage.setItem("loginRedirectPath", targetRoute);
+
       // The actual navigation will be handled by the AuthPage component
       // This prevents the full page refresh issue
     },
@@ -99,17 +101,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const registerMutation = useMutation({
     mutationFn: async (credentials: RegisterData) => {
       try {
-        const response = await fetch('/api/register', {
-          method: 'POST',
+        const response = await fetch("/api/register", {
+          method: "POST",
           headers: {
-            'Content-Type': 'application/json',
+            "Content-Type": "application/json",
           },
-          credentials: 'include',
+          credentials: "include",
           body: JSON.stringify(credentials),
         });
 
         if (!response.ok) {
-          throw new Error("Registration failed. Please try a different username.");
+          throw new Error(
+            "Registration failed. Please try a different username.",
+          );
         }
 
         const data = await response.json();
@@ -121,15 +125,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     onSuccess: (registeredUser: User) => {
       queryClient.setQueryData(["/api/user"], registeredUser);
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
-      
+
       // Determine redirect path based on user type
-      const redirectPath = registeredUser.userType === 'coach' 
-        ? '/coach-dashboard' 
-        : '/';
-        
+      const redirectPath =
+        registeredUser.userType === "coach" ? "/coach-dashboard" : "/";
+
       // Store the target route in sessionStorage for the AuthPage to use
-      sessionStorage.setItem('loginRedirectPath', redirectPath);
-      
+      sessionStorage.setItem("loginRedirectPath", redirectPath);
+      // try {
+        
+      //   if (
+      //     window.location.pathname === "/auth" &&
+      //     redirectTo &&
+      //     registeredUser.userType === "learner"
+      //   ) {
+      //     console.log({
+      //       path: window.location.pathname,
+      //       redirectTo,
+      //       type: registeredUser.userType,
+      //     });
+      //     navigate(redirectTo);
+      //     return;
+      //   }
+      // } catch (e) {
+      //   console.log(e);
+      // }
       // Use React Router for navigation within the SPA
       navigate(redirectPath);
     },
@@ -148,14 +168,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         console.log("Attempting to logout...");
         // Navigate to auth page first, then perform the server logout
         // This prevents the dashboard flicker issue
-        navigate('/auth');
-        
-        const response = await fetch('/api/logout', {
-          method: 'POST',
-          credentials: 'include',
+        navigate("/auth");
+
+        const response = await fetch("/api/logout", {
+          method: "POST",
+          credentials: "include",
           headers: {
-            'Content-Type': 'application/json'
-          }
+            "Content-Type": "application/json",
+          },
         });
 
         // Always consider logout successful, even if there's an error
@@ -166,7 +186,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch (parseError) {
           console.log("No JSON in response, but continuing with logout");
         }
-        
+
         // Don't throw error even if response is not ok
         return;
       } catch (error) {
@@ -178,33 +198,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     onSuccess: () => {
       console.log("Logout successful, clearing query cache");
-      
+
       // Clear all authentication data from client
       queryClient.setQueryData(["/api/user"], null);
       queryClient.clear();
-      
+
       // Force clear any cookies by setting expired cookie
-      document.cookie = "connect.sid=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
-      
+      document.cookie =
+        "connect.sid=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+
       // Store logout success flag in sessionStorage
-      sessionStorage.setItem('logoutSuccess', 'true');
+      sessionStorage.setItem("logoutSuccess", "true");
     },
     onError: (error: Error) => {
       console.error("Logout error in onError handler:", error);
-      
+
       // Even if there's an error, still try to clear the client state
       queryClient.setQueryData(["/api/user"], null);
       queryClient.clear();
-      
+
       toast({
         title: "Logout may not be complete",
         description: "Please close all browser windows for complete logout.",
         variant: "destructive",
       });
-      
+
       // Store logout flag in sessionStorage even on error
-      sessionStorage.setItem('logoutError', 'true');
-      sessionStorage.setItem('logoutSuccess', 'true');
+      sessionStorage.setItem("logoutError", "true");
+      sessionStorage.setItem("logoutSuccess", "true");
     },
   });
 

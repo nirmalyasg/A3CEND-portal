@@ -65,7 +65,7 @@ export const welcomeTemplate = (userName: string, loginLink: string) => ({
   html: `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 5px;">
       <div style="text-align: center; margin-bottom: 20px;">
-        <img src="https://a3cend-kb.s3.ap-south-1.amazonaws.com/branding/a3cend-logo.png" alt="A3CEND Learning" style="max-width: 200px;">
+        <img src="https://lh3.googleusercontent.com/pw/AP1GczP-ahdR0Q9C85hXU9Lb8V3MB5jE68GCdyaBZJweYfO8BtEHXmz_19914AXHUxU-4Ey3atLxwP9DpB3ZCVpBbAWzIuzK5Q2BHs4Cm8eCE-i2e4cBbTd5=w2400" alt="A3CEND Learning" style="max-width: 200px;">
       </div>
       <h2 style="color: #333; text-align: center;">Welcome to A3CEND Learning!</h2>
       <p>Hello ${userName},</p>
@@ -91,7 +91,7 @@ export const coachWelcomeTemplate = (coachName: string, loginLink: string) => ({
   html: `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 5px;">
       <div style="text-align: center; margin-bottom: 20px;">
-        <img src="https://a3cend-kb.s3.ap-south-1.amazonaws.com/branding/a3cend-logo.png" alt="A3CEND Learning" style="max-width: 200px;">
+        <img src="https://lh3.googleusercontent.com/pw/AP1GczP-ahdR0Q9C85hXU9Lb8V3MB5jE68GCdyaBZJweYfO8BtEHXmz_19914AXHUxU-4Ey3atLxwP9DpB3ZCVpBbAWzIuzK5Q2BHs4Cm8eCE-i2e4cBbTd5=w2400" alt="A3CEND Learning" style="max-width: 200px;">
       </div>
       <h2 style="color: #333; text-align: center;">Welcome to A3CEND Learning Coach Portal!</h2>
       <p>Hello ${coachName},</p>
@@ -117,7 +117,7 @@ export const coachWelcomeTemplate = (coachName: string, loginLink: string) => ({
 //   html: `
 //     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 5px;">
 //       <div style="text-align: center; margin-bottom: 20px;">
-//         <img src="https://a3cend-kb.s3.ap-south-1.amazonaws.com/branding/a3cend-logo.png" alt="A3CEND Learning" style="max-width: 200px;">
+//         <img src="https://lh3.googleusercontent.com/pw/AP1GczP-ahdR0Q9C85hXU9Lb8V3MB5jE68GCdyaBZJweYfO8BtEHXmz_19914AXHUxU-4Ey3atLxwP9DpB3ZCVpBbAWzIuzK5Q2BHs4Cm8eCE-i2e4cBbTd5=w2400" alt="A3CEND Learning" style="max-width: 200px;">
 //       </div>
 //       <h2 style="color: #333; text-align: center;">Welcome to A3CEND Learning!</h2>
 //       <p>Hello ${userName},</p>
@@ -163,7 +163,7 @@ export const respondentRequestTemplate = (assessmentLink: string) => ({
   html: `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 5px;">
       <div style="text-align: center; margin-bottom: 20px;">
-        <img src="https://a3cend-kb.s3.ap-south-1.amazonaws.com/branding/a3cend-logo.png" alt="A3CEND Learning" style="max-width: 200px;">
+        <img src="https://lh3.googleusercontent.com/pw/AP1GczP-ahdR0Q9C85hXU9Lb8V3MB5jE68GCdyaBZJweYfO8BtEHXmz_19914AXHUxU-4Ey3atLxwP9DpB3ZCVpBbAWzIuzK5Q2BHs4Cm8eCE-i2e4cBbTd5=w2400" alt="A3CEND Learning" style="max-width: 200px;">
       </div>
       <h2 style="color: #333; text-align: center;">360 Assessment Request</h2>
       <p>Hello,</p>
@@ -199,7 +199,7 @@ export const coachingSessionTemplate = (session: any) => {
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 5px;">
         <div style="text-align: center; margin-bottom: 20px;">
-          <img src="https://a3cend-kb.s3.ap-south-1.amazonaws.com/branding/a3cend-logo.png" alt="A3CEND Learning" style="max-width: 200px;">
+          <img src="https://lh3.googleusercontent.com/pw/AP1GczP-ahdR0Q9C85hXU9Lb8V3MB5jE68GCdyaBZJweYfO8BtEHXmz_19914AXHUxU-4Ey3atLxwP9DpB3ZCVpBbAWzIuzK5Q2BHs4Cm8eCE-i2e4cBbTd5=w2400" alt="A3CEND Learning" style="max-width: 200px;">
         </div>
         <h2 style="color: #333; text-align: center;">Coaching Session</h2>
         <p>Hello,</p>
@@ -234,7 +234,7 @@ export const emailLayoutTemplate = (content:string)=>{
   return  `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 5px;">
       <div style="text-align: center; margin-bottom: 20px;">
-        <img src="https://a3cend-kb.s3.ap-south-1.amazonaws.com/branding/a3cend-logo.png" alt="A3CEND Learning" style="max-width: 200px;">
+        <img src="https://lh3.googleusercontent.com/pw/AP1GczP-ahdR0Q9C85hXU9Lb8V3MB5jE68GCdyaBZJweYfO8BtEHXmz_19914AXHUxU-4Ey3atLxwP9DpB3ZCVpBbAWzIuzK5Q2BHs4Cm8eCE-i2e4cBbTd5=w2400" alt="A3CEND Learning" style="max-width: 200px;">
       </div>
       ${content}
       <p>If you have any questions or need assistance, please don't hesitate to contact our support team.</p>

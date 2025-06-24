@@ -12,6 +12,7 @@ import { setupAuth } from "./auth";
 import * as elearningRoutes from "./routes/elearning";
 import { calendarRouter } from "./routes/calendar";
 import emailTestRouter from "./routes/email-test";
+
 import { registerCourseContentRoutes } from "./routes/course-content";
 import { Router } from "express";
 import fileUpload from "express-fileupload";
@@ -24,6 +25,7 @@ import { scheduledCronJobs } from "./services/cron-scheduler";
 import { avatarSimulator } from "./routes/avatar-simulator";
 import { requireAdmin } from "./middleware/auth"
 import googleMSCalendarRouter from './routes/calendar-auth'
+import migrateCoachAvailabilityRouter from "./routes/migrate-coach-availability";
 const app = express();
 
 // Basic middleware
@@ -89,6 +91,9 @@ app.use("/api/calendar", calendarRouter);
 
 // Add email testing routes
 app.use("/api/email", emailTestRouter);
+
+//migrate coach availability
+app.use("/api/migrate", migrateCoachAvailabilityRouter);
 
 // Register course content routes for document upload and summarization
 registerCourseContentRoutes(app);

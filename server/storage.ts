@@ -1,17 +1,80 @@
-import { users, User, courses, Course, learningPaths, LearningPath, skills, Skill, 
-  enrollments, Enrollment, courseModules, CourseModule, assignments, 
-  submissions, discussions, discussionReplies, 
-  achievements, Achievement, userAchievements, UserAchievement, analytics, Analytics, 
-  events, Event, coaches, Coach, assessmentTypes, AssessmentType, studyTopics, StudyTopic, 
-  eventRegistrations, EventRegistration, coachingSessions, CoachingSession, assessments, 
-  Assessment, webinars, Webinar, coachingTopics, CoachingTopic, coachTopics, CoachTopic, 
-  coachCohorts, CoachCohort, cohortCoaches, CohortCoach, hrmsProfiles, HrmsProfile, 
-  tmsProfiles, TmsProfile, employeeCohorts, learningPathAssignments, developmentGoals,
-  cohortLearningPathAssignments, LearningPathAssignment, CohortLearningPathAssignment, courseContent, CourseContent, userDocuments, UserDocument,
-  assessmentAssignments, AssessmentAssignment, assessmentRespondents, AssessmentRespondent,
-  assessmentResponses, AssessmentResponse, assessmentReports, AssessmentReport,
-  courseEnrollments, webinarEnrollments, coachLearnerAssignments, CoachLearnerAssignment,
-  InsertCoachLearnerAssignment, learningPathComponentProgress, LearningPathComponentProgress } from "@shared/schema";
+import {
+  users,
+  User,
+  courses,
+  Course,
+  learningPaths,
+  LearningPath,
+  skills,
+  Skill,
+  enrollments,
+  Enrollment,
+  courseModules,
+  CourseModule,
+  assignments,
+  submissions,
+  discussions,
+  discussionReplies,
+  achievements,
+  Achievement,
+  userAchievements,
+  UserAchievement,
+  analytics,
+  Analytics,
+  events,
+  Event,
+  coaches,
+  Coach,
+  assessmentTypes,
+  AssessmentType,
+  studyTopics,
+  StudyTopic,
+  eventRegistrations,
+  EventRegistration,
+  coachingSessions,
+  CoachingSession,
+  assessments,
+  Assessment,
+  webinars,
+  Webinar,
+  coachingTopics,
+  CoachingTopic,
+  coachTopics,
+  CoachTopic,
+  coachCohorts,
+  CoachCohort,
+  cohortCoaches,
+  CohortCoach,
+  hrmsProfiles,
+  HrmsProfile,
+  tmsProfiles,
+  TmsProfile,
+  employeeCohorts,
+  learningPathAssignments,
+  developmentGoals,
+  cohortLearningPathAssignments,
+  LearningPathAssignment,
+  CohortLearningPathAssignment,
+  courseContent,
+  CourseContent,
+  userDocuments,
+  UserDocument,
+  assessmentAssignments,
+  AssessmentAssignment,
+  assessmentRespondents,
+  AssessmentRespondent,
+  assessmentResponses,
+  AssessmentResponse,
+  assessmentReports,
+  AssessmentReport,
+  courseEnrollments,
+  webinarEnrollments,
+  coachLearnerAssignments,
+  CoachLearnerAssignment,
+  InsertCoachLearnerAssignment,
+  learningPathComponentProgress,
+  LearningPathComponentProgress,
+} from "@shared/schema";
 import { db } from "./db";
 import { and, eq, gt, not, or, inArray, sql, desc, isNull } from "drizzle-orm";
 import connectPg from "connect-pg-simple";
@@ -25,7 +88,7 @@ const DEFAULT_ADMIN = {
   password: "admin123",
   isAdmin: true,
   createdAt: new Date(),
-  updatedAt: new Date()
+  updatedAt: new Date(),
 };
 
 const PostgresSessionStore = connectPg(session);
@@ -33,9 +96,9 @@ const PostgresSessionStore = connectPg(session);
 export interface IStorage {
   // Session store
   sessionStore: session.Store;
-  
+
   // Enhanced Profile
-  getUserAssessmentInsights(userId: number): Promise<{ 
+  getUserAssessmentInsights(userId: number): Promise<{
     hasAssessmentReports: boolean;
     topStrengths: string[];
     topDevelopmentAreas: string[];
@@ -45,7 +108,6 @@ export interface IStorage {
     reportsCount: number;
   } | null>;
 
-
   // User management
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
@@ -54,7 +116,7 @@ export interface IStorage {
   updateUser(id: number, data: Partial<User>): Promise<User>;
   getAllUsers(): Promise<User[]>;
   getUsersByType(userType: string): Promise<User[]>;
-  
+
   // HRMS and TMS profiles
   createHrmsProfile(profile: Omit<HrmsProfile, "id">): Promise<HrmsProfile>;
   createTmsProfile(profile: Omit<TmsProfile, "id">): Promise<TmsProfile>;
@@ -73,25 +135,36 @@ export interface IStorage {
   createLearningPath(path: Omit<LearningPath, "id">): Promise<LearningPath>;
   getLearningPath(id: number): Promise<LearningPath | undefined>;
   getAllLearningPaths(): Promise<LearningPath[]>;
-  updateLearningPath(id: number, data: Partial<LearningPath>): Promise<LearningPath>;
+  updateLearningPath(
+    id: number,
+    data: Partial<LearningPath>,
+  ): Promise<LearningPath>;
   deleteLearningPath(id: number): Promise<void>;
   getAssignedLearningPaths(userId: number): Promise<LearningPath[]>;
 
   // Skills
   createSkill(skill: Omit<Skill, "id">): Promise<Skill>;
-  getSkill(id: number): Promise<(Skill & {
-    assignments?: any[];
-    competencyArea?: string;
-  }) | undefined>;
-  getAllSkills(): Promise<(Skill & {
-    assignments?: any[];
-    competencyArea?: string;
-  })[]>;
+  getSkill(id: number): Promise<
+    | (Skill & {
+        assignments?: any[];
+        competencyArea?: string;
+      })
+    | undefined
+  >;
+  getAllSkills(): Promise<
+    (Skill & {
+      assignments?: any[];
+      competencyArea?: string;
+    })[]
+  >;
   updateSkill(id: number, data: Partial<Skill>): Promise<Skill>;
 
   // Enrollments
   createEnrollment(enrollment: Omit<Enrollment, "id">): Promise<Enrollment>;
-  getEnrollment(userId: number, courseId: number): Promise<Enrollment | undefined>;
+  getEnrollment(
+    userId: number,
+    courseId: number,
+  ): Promise<Enrollment | undefined>;
   updateEnrollment(id: number, data: Partial<Enrollment>): Promise<Enrollment>;
   getUserEnrollments(userId: number): Promise<Enrollment[]>;
 
@@ -102,32 +175,45 @@ export interface IStorage {
   createSubmission(submission: Omit<Submission, "id">): Promise<Submission>;
   getSubmission(id: number): Promise<Submission | undefined>;
   getUserSubmissions(userId: number): Promise<Submission[]>;
-  gradeSubmission(id: number, score: number, feedback: string): Promise<Submission>;
+  gradeSubmission(
+    id: number,
+    score: number,
+    feedback: string,
+  ): Promise<Submission>;
 
   // Discussions
   createDiscussion(discussion: Omit<Discussion, "id">): Promise<Discussion>;
   getDiscussion(id: number): Promise<Discussion | undefined>;
   getModuleDiscussions(moduleId: number): Promise<Discussion[]>;
-  createDiscussionReply(reply: Omit<DiscussionReply, "id">): Promise<DiscussionReply>;
+  createDiscussionReply(
+    reply: Omit<DiscussionReply, "id">,
+  ): Promise<DiscussionReply>;
   getDiscussionReplies(discussionId: number): Promise<DiscussionReply[]>;
 
   // Achievements
   createAchievement(achievement: Omit<Achievement, "id">): Promise<Achievement>;
   getAchievement(id: number): Promise<Achievement | undefined>;
   getAllAchievements(): Promise<Achievement[]>;
-  trackUserAchievement(userAchievement: Omit<UserAchievement, "id">): Promise<UserAchievement>;
+  trackUserAchievement(
+    userAchievement: Omit<UserAchievement, "id">,
+  ): Promise<UserAchievement>;
   getUserAchievements(userId: number): Promise<UserAchievement[]>;
 
   // Analytics
   trackAnalytics(analytics: Omit<Analytics, "id">): Promise<Analytics>;
   getUserAnalytics(userId: number): Promise<Analytics[]>;
-  getEntityAnalytics(entityType: string, entityId: number): Promise<Analytics[]>;
+  getEntityAnalytics(
+    entityType: string,
+    entityId: number,
+  ): Promise<Analytics[]>;
 
   // Events
   createEvent(event: Omit<Event, "id">): Promise<Event>;
   getEvent(id: number): Promise<Event | undefined>;
   getAllEvents(): Promise<Event[]>;
-  registerForEvent(registration: Omit<EventRegistration, "id">): Promise<EventRegistration>;
+  registerForEvent(
+    registration: Omit<EventRegistration, "id">,
+  ): Promise<EventRegistration>;
   getEventRegistrations(eventId: number): Promise<EventRegistration[]>;
 
   // Coaching
@@ -138,12 +224,16 @@ export interface IStorage {
   updateCoach(id: number, data: Partial<Coach>): Promise<Coach>;
   updateCoachProfileImage(id: number, imageUrl: string): Promise<Coach>;
   deleteCoach(id: number): Promise<void>;
-  scheduleCoachingSession(session: Omit<CoachingSession, "id">): Promise<CoachingSession>;
+  scheduleCoachingSession(
+    session: Omit<CoachingSession, "id">,
+  ): Promise<CoachingSession>;
   getCoachingSessions(coachId: number): Promise<CoachingSession[]>;
   getUserCoachingSessions(userId: number): Promise<CoachingSession[]>;
 
   // Assessment Types
-  createAssessmentType(type: Omit<AssessmentType, "id">): Promise<AssessmentType>;
+  createAssessmentType(
+    type: Omit<AssessmentType, "id">,
+  ): Promise<AssessmentType>;
   getAssessmentType(id: number): Promise<AssessmentType | undefined>;
   getAllAssessmentTypes(): Promise<AssessmentType[]>;
 
@@ -159,64 +249,111 @@ export interface IStorage {
   getAllAssessments(): Promise<Assessment[]>;
   updateAssessment(id: number, data: Partial<Assessment>): Promise<Assessment>;
   deleteAssessment(id: number): Promise<void>;
-  
+
   // 360 Assessment Management
   create360Assessment(assessment: Omit<Assessment, "id">): Promise<Assessment>;
   get360Assessments(): Promise<Assessment[]>;
-  assignAssessmentToUser(assignment: Omit<AssessmentAssignment, "id">): Promise<AssessmentAssignment>;
-  getAssessmentAssignment(id: number): Promise<AssessmentAssignment & {
-    assessment?: Assessment;
-    assignedToUser?: User;
-    assignedByUser?: User;
-    respondents?: AssessmentRespondent[];
-    report?: AssessmentReport;
-  } | undefined>;
-  getUserAssessmentAssignments(userId: number): Promise<(AssessmentAssignment & {
-    assessment?: Assessment;
-  })[]>;
-  getAssessmentAssignmentsByAdminId(adminId: number): Promise<(AssessmentAssignment & {
-    assessment?: Assessment;
-    assignedToUser?: User;
-    assignedByUser?: User;
-  })[]>;
-  getAssessmentAssignmentsByAssessmentId(assessmentId: number): Promise<(AssessmentAssignment & {
-    assessment?: Assessment;
-    assignedToUser?: User;
-    assignedByUser?: User;
-  })[]>;
-  getAllAssessmentAssignmentsWithDetails(): Promise<(AssessmentAssignment & {
-    assessment?: Assessment;
-    assignedToUser?: User;
-    assignedByUser?: User;
-    respondents?: AssessmentRespondent[];
-  })[]>;
-  updateAssessmentAssignmentStatus(id: number, status: "pending" | "in_progress" | "completed" | "expired"): Promise<AssessmentAssignment>;
-  
-  // 360 Assessment Respondents
-  addAssessmentRespondent(respondent: Omit<AssessmentRespondent, "id" | "invitationToken">): Promise<AssessmentRespondent>;
-  getAssessmentRespondentByToken(token: string): Promise<AssessmentRespondent & {
-    assessmentAssignment?: AssessmentAssignment & {
+  assignAssessmentToUser(
+    assignment: Omit<AssessmentAssignment, "id">,
+  ): Promise<AssessmentAssignment>;
+  getAssessmentAssignment(id: number): Promise<
+    | (AssessmentAssignment & {
+        assessment?: Assessment;
+        assignedToUser?: User;
+        assignedByUser?: User;
+        respondents?: AssessmentRespondent[];
+        report?: AssessmentReport;
+      })
+    | undefined
+  >;
+  getUserAssessmentAssignments(userId: number): Promise<
+    (AssessmentAssignment & {
       assessment?: Assessment;
-    };
-  } | undefined>;
-  updateRespondentStatus(id: number, status: "invited" | "reminded" | "in_progress" | "completed" | "expired"): Promise<AssessmentRespondent>;
+    })[]
+  >;
+  getAssessmentAssignmentsByAdminId(adminId: number): Promise<
+    (AssessmentAssignment & {
+      assessment?: Assessment;
+      assignedToUser?: User;
+      assignedByUser?: User;
+    })[]
+  >;
+  getAssessmentAssignmentsByAssessmentId(assessmentId: number): Promise<
+    (AssessmentAssignment & {
+      assessment?: Assessment;
+      assignedToUser?: User;
+      assignedByUser?: User;
+    })[]
+  >;
+  getAllAssessmentAssignmentsWithDetails(): Promise<
+    (AssessmentAssignment & {
+      assessment?: Assessment;
+      assignedToUser?: User;
+      assignedByUser?: User;
+      respondents?: AssessmentRespondent[];
+    })[]
+  >;
+  updateAssessmentAssignmentStatus(
+    id: number,
+    status: "pending" | "in_progress" | "completed" | "expired",
+  ): Promise<AssessmentAssignment>;
+
+  // 360 Assessment Respondents
+  addAssessmentRespondent(
+    respondent: Omit<AssessmentRespondent, "id" | "invitationToken">,
+  ): Promise<AssessmentRespondent>;
+  getAssessmentRespondentByToken(token: string): Promise<
+    | (AssessmentRespondent & {
+        assessmentAssignment?: AssessmentAssignment & {
+          assessment?: Assessment;
+        };
+      })
+    | undefined
+  >;
+  updateRespondentStatus(
+    id: number,
+    status: "invited" | "reminded" | "in_progress" | "completed" | "expired",
+  ): Promise<AssessmentRespondent>;
   sendRespondentReminder(id: number): Promise<AssessmentRespondent>;
-  getAssessmentRespondents(assessmentAssignmentId: number): Promise<AssessmentRespondent[]>;
-  
+  getAssessmentRespondents(
+    assessmentAssignmentId: number,
+  ): Promise<AssessmentRespondent[]>;
+
   // 360 Assessment Responses
-  submitAssessmentResponse(response: Omit<AssessmentResponse, "id" | "submittedAt">): Promise<AssessmentResponse>;
-  getAssessmentResponses(assessmentAssignmentId: number): Promise<AssessmentResponse[]>;
-  getRespondentResponse(respondentId: number): Promise<AssessmentResponse | undefined>;
-  getSelfAssessmentResponse(assessmentAssignmentId: number): Promise<AssessmentResponse | undefined>;
-  getRawAssessmentResponses(assessmentAssignmentId: number): Promise<{rows: any[]}>;
-  
+  submitAssessmentResponse(
+    response: Omit<AssessmentResponse, "id" | "submittedAt">,
+  ): Promise<AssessmentResponse>;
+  getAssessmentResponses(
+    assessmentAssignmentId: number,
+  ): Promise<AssessmentResponse[]>;
+  getRespondentResponse(
+    respondentId: number,
+  ): Promise<AssessmentResponse | undefined>;
+  getSelfAssessmentResponse(
+    assessmentAssignmentId: number,
+  ): Promise<AssessmentResponse | undefined>;
+  getRawAssessmentResponses(
+    assessmentAssignmentId: number,
+  ): Promise<{ rows: any[] }>;
+
   // 360 Assessment Reports
-  generateAssessmentReport(assessmentAssignmentId: number): Promise<AssessmentReport>;
-  getAssessmentReport(assessmentAssignmentId: number): Promise<AssessmentReport | undefined>;
-  getAssessmentReportById(reportId: number): Promise<AssessmentReport | undefined>;
-  generateRealTimeAssessmentReport(assessmentAssignmentId: number): Promise<any>;
+  generateAssessmentReport(
+    assessmentAssignmentId: number,
+  ): Promise<AssessmentReport>;
+  getAssessmentReport(
+    assessmentAssignmentId: number,
+  ): Promise<AssessmentReport | undefined>;
+  getAssessmentReportById(
+    reportId: number,
+  ): Promise<AssessmentReport | undefined>;
+  generateRealTimeAssessmentReport(
+    assessmentAssignmentId: number,
+  ): Promise<any>;
   getUserAssessmentReports(userId: number): Promise<AssessmentReport[]>;
-  canAccessAssessmentReport(userId: number | undefined, reportId: number): Promise<boolean>;
+  canAccessAssessmentReport(
+    userId: number | undefined,
+    reportId: number,
+  ): Promise<boolean>;
   downloadAssessmentReport(assessmentAssignmentId: number): Promise<{
     success: boolean;
     url?: string;
@@ -235,7 +372,10 @@ export interface IStorage {
   createCoachingTopic(topic: Omit<CoachingTopic, "id">): Promise<CoachingTopic>;
   getCoachingTopic(id: number): Promise<CoachingTopic | undefined>;
   getAllCoachingTopics(): Promise<CoachingTopic[]>;
-  updateCoachingTopic(id: number, data: Partial<CoachingTopic>): Promise<CoachingTopic>;
+  updateCoachingTopic(
+    id: number,
+    data: Partial<CoachingTopic>,
+  ): Promise<CoachingTopic>;
 
   // Coach Topics Management
   assignTopicToCoach(coachTopic: Omit<CoachTopic, "id">): Promise<CoachTopic>;
@@ -247,31 +387,47 @@ export interface IStorage {
   getAllCoachCohorts(): Promise<CoachCohort[]>;
   getCoachCohort(id: number): Promise<CoachCohort | undefined>;
   createCoachCohort(cohort: Omit<CoachCohort, "id">): Promise<CoachCohort>;
-  updateCoachCohort(id: number, data: Partial<CoachCohort>): Promise<CoachCohort>;
-  assignCoachToCohort(assignment: { cohortId: number; coachId: number }): Promise<CohortCoach>;
+  updateCoachCohort(
+    id: number,
+    data: Partial<CoachCohort>,
+  ): Promise<CoachCohort>;
+  assignCoachToCohort(assignment: {
+    cohortId: number;
+    coachId: number;
+  }): Promise<CohortCoach>;
   getCohortCoaches(cohortId: number): Promise<Coach[]>;
   getAllCoachingSessions(): Promise<CoachingSession[]>;
-  getCohortWithCoaches(cohortId: number): Promise<{cohort: CoachCohort, coaches: Coach[]}>;
+  getCohortWithCoaches(
+    cohortId: number,
+  ): Promise<{ cohort: CoachCohort; coaches: Coach[] }>;
 
   // Employee Management
-  getAllEmployees(): Promise<(HrmsProfile & {
-    skills: any[];
-    careerAspirations: string;
-    performanceRating: number;    userId?: number;
-    tmsProfile?: TmsProfile;
-  })[]>;
-  getEmployee(id: number): Promise<(HrmsProfile & {
-    skills: any[];
-    careerAspirations: string;
-    performanceRating: number;
-    userId?: number;
-  }) | undefined>;
-  getAllEmployeeProfiles(): Promise<(HrmsProfile & {
-    skills: any[];
-    careerAspirations: string;
-    performanceRating: number;
-    userId?: number;
-  })[]>;
+  getAllEmployees(): Promise<
+    (HrmsProfile & {
+      skills: any[];
+      careerAspirations: string;
+      performanceRating: number;
+      userId?: number;
+      tmsProfile?: TmsProfile;
+    })[]
+  >;
+  getEmployee(id: number): Promise<
+    | (HrmsProfile & {
+        skills: any[];
+        careerAspirations: string;
+        performanceRating: number;
+        userId?: number;
+      })
+    | undefined
+  >;
+  getAllEmployeeProfiles(): Promise<
+    (HrmsProfile & {
+      skills: any[];
+      careerAspirations: string;
+      performanceRating: number;
+      userId?: number;
+    })[]
+  >;
 
   // Learning Path Assignments
   getLearningPathAssignments(pathId: string): Promise<{
@@ -279,24 +435,37 @@ export interface IStorage {
     cohortAssignments: any[];
   }>;
   getCohortLearningPathAssignments(employeeId: string): Promise<LearningPath[]>;
-  assignLearningPathToEmployee(assignment: Omit<LearningPathAssignment, "id">): Promise<LearningPathAssignment>;
-  assignLearningPathToCohort(assignment: Omit<CohortLearningPathAssignment, "id">): Promise<CohortLearningPathAssignment>;
+  assignLearningPathToEmployee(
+    assignment: Omit<LearningPathAssignment, "id">,
+  ): Promise<LearningPathAssignment>;
+  assignLearningPathToCohort(
+    assignment: Omit<CohortLearningPathAssignment, "id">,
+  ): Promise<CohortLearningPathAssignment>;
   getEmployeeByEmployeeId(employeeId: string): Promise<HrmsProfile | undefined>;
   getEmployeeByUserId(userId: number): Promise<HrmsProfile | undefined>;
 
   // Employee Cohorts
   getAllEmployeeCohorts(): Promise<EmployeeCohort[]>;
-  getEmployeeCohort(id: number): Promise<(EmployeeCohort & { employees: HrmsProfile[] }) | undefined>;
-  createEmployeeCohort(cohort: Omit<EmployeeCohort, "id">): Promise<EmployeeCohort>;
-  updateEmployeeCohort(id: number, data: Partial<EmployeeCohort>): Promise<EmployeeCohort>;
+  getEmployeeCohort(
+    id: number,
+  ): Promise<(EmployeeCohort & { employees: HrmsProfile[] }) | undefined>;
+  createEmployeeCohort(
+    cohort: Omit<EmployeeCohort, "id">,
+  ): Promise<EmployeeCohort>;
+  updateEmployeeCohort(
+    id: number,
+    data: Partial<EmployeeCohort>,
+  ): Promise<EmployeeCohort>;
   ensureEmployeeUserAccount(employee: HrmsProfile): Promise<void>;
   createUserAccountsForAllEmployees(): Promise<void>;
-  recreateAllUserAccounts():Promise<void>;
+  recreateAllUserAccounts(): Promise<void>;
 
   // Profile Management
   getHrmsProfile(userId: number): Promise<HrmsProfile | undefined>;
   getTmsProfile(userId: number): Promise<TmsProfile | undefined>;
-  getUserProfile(userId: number): Promise<{ hrms: HrmsProfile; tms: TmsProfile } | undefined>;
+  getUserProfile(
+    userId: number,
+  ): Promise<{ hrms: HrmsProfile; tms: TmsProfile } | undefined>;
 
   // Learning Path Component Management
   getUserLearningPathComponents(userId: number): Promise<{
@@ -311,44 +480,104 @@ export interface IStorage {
     webinars: Webinar[];
     coachingTopics: CoachingTopic[];
   }>;
-  
+
   // Learning Path Component Progress Management
-  getLearningPathComponentProgress(pathId: number, userId: number): Promise<LearningPathComponentProgress[]>;
-  getLearningPathComponentProgressById(progressId: number): Promise<LearningPathComponentProgress | undefined>;
-  updateLearningPathComponentProgress(data: Omit<LearningPathComponentProgress, "id" | "createdAt" | "updatedAt">): Promise<LearningPathComponentProgress>;
-  updateLearningPathComponentProgressById(progressId: number, data: Partial<LearningPathComponentProgress>): Promise<LearningPathComponentProgress>;
+  getLearningPathComponentProgress(
+    pathId: number,
+    userId: number,
+  ): Promise<LearningPathComponentProgress[]>;
+  getLearningPathComponentProgressById(
+    progressId: number,
+  ): Promise<LearningPathComponentProgress | undefined>;
+  updateLearningPathComponentProgress(
+    data: Omit<LearningPathComponentProgress, "id" | "createdAt" | "updatedAt">,
+  ): Promise<LearningPathComponentProgress>;
+  updateLearningPathComponentProgressById(
+    progressId: number,
+    data: Partial<LearningPathComponentProgress>,
+  ): Promise<LearningPathComponentProgress>;
 
   // Course Content Management
-  createCourseContent(content: Omit<CourseContent, "id">): Promise<CourseContent>;
+  createCourseContent(
+    content: Omit<CourseContent, "id">,
+  ): Promise<CourseContent>;
   getCourseContent(courseId: number): Promise<CourseContent[]>;
   getAllCourseContent(courseId: number): Promise<CourseContent[]>;
   getCourseContentById(id: number): Promise<CourseContent | undefined>;
-  updateCourseContent(id: number, data: Partial<CourseContent>): Promise<CourseContent | null>;
-  updateCourseContentStatus(id: number, status: 'pending' | 'processing' | 'completed' | 'error', error?: string): Promise<CourseContent>;
+  updateCourseContent(
+    id: number,
+    data: Partial<CourseContent>,
+  ): Promise<CourseContent | null>;
+  updateCourseContentStatus(
+    id: number,
+    status: "pending" | "processing" | "completed" | "error",
+    error?: string,
+  ): Promise<CourseContent>;
   deleteCourseContent(id: number): Promise<void>;
-  
+
   // Course Enrollments
-  createCourseEnrollment(enrollment: Omit<typeof courseEnrollments.$inferInsert, "id" | "createdAt" | "updatedAt">): Promise<typeof courseEnrollments.$inferSelect>;
-  getCourseEnrollment(courseId: number, employeeId: string): Promise<typeof courseEnrollments.$inferSelect | undefined>;
-  getCourseEnrollments(courseId: number): Promise<typeof courseEnrollments.$inferSelect[]>;
-  getEmployeeCourseEnrollments(employeeId: string): Promise<typeof courseEnrollments.$inferSelect[]>;
-  updateCourseEnrollment(id: number, data: Partial<typeof courseEnrollments.$inferInsert>): Promise<typeof courseEnrollments.$inferSelect>;
+  createCourseEnrollment(
+    enrollment: Omit<
+      typeof courseEnrollments.$inferInsert,
+      "id" | "createdAt" | "updatedAt"
+    >,
+  ): Promise<typeof courseEnrollments.$inferSelect>;
+  getCourseEnrollment(
+    courseId: number,
+    employeeId: string,
+  ): Promise<typeof courseEnrollments.$inferSelect | undefined>;
+  getCourseEnrollments(
+    courseId: number,
+  ): Promise<(typeof courseEnrollments.$inferSelect)[]>;
+  getEmployeeCourseEnrollments(
+    employeeId: string,
+  ): Promise<(typeof courseEnrollments.$inferSelect)[]>;
+  updateCourseEnrollment(
+    id: number,
+    data: Partial<typeof courseEnrollments.$inferInsert>,
+  ): Promise<typeof courseEnrollments.$inferSelect>;
   deleteCourseEnrollment(id: number): Promise<void>;
-  
+
   // Webinar Enrollments
-  createWebinarEnrollment(enrollment: Omit<typeof webinarEnrollments.$inferInsert, "id" | "createdAt" | "updatedAt">): Promise<typeof webinarEnrollments.$inferSelect>;
-  getWebinarEnrollment(webinarId: number, employeeId: string): Promise<typeof webinarEnrollments.$inferSelect | undefined>;
-  getWebinarEnrollments(webinarId: number): Promise<typeof webinarEnrollments.$inferSelect[]>;
-  getEmployeeWebinarEnrollments(employeeId: string): Promise<typeof webinarEnrollments.$inferSelect[]>;
-  updateWebinarEnrollment(id: number, data: Partial<typeof webinarEnrollments.$inferInsert>): Promise<typeof webinarEnrollments.$inferSelect>;
+  createWebinarEnrollment(
+    enrollment: Omit<
+      typeof webinarEnrollments.$inferInsert,
+      "id" | "createdAt" | "updatedAt"
+    >,
+  ): Promise<typeof webinarEnrollments.$inferSelect>;
+  getWebinarEnrollment(
+    webinarId: number,
+    employeeId: string,
+  ): Promise<typeof webinarEnrollments.$inferSelect | undefined>;
+  getWebinarEnrollments(
+    webinarId: number,
+  ): Promise<(typeof webinarEnrollments.$inferSelect)[]>;
+  getEmployeeWebinarEnrollments(
+    employeeId: string,
+  ): Promise<(typeof webinarEnrollments.$inferSelect)[]>;
+  updateWebinarEnrollment(
+    id: number,
+    data: Partial<typeof webinarEnrollments.$inferInsert>,
+  ): Promise<typeof webinarEnrollments.$inferSelect>;
   deleteWebinarEnrollment(id: number): Promise<void>;
 
   // Coach Learner Assignments
-  createCoachLearnerAssignment(assignment: InsertCoachLearnerAssignment): Promise<CoachLearnerAssignment>;
-  getCoachLearnerAssignment(id: number): Promise<CoachLearnerAssignment | undefined>;
-  getAssignedCoachesForLearner(learnerId: number): Promise<(CoachLearnerAssignment & { coach?: Coach })[]>;
-  getAssignedLearnersForCoach(coachId: number): Promise<(CoachLearnerAssignment & { learner?: User })[]>;
-  updateCoachLearnerAssignment(id: number, data: Partial<InsertCoachLearnerAssignment>): Promise<CoachLearnerAssignment>;
+  createCoachLearnerAssignment(
+    assignment: InsertCoachLearnerAssignment,
+  ): Promise<CoachLearnerAssignment>;
+  getCoachLearnerAssignment(
+    id: number,
+  ): Promise<CoachLearnerAssignment | undefined>;
+  getAssignedCoachesForLearner(
+    learnerId: number,
+  ): Promise<(CoachLearnerAssignment & { coach?: Coach })[]>;
+  getAssignedLearnersForCoach(
+    coachId: number,
+  ): Promise<(CoachLearnerAssignment & { learner?: User })[]>;
+  updateCoachLearnerAssignment(
+    id: number,
+    data: Partial<InsertCoachLearnerAssignment>,
+  ): Promise<CoachLearnerAssignment>;
   deleteCoachLearnerAssignment(id: number): Promise<void>;
 
   // Document Management
@@ -360,16 +589,25 @@ export interface IStorage {
   // User Skills Management
   updateUserSkills(userId: number, skills: string[]): Promise<void>;
   updateUserProfile(
-    userId: number, 
-    data: { 
-      phone?: string; 
-      skills?: string[]; 
-      careerAspirations?: string; 
-    }
+    userId: number,
+    data: {
+      phone?: string;
+      skills?: string[];
+      careerAspirations?: string;
+    },
   ): Promise<{ success: boolean; message: string }>;
 
   // Course Chat History Management
-  updateCourseChatHistory(courseId: number, chatHistory: { messages: { role: 'user' | 'assistant'; content: string; timestamp: string; }[] }): Promise<void>;
+  updateCourseChatHistory(
+    courseId: number,
+    chatHistory: {
+      messages: {
+        role: "user" | "assistant";
+        content: string;
+        timestamp: string;
+      }[];
+    },
+  ): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -402,17 +640,17 @@ export class DatabaseStorage implements IStorage {
       const allUsers = await db
         .select()
         .from(users)
-        .where(not(eq(users.username, 'admin')));
+        .where(not(eq(users.username, "admin")));
 
       // Update passwords for all non-admin users
       for (const user of allUsers) {
-        const hashedPassword = await hashPassword('user123');
+        const hashedPassword = await hashPassword("user123");
 
         await db
           .update(users)
           .set({
             password: hashedPassword,
-            updatedAt: new Date()
+            updatedAt: new Date(),
           })
           .where(eq(users.id, user.id));
 
@@ -433,7 +671,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.username, username));
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.username, username));
     return user;
   }
 
@@ -446,7 +687,7 @@ export class DatabaseStorage implements IStorage {
     // Extract fields that aren't in the users table schema
     // These will be used for profile creation but not stored in users table
     const { company, department, jobTitle, ...userData } = user as any;
-    
+
     console.log("[Storage] Creating user with fields:", {
       username: userData.username,
       email: userData.email,
@@ -454,9 +695,9 @@ export class DatabaseStorage implements IStorage {
       // Log the extracted fields to confirm they exist
       company,
       department,
-      jobTitle
+      jobTitle,
     });
-    
+
     const [created] = await db.insert(users).values(userData).returning();
     return created;
   }
@@ -473,15 +714,12 @@ export class DatabaseStorage implements IStorage {
   async getAllUsers(): Promise<User[]> {
     return db.select().from(users);
   }
-  
+
   async getUsersByType(userType: string): Promise<User[]> {
     try {
       console.log(`Filtering users with type '${userType}'`);
       // Only filter by userType to capture all users of a specific type
-      return db
-        .select()
-        .from(users)
-        .where(eq(users.userType, userType));
+      return db.select().from(users).where(eq(users.userType, userType));
     } catch (error) {
       console.error(`Error fetching users with type '${userType}':`, error);
       throw error;
@@ -493,37 +731,40 @@ export class DatabaseStorage implements IStorage {
     try {
       console.log("Creating new course:", {
         title: course.title,
-        category: course.category
+        category: course.category,
       });
 
-      const [created] = await db.insert(courses).values({
-        title: course.title,
-        description: course.description,
-        category: course.category,
-        skillIds: course.skillIds || [],
-        format: course.format,
-        difficulty: course.difficulty,
-        estimatedDuration: course.estimatedDuration,
-        prerequisites: course.prerequisites || {
-          requiredSkills: [],
-          requiredCourses: [],
-          recommendedSkills: []
-        },
-        learningObjectives: course.learningObjectives || [],
-        isActive: course.isActive,
-        chatHistory: course.chatHistory || { messages: [] },
-        createdAt: new Date(),
-        updatedAt: new Date()
-      }).returning();
+      const [created] = await db
+        .insert(courses)
+        .values({
+          title: course.title,
+          description: course.description,
+          category: course.category,
+          skillIds: course.skillIds || [],
+          format: course.format,
+          difficulty: course.difficulty,
+          estimatedDuration: course.estimatedDuration,
+          prerequisites: course.prerequisites || {
+            requiredSkills: [],
+            requiredCourses: [],
+            recommendedSkills: [],
+          },
+          learningObjectives: course.learningObjectives || [],
+          isActive: course.isActive,
+          chatHistory: course.chatHistory || { messages: [] },
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
 
       // Create S3 folder for the course
-      const { createCourseFolderInS3 } = await import('./utils/s3');
+      const { createCourseFolderInS3 } = await import("./utils/s3");
       await createCourseFolderInS3(created.id, created.title);
 
       console.log("Course created successfully:", {
         id: created.id,
         title: created.title,
-        category: created.category
+        category: created.category,
       });
 
       return created;
@@ -552,7 +793,7 @@ export class DatabaseStorage implements IStorage {
           knowledge_base: courses.knowledge_base,
           chatHistory: courses.chatHistory,
           createdAt: courses.createdAt,
-          updatedAt: courses.updatedAt
+          updatedAt: courses.updatedAt,
         })
         .from(courses)
         .where(eq(courses.id, id));
@@ -579,7 +820,7 @@ export class DatabaseStorage implements IStorage {
         learningObjectives: courses.learningObjectives,
         isActive: courses.isActive,
         createdAt: courses.createdAt,
-        updatedAt: courses.updatedAt
+        updatedAt: courses.updatedAt,
       })
       .from(courses)
       .orderBy(desc(courses.updatedAt));
@@ -587,7 +828,7 @@ export class DatabaseStorage implements IStorage {
 
   async updateCourse(id: number, data: Partial<Course>): Promise<Course> {
     console.log(`[Storage] updateCourse called with ID: ${id} and data:`, data);
-    
+
     // Validate skillIds format if provided
     if (data.skillIds !== undefined) {
       if (!Array.isArray(data.skillIds)) {
@@ -595,11 +836,13 @@ export class DatabaseStorage implements IStorage {
         data.skillIds = [];
       } else {
         // Ensure all skill IDs are numbers
-        data.skillIds = data.skillIds.map(id => typeof id === 'string' ? parseInt(id, 10) : id);
+        data.skillIds = data.skillIds.map((id) =>
+          typeof id === "string" ? parseInt(id, 10) : id,
+        );
         console.log(`[Storage] Processed skillIds:`, data.skillIds);
       }
     }
-    
+
     // Ensure we preserve category
     if (data.category) {
       console.log(`[Storage] Setting course category to:`, data.category);
@@ -608,13 +851,13 @@ export class DatabaseStorage implements IStorage {
     try {
       const [updated] = await db
         .update(courses)
-        .set({ 
-          ...data, 
-          updatedAt: new Date() 
+        .set({
+          ...data,
+          updatedAt: new Date(),
         })
         .where(eq(courses.id, id))
         .returning();
-      
+
       console.log(`[Storage] Course updated successfully:`, updated);
       return updated;
     } catch (error) {
@@ -622,59 +865,73 @@ export class DatabaseStorage implements IStorage {
       throw error;
     }
   }
-  
+
   async deleteCourse(id: number): Promise<boolean> {
     try {
       console.log(`[Storage] Deleting course with ID: ${id}`);
-      
+
       // First, verify the course exists
       const existingCourse = await db.query.courses.findFirst({
-        where: eq(courses.id, id)
+        where: eq(courses.id, id),
       });
-      
+
       if (!existingCourse) {
-        console.error(`[Storage] Cannot delete course with ID ${id} because it does not exist`);
+        console.error(
+          `[Storage] Cannot delete course with ID ${id} because it does not exist`,
+        );
         return false;
       }
-      
+
       // Use transaction to ensure all related records are deleted or none at all
       await db.transaction(async (tx) => {
         // 1. First, delete any learning path component progress entries referencing this course
         const lpProgress = await tx
           .delete(learningPathComponentProgress)
-          .where(and(
-            eq(learningPathComponentProgress.componentType, 'course'),
-            eq(learningPathComponentProgress.componentId, id)
-          ));
-        console.log(`[Storage] Deleted ${lpProgress.count} learning path component progress entries for course ${id}`);
-        
+          .where(
+            and(
+              eq(learningPathComponentProgress.componentType, "course"),
+              eq(learningPathComponentProgress.componentId, id),
+            ),
+          );
+        console.log(
+          `[Storage] Deleted ${lpProgress.count} learning path component progress entries for course ${id}`,
+        );
+
         // 2. Delete course enrollments
         const enrollments = await tx
           .delete(courseEnrollments)
           .where(eq(courseEnrollments.courseId, id));
-        console.log(`[Storage] Deleted ${enrollments.count} course enrollments for course ${id}`);
-        
+        console.log(
+          `[Storage] Deleted ${enrollments.count} course enrollments for course ${id}`,
+        );
+
         // 3. Delete course content
         const content = await tx
           .delete(courseContent)
           .where(eq(courseContent.courseId, id));
-        console.log(`[Storage] Deleted ${content.count} course content items for course ${id}`);
-        
+        console.log(
+          `[Storage] Deleted ${content.count} course content items for course ${id}`,
+        );
+
         // NOTE: Instead of trying to delete from a non-existent learningPathComponents table,
         // we'll update the components structure in learning paths table
         // Learning paths store components in a JSON field, so we need custom SQL to update them
-        
+
         // First, find learning paths that contain this course as a component
         // Using a different approach that explicitly casts the components to JSONB and checks
         // if the sequence array contains any objects with matching type and componentId
         // Convert the courseId to string for JSON comparison
         const courseIdStr = id.toString(); // Convert to string for comparison
-        console.log(`[Storage] Looking for learning paths that reference course ${id}`);
-        
+        console.log(
+          `[Storage] Looking for learning paths that reference course ${id}`,
+        );
+
         // Use the sql template literal for proper parameter escaping
         // We need to use raw SQL here since we're working with JSONB data
-        console.log(`[Storage] Executing SQL with courseIdStr parameter: "${courseIdStr}"`);
-        
+        console.log(
+          `[Storage] Executing SQL with courseIdStr parameter: "${courseIdStr}"`,
+        );
+
         let affectedPaths;
         try {
           // Use direct SQL with parameters via the sql template literal
@@ -687,88 +944,119 @@ export class DatabaseStorage implements IStorage {
             )
           `);
           affectedPaths = results;
-          
+
           // If we get here, the query executed successfully
-          console.log(`[Storage] SQL query successful, found ${affectedPaths.rows?.length || 0} affected paths`);
+          console.log(
+            `[Storage] SQL query successful, found ${affectedPaths.rows?.length || 0} affected paths`,
+          );
         } catch (sqlError) {
           // Log detailed error information for debugging
-          console.error(`[Storage] SQL Error in learning paths query:`, sqlError);
+          console.error(
+            `[Storage] SQL Error in learning paths query:`,
+            sqlError,
+          );
           console.error(`[Storage] SQL parameters: [${courseIdStr}]`);
           console.error(`[Storage] SQL parameter type: ${typeof courseIdStr}`);
-          
+
           // Re-throw the error to be handled above
-          throw new Error(`Failed to query learning paths for course ${id}: ${sqlError instanceof Error ? sqlError.message : 'Unknown error'}`);
+          throw new Error(
+            `Failed to query learning paths for course ${id}: ${sqlError instanceof Error ? sqlError.message : "Unknown error"}`,
+          );
         }
-        
+
         // Log any affected paths
-        console.log(`[Storage] Found ${affectedPaths.rows ? affectedPaths.rows.length : 0} learning paths that reference course ${id}`);
-        
+        console.log(
+          `[Storage] Found ${affectedPaths.rows ? affectedPaths.rows.length : 0} learning paths that reference course ${id}`,
+        );
+
         // For each affected path, update its components to remove this course
         if (affectedPaths.rows && affectedPaths.rows.length > 0) {
-          console.log(`[Storage] Updating the following learning paths to remove course ${id}:`, 
-            affectedPaths.rows.map(path => path.id).join(', '));
-          
+          console.log(
+            `[Storage] Updating the following learning paths to remove course ${id}:`,
+            affectedPaths.rows.map((path) => path.id).join(", "),
+          );
+
           // Process each learning path that contains this course
           for (const path of affectedPaths.rows) {
-            console.log(`[Storage] Processing learning path ${path.id} to remove course ${id}`);
-            
+            console.log(
+              `[Storage] Processing learning path ${path.id} to remove course ${id}`,
+            );
+
             try {
               // Get the current components
               let pathComponents = path.components;
-              
+
               if (pathComponents && pathComponents.sequence) {
                 // Filter out any components that reference this course
-                const updatedSequence = pathComponents.sequence.filter((component: any) => {
-                  return !(component.type === 'course' && component.componentId === courseIdStr);
-                });
-                
+                const updatedSequence = pathComponents.sequence.filter(
+                  (component: any) => {
+                    return !(
+                      component.type === "course" &&
+                      component.componentId === courseIdStr
+                    );
+                  },
+                );
+
                 // Update the components with the filtered sequence
                 pathComponents.sequence = updatedSequence;
-                
+
                 // Update the learning path with the modified components
                 // Properly parameterize the JSON using the sql template literal
                 const componentsJson = JSON.stringify(pathComponents);
                 const pathId = path.id;
-                
+
                 await tx.execute(sql`
                   UPDATE learning_paths 
                   SET components = ${componentsJson}::jsonb, updated_at = NOW() 
                   WHERE id = ${pathId}
                 `);
-                
-                console.log(`[Storage] Updated learning path ${path.id}, removed course ${id} from its components`);
+
+                console.log(
+                  `[Storage] Updated learning path ${path.id}, removed course ${id} from its components`,
+                );
               } else {
-                console.log(`[Storage] Learning path ${path.id} has no valid components structure, skipping update`);
+                console.log(
+                  `[Storage] Learning path ${path.id} has no valid components structure, skipping update`,
+                );
               }
             } catch (updateError) {
-              console.error(`[Storage] Error updating learning path ${path.id}:`, updateError);
+              console.error(
+                `[Storage] Error updating learning path ${path.id}:`,
+                updateError,
+              );
               // Continue with other paths even if one fails
             }
           }
         }
-        
+
         // 5. Finally, delete the course itself
         const deletedCourse = await tx
           .delete(courses)
           .where(eq(courses.id, id));
-        console.log(`[Storage] Deleted course ${id}, affected rows: ${deletedCourse.count}`);
-        
+        console.log(
+          `[Storage] Deleted course ${id}, affected rows: ${deletedCourse.count}`,
+        );
+
         if (deletedCourse.count === 0) {
           throw new Error(`Failed to delete course with ID ${id}`);
         }
       });
-      
+
       // Verify course was actually deleted
       const checkIfDeleted = await db.query.courses.findFirst({
-        where: eq(courses.id, id)
+        where: eq(courses.id, id),
       });
-      
+
       if (checkIfDeleted) {
-        console.error(`[Storage] Course with ID ${id} still exists after deletion!`);
+        console.error(
+          `[Storage] Course with ID ${id} still exists after deletion!`,
+        );
         return false;
       }
-      
-      console.log(`[Storage] Successfully deleted course with ID: ${id} and all related records`);
+
+      console.log(
+        `[Storage] Successfully deleted course with ID: ${id} and all related records`,
+      );
       return true;
     } catch (error) {
       console.error(`[Storage] Error deleting course with ID: ${id}:`, error);
@@ -776,13 +1064,18 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async createCourseModule(module: Omit<CourseModule, "id">): Promise<CourseModule> {
+  async createCourseModule(
+    module: Omit<CourseModule, "id">,
+  ): Promise<CourseModule> {
     const [created] = await db.insert(courseModules).values(module).returning();
     return created;
   }
 
   async getCourseModule(id: number): Promise<CourseModule | undefined> {
-    const [module] = await db.select().from(courseModules).where(eq(courseModules.id, id));
+    const [module] = await db
+      .select()
+      .from(courseModules)
+      .where(eq(courseModules.id, id));
     return module;
   }
 
@@ -795,26 +1088,37 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Learning Paths
-  async createLearningPath(path: Omit<LearningPath, "id">): Promise<LearningPath> {
+  async createLearningPath(
+    path: Omit<LearningPath, "id">,
+  ): Promise<LearningPath> {
     try {
-      console.log("Creating learning path with data:", JSON.stringify(path, null, 2));
+      console.log(
+        "Creating learning path with data:",
+        JSON.stringify(path, null, 2),
+      );
 
       // Ensure components are properly formatted
       const formattedPath = {
         ...path,
         components: path.components || { sequence: [] },
         createdAt: new Date(),
-        updatedAt: new Date()
+        updatedAt: new Date(),
       };
 
-      console.log("Formatted learning path data:", JSON.stringify(formattedPath, null, 2));
+      console.log(
+        "Formatted learning path data:",
+        JSON.stringify(formattedPath, null, 2),
+      );
 
       const [created] = await db
         .insert(learningPaths)
         .values(formattedPath)
         .returning();
 
-      console.log("Learning path created successfully:", JSON.stringify(created, null, 2));
+      console.log(
+        "Learning path created successfully:",
+        JSON.stringify(created, null, 2),
+      );
       return created;
     } catch (error) {
       console.error("Error creating learning path:", error);
@@ -848,13 +1152,16 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async updateLearningPath(id: number, data: Partial<LearningPath>): Promise<LearningPath> {
+  async updateLearningPath(
+    id: number,
+    data: Partial<LearningPath>,
+  ): Promise<LearningPath> {
     try {
       const [updated] = await db
         .update(learningPaths)
         .set({
           ...data,
-          updatedAt: new Date()
+          updatedAt: new Date(),
         })
         .where(eq(learningPaths.id, id))
         .returning();
@@ -864,47 +1171,56 @@ export class DatabaseStorage implements IStorage {
       throw error;
     }
   }
-  
+
   async deleteLearningPath(id: number): Promise<void> {
     try {
       console.log(`[Storage] Deleting learning path with ID: ${id}`);
-      
+
       // Use transaction to ensure all related records are deleted or none at all
       await db.transaction(async (tx) => {
         // 1. First, delete any development goals linked to this learning path
         await tx
           .delete(developmentGoals)
           .where(eq(developmentGoals.learningPathId, id));
-        console.log(`[Storage] Deleted development goals for learning path ${id}`);
-        
+        console.log(
+          `[Storage] Deleted development goals for learning path ${id}`,
+        );
+
         // 2. Delete all component progress entries
         await tx
           .delete(learningPathComponentProgress)
           .where(eq(learningPathComponentProgress.learningPathId, id));
-        console.log(`[Storage] Deleted component progress for learning path ${id}`);
-        
+        console.log(
+          `[Storage] Deleted component progress for learning path ${id}`,
+        );
+
         // 3. Delete all employee-specific assignments
         await tx
           .delete(learningPathAssignments)
           .where(eq(learningPathAssignments.learningPathId, id));
         console.log(`[Storage] Deleted assignments for learning path ${id}`);
-        
+
         // 4. Delete all cohort assignments
         await tx
           .delete(cohortLearningPathAssignments)
           .where(eq(cohortLearningPathAssignments.learningPathId, id));
-        console.log(`[Storage] Deleted cohort assignments for learning path ${id}`);
-        
+        console.log(
+          `[Storage] Deleted cohort assignments for learning path ${id}`,
+        );
+
         // 5. Finally, delete the learning path itself
-        await tx
-          .delete(learningPaths)
-          .where(eq(learningPaths.id, id));
+        await tx.delete(learningPaths).where(eq(learningPaths.id, id));
         console.log(`[Storage] Deleted learning path ${id}`);
       });
-      
-      console.log(`[Storage] Successfully deleted learning path with ID: ${id} and all related records`);
+
+      console.log(
+        `[Storage] Successfully deleted learning path with ID: ${id} and all related records`,
+      );
     } catch (error) {
-      console.error(`[Storage] Error deleting learning path with ID: ${id}:`, error);
+      console.error(
+        `[Storage] Error deleting learning path with ID: ${id}:`,
+        error,
+      );
       throw error;
     }
   }
@@ -915,10 +1231,13 @@ export class DatabaseStorage implements IStorage {
     return created;
   }
 
-  async getSkill(id: number): Promise<(Skill & {
-    assignments?: any[];
-    competencyArea?: string;
-  }) | undefined> {
+  async getSkill(id: number): Promise<
+    | (Skill & {
+        assignments?: any[];
+        competencyArea?: string;
+      })
+    | undefined
+  > {
     try {
       const [skill] = await db.query.skills.findMany({
         where: eq(skills.id, id),
@@ -926,10 +1245,10 @@ export class DatabaseStorage implements IStorage {
           assignments: {
             with: {
               department: true,
-              role: true
-            }
-          }
-        }
+              role: true,
+            },
+          },
+        },
       });
       return skill;
     } catch (error) {
@@ -938,20 +1257,22 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getAllSkills(): Promise<(Skill & {
-    assignments?: any[];
-    competencyArea?: string;
-  })[]> {
+  async getAllSkills(): Promise<
+    (Skill & {
+      assignments?: any[];
+      competencyArea?: string;
+    })[]
+  > {
     try {
       const result = await db.query.skills.findMany({
         with: {
           assignments: {
             with: {
               department: true,
-              role: true
-            }
-          }
-        }
+              role: true,
+            },
+          },
+        },
       });
       return result;
     } catch (error) {
@@ -970,20 +1291,33 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Enrollments
-  async createEnrollment(enrollment: Omit<Enrollment, "id">): Promise<Enrollment> {
-    const [created] = await db.insert(enrollments).values(enrollment).returning();
+  async createEnrollment(
+    enrollment: Omit<Enrollment, "id">,
+  ): Promise<Enrollment> {
+    const [created] = await db
+      .insert(enrollments)
+      .values(enrollment)
+      .returning();
     return created;
   }
 
-  async getEnrollment(userId: number, courseId: number): Promise<Enrollment | undefined> {
+  async getEnrollment(
+    userId: number,
+    courseId: number,
+  ): Promise<Enrollment | undefined> {
     const [enrollment] = await db
       .select()
       .from(enrollments)
-      .where(and(eq(enrollments.userId, userId), eq(enrollments.courseId, courseId)));
+      .where(
+        and(eq(enrollments.userId, userId), eq(enrollments.courseId, courseId)),
+      );
     return enrollment;
   }
 
-  async updateEnrollment(id: number, data: Partial<Enrollment>): Promise<Enrollment> {
+  async updateEnrollment(
+    id: number,
+    data: Partial<Enrollment>,
+  ): Promise<Enrollment> {
     const [updated] = await db
       .update(enrollments)
       .set(data)
@@ -997,27 +1331,46 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Assignments and Submissions
-  async createAssignment(assignment: Omit<Assignment, "id">): Promise<Assignment> {
-    const [created] = await db.insert(assignments).values(assignment).returning();
+  async createAssignment(
+    assignment: Omit<Assignment, "id">,
+  ): Promise<Assignment> {
+    const [created] = await db
+      .insert(assignments)
+      .values(assignment)
+      .returning();
     return created;
   }
 
   async getAssignment(id: number): Promise<Assignment | undefined> {
-    const [assignment] = await db.select().from(assignments).where(eq(assignments.id, id));
+    const [assignment] = await db
+      .select()
+      .from(assignments)
+      .where(eq(assignments.id, id));
     return assignment;
   }
 
   async getModuleAssignments(moduleId: number): Promise<Assignment[]> {
-    return db.select().from(assignments).where(eq(assignments.moduleId, moduleId));
+    return db
+      .select()
+      .from(assignments)
+      .where(eq(assignments.moduleId, moduleId));
   }
 
-  async createSubmission(submission: Omit<Submission, "id">): Promise<Submission> {
-    const [created] = await db.insert(submissions).values(submission).returning();
+  async createSubmission(
+    submission: Omit<Submission, "id">,
+  ): Promise<Submission> {
+    const [created] = await db
+      .insert(submissions)
+      .values(submission)
+      .returning();
     return created;
   }
 
   async getSubmission(id: number): Promise<Submission | undefined> {
-    const [submission] = await db.select().from(submissions).where(eq(submissions.id, id));
+    const [submission] = await db
+      .select()
+      .from(submissions)
+      .where(eq(submissions.id, id));
     return submission;
   }
 
@@ -1025,7 +1378,11 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(submissions).where(eq(submissions.userId, userId));
   }
 
-  async gradeSubmission(id: number, score: number, feedback: string): Promise<Submission> {
+  async gradeSubmission(
+    id: number,
+    score: number,
+    feedback: string,
+  ): Promise<Submission> {
     const [updated] = await db
       .update(submissions)
       .set({
@@ -1041,22 +1398,38 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Discussions
-  async createDiscussion(discussion: Omit<Discussion, "id">): Promise<Discussion> {
-    const [created] = await db.insert(discussions).values(discussion).returning();
+  async createDiscussion(
+    discussion: Omit<Discussion, "id">,
+  ): Promise<Discussion> {
+    const [created] = await db
+      .insert(discussions)
+      .values(discussion)
+      .returning();
     return created;
   }
 
   async getDiscussion(id: number): Promise<Discussion | undefined> {
-    const [discussion] = await db.select().from(discussions).where(eq(discussions.id, id));
+    const [discussion] = await db
+      .select()
+      .from(discussions)
+      .where(eq(discussions.id, id));
     return discussion;
   }
 
   async getModuleDiscussions(moduleId: number): Promise<Discussion[]> {
-    return db.select().from(discussions).where(eq(discussions.moduleId, moduleId));
+    return db
+      .select()
+      .from(discussions)
+      .where(eq(discussions.moduleId, moduleId));
   }
 
-  async createDiscussionReply(reply: Omit<DiscussionReply, "id">): Promise<DiscussionReply> {
-    const [created] = await db.insert(discussionReplies).values(reply).returning();
+  async createDiscussionReply(
+    reply: Omit<DiscussionReply, "id">,
+  ): Promise<DiscussionReply> {
+    const [created] = await db
+      .insert(discussionReplies)
+      .values(reply)
+      .returning();
     return created;
   }
 
@@ -1068,13 +1441,21 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Achievements
-  async createAchievement(achievement: Omit<Achievement, "id">): Promise<Achievement> {
-    const [created] = await db.insert(achievements).values(achievement).returning();
+  async createAchievement(
+    achievement: Omit<Achievement, "id">,
+  ): Promise<Achievement> {
+    const [created] = await db
+      .insert(achievements)
+      .values(achievement)
+      .returning();
     return created;
   }
 
   async getAchievement(id: number): Promise<Achievement | undefined> {
-    const [achievement] = await db.select().from(achievements).where(eq(achievements.id, id));
+    const [achievement] = await db
+      .select()
+      .from(achievements)
+      .where(eq(achievements.id, id));
     return achievement;
   }
 
@@ -1082,18 +1463,31 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(achievements);
   }
 
-  async trackUserAchievement(userAchievement: Omit<UserAchievement, "id">): Promise<UserAchievement> {
-    const [created] = await db.insert(userAchievements).values(userAchievement).returning();
+  async trackUserAchievement(
+    userAchievement: Omit<UserAchievement, "id">,
+  ): Promise<UserAchievement> {
+    const [created] = await db
+      .insert(userAchievements)
+      .values(userAchievement)
+      .returning();
     return created;
   }
 
   async getUserAchievements(userId: number): Promise<UserAchievement[]> {
-    return db.select().from(userAchievements).where(eq(userAchievements.userId, userId));
+    return db
+      .select()
+      .from(userAchievements)
+      .where(eq(userAchievements.userId, userId));
   }
 
   // Analytics
-  async trackAnalytics(analyticsData: Omit<Analytics, "id">): Promise<Analytics> {
-    const [created] = await db.insert(analytics).values(analyticsData).returning();
+  async trackAnalytics(
+    analyticsData: Omit<Analytics, "id">,
+  ): Promise<Analytics> {
+    const [created] = await db
+      .insert(analytics)
+      .values(analyticsData)
+      .returning();
     return created;
   }
 
@@ -1101,11 +1495,19 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(analytics).where(eq(analytics.userId, userId));
   }
 
-  async getEntityAnalytics(entityType: string, entityId: number): Promise<Analytics[]> {
+  async getEntityAnalytics(
+    entityType: string,
+    entityId: number,
+  ): Promise<Analytics[]> {
     return db
       .select()
       .from(analytics)
-      .where(and(eq(analytics.entityType, entityType), eq(analytics.entityId, entityId)));
+      .where(
+        and(
+          eq(analytics.entityType, entityType),
+          eq(analytics.entityId, entityId),
+        ),
+      );
   }
 
   // Events
@@ -1123,8 +1525,13 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(events);
   }
 
-  async registerForEvent(registration: Omit<EventRegistration, "id">): Promise<EventRegistration> {
-    const [created] = await db.insert(eventRegistrations).values(registration).returning();
+  async registerForEvent(
+    registration: Omit<EventRegistration, "id">,
+  ): Promise<EventRegistration> {
+    const [created] = await db
+      .insert(eventRegistrations)
+      .values(registration)
+      .returning();
     return created;
   }
 
@@ -1144,10 +1551,11 @@ export class DatabaseStorage implements IStorage {
   async getCoach(id: number): Promise<Coach | undefined> {
     try {
       console.log(`[Storage] Getting coach with ID: ${id}`);
-      
+
       // Use direct database pool for maximum control
       try {
-        const result = await pool.query(`
+        const result = await pool.query(
+          `
           SELECT 
             id, 
             user_id, 
@@ -1169,37 +1577,42 @@ export class DatabaseStorage implements IStorage {
             specializations
           FROM coaches
           WHERE id = $1
-        `, [id]);
-        
+        `,
+          [id],
+        );
+
         if (!result || !result.rows || result.rows.length === 0) {
           console.log(`[Storage] No coach found with ID: ${id}`);
           return undefined;
         }
-        
+
         const coach = result.rows[0];
         console.log(`[Storage] Found coach: ${coach.name}`);
-        
+
         // Parse array fields with explicit error handling
         let expertiseAreas: string[] = [];
         try {
           if (coach.expertise_areas) {
             if (Array.isArray(coach.expertise_areas)) {
               expertiseAreas = coach.expertise_areas;
-            } else if (typeof coach.expertise_areas === 'string') {
+            } else if (typeof coach.expertise_areas === "string") {
               expertiseAreas = JSON.parse(coach.expertise_areas);
             }
           }
         } catch (e) {
-          console.warn(`[Storage] Error parsing expertise_areas for coach ${id}:`, e);
+          console.warn(
+            `[Storage] Error parsing expertise_areas for coach ${id}:`,
+            e,
+          );
           expertiseAreas = [];
         }
-        
+
         let languages: string[] = [];
         try {
           if (coach.languages) {
             if (Array.isArray(coach.languages)) {
               languages = coach.languages;
-            } else if (typeof coach.languages === 'string') {
+            } else if (typeof coach.languages === "string") {
               languages = JSON.parse(coach.languages);
             }
           }
@@ -1207,54 +1620,63 @@ export class DatabaseStorage implements IStorage {
           console.warn(`[Storage] Error parsing languages for coach ${id}:`, e);
           languages = [];
         }
-        
+
         let certifications: string[] = [];
         try {
           if (coach.certifications) {
             if (Array.isArray(coach.certifications)) {
               certifications = coach.certifications;
-            } else if (typeof coach.certifications === 'string') {
+            } else if (typeof coach.certifications === "string") {
               certifications = JSON.parse(coach.certifications);
             }
           }
         } catch (e) {
-          console.warn(`[Storage] Error parsing certifications for coach ${id}:`, e);
+          console.warn(
+            `[Storage] Error parsing certifications for coach ${id}:`,
+            e,
+          );
           certifications = [];
         }
-        
+
         // Default availability structure
         let availability = {
           availabilitySlots: [],
           recurringAvailability: [],
-          generalAvailability: '',
-          timezone: 'UTC'
+          generalAvailability: "",
+          timezone: "UTC",
         };
-        
+
         try {
           if (coach.availability) {
-            if (typeof coach.availability === 'object') {
+            if (typeof coach.availability === "object") {
               availability = coach.availability;
-            } else if (typeof coach.availability === 'string') {
+            } else if (typeof coach.availability === "string") {
               availability = JSON.parse(coach.availability);
             }
-            
+
             // Ensure availability has all required fields
-            if (!availability.availabilitySlots) availability.availabilitySlots = [];
-            if (!availability.recurringAvailability) availability.recurringAvailability = [];
-            if (!availability.generalAvailability) availability.generalAvailability = '';
-            if (!availability.timezone) availability.timezone = 'UTC';
+            if (!availability.availabilitySlots)
+              availability.availabilitySlots = [];
+            if (!availability.recurringAvailability)
+              availability.recurringAvailability = [];
+            if (!availability.generalAvailability)
+              availability.generalAvailability = "";
+            if (!availability.timezone) availability.timezone = "UTC";
           }
         } catch (e) {
-          console.warn(`[Storage] Error parsing availability for coach ${id}:`, e);
+          console.warn(
+            `[Storage] Error parsing availability for coach ${id}:`,
+            e,
+          );
         }
-        
+
         // Parse education and specializations fields
         let education: string[] = [];
         try {
           if (coach.education) {
             if (Array.isArray(coach.education)) {
               education = coach.education;
-            } else if (typeof coach.education === 'string') {
+            } else if (typeof coach.education === "string") {
               education = JSON.parse(coach.education);
             }
           }
@@ -1262,47 +1684,53 @@ export class DatabaseStorage implements IStorage {
           console.warn(`[Storage] Error parsing education for coach ${id}:`, e);
           education = [];
         }
-        
+
         let specializations: string[] = [];
         try {
           if (coach.specializations) {
             if (Array.isArray(coach.specializations)) {
               specializations = coach.specializations;
-            } else if (typeof coach.specializations === 'string') {
+            } else if (typeof coach.specializations === "string") {
               specializations = JSON.parse(coach.specializations);
             }
           }
         } catch (e) {
-          console.warn(`[Storage] Error parsing specializations for coach ${id}:`, e);
+          console.warn(
+            `[Storage] Error parsing specializations for coach ${id}:`,
+            e,
+          );
           specializations = [];
         }
-        
+
         // Convert snake_case to camelCase for consistency
         const coachData = {
           id: coach.id || 0,
           userId: coach.user_id || 0,
-          name: coach.name || '',
-          email: coach.email || '',
-          bio: coach.bio || '',
-          briefProfile: coach.brief_profile || '',
-          linkedinProfile: coach.linkedin_profile || '',
-          location: coach.location || '',
+          name: coach.name || "",
+          email: coach.email || "",
+          bio: coach.bio || "",
+          briefProfile: coach.brief_profile || "",
+          linkedinProfile: coach.linkedin_profile || "",
+          location: coach.location || "",
           profileImage: coach.profile_image || null,
           isActive: coach.is_active !== false,
           createdAt: coach.created_at || null,
-          currency: coach.currency || 'USD',
+          currency: coach.currency || "USD",
           availability,
           certifications,
           expertiseAreas,
           languages,
           education,
-          specializations
+          specializations,
         };
-        
+
         console.log(`[Storage] Successfully processed coach data for ID ${id}`);
         return coachData;
       } catch (error) {
-        console.error(`[Storage] Database error when getting coach with ID ${id}:`, error);
+        console.error(
+          `[Storage] Database error when getting coach with ID ${id}:`,
+          error,
+        );
         throw error;
       }
     } catch (error) {
@@ -1314,10 +1742,11 @@ export class DatabaseStorage implements IStorage {
   async getCoachByUserId(userId: number): Promise<Coach | undefined> {
     try {
       console.log(`[Storage] Getting coach by user ID: ${userId}`);
-      
+
       // Use direct database pool for maximum control
       try {
-        const result = await pool.query(`
+        const result = await pool.query(
+          `
           SELECT 
             id, 
             user_id, 
@@ -1339,152 +1768,185 @@ export class DatabaseStorage implements IStorage {
             specializations
           FROM coaches
           WHERE user_id = $1
-        `, [userId]);
-        
+        `,
+          [userId],
+        );
+
         if (!result || !result.rows || result.rows.length === 0) {
           console.log(`[Storage] No coach found with user ID: ${userId}`);
           return undefined;
         }
-        
+
         const coach = result.rows[0];
-        console.log(`[Storage] Found coach with user ID ${userId}: ${coach.name}`);
-        
+        console.log(
+          `[Storage] Found coach with user ID ${userId}: ${coach.name}`,
+        );
+
         // Parse array fields with explicit error handling
         let expertiseAreas: string[] = [];
         try {
           if (coach.expertise_areas) {
             if (Array.isArray(coach.expertise_areas)) {
               expertiseAreas = coach.expertise_areas;
-            } else if (typeof coach.expertise_areas === 'string') {
+            } else if (typeof coach.expertise_areas === "string") {
               expertiseAreas = JSON.parse(coach.expertise_areas);
             }
           }
         } catch (e) {
-          console.warn(`[Storage] Error parsing expertise_areas for coach with user ID ${userId}:`, e);
+          console.warn(
+            `[Storage] Error parsing expertise_areas for coach with user ID ${userId}:`,
+            e,
+          );
           expertiseAreas = [];
         }
-        
+
         let languages: string[] = [];
         try {
           if (coach.languages) {
             if (Array.isArray(coach.languages)) {
               languages = coach.languages;
-            } else if (typeof coach.languages === 'string') {
+            } else if (typeof coach.languages === "string") {
               languages = JSON.parse(coach.languages);
             }
           }
         } catch (e) {
-          console.warn(`[Storage] Error parsing languages for coach with user ID ${userId}:`, e);
+          console.warn(
+            `[Storage] Error parsing languages for coach with user ID ${userId}:`,
+            e,
+          );
           languages = [];
         }
-        
+
         let certifications: string[] = [];
         try {
           if (coach.certifications) {
             if (Array.isArray(coach.certifications)) {
               certifications = coach.certifications;
-            } else if (typeof coach.certifications === 'string') {
+            } else if (typeof coach.certifications === "string") {
               certifications = JSON.parse(coach.certifications);
             }
           }
         } catch (e) {
-          console.warn(`[Storage] Error parsing certifications for coach with user ID ${userId}:`, e);
+          console.warn(
+            `[Storage] Error parsing certifications for coach with user ID ${userId}:`,
+            e,
+          );
           certifications = [];
         }
-        
+
         // Default availability structure
         let availability = {
           availabilitySlots: [],
           recurringAvailability: [],
-          generalAvailability: '',
-          timezone: 'UTC'
+          generalAvailability: "",
+          timezone: "UTC",
         };
-        
+
         try {
           if (coach.availability) {
-            if (typeof coach.availability === 'object') {
+            if (typeof coach.availability === "object") {
               availability = coach.availability;
-            } else if (typeof coach.availability === 'string') {
+            } else if (typeof coach.availability === "string") {
               availability = JSON.parse(coach.availability);
             }
-            
+
             // Ensure availability has all required fields
-            if (!availability.availabilitySlots) availability.availabilitySlots = [];
-            if (!availability.recurringAvailability) availability.recurringAvailability = [];
-            if (!availability.generalAvailability) availability.generalAvailability = '';
-            if (!availability.timezone) availability.timezone = 'UTC';
+            if (!availability.availabilitySlots)
+              availability.availabilitySlots = [];
+            if (!availability.recurringAvailability)
+              availability.recurringAvailability = [];
+            if (!availability.generalAvailability)
+              availability.generalAvailability = "";
+            if (!availability.timezone) availability.timezone = "UTC";
           }
         } catch (e) {
-          console.warn(`[Storage] Error parsing availability for coach with user ID ${userId}:`, e);
+          console.warn(
+            `[Storage] Error parsing availability for coach with user ID ${userId}:`,
+            e,
+          );
         }
-        
+
         // Parse education and specializations fields
         let education: string[] = [];
         try {
           if (coach.education) {
             if (Array.isArray(coach.education)) {
               education = coach.education;
-            } else if (typeof coach.education === 'string') {
+            } else if (typeof coach.education === "string") {
               education = JSON.parse(coach.education);
             }
           }
         } catch (e) {
-          console.warn(`[Storage] Error parsing education for coach with user ID ${userId}:`, e);
+          console.warn(
+            `[Storage] Error parsing education for coach with user ID ${userId}:`,
+            e,
+          );
           education = [];
         }
-        
+
         let specializations: string[] = [];
         try {
           if (coach.specializations) {
             if (Array.isArray(coach.specializations)) {
               specializations = coach.specializations;
-            } else if (typeof coach.specializations === 'string') {
+            } else if (typeof coach.specializations === "string") {
               specializations = JSON.parse(coach.specializations);
             }
           }
         } catch (e) {
-          console.warn(`[Storage] Error parsing specializations for coach with user ID ${userId}:`, e);
+          console.warn(
+            `[Storage] Error parsing specializations for coach with user ID ${userId}:`,
+            e,
+          );
           specializations = [];
         }
-        
+
         // Convert snake_case to camelCase for consistency
         const coachData = {
           id: coach.id || 0,
           userId: coach.user_id || 0,
-          name: coach.name || '',
-          email: coach.email || '',
-          bio: coach.bio || '',
-          briefProfile: coach.brief_profile || '',
-          linkedinProfile: coach.linkedin_profile || '',
-          location: coach.location || '',
+          name: coach.name || "",
+          email: coach.email || "",
+          bio: coach.bio || "",
+          briefProfile: coach.brief_profile || "",
+          linkedinProfile: coach.linkedin_profile || "",
+          location: coach.location || "",
           profileImage: coach.profile_image || null,
           isActive: coach.is_active !== false,
           createdAt: coach.created_at || null,
-          currency: coach.currency || 'USD',
+          currency: coach.currency || "USD",
           availability,
           certifications,
           expertiseAreas,
           languages,
           education,
-          specializations
+          specializations,
         };
-        
-        console.log(`[Storage] Successfully processed coach data for user ID ${userId}`);
+
+        console.log(
+          `[Storage] Successfully processed coach data for user ID ${userId}`,
+        );
         return coachData;
       } catch (error) {
-        console.error(`[Storage] Database error when getting coach with user ID ${userId}:`, error);
+        console.error(
+          `[Storage] Database error when getting coach with user ID ${userId}:`,
+          error,
+        );
         throw error;
       }
     } catch (error) {
-      console.error(`[Storage] Error getting coach with user ID ${userId}:`, error);
+      console.error(
+        `[Storage] Error getting coach with user ID ${userId}:`,
+        error,
+      );
       return undefined;
     }
   }
 
   async getAllCoaches(): Promise<Coach[]> {
     try {
-      console.log('[Storage] Getting all coaches...');
-      
+      console.log("[Storage] Getting all coaches...");
+
       // Use direct pool query for consistent results
       const result = await pool.query(`
         SELECT 
@@ -1508,85 +1970,100 @@ export class DatabaseStorage implements IStorage {
           specializations
         FROM coaches
       `);
-      
+
       console.log(`[Storage] Found ${result.rowCount} coaches`);
-      
+
       if (!result || result.rowCount === 0) {
-        console.log('[Storage] No coaches found in query result');
+        console.log("[Storage] No coaches found in query result");
         return [];
       }
-      
+
       // Process each coach to ensure arrays and JSON are properly handled
-      const mappedCoaches = result.rows.map(coach => {
+      const mappedCoaches = result.rows.map((coach) => {
         // Handle JSON parsing for complex fields
         let expertiseAreas: string[] = [];
         try {
           if (coach.expertise_areas) {
             if (Array.isArray(coach.expertise_areas)) {
               expertiseAreas = coach.expertise_areas;
-            } else if (typeof coach.expertise_areas === 'string') {
+            } else if (typeof coach.expertise_areas === "string") {
               expertiseAreas = JSON.parse(coach.expertise_areas);
             }
           }
         } catch (e) {
-          console.warn(`[Storage] Error parsing expertise_areas for coach ${coach.id}:`, e);
+          console.warn(
+            `[Storage] Error parsing expertise_areas for coach ${coach.id}:`,
+            e,
+          );
           expertiseAreas = [];
         }
-        
+
         let languages: string[] = [];
         try {
           if (coach.languages) {
             if (Array.isArray(coach.languages)) {
               languages = coach.languages;
-            } else if (typeof coach.languages === 'string') {
+            } else if (typeof coach.languages === "string") {
               languages = JSON.parse(coach.languages);
             }
           }
         } catch (e) {
-          console.warn(`[Storage] Error parsing languages for coach ${coach.id}:`, e);
+          console.warn(
+            `[Storage] Error parsing languages for coach ${coach.id}:`,
+            e,
+          );
           languages = [];
         }
-        
+
         let certifications: string[] = [];
         try {
           if (coach.certifications) {
             if (Array.isArray(coach.certifications)) {
               certifications = coach.certifications;
-            } else if (typeof coach.certifications === 'string') {
+            } else if (typeof coach.certifications === "string") {
               certifications = JSON.parse(coach.certifications);
             }
           }
         } catch (e) {
-          console.warn(`[Storage] Error parsing certifications for coach ${coach.id}:`, e);
+          console.warn(
+            `[Storage] Error parsing certifications for coach ${coach.id}:`,
+            e,
+          );
           certifications = [];
         }
-        
+
         // Default availability structure
         let availability = {
           availabilitySlots: [],
           recurringAvailability: [],
-          generalAvailability: '',
-          timezone: 'UTC'
+          generalAvailability: "",
+          timezone: "UTC",
         };
-        
+
         try {
           if (coach.availability) {
-            if (typeof coach.availability === 'object') {
+            if (typeof coach.availability === "object") {
               availability = coach.availability;
-            } else if (typeof coach.availability === 'string') {
+            } else if (typeof coach.availability === "string") {
               availability = JSON.parse(coach.availability);
             }
-            
+
             // Ensure availability has all required fields
-            if (!availability.availabilitySlots) availability.availabilitySlots = [];
-            if (!availability.recurringAvailability) availability.recurringAvailability = [];
-            if (!availability.generalAvailability) availability.generalAvailability = '';
-            if (!availability.timezone) availability.timezone = 'UTC';
+            if (!availability.availabilitySlots)
+              availability.availabilitySlots = [];
+            if (!availability.recurringAvailability)
+              availability.recurringAvailability = [];
+            if (!availability.generalAvailability)
+              availability.generalAvailability = "";
+            if (!availability.timezone) availability.timezone = "UTC";
           }
         } catch (e) {
-          console.warn(`[Storage] Error parsing availability for coach ${coach.id}:`, e);
+          console.warn(
+            `[Storage] Error parsing availability for coach ${coach.id}:`,
+            e,
+          );
         }
-        
+
         // Convert snake_case to camelCase for consistency with a safer approach
         // Parse education and specializations fields
         let education: string[] = [];
@@ -1594,91 +2071,103 @@ export class DatabaseStorage implements IStorage {
           if (coach.education) {
             if (Array.isArray(coach.education)) {
               education = coach.education;
-            } else if (typeof coach.education === 'string') {
+            } else if (typeof coach.education === "string") {
               education = JSON.parse(coach.education);
             }
           }
         } catch (e) {
-          console.warn(`[Storage] Error parsing education for coach ${coach.id}:`, e);
+          console.warn(
+            `[Storage] Error parsing education for coach ${coach.id}:`,
+            e,
+          );
           education = [];
         }
-        
+
         let specializations: string[] = [];
         try {
           if (coach.specializations) {
             if (Array.isArray(coach.specializations)) {
               specializations = coach.specializations;
-            } else if (typeof coach.specializations === 'string') {
+            } else if (typeof coach.specializations === "string") {
               specializations = JSON.parse(coach.specializations);
             }
           }
         } catch (e) {
-          console.warn(`[Storage] Error parsing specializations for coach ${coach.id}:`, e);
+          console.warn(
+            `[Storage] Error parsing specializations for coach ${coach.id}:`,
+            e,
+          );
           specializations = [];
         }
-        
+
         return {
           id: coach.id || 0,
           userId: coach.user_id || 0,
-          name: coach.name || '',
-          email: coach.email || '',
-          bio: coach.bio || '',
-          briefProfile: coach.brief_profile || '',
-          linkedinProfile: coach.linkedin_profile || '',
-          location: coach.location || '',
+          name: coach.name || "",
+          email: coach.email || "",
+          bio: coach.bio || "",
+          briefProfile: coach.brief_profile || "",
+          linkedinProfile: coach.linkedin_profile || "",
+          location: coach.location || "",
           profileImage: coach.profile_image || null,
           isActive: coach.is_active !== false,
           createdAt: coach.created_at || null,
-          currency: coach.currency || 'USD',
+          currency: coach.currency || "USD",
           availability,
           certifications,
           expertiseAreas,
           languages,
           education,
-          specializations
+          specializations,
         };
       });
-      
-      console.log(`[Storage] Successfully mapped ${mappedCoaches.length} coaches`);
+
+      console.log(
+        `[Storage] Successfully mapped ${mappedCoaches.length} coaches`,
+      );
       return mappedCoaches;
     } catch (error) {
-      console.error('[Storage] Error in getAllCoaches:', error);
+      console.error("[Storage] Error in getAllCoaches:", error);
       console.error(error.stack);
       return [];
     }
   }
-  
+
   async updateCoach(id: number, data: Partial<Coach>): Promise<Coach> {
     try {
       console.log(`[Storage] Updating coach with ID: ${id}`);
       console.log(`[Storage] Update data received:`, JSON.stringify(data));
-      
+
       // Use direct pool query only - avoid mixing approaches
       // Create a snake_case update object for SQL directly
       const updateObj: Record<string, any> = {};
-      
+
       // Map camelCase fields to snake_case for raw SQL
       if (data.name !== undefined) updateObj.name = data.name;
       if (data.email !== undefined) updateObj.email = data.email;
       if (data.bio !== undefined) updateObj.bio = data.bio;
       if (data.location !== undefined) updateObj.location = data.location;
-      if (data.profileImage !== undefined) updateObj.profile_image = data.profileImage;
+      if (data.profileImage !== undefined)
+        updateObj.profile_image = data.profileImage;
       if (data.isActive !== undefined) updateObj.is_active = data.isActive;
       if (data.currency !== undefined) updateObj.currency = data.currency;
-      if (data.briefProfile !== undefined) updateObj.brief_profile = data.briefProfile;
-      if (data.linkedinProfile !== undefined) updateObj.linkedin_profile = data.linkedinProfile;
-      
+      if (data.briefProfile !== undefined)
+        updateObj.brief_profile = data.briefProfile;
+      if (data.linkedinProfile !== undefined)
+        updateObj.linkedin_profile = data.linkedinProfile;
+
       // Handle complex objects and arrays with proper JSON stringification
       if (data.certifications !== undefined) {
         // Ensure certifications is properly formatted for jsonb
         try {
           let certsData;
-          
+
           if (Array.isArray(data.certifications)) {
             // Already an array
-            certsData = data.certifications
-              .filter(cert => cert !== null && cert !== undefined);
-          } else if (typeof data.certifications === 'string') {
+            certsData = data.certifications.filter(
+              (cert) => cert !== null && cert !== undefined,
+            );
+          } else if (typeof data.certifications === "string") {
             // Try to parse if it's a string (might be JSON already)
             try {
               certsData = JSON.parse(data.certifications);
@@ -1696,34 +2185,40 @@ export class DatabaseStorage implements IStorage {
           } else {
             certsData = [];
           }
-          
-          console.log(`[Storage] Processed certifications for jsonb:`, certsData);
-          
+
+          console.log(
+            `[Storage] Processed certifications for jsonb:`,
+            certsData,
+          );
+
           // For jsonb columns, we need to use PostgreSQL's special syntax
           // Convert to JSON string first, then PostgreSQL will parse it as jsonb
           updateObj.certifications = JSON.stringify(certsData);
-          console.log(`[Storage] Final certifications JSON string:`, updateObj.certifications);
+          console.log(
+            `[Storage] Final certifications JSON string:`,
+            updateObj.certifications,
+          );
         } catch (error) {
           console.error(`[Storage] Error processing certifications:`, error);
-          updateObj.certifications = '[]'; // Empty array for jsonb as string
+          updateObj.certifications = "[]"; // Empty array for jsonb as string
         }
       }
-      
+
       if (data.expertiseAreas !== undefined) {
         // Ensure expertise areas is a valid array of strings
         try {
           let areasArray: string[] = [];
-          
+
           if (Array.isArray(data.expertiseAreas)) {
             // Filter out any null or undefined values and convert all items to strings
             areasArray = data.expertiseAreas
-              .filter(area => area !== null && area !== undefined)
-              .map(area => String(area));
+              .filter((area) => area !== null && area !== undefined)
+              .map((area) => String(area));
           } else if (data.expertiseAreas) {
             // If it's a single value, convert to array with one string item
             areasArray = [String(data.expertiseAreas)];
           }
-          
+
           console.log(`[Storage] Processed expertise areas array:`, areasArray);
           // Pass as a native Postgres array, not as a JSON string
           updateObj.expertise_areas = areasArray;
@@ -1732,22 +2227,22 @@ export class DatabaseStorage implements IStorage {
           updateObj.expertise_areas = []; // Use empty array, not JSON string
         }
       }
-      
+
       if (data.languages !== undefined) {
         // Ensure languages is a valid array of strings
         try {
           let langsArray: string[] = [];
-          
+
           if (Array.isArray(data.languages)) {
             // Filter out any null or undefined values and convert all items to strings
             langsArray = data.languages
-              .filter(lang => lang !== null && lang !== undefined)
-              .map(lang => String(lang));
+              .filter((lang) => lang !== null && lang !== undefined)
+              .map((lang) => String(lang));
           } else if (data.languages) {
             // If it's a single value, convert to array with one string item
             langsArray = [String(data.languages)];
           }
-          
+
           console.log(`[Storage] Processed languages array:`, langsArray);
           // Pass as a native Postgres array, not as a JSON string
           updateObj.languages = langsArray;
@@ -1756,17 +2251,18 @@ export class DatabaseStorage implements IStorage {
           updateObj.languages = []; // Use empty array, not JSON string
         }
       }
-      
+
       if (data.education !== undefined) {
         // Ensure education is properly formatted for jsonb
         try {
           let educationData;
-          
+
           if (Array.isArray(data.education)) {
             // Already an array
-            educationData = data.education
-              .filter(item => item !== null && item !== undefined);
-          } else if (typeof data.education === 'string') {
+            educationData = data.education.filter(
+              (item) => item !== null && item !== undefined,
+            );
+          } else if (typeof data.education === "string") {
             // Try to parse if it's a string (might be JSON already)
             try {
               educationData = JSON.parse(data.education);
@@ -1784,35 +2280,44 @@ export class DatabaseStorage implements IStorage {
           } else {
             educationData = [];
           }
-          
-          console.log(`[Storage] Processed education for jsonb:`, educationData);
-          
+
+          console.log(
+            `[Storage] Processed education for jsonb:`,
+            educationData,
+          );
+
           // For jsonb columns, we need to use PostgreSQL's special syntax
           // Convert to JSON string first, then PostgreSQL will parse it as jsonb
           updateObj.education = JSON.stringify(educationData);
-          console.log(`[Storage] Final education JSON string:`, updateObj.education);
+          console.log(
+            `[Storage] Final education JSON string:`,
+            updateObj.education,
+          );
         } catch (error) {
           console.error(`[Storage] Error processing education:`, error);
-          updateObj.education = '[]'; // Empty array for jsonb as string
+          updateObj.education = "[]"; // Empty array for jsonb as string
         }
       }
-      
+
       if (data.specializations !== undefined) {
         // Ensure specializations is a valid array of strings
         try {
           let specializationsArray: string[] = [];
-          
+
           if (Array.isArray(data.specializations)) {
             // Filter out any null or undefined values and convert all items to strings
             specializationsArray = data.specializations
-              .filter(item => item !== null && item !== undefined)
-              .map(item => String(item));
+              .filter((item) => item !== null && item !== undefined)
+              .map((item) => String(item));
           } else if (data.specializations) {
             // If it's a single value, convert to array with one string item
             specializationsArray = [String(data.specializations)];
           }
-          
-          console.log(`[Storage] Processed specializations array:`, specializationsArray);
+
+          console.log(
+            `[Storage] Processed specializations array:`,
+            specializationsArray,
+          );
           // Pass as a native Postgres array, not as a JSON string
           updateObj.specializations = specializationsArray;
         } catch (error) {
@@ -1820,119 +2325,139 @@ export class DatabaseStorage implements IStorage {
           updateObj.specializations = []; // Use empty array, not JSON string
         }
       }
-      
+
       if (data.availability !== undefined) {
         try {
           // Ensure availability is a valid JSON object
           let availabilityObj;
-          
-          if (typeof data.availability === 'object') {
+
+          if (typeof data.availability === "object") {
             // Make sure all required properties exist and are the correct types
             availabilityObj = {
-              generalAvailability: typeof data.availability.generalAvailability === 'string' 
-                ? data.availability.generalAvailability 
-                : '',
-              
-              timezone: typeof data.availability.timezone === 'string' 
-                ? data.availability.timezone 
-                : 'UTC',
-              
-              availabilitySlots: Array.isArray(data.availability.availabilitySlots)
-                ? data.availability.availabilitySlots 
+              generalAvailability:
+                typeof data.availability.generalAvailability === "string"
+                  ? data.availability.generalAvailability
+                  : "",
+
+              timezone:
+                typeof data.availability.timezone === "string"
+                  ? data.availability.timezone
+                  : "UTC",
+
+              availabilitySlots: Array.isArray(
+                data.availability.availabilitySlots,
+              )
+                ? data.availability.availabilitySlots
                 : [],
-              
-              recurringAvailability: Array.isArray(data.availability.recurringAvailability)
-                ? data.availability.recurringAvailability 
-                : []
+
+              recurringAvailability: Array.isArray(
+                data.availability.recurringAvailability,
+              )
+                ? data.availability.recurringAvailability
+                : [],
             };
-          } else if (typeof data.availability === 'string') {
+          } else if (typeof data.availability === "string") {
             // If it's already a string, validate it's parseable JSON
             try {
               availabilityObj = JSON.parse(data.availability);
             } catch (e) {
               // Default empty structure if parsing fails
               availabilityObj = {
-                generalAvailability: '',
-                timezone: 'UTC',
+                generalAvailability: "",
+                timezone: "UTC",
                 availabilitySlots: [],
-                recurringAvailability: []
+                recurringAvailability: [],
               };
             }
           } else {
             // Default empty structure
             availabilityObj = {
-              generalAvailability: '',
-              timezone: 'UTC',
+              generalAvailability: "",
+              timezone: "UTC",
               availabilitySlots: [],
-              recurringAvailability: []
+              recurringAvailability: [],
             };
           }
-          
-          console.log(`[Storage] Processed availability object:`, availabilityObj);
-          
+
+          console.log(
+            `[Storage] Processed availability object:`,
+            availabilityObj,
+          );
+
           // Convert to JSON string for PostgreSQL jsonb
           updateObj.availability = JSON.stringify(availabilityObj);
-          console.log(`[Storage] Final availability JSON string:`, updateObj.availability);
+          console.log(
+            `[Storage] Final availability JSON string:`,
+            updateObj.availability,
+          );
         } catch (error) {
           console.error(`[Storage] Error processing availability:`, error);
           const defaultAvailability = {
-            generalAvailability: '',
-            timezone: 'UTC',
+            generalAvailability: "",
+            timezone: "UTC",
             availabilitySlots: [],
-            recurringAvailability: []
+            recurringAvailability: [],
           };
           updateObj.availability = JSON.stringify(defaultAvailability);
         }
       }
-      
+
       console.log(`[Storage] Update object: ${JSON.stringify(updateObj)}`);
-      
+
       if (Object.keys(updateObj).length === 0) {
         console.log(`[Storage] No fields provided to update for coach ${id}`);
-        return await this.getCoach(id) as Coach;
+        return (await this.getCoach(id)) as Coach;
       }
-      
+
       // Build SQL query with properly prepared parameters
-      const setClause = Object.keys(updateObj).map((key, index) => `${key} = $${index + 1}`).join(', ');
+      const setClause = Object.keys(updateObj)
+        .map((key, index) => `${key} = $${index + 1}`)
+        .join(", ");
       const values = Object.values(updateObj);
-      
+
       // Execute the update query with direct pool access
-      const result = await pool.query(`
+      const result = await pool.query(
+        `
         UPDATE coaches
         SET ${setClause}
         WHERE id = $${values.length + 1}
         RETURNING *
-      `, [...values, id]);
-      
+      `,
+        [...values, id],
+      );
+
       if (!result || !result.rows || result.rows.length === 0) {
         console.log(`[Storage] Failed to update coach with ID: ${id}`);
         throw new Error(`Coach with ID ${id} not found or update failed`);
       }
-      
+
       const coach = result.rows[0];
       console.log(`[Storage] Successfully updated coach: ${coach.name}`);
-      
+
       // Parse array fields explicitly
       let expertiseAreas: string[] = [];
       try {
         if (coach.expertise_areas) {
           if (Array.isArray(coach.expertise_areas)) {
             expertiseAreas = coach.expertise_areas;
-          } else if (typeof coach.expertise_areas === 'string') {
+          } else if (typeof coach.expertise_areas === "string") {
             expertiseAreas = JSON.parse(coach.expertise_areas);
           }
         }
       } catch (e) {
-        console.warn(`[Storage] Error parsing expertise_areas for coach ${id}:`, e);
+        console.warn(
+          `[Storage] Error parsing expertise_areas for coach ${id}:`,
+          e,
+        );
         expertiseAreas = [];
       }
-      
+
       let languages: string[] = [];
       try {
         if (coach.languages) {
           if (Array.isArray(coach.languages)) {
             languages = coach.languages;
-          } else if (typeof coach.languages === 'string') {
+          } else if (typeof coach.languages === "string") {
             languages = JSON.parse(coach.languages);
           }
         }
@@ -1940,54 +2465,63 @@ export class DatabaseStorage implements IStorage {
         console.warn(`[Storage] Error parsing languages for coach ${id}:`, e);
         languages = [];
       }
-      
+
       let certifications: string[] = [];
       try {
         if (coach.certifications) {
           if (Array.isArray(coach.certifications)) {
             certifications = coach.certifications;
-          } else if (typeof coach.certifications === 'string') {
+          } else if (typeof coach.certifications === "string") {
             certifications = JSON.parse(coach.certifications);
           }
         }
       } catch (e) {
-        console.warn(`[Storage] Error parsing certifications for coach ${id}:`, e);
+        console.warn(
+          `[Storage] Error parsing certifications for coach ${id}:`,
+          e,
+        );
         certifications = [];
       }
-      
+
       // Default availability structure
       let availability = {
         availabilitySlots: [],
         recurringAvailability: [],
-        generalAvailability: '',
-        timezone: 'UTC'
+        generalAvailability: "",
+        timezone: "UTC",
       };
-      
+
       try {
         if (coach.availability) {
-          if (typeof coach.availability === 'object') {
+          if (typeof coach.availability === "object") {
             availability = coach.availability;
-          } else if (typeof coach.availability === 'string') {
+          } else if (typeof coach.availability === "string") {
             availability = JSON.parse(coach.availability);
           }
-          
+
           // Ensure availability has all required fields
-          if (!availability.availabilitySlots) availability.availabilitySlots = [];
-          if (!availability.recurringAvailability) availability.recurringAvailability = [];
-          if (!availability.generalAvailability) availability.generalAvailability = '';
-          if (!availability.timezone) availability.timezone = 'UTC';
+          if (!availability.availabilitySlots)
+            availability.availabilitySlots = [];
+          if (!availability.recurringAvailability)
+            availability.recurringAvailability = [];
+          if (!availability.generalAvailability)
+            availability.generalAvailability = "";
+          if (!availability.timezone) availability.timezone = "UTC";
         }
       } catch (e) {
-        console.warn(`[Storage] Error parsing availability for coach ${id}:`, e);
+        console.warn(
+          `[Storage] Error parsing availability for coach ${id}:`,
+          e,
+        );
       }
-      
+
       // Parse education and specializations fields
       let education: string[] = [];
       try {
         if (coach.education) {
           if (Array.isArray(coach.education)) {
             education = coach.education;
-          } else if (typeof coach.education === 'string') {
+          } else if (typeof coach.education === "string") {
             education = JSON.parse(coach.education);
           }
         }
@@ -1995,86 +2529,99 @@ export class DatabaseStorage implements IStorage {
         console.warn(`[Storage] Error parsing education for coach ${id}:`, e);
         education = [];
       }
-      
+
       let specializations: string[] = [];
       try {
         if (coach.specializations) {
           if (Array.isArray(coach.specializations)) {
             specializations = coach.specializations;
-          } else if (typeof coach.specializations === 'string') {
+          } else if (typeof coach.specializations === "string") {
             specializations = JSON.parse(coach.specializations);
           }
         }
       } catch (e) {
-        console.warn(`[Storage] Error parsing specializations for coach ${id}:`, e);
+        console.warn(
+          `[Storage] Error parsing specializations for coach ${id}:`,
+          e,
+        );
         specializations = [];
       }
-      
+
       // Convert snake_case to camelCase for consistency
       return {
         id: coach.id || 0,
         userId: coach.user_id || 0,
-        name: coach.name || '',
-        email: coach.email || '',
-        bio: coach.bio || '',
-        briefProfile: coach.brief_profile || '',
-        linkedinProfile: coach.linkedin_profile || '',
-        location: coach.location || '',
+        name: coach.name || "",
+        email: coach.email || "",
+        bio: coach.bio || "",
+        briefProfile: coach.brief_profile || "",
+        linkedinProfile: coach.linkedin_profile || "",
+        location: coach.location || "",
         profileImage: coach.profile_image || null,
         isActive: coach.is_active !== false,
         createdAt: coach.created_at || null,
-        currency: coach.currency || 'USD',
+        currency: coach.currency || "USD",
         availability,
         certifications,
         expertiseAreas,
         languages,
         education,
-        specializations
+        specializations,
       };
     } catch (error) {
       console.error(`[Storage] Error updating coach with ID ${id}:`, error);
       throw error;
     }
   }
-  
+
   async deleteCoach(id: number): Promise<void> {
     try {
       console.log(`[Storage] Deleting coach with ID: ${id}`);
-      
+
       // Use direct pool query for maximum control
-      const result = await pool.query(`
+      const result = await pool.query(
+        `
         DELETE FROM coaches
         WHERE id = $1
-      `, [id]);
-      
+      `,
+        [id],
+      );
+
       console.log(`[Storage] Successfully deleted coach with ID: ${id}`);
     } catch (error) {
       console.error(`[Storage] Error deleting coach with ID: ${id}:`, error);
       throw error;
     }
   }
-  
+
   async updateCoachProfileImage(id: number, imageUrl: string): Promise<Coach> {
     try {
       console.log(`[Storage] Updating coach profile image with ID: ${id}`);
-      
+
       // Use direct pool query for maximum control and consistency
       try {
-        const result = await pool.query(`
+        const result = await pool.query(
+          `
           UPDATE coaches
           SET profile_image = $1
           WHERE id = $2
           RETURNING *
-        `, [imageUrl, id]);
-        
+        `,
+          [imageUrl, id],
+        );
+
         if (!result || !result.rows || result.rows.length === 0) {
-          console.log(`[Storage] Failed to update coach profile image with ID: ${id}`);
+          console.log(
+            `[Storage] Failed to update coach profile image with ID: ${id}`,
+          );
           throw new Error(`Coach with ID ${id} not found or update failed`);
         }
-        
+
         const coach = result.rows[0];
-        console.log(`[Storage] Successfully updated coach profile image: ${coach.name}`);
-        
+        console.log(
+          `[Storage] Successfully updated coach profile image: ${coach.name}`,
+        );
+
         // Process the returned data with careful parsing
         // Parse array fields with explicit error handling
         let expertiseAreas: string[] = [];
@@ -2082,21 +2629,24 @@ export class DatabaseStorage implements IStorage {
           if (coach.expertise_areas) {
             if (Array.isArray(coach.expertise_areas)) {
               expertiseAreas = coach.expertise_areas;
-            } else if (typeof coach.expertise_areas === 'string') {
+            } else if (typeof coach.expertise_areas === "string") {
               expertiseAreas = JSON.parse(coach.expertise_areas);
             }
           }
         } catch (e) {
-          console.warn(`[Storage] Error parsing expertise_areas for coach ${id}:`, e);
+          console.warn(
+            `[Storage] Error parsing expertise_areas for coach ${id}:`,
+            e,
+          );
           expertiseAreas = [];
         }
-        
+
         let languages: string[] = [];
         try {
           if (coach.languages) {
             if (Array.isArray(coach.languages)) {
               languages = coach.languages;
-            } else if (typeof coach.languages === 'string') {
+            } else if (typeof coach.languages === "string") {
               languages = JSON.parse(coach.languages);
             }
           }
@@ -2104,54 +2654,63 @@ export class DatabaseStorage implements IStorage {
           console.warn(`[Storage] Error parsing languages for coach ${id}:`, e);
           languages = [];
         }
-        
+
         let certifications: string[] = [];
         try {
           if (coach.certifications) {
             if (Array.isArray(coach.certifications)) {
               certifications = coach.certifications;
-            } else if (typeof coach.certifications === 'string') {
+            } else if (typeof coach.certifications === "string") {
               certifications = JSON.parse(coach.certifications);
             }
           }
         } catch (e) {
-          console.warn(`[Storage] Error parsing certifications for coach ${id}:`, e);
+          console.warn(
+            `[Storage] Error parsing certifications for coach ${id}:`,
+            e,
+          );
           certifications = [];
         }
-        
+
         // Default availability structure
         let availability = {
           availabilitySlots: [],
           recurringAvailability: [],
-          generalAvailability: '',
-          timezone: 'UTC'
+          generalAvailability: "",
+          timezone: "UTC",
         };
-        
+
         try {
           if (coach.availability) {
-            if (typeof coach.availability === 'object') {
+            if (typeof coach.availability === "object") {
               availability = coach.availability;
-            } else if (typeof coach.availability === 'string') {
+            } else if (typeof coach.availability === "string") {
               availability = JSON.parse(coach.availability);
             }
-            
+
             // Ensure availability has all required fields
-            if (!availability.availabilitySlots) availability.availabilitySlots = [];
-            if (!availability.recurringAvailability) availability.recurringAvailability = [];
-            if (!availability.generalAvailability) availability.generalAvailability = '';
-            if (!availability.timezone) availability.timezone = 'UTC';
+            if (!availability.availabilitySlots)
+              availability.availabilitySlots = [];
+            if (!availability.recurringAvailability)
+              availability.recurringAvailability = [];
+            if (!availability.generalAvailability)
+              availability.generalAvailability = "";
+            if (!availability.timezone) availability.timezone = "UTC";
           }
         } catch (e) {
-          console.warn(`[Storage] Error parsing availability for coach ${id}:`, e);
+          console.warn(
+            `[Storage] Error parsing availability for coach ${id}:`,
+            e,
+          );
         }
-        
+
         // Parse education and specializations fields
         let education: string[] = [];
         try {
           if (coach.education) {
             if (Array.isArray(coach.education)) {
               education = coach.education;
-            } else if (typeof coach.education === 'string') {
+            } else if (typeof coach.education === "string") {
               education = JSON.parse(coach.education);
             }
           }
@@ -2159,54 +2718,68 @@ export class DatabaseStorage implements IStorage {
           console.warn(`[Storage] Error parsing education for coach ${id}:`, e);
           education = [];
         }
-        
+
         let specializations: string[] = [];
         try {
           if (coach.specializations) {
             if (Array.isArray(coach.specializations)) {
               specializations = coach.specializations;
-            } else if (typeof coach.specializations === 'string') {
+            } else if (typeof coach.specializations === "string") {
               specializations = JSON.parse(coach.specializations);
             }
           }
         } catch (e) {
-          console.warn(`[Storage] Error parsing specializations for coach ${id}:`, e);
+          console.warn(
+            `[Storage] Error parsing specializations for coach ${id}:`,
+            e,
+          );
           specializations = [];
         }
-        
+
         // Convert snake_case to camelCase for consistency
         return {
           id: coach.id || 0,
           userId: coach.user_id || 0,
-          name: coach.name || '',
-          email: coach.email || '',
-          bio: coach.bio || '',
-          briefProfile: coach.brief_profile || '',
-          linkedinProfile: coach.linkedin_profile || '',
-          location: coach.location || '',
+          name: coach.name || "",
+          email: coach.email || "",
+          bio: coach.bio || "",
+          briefProfile: coach.brief_profile || "",
+          linkedinProfile: coach.linkedin_profile || "",
+          location: coach.location || "",
           profileImage: coach.profile_image || null,
           isActive: coach.is_active !== false,
           createdAt: coach.created_at || null,
-          currency: coach.currency || 'USD',
+          currency: coach.currency || "USD",
           availability,
           certifications,
           expertiseAreas,
           languages,
           education,
-          specializations
+          specializations,
         };
       } catch (error) {
-        console.error(`[Storage] Database error updating coach profile image with ID ${id}:`, error);
+        console.error(
+          `[Storage] Database error updating coach profile image with ID ${id}:`,
+          error,
+        );
         throw error;
       }
     } catch (error) {
-      console.error(`[Storage] Error updating coach profile image with ID ${id}:`, error);
+      console.error(
+        `[Storage] Error updating coach profile image with ID ${id}:`,
+        error,
+      );
       throw error;
     }
   }
 
-  async scheduleCoachingSession(session: Omit<CoachingSession, "id">): Promise<CoachingSession> {
-    const [created] = await db.insert(coachingSessions).values(session).returning();
+  async scheduleCoachingSession(
+    session: Omit<CoachingSession, "id">,
+  ): Promise<CoachingSession> {
+    const [created] = await db
+      .insert(coachingSessions)
+      .values(session)
+      .returning();
     return created;
   }
 
@@ -2227,9 +2800,9 @@ export class DatabaseStorage implements IStorage {
       WHERE cs.coach_id = ${coachId}
       ORDER BY cs.scheduled_at DESC
     `);
-    
+
     // Map the raw results to properly shaped objects including user info
-    return results.rows.map(row => ({
+    return results.rows.map((row) => ({
       id: row.id,
       coachId: row.coach_id,
       userId: row.user_id,
@@ -2238,7 +2811,7 @@ export class DatabaseStorage implements IStorage {
       status: row.status,
       topic: row.topic || null,
       notes: row.notes || null,
-      meetingType: row.meeting_type || 'jitsi',
+      meetingType: row.meeting_type || "jitsi",
       meetingUrl: row.meeting_url || null,
       meetingId: row.meeting_id || null,
       meetingPassword: row.meeting_password || null,
@@ -2247,25 +2820,90 @@ export class DatabaseStorage implements IStorage {
       meetingNeedsUpdate: row.meeting_needs_update || false,
       embeddedView: row.embedded_view !== false,
       transcriptionEnabled: row.transcription_enabled !== false,
-      transcriptionMethod: row.transcription_method || 'web_speech',
+      transcriptionMethod: row.transcription_method || "web_speech",
       hasTranscript: row.has_transcript || false,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
       // Include coach information
-      coach: row.coach_id ? {
-        id: row.coach_id,
-        name: row.coach_name || 'Coach',
-        profileImage: row.coach_profile_image
-      } : undefined,
+      coach: row.coach_id
+        ? {
+            id: row.coach_id,
+            name: row.coach_name || "Coach",
+            profileImage: row.coach_profile_image,
+          }
+        : undefined,
       // Include learner/user information
-      user: row.user_id ? {
-        id: row.user_id,
-        displayName: row.user_display_name || null,
-        email: row.user_email || null,
-        profileImage: row.user_profile_image || null,
-        username: row.user_username || null
-      } : undefined
+      user: row.user_id
+        ? {
+            id: row.user_id,
+            displayName: row.user_display_name || null,
+            email: row.user_email || null,
+            profileImage: row.user_profile_image || null,
+            username: row.user_username || null,
+          }
+        : undefined,
     }));
+  }
+  async getCoachingSessionsStats(coachId: number): Promise<
+    {
+      totalSessions: number;
+      upcomingSessions: number;
+      user?: {
+        id: number;
+        displayName: string | null;
+        email: string | null;
+        profileImage: string | null;
+        username: string | null;
+        totalDuration: number;
+        totalSessions: number;
+      };
+    }[]
+  > {
+    const result = await db.execute(sql`
+      SELECT
+        COUNT(*) AS total_sessions,
+        COUNT(*) FILTER (
+          WHERE status != 'cancelled' AND scheduled_at > NOW()
+        ) AS upcoming_sessions
+      FROM coaching_sessions
+      WHERE coach_id = ${coachId};
+    `);
+    const totalSessions = Number(result.rows[0]?.total_sessions ?? 0);
+    const upcomingSessions = Number(result.rows[0]?.upcoming_sessions ?? 0);
+
+    // Use a detailed query similar to getUserCoachingSessions to fetch coaching sessions with learner info
+    const results = await db.execute(sql`
+      SELECT 
+        u.id,
+        u.display_name AS user_display_name,
+        u.email AS user_email,
+        u.profile_image AS user_profile_image,
+        u.username AS user_username,
+        SUM(cs.duration) AS total_duration,
+        COUNT(cs.*) AS total_sessions
+      FROM coaching_sessions cs
+      LEFT JOIN users u ON cs.user_id = u.id
+      WHERE cs.coach_id = ${coachId} and u.is_active = true
+      GROUP BY u.id
+    `);
+
+    // Map the raw results to properly shaped objects including user info
+    const userData = results.rows
+      .filter((row) => row.id !== null)
+      .map((row) => ({
+        id: row.id,
+        displayName: row.user_display_name ?? null,
+        email: row.user_email ?? null,
+        profileImage: row.user_profile_image ?? null,
+        username: row.user_username ?? null,
+        totalDuration: Number(row.total_duration ?? 0),
+        totalSessions: Number(row.total_sessions ?? 0),
+      }));
+    return {
+      totalSessions,
+      upcomingSessions,
+      user: userData,
+    };
   }
 
   async getUserCoachingSessions(userId: number): Promise<CoachingSession[]> {
@@ -2284,9 +2922,9 @@ export class DatabaseStorage implements IStorage {
       WHERE cs.user_id = ${userId}
       ORDER BY cs.scheduled_at DESC
     `);
-    
+
     // Map the raw results to properly shaped objects
-    return results.rows.map(row => ({
+    return results.rows.map((row) => ({
       id: row.id,
       coachId: row.coach_id,
       userId: row.user_id,
@@ -2295,7 +2933,7 @@ export class DatabaseStorage implements IStorage {
       status: row.status,
       topic: row.topic || null,
       notes: row.notes || null,
-      meetingType: row.meeting_type || 'jitsi',
+      meetingType: row.meeting_type || "jitsi",
       meetingUrl: row.meeting_url || null,
       meetingId: row.meeting_id || null,
       meetingPassword: row.meeting_password || null,
@@ -2304,19 +2942,19 @@ export class DatabaseStorage implements IStorage {
       meetingNeedsUpdate: row.meeting_needs_update || false,
       embeddedView: row.embedded_view !== false,
       transcriptionEnabled: row.transcription_enabled !== false,
-      transcriptionMethod: row.transcription_method || 'web_speech',
+      transcriptionMethod: row.transcription_method || "web_speech",
       hasTranscript: row.has_transcript || false,
       createdAt: row.created_at,
       // Add rich data for coach and learner
       coach: {
-        name: row.coach_name || 'Unknown Coach',
-        profileImage: row.coach_profile_image || null
+        name: row.coach_name || "Unknown Coach",
+        profileImage: row.coach_profile_image || null,
       },
       learner: {
-        displayName: row.user_display_name || 'Unknown Learner',
+        displayName: row.user_display_name || "Unknown Learner",
         email: row.user_email || null,
-        profileImage: row.user_profile_image || null
-      }
+        profileImage: row.user_profile_image || null,
+      },
     }));
   }
 
@@ -2335,9 +2973,9 @@ export class DatabaseStorage implements IStorage {
       LEFT JOIN users u ON cs.user_id = u.id
       ORDER BY cs.scheduled_at DESC
     `);
-    
+
     // Map the raw results to properly shaped objects
-    return results.rows.map(row => ({
+    return results.rows.map((row) => ({
       id: row.id,
       coachId: row.coach_id,
       userId: row.user_id,
@@ -2346,7 +2984,7 @@ export class DatabaseStorage implements IStorage {
       status: row.status,
       topic: row.topic || null,
       notes: row.notes || null,
-      meetingType: row.meeting_type || 'jitsi',
+      meetingType: row.meeting_type || "jitsi",
       meetingUrl: row.meeting_url || null,
       meetingId: row.meeting_id || null,
       meetingPassword: row.meeting_password || null,
@@ -2355,30 +2993,35 @@ export class DatabaseStorage implements IStorage {
       meetingNeedsUpdate: row.meeting_needs_update || false,
       embeddedView: row.embedded_view !== false,
       transcriptionEnabled: row.transcription_enabled !== false,
-      transcriptionMethod: row.transcription_method || 'web_speech',
+      transcriptionMethod: row.transcription_method || "web_speech",
       hasTranscript: row.has_transcript || false,
       createdAt: row.created_at,
       // Add rich data for coach and learner
       coach: {
-        name: row.coach_name || 'Unknown Coach',
-        profileImage: row.coach_profile_image || null
+        name: row.coach_name || "Unknown Coach",
+        profileImage: row.coach_profile_image || null,
       },
       learner: {
-        displayName: row.user_display_name || 'Unknown Learner',
+        displayName: row.user_display_name || "Unknown Learner",
         email: row.user_email || null,
-        profileImage: row.user_profile_image || null
-      }
+        profileImage: row.user_profile_image || null,
+      },
     }));
   }
 
   // Assessment Types
-  async createAssessmentType(type: Omit<AssessmentType, "id">): Promise<AssessmentType> {
+  async createAssessmentType(
+    type: Omit<AssessmentType, "id">,
+  ): Promise<AssessmentType> {
     const [created] = await db.insert(assessmentTypes).values(type).returning();
     return created;
   }
 
   async getAssessmentType(id: number): Promise<AssessmentType | undefined> {
-    const [type] = await db.select().from(assessmentTypes).where(eq(assessmentTypes.id, id));
+    const [type] = await db
+      .select()
+      .from(assessmentTypes)
+      .where(eq(assessmentTypes.id, id));
     return type;
   }
 
@@ -2393,7 +3036,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getStudyTopic(id: number): Promise<StudyTopic | undefined> {
-    const [topic] = await db.select().from(studyTopics).where(eq(studyTopics.id, id));
+    const [topic] = await db
+      .select()
+      .from(studyTopics)
+      .where(eq(studyTopics.id, id));
     return topic;
   }
 
@@ -2402,17 +3048,28 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getChildTopics(parentId: number): Promise<StudyTopic[]> {
-    return db.select().from(studyTopics).where(eq(studyTopics.parentId, parentId));
+    return db
+      .select()
+      .from(studyTopics)
+      .where(eq(studyTopics.parentId, parentId));
   }
 
   // Assessment Management
-  async createAssessment(assessment: Omit<Assessment, "id">): Promise<Assessment> {
-    const [created] = await db.insert(assessments).values(assessment).returning();
+  async createAssessment(
+    assessment: Omit<Assessment, "id">,
+  ): Promise<Assessment> {
+    const [created] = await db
+      .insert(assessments)
+      .values(assessment)
+      .returning();
     return created;
   }
 
   async getAssessment(id: number): Promise<Assessment | undefined> {
-    const [assessment] = await db.select().from(assessments).where(eq(assessments.id, id));
+    const [assessment] = await db
+      .select()
+      .from(assessments)
+      .where(eq(assessments.id, id));
     return assessment;
   }
 
@@ -2420,7 +3077,10 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(assessments);
   }
 
-  async updateAssessment(id: number, data: Partial<Assessment>): Promise<Assessment> {
+  async updateAssessment(
+    id: number,
+    data: Partial<Assessment>,
+  ): Promise<Assessment> {
     const [updated] = await db
       .update(assessments)
       .set({ ...data, updatedAt: new Date() })
@@ -2428,74 +3088,95 @@ export class DatabaseStorage implements IStorage {
       .returning();
     return updated;
   }
-  
+
   async deleteAssessment(id: number): Promise<void> {
     try {
       console.log(`[Storage] Deleting assessment with ID: ${id}`);
-      
+
       // Use transaction to ensure all related records are deleted or none at all
       await db.transaction(async (tx) => {
         // 1. First, delete any learning path component progress entries referencing this assessment
         await tx
           .delete(learningPathComponentProgress)
-          .where(and(
-            eq(learningPathComponentProgress.componentType, 'assessment'),
-            eq(learningPathComponentProgress.componentId, id)
-          ));
-        console.log(`[Storage] Deleted learning path component progress entries for assessment ${id}`);
-        
+          .where(
+            and(
+              eq(learningPathComponentProgress.componentType, "assessment"),
+              eq(learningPathComponentProgress.componentId, id),
+            ),
+          );
+        console.log(
+          `[Storage] Deleted learning path component progress entries for assessment ${id}`,
+        );
+
         // 2. Find assessment assignments for this assessment
         const assignmentResults = await tx
           .select({ id: assessmentAssignments.id })
           .from(assessmentAssignments)
           .where(eq(assessmentAssignments.assessmentId, id));
-        
+
         // Process each assignment to delete its dependent records
         for (const assignment of assignmentResults) {
           const assignmentId = assignment.id;
-          console.log(`[Storage] Processing assignment ${assignmentId} for deletion`);
-          
+          console.log(
+            `[Storage] Processing assignment ${assignmentId} for deletion`,
+          );
+
           // 2.1 Delete assessment respondents
           await tx
             .delete(assessmentRespondents)
-            .where(eq(assessmentRespondents.assessmentAssignmentId, assignmentId));
-          console.log(`[Storage] Deleted respondents for assignment ${assignmentId}`);
-          
+            .where(
+              eq(assessmentRespondents.assessmentAssignmentId, assignmentId),
+            );
+          console.log(
+            `[Storage] Deleted respondents for assignment ${assignmentId}`,
+          );
+
           // 2.2 Delete assessment responses
           await tx
             .delete(assessmentResponses)
-            .where(eq(assessmentResponses.assessmentAssignmentId, assignmentId));
-          console.log(`[Storage] Deleted responses for assignment ${assignmentId}`);
-          
+            .where(
+              eq(assessmentResponses.assessmentAssignmentId, assignmentId),
+            );
+          console.log(
+            `[Storage] Deleted responses for assignment ${assignmentId}`,
+          );
+
           // 2.3 Delete assessment reports
           await tx
             .delete(assessmentReports)
             .where(eq(assessmentReports.assessmentAssignmentId, assignmentId));
-          console.log(`[Storage] Deleted reports for assignment ${assignmentId}`);
+          console.log(
+            `[Storage] Deleted reports for assignment ${assignmentId}`,
+          );
         }
-        
+
         // 3. Delete all assessment assignments for this assessment
         await tx
           .delete(assessmentAssignments)
           .where(eq(assessmentAssignments.assessmentId, id));
         console.log(`[Storage] Deleted all assignments for assessment ${id}`);
-        
+
         // 4. Finally, delete the assessment itself
-        await tx
-          .delete(assessments)
-          .where(eq(assessments.id, id));
+        await tx.delete(assessments).where(eq(assessments.id, id));
         console.log(`[Storage] Deleted assessment ${id}`);
       });
-      
-      console.log(`[Storage] Successfully deleted assessment with ID: ${id} and all related records`);
+
+      console.log(
+        `[Storage] Successfully deleted assessment with ID: ${id} and all related records`,
+      );
     } catch (error) {
-      console.error(`[Storage] Error deleting assessment with ID: ${id}:`, error);
+      console.error(
+        `[Storage] Error deleting assessment with ID: ${id}:`,
+        error,
+      );
       throw error;
     }
   }
 
   // 360 Assessment Management
-  async create360Assessment(assessment: Omit<Assessment, "id">): Promise<Assessment> {
+  async create360Assessment(
+    assessment: Omit<Assessment, "id">,
+  ): Promise<Assessment> {
     // Set the assessment type to 360-feedback and mark it as a 360 assessment
     const data = {
       ...assessment,
@@ -2514,39 +3195,50 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(assessments.createdAt));
   }
 
-  async assignAssessmentToUser(assignment: Omit<AssessmentAssignment, "id">): Promise<AssessmentAssignment> {
-    const [created] = await db.insert(assessmentAssignments).values({
-      ...assignment,
-      status: "pending",
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    }).returning();
+  async assignAssessmentToUser(
+    assignment: Omit<AssessmentAssignment, "id">,
+  ): Promise<AssessmentAssignment> {
+    const [created] = await db
+      .insert(assessmentAssignments)
+      .values({
+        ...assignment,
+        status: "pending",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .returning();
     return created;
   }
 
-  async getAssessmentAssignment(id: number): Promise<AssessmentAssignment & {
-    assessment?: Assessment;
-    assignedToUser?: User;
-    assignedByUser?: User;
-    respondents?: AssessmentRespondent[];
-    report?: AssessmentReport;
-  } | undefined> {
+  async getAssessmentAssignment(id: number): Promise<
+    | (AssessmentAssignment & {
+        assessment?: Assessment;
+        assignedToUser?: User;
+        assignedByUser?: User;
+        respondents?: AssessmentRespondent[];
+        report?: AssessmentReport;
+      })
+    | undefined
+  > {
     try {
       console.log(`[Storage] Getting assessment assignment with ID: ${id}`);
-      
+
       // Use direct SQL to make sure we get the metadata field
       const result = await db.execute(
-        sql`SELECT * FROM assessment_assignments WHERE id = ${id}`
+        sql`SELECT * FROM assessment_assignments WHERE id = ${id}`,
       );
-      
+
       if (result.rows.length === 0) {
         console.log(`[Storage] No direct SQL assignment found with ID: ${id}`);
         return undefined;
       }
-      
+
       const rawAssignment = result.rows[0];
-      console.log(`[Storage] Raw assignment data found via direct SQL:`, rawAssignment);
-      
+      console.log(
+        `[Storage] Raw assignment data found via direct SQL:`,
+        rawAssignment,
+      );
+
       // Now get the related entities with the ORM
       const [assignment] = await db.query.assessmentAssignments.findMany({
         where: eq(assessmentAssignments.id, id),
@@ -2558,27 +3250,32 @@ export class DatabaseStorage implements IStorage {
           report: true,
         },
       });
-      
+
       // If we have raw metadata, ensure it's correctly assigned to the ORM object
       if (rawAssignment.metadata && assignment) {
-        console.log(`[Storage] Direct SQL found metadata:`, rawAssignment.metadata);
+        console.log(
+          `[Storage] Direct SQL found metadata:`,
+          rawAssignment.metadata,
+        );
         // Make sure the metadata is preserved in the returned object
         assignment.metadata = rawAssignment.metadata;
       }
-      
+
       if (!assignment) {
         console.log(`[Storage] No assignment found with ID: ${id}`);
         return undefined;
       }
-      
-      console.log(`[Storage] Found assignment: ${JSON.stringify({
-        id: assignment.id,
-        assessmentId: assignment.assessmentId,
-        status: assignment.status,
-        hasAssessment: !!assignment.assessment,
-        hasQuestions: assignment.assessment?.questions?.length || 0
-      })}`);
-      
+
+      console.log(
+        `[Storage] Found assignment: ${JSON.stringify({
+          id: assignment.id,
+          assessmentId: assignment.assessmentId,
+          status: assignment.status,
+          hasAssessment: !!assignment.assessment,
+          hasQuestions: assignment.assessment?.questions?.length || 0,
+        })}`,
+      );
+
       return assignment;
     } catch (error) {
       console.error("Error getting assessment assignment:", error);
@@ -2586,9 +3283,11 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getUserAssessmentAssignments(userId: number): Promise<(AssessmentAssignment & {
-    assessment?: Assessment;
-  })[]> {
+  async getUserAssessmentAssignments(userId: number): Promise<
+    (AssessmentAssignment & {
+      assessment?: Assessment;
+    })[]
+  > {
     try {
       return db.query.assessmentAssignments.findMany({
         where: eq(assessmentAssignments.assignedToUserId, userId),
@@ -2602,15 +3301,19 @@ export class DatabaseStorage implements IStorage {
       throw error;
     }
   }
-  
-  async getAssessmentAssignmentsByAdminId(adminId: number): Promise<(AssessmentAssignment & {
-    assessment?: Assessment;
-    assignedToUser?: User;
-    assignedByUser?: User;
-  })[]> {
+
+  async getAssessmentAssignmentsByAdminId(adminId: number): Promise<
+    (AssessmentAssignment & {
+      assessment?: Assessment;
+      assignedToUser?: User;
+      assignedByUser?: User;
+    })[]
+  > {
     try {
-      console.log(`[Storage] Getting assessment assignments created by admin ID: ${adminId}`);
-      
+      console.log(
+        `[Storage] Getting assessment assignments created by admin ID: ${adminId}`,
+      );
+
       return db.query.assessmentAssignments.findMany({
         where: eq(assessmentAssignments.assignedByUserId, adminId),
         with: {
@@ -2621,16 +3324,21 @@ export class DatabaseStorage implements IStorage {
         orderBy: desc(assessmentAssignments.createdAt),
       });
     } catch (error) {
-      console.error(`Error getting assignments created by admin ${adminId}:`, error);
+      console.error(
+        `Error getting assignments created by admin ${adminId}:`,
+        error,
+      );
       throw error;
     }
   }
-  
-  async getAssessmentAssignmentsByAssessmentId(assessmentId: number): Promise<(AssessmentAssignment & {
-    assessment?: Assessment;
-    assignedToUser?: User;
-    assignedByUser?: User;
-  })[]> {
+
+  async getAssessmentAssignmentsByAssessmentId(assessmentId: number): Promise<
+    (AssessmentAssignment & {
+      assessment?: Assessment;
+      assignedToUser?: User;
+      assignedByUser?: User;
+    })[]
+  > {
     try {
       return db.query.assessmentAssignments.findMany({
         where: eq(assessmentAssignments.assessmentId, assessmentId),
@@ -2642,20 +3350,25 @@ export class DatabaseStorage implements IStorage {
         orderBy: desc(assessmentAssignments.createdAt),
       });
     } catch (error) {
-      console.error(`Error getting assignments for assessment ${assessmentId}:`, error);
+      console.error(
+        `Error getting assignments for assessment ${assessmentId}:`,
+        error,
+      );
       throw error;
     }
   }
-  
-  async getAllAssessmentAssignmentsWithDetails(): Promise<(AssessmentAssignment & {
-    assessment?: Assessment;
-    assignedToUser?: User;
-    assignedByUser?: User;
-    respondents?: AssessmentRespondent[];
-  })[]> {
+
+  async getAllAssessmentAssignmentsWithDetails(): Promise<
+    (AssessmentAssignment & {
+      assessment?: Assessment;
+      assignedToUser?: User;
+      assignedByUser?: User;
+      respondents?: AssessmentRespondent[];
+    })[]
+  > {
     try {
       console.log("[Storage] Getting all assessment assignments with details");
-      
+
       // First, get all assessment assignments with basic relations
       const assignments = await db.query.assessmentAssignments.findMany({
         with: {
@@ -2665,120 +3378,157 @@ export class DatabaseStorage implements IStorage {
         },
         orderBy: desc(assessmentAssignments.createdAt),
       });
-      
+
       // For each assignment, get its respondents
       const assignmentsWithRespondents = await Promise.all(
         assignments.map(async (assignment) => {
           const respondents = await db.query.assessmentRespondents.findMany({
-            where: eq(assessmentRespondents.assessmentAssignmentId, assignment.id),
+            where: eq(
+              assessmentRespondents.assessmentAssignmentId,
+              assignment.id,
+            ),
           });
-          
+
           return {
             ...assignment,
             respondents,
           };
-        })
+        }),
       );
-      
-      console.log(`[Storage] Found ${assignmentsWithRespondents.length} assessment assignments with respondent details`);
+
+      console.log(
+        `[Storage] Found ${assignmentsWithRespondents.length} assessment assignments with respondent details`,
+      );
       return assignmentsWithRespondents;
     } catch (error) {
-      console.error("Error getting all assessment assignments with details:", error);
+      console.error(
+        "Error getting all assessment assignments with details:",
+        error,
+      );
       throw error;
     }
   }
 
   async updateAssessmentAssignmentStatus(
-    id: number, 
-    status: "pending" | "in_progress" | "completed" | "expired"
+    id: number,
+    status: "pending" | "in_progress" | "completed" | "expired",
   ): Promise<AssessmentAssignment> {
-    console.log(`[Storage] Updating assessment assignment ${id} status to ${status}`);
-    
+    console.log(
+      `[Storage] Updating assessment assignment ${id} status to ${status}`,
+    );
+
     try {
       // Check if assignment exists first
       const existingAssignment = await this.getAssessmentAssignment(id);
       if (!existingAssignment) {
         throw new Error(`Assignment with ID ${id} not found`);
       }
-      
+
       // Only set completedAt when transitioning to "completed" status
-      const updateData: Record<string, any> = { 
-        status, 
+      const updateData: Record<string, any> = {
+        status,
         updatedAt: new Date(),
       };
-      
+
       if (status === "completed") {
-        console.log(`[Storage] Assignment ${id} is complete, setting completedAt timestamp`);
+        console.log(
+          `[Storage] Assignment ${id} is complete, setting completedAt timestamp`,
+        );
         updateData.completedAt = new Date();
       }
-      
+
       const [updated] = await db
         .update(assessmentAssignments)
         .set(updateData)
         .where(eq(assessmentAssignments.id, id))
         .returning();
-        
-      console.log(`[Storage] Assignment ${id} updated successfully, status: ${updated.status}, completedAt: ${updated.completedAt}`);
+
+      console.log(
+        `[Storage] Assignment ${id} updated successfully, status: ${updated.status}, completedAt: ${updated.completedAt}`,
+      );
       return updated;
     } catch (error) {
-      console.error(`[Storage] Error updating assessment assignment ${id} to status ${status}:`, error);
+      console.error(
+        `[Storage] Error updating assessment assignment ${id} to status ${status}:`,
+        error,
+      );
       throw error;
     }
   }
-  
+
   // Get the metadata for an assessment assignment
   async getAssessmentAssignmentMetadata(id: number): Promise<any> {
     console.log(`[Storage] Getting metadata for assessment assignment ${id}`);
-    
+
     try {
       // Use direct SQL to fetch the metadata field
       const result = await db.execute(
-        sql`SELECT metadata FROM assessment_assignments WHERE id = ${id}`
+        sql`SELECT metadata FROM assessment_assignments WHERE id = ${id}`,
       );
-      
+
       if (result.rows.length === 0) {
         throw new Error(`Assignment with ID ${id} not found`);
       }
-      
+
       let metadataValue = {};
-      
+
       if (result.rows[0].metadata) {
-        console.log(`[Storage] Retrieved metadata from direct SQL for assignment ${id}:`, result.rows[0].metadata);
+        console.log(
+          `[Storage] Retrieved metadata from direct SQL for assignment ${id}:`,
+          result.rows[0].metadata,
+        );
         metadataValue = result.rows[0].metadata;
       } else {
-        console.log(`[Storage] No metadata found in direct SQL for assignment ${id}`);
-        
+        console.log(
+          `[Storage] No metadata found in direct SQL for assignment ${id}`,
+        );
+
         // Fallback to using the ORM
         const assignment = await this.getAssessmentAssignment(id);
         if (!assignment) {
           throw new Error(`Assignment with ID ${id} not found`);
         }
-        
-        console.log(`[Storage] Retrieved metadata from ORM for assignment ${id}:`, assignment.metadata);
+
+        console.log(
+          `[Storage] Retrieved metadata from ORM for assignment ${id}:`,
+          assignment.metadata,
+        );
         metadataValue = assignment.metadata || {};
       }
-      
+
       return metadataValue;
     } catch (error) {
-      console.error(`[Storage] Error getting metadata for assessment assignment ${id}:`, error);
+      console.error(
+        `[Storage] Error getting metadata for assessment assignment ${id}:`,
+        error,
+      );
       throw error;
     }
   }
-  
+
   // Update the metadata for an assessment assignment
-  async updateAssessmentAssignmentMetadata(id: number, metadata: any): Promise<any> {
-    console.log(`[Storage] Updating metadata for assessment assignment ${id}:`, metadata);
-    
+  async updateAssessmentAssignmentMetadata(
+    id: number,
+    metadata: any,
+  ): Promise<any> {
+    console.log(
+      `[Storage] Updating metadata for assessment assignment ${id}:`,
+      metadata,
+    );
+
     try {
       // First try to get the raw metadata directly from the database
       const result = await db.execute(
-        sql`SELECT metadata FROM assessment_assignments WHERE id = ${id}`
+        sql`SELECT metadata FROM assessment_assignments WHERE id = ${id}`,
       );
-      
+
       let existingMetadata = {};
-      
+
       if (result.rows.length > 0 && result.rows[0].metadata) {
-        console.log(`[Storage] Raw existing metadata from direct SQL:`, result.rows[0].metadata);
+        console.log(
+          `[Storage] Raw existing metadata from direct SQL:`,
+          result.rows[0].metadata,
+        );
         existingMetadata = result.rows[0].metadata;
       } else {
         // Fallback to getting it through the ORM
@@ -2789,80 +3539,97 @@ export class DatabaseStorage implements IStorage {
         existingMetadata = existingAssignment.metadata || {};
         console.log(`[Storage] Existing metadata from ORM:`, existingMetadata);
       }
-      
+
       // Merge existing metadata with new metadata
       const updatedMetadata = { ...existingMetadata, ...metadata };
       console.log(`[Storage] Merged metadata:`, updatedMetadata);
-      
+
       // Use direct SQL to update the metadata to ensure proper handling
       await db.execute(
         sql`UPDATE assessment_assignments 
             SET metadata = ${JSON.stringify(updatedMetadata)}::jsonb, 
                 updated_at = NOW() 
-            WHERE id = ${id}`
+            WHERE id = ${id}`,
       );
-      
-      console.log(`[Storage] Metadata updated successfully for assignment ${id} via direct SQL`);
-      
+
+      console.log(
+        `[Storage] Metadata updated successfully for assignment ${id} via direct SQL`,
+      );
+
       // Verify the update was successful by reading it back directly
       const verifyResult = await db.execute(
-        sql`SELECT metadata FROM assessment_assignments WHERE id = ${id}`
+        sql`SELECT metadata FROM assessment_assignments WHERE id = ${id}`,
       );
-      
+
       if (verifyResult.rows.length > 0 && verifyResult.rows[0].metadata) {
-        console.log(`[Storage] Verified updated metadata:`, verifyResult.rows[0].metadata);
+        console.log(
+          `[Storage] Verified updated metadata:`,
+          verifyResult.rows[0].metadata,
+        );
         return verifyResult.rows[0].metadata;
       }
-      
-      console.log(`[Storage] Metadata updated successfully for assignment ${id}:`, updatedMetadata);
+
+      console.log(
+        `[Storage] Metadata updated successfully for assignment ${id}:`,
+        updatedMetadata,
+      );
       return updatedMetadata;
     } catch (error) {
-      console.error(`[Storage] Error updating metadata for assessment assignment ${id}:`, error);
+      console.error(
+        `[Storage] Error updating metadata for assessment assignment ${id}:`,
+        error,
+      );
       throw error;
     }
   }
-  
+
   // 360 Assessment Respondents
   async addAssessmentRespondent(
-    respondent: Omit<AssessmentRespondent, "id" | "invitationToken">
+    respondent: Omit<AssessmentRespondent, "id" | "invitationToken">,
   ): Promise<AssessmentRespondent> {
     try {
       // Generate a unique token for the invitation
-      const token = crypto.randomUUID().replace(/-/g, '');
-      
-      const [created] = await db.insert(assessmentRespondents).values({
-        ...respondent,
-        invitationToken: token,
-        status: "invited",
-        invitedAt: new Date(),
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      }).returning();
-      
+      const token = crypto.randomUUID().replace(/-/g, "");
+
+      const [created] = await db
+        .insert(assessmentRespondents)
+        .values({
+          ...respondent,
+          invitationToken: token,
+          status: "invited",
+          invitedAt: new Date(),
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+
       // Get the assessment assignment details
-      const assignment = await this.getAssessmentAssignment(respondent.assessmentAssignmentId);
-      
+      const assignment = await this.getAssessmentAssignment(
+        respondent.assessmentAssignmentId,
+      );
+
       if (assignment && assignment.assignedToUser && assignment.assessment) {
-        const { sendAssessmentInvitation } = await import('./utils/email');
-        const { APP_BASE_URL } = await import('./config');
-        
+        const { sendAssessmentInvitation } = await import("./utils/email");
+        const { APP_BASE_URL } = await import("./config");
+
         // Build the invitation link
         // Don't include the /api/ path in the link since it's a direct frontend route
         const invitationLink = `${APP_BASE_URL}/respond/${token}`;
-        
+
         // Send the invitation email
         await sendAssessmentInvitation(
           respondent.respondentName,
           respondent.respondentEmail,
           respondent.relationship,
           assignment.assessment.title,
-          assignment.assignedToUser.displayName || assignment.assignedToUser.username,
-          invitationLink
-        ).catch(error => {
+          assignment.assignedToUser.displayName ||
+            assignment.assignedToUser.username,
+          invitationLink,
+        ).catch((error) => {
           console.error("Failed to send invitation email:", error);
         });
       }
-      
+
       return created;
     } catch (error) {
       console.error("Error adding assessment respondent:", error);
@@ -2870,11 +3637,14 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getAssessmentRespondentByToken(token: string): Promise<AssessmentRespondent & {
-    assessmentAssignment?: AssessmentAssignment & {
-      assessment?: Assessment;
-    };
-  } | undefined> {
+  async getAssessmentRespondentByToken(token: string): Promise<
+    | (AssessmentRespondent & {
+        assessmentAssignment?: AssessmentAssignment & {
+          assessment?: Assessment;
+        };
+      })
+    | undefined
+  > {
     try {
       const [respondent] = await db.query.assessmentRespondents.findMany({
         where: eq(assessmentRespondents.invitationToken, token),
@@ -2894,13 +3664,13 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateRespondentStatus(
-    id: number, 
-    status: "invited" | "reminded" | "in_progress" | "completed" | "expired"
+    id: number,
+    status: "invited" | "reminded" | "in_progress" | "completed" | "expired",
   ): Promise<AssessmentRespondent> {
     const [updated] = await db
       .update(assessmentRespondents)
-      .set({ 
-        status, 
+      .set({
+        status,
         completedAt: status === "completed" ? new Date() : undefined,
         updatedAt: new Date(),
       })
@@ -2916,49 +3686,52 @@ export class DatabaseStorage implements IStorage {
         .select()
         .from(assessmentRespondents)
         .where(eq(assessmentRespondents.id, id));
-      
+
       if (!respondent) {
         throw new Error("Respondent not found");
       }
-      
+
       // Get the current reminder count (default to 0 if null)
       const currentReminderCount = respondent.reminderCount || 0;
-      
+
       // Update the respondent status and increment reminder count
       const [updated] = await db
         .update(assessmentRespondents)
-        .set({ 
-          status: "reminded", 
+        .set({
+          status: "reminded",
           lastReminderSentAt: new Date(),
           reminderCount: currentReminderCount + 1, // Increment the reminder count
           updatedAt: new Date(),
         })
         .where(eq(assessmentRespondents.id, id))
         .returning();
-      
+
       // Get the assessment assignment details
-      const assignment = await this.getAssessmentAssignment(respondent.assessmentAssignmentId);
-      
+      const assignment = await this.getAssessmentAssignment(
+        respondent.assessmentAssignmentId,
+      );
+
       if (assignment && assignment.assignedToUser && assignment.assessment) {
-        const { sendAssessmentReminder } = await import('./utils/email');
-        const { APP_BASE_URL } = await import('./config');
-        
+        const { sendAssessmentReminder } = await import("./utils/email");
+        const { APP_BASE_URL } = await import("./config");
+
         // Build the invitation link
         // Don't include the /api/ path in the link since it's a direct frontend route
         const invitationLink = `${APP_BASE_URL}/respond/${respondent.invitationToken}`;
-        
+
         // Send the reminder email
         await sendAssessmentReminder(
           respondent.respondentName,
           respondent.respondentEmail,
           assignment.assessment.title,
-          assignment.assignedToUser.displayName || assignment.assignedToUser.username,
-          invitationLink
-        ).catch(error => {
+          assignment.assignedToUser.displayName ||
+            assignment.assignedToUser.username,
+          invitationLink,
+        ).catch((error) => {
           console.error("Failed to send reminder email:", error);
         });
       }
-      
+
       return updated;
     } catch (error) {
       console.error("Error sending respondent reminder:", error);
@@ -2966,67 +3739,94 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getAssessmentRespondents(assessmentAssignmentId: number): Promise<AssessmentRespondent[]> {
+  async getAssessmentRespondents(
+    assessmentAssignmentId: number,
+  ): Promise<AssessmentRespondent[]> {
     return db
       .select()
       .from(assessmentRespondents)
-      .where(eq(assessmentRespondents.assessmentAssignmentId, assessmentAssignmentId))
+      .where(
+        eq(
+          assessmentRespondents.assessmentAssignmentId,
+          assessmentAssignmentId,
+        ),
+      )
       .orderBy(assessmentRespondents.createdAt);
   }
-  
+
   // 360 Assessment Responses
   async submitAssessmentResponse(
-    response: Omit<AssessmentResponse, "id" | "submittedAt">
+    response: Omit<AssessmentResponse, "id" | "submittedAt">,
   ): Promise<AssessmentResponse> {
     let createdResponse;
-    
+
     try {
       // Check if this is a draft submission - explicitly check the isDraft flag
       // Add logging to debug what we're receiving
-      console.log("[Storage DEBUG] Response data:", JSON.stringify(response.responseData, null, 2));
-      console.log("[Storage DEBUG] isDraft value from response:", response.responseData?.isDraft);
-      
+      console.log(
+        "[Storage DEBUG] Response data:",
+        JSON.stringify(response.responseData, null, 2),
+      );
+      console.log(
+        "[Storage DEBUG] isDraft value from response:",
+        response.responseData?.isDraft,
+      );
+
       // Correct logic: Only treat as draft if isDraft is explicitly true
       const isDraftSubmission = response.responseData?.isDraft === true;
-      console.log(`[Storage] Submitting assessment response, assignment ID: ${response.assessmentAssignmentId}, is self-assessment: ${response.isSelfAssessment}, is draft: ${isDraftSubmission}, response data length: ${JSON.stringify(response.responseData).length}`);
-      
-      // Check for an existing response with the same criteria 
+      console.log(
+        `[Storage] Submitting assessment response, assignment ID: ${response.assessmentAssignmentId}, is self-assessment: ${response.isSelfAssessment}, is draft: ${isDraftSubmission}, response data length: ${JSON.stringify(response.responseData).length}`,
+      );
+
+      // Check for an existing response with the same criteria
       // (same assignment + respondent or same assignment + self-assessment)
-      const existingResponses = await db.select()
+      const existingResponses = await db
+        .select()
         .from(assessmentResponses)
         .where(
           and(
-            eq(assessmentResponses.assessmentAssignmentId, response.assessmentAssignmentId),
-            response.respondentId 
+            eq(
+              assessmentResponses.assessmentAssignmentId,
+              response.assessmentAssignmentId,
+            ),
+            response.respondentId
               ? eq(assessmentResponses.respondentId, response.respondentId)
-              : eq(assessmentResponses.isSelfAssessment, true)
-          )
+              : eq(assessmentResponses.isSelfAssessment, true),
+          ),
         );
-      
+
       // If we have an existing response, update it instead of creating a new one
       if (existingResponses.length > 0) {
-        console.log(`[Storage] Found existing response for assignment ${response.assessmentAssignmentId}, updating instead of creating new`);
-        
+        console.log(
+          `[Storage] Found existing response for assignment ${response.assessmentAssignmentId}, updating instead of creating new`,
+        );
+
         // For draft saves, don't update submittedAt
-        const [updated] = await db.update(assessmentResponses)
+        const [updated] = await db
+          .update(assessmentResponses)
           .set({
             responseData: response.responseData,
-            submittedAt: isDraftSubmission ? existingResponses[0].submittedAt : new Date(), // Only set final submission date if not a draft
-            updatedAt: new Date()
+            submittedAt: isDraftSubmission
+              ? existingResponses[0].submittedAt
+              : new Date(), // Only set final submission date if not a draft
+            updatedAt: new Date(),
           })
           .where(eq(assessmentResponses.id, existingResponses[0].id))
           .returning();
-          
+
         createdResponse = updated;
       } else {
         // No existing response, create a new one
-        const [created] = await db.insert(assessmentResponses).values({
-          ...response,
-          // Only set submittedAt for final submissions, not for drafts
-          submittedAt: isDraftSubmission ? null : new Date(),
-          createdAt: new Date(),
-        }).returning();
-        
+        const [created] = await db
+          .insert(assessmentResponses)
+          .values({
+            ...response,
+            // Only set submittedAt for final submissions, not for drafts
+            submittedAt: isDraftSubmission ? null : new Date(),
+            createdAt: new Date(),
+          })
+          .returning();
+
         createdResponse = created;
       }
 
@@ -3037,81 +3837,137 @@ export class DatabaseStorage implements IStorage {
         // For drafts, ensure the status remains in_progress
         await this.updateRespondentStatus(response.respondentId, "in_progress");
       }
-      
+
       // Check if all respondents have completed their assessments
-      const respondents = await this.getAssessmentRespondents(response.assessmentAssignmentId);
-      
+      const respondents = await this.getAssessmentRespondents(
+        response.assessmentAssignmentId,
+      );
+
       // Get the assessment assignment to check if self-assessment has been submitted
-      const assignment = await this.getAssessmentAssignment(response.assessmentAssignmentId);
+      const assignment = await this.getAssessmentAssignment(
+        response.assessmentAssignmentId,
+      );
       if (!assignment) {
-        console.error(`[Storage] Assessment assignment ${response.assessmentAssignmentId} not found when submitting response`);
+        console.error(
+          `[Storage] Assessment assignment ${response.assessmentAssignmentId} not found when submitting response`,
+        );
         return createdResponse;
       }
-      
+
       // Check if self-assessment exists
-      const selfAssessment = await this.getSelfAssessmentResponse(response.assessmentAssignmentId);
+      const selfAssessment = await this.getSelfAssessmentResponse(
+        response.assessmentAssignmentId,
+      );
       const hasSelfAssessment = !!selfAssessment;
-      
+
       // Only update assessment status for non-draft submissions
       if (!isDraftSubmission) {
         if (response.isSelfAssessment) {
-          console.log(`[Storage] Self-assessment submitted for assignment ${response.assessmentAssignmentId}. Has ${respondents.length} respondents.`);
-          
+          console.log(
+            `[Storage] Self-assessment submitted for assignment ${response.assessmentAssignmentId}. Has ${respondents.length} respondents.`,
+          );
+
           // Check if all respondents have completed their assessments
           if (respondents.length > 0) {
-            const allRespondentsCompleted = respondents.every(r => r.status === "completed");
-            
+            const allRespondentsCompleted = respondents.every(
+              (r) => r.status === "completed",
+            );
+
             if (allRespondentsCompleted) {
-              console.log(`[Storage] All respondents have completed assessments for ${response.assessmentAssignmentId}. Marking as completed.`);
-              await this.updateAssessmentAssignmentStatus(response.assessmentAssignmentId, "completed");
+              console.log(
+                `[Storage] All respondents have completed assessments for ${response.assessmentAssignmentId}. Marking as completed.`,
+              );
+              await this.updateAssessmentAssignmentStatus(
+                response.assessmentAssignmentId,
+                "completed",
+              );
               // Generate the assessment report
-              await this.generateAssessmentReport(response.assessmentAssignmentId);
+              await this.generateAssessmentReport(
+                response.assessmentAssignmentId,
+              );
             } else {
-              console.log(`[Storage] Not all respondents have completed assessment for ${response.assessmentAssignmentId}. Marking as in_progress.`);
-              await this.updateAssessmentAssignmentStatus(response.assessmentAssignmentId, "in_progress");
+              console.log(
+                `[Storage] Not all respondents have completed assessment for ${response.assessmentAssignmentId}. Marking as in_progress.`,
+              );
+              await this.updateAssessmentAssignmentStatus(
+                response.assessmentAssignmentId,
+                "in_progress",
+              );
             }
           } else {
             // Mark as completed if there are no respondents (self-assessment only)
-            console.log(`[Storage] No respondents for assignment ${response.assessmentAssignmentId}. Marking as completed.`);
-            await this.updateAssessmentAssignmentStatus(response.assessmentAssignmentId, "completed");
+            console.log(
+              `[Storage] No respondents for assignment ${response.assessmentAssignmentId}. Marking as completed.`,
+            );
+            await this.updateAssessmentAssignmentStatus(
+              response.assessmentAssignmentId,
+              "completed",
+            );
           }
         } else {
           // This is a respondent submission
-          console.log(`[Storage] Respondent assessment submitted for assignment ${response.assessmentAssignmentId}`);
-          
+          console.log(
+            `[Storage] Respondent assessment submitted for assignment ${response.assessmentAssignmentId}`,
+          );
+
           // Check if all respondents have completed AND self-assessment exists
-          const allRespondentsCompleted = respondents.every(r => r.status === "completed");
-          
+          const allRespondentsCompleted = respondents.every(
+            (r) => r.status === "completed",
+          );
+
           if (allRespondentsCompleted && hasSelfAssessment) {
-            console.log(`[Storage] All respondents completed and self-assessment exists for ${response.assessmentAssignmentId}. Marking as completed.`);
-            await this.updateAssessmentAssignmentStatus(response.assessmentAssignmentId, "completed");
+            console.log(
+              `[Storage] All respondents completed and self-assessment exists for ${response.assessmentAssignmentId}. Marking as completed.`,
+            );
+            await this.updateAssessmentAssignmentStatus(
+              response.assessmentAssignmentId,
+              "completed",
+            );
             // Generate the assessment report
-            await this.generateAssessmentReport(response.assessmentAssignmentId);
+            await this.generateAssessmentReport(
+              response.assessmentAssignmentId,
+            );
           } else {
-            console.log(`[Storage] Assessment ${response.assessmentAssignmentId} still in progress. Self-assessment status: ${hasSelfAssessment ? 'completed' : 'pending'}, All respondents completed: ${allRespondentsCompleted}`);
-            await this.updateAssessmentAssignmentStatus(response.assessmentAssignmentId, "in_progress");
+            console.log(
+              `[Storage] Assessment ${response.assessmentAssignmentId} still in progress. Self-assessment status: ${hasSelfAssessment ? "completed" : "pending"}, All respondents completed: ${allRespondentsCompleted}`,
+            );
+            await this.updateAssessmentAssignmentStatus(
+              response.assessmentAssignmentId,
+              "in_progress",
+            );
           }
         }
       } else {
-        console.log(`[Storage] Draft response saved for assignment ${response.assessmentAssignmentId}. Not updating assessment status.`);
+        console.log(
+          `[Storage] Draft response saved for assignment ${response.assessmentAssignmentId}. Not updating assessment status.`,
+        );
       }
-      
+
       return createdResponse;
     } catch (error) {
-      console.error(`[Storage] Error processing assessment response for assignment ${response.assessmentAssignmentId}:`, error);
+      console.error(
+        `[Storage] Error processing assessment response for assignment ${response.assessmentAssignmentId}:`,
+        error,
+      );
       throw error;
     }
   }
 
-  async getAssessmentResponses(assessmentAssignmentId: number): Promise<AssessmentResponse[]> {
+  async getAssessmentResponses(
+    assessmentAssignmentId: number,
+  ): Promise<AssessmentResponse[]> {
     return db
       .select()
       .from(assessmentResponses)
-      .where(eq(assessmentResponses.assessmentAssignmentId, assessmentAssignmentId))
+      .where(
+        eq(assessmentResponses.assessmentAssignmentId, assessmentAssignmentId),
+      )
       .orderBy(assessmentResponses.submittedAt);
   }
-  
-  async getRawAssessmentResponses(assessmentAssignmentId: number): Promise<{rows: any[]}> {
+
+  async getRawAssessmentResponses(
+    assessmentAssignmentId: number,
+  ): Promise<{ rows: any[] }> {
     try {
       // Use SQL for more complex joined query
       const result = await db.execute(sql`
@@ -3130,47 +3986,58 @@ export class DatabaseStorage implements IStorage {
           resp.assessment_assignment_id = ${assessmentAssignmentId}
           AND ar.is_draft = false
       `);
-      
+
       return {
-        rows: result
+        rows: result,
       };
     } catch (error) {
-      console.error(`[Storage] Error getting raw assessment responses for assignment ${assessmentAssignmentId}:`, error);
+      console.error(
+        `[Storage] Error getting raw assessment responses for assignment ${assessmentAssignmentId}:`,
+        error,
+      );
       return {
-        rows: []
+        rows: [],
       };
     }
   }
 
-  async getRespondentResponse(respondentId: number): Promise<AssessmentResponse | undefined> {
+  async getRespondentResponse(
+    respondentId: number,
+  ): Promise<AssessmentResponse | undefined> {
     const [response] = await db
       .select()
       .from(assessmentResponses)
       .where(eq(assessmentResponses.respondentId, respondentId));
     return response;
   }
-  
-  async getRespondentDraft(respondentId: number): Promise<AssessmentResponse | undefined> {
+
+  async getRespondentDraft(
+    respondentId: number,
+  ): Promise<AssessmentResponse | undefined> {
     try {
-      console.log(`[Storage] Looking for draft response for respondent ${respondentId}`);
-      
+      console.log(
+        `[Storage] Looking for draft response for respondent ${respondentId}`,
+      );
+
       // First, try to find responses with isDraft = true in the response data
       // This is the primary way to identify drafts now
       const responses = await db
         .select()
         .from(assessmentResponses)
         .where(eq(assessmentResponses.respondentId, respondentId));
-        
+
       // Find any response with isDraft flag explicitly set to true
       const draftByFlag = responses.find(
-        r => r.responseData && r.responseData.isDraft === true
+        (r) => r.responseData && r.responseData.isDraft === true,
       );
-      
+
       if (draftByFlag) {
-        console.log(`[Storage] Found draft response by isDraft flag for respondent ${respondentId}`);
+        console.log(
+          `[Storage] Found draft response by isDraft flag for respondent ${respondentId}`,
+        );
         return draftByFlag;
       }
-      
+
       // As a fallback, check for null submittedAt
       const [draft] = await db
         .select()
@@ -3178,61 +4045,82 @@ export class DatabaseStorage implements IStorage {
         .where(
           and(
             eq(assessmentResponses.respondentId, respondentId),
-            isNull(assessmentResponses.submittedAt) // Draft responses have null submittedAt
-          )
+            isNull(assessmentResponses.submittedAt), // Draft responses have null submittedAt
+          ),
         );
-      
+
       if (draft) {
-        console.log(`[Storage] Found draft response by null submittedAt for respondent ${respondentId}`);
+        console.log(
+          `[Storage] Found draft response by null submittedAt for respondent ${respondentId}`,
+        );
         return draft;
       }
-      
-      console.log(`[Storage] No draft response found for respondent ${respondentId}`);
+
+      console.log(
+        `[Storage] No draft response found for respondent ${respondentId}`,
+      );
       return undefined;
     } catch (error) {
-      console.error(`[Storage] Error getting respondent draft for ${respondentId}:`, error);
+      console.error(
+        `[Storage] Error getting respondent draft for ${respondentId}:`,
+        error,
+      );
       throw error;
     }
   }
 
-  async getSelfAssessmentResponse(assessmentAssignmentId: number): Promise<AssessmentResponse | undefined> {
+  async getSelfAssessmentResponse(
+    assessmentAssignmentId: number,
+  ): Promise<AssessmentResponse | undefined> {
     const [response] = await db
       .select()
       .from(assessmentResponses)
-      .where(and(
-        eq(assessmentResponses.assessmentAssignmentId, assessmentAssignmentId),
-        eq(assessmentResponses.isSelfAssessment, true)
-      ));
+      .where(
+        and(
+          eq(
+            assessmentResponses.assessmentAssignmentId,
+            assessmentAssignmentId,
+          ),
+          eq(assessmentResponses.isSelfAssessment, true),
+        ),
+      );
     return response;
   }
-  
+
   // 360 Assessment Reports
-  async generateAssessmentReport(assessmentAssignmentId: number): Promise<AssessmentReport> {
+  async generateAssessmentReport(
+    assessmentAssignmentId: number,
+  ): Promise<AssessmentReport> {
     try {
       // Get all responses for this assessment
-      const responses = await this.getAssessmentResponses(assessmentAssignmentId);
-      
+      const responses = await this.getAssessmentResponses(
+        assessmentAssignmentId,
+      );
+
       // Get the assignment details
-      const assignment = await this.getAssessmentAssignment(assessmentAssignmentId);
-      
+      const assignment = await this.getAssessmentAssignment(
+        assessmentAssignmentId,
+      );
+
       if (!assignment || !assignment.assessment) {
         throw new Error("Assessment assignment not found");
       }
-      
+
       // Find the self-assessment response
-      const selfResponse = responses.find(r => r.isSelfAssessment);
-      
+      const selfResponse = responses.find((r) => r.isSelfAssessment);
+
       // Find all other responses (from peers, managers, etc.)
-      const otherResponses = responses.filter(r => !r.isSelfAssessment);
-      
+      const otherResponses = responses.filter((r) => !r.isSelfAssessment);
+
       // Get respondent information
       const respondents = assignment.respondents || [];
-      
+
       // Calculate the response rate
-      const responseRate = respondents.length > 0 
-        ? (otherResponses.length / respondents.length) * 100 
-        : 0;
-      
+      const responseRate =
+        respondents.length > 0
+          ? (otherResponses.length / respondents.length) * 100
+          : 0;
+
       // Initialize category scores and question details
       const categoryScores: {
         category: string;
@@ -3240,7 +4128,7 @@ export class DatabaseStorage implements IStorage {
         othersScore: number;
         gap: number;
       }[] = [];
-      
+
       const questionDetails: {
         questionId: number;
         question: string;
@@ -3255,29 +4143,39 @@ export class DatabaseStorage implements IStorage {
           comments?: string;
         }[];
       }[] = [];
-      
+
       // Process responses by category
-      const categories: Record<string, {
-        selfTotal: number;
-        selfCount: number;
-        othersTotal: number;
-        othersCount: number;
-        questions: Record<number, {
-          question: string;
-          selfRating?: number;
-          othersRatings: number[];
-          responseCounts: Record<number, number>;
-          relationshipRatings: {
-            respondentId: number;
-            relationship: string;
-            rating: number;
-            comments?: string;
-          }[];
-        }>;
-      }> = {};
-      
+      const categories: Record<
+        string,
+        {
+          selfTotal: number;
+          selfCount: number;
+          othersTotal: number;
+          othersCount: number;
+          questions: Record<
+            number,
+            {
+              question: string;
+              selfRating?: number;
+              othersRatings: number[];
+              responseCounts: Record<number, number>;
+              relationshipRatings: {
+                respondentId: number;
+                relationship: string;
+                rating: number;
+                comments?: string;
+              }[];
+            }
+          >;
+        }
+      > = {};
+
       // Process self-assessment responses
-      if (selfResponse && selfResponse.responseData && selfResponse.responseData.answers) {
+      if (
+        selfResponse &&
+        selfResponse.responseData &&
+        selfResponse.responseData.answers
+      ) {
         for (const answer of selfResponse.responseData.answers) {
           if (!categories[answer.category]) {
             categories[answer.category] = {
@@ -3288,7 +4186,7 @@ export class DatabaseStorage implements IStorage {
               questions: {},
             };
           }
-          
+
           if (!categories[answer.category].questions[answer.questionId]) {
             categories[answer.category].questions[answer.questionId] = {
               question: answer.question,
@@ -3297,15 +4195,17 @@ export class DatabaseStorage implements IStorage {
               relationshipRatings: [],
             };
           }
-          
-          if (typeof answer.answer === 'number') {
+
+          if (typeof answer.answer === "number") {
             categories[answer.category].selfTotal += answer.answer;
             categories[answer.category].selfCount++;
-            categories[answer.category].questions[answer.questionId].selfRating = answer.answer;
+            categories[answer.category].questions[
+              answer.questionId
+            ].selfRating = answer.answer;
           }
         }
       }
-      
+
       // Process other responses
       for (const response of otherResponses) {
         if (response.responseData && response.responseData.answers) {
@@ -3319,7 +4219,7 @@ export class DatabaseStorage implements IStorage {
                 questions: {},
               };
             }
-            
+
             if (!categories[answer.category].questions[answer.questionId]) {
               categories[answer.category].questions[answer.questionId] = {
                 question: answer.question,
@@ -3328,101 +4228,151 @@ export class DatabaseStorage implements IStorage {
                 relationshipRatings: [],
               };
             }
-            
-            if (typeof answer.answer === 'number') {
+
+            if (typeof answer.answer === "number") {
               categories[answer.category].othersTotal += answer.answer;
               categories[answer.category].othersCount++;
-              categories[answer.category].questions[answer.questionId].othersRatings.push(answer.answer);
-              
+              categories[answer.category].questions[
+                answer.questionId
+              ].othersRatings.push(answer.answer);
+
               // Add relationship rating data
-              const respondent = respondents.find(r => r.id === response.respondentId);
+              const respondent = respondents.find(
+                (r) => r.id === response.respondentId,
+              );
               if (respondent) {
-                categories[answer.category].questions[answer.questionId].relationshipRatings.push({
+                categories[answer.category].questions[
+                  answer.questionId
+                ].relationshipRatings.push({
                   respondentId: response.respondentId,
                   relationship: respondent.relationship,
                   rating: answer.answer,
-                  comments: response.responseData?.comments || "" // Include comments from the response, not individual answers
+                  comments: response.responseData?.comments || "", // Include comments from the response, not individual answers
                 });
               }
-              
+
               // Track response counts for this rating
-              const currentCount = categories[answer.category].questions[answer.questionId].responseCounts[answer.answer] || 0;
-              categories[answer.category].questions[answer.questionId].responseCounts[answer.answer] = currentCount + 1;
+              const currentCount =
+                categories[answer.category].questions[answer.questionId]
+                  .responseCounts[answer.answer] || 0;
+              categories[answer.category].questions[
+                answer.questionId
+              ].responseCounts[answer.answer] = currentCount + 1;
             }
           }
         }
       }
-      
+
       // Calculate category scores and gather question details
       for (const [category, data] of Object.entries(categories)) {
-        const selfScore = data.selfCount > 0 ? data.selfTotal / data.selfCount : 0;
-        const othersScore = data.othersCount > 0 ? data.othersTotal / data.othersCount : 0;
-        
+        const selfScore =
+          data.selfCount > 0 ? data.selfTotal / data.selfCount : 0;
+        const othersScore =
+          data.othersCount > 0 ? data.othersTotal / data.othersCount : 0;
+
         categoryScores.push({
           category,
           selfScore,
           othersScore,
           gap: selfScore - othersScore,
         });
-        
+
         // Process question details
-        for (const [questionId, questionData] of Object.entries(data.questions)) {
+        for (const [questionId, questionData] of Object.entries(
+          data.questions,
+        )) {
           const id = parseInt(questionId);
-          const averageRating = questionData.othersRatings.length > 0
-            ? questionData.othersRatings.reduce((sum, rating) => sum + rating, 0) / questionData.othersRatings.length
-            : 0;
-          
+          const averageRating =
+            questionData.othersRatings.length > 0
+              ? questionData.othersRatings.reduce(
+                  (sum, rating) => sum + rating,
+                  0,
+                ) / questionData.othersRatings.length
+              : 0;
+
           // Debug the question data before adding to details
-          console.log(`[Storage] Debug - Adding question to report: ID=${id}, Question text="${questionData.question}", Category=${category}`);
-          
+          console.log(
+            `[Storage] Debug - Adding question to report: ID=${id}, Question text="${questionData.question}", Category=${category}`,
+          );
+
           // More robust question text retrieval with database fallback if needed
           let questionText = "";
-          
+
           // 1. Try to get question text from the question data (primary source)
-          if (questionData.question && typeof questionData.question === 'string' && questionData.question.trim() !== '') {
+          if (
+            questionData.question &&
+            typeof questionData.question === "string" &&
+            questionData.question.trim() !== ""
+          ) {
             questionText = questionData.question;
-            console.log(`[Storage] Using question text from questionData:`, questionText);
+            console.log(
+              `[Storage] Using question text from questionData:`,
+              questionText,
+            );
           }
-          
+
           // 2. If not available, try to get from self-assessment responses (first fallback)
-          else if (selfResponse && selfResponse.responseData && selfResponse.responseData.answers) {
+          else if (
+            selfResponse &&
+            selfResponse.responseData &&
+            selfResponse.responseData.answers
+          ) {
             const selfAnswers = selfResponse.responseData.answers;
-            const matchingAnswer = selfAnswers.find(a => a.questionId === id);
+            const matchingAnswer = selfAnswers.find((a) => a.questionId === id);
             if (matchingAnswer && matchingAnswer.question) {
               questionText = matchingAnswer.question;
-              console.log(`[Storage] Recovered question text from self-assessment:`, questionText);
+              console.log(
+                `[Storage] Recovered question text from self-assessment:`,
+                questionText,
+              );
             }
           }
-          
+
           // 3. If still not available, try to get directly from the assessment record (second fallback)
           if (!questionText && assignment.assessment) {
             try {
               // Get the assessment questions from the assessment record
               const assessmentQuestions = assignment.assessment.questions;
-              if (Array.isArray(assessmentQuestions) && assessmentQuestions.length > 0) {
+              if (
+                Array.isArray(assessmentQuestions) &&
+                assessmentQuestions.length > 0
+              ) {
                 // Find the question by ID in the assessment questions
-                const originalQuestion = assessmentQuestions.find((q: any) => q.id === id);
+                const originalQuestion = assessmentQuestions.find(
+                  (q: any) => q.id === id,
+                );
                 if (originalQuestion && originalQuestion.question) {
                   questionText = originalQuestion.question;
-                  console.log(`[Storage] Recovered question text from assessment record:`, questionText);
+                  console.log(
+                    `[Storage] Recovered question text from assessment record:`,
+                    questionText,
+                  );
                 }
-              } else if (typeof assessmentQuestions === 'object') {
+              } else if (typeof assessmentQuestions === "object") {
                 // JSONB object case
-                const parsedQuestions = Array.isArray(assessmentQuestions) 
-                  ? assessmentQuestions 
+                const parsedQuestions = Array.isArray(assessmentQuestions)
+                  ? assessmentQuestions
                   : JSON.parse(JSON.stringify(assessmentQuestions));
-                
-                const originalQuestion = parsedQuestions.find((q: any) => q.id === id);
+
+                const originalQuestion = parsedQuestions.find(
+                  (q: any) => q.id === id,
+                );
                 if (originalQuestion && originalQuestion.question) {
                   questionText = originalQuestion.question;
-                  console.log(`[Storage] Recovered question text from parsed assessment record:`, questionText);
+                  console.log(
+                    `[Storage] Recovered question text from parsed assessment record:`,
+                    questionText,
+                  );
                 }
               }
             } catch (err) {
-              console.error(`[Storage] Error retrieving question text from assessment:`, err);
+              console.error(
+                `[Storage] Error retrieving question text from assessment:`,
+                err,
+              );
             }
           }
-          
+
           // 4. Final fallback - check database directly using SQL
           if (!questionText) {
             try {
@@ -3430,39 +4380,52 @@ export class DatabaseStorage implements IStorage {
                 sql`SELECT jsonb_path_query(questions, '$[*] ? (@.id == ${id})')::text as question_obj 
                     FROM assessments 
                     WHERE id = ${assignment.assessmentId} 
-                    LIMIT 1`
+                    LIMIT 1`,
               );
-              
+
               if (result.length > 0 && result[0].question_obj) {
                 try {
                   const questionObj = JSON.parse(result[0].question_obj);
                   if (questionObj && questionObj.question) {
                     questionText = questionObj.question;
-                    console.log(`[Storage] Recovered question text from direct SQL query:`, questionText);
+                    console.log(
+                      `[Storage] Recovered question text from direct SQL query:`,
+                      questionText,
+                    );
                   }
                 } catch (parseErr) {
-                  console.error(`[Storage] Error parsing question JSON from SQL:`, parseErr);
+                  console.error(
+                    `[Storage] Error parsing question JSON from SQL:`,
+                    parseErr,
+                  );
                 }
               }
             } catch (sqlErr) {
-              console.error(`[Storage] Error executing SQL query for question text:`, sqlErr);
+              console.error(
+                `[Storage] Error executing SQL query for question text:`,
+                sqlErr,
+              );
             }
           }
-          
+
           // Use fallback text if all methods fail
           questionText = questionText || "Question text missing";
-          
+
           // Debug relationship ratings before adding to question details
-          console.log(`[Storage] Debug - relationshipRatings for question ${id}:`, 
-                     questionData.relationshipRatings ? 
-                     `Found ${questionData.relationshipRatings.length} ratings` : 
-                     'undefined or empty');
-          
+          console.log(
+            `[Storage] Debug - relationshipRatings for question ${id}:`,
+            questionData.relationshipRatings
+              ? `Found ${questionData.relationshipRatings.length} ratings`
+              : "undefined or empty",
+          );
+
           // Ensure we have a proper relationshipRatings array
-          const safeRelationshipRatings = Array.isArray(questionData.relationshipRatings) 
-            ? questionData.relationshipRatings 
+          const safeRelationshipRatings = Array.isArray(
+            questionData.relationshipRatings,
+          )
+            ? questionData.relationshipRatings
             : [];
-          
+
           questionDetails.push({
             questionId: id,
             question: questionText,
@@ -3474,60 +4437,70 @@ export class DatabaseStorage implements IStorage {
           });
         }
       }
-      
+
       // Find strengths and development areas based on ratings
-      const sortedQuestions = [...questionDetails].sort((a, b) => b.averageRating - a.averageRating);
-      
-      const topStrengths = sortedQuestions
-        .slice(0, 3)
-        .map(q => q.question);
-      
+      const sortedQuestions = [...questionDetails].sort(
+        (a, b) => b.averageRating - a.averageRating,
+      );
+
+      const topStrengths = sortedQuestions.slice(0, 3).map((q) => q.question);
+
       const topDevelopmentAreas = sortedQuestions
         .slice(-3)
-        .map(q => q.question);
-      
+        .map((q) => q.question);
+
       // Create relationship breakdown
       const relationshipBreakdown: {
         relationship: string;
         count: number;
         averageScore: number;
       }[] = [];
-      
+
       // Group respondents by relationship
-      const relationshipGroups: Record<string, {
-        count: number;
-        totalScore: number;
-      }> = {};
-      
+      const relationshipGroups: Record<
+        string,
+        {
+          count: number;
+          totalScore: number;
+        }
+      > = {};
+
       // Find responses and calculate scores by relationship
       for (const respondent of respondents) {
-        const response = otherResponses.find(r => r.respondentId === respondent.id);
-        
-        if (response && response.responseData && response.responseData.answers) {
+        const response = otherResponses.find(
+          (r) => r.respondentId === respondent.id,
+        );
+
+        if (
+          response &&
+          response.responseData &&
+          response.responseData.answers
+        ) {
           if (!relationshipGroups[respondent.relationship]) {
             relationshipGroups[respondent.relationship] = {
               count: 0,
               totalScore: 0,
             };
           }
-          
+
           let total = 0;
           let count = 0;
-          
+
           for (const answer of response.responseData.answers) {
-            if (typeof answer.answer === 'number') {
+            if (typeof answer.answer === "number") {
               total += answer.answer;
               count++;
             }
           }
-          
+
           if (count > 0) {
             relationshipGroups[respondent.relationship].count++;
-            relationshipGroups[respondent.relationship].totalScore += (total / count);
+            relationshipGroups[respondent.relationship].totalScore +=
+              total / count;
           }
         }
       }
-      
+
       // Calculate average scores for each relationship type
       for (const [relationship, data] of Object.entries(relationshipGroups)) {
         if (data.count > 0) {
@@ -3538,20 +4511,22 @@ export class DatabaseStorage implements IStorage {
           });
         }
       }
-      
+
       // Gather any comments
       const comments: string[] = [];
-      
+
       for (const response of responses) {
         if (response.responseData && response.responseData.comments) {
           comments.push(response.responseData.comments);
         }
       }
-      
+
       // Create the report data
       const reportData = {
         summary: {
-          overallScore: categoryScores.reduce((sum, cat) => sum + cat.othersScore, 0) / categoryScores.length,
+          overallScore:
+            categoryScores.reduce((sum, cat) => sum + cat.othersScore, 0) /
+            categoryScores.length,
           responseRate,
           completedResponses: otherResponses.length,
           pendingResponses: respondents.length - otherResponses.length,
@@ -3563,10 +4538,12 @@ export class DatabaseStorage implements IStorage {
         relationshipBreakdown,
         comments,
       };
-      
+
       // Check if a report already exists
-      const existingReport = await this.getAssessmentReport(assessmentAssignmentId);
-      
+      const existingReport = await this.getAssessmentReport(
+        assessmentAssignmentId,
+      );
+
       if (existingReport) {
         // Update the existing report
         const [updated] = await db
@@ -3577,18 +4554,21 @@ export class DatabaseStorage implements IStorage {
           })
           .where(eq(assessmentReports.id, existingReport.id))
           .returning();
-        
+
         return updated;
       } else {
         // Create a new report
-        const [created] = await db.insert(assessmentReports).values({
-          assessmentAssignmentId,
-          reportData,
-          generatedAt: new Date(),
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        }).returning();
-        
+        const [created] = await db
+          .insert(assessmentReports)
+          .values({
+            assessmentAssignmentId,
+            reportData,
+            generatedAt: new Date(),
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          })
+          .returning();
+
         return created;
       }
     } catch (error) {
@@ -3597,58 +4577,79 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getAssessmentReport(assessmentAssignmentId: number): Promise<AssessmentReport | undefined> {
+  async getAssessmentReport(
+    assessmentAssignmentId: number,
+  ): Promise<AssessmentReport | undefined> {
     const [report] = await db
       .select()
       .from(assessmentReports)
-      .where(eq(assessmentReports.assessmentAssignmentId, assessmentAssignmentId));
-    
+      .where(
+        eq(assessmentReports.assessmentAssignmentId, assessmentAssignmentId),
+      );
+
     return report;
   }
-  
-  async getAssessmentReportById(reportId: number): Promise<AssessmentReport | undefined> {
+
+  async getAssessmentReportById(
+    reportId: number,
+  ): Promise<AssessmentReport | undefined> {
     try {
       const [report] = await db
         .select()
         .from(assessmentReports)
         .where(eq(assessmentReports.id, reportId));
-      
-      console.log(`[DEBUG] Found assessment report with ID ${reportId}: ${report ? 'found' : 'not found'}`);
+
+      console.log(
+        `[DEBUG] Found assessment report with ID ${reportId}: ${report ? "found" : "not found"}`,
+      );
       return report;
     } catch (error) {
-      console.error(`[DEBUG] Error fetching assessment report with ID ${reportId}:`, error);
+      console.error(
+        `[DEBUG] Error fetching assessment report with ID ${reportId}:`,
+        error,
+      );
       return undefined;
     }
   }
-  
-  async generateRealTimeAssessmentReport(assessmentAssignmentId: number): Promise<any> {
+
+  async generateRealTimeAssessmentReport(
+    assessmentAssignmentId: number,
+  ): Promise<any> {
     try {
-      console.log("[Storage] Generating real-time assessment report for assignment ID:", assessmentAssignmentId);
-      
+      console.log(
+        "[Storage] Generating real-time assessment report for assignment ID:",
+        assessmentAssignmentId,
+      );
+
       // Get all responses for this assessment
-      const responses = await this.getAssessmentResponses(assessmentAssignmentId);
-      
+      const responses = await this.getAssessmentResponses(
+        assessmentAssignmentId,
+      );
+
       // Get the assignment details
-      const assignment = await this.getAssessmentAssignment(assessmentAssignmentId);
-      
+      const assignment = await this.getAssessmentAssignment(
+        assessmentAssignmentId,
+      );
+
       if (!assignment || !assignment.assessment) {
         throw new Error("Assessment assignment not found");
       }
-      
+
       // Find the self-assessment response
-      const selfResponse = responses.find(r => r.isSelfAssessment);
-      
+      const selfResponse = responses.find((r) => r.isSelfAssessment);
+
       // Find all other responses (from peers, managers, etc.)
-      const otherResponses = responses.filter(r => !r.isSelfAssessment);
-      
+      const otherResponses = responses.filter((r) => !r.isSelfAssessment);
+
       // Get respondent information
       const respondents = assignment.respondents || [];
-      
+
       // Calculate the response rate
-      const responseRate = respondents.length > 0 
-        ? (otherResponses.length / respondents.length) * 100 
-        : 0;
-      
+      const responseRate =
+        respondents.length > 0
+          ? (otherResponses.length / respondents.length) * 100
+          : 0;
+
       // Initialize category scores and question details
       const categoryScores: {
         category: string;
@@ -3656,7 +4657,7 @@ export class DatabaseStorage implements IStorage {
         othersScore: number;
         gap: number;
       }[] = [];
-      
+
       const questionDetails: {
         questionId: number;
         question: string;
@@ -3671,19 +4672,26 @@ export class DatabaseStorage implements IStorage {
           comments?: string;
         }[];
       }[] = [];
-      
+
       // Track all assessment questions by ID
       const allQuestionIds = new Set<number>();
-      
+
       // Pre-populate all questions from the assessment to ensure we include every question
-      if (assignment.assessment && assignment.assessment.questions && Array.isArray(assignment.assessment.questions)) {
+      if (
+        assignment.assessment &&
+        assignment.assessment.questions &&
+        Array.isArray(assignment.assessment.questions)
+      ) {
         const assessmentQuestions = assignment.assessment.questions;
-        console.log(`[Storage] Pre-populating all ${assessmentQuestions.length} questions from assessment`);
-        
+        console.log(
+          `[Storage] Pre-populating all ${assessmentQuestions.length} questions from assessment`,
+        );
+
         for (const question of assessmentQuestions) {
           const questionId = question.id;
-          const category = question.category || (question as any).competency || 'General';
-          
+          const category =
+            question.category || (question as any).competency || "General";
+
           // Add to question details with default values
           questionDetails.push({
             questionId,
@@ -3692,38 +4700,50 @@ export class DatabaseStorage implements IStorage {
             selfRating: undefined,
             averageRating: 0,
             responseCounts: {},
-            relationshipRatings: []
+            relationshipRatings: [],
           });
-          
+
           // Track this question
           allQuestionIds.add(questionId);
         }
-        
-        console.log(`[Storage] Pre-populated ${questionDetails.length} questions into report`);
+
+        console.log(
+          `[Storage] Pre-populated ${questionDetails.length} questions into report`,
+        );
       }
-      
+
       // Process responses by category
-      const categories: Record<string, {
-        selfTotal: number;
-        selfCount: number;
-        othersTotal: number;
-        othersCount: number;
-        questions: Record<number, {
-          question: string;
-          selfRating?: number;
-          othersRatings: number[];
-          responseCounts: Record<number, number>;
-          relationshipRatings: {
-            respondentId: number;
-            relationship: string;
-            rating: number;
-            comments?: string;
-          }[];
-        }>;
-      }> = {};
-      
+      const categories: Record<
+        string,
+        {
+          selfTotal: number;
+          selfCount: number;
+          othersTotal: number;
+          othersCount: number;
+          questions: Record<
+            number,
+            {
+              question: string;
+              selfRating?: number;
+              othersRatings: number[];
+              responseCounts: Record<number, number>;
+              relationshipRatings: {
+                respondentId: number;
+                relationship: string;
+                rating: number;
+                comments?: string;
+              }[];
+            }
+          >;
+        }
+      > = {};
+
       // Process self-assessment responses
-      if (selfResponse && selfResponse.responseData && selfResponse.responseData.answers) {
+      if (
+        selfResponse &&
+        selfResponse.responseData &&
+        selfResponse.responseData.answers
+      ) {
         for (const answer of selfResponse.responseData.answers) {
           if (!categories[answer.category]) {
             categories[answer.category] = {
@@ -3734,7 +4754,7 @@ export class DatabaseStorage implements IStorage {
               questions: {},
             };
           }
-          
+
           if (!categories[answer.category].questions[answer.questionId]) {
             categories[answer.category].questions[answer.questionId] = {
               question: answer.question,
@@ -3743,15 +4763,17 @@ export class DatabaseStorage implements IStorage {
               relationshipRatings: [],
             };
           }
-          
-          if (typeof answer.answer === 'number') {
+
+          if (typeof answer.answer === "number") {
             categories[answer.category].selfTotal += answer.answer;
             categories[answer.category].selfCount++;
-            categories[answer.category].questions[answer.questionId].selfRating = answer.answer;
+            categories[answer.category].questions[
+              answer.questionId
+            ].selfRating = answer.answer;
           }
         }
       }
-      
+
       // Process other responses
       for (const response of otherResponses) {
         if (response.responseData && response.responseData.answers) {
@@ -3765,7 +4787,7 @@ export class DatabaseStorage implements IStorage {
                 questions: {},
               };
             }
-            
+
             if (!categories[answer.category].questions[answer.questionId]) {
               categories[answer.category].questions[answer.questionId] = {
                 question: answer.question,
@@ -3774,101 +4796,152 @@ export class DatabaseStorage implements IStorage {
                 relationshipRatings: [],
               };
             }
-            
-            if (typeof answer.answer === 'number') {
+
+            if (typeof answer.answer === "number") {
               categories[answer.category].othersTotal += answer.answer;
               categories[answer.category].othersCount++;
-              categories[answer.category].questions[answer.questionId].othersRatings.push(answer.answer);
-              
+              categories[answer.category].questions[
+                answer.questionId
+              ].othersRatings.push(answer.answer);
+
               // Add relationship rating data
-              const respondent = respondents.find(r => r.id === response.respondentId);
+              const respondent = respondents.find(
+                (r) => r.id === response.respondentId,
+              );
               if (respondent) {
-                categories[answer.category].questions[answer.questionId].relationshipRatings.push({
+                categories[answer.category].questions[
+                  answer.questionId
+                ].relationshipRatings.push({
                   respondentId: response.respondentId,
                   relationship: respondent.relationship,
                   rating: answer.answer,
-                  comments: answer.comments || response.responseData?.comments || "" 
+                  comments:
+                    answer.comments || response.responseData?.comments || "",
                 });
               }
-              
+
               // Track response counts for this rating
-              const currentCount = categories[answer.category].questions[answer.questionId].responseCounts[answer.answer] || 0;
-              categories[answer.category].questions[answer.questionId].responseCounts[answer.answer] = currentCount + 1;
+              const currentCount =
+                categories[answer.category].questions[answer.questionId]
+                  .responseCounts[answer.answer] || 0;
+              categories[answer.category].questions[
+                answer.questionId
+              ].responseCounts[answer.answer] = currentCount + 1;
             }
           }
         }
       }
-      
+
       // Calculate category scores and gather question details
       for (const [category, data] of Object.entries(categories)) {
-        const selfScore = data.selfCount > 0 ? data.selfTotal / data.selfCount : 0;
-        const othersScore = data.othersCount > 0 ? data.othersTotal / data.othersCount : 0;
-        
+        const selfScore =
+          data.selfCount > 0 ? data.selfTotal / data.selfCount : 0;
+        const othersScore =
+          data.othersCount > 0 ? data.othersTotal / data.othersCount : 0;
+
         categoryScores.push({
           category,
           selfScore,
           othersScore,
           gap: selfScore - othersScore,
         });
-        
+
         // Process question details
-        for (const [questionId, questionData] of Object.entries(data.questions)) {
+        for (const [questionId, questionData] of Object.entries(
+          data.questions,
+        )) {
           const id = parseInt(questionId);
-          const averageRating = questionData.othersRatings.length > 0
-            ? questionData.othersRatings.reduce((sum, rating) => sum + rating, 0) / questionData.othersRatings.length
-            : 0;
-          
+          const averageRating =
+            questionData.othersRatings.length > 0
+              ? questionData.othersRatings.reduce(
+                  (sum, rating) => sum + rating,
+                  0,
+                ) / questionData.othersRatings.length
+              : 0;
+
           // Debug the question data before adding to details
-          console.log(`[Storage] Debug - Adding question to report: ID=${id}, Question text="${questionData.question}", Category=${category}`);
-          
+          console.log(
+            `[Storage] Debug - Adding question to report: ID=${id}, Question text="${questionData.question}", Category=${category}`,
+          );
+
           // More robust question text retrieval with database fallback if needed
           let questionText = "";
-          
+
           // 1. Try to get question text from the question data (primary source)
-          if (questionData.question && typeof questionData.question === 'string' && questionData.question.trim() !== '') {
+          if (
+            questionData.question &&
+            typeof questionData.question === "string" &&
+            questionData.question.trim() !== ""
+          ) {
             questionText = questionData.question;
-            console.log(`[Storage] Using question text from questionData:`, questionText);
+            console.log(
+              `[Storage] Using question text from questionData:`,
+              questionText,
+            );
           }
-          
+
           // 2. If not available, try to get from self-assessment responses (first fallback)
-          else if (selfResponse && selfResponse.responseData && selfResponse.responseData.answers) {
+          else if (
+            selfResponse &&
+            selfResponse.responseData &&
+            selfResponse.responseData.answers
+          ) {
             const selfAnswers = selfResponse.responseData.answers;
-            const matchingAnswer = selfAnswers.find(a => a.questionId === id);
+            const matchingAnswer = selfAnswers.find((a) => a.questionId === id);
             if (matchingAnswer && matchingAnswer.question) {
               questionText = matchingAnswer.question;
-              console.log(`[Storage] Recovered question text from self-assessment:`, questionText);
+              console.log(
+                `[Storage] Recovered question text from self-assessment:`,
+                questionText,
+              );
             }
           }
-          
+
           // 3. If still not available, try to get directly from the assessment record (second fallback)
           if (!questionText && assignment.assessment) {
             try {
               // Get the assessment questions from the assessment record
               const assessmentQuestions = assignment.assessment.questions;
-              if (Array.isArray(assessmentQuestions) && assessmentQuestions.length > 0) {
+              if (
+                Array.isArray(assessmentQuestions) &&
+                assessmentQuestions.length > 0
+              ) {
                 // Find the question by ID in the assessment questions
-                const originalQuestion = assessmentQuestions.find((q: any) => q.id === id);
+                const originalQuestion = assessmentQuestions.find(
+                  (q: any) => q.id === id,
+                );
                 if (originalQuestion && originalQuestion.question) {
                   questionText = originalQuestion.question;
-                  console.log(`[Storage] Recovered question text from assessment record:`, questionText);
+                  console.log(
+                    `[Storage] Recovered question text from assessment record:`,
+                    questionText,
+                  );
                 }
-              } else if (typeof assessmentQuestions === 'object') {
+              } else if (typeof assessmentQuestions === "object") {
                 // JSONB object case
-                const parsedQuestions = Array.isArray(assessmentQuestions) 
-                  ? assessmentQuestions 
+                const parsedQuestions = Array.isArray(assessmentQuestions)
+                  ? assessmentQuestions
                   : JSON.parse(JSON.stringify(assessmentQuestions));
-                
-                const originalQuestion = parsedQuestions.find((q: any) => q.id === id);
+
+                const originalQuestion = parsedQuestions.find(
+                  (q: any) => q.id === id,
+                );
                 if (originalQuestion && originalQuestion.question) {
                   questionText = originalQuestion.question;
-                  console.log(`[Storage] Recovered question text from parsed assessment record:`, questionText);
+                  console.log(
+                    `[Storage] Recovered question text from parsed assessment record:`,
+                    questionText,
+                  );
                 }
               }
             } catch (err) {
-              console.error(`[Storage] Error retrieving question text from assessment:`, err);
+              console.error(
+                `[Storage] Error retrieving question text from assessment:`,
+                err,
+              );
             }
           }
-          
+
           // 4. Final fallback - check database directly using SQL
           if (!questionText) {
             try {
@@ -3876,39 +4949,52 @@ export class DatabaseStorage implements IStorage {
                 sql`SELECT jsonb_path_query(questions, '$[*] ? (@.id == ${id})')::text as question_obj 
                     FROM assessments 
                     WHERE id = ${assignment.assessmentId} 
-                    LIMIT 1`
+                    LIMIT 1`,
               );
-              
+
               if (result.length > 0 && result[0].question_obj) {
                 try {
                   const questionObj = JSON.parse(result[0].question_obj);
                   if (questionObj && questionObj.question) {
                     questionText = questionObj.question;
-                    console.log(`[Storage] Recovered question text from direct SQL query:`, questionText);
+                    console.log(
+                      `[Storage] Recovered question text from direct SQL query:`,
+                      questionText,
+                    );
                   }
                 } catch (parseErr) {
-                  console.error(`[Storage] Error parsing question JSON from SQL:`, parseErr);
+                  console.error(
+                    `[Storage] Error parsing question JSON from SQL:`,
+                    parseErr,
+                  );
                 }
               }
             } catch (sqlErr) {
-              console.error(`[Storage] Error executing SQL query for question text:`, sqlErr);
+              console.error(
+                `[Storage] Error executing SQL query for question text:`,
+                sqlErr,
+              );
             }
           }
-          
+
           // Use fallback text if all methods fail
           questionText = questionText || "Question text missing";
-          
+
           // Debug relationship ratings before adding to question details
-          console.log(`[Storage] Debug - relationshipRatings for question ${id}:`, 
-                     questionData.relationshipRatings ? 
-                     `Found ${questionData.relationshipRatings.length} ratings` : 
-                     'undefined or empty');
-          
+          console.log(
+            `[Storage] Debug - relationshipRatings for question ${id}:`,
+            questionData.relationshipRatings
+              ? `Found ${questionData.relationshipRatings.length} ratings`
+              : "undefined or empty",
+          );
+
           // Ensure we have a proper relationshipRatings array
-          const safeRelationshipRatings = Array.isArray(questionData.relationshipRatings) 
-            ? questionData.relationshipRatings 
+          const safeRelationshipRatings = Array.isArray(
+            questionData.relationshipRatings,
+          )
+            ? questionData.relationshipRatings
             : [];
-          
+
           questionDetails.push({
             questionId: id,
             question: questionText,
@@ -3920,60 +5006,72 @@ export class DatabaseStorage implements IStorage {
           });
         }
       }
-      
+
       // Find strengths and development areas based on ratings
-      const sortedQuestions = [...questionDetails].sort((a, b) => b.averageRating - a.averageRating);
-      
+      const sortedQuestions = [...questionDetails].sort(
+        (a, b) => b.averageRating - a.averageRating,
+      );
+
       const topStrengths = sortedQuestions
         .slice(0, Math.min(3, sortedQuestions.length))
-        .map(q => q.question);
-      
+        .map((q) => q.question);
+
       const topDevelopmentAreas = sortedQuestions
         .slice(-Math.min(3, sortedQuestions.length))
-        .map(q => q.question);
-      
+        .map((q) => q.question);
+
       // Create relationship breakdown
       const relationshipBreakdown: {
         relationship: string;
         count: number;
         averageScore: number;
       }[] = [];
-      
+
       // Group respondents by relationship
-      const relationshipGroups: Record<string, {
-        count: number;
-        totalScore: number;
-      }> = {};
-      
+      const relationshipGroups: Record<
+        string,
+        {
+          count: number;
+          totalScore: number;
+        }
+      > = {};
+
       // Find responses and calculate scores by relationship
       for (const respondent of respondents) {
-        const response = otherResponses.find(r => r.respondentId === respondent.id);
-        
-        if (response && response.responseData && response.responseData.answers) {
+        const response = otherResponses.find(
+          (r) => r.respondentId === respondent.id,
+        );
+
+        if (
+          response &&
+          response.responseData &&
+          response.responseData.answers
+        ) {
           if (!relationshipGroups[respondent.relationship]) {
             relationshipGroups[respondent.relationship] = {
               count: 0,
               totalScore: 0,
             };
           }
-          
+
           let total = 0;
           let count = 0;
-          
+
           for (const answer of response.responseData.answers) {
-            if (typeof answer.answer === 'number') {
+            if (typeof answer.answer === "number") {
               total += answer.answer;
               count++;
             }
           }
-          
+
           if (count > 0) {
             relationshipGroups[respondent.relationship].count++;
-            relationshipGroups[respondent.relationship].totalScore += (total / count);
+            relationshipGroups[respondent.relationship].totalScore +=
+              total / count;
           }
         }
       }
-      
+
       // Calculate average scores for each relationship type
       for (const [relationship, data] of Object.entries(relationshipGroups)) {
         if (data.count > 0) {
@@ -3984,79 +5082,103 @@ export class DatabaseStorage implements IStorage {
           });
         }
       }
-      
+
       // Gather any comments
       const comments: string[] = [];
-      
+
       for (const response of responses) {
         if (response.responseData && response.responseData.comments) {
           comments.push(response.responseData.comments);
         }
       }
-      
+
       // Calculate true overall score from all individual ratings
       let totalRatings = 0;
       let ratingsCount = 0;
-      
+
       // Loop through all categories and questions to get all individual ratings
       for (const categoryData of Object.values(categories)) {
         for (const questionData of Object.values(categoryData.questions)) {
-          if (questionData.othersRatings && questionData.othersRatings.length > 0) {
-            totalRatings += questionData.othersRatings.reduce((sum, rating) => sum + rating, 0);
+          if (
+            questionData.othersRatings &&
+            questionData.othersRatings.length > 0
+          ) {
+            totalRatings += questionData.othersRatings.reduce(
+              (sum, rating) => sum + rating,
+              0,
+            );
             ratingsCount += questionData.othersRatings.length;
           }
         }
       }
-      
+
       // Calculate true average of all ratings
-      const trueOverallScore = ratingsCount > 0 ? totalRatings / ratingsCount : 0;
-      console.log(`[Storage] Calculated true overall score: ${trueOverallScore} from ${ratingsCount} total ratings`);
-      
+      const trueOverallScore =
+        ratingsCount > 0 ? totalRatings / ratingsCount : 0;
+      console.log(
+        `[Storage] Calculated true overall score: ${trueOverallScore} from ${ratingsCount} total ratings`,
+      );
+
       // Update pre-populated question details with actual data from responses
       // This is the key fix - we're ensuring all questions initialized earlier get any response data
-      console.log(`[Storage] Pre-populated ${questionDetails.length} questions, updating with real data from ${Object.keys(categories).length} categories`);
-      
+      console.log(
+        `[Storage] Pre-populated ${questionDetails.length} questions, updating with real data from ${Object.keys(categories).length} categories`,
+      );
+
       // Create a questionId -> question object map for easier lookup
       const questionMap = new Map();
       for (const categoryData of Object.values(categories)) {
-        for (const [questionIdStr, questionData] of Object.entries(categoryData.questions)) {
+        for (const [questionIdStr, questionData] of Object.entries(
+          categoryData.questions,
+        )) {
           const questionId = parseInt(questionIdStr);
           if (!isNaN(questionId)) {
-            questionMap.set(questionId, { 
-              ...questionData, 
+            questionMap.set(questionId, {
+              ...questionData,
               questionId,
-              category: categoryData.questions[questionIdStr].category || Object.keys(categories).find(cat => 
-                categoryData.questions[questionIdStr] === categories[cat].questions[questionIdStr]
-              ) || 'General'
+              category:
+                categoryData.questions[questionIdStr].category ||
+                Object.keys(categories).find(
+                  (cat) =>
+                    categoryData.questions[questionIdStr] ===
+                    categories[cat].questions[questionIdStr],
+                ) ||
+                "General",
             });
           }
         }
       }
-      
+
       // Update each pre-populated question with data from responses if available
       for (let i = 0; i < questionDetails.length; i++) {
         const questionId = questionDetails[i].questionId;
         const responseData = questionMap.get(questionId);
-        
+
         if (responseData) {
           // Update the pre-populated question with response data
-          const averageRating = responseData.othersRatings && responseData.othersRatings.length > 0
-              ? responseData.othersRatings.reduce((sum, rating) => sum + rating, 0) / responseData.othersRatings.length
+          const averageRating =
+            responseData.othersRatings && responseData.othersRatings.length > 0
+              ? responseData.othersRatings.reduce(
+                  (sum, rating) => sum + rating,
+                  0,
+                ) / responseData.othersRatings.length
               : 0;
-              
+
           questionDetails[i] = {
             ...questionDetails[i],
             category: responseData.category || questionDetails[i].category,
             selfRating: responseData.selfRating,
             averageRating,
             responseCounts: responseData.responseCounts || {},
-            relationshipRatings: responseData.relationshipRatings || []
+            relationshipRatings: responseData.relationshipRatings || [],
           };
         }
       }
-      
-      console.log(`[Storage] Final report contains ${questionDetails.length} questions with complete data`);
-      
+
+      console.log(
+        `[Storage] Final report contains ${questionDetails.length} questions with complete data`,
+      );
+
       // Create the report data
       const reportData = {
         summary: {
@@ -4073,15 +5195,15 @@ export class DatabaseStorage implements IStorage {
           recommendations: [
             "Focus on developing skills in areas with lowest scores",
             "Leverage your strengths in areas with highest scores",
-            "Seek feedback regularly to track your progress"
-          ]
+            "Seek feedback regularly to track your progress",
+          ],
         },
         categoryScores,
         questionDetails,
         relationshipBreakdown,
         comments,
       };
-      
+
       // Return the real-time report data without storing it in the database
       return {
         assessmentAssignmentId,
@@ -4089,231 +5211,291 @@ export class DatabaseStorage implements IStorage {
         generatedAt: new Date(),
       };
     } catch (error) {
-      console.error("[Storage] Error generating real-time assessment report:", error);
+      console.error(
+        "[Storage] Error generating real-time assessment report:",
+        error,
+      );
       throw error;
     }
   }
-  
+
   async getUserAssessmentReports(userId: number): Promise<AssessmentReport[]> {
     try {
       console.log(`[DEBUG] Fetching assessment assignments for user ${userId}`);
       // First, get all assessment assignments for this user
       const userAssignments = await db.query.assessmentAssignments.findMany({
         where: eq(assessmentAssignments.assignedToUserId, userId),
-        orderBy: desc(assessmentAssignments.completedAt)
+        orderBy: desc(assessmentAssignments.completedAt),
       });
-      
-      console.log(`[DEBUG] Found ${userAssignments?.length || 0} assessment assignments for user ${userId}`);
-      
+
+      console.log(
+        `[DEBUG] Found ${userAssignments?.length || 0} assessment assignments for user ${userId}`,
+      );
+
       if (!userAssignments || userAssignments.length === 0) {
-        console.log(`[DEBUG] No assessment assignments found for user ${userId}`);
+        console.log(
+          `[DEBUG] No assessment assignments found for user ${userId}`,
+        );
         return [];
       }
-      
+
       // Get the IDs of the assignments - including in-progress assignments as well
       // We'll process them to see if we have enough data to generate insights
-      const assignmentIds = userAssignments.map(assignment => assignment.id);
-      
-      console.log(`[DEBUG] Fetching assessment assignments for user ${userId}: ${JSON.stringify(assignmentIds)}`);
-      
+      const assignmentIds = userAssignments.map((assignment) => assignment.id);
+
+      console.log(
+        `[DEBUG] Fetching assessment assignments for user ${userId}: ${JSON.stringify(assignmentIds)}`,
+      );
+
       if (assignmentIds.length === 0) {
-        console.log(`[DEBUG] No assessment assignments found for user ${userId}`);
+        console.log(
+          `[DEBUG] No assessment assignments found for user ${userId}`,
+        );
         return [];
       }
-      
+
       // Get all reports for these assignments
-      console.log(`[DEBUG] Fetching assessment reports for assignments: ${JSON.stringify(assignmentIds)}`);
+      console.log(
+        `[DEBUG] Fetching assessment reports for assignments: ${JSON.stringify(assignmentIds)}`,
+      );
       const reports = await db
         .select()
         .from(assessmentReports)
         .where(inArray(assessmentReports.assessmentAssignmentId, assignmentIds))
         .orderBy(desc(assessmentReports.generatedAt));
-      
-      console.log(`[DEBUG] Found ${reports.length} assessment reports for user ${userId}`);
-      
+
+      console.log(
+        `[DEBUG] Found ${reports.length} assessment reports for user ${userId}`,
+      );
+
       // If there are no reports yet, try to generate them for 360 assessments
       if (reports.length === 0) {
-        console.log(`[DEBUG] No reports found for user ${userId}, trying to generate new report...`);
-        
+        console.log(
+          `[DEBUG] No reports found for user ${userId}, trying to generate new report...`,
+        );
+
         // Check each assignment to see if we can generate a report
         for (const assignment of userAssignments) {
           // Skip if the assignment has no assessment
           if (!assignment.assessmentId) continue;
-          
+
           // Get the assessment to check if it's a 360 assessment
           const assessment = await db.query.assessments.findFirst({
-            where: eq(assessments.id, assignment.assessmentId)
+            where: eq(assessments.id, assignment.assessmentId),
           });
-          
+
           // Skip if it's not a 360 assessment
           if (!assessment?.is360Assessment) continue;
-          
+
           // Check if we have enough responses to generate a report
           const responses = await this.getAssessmentResponses(assignment.id);
-          const selfResponse = responses.find(r => r.isSelfAssessment);
-          const otherResponses = responses.filter(r => !r.isSelfAssessment);
-          
+          const selfResponse = responses.find((r) => r.isSelfAssessment);
+          const otherResponses = responses.filter((r) => !r.isSelfAssessment);
+
           // We need at least self-assessment and one other response to generate a report
           if (selfResponse && otherResponses.length > 0) {
-            console.log(`[DEBUG] Found assessment ${assignment.id} with self and ${otherResponses.length} other responses, generating report...`);
-            
+            console.log(
+              `[DEBUG] Found assessment ${assignment.id} with self and ${otherResponses.length} other responses, generating report...`,
+            );
+
             try {
               // Generate a report and add it to the list
-              const newReport = await this.generateOpenAIAssessmentReport(assignment.id);
+              const newReport = await this.generateOpenAIAssessmentReport(
+                assignment.id,
+              );
               if (newReport) {
-                console.log(`[DEBUG] Successfully generated new report for assignment ${assignment.id}`);
+                console.log(
+                  `[DEBUG] Successfully generated new report for assignment ${assignment.id}`,
+                );
                 reports.push(newReport);
               }
             } catch (genError) {
-              console.error(`[DEBUG] Error generating report for assignment ${assignment.id}:`, genError);
+              console.error(
+                `[DEBUG] Error generating report for assignment ${assignment.id}:`,
+                genError,
+              );
             }
           } else {
-            console.log(`[DEBUG] Assignment ${assignment.id} doesn't have enough responses to generate a report (Self: ${!!selfResponse}, Others: ${otherResponses.length})`);
+            console.log(
+              `[DEBUG] Assignment ${assignment.id} doesn't have enough responses to generate a report (Self: ${!!selfResponse}, Others: ${otherResponses.length})`,
+            );
           }
         }
       }
-      
+
       if (reports.length > 0) {
         // Log a sample of the first report (excluding large text fields)
         const sampleReport = { ...reports[0] };
-        if (sampleReport.reportData && typeof sampleReport.reportData === 'string' && sampleReport.reportData.length > 200) {
-          sampleReport.reportData = sampleReport.reportData.substring(0, 200) + '... (truncated)';
-        } else if (sampleReport.reportData && typeof sampleReport.reportData === 'object') {
-          sampleReport.reportData = '(Object data)';
+        if (
+          sampleReport.reportData &&
+          typeof sampleReport.reportData === "string" &&
+          sampleReport.reportData.length > 200
+        ) {
+          sampleReport.reportData =
+            sampleReport.reportData.substring(0, 200) + "... (truncated)";
+        } else if (
+          sampleReport.reportData &&
+          typeof sampleReport.reportData === "object"
+        ) {
+          sampleReport.reportData = "(Object data)";
         }
-        console.log(`[DEBUG] First report sample: ${JSON.stringify(sampleReport)}`);
+        console.log(
+          `[DEBUG] First report sample: ${JSON.stringify(sampleReport)}`,
+        );
       }
-      
+
       return reports;
     } catch (error) {
       console.error("[DEBUG] Error in getUserAssessmentReports:", error);
       return [];
     }
   }
-  
+
   // Helper method to generate a 360 assessment report using OpenAI
-  async generateOpenAIAssessmentReport(assignmentId: number): Promise<AssessmentReport> {
+  async generateOpenAIAssessmentReport(
+    assignmentId: number,
+  ): Promise<AssessmentReport> {
     try {
-      console.log(`[DEBUG] Generating 360 assessment report for assignment ${assignmentId}`);
-      
+      console.log(
+        `[DEBUG] Generating 360 assessment report for assignment ${assignmentId}`,
+      );
+
       // Get the assessment assignment
       const assignment = await db.query.assessmentAssignments.findFirst({
         where: eq(assessmentAssignments.id, assignmentId),
         with: {
-          assessment: true
-        }
+          assessment: true,
+        },
       });
-      
+
       if (!assignment) {
         console.log(`[DEBUG] Assignment ${assignmentId} not found`);
         throw new Error(`Assignment ${assignmentId} not found`);
       }
-      
+
       // Get all assessment responses
       const responses = await this.getAssessmentResponses(assignmentId);
-      console.log(`[DEBUG] Found ${responses.length} responses for assignment ${assignmentId}`);
-      
+      console.log(
+        `[DEBUG] Found ${responses.length} responses for assignment ${assignmentId}`,
+      );
+
       if (responses.length === 0) {
-        console.log(`[DEBUG] No responses found for assignment ${assignmentId}`);
+        console.log(
+          `[DEBUG] No responses found for assignment ${assignmentId}`,
+        );
         throw new Error(`No responses found for assignment ${assignmentId}`);
       }
-      
+
       // Get self assessment response
-      const selfResponse = responses.find(r => r.isSelfAssessment);
+      const selfResponse = responses.find((r) => r.isSelfAssessment);
       if (!selfResponse) {
-        console.log(`[DEBUG] No self-assessment response found for assignment ${assignmentId}`);
-        throw new Error(`No self-assessment response found for assignment ${assignmentId}`);
+        console.log(
+          `[DEBUG] No self-assessment response found for assignment ${assignmentId}`,
+        );
+        throw new Error(
+          `No self-assessment response found for assignment ${assignmentId}`,
+        );
       }
-      
+
       // Get other responses
-      const otherResponses = responses.filter(r => !r.isSelfAssessment);
+      const otherResponses = responses.filter((r) => !r.isSelfAssessment);
       if (otherResponses.length === 0) {
-        console.log(`[DEBUG] No other responses found for assignment ${assignmentId}`);
-        throw new Error(`No other responses found for assignment ${assignmentId}`);
+        console.log(
+          `[DEBUG] No other responses found for assignment ${assignmentId}`,
+        );
+        throw new Error(
+          `No other responses found for assignment ${assignmentId}`,
+        );
       }
-      
+
       // Process the responses to get comparison data
-      console.log(`[DEBUG] Processing responses for assignment ${assignmentId}`);
-      
+      console.log(
+        `[DEBUG] Processing responses for assignment ${assignmentId}`,
+      );
+
       // Get question metadata from the assessment
       const questionMap = new Map();
       if (assignment.assessment?.questions) {
-        const questions = Array.isArray(assignment.assessment.questions) 
+        const questions = Array.isArray(assignment.assessment.questions)
           ? assignment.assessment.questions
-          : typeof assignment.assessment.questions === 'string'
+          : typeof assignment.assessment.questions === "string"
             ? JSON.parse(assignment.assessment.questions)
             : [];
-            
+
         questions.forEach((q: any) => {
           if (q.id) {
             questionMap.set(q.id.toString(), {
-              question: q.question || '',
-              competency: q.competency || q.category || '',
-              category: q.category || ''
+              question: q.question || "",
+              competency: q.competency || q.category || "",
+              category: q.category || "",
             });
           }
         });
       }
-      
+
       // Format self-assessment answers with competency data
       const selfAnswers = selfResponse.responseData?.answers || [];
       const formattedSelfAnswers = selfAnswers.map((a: any) => {
         const qId = a.questionId?.toString();
         const questionData = questionMap.get(qId) || {};
-        
+
         return {
           questionId: a.questionId,
           rating: a.rating || a.answer,
-          questionText: questionData.question || a.question || '',
-          competency: questionData.competency || a.competency || '',
-          category: questionData.category || a.category || ''
+          questionText: questionData.question || a.question || "",
+          competency: questionData.competency || a.competency || "",
+          category: questionData.category || a.category || "",
         };
       });
-      
+
       // Format other responses with relationship information
       const formattedOtherResponses = otherResponses.map((response) => {
         // Get respondent relationship if available
-        let relationship = 'other';
+        let relationship = "other";
         if (response.respondentId) {
           const respondent = response.respondent;
           if (respondent && respondent.relationship) {
             relationship = respondent.relationship;
           }
         }
-        
+
         // Process answers
         const answers = response.responseData?.answers || [];
         const formattedAnswers = answers.map((a: any) => {
           const qId = a.questionId?.toString();
           const questionData = questionMap.get(qId) || {};
-          
+
           return {
             questionId: a.questionId,
             rating: a.rating || a.answer,
-            questionText: questionData.question || a.question || '',
-            competency: questionData.competency || a.competency || '',
-            category: questionData.category || a.category || ''
+            questionText: questionData.question || a.question || "",
+            competency: questionData.competency || a.competency || "",
+            category: questionData.category || a.category || "",
           };
         });
-        
+
         return {
           relationship,
-          answers: formattedAnswers
+          answers: formattedAnswers,
         };
       });
-      
+
       // Call OpenAI for analysis
-      console.log(`[DEBUG] Sending data to OpenAI for analysis (self answers: ${formattedSelfAnswers.length}, others: ${formattedOtherResponses.length})`);
-      
+      console.log(
+        `[DEBUG] Sending data to OpenAI for analysis (self answers: ${formattedSelfAnswers.length}, others: ${formattedOtherResponses.length})`,
+      );
+
       // Check if we have OpenAI API key
       if (!process.env.OPENAI_API_KEY) {
-        console.error("[DEBUG] OpenAI API key not found, cannot generate report");
+        console.error(
+          "[DEBUG] OpenAI API key not found, cannot generate report",
+        );
         throw new Error("OpenAI API key not configured");
       }
-      
+
       // Import OpenAI client
       const { openai } = await import("./utils/openai-client");
-      
+
       // Compile the prompt for analysis
       const prompt = `
 Analyze the following 360-degree assessment data. The assessment contains questions about different competencies. 
@@ -4382,47 +5564,52 @@ Format your response as a structured JSON with the following fields:
       const response = await openai.chat.completions.create({
         model: "gpt-3.5-turbo-0125", // Use 3.5 turbo which has enough context window for this
         messages: [
-          { 
-            role: "system", 
-            content: "You are an expert in 360-degree assessments and professional development. Your task is to analyze assessment data and provide clear, actionable insights." 
+          {
+            role: "system",
+            content:
+              "You are an expert in 360-degree assessments and professional development. Your task is to analyze assessment data and provide clear, actionable insights.",
           },
-          { role: "user", content: prompt }
+          { role: "user", content: prompt },
         ],
         response_format: { type: "json_object" },
-        temperature: 0.5
+        temperature: 0.5,
       });
-      
+
       // Parse the AI response
       const analysisResult = response.choices[0]?.message?.content || "{}";
       const analysisData = JSON.parse(analysisResult);
-      console.log(`[DEBUG] Analysis complete, got ${Object.keys(analysisData).length} keys in result`);
-      
+      console.log(
+        `[DEBUG] Analysis complete, got ${Object.keys(analysisData).length} keys in result`,
+      );
+
       // Create a new report record
       const reportData = {
         assessmentAssignmentId: assignmentId,
-        reportTitle: `${assignment.assessment?.title || 'Assessment'} Report`,
-        reportType: '360-feedback',
+        reportTitle: `${assignment.assessment?.title || "Assessment"} Report`,
+        reportType: "360-feedback",
         reportData: analysisData,
         generatedAt: new Date(),
-        isSelfAssessment: false
+        isSelfAssessment: false,
       };
-      
+
       // Insert the report into the database
       const [insertedReport] = await db
         .insert(assessmentReports)
         .values(reportData)
         .returning();
-      
+
       console.log(`[DEBUG] Inserted new report with ID ${insertedReport.id}`);
       return insertedReport;
-      
     } catch (error) {
-      console.error(`[DEBUG] Error generating assessment report for assignment ${assignmentId}:`, error);
+      console.error(
+        `[DEBUG] Error generating assessment report for assignment ${assignmentId}:`,
+        error,
+      );
       throw error;
     }
   }
-  
-  async getUserAssessmentInsights(userId: number): Promise<{ 
+
+  async getUserAssessmentInsights(userId: number): Promise<{
     hasAssessmentReports: boolean;
     topStrengths: string[];
     topDevelopmentAreas: string[];
@@ -4435,140 +5622,239 @@ Format your response as a structured JSON with the following fields:
     try {
       // Get all reports for this user
       const reports = await this.getUserAssessmentReports(userId);
-      
+
       if (!reports || reports.length === 0) {
         console.log(`[DEBUG] No assessment reports found for user ${userId}`);
         return {
           hasAssessmentReports: false,
           topStrengths: [],
           topDevelopmentAreas: [],
-          reportsCount: 0
+          reportsCount: 0,
         };
       }
-      
+
       // Get the most recent report
       const mostRecentReport = reports[0];
       const reportId = mostRecentReport.id;
-      
+
       // Extract insights from report data
       let topStrengths: string[] = [];
       let topDevelopmentAreas: string[] = [];
       let blindSpots: string[] = [];
       let hiddenStrengths: string[] = [];
       let recommendations: string[] = [];
-      
+
       if (mostRecentReport.reportData) {
         // Parse the report data if it's a string
-        const reportData = typeof mostRecentReport.reportData === 'string' 
-          ? JSON.parse(mostRecentReport.reportData) 
-          : mostRecentReport.reportData;
-          
-        console.log(`[DEBUG] Processing report data: ${typeof reportData}, keys: ${Object.keys(reportData).join(', ')}`);
-        console.log(`[DEBUG] Full report data: ${JSON.stringify(reportData, null, 2)}`);
-          
+        const reportData =
+          typeof mostRecentReport.reportData === "string"
+            ? JSON.parse(mostRecentReport.reportData)
+            : mostRecentReport.reportData;
+
+        console.log(
+          `[DEBUG] Processing report data: ${typeof reportData}, keys: ${Object.keys(reportData).join(", ")}`,
+        );
+        console.log(
+          `[DEBUG] Full report data: ${JSON.stringify(reportData, null, 2)}`,
+        );
+
         // Extract strengths (follow the JSON structure hierarchy)
-        if (reportData.insights?.strengths && Array.isArray(reportData.insights.strengths)) {
-          console.log(`[DEBUG] Found ${reportData.insights.strengths.length} strengths in insights.strengths`);
+        if (
+          reportData.insights?.strengths &&
+          Array.isArray(reportData.insights.strengths)
+        ) {
+          console.log(
+            `[DEBUG] Found ${reportData.insights.strengths.length} strengths in insights.strengths`,
+          );
           topStrengths = reportData.insights.strengths;
-        } else if (reportData.summary?.topStrengths && Array.isArray(reportData.summary.topStrengths)) {
-          console.log(`[DEBUG] Found ${reportData.summary.topStrengths.length} strengths in summary.topStrengths`);
+        } else if (
+          reportData.summary?.topStrengths &&
+          Array.isArray(reportData.summary.topStrengths)
+        ) {
+          console.log(
+            `[DEBUG] Found ${reportData.summary.topStrengths.length} strengths in summary.topStrengths`,
+          );
           topStrengths = reportData.summary.topStrengths;
-        } else if (reportData.strengths && Array.isArray(reportData.strengths)) {
-          console.log(`[DEBUG] Found ${reportData.strengths.length} strengths in strengths`);
+        } else if (
+          reportData.strengths &&
+          Array.isArray(reportData.strengths)
+        ) {
+          console.log(
+            `[DEBUG] Found ${reportData.strengths.length} strengths in strengths`,
+          );
           topStrengths = reportData.strengths;
         }
-        
+
         // Extract development areas
-        if (reportData.insights?.developmentAreas && Array.isArray(reportData.insights.developmentAreas)) {
-          console.log(`[DEBUG] Found ${reportData.insights.developmentAreas.length} development areas in insights.developmentAreas`);
+        if (
+          reportData.insights?.developmentAreas &&
+          Array.isArray(reportData.insights.developmentAreas)
+        ) {
+          console.log(
+            `[DEBUG] Found ${reportData.insights.developmentAreas.length} development areas in insights.developmentAreas`,
+          );
           topDevelopmentAreas = reportData.insights.developmentAreas;
-        } else if (reportData.summary?.topDevelopmentAreas && Array.isArray(reportData.summary.topDevelopmentAreas)) {
-          console.log(`[DEBUG] Found ${reportData.summary.topDevelopmentAreas.length} development areas in summary.topDevelopmentAreas`);
+        } else if (
+          reportData.summary?.topDevelopmentAreas &&
+          Array.isArray(reportData.summary.topDevelopmentAreas)
+        ) {
+          console.log(
+            `[DEBUG] Found ${reportData.summary.topDevelopmentAreas.length} development areas in summary.topDevelopmentAreas`,
+          );
           topDevelopmentAreas = reportData.summary.topDevelopmentAreas;
-        } else if (reportData.developmentAreas && Array.isArray(reportData.developmentAreas)) {
-          console.log(`[DEBUG] Found ${reportData.developmentAreas.length} development areas in developmentAreas`);
+        } else if (
+          reportData.developmentAreas &&
+          Array.isArray(reportData.developmentAreas)
+        ) {
+          console.log(
+            `[DEBUG] Found ${reportData.developmentAreas.length} development areas in developmentAreas`,
+          );
           topDevelopmentAreas = reportData.developmentAreas;
         }
-        
+
         // Extract blind spots
-        if (reportData.insights?.blindSpots && Array.isArray(reportData.insights.blindSpots)) {
-          console.log(`[DEBUG] Found ${reportData.insights.blindSpots.length} blind spots in insights.blindSpots`);
+        if (
+          reportData.insights?.blindSpots &&
+          Array.isArray(reportData.insights.blindSpots)
+        ) {
+          console.log(
+            `[DEBUG] Found ${reportData.insights.blindSpots.length} blind spots in insights.blindSpots`,
+          );
           blindSpots = reportData.insights.blindSpots;
-        } else if (reportData.blindSpots && Array.isArray(reportData.blindSpots)) {
-          console.log(`[DEBUG] Found ${reportData.blindSpots.length} blind spots in blindSpots`);
+        } else if (
+          reportData.blindSpots &&
+          Array.isArray(reportData.blindSpots)
+        ) {
+          console.log(
+            `[DEBUG] Found ${reportData.blindSpots.length} blind spots in blindSpots`,
+          );
           blindSpots = reportData.blindSpots;
         }
-        
+
         // Extract hidden strengths
-        if (reportData.insights?.hiddenStrengths && Array.isArray(reportData.insights.hiddenStrengths)) {
-          console.log(`[DEBUG] Found ${reportData.insights.hiddenStrengths.length} hidden strengths in insights.hiddenStrengths`);
+        if (
+          reportData.insights?.hiddenStrengths &&
+          Array.isArray(reportData.insights.hiddenStrengths)
+        ) {
+          console.log(
+            `[DEBUG] Found ${reportData.insights.hiddenStrengths.length} hidden strengths in insights.hiddenStrengths`,
+          );
           hiddenStrengths = reportData.insights.hiddenStrengths;
-        } else if (reportData.hiddenStrengths && Array.isArray(reportData.hiddenStrengths)) {
-          console.log(`[DEBUG] Found ${reportData.hiddenStrengths.length} hidden strengths in hiddenStrengths`);
+        } else if (
+          reportData.hiddenStrengths &&
+          Array.isArray(reportData.hiddenStrengths)
+        ) {
+          console.log(
+            `[DEBUG] Found ${reportData.hiddenStrengths.length} hidden strengths in hiddenStrengths`,
+          );
           hiddenStrengths = reportData.hiddenStrengths;
         }
-        
+
         // Extract recommendations
-        if (reportData.recommendations && Array.isArray(reportData.recommendations)) {
-          console.log(`[DEBUG] Found ${reportData.recommendations.length} recommendations`);
+        if (
+          reportData.recommendations &&
+          Array.isArray(reportData.recommendations)
+        ) {
+          console.log(
+            `[DEBUG] Found ${reportData.recommendations.length} recommendations`,
+          );
           recommendations = reportData.recommendations;
         }
-        
+
         // Filter out any empty strings that might be in the arrays
-        topStrengths = topStrengths.filter(item => item && item.trim() !== '');
-        topDevelopmentAreas = topDevelopmentAreas.filter(item => item && item.trim() !== '');
-        blindSpots = blindSpots.filter(item => item && item.trim() !== '');
-        hiddenStrengths = hiddenStrengths.filter(item => item && item.trim() !== '');
-        recommendations = recommendations.filter(item => item && item.trim() !== '');
-        
+        topStrengths = topStrengths.filter(
+          (item) => item && item.trim() !== "",
+        );
+        topDevelopmentAreas = topDevelopmentAreas.filter(
+          (item) => item && item.trim() !== "",
+        );
+        blindSpots = blindSpots.filter((item) => item && item.trim() !== "");
+        hiddenStrengths = hiddenStrengths.filter(
+          (item) => item && item.trim() !== "",
+        );
+        recommendations = recommendations.filter(
+          (item) => item && item.trim() !== "",
+        );
+
         // If we still don't have any strengths or development areas, try to look for them in category scores
-        if (topStrengths.length === 0 && reportData.categoryScores && Array.isArray(reportData.categoryScores)) {
+        if (
+          topStrengths.length === 0 &&
+          reportData.categoryScores &&
+          Array.isArray(reportData.categoryScores)
+        ) {
           // Sort categories by othersScore in descending order to find strengths
-          const sortedCategories = [...reportData.categoryScores].sort((a, b) => b.othersScore - a.othersScore);
+          const sortedCategories = [...reportData.categoryScores].sort(
+            (a, b) => b.othersScore - a.othersScore,
+          );
           if (sortedCategories.length >= 3) {
             // Take top 3 categories as strengths
-            topStrengths = sortedCategories.slice(0, 3).map(cat => cat.category);
-            console.log(`[DEBUG] Extracted ${topStrengths.length} strengths from categoryScores`);
-            
+            topStrengths = sortedCategories
+              .slice(0, 3)
+              .map((cat) => cat.category);
+            console.log(
+              `[DEBUG] Extracted ${topStrengths.length} strengths from categoryScores`,
+            );
+
             // Take bottom 3 categories as development areas if we have enough
             if (sortedCategories.length >= 6) {
-              topDevelopmentAreas = sortedCategories.slice(-3).map(cat => cat.category);
-              console.log(`[DEBUG] Extracted ${topDevelopmentAreas.length} development areas from categoryScores`);
+              topDevelopmentAreas = sortedCategories
+                .slice(-3)
+                .map((cat) => cat.category);
+              console.log(
+                `[DEBUG] Extracted ${topDevelopmentAreas.length} development areas from categoryScores`,
+              );
             }
           }
         }
-        
+
         // If we still don't have blind spots, check for gap between self and others
-        if (blindSpots.length === 0 && reportData.categoryScores && Array.isArray(reportData.categoryScores)) {
+        if (
+          blindSpots.length === 0 &&
+          reportData.categoryScores &&
+          Array.isArray(reportData.categoryScores)
+        ) {
           // Find categories where self score is significantly higher than others score
           blindSpots = reportData.categoryScores
-            .filter(cat => cat.gap > 0.5) // Positive gap means self rates higher
-            .map(cat => cat.category);
-          
-          console.log(`[DEBUG] Extracted ${blindSpots.length} blind spots from category gaps`);
+            .filter((cat) => cat.gap > 0.5) // Positive gap means self rates higher
+            .map((cat) => cat.category);
+
+          console.log(
+            `[DEBUG] Extracted ${blindSpots.length} blind spots from category gaps`,
+          );
         }
-        
+
         // Similarly for hidden strengths
-        if (hiddenStrengths.length === 0 && reportData.categoryScores && Array.isArray(reportData.categoryScores)) {
+        if (
+          hiddenStrengths.length === 0 &&
+          reportData.categoryScores &&
+          Array.isArray(reportData.categoryScores)
+        ) {
           // Find categories where others score is significantly higher than self score
           hiddenStrengths = reportData.categoryScores
-            .filter(cat => cat.gap < -0.5) // Negative gap means others rate higher
-            .map(cat => cat.category);
-          
-          console.log(`[DEBUG] Extracted ${hiddenStrengths.length} hidden strengths from category gaps`);
+            .filter((cat) => cat.gap < -0.5) // Negative gap means others rate higher
+            .map((cat) => cat.category);
+
+          console.log(
+            `[DEBUG] Extracted ${hiddenStrengths.length} hidden strengths from category gaps`,
+          );
         }
-        
+
         // Generate basic recommendations if none exist
         if (recommendations.length === 0 && topDevelopmentAreas.length > 0) {
-          recommendations = topDevelopmentAreas.map(area => 
-            `Focus on improving your ${area.toLowerCase()} skills through targeted training and practice.`
+          recommendations = topDevelopmentAreas.map(
+            (area) =>
+              `Focus on improving your ${area.toLowerCase()} skills through targeted training and practice.`,
           );
-          console.log(`[DEBUG] Generated ${recommendations.length} basic recommendations`);
+          console.log(
+            `[DEBUG] Generated ${recommendations.length} basic recommendations`,
+          );
         }
-        
-        console.log(`[DEBUG] Extracted insights for user ${userId}: ${topStrengths.length} strengths, ${topDevelopmentAreas.length} development areas, ${blindSpots.length} blind spots, ${hiddenStrengths.length} hidden strengths, ${recommendations.length} recommendations`);
+
+        console.log(
+          `[DEBUG] Extracted insights for user ${userId}: ${topStrengths.length} strengths, ${topDevelopmentAreas.length} development areas, ${blindSpots.length} blind spots, ${hiddenStrengths.length} hidden strengths, ${recommendations.length} recommendations`,
+        );
       }
-      
+
       return {
         hasAssessmentReports: true,
         topStrengths,
@@ -4577,7 +5863,7 @@ Format your response as a structured JSON with the following fields:
         hiddenStrengths,
         recommendations,
         reportsCount: reports.length,
-        reportId
+        reportId,
       };
     } catch (error) {
       console.error("Error in getUserAssessmentInsights:", error);
@@ -4585,32 +5871,38 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async canAccessAssessmentReport(userId: number | undefined, reportId: number): Promise<boolean> {
+  async canAccessAssessmentReport(
+    userId: number | undefined,
+    reportId: number,
+  ): Promise<boolean> {
     try {
       if (!userId) return false;
-      
+
       // Admins can access all reports
       const user = await this.getUser(userId);
       if (user?.isAdmin) return true;
-      
+
       // Get the report to find the related assessmentAssignmentId
       const report = await this.getAssessmentReportById(reportId);
       if (!report) return false;
-      
+
       // Find the assessment assignment to check if it belongs to this user
       const [assignment] = await db
         .select()
         .from(assessmentAssignments)
         .where(eq(assessmentAssignments.id, report.assessmentAssignmentId));
-        
+
       if (!assignment) return false;
-      
+
       // Check if the user is the one who was assigned the assessment
       if (assignment.assignedToUserId === userId) return true;
-      
+
       return false;
     } catch (error) {
-      console.error("[Storage] Error checking assessment report access:", error);
+      console.error(
+        "[Storage] Error checking assessment report access:",
+        error,
+      );
       return false;
     }
   }
@@ -4623,100 +5915,119 @@ Format your response as a structured JSON with the following fields:
     try {
       // Get the report
       const report = await this.getAssessmentReport(assessmentAssignmentId);
-      
+
       if (!report) {
         return {
           success: false,
           error: "Report not found",
         };
       }
-      
+
       // Import the PDF generator and S3 utils dynamically to avoid circular dependencies
-      const { generate360AssessmentReportPDF } = await import('./utils/pdfGenerator');
-      const { uploadBufferToS3, generateAssessmentReportKey } = await import('./utils/s3Utils');
-      
+      const { generate360AssessmentReportPDF } = await import(
+        "./utils/pdfGenerator"
+      );
+      const { uploadBufferToS3, generateAssessmentReportKey } = await import(
+        "./utils/s3Utils"
+      );
+
       try {
         console.log(`Generating PDF for assessment report: ${report.id}`);
-        
+
         // Generate PDF from the report data
         const { pdfBuffer } = await generate360AssessmentReportPDF(report);
-        
+
         if (!pdfBuffer || pdfBuffer.length === 0) {
           throw new Error("PDF generation failed - buffer is empty");
         }
-        
-        console.log(`PDF generated successfully, size: ${pdfBuffer.length} bytes`);
-        
+
+        console.log(
+          `PDF generated successfully, size: ${pdfBuffer.length} bytes`,
+        );
+
         // Get user and assessment details for better file organization
-        let userName = '';
-        let assessmentTitle = '';
-        
+        let userName = "";
+        let assessmentTitle = "";
+
         try {
           // Get the user - but handle the case where this might fail
-          const userResult = await db.select()
+          const userResult = await db
+            .select()
             .from(users)
             .where(eq(users.id, report.assignedToUserId))
             .limit(1);
-            
+
           if (userResult.length > 0) {
             const user = userResult[0];
-            userName = user.displayName || user.username || '';
+            userName = user.displayName || user.username || "";
           }
-          
+
           // Get the assessment - but handle the case where this might fail
-          const assessmentResult = await db.select()
+          const assessmentResult = await db
+            .select()
             .from(assessments)
             .where(eq(assessments.id, report.assessmentId))
             .limit(1);
-            
+
           if (assessmentResult.length > 0) {
-            assessmentTitle = assessmentResult[0].title || '';
+            assessmentTitle = assessmentResult[0].title || "";
           }
         } catch (error) {
-          console.error("Error getting user or assessment details for S3 key:", error);
+          console.error(
+            "Error getting user or assessment details for S3 key:",
+            error,
+          );
           // Continue even if we couldn't get the details - the key will still work without them
         }
-        
+
         // Use the enhanced key generation with user and assessment details
         const s3Key = generateAssessmentReportKey(
-          report.assessmentId, 
+          report.assessmentId,
           report.assignedToUserId,
           userName,
-          assessmentTitle
+          assessmentTitle,
         );
-        
+
         console.log(`Generated S3 key for assessment report: ${s3Key}`);
-        
+
         // Upload the PDF buffer to S3
-        const url = await uploadBufferToS3(pdfBuffer, s3Key, 'application/pdf');
-        
+        const url = await uploadBufferToS3(pdfBuffer, s3Key, "application/pdf");
+
         if (!url) {
           throw new Error("S3 upload failed - no URL returned");
         }
-        
-        console.log(`Successfully uploaded PDF to S3, URL: ${url.substring(0, 50)}...`);
-        
+
+        console.log(
+          `Successfully uploaded PDF to S3, URL: ${url.substring(0, 50)}...`,
+        );
+
         // If we have a report URL, save it to the report record
         try {
-          const [updated] = await db.update(assessmentReports)
+          const [updated] = await db
+            .update(assessmentReports)
             .set({ reportUrl: url })
             .where(eq(assessmentReports.id, report.id))
             .returning();
-            
-          console.log(`Updated report ${report.id} with URL: ${url.substring(0, 50)}...`);
+
+          console.log(
+            `Updated report ${report.id} with URL: ${url.substring(0, 50)}...`,
+          );
         } catch (dbError) {
           console.error("Error saving report URL to database:", dbError);
           // Continue even if database update fails - we still have the URL
           // so the download can continue
         }
-        
+
         return {
           success: true,
-          url
+          url,
         };
       } catch (pdfError) {
-        console.error("Error generating or uploading PDF for assessment report:", pdfError);
-        
+        console.error(
+          "Error generating or uploading PDF for assessment report:",
+          pdfError,
+        );
+
         // As a fallback, return a download endpoint URL that will handle generation on-demand
         return {
           success: true,
@@ -4739,7 +6050,10 @@ Format your response as a structured JSON with the following fields:
   }
 
   async getWebinar(id: number): Promise<Webinar | undefined> {
-    const [webinar] = await db.select().from(webinars).where(eq(webinars.id, id));
+    const [webinar] = await db
+      .select()
+      .from(webinars)
+      .where(eq(webinars.id, id));
     return webinar;
   }
 
@@ -4755,36 +6069,40 @@ Format your response as a structured JSON with the following fields:
       .returning();
     return updated;
   }
-  
+
   async deleteWebinar(id: number): Promise<void> {
     try {
       console.log(`[Storage] Deleting webinar with ID: ${id}`);
-      
+
       // Use transaction to ensure all related records are deleted or none at all
       await db.transaction(async (tx) => {
         // 1. First, delete any learning path component progress entries referencing this webinar
         await tx
           .delete(learningPathComponentProgress)
-          .where(and(
-            eq(learningPathComponentProgress.componentType, 'webinar'),
-            eq(learningPathComponentProgress.componentId, id)
-          ));
-        console.log(`[Storage] Deleted learning path component progress entries for webinar ${id}`);
-        
+          .where(
+            and(
+              eq(learningPathComponentProgress.componentType, "webinar"),
+              eq(learningPathComponentProgress.componentId, id),
+            ),
+          );
+        console.log(
+          `[Storage] Deleted learning path component progress entries for webinar ${id}`,
+        );
+
         // 2. Delete webinar enrollments
         await tx
           .delete(webinarEnrollments)
           .where(eq(webinarEnrollments.webinarId, id));
         console.log(`[Storage] Deleted webinar enrollments for webinar ${id}`);
-        
+
         // 3. Finally, delete the webinar itself
-        await tx
-          .delete(webinars)
-          .where(eq(webinars.id, id));
+        await tx.delete(webinars).where(eq(webinars.id, id));
         console.log(`[Storage] Deleted webinar ${id}`);
       });
-      
-      console.log(`[Storage] Successfully deleted webinar with ID: ${id} and all related records`);
+
+      console.log(
+        `[Storage] Successfully deleted webinar with ID: ${id} and all related records`,
+      );
     } catch (error) {
       console.error(`[Storage] Error deleting webinar with ID: ${id}:`, error);
       throw error;
@@ -4796,22 +6114,24 @@ Format your response as a structured JSON with the following fields:
       .select()
       .from(webinars)
       .where(
-        and(
-          eq(webinars.isActive, true),
-          gt(webinars.scheduledAt, new Date())
-        )
+        and(eq(webinars.isActive, true), gt(webinars.scheduledAt, new Date())),
       )
       .orderBy(webinars.scheduledAt);
   }
 
   // Coaching Topics Management
-  async createCoachingTopic(topic: Omit<CoachingTopic, "id">): Promise<CoachingTopic> {
+  async createCoachingTopic(
+    topic: Omit<CoachingTopic, "id">,
+  ): Promise<CoachingTopic> {
     const [created] = await db.insert(coachingTopics).values(topic).returning();
     return created;
   }
 
   async getCoachingTopic(id: number): Promise<CoachingTopic | undefined> {
-    const [topic] = await db.select().from(coachingTopics).where(eq(coachingTopics.id, id));
+    const [topic] = await db
+      .select()
+      .from(coachingTopics)
+      .where(eq(coachingTopics.id, id));
     return topic;
   }
 
@@ -4819,7 +6139,10 @@ Format your response as a structured JSON with the following fields:
     return db.select().from(coachingTopics);
   }
 
-  async updateCoachingTopic(id: number, data: Partial<CoachingTopic>): Promise<CoachingTopic> {
+  async updateCoachingTopic(
+    id: number,
+    data: Partial<CoachingTopic>,
+  ): Promise<CoachingTopic> {
     const [updated] = await db
       .update(coachingTopics)
       .set({ ...data, updatedAt: new Date() })
@@ -4829,63 +6152,90 @@ Format your response as a structured JSON with the following fields:
   }
 
   // Coach Topics Management
-  async assignTopicToCoach(coachTopic: Omit<CoachTopic, "id">): Promise<CoachTopic> {
-    const [created] = await db.insert(coachTopics).values(coachTopic).returning();
+  async assignTopicToCoach(
+    coachTopic: Omit<CoachTopic, "id">,
+  ): Promise<CoachTopic> {
+    const [created] = await db
+      .insert(coachTopics)
+      .values(coachTopic)
+      .returning();
     return created;
   }
 
   async getCoachTopics(coachId: number): Promise<CoachTopic[]> {
-    return db.select().from(coachTopics).where(eq(coachTopics.coachId, coachId));
+    return db
+      .select()
+      .from(coachTopics)
+      .where(eq(coachTopics.coachId, coachId));
   }
-  
+
   async updateCoachTopics(coachId: number, topicIds: number[]): Promise<void> {
     try {
-      console.log(`[Storage] Updating coach topics for coach ID: ${coachId}`, topicIds);
-      
+      console.log(
+        `[Storage] Updating coach topics for coach ID: ${coachId}`,
+        topicIds,
+      );
+
       // Step 1: Get existing coach topics
       const existingTopics = await this.getCoachTopics(coachId);
-      const existingTopicIds = existingTopics.map(t => t.topicId);
-      
+      const existingTopicIds = existingTopics.map((t) => t.topicId);
+
       // Step 2: Find topics to add and topics to remove
-      const topicsToAdd = topicIds.filter(id => !existingTopicIds.includes(id));
-      const topicsToRemove = existingTopics.filter(t => !topicIds.includes(t.topicId));
-      
-      console.log(`[Storage] Topics to add: ${topicsToAdd.length}, Topics to remove: ${topicsToRemove.length}`);
-      
+      const topicsToAdd = topicIds.filter(
+        (id) => !existingTopicIds.includes(id),
+      );
+      const topicsToRemove = existingTopics.filter(
+        (t) => !topicIds.includes(t.topicId),
+      );
+
+      console.log(
+        `[Storage] Topics to add: ${topicsToAdd.length}, Topics to remove: ${topicsToRemove.length}`,
+      );
+
       // Step 3: Use a transaction to ensure atomicity
       await db.transaction(async (tx) => {
         // Delete topics that are no longer associated with this coach
         if (topicsToRemove.length > 0) {
-          await tx.delete(coachTopics)
-            .where(
-              and(
-                eq(coachTopics.coachId, coachId),
-                inArray(coachTopics.topicId, topicsToRemove.map(t => t.topicId))
-              )
-            );
+          await tx.delete(coachTopics).where(
+            and(
+              eq(coachTopics.coachId, coachId),
+              inArray(
+                coachTopics.topicId,
+                topicsToRemove.map((t) => t.topicId),
+              ),
+            ),
+          );
         }
-        
+
         // Add new topic associations
         if (topicsToAdd.length > 0) {
-          const insertData = topicsToAdd.map(topicId => ({
+          const insertData = topicsToAdd.map((topicId) => ({
             coachId,
             topicId,
-            expertise: 'General' // Default expertise level
+            expertise: "General", // Default expertise level
           }));
-          
+
           await tx.insert(coachTopics).values(insertData);
         }
       });
-      
-      console.log(`[Storage] Successfully updated topics for coach ID: ${coachId}`);
+
+      console.log(
+        `[Storage] Successfully updated topics for coach ID: ${coachId}`,
+      );
     } catch (error) {
-      console.error(`[Storage] Error updating coach topics for coach ID: ${coachId}:`, error);
+      console.error(
+        `[Storage] Error updating coach topics for coach ID: ${coachId}:`,
+        error,
+      );
       throw error;
     }
   }
 
   async getTopicCoaches(topicId: number): Promise<CoachTopic[]> {
-    return db.select().from(coachTopics).where(eq(coachTopics.topicId, topicId));
+    return db
+      .select()
+      .from(coachTopics)
+      .where(eq(coachTopics.topicId, topicId));
   }
 
   // Coach Cohort Management
@@ -4927,7 +6277,7 @@ Format your response as a structured JSON with the following fields:
           currency: coaches.currency,
           availabilitySchedule: coaches.availabilitySchedule,
           isActive: coaches.isActive,
-          createdAt: coaches.createdAt
+          createdAt: coaches.createdAt,
         })
         .from(cohortCoaches)
         .innerJoin(coaches, eq(cohortCoaches.coachId, coaches.id))
@@ -4941,19 +6291,24 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async createCoachCohort(cohort: Omit<CoachCohort, "id">): Promise<CoachCohort> {
+  async createCoachCohort(
+    cohort: Omit<CoachCohort, "id">,
+  ): Promise<CoachCohort> {
     try {
       console.log("Creating coach cohort with data:", cohort);
-      const [created] = await db.insert(coachCohorts).values({
-        name: cohort.name,
-        description: cohort.description,
-        competencyAreas: cohort.competencyAreas || [],
-        locationPreference: cohort.locationPreference,
-        costRange: cohort.costRange || null,
-        isActive: cohort.isActive,
-        createdAt: cohort.createdAt || new Date(),
-        updatedAt: cohort.updatedAt || new Date()
-      }).returning();
+      const [created] = await db
+        .insert(coachCohorts)
+        .values({
+          name: cohort.name,
+          description: cohort.description,
+          competencyAreas: cohort.competencyAreas || [],
+          locationPreference: cohort.locationPreference,
+          costRange: cohort.costRange || null,
+          isActive: cohort.isActive,
+          createdAt: cohort.createdAt || new Date(),
+          updatedAt: cohort.updatedAt || new Date(),
+        })
+        .returning();
       console.log("Successfully created coach cohort:", created);
       return created;
     } catch (error) {
@@ -4962,7 +6317,10 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async updateCoachCohort(id: number, data: Partial<CoachCohort>): Promise<CoachCohort> {
+  async updateCoachCohort(
+    id: number,
+    data: Partial<CoachCohort>,
+  ): Promise<CoachCohort> {
     const [updated] = await db
       .update(coachCohorts)
       .set({ ...data, updatedAt: new Date() })
@@ -4971,7 +6329,10 @@ Format your response as a structured JSON with the following fields:
     return updated;
   }
 
-  async assignCoachToCohort(assignment: { cohortId: number; coachId: number }): Promise<CohortCoach> {
+  async assignCoachToCohort(assignment: {
+    cohortId: number;
+    coachId: number;
+  }): Promise<CohortCoach> {
     try {
       // Check if the assignment already exists
       const existing = await db
@@ -4980,8 +6341,8 @@ Format your response as a structured JSON with the following fields:
         .where(
           and(
             eq(cohortCoaches.cohortId, assignment.cohortId),
-            eq(cohortCoaches.coachId, assignment.coachId)
-          )
+            eq(cohortCoaches.coachId, assignment.coachId),
+          ),
         );
 
       if (existing.length > 0) {
@@ -5005,7 +6366,9 @@ Format your response as a structured JSON with the following fields:
   }
 
   // Keep only one implementation of getUserProfile
-  async getUserProfile(userId: number): Promise<{ hrms: HrmsProfile, tms: TmsProfile } | undefined> {
+  async getUserProfile(
+    userId: number,
+  ): Promise<{ hrms: HrmsProfile; tms: TmsProfile } | undefined> {
     try {
       console.log("Fetching user profile for userId:", userId);
 
@@ -5018,17 +6381,19 @@ Format your response as a structured JSON with the following fields:
       console.log("HRMS Profile found:", hrmsProfile);
 
       // Get TMS profile using employeeId from HRMS profile
-      const [tmsProfile] = hrmsProfile ? await db
-        .select()
-        .from(tmsProfiles)
-        .where(eq(tmsProfiles.hrmsEmployeeId, hrmsProfile.employeeId)) : [];
+      const [tmsProfile] = hrmsProfile
+        ? await db
+            .select()
+            .from(tmsProfiles)
+            .where(eq(tmsProfiles.hrmsEmployeeId, hrmsProfile.employeeId))
+        : [];
 
       console.log("TMS Profile found:", tmsProfile);
 
       // Return default values if profiles are not found
       return {
         hrms: hrmsProfile || {
-          employeeId: 'DEFAULT',
+          employeeId: "DEFAULT",
           userId: userId,
           firstName: "Default",
           lastName: "User",
@@ -5038,17 +6403,17 @@ Format your response as a structured JSON with the following fields:
           jobTitle: null,
           employmentStatus: "Active",
           createdAt: new Date(),
-          updatedAt: new Date()
+          updatedAt: new Date(),
         },
         tms: tmsProfile || {
-          hrmsEmployeeId: 'DEFAULT',
+          hrmsEmployeeId: "DEFAULT",
           skills: [],
           certifications: "[]",
           careerAspirations: "",
           performanceRating: 0,
           createdAt: new Date(),
-          updatedAt: new Date()
-        }
+          updatedAt: new Date(),
+        },
       };
     } catch (error) {
       console.error("Error in getUserProfile:", error);
@@ -5057,12 +6422,15 @@ Format your response as a structured JSON with the following fields:
   }
 
   // Employee Management
-  async getAllEmployees(): Promise<(HrmsProfile & {
-    skills: any[];
-    careerAspirations: string;
-    performanceRating: number;    userId?: number;
-    tmsProfile?: TmsProfile;
-  })[]> {
+  async getAllEmployees(): Promise<
+    (HrmsProfile & {
+      skills: any[];
+      careerAspirations: string;
+      performanceRating: number;
+      userId?: number;
+      tmsProfile?: TmsProfile;
+    })[]
+  > {
     try {
       console.log("Fetching all employees...");
       const results = await db
@@ -5071,15 +6439,20 @@ Format your response as a structured JSON with the following fields:
           tms: tmsProfiles,
         })
         .from(hrmsProfiles)
-        .leftJoin(tmsProfiles, eq(hrmsProfiles.employeeId, tmsProfiles.hrmsEmployeeId));
+        .leftJoin(
+          tmsProfiles,
+          eq(hrmsProfiles.employeeId, tmsProfiles.hrmsEmployeeId),
+        );
 
       return results.map(({ hrms, tms }) => ({
         ...hrms,
         skills: tms?.skills || [],
-        careerAspirations: tms?.careerAspirations || '',
-        performanceRating: tms?.performanceRating ? Number(tms.performanceRating) : 0,
+        careerAspirations: tms?.careerAspirations || "",
+        performanceRating: tms?.performanceRating
+          ? Number(tms.performanceRating)
+          : 0,
         userId: tms?.userId,
-        tmsProfile: tms || undefined
+        tmsProfile: tms || undefined,
       }));
     } catch (error) {
       console.error("Error in getAllEmployees:", error);
@@ -5087,12 +6460,15 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getEmployee(id: number): Promise<(HrmsProfile & {
-    skills: any[];
-    careerAspirations: string;
-    performanceRating: number;
-    userId?: number;
-  }) | undefined> {
+  async getEmployee(id: number): Promise<
+    | (HrmsProfile & {
+        skills: any[];
+        careerAspirations: string;
+        performanceRating: number;
+        userId?: number;
+      })
+    | undefined
+  > {
     try {
       const [result] = await db
         .select({
@@ -5100,7 +6476,10 @@ Format your response as a structured JSON with the following fields:
           tms: tmsProfiles,
         })
         .from(hrmsProfiles)
-        .leftJoin(tmsProfiles, eq(hrmsProfiles.employeeId, tmsProfiles.hrmsEmployeeId))
+        .leftJoin(
+          tmsProfiles,
+          eq(hrmsProfiles.employeeId, tmsProfiles.hrmsEmployeeId),
+        )
         .where(eq(hrmsProfiles.id, id));
 
       if (!result) {
@@ -5110,9 +6489,11 @@ Format your response as a structured JSON with the following fields:
       return {
         ...result.hrms,
         skills: result.tms?.skills || [],
-        careerAspirations: result.tms?.careerAspirations || '',
-        performanceRating: result.tms?.performanceRating ? Number(result.tms.performanceRating) : 0,
-        userId: result.tms?.userId
+        careerAspirations: result.tms?.careerAspirations || "",
+        performanceRating: result.tms?.performanceRating
+          ? Number(result.tms.performanceRating)
+          : 0,
+        userId: result.tms?.userId,
       };
     } catch (error) {
       console.error("Error in getEmployee:", error);
@@ -5120,12 +6501,14 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getAllEmployeeProfiles(): Promise<(HrmsProfile & {
-    skills: any[];
-    careerAspirations: string;
-    performanceRating: number;
-    userId?: number;
-  })[]> {
+  async getAllEmployeeProfiles(): Promise<
+    (HrmsProfile & {
+      skills: any[];
+      careerAspirations: string;
+      performanceRating: number;
+      userId?: number;
+    })[]
+  > {
     return this.getAllEmployees();
   }
 
@@ -5146,7 +6529,9 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getEmployeeCohort(id: number): Promise<(EmployeeCohort & { employees: HrmsProfile[] }) | undefined> {
+  async getEmployeeCohort(
+    id: number,
+  ): Promise<(EmployeeCohort & { employees: HrmsProfile[] }) | undefined> {
     try {
       console.log("Fetching employee cohort:", id);
       const [cohort] = await db
@@ -5160,7 +6545,9 @@ Format your response as a structured JSON with the following fields:
       }
 
       // Cast the employeeIds to integers and fetch employees
-      const employeeIds = Array.isArray(cohort.employeeIds) ? cohort.employeeIds : [];
+      const employeeIds = Array.isArray(cohort.employeeIds)
+        ? cohort.employeeIds
+        : [];
       console.log("Fetching employees for ids:", employeeIds);
 
       let employees: HrmsProfile[] = [];
@@ -5175,7 +6562,7 @@ Format your response as a structured JSON with the following fields:
 
       return {
         ...cohort,
-        employees
+        employees,
       };
     } catch (error) {
       console.error("Error in getEmployeeCohort:", error);
@@ -5183,7 +6570,9 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async createEmployeeCohort(cohort: Omit<EmployeeCohort, "id">): Promise<EmployeeCohort> {
+  async createEmployeeCohort(
+    cohort: Omit<EmployeeCohort, "id">,
+  ): Promise<EmployeeCohort> {
     try {
       const [created] = await db
         .insert(employeeCohorts)
@@ -5203,13 +6592,16 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async updateEmployeeCohort(id: number, data: Partial<EmployeeCohort>): Promise<EmployeeCohort> {
+  async updateEmployeeCohort(
+    id: number,
+    data: Partial<EmployeeCohort>,
+  ): Promise<EmployeeCohort> {
     try {
       const [updated] = await db
         .update(employeeCohorts)
         .set({
           ...data,
-          updatedAt: new Date()
+          updatedAt: new Date(),
         })
         .where(eq(employeeCohorts.id, id))
         .returning();
@@ -5228,7 +6620,7 @@ Format your response as a structured JSON with the following fields:
       }
 
       // Generate consistent username (part before @ in email)
-      const username = employee.email.split('@')[0].toLowerCase();
+      const username = employee.email.split("@")[0].toLowerCase();
 
       // Check if user already exists
       const existingUser = await this.getUserByUsername(username);
@@ -5237,10 +6629,12 @@ Format your response as a structured JSON with the following fields:
         return;
       }
 
-      console.log(`Creating user account for ${employee.email} with username ${username}`);
+      console.log(
+        `Creating user account for ${employee.email} with username ${username}`,
+      );
 
       // Create new user account with default password
-      const defaultPassword = 'test123';
+      const defaultPassword = "test123";
       const hashedPassword = await hashPassword(defaultPassword);
 
       const user = await this.createUser({
@@ -5248,19 +6642,19 @@ Format your response as a structured JSON with the following fields:
         email: employee.email,
         password: hashedPassword,
         displayName: `${employee.firstName} ${employee.lastName}`,
-        bio: `${employee.jobTitle || 'Employee'} at ${employee.department || 'Company'}`,
+        bio: `${employee.jobTitle || "Employee"} at ${employee.department || "Company"}`,
         profileImage: null,
         preferences: {
           notifications: true,
           emailUpdates: true,
-          language: 'en',
-          timezone: 'UTC'
+          language: "en",
+          timezone: "UTC",
         },
         isAdmin: false,
         isActive: true,
         lastLoginAt: null,
         createdAt: new Date(),
-        updatedAt: new Date()
+        updatedAt: new Date(),
       });
 
       console.log(`Successfully created user account for ${username}`);
@@ -5272,7 +6666,6 @@ Format your response as a structured JSON with the following fields:
           .set({ userId: user.id })
           .where(eq(tmsProfiles.hrmsEmployeeId, employee.employeeId));
       }
-
     } catch (error) {
       console.error("Error in ensureEmployeeUserAccount:", error);
       throw error;
@@ -5313,11 +6706,16 @@ Format your response as a structured JSON with the following fields:
       throw error;
     }
   }
-  
-  async createHrmsProfile(profile: Omit<HrmsProfile, "id">): Promise<HrmsProfile> {
+
+  async createHrmsProfile(
+    profile: Omit<HrmsProfile, "id">,
+  ): Promise<HrmsProfile> {
     try {
       console.log("Creating HRMS profile:", profile);
-      const [created] = await db.insert(hrmsProfiles).values(profile).returning();
+      const [created] = await db
+        .insert(hrmsProfiles)
+        .values(profile)
+        .returning();
       return created;
     } catch (error) {
       console.error("Error creating HRMS profile:", error);
@@ -5328,7 +6726,10 @@ Format your response as a structured JSON with the following fields:
   async createTmsProfile(profile: Omit<TmsProfile, "id">): Promise<TmsProfile> {
     try {
       console.log("Creating TMS profile:", profile);
-      const [created] = await db.insert(tmsProfiles).values(profile).returning();
+      const [created] = await db
+        .insert(tmsProfiles)
+        .values(profile)
+        .returning();
       return created;
     } catch (error) {
       console.error("Error creating TMS profile:", error);
@@ -5336,7 +6737,9 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getUserProfile(userId: number): Promise<{ hrms: HrmsProfile, tms: TmsProfile } | undefined> {
+  async getUserProfile(
+    userId: number,
+  ): Promise<{ hrms: HrmsProfile; tms: TmsProfile } | undefined> {
     try {
       console.log("Fetching user profile for userId:", userId);
 
@@ -5349,17 +6752,19 @@ Format your response as a structured JSON with the following fields:
       console.log("HRMS Profile found:", hrmsProfile);
 
       // Get TMS profile using employeeId from HRMS profile
-      const [tmsProfile] = hrmsProfile ? await db
-        .select()
-        .from(tmsProfiles)
-        .where(eq(tmsProfiles.hrmsEmployeeId, hrmsProfile.employeeId)) : [];
+      const [tmsProfile] = hrmsProfile
+        ? await db
+            .select()
+            .from(tmsProfiles)
+            .where(eq(tmsProfiles.hrmsEmployeeId, hrmsProfile.employeeId))
+        : [];
 
       console.log("TMS Profile found:", tmsProfile);
 
       // Return default values if profiles are not found
       return {
         hrms: hrmsProfile || {
-          employeeId: 'DEFAULT',
+          employeeId: "DEFAULT",
           userId: userId,
           firstName: "Default",
           lastName: "User",
@@ -5369,17 +6774,17 @@ Format your response as a structured JSON with the following fields:
           jobTitle: null,
           employmentStatus: "Active",
           createdAt: new Date(),
-          updatedAt: new Date()
+          updatedAt: new Date(),
         },
         tms: tmsProfile || {
-          hrmsEmployeeId: 'DEFAULT',
+          hrmsEmployeeId: "DEFAULT",
           skills: [],
           certifications: "[]",
           careerAspirations: "",
           performanceRating: 0,
           createdAt: new Date(),
-          updatedAt: new Date()
-        }
+          updatedAt: new Date(),
+        },
       };
     } catch (error) {
       console.error("Error in getUserProfile:", error);
@@ -5404,12 +6809,17 @@ Format your response as a structured JSON with the following fields:
             id: hrmsProfiles.id,
             employeeId: hrmsProfiles.employeeId,
             name: sql`CONCAT(${hrmsProfiles.firstName}, ' ', ${hrmsProfiles.lastName})`,
-            email: hrmsProfiles.email
-          }
+            email: hrmsProfiles.email,
+          },
         })
         .from(learningPathAssignments)
-        .innerJoin(hrmsProfiles, eq(learningPathAssignments.employeeId, hrmsProfiles.employeeId))
-        .where(eq(learningPathAssignments.learningPathId, parseInt(pathId, 10)));
+        .innerJoin(
+          hrmsProfiles,
+          eq(learningPathAssignments.employeeId, hrmsProfiles.employeeId),
+        )
+        .where(
+          eq(learningPathAssignments.learningPathId, parseInt(pathId, 10)),
+        );
 
       // Get cohort assignments with full cohort details
       const cohortAssignments = await db
@@ -5419,16 +6829,24 @@ Format your response as a structured JSON with the following fields:
           cohort: {
             id: employeeCohorts.id,
             name: employeeCohorts.name,
-            description: employeeCohorts.description
-          }
+            description: employeeCohorts.description,
+          },
         })
         .from(cohortLearningPathAssignments)
-        .innerJoin(employeeCohorts, eq(cohortLearningPathAssignments.cohortId, employeeCohorts.id))
-        .where(eq(cohortLearningPathAssignments.learningPathId, parseInt(pathId, 10)));
+        .innerJoin(
+          employeeCohorts,
+          eq(cohortLearningPathAssignments.cohortId, employeeCohorts.id),
+        )
+        .where(
+          eq(
+            cohortLearningPathAssignments.learningPathId,
+            parseInt(pathId, 10),
+          ),
+        );
 
       return {
         employeeAssignments,
-        cohortAssignments
+        cohortAssignments,
       };
     } catch (error) {
       console.error("Error fetching learning path assignments:", error);
@@ -5436,18 +6854,26 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getCohortLearningPathAssignments(employeeId: string): Promise<LearningPath[]> {
+  async getCohortLearningPathAssignments(
+    employeeId: string,
+  ): Promise<LearningPath[]> {
     try {
-      console.log("[Storage] Getting cohort learning path assignments for employee:", employeeId);
+      console.log(
+        "[Storage] Getting cohort learning path assignments for employee:",
+        employeeId,
+      );
 
       // Get all cohorts containing this employee
       const cohorts = await db
         .select()
         .from(employeeCohorts)
-        .where(sql`${employeeId} = ANY(${employeeCohorts.employeeIds}::text[])`);
+        .where(
+          sql`${employeeId} = ANY(${employeeCohorts.employeeIds}::text[])`,
+        );
 
-      console.log(`[Storage] Found ${cohorts.length} cohorts containing employee:`,
-        cohorts.map(c => ({ id: c.id, name: c.name }))
+      console.log(
+        `[Storage] Found ${cohorts.length} cohorts containing employee:`,
+        cohorts.map((c) => ({ id: c.id, name: c.name })),
       );
 
       if (cohorts.length === 0) {
@@ -5455,7 +6881,7 @@ Format your response as a structured JSON with the following fields:
         return [];
       }
 
-      const cohortIds = cohorts.map(cohort => cohort.id);
+      const cohortIds = cohorts.map((cohort) => cohort.id);
 
       // Get learning paths assigned to these cohorts
       const assignments = await db
@@ -5465,40 +6891,58 @@ Format your response as a structured JSON with the following fields:
         .from(cohortLearningPathAssignments)
         .innerJoin(
           learningPaths,
-          eq(cohortLearningPathAssignments.learningPathId, learningPaths.id)
+          eq(cohortLearningPathAssignments.learningPathId, learningPaths.id),
         )
         .where(inArray(cohortLearningPathAssignments.cohortId, cohortIds));
 
-      console.log(`[Storage] Found ${assignments.length} cohort learning path assignments:`,
-        assignments.map(a => ({ id: a.path.id, title: a.path.title }))
+      console.log(
+        `[Storage] Found ${assignments.length} cohort learning path assignments:`,
+        assignments.map((a) => ({ id: a.path.id, title: a.path.title })),
       );
 
       return assignments.map(({ path }) => path);
     } catch (error) {
-      console.error("[Storage] Error in getCohortLearningPathAssignments:", error);
+      console.error(
+        "[Storage] Error in getCohortLearningPathAssignments:",
+        error,
+      );
       throw error;
     }
   }
 
-  async assignLearningPathToEmployee(assignment: Omit<LearningPathAssignment, "id">): Promise<LearningPathAssignment> {
+  async assignLearningPathToEmployee(
+    assignment: Omit<LearningPathAssignment, "id">,
+  ): Promise<LearningPathAssignment> {
     try {
-      console.log("Assigning learning path to employee with data:", JSON.stringify(assignment, null, 2));
-      
+      console.log(
+        "Assigning learning path to employee with data:",
+        JSON.stringify(assignment, null, 2),
+      );
+
       // Check if assignment already exists for this employee and learning path
       const existingAssignments = await db
         .select()
         .from(learningPathAssignments)
-        .where(and(
-          eq(learningPathAssignments.employeeId, assignment.employeeId),
-          eq(learningPathAssignments.learningPathId, assignment.learningPathId)
-        ));
-      
-      console.log(`Checked for existing assignments: found ${existingAssignments.length}`);
-      
+        .where(
+          and(
+            eq(learningPathAssignments.employeeId, assignment.employeeId),
+            eq(
+              learningPathAssignments.learningPathId,
+              assignment.learningPathId,
+            ),
+          ),
+        );
+
+      console.log(
+        `Checked for existing assignments: found ${existingAssignments.length}`,
+      );
+
       let createdAssignment;
-      
+
       if (existingAssignments.length > 0) {
-        console.log("Assignment already exists for this employee and learning path");
+        console.log(
+          "Assignment already exists for this employee and learning path",
+        );
         createdAssignment = existingAssignments[0];
       } else {
         // Create an object with only the fields defined in the database schema
@@ -5507,42 +6951,52 @@ Format your response as a structured JSON with the following fields:
           employeeId: assignment.employeeId,
           assignedAt: assignment.assignedAt,
           dueDate: assignment.dueDate,
-          status: assignment.status || 'in_progress',
+          status: assignment.status || "in_progress",
           progress: assignment.progress || 0,
-          completedAt: assignment.completedAt
+          completedAt: assignment.completedAt,
         };
-        
-        console.log("Using cleaned assignment data:", JSON.stringify(cleanedAssignment, null, 2));
-        
+
+        console.log(
+          "Using cleaned assignment data:",
+          JSON.stringify(cleanedAssignment, null, 2),
+        );
+
         const [created] = await db
           .insert(learningPathAssignments)
           .values(cleanedAssignment)
           .returning();
-        
-        console.log("Successfully created employee learning path assignment:", JSON.stringify(created, null, 2));
+
+        console.log(
+          "Successfully created employee learning path assignment:",
+          JSON.stringify(created, null, 2),
+        );
         createdAssignment = created;
       }
-      
+
       // Now, assign all the components in this learning path to the user
       // First get the learning path to access its components
       const [learningPath] = await db
         .select()
         .from(learningPaths)
         .where(eq(learningPaths.id, assignment.learningPathId));
-        
+
       if (learningPath && learningPath.components?.sequence) {
-        console.log(`Learning path has ${learningPath.components.sequence.length} components. Setting up component progress records.`);
-        
+        console.log(
+          `Learning path has ${learningPath.components.sequence.length} components. Setting up component progress records.`,
+        );
+
         // Get user ID from employee ID
         const [employee] = await db
           .select()
           .from(hrmsProfiles)
           .where(eq(hrmsProfiles.employeeId, assignment.employeeId));
-          
+
         if (employee && employee.userId) {
           const userId = employee.userId;
-          console.log(`Found user ID ${userId} for employee ${assignment.employeeId}`);
-          
+          console.log(
+            `Found user ID ${userId} for employee ${assignment.employeeId}`,
+          );
+
           // Create component progress entries for each component in the learning path
           for (const component of learningPath.components.sequence) {
             try {
@@ -5550,45 +7004,67 @@ Format your response as a structured JSON with the following fields:
               const existingProgress = await db
                 .select()
                 .from(learningPathComponentProgress)
-                .where(and(
-                  eq(learningPathComponentProgress.learningPathId, assignment.learningPathId),
-                  eq(learningPathComponentProgress.userId, userId),
-                  eq(learningPathComponentProgress.componentType, component.type),
-                  eq(learningPathComponentProgress.componentId, component.componentId)
-                ));
-                
+                .where(
+                  and(
+                    eq(
+                      learningPathComponentProgress.learningPathId,
+                      assignment.learningPathId,
+                    ),
+                    eq(learningPathComponentProgress.userId, userId),
+                    eq(
+                      learningPathComponentProgress.componentType,
+                      component.type,
+                    ),
+                    eq(
+                      learningPathComponentProgress.componentId,
+                      component.componentId,
+                    ),
+                  ),
+                );
+
               if (existingProgress.length === 0) {
                 // Create new progress record for this component
-                console.log(`Creating progress record for component ${component.componentId} of type ${component.type}`);
-                
-                await db
-                  .insert(learningPathComponentProgress)
-                  .values({
-                    learningPathId: assignment.learningPathId,
-                    userId: userId,
-                    componentType: component.type,
-                    componentId: component.componentId,
-                    completionStatus: 'not_started',
-                    createdAt: new Date(),
-                    updatedAt: new Date()
-                  });
-                  
-                console.log(`Created component progress record for ${component.type} ${component.componentId}`);
+                console.log(
+                  `Creating progress record for component ${component.componentId} of type ${component.type}`,
+                );
+
+                await db.insert(learningPathComponentProgress).values({
+                  learningPathId: assignment.learningPathId,
+                  userId: userId,
+                  componentType: component.type,
+                  componentId: component.componentId,
+                  completionStatus: "not_started",
+                  createdAt: new Date(),
+                  updatedAt: new Date(),
+                });
+
+                console.log(
+                  `Created component progress record for ${component.type} ${component.componentId}`,
+                );
               } else {
-                console.log(`Progress record already exists for component ${component.componentId} of type ${component.type}`);
+                console.log(
+                  `Progress record already exists for component ${component.componentId} of type ${component.type}`,
+                );
               }
             } catch (componentError) {
-              console.error(`Error creating component progress for ${component.type} ${component.componentId}:`, componentError);
+              console.error(
+                `Error creating component progress for ${component.type} ${component.componentId}:`,
+                componentError,
+              );
               // Continue with other components even if one fails
             }
           }
         } else {
-          console.warn(`Could not find user ID for employee ${assignment.employeeId}. Component progress not created.`);
+          console.warn(
+            `Could not find user ID for employee ${assignment.employeeId}. Component progress not created.`,
+          );
         }
       } else {
-        console.log(`Learning path ${assignment.learningPathId} has no components or could not be found.`);
+        console.log(
+          `Learning path ${assignment.learningPathId} has no components or could not be found.`,
+        );
       }
-      
+
       return createdAssignment;
     } catch (error) {
       console.error("Error in assignLearningPathToEmployee:", error);
@@ -5596,25 +7072,39 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async assignLearningPathToCohort(assignment: Omit<CohortLearningPathAssignment, "id">): Promise<CohortLearningPathAssignment> {
+  async assignLearningPathToCohort(
+    assignment: Omit<CohortLearningPathAssignment, "id">,
+  ): Promise<CohortLearningPathAssignment> {
     try {
-      console.log("Assigning learning path to cohort with data:", JSON.stringify(assignment, null, 2));
-      
+      console.log(
+        "Assigning learning path to cohort with data:",
+        JSON.stringify(assignment, null, 2),
+      );
+
       // Check if assignment already exists for this cohort and learning path
       const existingAssignments = await db
         .select()
         .from(cohortLearningPathAssignments)
-        .where(and(
-          eq(cohortLearningPathAssignments.cohortId, assignment.cohortId),
-          eq(cohortLearningPathAssignments.learningPathId, assignment.learningPathId)
-        ));
-      
-      console.log(`Checked for existing cohort assignments: found ${existingAssignments.length}`);
-      
+        .where(
+          and(
+            eq(cohortLearningPathAssignments.cohortId, assignment.cohortId),
+            eq(
+              cohortLearningPathAssignments.learningPathId,
+              assignment.learningPathId,
+            ),
+          ),
+        );
+
+      console.log(
+        `Checked for existing cohort assignments: found ${existingAssignments.length}`,
+      );
+
       let createdAssignment;
-      
+
       if (existingAssignments.length > 0) {
-        console.log("Assignment already exists for this cohort and learning path");
+        console.log(
+          "Assignment already exists for this cohort and learning path",
+        );
         createdAssignment = existingAssignments[0];
       } else {
         // Create a clean object with only the allowed fields
@@ -5622,29 +7112,37 @@ Format your response as a structured JSON with the following fields:
           learningPathId: assignment.learningPathId,
           cohortId: assignment.cohortId,
           assignedAt: assignment.assignedAt,
-          dueDate: assignment.dueDate
+          dueDate: assignment.dueDate,
         };
-        
-        console.log("Using cleaned assignment data:", JSON.stringify(cleanedAssignment, null, 2));
-        
+
+        console.log(
+          "Using cleaned assignment data:",
+          JSON.stringify(cleanedAssignment, null, 2),
+        );
+
         const [created] = await db
           .insert(cohortLearningPathAssignments)
           .values(cleanedAssignment)
           .returning();
-        
-        console.log("Successfully created cohort learning path assignment:", JSON.stringify(created, null, 2));
+
+        console.log(
+          "Successfully created cohort learning path assignment:",
+          JSON.stringify(created, null, 2),
+        );
         createdAssignment = created;
       }
-      
+
       // Now, fetch the learning path to access its components
       const [learningPath] = await db
         .select()
         .from(learningPaths)
         .where(eq(learningPaths.id, assignment.learningPathId));
-      
+
       if (learningPath && learningPath.components?.sequence) {
-        console.log(`Learning path has ${learningPath.components.sequence.length} components. Setting up component progress records for all users in cohort.`);
-        
+        console.log(
+          `Learning path has ${learningPath.components.sequence.length} components. Setting up component progress records for all users in cohort.`,
+        );
+
         // Get all employees in this cohort that have user accounts
         // We need to get all employees whose IDs are in the cohort's employee_ids array
         const cohort = await db
@@ -5652,28 +7150,38 @@ Format your response as a structured JSON with the following fields:
           .from(employeeCohorts)
           .where(eq(employeeCohorts.id, assignment.cohortId))
           .limit(1);
-        
-        if (!cohort.length || !cohort[0].employeeIds || !cohort[0].employeeIds.length) {
+
+        if (
+          !cohort.length ||
+          !cohort[0].employeeIds ||
+          !cohort[0].employeeIds.length
+        ) {
           console.log(`No employees found in cohort ${assignment.cohortId}`);
           return createdAssignment;
         }
-        
+
         const employees = await db
           .select()
           .from(hrmsProfiles)
-          .where(and(
-            inArray(hrmsProfiles.id, cohort[0].employeeIds),
-            isNull(hrmsProfiles.userId).not() // Only include employees with user accounts
-          ));
-        
-        console.log(`Found ${employees.length} employees in cohort ${assignment.cohortId} with user accounts`);
-        
+          .where(
+            and(
+              inArray(hrmsProfiles.id, cohort[0].employeeIds),
+              isNull(hrmsProfiles.userId).not(), // Only include employees with user accounts
+            ),
+          );
+
+        console.log(
+          `Found ${employees.length} employees in cohort ${assignment.cohortId} with user accounts`,
+        );
+
         // For each employee in the cohort, create component progress records
         for (const employee of employees) {
           if (!employee.userId) continue; // Skip if no user ID (should be caught by the query above, but just in case)
-          
-          console.log(`Processing component progress for user ${employee.userId} (employee ${employee.employeeId})`);
-          
+
+          console.log(
+            `Processing component progress for user ${employee.userId} (employee ${employee.employeeId})`,
+          );
+
           // Create component progress entries for each component in the learning path
           for (const component of learningPath.components.sequence) {
             try {
@@ -5681,43 +7189,63 @@ Format your response as a structured JSON with the following fields:
               const existingProgress = await db
                 .select()
                 .from(learningPathComponentProgress)
-                .where(and(
-                  eq(learningPathComponentProgress.learningPathId, assignment.learningPathId),
-                  eq(learningPathComponentProgress.userId, employee.userId),
-                  eq(learningPathComponentProgress.componentType, component.type),
-                  eq(learningPathComponentProgress.componentId, component.componentId)
-                ));
-                
+                .where(
+                  and(
+                    eq(
+                      learningPathComponentProgress.learningPathId,
+                      assignment.learningPathId,
+                    ),
+                    eq(learningPathComponentProgress.userId, employee.userId),
+                    eq(
+                      learningPathComponentProgress.componentType,
+                      component.type,
+                    ),
+                    eq(
+                      learningPathComponentProgress.componentId,
+                      component.componentId,
+                    ),
+                  ),
+                );
+
               if (existingProgress.length === 0) {
                 // Create new progress record for this component
-                console.log(`Creating progress record for component ${component.componentId} of type ${component.type} for user ${employee.userId}`);
-                
-                await db
-                  .insert(learningPathComponentProgress)
-                  .values({
-                    learningPathId: assignment.learningPathId,
-                    userId: employee.userId,
-                    componentType: component.type,
-                    componentId: component.componentId,
-                    completionStatus: 'not_started',
-                    createdAt: new Date(),
-                    updatedAt: new Date()
-                  });
-                  
-                console.log(`Created component progress record for ${component.type} ${component.componentId} for user ${employee.userId}`);
+                console.log(
+                  `Creating progress record for component ${component.componentId} of type ${component.type} for user ${employee.userId}`,
+                );
+
+                await db.insert(learningPathComponentProgress).values({
+                  learningPathId: assignment.learningPathId,
+                  userId: employee.userId,
+                  componentType: component.type,
+                  componentId: component.componentId,
+                  completionStatus: "not_started",
+                  createdAt: new Date(),
+                  updatedAt: new Date(),
+                });
+
+                console.log(
+                  `Created component progress record for ${component.type} ${component.componentId} for user ${employee.userId}`,
+                );
               } else {
-                console.log(`Progress record already exists for component ${component.componentId} of type ${component.type} for user ${employee.userId}`);
+                console.log(
+                  `Progress record already exists for component ${component.componentId} of type ${component.type} for user ${employee.userId}`,
+                );
               }
             } catch (componentError) {
-              console.error(`Error creating component progress for ${component.type} ${component.componentId} for user ${employee.userId}:`, componentError);
+              console.error(
+                `Error creating component progress for ${component.type} ${component.componentId} for user ${employee.userId}:`,
+                componentError,
+              );
               // Continue with other components even if one fails
             }
           }
         }
       } else {
-        console.log(`Learning path ${assignment.learningPathId} has no components or could not be found.`);
+        console.log(
+          `Learning path ${assignment.learningPathId} has no components or could not be found.`,
+        );
       }
-      
+
       return createdAssignment;
     } catch (error) {
       console.error("Error in assignLearningPathToCohort:", error);
@@ -5725,7 +7253,9 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getEmployeeByEmployeeId(employeeId: string): Promise<HrmsProfile | undefined> {
+  async getEmployeeByEmployeeId(
+    employeeId: string,
+  ): Promise<HrmsProfile | undefined> {
     try {
       const [employee] = await db
         .select()
@@ -5761,8 +7291,10 @@ Format your response as a structured JSON with the following fields:
 
       // Get all assigned learning paths
       const assignedPaths = await this.getAssignedLearningPaths(userId);
-      console.log(`Found ${assignedPaths.length} assigned learning paths:`,
-        assignedPaths.map(p => ({ id: p.id, title: p.title })));
+      console.log(
+        `Found ${assignedPaths.length} assigned learning paths:`,
+        assignedPaths.map((p) => ({ id: p.id, title: p.title })),
+      );
 
       // Initialize arrays for components
       const courseIds = new Set<number>();
@@ -5772,82 +7304,110 @@ Format your response as a structured JSON with the following fields:
 
       // Extract component IDs from all paths
       for (const path of assignedPaths) {
-        console.log(`Processing learning path ${path.id} (${path.title}) components:`, 
-          path.components ? JSON.stringify(path.components).substring(0, 100) + '...' : 'No components');
+        console.log(
+          `Processing learning path ${path.id} (${path.title}) components:`,
+          path.components
+            ? JSON.stringify(path.components).substring(0, 100) + "..."
+            : "No components",
+        );
 
         if (path.components?.sequence) {
-          console.log(`Path ${path.id} has ${path.components.sequence.length} components`);
+          console.log(
+            `Path ${path.id} has ${path.components.sequence.length} components`,
+          );
           for (const component of path.components.sequence) {
-            console.log('Processing component:', JSON.stringify(component));
+            console.log("Processing component:", JSON.stringify(component));
 
             const componentId = parseInt(component.componentId);
             if (isNaN(componentId)) {
-              console.warn(`Invalid componentId found: ${component.componentId}`);
+              console.warn(
+                `Invalid componentId found: ${component.componentId}`,
+              );
               continue;
             }
 
             switch (component.type) {
-              case 'course':
+              case "course":
                 courseIds.add(componentId);
                 console.log(`Added course ID ${componentId} to collection`);
                 break;
-              case 'assessment':
+              case "assessment":
                 assessmentIds.add(componentId);
                 console.log(`Added assessment ID ${componentId} to collection`);
                 break;
-              case 'webinar':
+              case "webinar":
                 webinarIds.add(componentId);
                 console.log(`Added webinar ID ${componentId} to collection`);
                 break;
-              case 'coaching_topic':
-              case 'coaching_cohort':
+              case "coaching_topic":
+              case "coaching_cohort":
                 topicIds.add(componentId);
-                console.log(`Added coaching topic ID ${componentId} to collection`);
+                console.log(
+                  `Added coaching topic ID ${componentId} to collection`,
+                );
                 break;
               default:
-                console.warn(`Unknown component type: ${component.type} for component ID ${componentId}`);
+                console.warn(
+                  `Unknown component type: ${component.type} for component ID ${componentId}`,
+                );
             }
           }
         } else {
-          console.warn(`Learning path ${path.id} has no sequence in components:`, path.components);
+          console.warn(
+            `Learning path ${path.id} has no sequence in components:`,
+            path.components,
+          );
         }
       }
 
-      console.log('Collected component IDs:', {
+      console.log("Collected component IDs:", {
         courses: Array.from(courseIds),
         assessments: Array.from(assessmentIds),
         webinars: Array.from(webinarIds),
-        coachingTopics: Array.from(topicIds)
+        coachingTopics: Array.from(topicIds),
       });
 
       // Fetch all components in parallel
-      const [coursesList, assessmentsList, webinarsList, topicsList] = await Promise.all([
-        courseIds.size > 0
-          ? db.select().from(courses).where(inArray(courses.id, Array.from(courseIds)))
-          : Promise.resolve([]),
-        assessmentIds.size > 0
-          ? db.select().from(assessments).where(inArray(assessments.id, Array.from(assessmentIds)))
-          : Promise.resolve([]),
-        webinarIds.size > 0
-          ? db.select().from(webinars).where(inArray(webinars.id, Array.from(webinarIds)))
-          : Promise.resolve([]),
-        topicIds.size > 0
-          ? db.select().from(coachingTopics).where(inArray(coachingTopics.id, Array.from(topicIds)))
-          : Promise.resolve([])
-      ]);
+      const [coursesList, assessmentsList, webinarsList, topicsList] =
+        await Promise.all([
+          courseIds.size > 0
+            ? db
+                .select()
+                .from(courses)
+                .where(inArray(courses.id, Array.from(courseIds)))
+            : Promise.resolve([]),
+          assessmentIds.size > 0
+            ? db
+                .select()
+                .from(assessments)
+                .where(inArray(assessments.id, Array.from(assessmentIds)))
+            : Promise.resolve([]),
+          webinarIds.size > 0
+            ? db
+                .select()
+                .from(webinars)
+                .where(inArray(webinars.id, Array.from(webinarIds)))
+            : Promise.resolve([]),
+          topicIds.size > 0
+            ? db
+                .select()
+                .from(coachingTopics)
+                .where(inArray(coachingTopics.id, Array.from(topicIds)))
+            : Promise.resolve([]),
+        ]);
 
       console.log("Retrieved components:", {
-        courses: coursesList.map(c => ({ id: c.id, title: c.title })),
-        assessments: assessmentsList.map(a => ({ id: a.id, title: a.title })),
-        webinars: webinarsList.map(w => ({ id: w.id, title: w.title })),
-        coachingTopics: topicsList.map(t => ({ id: t.id, name: t.name }))
+        courses: coursesList.map((c) => ({ id: c.id, title: c.title })),
+        assessments: assessmentsList.map((a) => ({ id: a.id, title: a.title })),
+        webinars: webinarsList.map((w) => ({ id: w.id, title: w.title })),
+        coachingTopics: topicsList.map((t) => ({ id: t.id, name: t.name })),
       });
 
       return {
         courses: coursesList,
         assessments: assessmentsList,
         webinars: webinarsList,
-        coachingTopics: topicsList
+        coachingTopics: topicsList,
       };
     } catch (error) {
       console.error("Error in getUserLearningPathComponents:", error);
@@ -5873,159 +7433,194 @@ Format your response as a structured JSON with the following fields:
           courses: [],
           assessments: [],
           webinars: [],
-          coachingTopics: []
+          coachingTopics: [],
         };
       }
 
       // Extract component IDs by type
-      const componentsByType = path.components.sequence.reduce((acc: { [key: string]: number[] }, component: any) => {
-        if (!acc[component.type]) {
-          acc[component.type] = [];
-        }
-        acc[component.type].push(component.componentId);
-        return acc;
-      }, {});
+      const componentsByType = path.components.sequence.reduce(
+        (acc: { [key: string]: number[] }, component: any) => {
+          if (!acc[component.type]) {
+            acc[component.type] = [];
+          }
+          acc[component.type].push(component.componentId);
+          return acc;
+        },
+        {},
+      );
 
       // Fetch all component details in parallel
       const [
         coursesResult,
         assessmentsResult,
         webinarsResult,
-        coachingTopicsResult
+        coachingTopicsResult,
       ] = await Promise.all([
-        componentsByType['course']?.length > 0
+        componentsByType["course"]?.length > 0
           ? db
               .select()
               .from(courses)
-              .where(inArray(courses.id, componentsByType['course']))
+              .where(inArray(courses.id, componentsByType["course"]))
           : Promise.resolve([]),
-        componentsByType['assessment']?.length > 0
+        componentsByType["assessment"]?.length > 0
           ? db
               .select()
               .from(assessments)
-              .where(inArray(assessments.id, componentsByType['assessment']))
+              .where(inArray(assessments.id, componentsByType["assessment"]))
           : Promise.resolve([]),
-        componentsByType['webinar']?.length > 0
+        componentsByType["webinar"]?.length > 0
           ? db
               .select()
               .from(webinars)
-              .where(inArray(webinars.id, componentsByType['webinar']))
+              .where(inArray(webinars.id, componentsByType["webinar"]))
           : Promise.resolve([]),
-        componentsByType['coaching_cohort']?.length > 0
+        componentsByType["coaching_cohort"]?.length > 0
           ? db
               .select()
               .from(coachingTopics)
-              .where(inArray(coachingTopics.id, componentsByType['coaching_cohort']))
-          : Promise.resolve([])
+              .where(
+                inArray(coachingTopics.id, componentsByType["coaching_cohort"]),
+              )
+          : Promise.resolve([]),
       ]);
 
-      console.log('Retrieved learning path components:', {
+      console.log("Retrieved learning path components:", {
         courses: coursesResult.length,
         assessments: assessmentsResult.length,
         webinars: webinarsResult.length,
-        coachingTopics: coachingTopicsResult.length
+        coachingTopics: coachingTopicsResult.length,
       });
 
       return {
         courses: coursesResult,
         assessments: assessmentsResult,
         webinars: webinarsResult,
-        coachingTopics: coachingTopicsResult
+        coachingTopics: coachingTopicsResult,
       };
     } catch (error) {
-      console.error('Error in getLearningPathComponents:', error);
+      console.error("Error in getLearningPathComponents:", error);
       throw error;
     }
   }
 
   // Course Content Management
-  async createCourseContent(content: Omit<CourseContent, "id">): Promise<CourseContent> {
+  async createCourseContent(
+    content: Omit<CourseContent, "id">,
+  ): Promise<CourseContent> {
     try {
       console.log("Creating course content:", content);
-      
+
       try {
         // First try with standard ORM approach
-        const [created] = await db.insert(courseContent).values({
-          ...content,
-          createdAt: new Date(),
-          updatedAt: new Date()
-        }).returning();
-        
+        const [created] = await db
+          .insert(courseContent)
+          .values({
+            ...content,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          })
+          .returning();
+
         console.log("Created course content:", created);
         return created;
       } catch (insertError: any) {
         // For any database error during insert, provide more detailed logging and try the fallback
         // The database schema has been updated with status, summary and error columns
         console.log("Insert error:", insertError.message);
-        
+
         if (insertError.message) {
           console.log("Attempting fallback insert approach with direct SQL");
-          
+
           // Keep all fields for the insert, don't strip them out
           const contentWithTimestamps = {
             ...content,
             createdAt: new Date(),
-            updatedAt: new Date()
+            updatedAt: new Date(),
           };
-          
+
           // Use SQL to insert without the problematic fields
           const columns = Object.keys(contentWithTimestamps)
-            .filter(key => key !== 'id') // Skip id field which is auto-generated
-            .map(key => key === 'courseId' ? 'course_id' : 
-                       key === 'contentType' ? 'content_type' : 
-                       key === 'fileKey' ? 'file_key' : 
-                       key === 'isRequired' ? 'is_required' : 
-                       key === 'isActive' ? 'is_active' : 
-                       key === 'createdAt' ? 'created_at' : 
-                       key === 'updatedAt' ? 'updated_at' : key);
-          
+            .filter((key) => key !== "id") // Skip id field which is auto-generated
+            .map((key) =>
+              key === "courseId"
+                ? "course_id"
+                : key === "contentType"
+                  ? "content_type"
+                  : key === "fileKey"
+                    ? "file_key"
+                    : key === "isRequired"
+                      ? "is_required"
+                      : key === "isActive"
+                        ? "is_active"
+                        : key === "createdAt"
+                          ? "created_at"
+                          : key === "updatedAt"
+                            ? "updated_at"
+                            : key,
+            );
+
           const values = Object.keys(contentWithTimestamps)
-            .filter(key => key !== 'id')
-            .map(key => {
-              const value = contentWithTimestamps[key as keyof typeof contentWithTimestamps];
-              if (value === undefined || value === null) return 'NULL';
-              if (key === 'metadata') return `'${JSON.stringify(value)}'::jsonb`;
-              if (typeof value === 'boolean') return value ? 'TRUE' : 'FALSE';
-              if (typeof value === 'number') return value;
+            .filter((key) => key !== "id")
+            .map((key) => {
+              const value =
+                contentWithTimestamps[
+                  key as keyof typeof contentWithTimestamps
+                ];
+              if (value === undefined || value === null) return "NULL";
+              if (key === "metadata")
+                return `'${JSON.stringify(value)}'::jsonb`;
+              if (typeof value === "boolean") return value ? "TRUE" : "FALSE";
+              if (typeof value === "number") return value;
               if (value instanceof Date) return `'${value.toISOString()}'`;
               return `'${String(value).replace(/'/g, "''")}'`;
             });
-            
+
           // Check if these columns are already included to avoid duplication
-          const hasStatus = columns.includes('status');
-          const hasError = columns.includes('error');
-          const hasSummary = columns.includes('summary');
-          const hasCreatedAt = columns.includes('created_at');
-          const hasUpdatedAt = columns.includes('updated_at');
-          
+          const hasStatus = columns.includes("status");
+          const hasError = columns.includes("error");
+          const hasSummary = columns.includes("summary");
+          const hasCreatedAt = columns.includes("created_at");
+          const hasUpdatedAt = columns.includes("updated_at");
+
           // Build the column list without duplication
           let fullColumns = [...columns];
-          if (!hasStatus) fullColumns.push('status');
-          if (!hasError) fullColumns.push('error');
-          if (!hasSummary) fullColumns.push('summary');
-          if (!hasCreatedAt) fullColumns.push('created_at');
-          if (!hasUpdatedAt) fullColumns.push('updated_at');
-          
+          if (!hasStatus) fullColumns.push("status");
+          if (!hasError) fullColumns.push("error");
+          if (!hasSummary) fullColumns.push("summary");
+          if (!hasCreatedAt) fullColumns.push("created_at");
+          if (!hasUpdatedAt) fullColumns.push("updated_at");
+
           // Build the values list without duplication
           let fullValues = [...values];
-          if (!hasStatus) fullValues.push(content.status ? `'${content.status}'` : "'pending'");
-          if (!hasError) fullValues.push(content.error ? `'${content.error.replace(/'/g, "''")}'` : 'NULL');
-          if (!hasSummary) fullValues.push(content.summary ? `'${content.summary.replace(/'/g, "''")}'` : 'NULL');
-          if (!hasCreatedAt) fullValues.push('NOW()');
-          if (!hasUpdatedAt) fullValues.push('NOW()');
-          
+          if (!hasStatus)
+            fullValues.push(
+              content.status ? `'${content.status}'` : "'pending'",
+            );
+          if (!hasError)
+            fullValues.push(
+              content.error ? `'${content.error.replace(/'/g, "''")}'` : "NULL",
+            );
+          if (!hasSummary)
+            fullValues.push(
+              content.summary
+                ? `'${content.summary.replace(/'/g, "''")}'`
+                : "NULL",
+            );
+          if (!hasCreatedAt) fullValues.push("NOW()");
+          if (!hasUpdatedAt) fullValues.push("NOW()");
+
           const sql = `
-            INSERT INTO course_content (${fullColumns.join(', ')})
-            VALUES (${fullValues.join(', ')})
+            INSERT INTO course_content (${fullColumns.join(", ")})
+            VALUES (${fullValues.join(", ")})
             RETURNING *
           `;
-          
+
           console.log("Executing fallback SQL insert");
           const result = await db.execute(sql);
-          
+
           if (result.rows && result.rows.length > 0) {
             const insertedContent = result.rows[0];
-            
+
             // Add virtual status properties if they were part of original request
             if (content.status) {
               insertedContent.status = content.status;
@@ -6033,8 +7628,11 @@ Format your response as a structured JSON with the following fields:
             if (content.error) {
               insertedContent.error = content.error;
             }
-            
-            console.log("Created course content with fallback SQL:", insertedContent);
+
+            console.log(
+              "Created course content with fallback SQL:",
+              insertedContent,
+            );
             return insertedContent as CourseContent;
           } else {
             throw new Error("Failed to insert content using fallback approach");
@@ -6053,21 +7651,26 @@ Format your response as a structured JSON with the following fields:
   async getCourseContent(courseId: number): Promise<CourseContent[]> {
     try {
       console.log("Fetching content for course:", courseId);
-      
+
       try {
         // Simplified query without orderBy to debug the issue
         const content = await db
           .select()
           .from(courseContent)
           .where(eq(courseContent.courseId, courseId));
-        
+
         console.log("Found course content:", content);
         return content;
       } catch (queryError) {
         // If we get a column does not exist error, fallback to a raw SQL query that only selects known columns
-        if (queryError.message && queryError.message.includes('column "status" does not exist')) {
-          console.log("Status column not found, using fallback query without status fields");
-          
+        if (
+          queryError.message &&
+          queryError.message.includes('column "status" does not exist')
+        ) {
+          console.log(
+            "Status column not found, using fallback query without status fields",
+          );
+
           // Use a SQL query that includes all columns including status, error, and summary
           const sql = `
             SELECT 
@@ -6077,19 +7680,26 @@ Format your response as a structured JSON with the following fields:
             FROM course_content 
             WHERE course_id = ${courseId}
           `;
-          
+
           // Use direct string interpolation to avoid parameter issues
-          console.log("Executing raw SQL query with course ID:", courseId, "type:", typeof courseId);
+          console.log(
+            "Executing raw SQL query with course ID:",
+            courseId,
+            "type:",
+            typeof courseId,
+          );
           const result = await db.execute(sql);
           const fallbackContent = result.rows || [];
-          
-          console.log("Retrieved content using fallback: ", 
-            fallbackContent.length > 0 ? 
-              `${fallbackContent.length} items, first item: ${JSON.stringify(fallbackContent[0], null, 2)}` : 
-              "No content found");
-          
+
+          console.log(
+            "Retrieved content using fallback: ",
+            fallbackContent.length > 0
+              ? `${fallbackContent.length} items, first item: ${JSON.stringify(fallbackContent[0], null, 2)}`
+              : "No content found",
+          );
+
           // Transform raw DB results to match the CourseContent format expected by the frontend
-          return fallbackContent.map(item => {
+          return fallbackContent.map((item) => {
             // Convert snake_case DB result to camelCase while preserving original structure
             const contentItem = {
               id: item.id,
@@ -6106,12 +7716,17 @@ Format your response as a structured JSON with the following fields:
               createdAt: item.createdAt,
               updatedAt: item.updatedAt,
               // Add status based on summary column first, then fallback to metadata
-              status: (item.summary) ? 'completed' : 
-                     (item.metadata && item.metadata.processingStatus) ? item.metadata.processingStatus : 
-                     'pending',
-              error: (item.metadata && item.metadata.processingError) ? item.metadata.processingError : null
+              status: item.summary
+                ? "completed"
+                : item.metadata && item.metadata.processingStatus
+                  ? item.metadata.processingStatus
+                  : "pending",
+              error:
+                item.metadata && item.metadata.processingError
+                  ? item.metadata.processingError
+                  : null,
             };
-            
+
             return contentItem;
           });
         } else {
@@ -6124,29 +7739,34 @@ Format your response as a structured JSON with the following fields:
       return []; // Return empty array on error to prevent crashes
     }
   }
-  
+
   async getCourseContentById(id: number): Promise<CourseContent | undefined> {
     try {
       console.log(`Looking up course content with ID: ${id}`);
-      
+
       try {
         const [content] = await db
           .select()
           .from(courseContent)
           .where(eq(courseContent.id, id));
-        
+
         if (content) {
           console.log(`Found course content: ${content.title}`);
         } else {
           console.log(`No course content found with ID: ${id}`);
         }
-        
+
         return content;
       } catch (queryError) {
         // If we get a column does not exist error, fallback to a raw SQL query that doesn't include status
-        if (queryError.message && queryError.message.includes('column "status" does not exist')) {
-          console.log("Status column not found in getCourseContentById, using fallback query");
-          
+        if (
+          queryError.message &&
+          queryError.message.includes('column "status" does not exist')
+        ) {
+          console.log(
+            "Status column not found in getCourseContentById, using fallback query",
+          );
+
           // Use a SQL query that includes all columns including status, error, and summary
           const sql = `
             SELECT 
@@ -6157,11 +7777,16 @@ Format your response as a structured JSON with the following fields:
             WHERE id = ${id}
             LIMIT 1
           `;
-          
+
           // Use direct string interpolation to avoid parameter issues
-          console.log("Executing raw SQL query for content ID:", id, "type:", typeof id);
+          console.log(
+            "Executing raw SQL query for content ID:",
+            id,
+            "type:",
+            typeof id,
+          );
           const result = await db.execute(sql);
-          
+
           if (result.rows && result.rows.length > 0) {
             // Add default status values for UI compatibility and ensure all expected properties exist
             const item = result.rows[0];
@@ -6180,13 +7805,20 @@ Format your response as a structured JSON with the following fields:
               createdAt: item.createdAt,
               updatedAt: item.updatedAt,
               // Add status based on summary column first, then fallback to metadata
-              status: (item.summary) ? 'completed' : 
-                     (item.metadata && item.metadata.processingStatus) ? item.metadata.processingStatus : 
-                     'pending',
-              error: (item.metadata && item.metadata.processingError) ? item.metadata.processingError : null
+              status: item.summary
+                ? "completed"
+                : item.metadata && item.metadata.processingStatus
+                  ? item.metadata.processingStatus
+                  : "pending",
+              error:
+                item.metadata && item.metadata.processingError
+                  ? item.metadata.processingError
+                  : null,
             };
-            
-            console.log(`Found course content using fallback: ${content.title}`);
+
+            console.log(
+              `Found course content using fallback: ${content.title}`,
+            );
             return content;
           } else {
             console.log(`No course content found with ID: ${id}`);
@@ -6209,8 +7841,13 @@ Format your response as a structured JSON with the following fields:
   }
 
   // Document Management
-  async createUserDocument(document: Omit<UserDocument, "id">): Promise<UserDocument> {
-    const [created] = await db.insert(userDocuments).values(document).returning();
+  async createUserDocument(
+    document: Omit<UserDocument, "id">,
+  ): Promise<UserDocument> {
+    const [created] = await db
+      .insert(userDocuments)
+      .values(document)
+      .returning();
     return created;
   }
 
@@ -6231,23 +7868,28 @@ Format your response as a structured JSON with the following fields:
   }
 
   async deleteUserDocument(id: number): Promise<void> {
-    await db
-      .delete(userDocuments)
-      .where(eq(userDocuments.id, id));
+    await db.delete(userDocuments).where(eq(userDocuments.id, id));
   }
 
   // Learning Path Component Progress
-  async getLearningPathComponentProgress(pathId: number, userId: number): Promise<LearningPathComponentProgress[]> {
+  async getLearningPathComponentProgress(
+    pathId: number,
+    userId: number,
+  ): Promise<LearningPathComponentProgress[]> {
     try {
-      console.log(`Fetching component progress for learning path ${pathId} and user ${userId}`);
+      console.log(
+        `Fetching component progress for learning path ${pathId} and user ${userId}`,
+      );
       const progress = await db
         .select()
         .from(learningPathComponentProgress)
-        .where(and(
-          eq(learningPathComponentProgress.learningPathId, pathId),
-          eq(learningPathComponentProgress.userId, userId)
-        ));
-      
+        .where(
+          and(
+            eq(learningPathComponentProgress.learningPathId, pathId),
+            eq(learningPathComponentProgress.userId, userId),
+          ),
+        );
+
       console.log(`Found ${progress.length} component progress records`);
       return progress;
     } catch (error) {
@@ -6256,7 +7898,9 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getLearningPathComponentProgressById(progressId: number): Promise<LearningPathComponentProgress | undefined> {
+  async getLearningPathComponentProgressById(
+    progressId: number,
+  ): Promise<LearningPathComponentProgress | undefined> {
     try {
       const [progress] = await db
         .select()
@@ -6269,21 +7913,28 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async updateLearningPathComponentProgress(data: Omit<LearningPathComponentProgress, "id" | "createdAt" | "updatedAt">): Promise<LearningPathComponentProgress> {
+  async updateLearningPathComponentProgress(
+    data: Omit<LearningPathComponentProgress, "id" | "createdAt" | "updatedAt">,
+  ): Promise<LearningPathComponentProgress> {
     try {
       console.log(`Updating learning path component progress:`, data);
-      
+
       // Check if a record already exists
       const existing = await db
         .select()
         .from(learningPathComponentProgress)
-        .where(and(
-          eq(learningPathComponentProgress.learningPathId, data.learningPathId),
-          eq(learningPathComponentProgress.userId, data.userId),
-          eq(learningPathComponentProgress.componentType, data.componentType),
-          eq(learningPathComponentProgress.componentId, data.componentId)
-        ));
-      
+        .where(
+          and(
+            eq(
+              learningPathComponentProgress.learningPathId,
+              data.learningPathId,
+            ),
+            eq(learningPathComponentProgress.userId, data.userId),
+            eq(learningPathComponentProgress.componentType, data.componentType),
+            eq(learningPathComponentProgress.componentId, data.componentId),
+          ),
+        );
+
       if (existing.length > 0) {
         // Update existing record
         console.log(`Updating existing progress record ${existing[0].id}`);
@@ -6291,13 +7942,13 @@ Format your response as a structured JSON with the following fields:
           .update(learningPathComponentProgress)
           .set({
             ...data,
-            updatedAt: new Date()
+            updatedAt: new Date(),
           })
           .where(eq(learningPathComponentProgress.id, existing[0].id))
           .returning();
         return updated;
       }
-      
+
       // Create new record
       console.log(`Creating new progress record`);
       const [created] = await db
@@ -6305,10 +7956,10 @@ Format your response as a structured JSON with the following fields:
         .values({
           ...data,
           createdAt: new Date(),
-          updatedAt: new Date()
+          updatedAt: new Date(),
         })
         .returning();
-      
+
       return created;
     } catch (error) {
       console.error(`Error updating learning path component progress:`, error);
@@ -6316,22 +7967,31 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async updateLearningPathComponentProgressById(progressId: number, data: Partial<LearningPathComponentProgress>): Promise<LearningPathComponentProgress> {
+  async updateLearningPathComponentProgressById(
+    progressId: number,
+    data: Partial<LearningPathComponentProgress>,
+  ): Promise<LearningPathComponentProgress> {
     try {
-      console.log(`Updating learning path component progress with ID ${progressId}:`, data);
-      
+      console.log(
+        `Updating learning path component progress with ID ${progressId}:`,
+        data,
+      );
+
       const [updated] = await db
         .update(learningPathComponentProgress)
         .set({
           ...data,
-          updatedAt: new Date()
+          updatedAt: new Date(),
         })
         .where(eq(learningPathComponentProgress.id, progressId))
         .returning();
-      
+
       return updated;
     } catch (error) {
-      console.error(`Error updating learning path component progress by ID:`, error);
+      console.error(
+        `Error updating learning path component progress by ID:`,
+        error,
+      );
       throw error;
     }
   }
@@ -6369,36 +8029,42 @@ Format your response as a structured JSON with the following fields:
       // Get learning paths from direct assignments
       const assignedPaths = await db
         .select({
-          learningPath: learningPaths
+          learningPath: learningPaths,
         })
         .from(learningPathAssignments)
         .innerJoin(
           learningPaths,
-          eq(learningPathAssignments.learningPathId, learningPaths.id)
+          eq(learningPathAssignments.learningPathId, learningPaths.id),
         )
         .where(eq(learningPathAssignments.employeeId, employee.employeeId));
 
       // Get learning paths from cohort assignments
       const cohortPaths = await db
         .select({
-          learningPath: learningPaths
+          learningPath: learningPaths,
         })
         .from(cohortLearningPathAssignments)
         .innerJoin(
           employeeCohorts,
-          eq(cohortLearningPathAssignments.cohortId, employeeCohorts.id)
+          eq(cohortLearningPathAssignments.cohortId, employeeCohorts.id),
         )
         .innerJoin(
           learningPaths,
-          eq(cohortLearningPathAssignments.learningPathId, learningPaths.id)
+          eq(cohortLearningPathAssignments.learningPathId, learningPaths.id),
         )
         .where(eq(employeeCohorts.id, employee.cohortId));
 
       // Combine and deduplicate paths
-      const allPaths = [...assignedPaths, ...cohortPaths].map(x => x.learningPath);
-      const uniquePaths = Array.from(new Map(allPaths.map(p => [p.id, p])).values());
+      const allPaths = [...assignedPaths, ...cohortPaths].map(
+        (x) => x.learningPath,
+      );
+      const uniquePaths = Array.from(
+        new Map(allPaths.map((p) => [p.id, p])).values(),
+      );
 
-      console.log(`Found ${uniquePaths.length} learning paths for user ${userId}`);
+      console.log(
+        `Found ${uniquePaths.length} learning paths for user ${userId}`,
+      );
       return uniquePaths;
     } catch (error) {
       console.error("Error in getAssignedLearningPaths:", error);
@@ -6437,19 +8103,24 @@ Format your response as a structured JSON with the following fields:
 
   // Implement updateUserProfile
   async updateUserProfile(
-    userId: number, 
-    data: { 
+    userId: number,
+    data: {
       phone?: string;
       jobTitle?: string;
       department?: string;
-      companyName?: string; 
-      skills?: string[]; 
-      careerAspirations?: string; 
-    }
+      companyName?: string;
+      skills?: string[];
+      careerAspirations?: string;
+    },
   ): Promise<{ success: boolean; message: string }> {
     try {
-      console.log("Updating user profile for userId:", userId, "with data:", data);
-      
+      console.log(
+        "Updating user profile for userId:",
+        userId,
+        "with data:",
+        data,
+      );
+
       // Get the user's HRMS profile
       const [hrmsProfile] = await db
         .select()
@@ -6468,17 +8139,20 @@ Format your response as a structured JSON with the following fields:
 
       // Update HRMS profile if needed
       const hrmsUpdates: Partial<typeof hrmsProfiles.$inferInsert> = {
-        updatedAt: new Date()
+        updatedAt: new Date(),
       };
-      
+
       // Add fields to update if they are provided
       if (data.phone !== undefined) hrmsUpdates.phone = data.phone;
       if (data.jobTitle !== undefined) hrmsUpdates.jobTitle = data.jobTitle;
-      if (data.department !== undefined) hrmsUpdates.department = data.department;
-      if (data.companyName !== undefined) hrmsUpdates.companyName = data.companyName;
-      
+      if (data.department !== undefined)
+        hrmsUpdates.department = data.department;
+      if (data.companyName !== undefined)
+        hrmsUpdates.companyName = data.companyName;
+
       // Only perform update if we have fields to update
-      if (Object.keys(hrmsUpdates).length > 1) { // More than just updatedAt
+      if (Object.keys(hrmsUpdates).length > 1) {
+        // More than just updatedAt
         await db
           .update(hrmsProfiles)
           .set(hrmsUpdates)
@@ -6489,7 +8163,7 @@ Format your response as a structured JSON with the following fields:
       // Update TMS profile if needed
       if (tmsProfile) {
         const tmsUpdateData: Partial<typeof tmsProfiles.$inferInsert> = {
-          updatedAt: new Date()
+          updatedAt: new Date(),
         };
 
         if (data.skills !== undefined) {
@@ -6506,7 +8180,7 @@ Format your response as a structured JSON with the following fields:
             .update(tmsProfiles)
             .set(tmsUpdateData)
             .where(eq(tmsProfiles.hrmsEmployeeId, hrmsProfile.employeeId));
-          
+
           console.log(`Updated TMS profile for user ${userId}`);
         }
       } else {
@@ -6520,13 +8194,11 @@ Format your response as a structured JSON with the following fields:
             performanceRating: 0,
             certifications: "[]",
             createdAt: new Date(),
-            updatedAt: new Date()
+            updatedAt: new Date(),
           };
 
-          await db
-            .insert(tmsProfiles)
-            .values(newTmsProfile);
-          
+          await db.insert(tmsProfiles).values(newTmsProfile);
+
           console.log(`Created new TMS profile for user ${userId}`);
         }
       }
@@ -6534,130 +8206,172 @@ Format your response as a structured JSON with the following fields:
       return { success: true, message: "Profile updated successfully" };
     } catch (error) {
       console.error("Error updating user profile:", error);
-      return { success: false, message: `Error updating profile: ${error.message}` };
+      return {
+        success: false,
+        message: `Error updating profile: ${error.message}`,
+      };
     }
   }
   // Implement the chat history update method
-  async updateCourseChatHistory(courseId: number, chatHistory: { messages: { role: 'user' | 'assistant'; content: string; timestamp: string; }[] }): Promise<void> {
+  async updateCourseChatHistory(
+    courseId: number,
+    chatHistory: {
+      messages: {
+        role: "user" | "assistant";
+        content: string;
+        timestamp: string;
+      }[];
+    },
+  ): Promise<void> {
     try {
       await db
         .update(courses)
         .set({
           chatHistory,
-          updatedAt: new Date()
+          updatedAt: new Date(),
         })
         .where(eq(courses.id, courseId));
     } catch (err) {
-      console.error('Error updating course chat history:', err);
+      console.error("Error updating course chat history:", err);
       throw err;
     }
   }
-  async updateCourseContent(id: number, data: Partial<CourseContent>): Promise<CourseContent | null> {
+  async updateCourseContent(
+    id: number,
+    data: Partial<CourseContent>,
+  ): Promise<CourseContent | null> {
     try {
       console.log(`Updating course content with id: ${id}, data:`, {
         id,
         dataKeys: Object.keys(data),
         hasMetadata: !!data.metadata,
         hasSummary: !!data.summary, // Check for direct summary field
-        summaryLength: data.summary?.length || 0
+        summaryLength: data.summary?.length || 0,
       });
-      
+
       // If we're updating metadata, first get the current content to merge metadata properly
       if (data.metadata) {
         try {
           // Get current content
           const currentContent = await this.getCourseContentById(id);
-          
+
           if (currentContent) {
             // Ensure we're merging metadata properly, not replacing it
             data.metadata = {
               ...(currentContent.metadata || {}),
-              ...data.metadata
+              ...data.metadata,
             };
-            
+
             console.log(`🔄 Merged metadata for content ${id}:`, {
-              originalKeys: currentContent.metadata ? Object.keys(currentContent.metadata) : [],
+              originalKeys: currentContent.metadata
+                ? Object.keys(currentContent.metadata)
+                : [],
               newKeys: Object.keys(data.metadata),
-              hasSummaryField: !!data.summary // Check if direct summary field is being used
+              hasSummaryField: !!data.summary, // Check if direct summary field is being used
             });
           }
         } catch (mergeErr) {
-          console.error(`⚠️ Error merging metadata for content ${id}:`, mergeErr);
+          console.error(
+            `⚠️ Error merging metadata for content ${id}:`,
+            mergeErr,
+          );
           // Continue with the update even if merging fails
         }
       }
-      
+
       // Add timestamps to track when the metadata was last updated
       if (data.metadata) {
         data.metadata.updatedAt = new Date().toISOString();
       }
-      
+
       // Perform the database update with extensive error handling and retry logic
       let result;
       let retryCount = 0;
       const maxRetries = 3;
-      
+
       // Add performance tracking
       const updateStartTime = Date.now();
-      
+
       while (retryCount <= maxRetries) {
         try {
           if (retryCount > 0) {
-            console.log(`🔄 Retry attempt ${retryCount} of ${maxRetries} for updating content ${id}`);
+            console.log(
+              `🔄 Retry attempt ${retryCount} of ${maxRetries} for updating content ${id}`,
+            );
             // Add exponential backoff
-            await new Promise(resolve => setTimeout(resolve, Math.min(100 * Math.pow(2, retryCount), 2000)));
+            await new Promise((resolve) =>
+              setTimeout(
+                resolve,
+                Math.min(100 * Math.pow(2, retryCount), 2000),
+              ),
+            );
           }
-          
+
           result = await db
             .update(courseContent)
             .set({
               ...data,
-              updatedAt: new Date()
+              updatedAt: new Date(),
             })
             .where(eq(courseContent.id, id))
             .returning();
-            
+
           // If we get here, the update was successful
           const updateTime = Date.now() - updateStartTime;
-          console.log(`✅ Database update successful for content ${id} in ${updateTime}ms${retryCount > 0 ? ` after ${retryCount} retries` : ''}`);
+          console.log(
+            `✅ Database update successful for content ${id} in ${updateTime}ms${retryCount > 0 ? ` after ${retryCount} retries` : ""}`,
+          );
           break;
         } catch (dbError) {
-          console.error(`❌ Database error updating course content ${id} (attempt ${retryCount + 1}):`, dbError);
+          console.error(
+            `❌ Database error updating course content ${id} (attempt ${retryCount + 1}):`,
+            dbError,
+          );
           retryCount++;
-          
+
           // If we've exhausted our retries, try the fallback approach
           if (retryCount > maxRetries) {
-            console.log(`⚠️ Maximum retries (${maxRetries}) exceeded for content ${id}, attempting fallback method`);
+            console.log(
+              `⚠️ Maximum retries (${maxRetries}) exceeded for content ${id}, attempting fallback method`,
+            );
             break;
           }
         }
       }
-      
+
       // If all standard update attempts failed, try a simplified update as fallback
       if (!result && (data.summary || data.metadata?.summary)) {
-        console.log(`⚠️ Attempting simplified summary update for content ${id}`);
+        console.log(
+          `⚠️ Attempting simplified summary update for content ${id}`,
+        );
         try {
           // Check if we have a direct summary field or one in metadata
           const summary = data.summary || data.metadata?.summary;
-          
+
           // Use a separate query to update the summary directly
           const sql = `
             UPDATE course_content 
-            SET summary = ${summary ? `'${summary.replace(/'/g, "''")}'` : 'NULL'},
+            SET summary = ${summary ? `'${summary.replace(/'/g, "''")}'` : "NULL"},
                 updated_at = NOW()
             WHERE id = ${id}
             RETURNING *
           `;
-          
-          console.log(`Using direct summary column update with value of length ${summary?.length || 0}`);
+
+          console.log(
+            `Using direct summary column update with value of length ${summary?.length || 0}`,
+          );
           result = await db.execute(sql);
-          
+
           if (result && result.rows && result.rows.length > 0) {
-            console.log(`✅ Successfully updated content ${id} with simplified approach`);
+            console.log(
+              `✅ Successfully updated content ${id} with simplified approach`,
+            );
             return result.rows[0] as CourseContent;
           } else {
-            console.error(`❌ Simplified approach returned no rows for content ${id}`);
-            
+            console.error(
+              `❌ Simplified approach returned no rows for content ${id}`,
+            );
+
             // Last-ditch effort - try one more extremely simple update
             try {
               const basicSql = `
@@ -6666,57 +8380,81 @@ Format your response as a structured JSON with the following fields:
                 WHERE id = ${id}
                 RETURNING *
               `;
-              
+
               const basicResult = await db.execute(basicSql);
-              if (basicResult && basicResult.rows && basicResult.rows.length > 0) {
-                console.log(`⚠️ Only updated timestamp for content ${id} as last resort`);
+              if (
+                basicResult &&
+                basicResult.rows &&
+                basicResult.rows.length > 0
+              ) {
+                console.log(
+                  `⚠️ Only updated timestamp for content ${id} as last resort`,
+                );
                 const baseContent = basicResult.rows[0] as CourseContent;
-                
+
                 // Manually add the summary to returned object for consistency
                 if (baseContent && data.metadata?.summary) {
                   if (!baseContent.metadata) baseContent.metadata = {};
                   baseContent.metadata.summary = data.metadata.summary;
-                  console.log(`⚠️ Manually injected summary into result object`);
+                  console.log(
+                    `⚠️ Manually injected summary into result object`,
+                  );
                 }
-                
+
                 return baseContent;
               }
             } catch (lastResortError) {
-              console.error(`💥 Even basic timestamp update failed for content ${id}:`, lastResortError);
+              console.error(
+                `💥 Even basic timestamp update failed for content ${id}:`,
+                lastResortError,
+              );
             }
           }
         } catch (fallbackError) {
-          console.error(`❌ Simplified update failed for content ${id}:`, fallbackError);
+          console.error(
+            `❌ Simplified update failed for content ${id}:`,
+            fallbackError,
+          );
         }
-        
+
         return null;
       }
-      
+
       if (!result || result.length === 0) {
-        console.error(`❌ Failed to update course content - no records returned for ID: ${id}`);
+        console.error(
+          `❌ Failed to update course content - no records returned for ID: ${id}`,
+        );
         return null;
       }
-      
+
       const updated = result[0];
-      console.log(`✅ Course content updated: ${updated.id} - ${updated.title}`);
-      
+      console.log(
+        `✅ Course content updated: ${updated.id} - ${updated.title}`,
+      );
+
       // Log summary length from either direct summary field or metadata
       const summary = data.summary || data.metadata?.summary;
       if (summary) {
-        console.log(`📝 Updated content includes summary of length: ${summary.length} characters`);
+        console.log(
+          `📝 Updated content includes summary of length: ${summary.length} characters`,
+        );
       }
-      
+
       return updated;
     } catch (err) {
-      console.error('Error updating course content:', err);
+      console.error("Error updating course content:", err);
       console.error(`Failed to update course content ID: ${id}`);
-      
+
       // Return null instead of throwing to allow upstream code to handle gracefully
       return null;
     }
   }
 
-  async updateCourseContentStatus(id: number, status: 'pending' | 'processing' | 'completed' | 'error', error?: string): Promise<CourseContent> {
+  async updateCourseContentStatus(
+    id: number,
+    status: "pending" | "processing" | "completed" | "error",
+    error?: string,
+  ): Promise<CourseContent> {
     try {
       try {
         const [updated] = await db
@@ -6724,33 +8462,40 @@ Format your response as a structured JSON with the following fields:
           .set({
             status,
             error: error || null,
-            updatedAt: new Date()
+            updatedAt: new Date(),
           })
           .where(eq(courseContent.id, id))
           .returning();
         return updated;
       } catch (updateError: any) {
         // If we get a column does not exist error, try using a fallback approach with metadata
-        if (updateError.message && updateError.message.includes('column "status" does not exist')) {
-          console.log(`Status column not found in updateCourseContentStatus, using fallback metadata approach for ID: ${id}`);
-          
+        if (
+          updateError.message &&
+          updateError.message.includes('column "status" does not exist')
+        ) {
+          console.log(
+            `Status column not found in updateCourseContentStatus, using fallback metadata approach for ID: ${id}`,
+          );
+
           // Get the current content to merge with
           const currentContent = await this.getCourseContentById(id);
-          
+
           if (!currentContent) {
-            console.error(`Cannot update status - content with ID ${id} not found`);
+            console.error(
+              `Cannot update status - content with ID ${id} not found`,
+            );
             throw new Error(`Content with ID ${id} not found`);
           }
-          
+
           // Store the status in metadata since we can't store it directly
           let metadata = currentContent.metadata || {};
           metadata = {
             ...metadata,
             processingStatus: status,
             processingError: error || null,
-            statusUpdatedAt: new Date().toISOString()
+            statusUpdatedAt: new Date().toISOString(),
           };
-          
+
           // Update with just the metadata
           const sql = `
             UPDATE course_content 
@@ -6759,23 +8504,32 @@ Format your response as a structured JSON with the following fields:
             WHERE id = ${id}
             RETURNING *
           `;
-          
+
           // Use direct string interpolation to avoid parameter issues
-          console.log("Executing raw SQL query with id:", id, "metadata:", Object.keys(metadata));
+          console.log(
+            "Executing raw SQL query with id:",
+            id,
+            "metadata:",
+            Object.keys(metadata),
+          );
           const result = await db.execute(sql);
-          
+
           if (result.rows && result.rows.length > 0) {
             // Convert result to CourseContent with fake status field
             const content = {
               ...result.rows[0],
               status,
-              error: error || null
+              error: error || null,
             };
-            
-            console.log(`Updated content ${id} status to "${status}" using metadata fallback`);
+
+            console.log(
+              `Updated content ${id} status to "${status}" using metadata fallback`,
+            );
             return content as CourseContent;
           } else {
-            throw new Error(`Failed to update content ${id} status using fallback approach`);
+            throw new Error(
+              `Failed to update content ${id} status using fallback approach`,
+            );
           }
         } else {
           // For other errors, rethrow
@@ -6783,69 +8537,89 @@ Format your response as a structured JSON with the following fields:
         }
       }
     } catch (err) {
-      console.error('Error updating course content status:', err);
+      console.error("Error updating course content status:", err);
       throw err;
     }
   }
-  
+
   async deleteCourseContent(id: number): Promise<void> {
     try {
       console.log(`[Storage] Deleting course content with ID: ${id}`);
-      
+
       // First, get the content to check if it has a fileKey that needs to be deleted
       const content = await this.getCourseContentById(id);
-      
+
       if (!content) {
-        console.log(`[Storage] Content with ID ${id} not found, nothing to delete`);
+        console.log(
+          `[Storage] Content with ID ${id} not found, nothing to delete`,
+        );
         return;
       }
-      
+
       // Delete the content record from the database
-      await db
-        .delete(courseContent)
-        .where(eq(courseContent.id, id));
-      
+      await db.delete(courseContent).where(eq(courseContent.id, id));
+
       // If the content has a fileKey, delete the file from S3
       if (content.fileKey) {
         try {
           // Import S3 utility to delete the file
-          const { deleteFileFromS3 } = await import('./utils/s3');
+          const { deleteFileFromS3 } = await import("./utils/s3");
           await deleteFileFromS3(content.fileKey);
-          console.log(`[Storage] Successfully deleted file with key ${content.fileKey} from S3`);
+          console.log(
+            `[Storage] Successfully deleted file with key ${content.fileKey} from S3`,
+          );
         } catch (s3Error) {
           // Log but don't fail if S3 deletion fails (we still deleted the DB record)
           console.error(`[Storage] Error deleting file from S3:`, s3Error);
         }
       }
-      
-      console.log(`[Storage] Successfully deleted course content with ID: ${id}`);
+
+      console.log(
+        `[Storage] Successfully deleted course content with ID: ${id}`,
+      );
     } catch (error) {
-      console.error(`[Storage] Error deleting course content with ID: ${id}:`, error);
+      console.error(
+        `[Storage] Error deleting course content with ID: ${id}:`,
+        error,
+      );
       throw error;
     }
   }
-  
+
   // Course Enrollments
-  async createCourseEnrollment(enrollment: Omit<typeof courseEnrollments.$inferInsert, "id" | "createdAt" | "updatedAt">): Promise<typeof courseEnrollments.$inferSelect> {
+  async createCourseEnrollment(
+    enrollment: Omit<
+      typeof courseEnrollments.$inferInsert,
+      "id" | "createdAt" | "updatedAt"
+    >,
+  ): Promise<typeof courseEnrollments.$inferSelect> {
     try {
-      console.log(`Creating course enrollment: courseId=${enrollment.courseId}, employeeId=${enrollment.employeeId}`);
-      
+      console.log(
+        `Creating course enrollment: courseId=${enrollment.courseId}, employeeId=${enrollment.employeeId}`,
+      );
+
       // Check if the enrollment already exists
-      const existingEnrollment = await this.getCourseEnrollment(enrollment.courseId, enrollment.employeeId);
-      
+      const existingEnrollment = await this.getCourseEnrollment(
+        enrollment.courseId,
+        enrollment.employeeId,
+      );
+
       // If enrollment already exists, return the existing one
       if (existingEnrollment) {
         console.log(`Enrollment already exists: id=${existingEnrollment.id}`);
         return existingEnrollment;
       }
-      
+
       // If no existing enrollment, create a new one
-      const [created] = await db.insert(courseEnrollments).values({
-        ...enrollment,
-        createdAt: new Date(),
-        updatedAt: new Date()
-      }).returning();
-      
+      const [created] = await db
+        .insert(courseEnrollments)
+        .values({
+          ...enrollment,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+
       console.log(`Course enrollment created successfully: id=${created.id}`);
       return created;
     } catch (error) {
@@ -6853,25 +8627,32 @@ Format your response as a structured JSON with the following fields:
       throw error;
     }
   }
-  
-  async getCourseEnrollment(courseId: number, employeeId: string): Promise<typeof courseEnrollments.$inferSelect | undefined> {
+
+  async getCourseEnrollment(
+    courseId: number,
+    employeeId: string,
+  ): Promise<typeof courseEnrollments.$inferSelect | undefined> {
     try {
       const [enrollment] = await db
         .select()
         .from(courseEnrollments)
-        .where(and(
-          eq(courseEnrollments.courseId, courseId),
-          eq(courseEnrollments.employeeId, employeeId)
-        ));
-      
+        .where(
+          and(
+            eq(courseEnrollments.courseId, courseId),
+            eq(courseEnrollments.employeeId, employeeId),
+          ),
+        );
+
       return enrollment;
     } catch (error) {
       console.error("Error getting course enrollment:", error);
       throw error;
     }
   }
-  
-  async getCourseEnrollments(courseId: number): Promise<typeof courseEnrollments.$inferSelect[]> {
+
+  async getCourseEnrollments(
+    courseId: number,
+  ): Promise<(typeof courseEnrollments.$inferSelect)[]> {
     try {
       return await db
         .select()
@@ -6883,8 +8664,10 @@ Format your response as a structured JSON with the following fields:
       throw error;
     }
   }
-  
-  async getEmployeeCourseEnrollments(employeeId: string): Promise<typeof courseEnrollments.$inferSelect[]> {
+
+  async getEmployeeCourseEnrollments(
+    employeeId: string,
+  ): Promise<(typeof courseEnrollments.$inferSelect)[]> {
     try {
       return await db
         .select()
@@ -6896,57 +8679,71 @@ Format your response as a structured JSON with the following fields:
       throw error;
     }
   }
-  
-  async updateCourseEnrollment(id: number, data: Partial<typeof courseEnrollments.$inferInsert>): Promise<typeof courseEnrollments.$inferSelect> {
+
+  async updateCourseEnrollment(
+    id: number,
+    data: Partial<typeof courseEnrollments.$inferInsert>,
+  ): Promise<typeof courseEnrollments.$inferSelect> {
     try {
       const [updated] = await db
         .update(courseEnrollments)
         .set({
           ...data,
-          updatedAt: new Date()
+          updatedAt: new Date(),
         })
         .where(eq(courseEnrollments.id, id))
         .returning();
-      
+
       return updated;
     } catch (error) {
       console.error("Error updating course enrollment:", error);
       throw error;
     }
   }
-  
+
   async deleteCourseEnrollment(id: number): Promise<void> {
     try {
-      await db
-        .delete(courseEnrollments)
-        .where(eq(courseEnrollments.id, id));
+      await db.delete(courseEnrollments).where(eq(courseEnrollments.id, id));
     } catch (error) {
       console.error("Error deleting course enrollment:", error);
       throw error;
     }
   }
-  
+
   // Webinar Enrollments
-  async createWebinarEnrollment(enrollment: Omit<typeof webinarEnrollments.$inferInsert, "id" | "createdAt" | "updatedAt">): Promise<typeof webinarEnrollments.$inferSelect> {
+  async createWebinarEnrollment(
+    enrollment: Omit<
+      typeof webinarEnrollments.$inferInsert,
+      "id" | "createdAt" | "updatedAt"
+    >,
+  ): Promise<typeof webinarEnrollments.$inferSelect> {
     try {
-      console.log(`Creating webinar enrollment: webinarId=${enrollment.webinarId}, employeeId=${enrollment.employeeId}`);
-      
+      console.log(
+        `Creating webinar enrollment: webinarId=${enrollment.webinarId}, employeeId=${enrollment.employeeId}`,
+      );
+
       // Check if the enrollment already exists
-      const existingEnrollment = await this.getWebinarEnrollment(enrollment.webinarId, enrollment.employeeId);
-      
+      const existingEnrollment = await this.getWebinarEnrollment(
+        enrollment.webinarId,
+        enrollment.employeeId,
+      );
+
       // If enrollment already exists, return the existing one
       if (existingEnrollment) {
         console.log(`Enrollment already exists: id=${existingEnrollment.id}`);
         return existingEnrollment;
       }
-      
+
       // If no existing enrollment, create a new one
-      const [created] = await db.insert(webinarEnrollments).values({
-        ...enrollment,
-        createdAt: new Date(),
-        updatedAt: new Date()
-      }).returning();
-      
+      const [created] = await db
+        .insert(webinarEnrollments)
+        .values({
+          ...enrollment,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+
       console.log(`Webinar enrollment created successfully: id=${created.id}`);
       return created;
     } catch (error) {
@@ -6954,25 +8751,32 @@ Format your response as a structured JSON with the following fields:
       throw error;
     }
   }
-  
-  async getWebinarEnrollment(webinarId: number, employeeId: string): Promise<typeof webinarEnrollments.$inferSelect | undefined> {
+
+  async getWebinarEnrollment(
+    webinarId: number,
+    employeeId: string,
+  ): Promise<typeof webinarEnrollments.$inferSelect | undefined> {
     try {
       const [enrollment] = await db
         .select()
         .from(webinarEnrollments)
-        .where(and(
-          eq(webinarEnrollments.webinarId, webinarId),
-          eq(webinarEnrollments.employeeId, employeeId)
-        ));
-      
+        .where(
+          and(
+            eq(webinarEnrollments.webinarId, webinarId),
+            eq(webinarEnrollments.employeeId, employeeId),
+          ),
+        );
+
       return enrollment;
     } catch (error) {
       console.error("Error getting webinar enrollment:", error);
       throw error;
     }
   }
-  
-  async getWebinarEnrollments(webinarId: number): Promise<typeof webinarEnrollments.$inferSelect[]> {
+
+  async getWebinarEnrollments(
+    webinarId: number,
+  ): Promise<(typeof webinarEnrollments.$inferSelect)[]> {
     try {
       return await db
         .select()
@@ -6984,8 +8788,10 @@ Format your response as a structured JSON with the following fields:
       throw error;
     }
   }
-  
-  async getEmployeeWebinarEnrollments(employeeId: string): Promise<typeof webinarEnrollments.$inferSelect[]> {
+
+  async getEmployeeWebinarEnrollments(
+    employeeId: string,
+  ): Promise<(typeof webinarEnrollments.$inferSelect)[]> {
     try {
       return await db
         .select()
@@ -6997,30 +8803,31 @@ Format your response as a structured JSON with the following fields:
       throw error;
     }
   }
-  
-  async updateWebinarEnrollment(id: number, data: Partial<typeof webinarEnrollments.$inferInsert>): Promise<typeof webinarEnrollments.$inferSelect> {
+
+  async updateWebinarEnrollment(
+    id: number,
+    data: Partial<typeof webinarEnrollments.$inferInsert>,
+  ): Promise<typeof webinarEnrollments.$inferSelect> {
     try {
       const [updated] = await db
         .update(webinarEnrollments)
         .set({
           ...data,
-          updatedAt: new Date()
+          updatedAt: new Date(),
         })
         .where(eq(webinarEnrollments.id, id))
         .returning();
-      
+
       return updated;
     } catch (error) {
       console.error("Error updating webinar enrollment:", error);
       throw error;
     }
   }
-  
+
   async deleteWebinarEnrollment(id: number): Promise<void> {
     try {
-      await db
-        .delete(webinarEnrollments)
-        .where(eq(webinarEnrollments.id, id));
+      await db.delete(webinarEnrollments).where(eq(webinarEnrollments.id, id));
     } catch (error) {
       console.error("Error deleting webinar enrollment:", error);
       throw error;
@@ -7028,7 +8835,9 @@ Format your response as a structured JSON with the following fields:
   }
 
   // Coach Learner Assignments
-  async createCoachLearnerAssignment(assignment: InsertCoachLearnerAssignment): Promise<CoachLearnerAssignment> {
+  async createCoachLearnerAssignment(
+    assignment: InsertCoachLearnerAssignment,
+  ): Promise<CoachLearnerAssignment> {
     try {
       console.log("Creating coach-learner assignment:", assignment);
       const [created] = await db
@@ -7037,10 +8846,10 @@ Format your response as a structured JSON with the following fields:
           coachId: assignment.coachId,
           learnerId: assignment.learnerId,
           assignedById: assignment.assignedById,
-          status: assignment.status || 'active',
+          status: assignment.status || "active",
           notes: assignment.notes,
           assignedAt: new Date(),
-          updatedAt: new Date()
+          updatedAt: new Date(),
         })
         .returning();
       return created;
@@ -7063,7 +8872,9 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getCoachLearnerAssignmentsByCoach(coachId: number): Promise<CoachLearnerAssignment[]> {
+  async getCoachLearnerAssignmentsByCoach(
+    coachId: number,
+  ): Promise<CoachLearnerAssignment[]> {
     try {
       const assignments = await db
         .select()
@@ -7072,12 +8883,17 @@ Format your response as a structured JSON with the following fields:
         .orderBy(desc(coachLearnerAssignments.assignedAt));
       return assignments;
     } catch (error) {
-      console.error(`Error fetching coach-learner assignments for coach ${coachId}:`, error);
+      console.error(
+        `Error fetching coach-learner assignments for coach ${coachId}:`,
+        error,
+      );
       throw error;
     }
   }
 
-  async getCoachLearnerAssignmentsByLearner(learnerId: number): Promise<CoachLearnerAssignment[]> {
+  async getCoachLearnerAssignmentsByLearner(
+    learnerId: number,
+  ): Promise<CoachLearnerAssignment[]> {
     try {
       const assignments = await db
         .select()
@@ -7086,12 +8902,17 @@ Format your response as a structured JSON with the following fields:
         .orderBy(desc(coachLearnerAssignments.assignedAt));
       return assignments;
     } catch (error) {
-      console.error(`Error fetching coach-learner assignments for learner ${learnerId}:`, error);
+      console.error(
+        `Error fetching coach-learner assignments for learner ${learnerId}:`,
+        error,
+      );
       throw error;
     }
   }
 
-  async getCoachLearnerAssignment(id: number): Promise<CoachLearnerAssignment | undefined> {
+  async getCoachLearnerAssignment(
+    id: number,
+  ): Promise<CoachLearnerAssignment | undefined> {
     try {
       const [assignment] = await db
         .select()
@@ -7104,25 +8925,27 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getAssignedCoachesForLearner(learnerId: number): Promise<(CoachLearnerAssignment & { coach?: Coach })[]> {
+  async getAssignedCoachesForLearner(
+    learnerId: number,
+  ): Promise<(CoachLearnerAssignment & { coach?: Coach })[]> {
     try {
       const assignments = await db
         .select({
           assignment: coachLearnerAssignments,
-          coach: coaches
+          coach: coaches,
         })
         .from(coachLearnerAssignments)
         .leftJoin(coaches, eq(coachLearnerAssignments.coachId, coaches.id))
         .where(
           and(
             eq(coachLearnerAssignments.learnerId, learnerId),
-            eq(coachLearnerAssignments.status, 'active')
-          )
+            eq(coachLearnerAssignments.status, "active"),
+          ),
         );
 
       return assignments.map(({ assignment, coach }) => ({
         ...assignment,
-        coach
+        coach,
       }));
     } catch (error) {
       console.error("Error fetching assigned coaches for learner:", error);
@@ -7130,25 +8953,27 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getAssignedLearnersForCoach(coachId: number): Promise<(CoachLearnerAssignment & { learner?: User })[]> {
+  async getAssignedLearnersForCoach(
+    coachId: number,
+  ): Promise<(CoachLearnerAssignment & { learner?: User })[]> {
     try {
       const assignments = await db
         .select({
           assignment: coachLearnerAssignments,
-          learner: users
+          learner: users,
         })
         .from(coachLearnerAssignments)
         .leftJoin(users, eq(coachLearnerAssignments.learnerId, users.id))
         .where(
           and(
             eq(coachLearnerAssignments.coachId, coachId),
-            eq(coachLearnerAssignments.status, 'active')
-          )
+            eq(coachLearnerAssignments.status, "active"),
+          ),
         );
 
       return assignments.map(({ assignment, learner }) => ({
         ...assignment,
-        learner
+        learner,
       }));
     } catch (error) {
       console.error("Error fetching assigned learners for coach:", error);
@@ -7156,19 +8981,49 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async updateCoachLearnerAssignment(id: number, data: Partial<InsertCoachLearnerAssignment>): Promise<CoachLearnerAssignment> {
+  async updateCoachLearnerAssignment(
+    id: number,
+    data: Partial<InsertCoachLearnerAssignment>,
+  ): Promise<CoachLearnerAssignment> {
     try {
       const [updated] = await db
         .update(coachLearnerAssignments)
         .set({
           ...data,
-          updatedAt: new Date()
+          updatedAt: new Date(),
         })
         .where(eq(coachLearnerAssignments.id, id))
         .returning();
       return updated;
     } catch (error) {
       console.error("Error updating coach-learner assignment:", error);
+      throw error;
+    }
+  }
+  async upsertCoachLearnerAssignment(
+    data: InsertCoachLearnerAssignment,
+  ): Promise<CoachLearnerAssignment> {
+    try {
+      const [upserted] = await db
+        .insert(coachLearnerAssignments)
+        .values({
+          ...data,
+        })
+        .onConflictDoUpdate({
+          target: [
+            coachLearnerAssignments.coachId,
+            coachLearnerAssignments.learnerId,
+          ],
+          set: {
+            ...data,
+            updatedAt: new Date(),
+          },
+        })
+        .returning();
+
+      return upserted;
+    } catch (error) {
+      console.error("Error upserting coach-learner assignment:", error);
       throw error;
     }
   }
@@ -7183,9 +9038,6 @@ Format your response as a structured JSON with the following fields:
       throw error;
     }
   }
-
-
-
 }
 
 export const storage = new DatabaseStorage();

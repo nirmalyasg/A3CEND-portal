@@ -23,7 +23,7 @@ import {
   coachingSessions,
   developmentPlans,
   developmentGoals,
-  users,
+  users,coachLearnerInvites
 } from "@shared/schema";
 import { db } from "./db";
 import { and, eq, sql, inArray } from "drizzle-orm";
@@ -250,6 +250,7 @@ export function registerRoutes(app: Express): Server {
   // Create dedicated direct endpoints for minimal development plans
   // This is to ensure the development plan creation dialog works even when there are authentication issues
 
+  
   // Direct endpoint for user-relevant-skills with no auth requirement
   app.get(
     "/api/minimal-development-plans/user-relevant-skills",
@@ -873,8 +874,7 @@ export function registerRoutes(app: Express): Server {
   // Register coach-specific routes
   app.use("/api/coach", coachRoutes);
 
-  // Register coach-learner invite routes
-  app.use("/api/coach-learner-invites", coachLearnerInvitesRouter);
+
   
   // Register coach profile image upload routes
   app.use("/api/coaches", coachProfileImageRouter);
@@ -888,7 +888,8 @@ export function registerRoutes(app: Express): Server {
 
   // Register standalone upload router
   app.use("/api", standaloneUploadRouter);
-
+  // Register coach-learner invite routes
+  app.use("/api/coach-learner-invites", coachLearnerInvitesRouter);
   // Register coach-learner assignment routes
   app.use("/api/coach-learner-assignments", coachLearnerAssignmentsRouter);
 

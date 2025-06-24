@@ -675,7 +675,7 @@ export const coachAvailabilitySlots = pgTable(
     endTime: timestamp("end_time").notNull(),
     status: text("status").notNull(), // 'available', 'published', 'booked', 'blocked'
     slotType: text("slot_type").notNull(), // 'calendar_free', 'manual', 'recurring'
-    
+
     timezone: text("timezone").default("UTC"),
     metadata: json("metadata"),
     sessionId: integer("session_id").references(() => coachingSessions.id, {
@@ -990,16 +990,27 @@ export const cohortCoaches = pgTable("cohort_coaches", {
 });
 
 // Table to track coach assignments to individual learners
-export const coachLearnerAssignments = pgTable("coach_learner_assignments", {
-  id: serial("id").primaryKey(),
-  coachId: integer("coach_id").notNull(), // References the coach
-  learnerId: integer("learner_id").notNull(), // References the user (learner)
-  assignedAt: timestamp("assigned_at").defaultNow(),
-  assignedById: integer("assigned_by_id").notNull(), // Admin who made the assignment
-  status: text("status").default("active").$type<"active" | "inactive">(),
-  notes: text("notes"),
-  updatedAt: timestamp("updated_at"),
-});
+export const coachLearnerAssignments = pgTable(
+  "coach_learner_assignments",
+  {
+    id: serial("id").primaryKey(),
+    coachId: integer("coach_id").notNull(), // References the coach
+    learnerId: integer("learner_id").notNull(), // References the user (learner)
+    assignedAt: timestamp("assigned_at").defaultNow(),
+    assignedById: integer("assigned_by_id").notNull(), // Admin who made the assignment
+    status: text("status").default("active").$type<"active" | "inactive">(),
+    notes: text("notes"),
+    updatedAt: timestamp("updated_at"),
+  },
+  (table) => {
+    return {
+      uniqueCoachLearner: uniqueIndex("unique_coach_learner").on(
+        table.coachId,
+        table.learnerId,
+      ),
+    };
+  },
+);
 import {
   pgTable,
   serial,
@@ -1009,27 +1020,40 @@ import {
   timestamp,
 } from "drizzle-orm/pg-core";
 
-export const coachLearnerInvites = pgTable("coach_learner_invites", {
-  id: serial("id").primaryKey(),
-  inviteId: uuid("invite_id").notNull().unique().defaultRandom(),
-  coachId: integer("coach_id").notNull().references(() => coaches.id, {
-    onDelete: "cascade",
-  }),
-  learnerId: integer("learner_id").references(() => users.id, {
-    onDelete: "set null",
-  }),
-  email: text("email").notNull().unique(),
-  name: text("name"),
-  status: text("status")
-    .notNull()
-    .default("pending")
-    .$type<"pending" | "accepted" | "rejected" | "expired" | "cancelled">(),
-  message: text("message"),
-  invitedAt: timestamp("invited_at").defaultNow(),
-  respondedAt: timestamp("responded_at"),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
+export const coachLearnerInvites = pgTable(
+  "coach_learner_invites",
+  {
+    id: serial("id").primaryKey(),
+    inviteId: uuid("invite_id").notNull().unique().defaultRandom(),
+    coachId: integer("coach_id")
+      .notNull()
+      .references(() => coaches.id, {
+        onDelete: "cascade",
+      }),
+    learnerId: integer("learner_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    email: text("email").notNull(),
+    name: text("name"),
+    status: text("status")
+      .notNull()
+      .default("pending")
+      .$type<"pending" | "accepted" | "rejected" | "expired" | "cancelled">(),
+    message: text("message"),
+    invitedAt: timestamp("invited_at").defaultNow(),
+    respondedAt: timestamp("responded_at"),
+    createdAt: timestamp("created_at").defaultNow(),
+    updatedAt: timestamp("updated_at").defaultNow(),
+  },
+  (table) => {
+    return {
+      coachEmailUnique: uniqueIndex("coach_email_unique").on(
+        table.coachId,
+        table.email,
+      ),
+    };
+  },
+);
 
 // Update the HRMS Profile type and schema
 export const hrmsProfiles = pgTable("hrms_profiles", {

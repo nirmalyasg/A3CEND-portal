@@ -5,37 +5,41 @@ import { LearnerWelcomeDashboard } from "@/components/onboarding";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { useNavigate } from "react-router-dom";
 import AvatarSimulatorDashboard from "./avatar-simulator/dashboard/page";
+import { isFeatureLive } from "@/lib/utils";
 
 export default function LearnerHomePage() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  
+
   // Redirect admin users to the new admin dashboard
   useEffect(() => {
     if (user?.isAdmin) {
       navigate("/admin/dashboard");
-    } else if (user?.userType === 'coach') {
+    } else if (user?.userType === "coach") {
       navigate("/coach-dashboard");
     }
   }, [user, navigate]);
-  
+
   // If user is admin or coach, show loading state while redirecting
-  if (user?.isAdmin || user?.userType === 'coach') {
-    return <div className="flex items-center justify-center h-screen">Redirecting...</div>;
+  if (user?.isAdmin || user?.userType === "coach") {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        Redirecting...
+      </div>
+    );
   }
-  
+
   // Fetch user profile data
   const { data: profile, isLoading: isLoadingProfile } = useQuery({
     queryKey: ["/api/profiles", user?.id],
     enabled: !!user?.id,
   });
-  
+
   return (
     <DashboardLayout>
       <div className="container p-4 mx-auto">
         <LearnerWelcomeDashboard />
-       <AvatarSimulatorDashboard />
-
+        {isFeatureLive() && <AvatarSimulatorDashboard />}
       </div>
     </DashboardLayout>
   );

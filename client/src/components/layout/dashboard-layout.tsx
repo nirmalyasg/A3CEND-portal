@@ -1,7 +1,8 @@
 import { ReactNode, useState, useEffect } from "react";
 import { useAuth } from "../../hooks/use-auth";
+import { isFeatureLive } from "@/lib/utils";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import Logo from "../../components/ui/logo";
+import Logo from "@/components/ui/logo";
 import {
   Home,
   BookOpen,
@@ -282,7 +283,7 @@ const getNavigationConfig = (user: any) => {
   };
 
   let navSections = [dashboardSection];
-  const isAvatarAllowed = user.username === "agarcia" ||process.env.NODE_ENV==='development'
+  const isAvatarAllowed = isFeatureLive(user.username, user.userType, true);
   // Add appropriate sections based on user role
   if (user?.userType === "learner" || !user?.userType) {
     navSections = [
@@ -291,10 +292,9 @@ const getNavigationConfig = (user: any) => {
       assessmentsSection,
       coachingSection,
       getNotesAndActionsSection(user),
-      
     ];
-    if(isAvatarAllowed){
-      navSections.push(avatarSection)
+    if (isAvatarAllowed) {
+      navSections.push(avatarSection);
     }
   } else if (user?.userType === "coach") {
     navSections = [
@@ -330,7 +330,7 @@ const getNavigationConfig = (user: any) => {
         ],
       },
       getNotesAndActionsSection(user),
-     ];
+    ];
   }
 
   return navSections;
@@ -389,11 +389,14 @@ export default function DashboardLayout({
     ) {
       return "coachees";
     }
-    if (pathname.startsWith("/avatar")||pathname.startsWith('/coach-dashboard?tab=avatar')) {
+    if (
+      pathname.startsWith("/avatar") ||
+      pathname.startsWith("/coach-dashboard?tab=avatar")
+    ) {
       return "avatar";
     }
 
-    console.log("navSections", navSections)
+    console.log("navSections", navSections);
     for (const section of navSections) {
       if (
         section.items &&

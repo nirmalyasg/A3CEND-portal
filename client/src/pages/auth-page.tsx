@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link,useSearchParams } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,6 +31,8 @@ import {
 
 export default function AuthPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirectTo = searchParams.get("redirect");
   const { user, loginMutation, registerMutation } = useAuth();
   const [loginError, setLoginError] = useState<string | null>(null);
   const [registerError, setRegisterError] = useState<string | null>(null);
@@ -63,6 +65,10 @@ export default function AuthPage() {
   useEffect(() => {
     // Check for login success
     if (user) {
+      if(redirectTo && user.userType==='learner'){
+        navigate(redirectTo);
+        return
+      }
       // Check if there's a redirect path stored from login
       const redirectPath = sessionStorage.getItem("loginRedirectPath");
       if (redirectPath) {
@@ -109,6 +115,7 @@ export default function AuthPage() {
     setRegisterError(null); // Clear previous errors
     try {
       await registerMutation.mutateAsync(data);
+      
     } catch (error) {
       console.error("Registration failed:", error);
       setRegisterError(
@@ -131,7 +138,7 @@ export default function AuthPage() {
       <div className="md:w-1/2 p-10 flex flex-col justify-center bg-white">
         <div className="max-w-lg mx-auto">
           <div className="mb-10">
-            <div className="mb-4">
+            <div className="mb-4 ">
               <img
                 src="https://lh3.googleusercontent.com/pw/AP1GczPiVp-V_m4N8vViS6JQcVgjjaupX3HT3t9CMSHknMZxarntvAg_lwXxs5DpIDAArJ9713M60mBLXfj0_dTJN_nFvxoY5L70eiCoonNyCxvcewUyX2aq=w2400"
                 alt="A3CEND"

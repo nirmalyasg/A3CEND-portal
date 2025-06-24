@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/accordion";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { isFeatureLive } from "@/lib/utils";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -1398,7 +1399,7 @@ const StarRating = ({ rating }: { rating: number }) => {
 export function InviteLearnerDialog({
   coachProfile,
 }: {
-  coachProfile: CoachProfile;
+  coachProfile: CoachProfile|null;
 }) {
   const coachId = coachProfile?.id;
 
@@ -1436,15 +1437,29 @@ export function InviteLearnerDialog({
         }),
       });
 
+        const inviteData = await res.json();
       if (res.ok) {
         setOpen(false);
         form.reset();
-        toast({
-          title: "Invite Sent",
-          description: "The invite has been sent successfully",
-          variant: "default",
-        });
+        if (inviteData.success) {
+          toast({
+            title: "Invite Sent",
+            description: inviteData?.message || "",
+            variant: "default",
+          });
+        } else {
+          toast({
+            title: "Failed to send invite",
+            description: inviteData?.error || "",
+            variant: "destructive",
+          });
+        }
       } else {
+        toast({
+          title: "Failed to send invite",
+          description: inviteData?.error || inviteData?.error|| "",
+          variant: "destructive",
+        });
         console.error("Failed to send invite");
       }
     } catch (error) {
@@ -1465,9 +1480,7 @@ export function InviteLearnerDialog({
           <Mail className="h-4 w-4" />
 Invite Learner
         </Button> */}
-        <Card
-          className="border-[#04aac4]/10 hover:border-[#04aac4]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#04aac4]/5"
-         >
+        <Card className="border-[#04aac4]/10 hover:border-[#04aac4]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#04aac4]/5">
           <CardContent className="p-4 flex items-center">
             <div className="h-12 w-12 rounded-full bg-[#04aac4]/10 flex items-center justify-center mr-4">
               <Mail className="h-6 w-6 text-[#04aac4]" />
@@ -1596,12 +1609,11 @@ const DashboardTab: React.FC<{
                 <Clock className="h-4 w-4 mr-2" />
                 Manage Availability
               </Button> */}
-               
             </div>
           </div>
         </CardContent>
       </Card>
-       
+
       <Card className="border shadow-sm">
         <CardHeader className="pb-2">
           <CardTitle className="text-lg flex items-center">
@@ -1609,10 +1621,12 @@ const DashboardTab: React.FC<{
             Quick Actions
           </CardTitle>
         </CardHeader>
-        
+
         <CardContent>
           <div className="grid grid-cols-1 gap-4">
-            <InviteLearnerDialog coachProfile={coachProfile} />
+            {isFeatureLive() && (
+              <InviteLearnerDialog coachProfile={coachProfile} />
+            )}
             <Card
               className="border-[#fa6793]/10 hover:border-[#fa6793]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#fa6793]/5"
               onClick={() => setActiveTab("availability")}
@@ -3999,7 +4013,7 @@ const AvailabilityTab: React.FC<{
           )}
         </div>
         <div className="mt-8">
-          {showEditProfile && process.env.NODE_ENV === "development" && (
+          {showEditProfile && isFeatureLive() && (
             <CalendarIntegration
               coachProfile={coachProfile}
               addAvailabilityMutation={addAvailabilityMutation}
@@ -4292,6 +4306,16 @@ export default function CoachDashboard() {
     queryKey: ["/api/coach/sessions"],
     enabled: isAuthenticated && (user?.userType === "coach" || user?.isAdmin),
   });
+  
+  // Fetch the coach's sessions stats with type
+  const {
+    data: coachSessionsStatsResponse,
+    isLoading: statsLoading,
+    error: statsError,
+  } = useQuery<ApiResponse<CoachingSession[]>>({
+    queryKey: ["/api/coach/session/stats"],
+    enabled: isAuthenticated && (user?.userType === "coach" || user?.isAdmin),
+  });
 
   // Fetch the coach's session notes
   const {
@@ -4550,9 +4574,9 @@ export default function CoachDashboard() {
 
   // Create the coach navigation sections with activeTab and our tab change handler
   let coachNavSections = createCoachNavSections(activeTab, handleTabChange);
-  const isAvatarAllowed =
-    user.username === "nirmalyaiitkgp" ||
-    process.env.NODE_ENV === "development";
+  const isAvatarAllowed =isFeatureLive(user.username, user.userType,true)
+    // user.username === "nirmalyaiitkgp" ||
+    // process.env.NODE_ENV === "development";
   if (!isAvatarAllowed) {
     coachNavSections = coachNavSections.filter(
       (section) => section.id !== "avatar",

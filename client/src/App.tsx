@@ -121,7 +121,7 @@ import TablesPage from "@/pages/avatar-simulator/tables/page";
 import SessionResultsPage from "@/pages/avatar-simulator/session-results/page";
 import OnboardingPage from "@/pages/avatar-simulator/onboarding/page";
 import AvatarSimulatorDashboard from "@/pages/avatar-simulator/dashboard/page";
-import AvatarHomePage from "@/pages/avatar-simulator/page";
+import LearnerInvitedPage from "@/pages/learner-invited-page";
 
 function AppRoutes() {
   // Removed debug log
@@ -146,6 +146,14 @@ function AppRoutes() {
           <ProtectedRoute>
             <LearnerHomePage />
           </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/learner/invite/:inviteId"
+        element={
+          <>
+            <LearnerInvitedPage />
+          </>
         }
       />
       <Route
