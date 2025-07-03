@@ -32,7 +32,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-
+import { fancyDateFormat } from "../../../../shared/utils";
 interface CalendarSettings {
   autoSyncEnabled: boolean;
   syncFrequency: number;
@@ -76,9 +76,11 @@ interface AvailabilitySlot {
 export function CalendarIntegration({
   coachProfile,
   addAvailabilityMutation,
+  isEditable,
 }: {
   coachProfile: CoachProfile;
   addAvailabilityMutation: any;
+  isEditable: boolean;
 }) {
   const [activeTab, setActiveTab] = useState("overview");
   const [showSettings, setShowSettings] = useState(false);
@@ -441,8 +443,12 @@ export function CalendarIntegration({
                 {connectedAccounts.map(
                   (account: CalendarAccount, index: number) => (
                     <div key={index} className="">
-                      <ConnectedAccount account={account} key={index} />
-                      {connectedAccounts.length === 1 ? (
+                      <ConnectedAccount
+                        isEditable={isEditable}
+                        account={account}
+                        key={index}
+                      />
+                      {isEditable && connectedAccounts.length === 1 ? (
                         <div className="flex gap-2 justify-end mt-4">
                           <Button
                             onClick={() =>
@@ -570,42 +576,44 @@ export function CalendarIntegration({
         )} */}
 
         {/* Quick Actions */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Quick Actions</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Button
-                onClick={() => syncCalendarMutation.mutate()}
-                disabled={
-                  syncCalendarMutation.isPending || !connectedAccounts?.length
-                }
-                className="h-auto p-4 flex flex-col items-center gap-2"
-              >
-                <RefreshCw
-                  className={`h-5 w-5 ${syncCalendarMutation.isPending ? "animate-spin" : ""}`}
-                />
-                <span>Sync Calendar</span>
-                <span className="text-xs opacity-75">
-                  Detect new available slots
-                </span>
-              </Button>
+        {isEditable && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Quick Actions</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Button
+                  onClick={() => syncCalendarMutation.mutate()}
+                  disabled={
+                    syncCalendarMutation.isPending || !connectedAccounts?.length
+                  }
+                  className="h-auto p-4 flex flex-col items-center gap-2"
+                >
+                  <RefreshCw
+                    className={`h-5 w-5 ${syncCalendarMutation.isPending ? "animate-spin" : ""}`}
+                  />
+                  <span>Sync Calendar</span>
+                  <span className="text-xs opacity-75">
+                    Detect new available slots
+                  </span>
+                </Button>
 
-              <Button
-                variant="outline"
-                onClick={() => setActiveTab("settings")}
-                className="h-auto p-4 flex flex-col items-center gap-2"
-              >
-                <Settings className="h-5 w-5" />
-                <span>Calendar Settings</span>
-                <span className="text-xs opacity-75">
-                  Configure sync preferences
-                </span>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+                <Button
+                  variant="outline"
+                  onClick={() => setActiveTab("settings")}
+                  className="h-auto p-4 flex flex-col items-center gap-2"
+                >
+                  <Settings className="h-5 w-5" />
+                  <span>Calendar Settings</span>
+                  <span className="text-xs opacity-75">
+                    Configure sync preferences
+                  </span>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
       </div>
     );
   };
@@ -647,19 +655,26 @@ export function CalendarIntegration({
               {availableSlots.map((slot: AvailabilitySlot) => (
                 <div
                   key={slot.id}
-                  className="flex items-center justify-between p-3 border rounded-lg"
+                  className="flex items-center sm:justify-between p-3 border rounded-lg sm:flex-row flex-col gap-4"
                 >
                   <div>
                     <p className="font-medium">
-                      {new Date(slot?.date).toLocaleDateString()}
+                      {fancyDateFormat(slot?.date||"")}
+                      {/* {new Date(slot?.date).toLocaleDateString()} */}
                     </p>
                     <p className="text-sm text-muted-foreground">
                       {slot.startTime} - {slot.endTime}
                       {/* {new Date(slot.startTime).toLocaleTimeString()} -{" "}
-                      {new Date(slot.endTime).toLocaleTimeString()} */}
+                      {new Date(slot.endTime).toLocaleTimeString()} {"calendarProvider":"google","bufferBefore":15,"bufferAfter":0}*/}
                     </p>
                     <Badge variant="outline" className="mt-1">
                       {slot.slotType.replace("_", " ")}
+                    </Badge>
+                    <Badge
+                      className="ml-2"
+                      variant={slot?.metadata?.calendarProvider === "google" ? "default" : "secondary"}
+                    >
+                      {slot?.metadata?.calendarProvider === "google" ? "Google" : "Microsoft"}
                     </Badge>
                   </div>
                   <Button
@@ -987,23 +1002,26 @@ export function CalendarIntegration({
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid grid-cols-3">
+        <TabsList className={`grid grid-cols-${isEditable ? 3 : 1}`}>
           <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="slots">Manage Slots</TabsTrigger>
-          <TabsTrigger value="settings">Settings</TabsTrigger>
+          {isEditable && (
+            <>
+              <TabsTrigger value="slots">Manage Slots</TabsTrigger>
+              <TabsTrigger value="settings">Settings</TabsTrigger>
+            </>
+          )}
         </TabsList>
 
         <TabsContent value="overview">{renderOverviewTab()}</TabsContent>
 
         <TabsContent value="slots">{renderSlotsTab()}</TabsContent>
-
         <TabsContent value="settings">{renderSettingsTab()}</TabsContent>
       </Tabs>
     </div>
   );
 }
 
-const ConnectedAccount = ({ account }) => {
+const ConnectedAccount = ({ account, isEditable }) => {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -1045,12 +1063,12 @@ const ConnectedAccount = ({ account }) => {
   const refreshAccountMutation = useMutation({
     mutationFn: async (provider: "google" | "microsoft") => {
       const response = await fetch(`/api/calendar-auth/${provider}/refresh`, {
-        method: "POST"
+        method: "POST",
       });
       const data = await response.json();
       if (!data.success) {
         // console.log("refresh account ", data);
-        throw new Error(data ||"Refresh failed");
+        throw new Error(data || "Refresh failed");
       }
 
       return data;
@@ -1094,50 +1112,52 @@ const ConnectedAccount = ({ account }) => {
           </div>
         </div>
         <div>
-          <div className="flex items-center gap-2">
-            {account.isExpired ? (
-              <div className="flex items-center gap-2">
-                <Badge variant="destructive">Expired</Badge>
+          {isEditable && (
+            <div className="flex items-center gap-2">
+              {account.isExpired ? (
+                <div className="flex items-center gap-2">
+                  <Badge variant="destructive">Expired</Badge>
+                  <Button
+                    onClick={() =>
+                      refreshAccountMutation.mutate(account.provider)
+                    }
+                    disabled={refreshAccountMutation.isPending}
+                    size="sm"
+                    variant="outline"
+                  >
+                    Refresh
+                    <RefreshCw
+                      className={` ${refreshAccountMutation.isPending ? "animate-spin" : ""}`}
+                    />
+                  </Button>
+                </div>
+              ) : (
+                <Badge
+                  variant="outline"
+                  className="text-green-600 border-green-600"
+                >
+                  <Check className="h-3 w-3 mr-1" />
+                  Connected
+                </Badge>
+              )}
+
+              <div>
                 <Button
                   onClick={() =>
-                    refreshAccountMutation.mutate(account.provider)
+                    disconnectCalendarMutation.mutate(account.provider)
                   }
-                  disabled={refreshAccountMutation.isPending}
-                  size="sm"
+                  disabled={disconnectCalendarMutation.isPending}
                   variant="outline"
+                  size="sm"
                 >
-                  Refresh
-                  <RefreshCw
-                    className={` ${refreshAccountMutation.isPending ? "animate-spin" : ""}`}
-                  />
+                  Disconnect
+                  {disconnectCalendarMutation.isPending && (
+                    <LoadingSpinner className="ml-2" />
+                  )}
                 </Button>
               </div>
-            ) : (
-              <Badge
-                variant="outline"
-                className="text-green-600 border-green-600"
-              >
-                <Check className="h-3 w-3 mr-1" />
-                Connected
-              </Badge>
-            )}
-
-            <div>
-              <Button
-                onClick={() =>
-                  disconnectCalendarMutation.mutate(account.provider)
-                }
-                disabled={disconnectCalendarMutation.isPending}
-                variant="outline"
-                size="sm"
-              >
-                Disconnect
-                {disconnectCalendarMutation.isPending && (
-                  <LoadingSpinner className="ml-2" />
-                )}
-              </Button>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>

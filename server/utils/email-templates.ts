@@ -246,6 +246,8 @@ export const emailLayoutTemplate = (content:string)=>{
     </div>
   `
 }
+
+
 // Export all templates as a single object
 export const emailTemplates = {
   passwordReset: passwordResetTemplate,

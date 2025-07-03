@@ -616,6 +616,7 @@ export const coaches = pgTable("coaches", {
   specializations: jsonb("specializations"), // Array of specialization areas
   location: text("location").notNull(),
   profileImage: text("profile_image"),
+  coverImage: text("cover_image"),
   availability: jsonb("availability").$type<{
     // Calendar-based availability slots
     availabilitySlots: {
@@ -638,6 +639,49 @@ export const coaches = pgTable("coaches", {
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
 });
+
+export const coachLeads = pgTable(
+  "coach_leads",
+  {
+    id: serial("id").primaryKey(),
+    coachId: integer("coach_id")
+      .notNull()
+      .references(() => coaches.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    message: text("message"),
+    createdAt: timestamp("created_at").defaultNow(),
+    updatedAt: timestamp("updated_at").defaultNow(),
+  },
+  // (table) => {
+  //   return {
+  //     coachEmailUnique: uniqueIndex().on(table.coachId, table.email),
+  //   };
+  // },
+);
+export const coachRecommendations = pgTable("coach_recommendations", {
+  id: serial("id").primaryKey(),
+
+  coachId: integer("coach_id")
+    .notNull()
+    .references(() => coaches.id, { onDelete: "cascade" }),
+  recommendedBy: integer("recommended_by").references(() => users.id, {
+    onDelete: "set null",
+  }),
+
+  name: text("name").notNull(),
+  email: text("email"),
+  title: text("title"),
+  company: text("company"),
+  relationship: text("relationship"),
+  recommendation: text("recommendation"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const coachCalendarSettings = pgTable("coach_calendar_settings", {
   id: serial("id").primaryKey(),
   coachId: integer("coach_id")
@@ -850,7 +894,10 @@ export const sessionFeedback = pgTable(
 export const sessionNotes = pgTable("session_notes", {
   id: serial("id").primaryKey(),
   sessionId: integer("session_id").references(() => coachingSessions.id),
-  authorId: integer("author_id").references(() => users.id),
+  authorId: integer("author_id")
+    .notNull()
+    .references(() => users.id),
+  learnerId: integer("learner_id").references(() => users.id),
   goalId: integer("goal_id").references(() => developmentGoals.id),
   content: text("content").notNull(),
   noteType: text("note_type").default("note"), // 'note', 'key_point', 'action_item', 'feedback', 'goal', 'progress', 'action_plan', 'review'
@@ -1241,25 +1288,36 @@ export const developmentGoalsRelations = relations(
 
 // User development goals (legacy)
 // 360 Assessment related tables
-export const assessmentAssignments = pgTable("assessment_assignments", {
-  id: serial("id").primaryKey(),
-  assessmentId: integer("assessment_id")
-    .notNull()
-    .references(() => assessments.id),
-  assignedToUserId: integer("assigned_to_user_id")
-    .notNull()
-    .references(() => users.id),
-  assignedByUserId: integer("assigned_by_user_id")
-    .notNull()
-    .references(() => users.id),
-  status: text("status")
-    .$type<"pending" | "in_progress" | "completed" | "expired">()
-    .default("pending"),
-  completedAt: timestamp("completed_at"),
-  expiresAt: timestamp("expires_at"),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at"),
-});
+export const assessmentAssignments = pgTable(
+  "assessment_assignments",
+  {
+    id: serial("id").primaryKey(),
+    assessmentId: integer("assessment_id")
+      .notNull()
+      .references(() => assessments.id),
+    assignedToUserId: integer("assigned_to_user_id")
+      .notNull()
+      .references(() => users.id),
+    assignedByUserId: integer("assigned_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    status: text("status")
+      .$type<"pending" | "in_progress" | "completed" | "expired">()
+      .default("pending"),
+    completedAt: timestamp("completed_at"),
+    expiresAt: timestamp("expires_at"),
+    createdAt: timestamp("created_at").defaultNow(),
+    updatedAt: timestamp("updated_at"),
+  },
+  (table) => {
+    return {
+      uniqueAssessmentUser: uniqueIndex("unique_assessment_user").on(
+        table.assessmentId,
+        table.assignedToUserId,
+      ),
+    };
+  },
+);
 
 export const assessmentRespondents = pgTable("assessment_respondents", {
   id: serial("id").primaryKey(),

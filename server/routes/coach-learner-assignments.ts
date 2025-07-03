@@ -8,16 +8,14 @@ import { z } from "zod";
 
 // Schema for bulk assignment with more flexible input handling
 const bulkAssignmentSchema = z.object({
-  coachId: z.union([
-    z.number(),
-    z.string().transform(val => Number(val))
-  ]).transform(val => Number(val)),
+  coachId: z
+    .union([z.number(), z.string().transform((val) => Number(val))])
+    .transform((val) => Number(val)),
   learnerIds: z.array(
-    z.union([
-      z.number(),
-      z.string().transform(val => Number(val))
-    ]).transform(val => Number(val))
-  )
+    z
+      .union([z.number(), z.string().transform((val) => Number(val))])
+      .transform((val) => Number(val)),
+  ),
 });
 
 const router = express.Router();
@@ -27,17 +25,17 @@ router.get("/", authenticateAdmin, async (req, res) => {
   try {
     console.log("[Coach-Learner] Fetching all coach-learner assignments");
     const assignments = await storage.getAllCoachLearnerAssignments();
-    
+
     return res.status(200).json({
       success: true,
-      data: assignments
+      data: assignments,
     });
   } catch (error) {
     console.error("[Coach-Learner] Error fetching all assignments:", error);
     return res.status(500).json({
       success: false,
       message: "Failed to fetch coach-learner assignments",
-      error: error instanceof Error ? error.message : "Unknown error"
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 });
@@ -49,25 +47,35 @@ router.get("/coach/:coachId", authenticateCoach, async (req, res) => {
     if (isNaN(coachId)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid coach ID"
+        message: "Invalid coach ID",
       });
     }
 
+    const coach = await storage.getCoachByUserId(req.user!.id);
+    if (!coach || coach?.userId !== req.user?.id) {
+      return res.status(403).json({
+        success: false,
+        message: "Unauthorized coach",
+      });
+    }
     console.log(`[Coach-Learner] Fetching assignments for coach ${coachId}`);
     // Use getAssignedLearnersForCoach instead of getCoachLearnerAssignmentsByCoach
     // to include learner details in the response
     const assignments = await storage.getAssignedLearnersForCoach(coachId);
-    
+    // getAssignedCoachForLearner
     return res.status(200).json({
       success: true,
-      data: assignments
+      data: assignments,
     });
   } catch (error) {
-    console.error("[Coach-Learner] Error fetching assignments by coach:", error);
+    console.error(
+      "[Coach-Learner] Error fetching assignments by coach:",
+      error,
+    );
     return res.status(500).json({
       success: false,
       message: "Failed to fetch coach-learner assignments",
-      error: error instanceof Error ? error.message : "Unknown error"
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 });
@@ -76,31 +84,36 @@ router.get("/coach/:coachId", authenticateCoach, async (req, res) => {
 router.get("/my-learners", authenticateCoach, async (req, res) => {
   try {
     const userId = req.user!.id;
-    
+
     // Get the coach record for this user
     const coach = await storage.getCoachByUserId(userId);
     if (!coach) {
       return res.status(404).json({
         success: false,
-        message: "Coach profile not found for the authenticated user"
+        message: "Coach profile not found for the authenticated user",
       });
     }
 
-    console.log(`[Coach-Learner] Fetching assignments for authenticated coach ${coach.id}`);
+    console.log(
+      `[Coach-Learner] Fetching assignments for authenticated coach ${coach.id}`,
+    );
     // Use getAssignedLearnersForCoach instead of getCoachLearnerAssignmentsByCoach
     // to include learner details in the response
     const assignments = await storage.getAssignedLearnersForCoach(coach.id);
-    
+
     return res.status(200).json({
       success: true,
-      data: assignments
+      data: assignments,
     });
   } catch (error) {
-    console.error("[Coach-Learner] Error fetching assignments for authenticated coach:", error);
+    console.error(
+      "[Coach-Learner] Error fetching assignments for authenticated coach:",
+      error,
+    );
     return res.status(500).json({
       success: false,
       message: "Failed to fetch coach-learner assignments",
-      error: error instanceof Error ? error.message : "Unknown error"
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 });
@@ -112,7 +125,7 @@ router.get("/learner/:learnerId", requireAuth, async (req, res) => {
     if (isNaN(learnerId)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid learner ID"
+        message: "Invalid learner ID",
       });
     }
 
@@ -121,26 +134,32 @@ router.get("/learner/:learnerId", requireAuth, async (req, res) => {
     const userType = req.user!.userType;
     const isAdmin = req.user!.isAdmin;
 
-    if (learnerId !== userId && userType !== 'coach' && !isAdmin) {
+    if (learnerId !== userId && userType !== "coach" && !isAdmin) {
       return res.status(403).json({
         success: false,
-        message: "You don't have permission to access this data"
+        message: "You don't have permission to access this data",
       });
     }
 
-    console.log(`[Coach-Learner] Fetching assignments for learner ${learnerId}`);
-    const assignments = await storage.getCoachLearnerAssignmentsByLearner(learnerId);
-    
+    console.log(
+      `[Coach-Learner] Fetching assignments for learner ${learnerId}`,
+    );
+    const assignments =
+      await storage.getCoachLearnerAssignmentsByLearner(learnerId);
+
     return res.status(200).json({
       success: true,
-      data: assignments
+      data: assignments,
     });
   } catch (error) {
-    console.error("[Coach-Learner] Error fetching assignments by learner:", error);
+    console.error(
+      "[Coach-Learner] Error fetching assignments by learner:",
+      error,
+    );
     return res.status(500).json({
       success: false,
       message: "Failed to fetch coach-learner assignments",
-      error: error instanceof Error ? error.message : "Unknown error"
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 });
@@ -149,20 +168,26 @@ router.get("/learner/:learnerId", requireAuth, async (req, res) => {
 router.get("/my-coaches", requireAuth, async (req, res) => {
   try {
     const userId = req.user!.id;
-    
-    console.log(`[Coach-Learner] Fetching coaches for authenticated user ${userId}`);
-    const assignments = await storage.getCoachLearnerAssignmentsByLearner(userId);
-    
+
+    console.log(
+      `[Coach-Learner] Fetching coaches for authenticated user ${userId}`,
+    );
+    const assignments =
+      await storage.getCoachLearnerAssignmentsByLearner(userId);
+
     return res.status(200).json({
       success: true,
-      data: assignments
+      data: assignments,
     });
   } catch (error) {
-    console.error("[Coach-Learner] Error fetching coaches for authenticated user:", error);
+    console.error(
+      "[Coach-Learner] Error fetching coaches for authenticated user:",
+      error,
+    );
     return res.status(500).json({
       success: false,
       message: "Failed to fetch coach-learner assignments",
-      error: error instanceof Error ? error.message : "Unknown error"
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 });
@@ -170,8 +195,11 @@ router.get("/my-coaches", requireAuth, async (req, res) => {
 // Create a new coach-learner assignment (admin only)
 router.post("/", authenticateAdmin, async (req, res) => {
   try {
-    console.log("[Coach-Learner] Creating new coach-learner assignment:", req.body);
-    
+    console.log(
+      "[Coach-Learner] Creating new coach-learner assignment:",
+      req.body,
+    );
+
     // Validate request body
     const parsedData = insertCoachLearnerAssignmentSchema.safeParse(req.body);
     if (!parsedData.success) {
@@ -179,28 +207,29 @@ router.post("/", authenticateAdmin, async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Invalid request data",
-        errors: parsedData.error.errors
+        errors: parsedData.error.errors,
       });
     }
 
     const assignmentData = parsedData.data;
-    
+
     // Add the authenticated user as the assigner
     assignmentData.assignedById = req.user!.id;
-    
+
     // Create the assignment
-    const assignment = await storage.createCoachLearnerAssignment(assignmentData);
-    
+    const assignment =
+      await storage.createCoachLearnerAssignment(assignmentData);
+
     return res.status(201).json({
       success: true,
-      data: assignment
+      data: assignment,
     });
   } catch (error) {
     console.error("[Coach-Learner] Error creating assignment:", error);
     return res.status(500).json({
       success: false,
       message: "Failed to create coach-learner assignment",
-      error: error instanceof Error ? error.message : "Unknown error"
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 });
@@ -212,18 +241,22 @@ router.patch("/:id", authenticateAdmin, async (req, res) => {
     if (isNaN(assignmentId)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid assignment ID"
+        message: "Invalid assignment ID",
       });
     }
 
-    console.log(`[Coach-Learner] Updating assignment ${assignmentId}:`, req.body);
-    
+    console.log(
+      `[Coach-Learner] Updating assignment ${assignmentId}:`,
+      req.body,
+    );
+
     // Get the existing assignment
-    const existingAssignment = await storage.getCoachLearnerAssignment(assignmentId);
+    const existingAssignment =
+      await storage.getCoachLearnerAssignment(assignmentId);
     if (!existingAssignment) {
       return res.status(404).json({
         success: false,
-        message: "Assignment not found"
+        message: "Assignment not found",
       });
     }
 
@@ -232,20 +265,20 @@ router.patch("/:id", authenticateAdmin, async (req, res) => {
       assignmentId,
       {
         status: req.body.status || existingAssignment.status,
-        notes: req.body.notes || existingAssignment.notes
-      }
+        notes: req.body.notes || existingAssignment.notes,
+      },
     );
-    
+
     return res.status(200).json({
       success: true,
-      data: updatedAssignment
+      data: updatedAssignment,
     });
   } catch (error) {
     console.error("[Coach-Learner] Error updating assignment:", error);
     return res.status(500).json({
       success: false,
       message: "Failed to update coach-learner assignment",
-      error: error instanceof Error ? error.message : "Unknown error"
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 });
@@ -257,34 +290,35 @@ router.delete("/:id", authenticateAdmin, async (req, res) => {
     if (isNaN(assignmentId)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid assignment ID"
+        message: "Invalid assignment ID",
       });
     }
 
     console.log(`[Coach-Learner] Deleting assignment ${assignmentId}`);
-    
+
     // Get the existing assignment
-    const existingAssignment = await storage.getCoachLearnerAssignment(assignmentId);
+    const existingAssignment =
+      await storage.getCoachLearnerAssignment(assignmentId);
     if (!existingAssignment) {
       return res.status(404).json({
         success: false,
-        message: "Assignment not found"
+        message: "Assignment not found",
       });
     }
 
     // Delete the assignment
     await storage.deleteCoachLearnerAssignment(assignmentId);
-    
+
     return res.status(200).json({
       success: true,
-      message: "Assignment deleted successfully"
+      message: "Assignment deleted successfully",
     });
   } catch (error) {
     console.error("[Coach-Learner] Error deleting assignment:", error);
     return res.status(500).json({
       success: false,
       message: "Failed to delete coach-learner assignment",
-      error: error instanceof Error ? error.message : "Unknown error"
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 });
@@ -292,28 +326,57 @@ router.delete("/:id", authenticateAdmin, async (req, res) => {
 // Bulk assign learners to a coach (admin only) - Using direct SQL for reliability
 router.post("/bulk-assign", authenticateAdmin, async (req, res) => {
   try {
-    console.log("[Coach-Learner] Processing bulk assignment request:", req.body);
-    console.log("[Coach-Learner] Authenticated user:", req.user?.id, "Type:", req.user?.userType, "Admin:", req.user?.isAdmin);
-    
+    console.log(
+      "[Coach-Learner] Processing bulk assignment request:",
+      req.body,
+    );
+    console.log(
+      "[Coach-Learner] Authenticated user:",
+      req.user?.id,
+      "Type:",
+      req.user?.userType,
+      "Admin:",
+      req.user?.isAdmin,
+    );
+
     // Log detailed request information for debugging
     console.log("[Coach-Learner] Request body type:", typeof req.body);
-    console.log("[Coach-Learner] Request body coachId type:", typeof req.body.coachId);
-    console.log("[Coach-Learner] Request body coachId value:", req.body.coachId);
-    console.log("[Coach-Learner] Request body learnerIds type:", typeof req.body.learnerIds);
-    console.log("[Coach-Learner] Request body learnerIds:", req.body.learnerIds);
-    
+    console.log(
+      "[Coach-Learner] Request body coachId type:",
+      typeof req.body.coachId,
+    );
+    console.log(
+      "[Coach-Learner] Request body coachId value:",
+      req.body.coachId,
+    );
+    console.log(
+      "[Coach-Learner] Request body learnerIds type:",
+      typeof req.body.learnerIds,
+    );
+    console.log(
+      "[Coach-Learner] Request body learnerIds:",
+      req.body.learnerIds,
+    );
+
     // Ensure numbers in both fields
-    if (req.body && req.body.coachId !== undefined && req.body.coachId !== null) {
+    if (
+      req.body &&
+      req.body.coachId !== undefined &&
+      req.body.coachId !== null
+    ) {
       const numericId = Number(req.body.coachId);
       if (!isNaN(numericId)) {
         req.body.coachId = numericId;
       } else {
-        console.error("[Coach-Learner] Coach ID is not a valid number:", req.body.coachId);
+        console.error(
+          "[Coach-Learner] Coach ID is not a valid number:",
+          req.body.coachId,
+        );
         return res.status(400).json({
           success: false,
           message: "Coach ID must be a valid number",
           receivedValue: req.body.coachId,
-          receivedType: typeof req.body.coachId
+          receivedType: typeof req.body.coachId,
         });
       }
     } else {
@@ -321,58 +384,73 @@ router.post("/bulk-assign", authenticateAdmin, async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Coach ID is required",
-        receivedBody: req.body
+        receivedBody: req.body,
       });
     }
-    
+
     if (req.body && req.body.learnerIds && Array.isArray(req.body.learnerIds)) {
       // Check for any non-numeric values in the array
-      if (req.body.learnerIds.some((id: string | number) => isNaN(Number(id)))) {
-        console.error("[Coach-Learner] Invalid learner IDs in array:", req.body.learnerIds);
+      if (
+        req.body.learnerIds.some((id: string | number) => isNaN(Number(id)))
+      ) {
+        console.error(
+          "[Coach-Learner] Invalid learner IDs in array:",
+          req.body.learnerIds,
+        );
         return res.status(400).json({
           success: false,
           message: "All learner IDs must be valid numbers",
-          receivedValues: req.body.learnerIds
+          receivedValues: req.body.learnerIds,
         });
       }
-      req.body.learnerIds = req.body.learnerIds.map((id: string | number) => Number(id));
+      req.body.learnerIds = req.body.learnerIds.map((id: string | number) =>
+        Number(id),
+      );
     } else {
-      console.error("[Coach-Learner] Learner IDs array is missing or invalid:", req.body.learnerIds);
+      console.error(
+        "[Coach-Learner] Learner IDs array is missing or invalid:",
+        req.body.learnerIds,
+      );
       return res.status(400).json({
         success: false,
         message: "Learner IDs must be provided as an array",
         receivedValue: req.body.learnerIds,
-        receivedType: typeof req.body.learnerIds
+        receivedType: typeof req.body.learnerIds,
       });
     }
-    
+
     // Validate request data
     const parsedData = bulkAssignmentSchema.safeParse(req.body);
     if (!parsedData.success) {
-      console.error("[Coach-Learner] Validation error for bulk assignment:", parsedData.error);
+      console.error(
+        "[Coach-Learner] Validation error for bulk assignment:",
+        parsedData.error,
+      );
       return res.status(400).json({
         success: false,
         message: "Invalid request data",
         errors: parsedData.error.errors,
-        receivedBody: req.body
+        receivedBody: req.body,
       });
     }
 
     const { coachId, learnerIds } = parsedData.data;
     const assignedById = req.user!.id; // Use the authenticated user's ID
-    
+
     // Using PostgreSQL Pool directly from imported pool
     let addedCount = 0;
-    
+
     // Get a client from the pool
     const client = await pool.connect();
-    
+
     try {
-      console.log(`[Coach-Learner] Starting database operations for coach ${coachId}`);
-      
+      console.log(
+        `[Coach-Learner] Starting database operations for coach ${coachId}`,
+      );
+
       // Check and log the schema
       console.log("[Coach-Learner] Checking database schema");
-      
+
       try {
         // First, check if table exists
         const tableCheckResult = await client.query(`
@@ -381,12 +459,16 @@ router.post("/bulk-assign", authenticateAdmin, async (req, res) => {
             WHERE table_name = 'coach_learner_assignments'
           );
         `);
-        
+
         const tableExists = tableCheckResult.rows[0].exists;
-        console.log(`[Coach-Learner] Table coach_learner_assignments exists: ${tableExists}`);
-        
+        console.log(
+          `[Coach-Learner] Table coach_learner_assignments exists: ${tableExists}`,
+        );
+
         if (!tableExists) {
-          console.log(`[Coach-Learner] Creating coach_learner_assignments table`);
+          console.log(
+            `[Coach-Learner] Creating coach_learner_assignments table`,
+          );
           await client.query(`
             CREATE TABLE coach_learner_assignments (
               id SERIAL PRIMARY KEY,
@@ -407,20 +489,23 @@ router.post("/bulk-assign", authenticateAdmin, async (req, res) => {
             FROM information_schema.columns
             WHERE table_name = 'coach_learner_assignments';
           `);
-          
-          console.log("[Coach-Learner] Table columns:", JSON.stringify(columnsResult.rows));
+
+          console.log(
+            "[Coach-Learner] Table columns:",
+            JSON.stringify(columnsResult.rows),
+          );
         }
       } catch (schemaError) {
         console.error("[Coach-Learner] Error checking schema:", schemaError);
         // Continue anyway - we'll catch any issues in the transaction
       }
-      
+
       // Start transaction
-      await client.query('BEGIN');
-      
+      await client.query("BEGIN");
+
       // Delete assignments for learners not in the list anymore
       if (learnerIds.length > 0) {
-        const placeholders = learnerIds.map((_, i) => `$${i + 2}`).join(',');
+        const placeholders = learnerIds.map((_, i) => `$${i + 2}`).join(",");
         const deleteQuery = `
           DELETE FROM coach_learner_assignments 
           WHERE coach_id = $1 AND learner_id NOT IN (${placeholders})
@@ -428,36 +513,52 @@ router.post("/bulk-assign", authenticateAdmin, async (req, res) => {
         await client.query(deleteQuery, [coachId, ...learnerIds]);
       } else {
         // Delete all assignments for this coach if learnerIds is empty
-        await client.query('DELETE FROM coach_learner_assignments WHERE coach_id = $1', [coachId]);
+        await client.query(
+          "DELETE FROM coach_learner_assignments WHERE coach_id = $1",
+          [coachId],
+        );
       }
-      
+
       // Get existing learner IDs to avoid duplicates
       const existingResult = await client.query(
-        'SELECT learner_id FROM coach_learner_assignments WHERE coach_id = $1',
-        [coachId]
+        "SELECT learner_id FROM coach_learner_assignments WHERE coach_id = $1",
+        [coachId],
       );
-      
-      const existingLearnerIds = existingResult.rows.map((row: any) => row.learner_id);
-      console.log(`[Coach-Learner] Found ${existingLearnerIds.length} existing assignments`);
-      
+
+      const existingLearnerIds = existingResult.rows.map(
+        (row: any) => row.learner_id,
+      );
+      console.log(
+        `[Coach-Learner] Found ${existingLearnerIds.length} existing assignments`,
+      );
+
       // Filter out learners that already have assignments
-      const learnersToAdd = learnerIds.filter((id: number) => !existingLearnerIds.includes(id));
-      console.log(`[Coach-Learner] Preparing to add ${learnersToAdd.length} new assignments`);
-      
+      const learnersToAdd = learnerIds.filter(
+        (id: number) => !existingLearnerIds.includes(id),
+      );
+      console.log(
+        `[Coach-Learner] Preparing to add ${learnersToAdd.length} new assignments`,
+      );
+
       // Insert new assignments for each learner
       for (const learnerId of learnersToAdd) {
         try {
           // Modified query to log the actual columns we're inserting
-          console.log(`[Coach-Learner] Inserting: coach_id=${coachId}, learner_id=${learnerId}, assigned_by_id=${assignedById}`);
-          
+          console.log(
+            `[Coach-Learner] Inserting: coach_id=${coachId}, learner_id=${learnerId}, assigned_by_id=${assignedById}`,
+          );
+
           // First check if assignment already exists to avoid duplicates
           const checkQuery = `
             SELECT id FROM coach_learner_assignments 
             WHERE coach_id = $1 AND learner_id = $2
           `;
-          
-          const checkResult = await client.query(checkQuery, [coachId, learnerId]);
-          
+
+          const checkResult = await client.query(checkQuery, [
+            coachId,
+            learnerId,
+          ]);
+
           // Only insert if no matching record exists
           if (checkResult.rowCount === 0) {
             // Insert without conflict clause
@@ -466,52 +567,68 @@ router.post("/bulk-assign", authenticateAdmin, async (req, res) => {
               VALUES ($1, $2, $3, $4)
               RETURNING id
             `;
-            
+
             // Execute the insert query
-            const result = await client.query(insertQuery, [coachId, learnerId, assignedById, 'active']);
-            
+            const result = await client.query(insertQuery, [
+              coachId,
+              learnerId,
+              assignedById,
+              "active",
+            ]);
+
             // Log the result to debug
             console.log(`[Coach-Learner] Insert result:`, {
               command: result.command,
               rowCount: result.rowCount,
-              rows: result.rows
+              rows: result.rows,
             });
-            
+
             // Check if result has rowCount property and it's greater than 0
             if (result && result.rowCount && result.rowCount > 0) {
               addedCount++;
             } else {
-              console.log(`[Coach-Learner] Insert might have succeeded but rowCount is undefined or 0`);
+              console.log(
+                `[Coach-Learner] Insert might have succeeded but rowCount is undefined or 0`,
+              );
               // If we have rows but rowCount isn't set, still count it as success
               if (result && result.rows && result.rows.length > 0) {
                 addedCount++;
-                console.log(`[Coach-Learner] Counting insert as success based on rows being present`);
+                console.log(
+                  `[Coach-Learner] Counting insert as success based on rows being present`,
+                );
               }
             }
           } else {
-            console.log(`[Coach-Learner] Assignment already exists for coach ${coachId} and learner ${learnerId}, skipping`);
+            console.log(
+              `[Coach-Learner] Assignment already exists for coach ${coachId} and learner ${learnerId}, skipping`,
+            );
           }
         } catch (insertError) {
-          console.error(`[Coach-Learner] Error inserting assignment:`, insertError);
+          console.error(
+            `[Coach-Learner] Error inserting assignment:`,
+            insertError,
+          );
           // Continue with other inserts
         }
       }
-      
+
       // Commit transaction
-      await client.query('COMMIT');
-      console.log(`[Coach-Learner] Transaction committed successfully, added ${addedCount} assignments`);
-      
+      await client.query("COMMIT");
+      console.log(
+        `[Coach-Learner] Transaction committed successfully, added ${addedCount} assignments`,
+      );
+
       return res.status(200).json({
         success: true,
         message: `Successfully assigned learners to coach`,
         data: {
           added: addedCount,
-          total: learnerIds.length
-        }
+          total: learnerIds.length,
+        },
       });
     } catch (error) {
       // Rollback transaction on error
-      await client.query('ROLLBACK');
+      await client.query("ROLLBACK");
       console.error(`[Coach-Learner] Transaction failed, rolling back:`, error);
       throw error;
     } finally {
@@ -523,7 +640,7 @@ router.post("/bulk-assign", authenticateAdmin, async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Failed to process bulk assignment",
-      error: error instanceof Error ? error.message : "Unknown error"
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 });

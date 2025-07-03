@@ -1,23 +1,30 @@
-import nodemailer from 'nodemailer';
-import dotenv from 'dotenv';
-import { CoachingSession } from '@shared/schema';
-
+import nodemailer from "nodemailer";
+import dotenv from "dotenv";
+import { CoachingSession } from "@shared/schema";
+import { getBaseUrl, convertDevUrltoProdUrl } from "./url-helper";
+import { sendEmail } from "./sendgrid";
+import { emailTemplates as emailContentTemplate } from "./email-templates";
+import { fancyDateFormat } from "../../shared/utils";
 dotenv.config();
 
 // Email transporter configuration
 export function createEmailTransporter() {
   return nodemailer.createTransport({
-    host: process.env.SMTP_HOST || process.env.EMAIL_HOST || 'smtp.gmail.com',
-    port: parseInt(process.env.SMTP_PORT || process.env.EMAIL_PORT || '587'),
-    secure: process.env.SMTP_SECURE === 'true' || process.env.EMAIL_SECURE === 'true',
+    host: process.env.SMTP_HOST || process.env.EMAIL_HOST || "smtp.gmail.com",
+    port: parseInt(process.env.SMTP_PORT || process.env.EMAIL_PORT || "587"),
+    secure:
+      process.env.SMTP_SECURE === "true" || process.env.EMAIL_SECURE === "true",
     auth: {
       user: process.env.SMTP_USER || process.env.EMAIL_USER,
-      pass: process.env.SMTP_PASS || process.env.EMAIL_PASSWORD||process.env.SMTP_PASSWORD,
+      pass:
+        process.env.SMTP_PASS ||
+        process.env.EMAIL_PASSWORD ||
+        process.env.SMTP_PASSWORD,
     },
     tls: {
       // Do not fail on invalid certificates (helpful for some Office 365 configs)
-      rejectUnauthorized: false
-    }
+      rejectUnauthorized: false,
+    },
   });
 }
 
@@ -26,7 +33,7 @@ const transporter = createEmailTransporter();
 // Email templates
 const emailTemplates = {
   registration: (userName: string, resetLink: string) => ({
-    subject: 'Welcome to A3CEND Learning Platform - Complete Your Registration',
+    subject: "Welcome to A3CEND Learning Platform - Complete Your Registration",
     html: `
        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 5px;">
       <div style="text-align: center; margin-bottom: 20px;">
@@ -44,9 +51,9 @@ const emailTemplates = {
     </div>
     `,
   }),
-  
+
   passwordReset: (userName: string, resetLink: string) => ({
-    subject: 'A3CEND Learning - Password Reset Request',
+    subject: "A3CEND Learning - Password Reset Request",
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 5px;">
         <div style="text-align: center; margin-bottom: 20px;">
@@ -70,9 +77,9 @@ const emailTemplates = {
       </div>
     `,
   }),
-  
+
   welcome: (userName: string, userType: string) => ({
-    subject: 'Welcome to A3CEND Learning Platform',
+    subject: "Welcome to A3CEND Learning Platform",
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 5px;">
         <div style="text-align: center; margin-bottom: 20px;">
@@ -83,25 +90,25 @@ const emailTemplates = {
         <p>Thank you for joining A3CEND Learning Platform. Your account has been successfully created as a <strong>${userType}</strong>.</p>
         <p>With A3CEND, you can:</p>
         <ul style="margin-bottom: 20px;">
-          ${userType === 'learner' ? 
-          `<li>Access personalized learning paths</li>
+          ${
+            userType === "learner"
+              ? `<li>Access personalized learning paths</li>
           <li>Take assessments to identify your skill gaps</li>
           <li>Enroll in courses and webinars</li>
-          <li>Connect with coaches for personalized guidance</li>` 
-          : 
-          userType === 'coach' ? 
-          `<li>Connect with learners assigned to you</li>
+          <li>Connect with coaches for personalized guidance</li>`
+              : userType === "coach"
+                ? `<li>Connect with learners assigned to you</li>
           <li>Schedule and manage coaching sessions</li>
           <li>Track progress and provide feedback</li>
-          <li>Access coaching resources and tools</li>` 
-          : 
-          `<li>Manage users and their permissions</li>
+          <li>Access coaching resources and tools</li>`
+                : `<li>Manage users and their permissions</li>
           <li>Configure learning content and assessments</li>
           <li>Track platform usage and analytics</li>
-          <li>Administer all aspects of the platform</li>`}
+          <li>Administer all aspects of the platform</li>`
+          }
         </ul>
         <div style="text-align: center; margin: 30px 0;">
-          <a href="${process.env.BASE_URL || 'http://localhost:3000'}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">Get Started Now</a>
+          <a href="${process.env.BASE_URL || "http://localhost:3000"}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">Get Started Now</a>
         </div>
         <p>Please change your temporary password when you first log in to ensure your account security.</p>
         <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eaeaea;">
@@ -118,57 +125,66 @@ const emailTemplates = {
  * Sends a registration confirmation email with a password setup link
  */
 export async function sendRegistrationEmail(
-  email: string, 
-  displayName: string, 
-  username: string, 
+  email: string,
+  displayName: string,
+  username: string,
   token: string,
-  req?: any
+  req?: any,
 ): Promise<boolean> {
   try {
     // Start with enhanced logging for debugging
-    console.log(`[Email] Attempting to send registration email to ${email} for ${username}`);
-    
+    console.log(
+      `[Email] Attempting to send registration email to ${email} for ${username}`,
+    );
+
     // Generate reset link using the more robust base URL function
     const baseUrl = getBaseUrl(req);
     const resetLink = `${baseUrl}/reset-password?username=${username}&token=${token}`;
-    
+
     console.log(`[Email] Using base URL: ${baseUrl} for registration email`);
     console.log(`[Email] Generated registration reset link: ${resetLink}`);
-    
+
     // Get email template
-    const template = emailTemplates.registration(displayName || username, resetLink);
-    
+    const template = emailTemplates.registration(
+      displayName || username,
+      resetLink,
+    );
+
     // Set up timeout with Promise to prevent hanging
     const sendEmailPromise = new Promise<boolean>((resolve, reject) => {
       // Set a timeout to prevent hanging indefinitely
       const timeout = setTimeout(() => {
-        reject(new Error('Email sending timed out after 30 seconds'));
+        reject(new Error("Email sending timed out after 30 seconds"));
       }, 30000);
-      
+
       // Attempt to send the email
-      transporter.sendMail({
-        from: process.env.SMTP_USER || process.env.EMAIL_FROM || 'noreply@a3cend.com',
-        to: email,
-        subject: template.subject,
-        html: template.html,
-      })
-      .then(result => {
-        clearTimeout(timeout);
-        resolve(true);
-      })
-      .catch(err => {
-        clearTimeout(timeout);
-        reject(err);
-      });
+      transporter
+        .sendMail({
+          from:
+            process.env.SMTP_USER ||
+            process.env.EMAIL_FROM ||
+            "noreply@a3cend.com",
+          to: email,
+          subject: template.subject,
+          html: template.html,
+        })
+        .then((result) => {
+          clearTimeout(timeout);
+          resolve(true);
+        })
+        .catch((err) => {
+          clearTimeout(timeout);
+          reject(err);
+        });
     });
-    
+
     // Wait for the email to be sent
     await sendEmailPromise;
-    
+
     console.log(`[Email] Registration email sent successfully to ${email}`);
     return true;
   } catch (error) {
-    console.error('[Email] Error sending registration email:', error);
+    console.error("[Email] Error sending registration email:", error);
     // Log specific error details for debugging
     if (error instanceof Error) {
       console.error(`[Email] Error details: ${error.message}`);
@@ -182,106 +198,124 @@ export async function sendRegistrationEmail(
  * Utility function to determine the appropriate base URL
  * This function makes determining the base URL more robust for various deployment environments
  */
-function getBaseUrl(req?: any): string {
-  // If we have a request object with headers, try to construct the URL from it first
-  // This is most reliable for determining the current host
-  if (req && req.headers) {
-    const protocol = req.headers['x-forwarded-proto'] || req.protocol || 'http';
-    const host = req.headers['x-forwarded-host'] || req.headers.host;
-    if (host) {
-      console.log(`[Email] Detected URL from request headers: ${protocol}://${host}`);
-      return `${protocol}://${host}`;
-    }
-  }
-  
-  // For Replit deployments, use the Replit domain
-  if (process.env.REPLIT_DB_URL || (process.env.REPL_SLUG && process.env.REPL_OWNER)) {
-    let replitUrl;
-    if (process.env.REPL_SLUG && process.env.REPL_OWNER) {
-      replitUrl = `https://${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.repl.co`;
-    } else {
-      // Extract from REPLIT_DB_URL if available
-      const match = process.env.REPLIT_DB_URL?.match(/^https?:\/\/([^\/]+)/);
-      if (match) {
-        replitUrl = `https://${match[1].replace('kv.replit.com', 'replit.app')}`;
-      }
-    }
-    
-    if (replitUrl) {
-      console.log(`[Email] Using Replit deployment URL: ${replitUrl}`);
-      return replitUrl;
-    }
-  }
-  
-  // If BASE_URL environment variable is set and not an internal IP/localhost, use it
-  const envBaseUrl = process.env.BASE_URL;
-  if (envBaseUrl && !envBaseUrl.includes('172.31.') && 
-      !envBaseUrl.includes('localhost') && !envBaseUrl.includes('127.0.0.1')) {
-    console.log(`[Email] Using BASE_URL environment variable: ${envBaseUrl}`);
-    return envBaseUrl;
-  }
-  
-  // Fall back to the environment variable or localhost with default port
-  const fallbackUrl = envBaseUrl || 'http://localhost:3000';
-  console.log(`[Email] Using fallback URL: ${fallbackUrl}`);
-  return fallbackUrl;
-}
+// function getBaseUrl(req?: any): string {
+//   // If we have a request object with headers, try to construct the URL from it first
+//   // This is most reliable for determining the current host
+//   if (req && req.headers) {
+//     const protocol = req.headers["x-forwarded-proto"] || req.protocol || "http";
+//     const host = req.headers["x-forwarded-host"] || req.headers.host;
+//     if (host) {
+//       console.log(
+//         `[Email] Detected URL from request headers: ${protocol}://${host}`,
+//       );
+//       return `${protocol}://${host}`;
+//     }
+//   }
+
+//   // For Replit deployments, use the Replit domain
+//   if (
+//     process.env.REPLIT_DB_URL ||
+//     (process.env.REPL_SLUG && process.env.REPL_OWNER)
+//   ) {
+//     let replitUrl;
+//     if (process.env.REPL_SLUG && process.env.REPL_OWNER) {
+//       replitUrl = `https://${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.repl.co`;
+//     } else {
+//       // Extract from REPLIT_DB_URL if available
+//       const match = process.env.REPLIT_DB_URL?.match(/^https?:\/\/([^\/]+)/);
+//       if (match) {
+//         replitUrl = `https://${match[1].replace("kv.replit.com", "replit.app")}`;
+//       }
+//     }
+
+//     if (replitUrl) {
+//       console.log(`[Email] Using Replit deployment URL: ${replitUrl}`);
+//       return replitUrl;
+//     }
+//   }
+
+//   // If BASE_URL environment variable is set and not an internal IP/localhost, use it
+//   const envBaseUrl = process.env.BASE_URL;
+//   if (
+//     envBaseUrl &&
+//     !envBaseUrl.includes("172.31.") &&
+//     !envBaseUrl.includes("localhost") &&
+//     !envBaseUrl.includes("127.0.0.1")
+//   ) {
+//     console.log(`[Email] Using BASE_URL environment variable: ${envBaseUrl}`);
+//     return envBaseUrl;
+//   }
+
+//   // Fall back to the environment variable or localhost with default port
+//   const fallbackUrl = envBaseUrl || "http://localhost:3000";
+//   console.log(`[Email] Using fallback URL: ${fallbackUrl}`);
+//   return fallbackUrl;
+// }
 
 /**
  * Sends a password reset email
  */
 export async function sendPasswordResetEmail(
-  email: string, 
-  displayName: string, 
-  username: string, 
+  email: string,
+  displayName: string,
+  username: string,
   token: string,
-  req?: any
+  req?: any,
 ): Promise<boolean> {
   try {
     // Start with enhanced logging for debugging
-    console.log(`[Email] Attempting to send password reset email to ${email} for ${username}`);
-    
+    console.log(
+      `[Email] Attempting to send password reset email to ${email} for ${username}`,
+    );
+
     // Generate reset link using the more robust base URL function
     const baseUrl = getBaseUrl(req);
     const resetLink = `${baseUrl}/reset-password?username=${username}&token=${token}`;
-    
+
     console.log(`[Email] Using base URL: ${baseUrl} for password reset email`);
     console.log(`[Email] Generated reset link: ${resetLink}`);
-    
+
     // Get email template
-    const template = emailTemplates.passwordReset(displayName || username, resetLink);
-    
+    const template = emailTemplates.passwordReset(
+      displayName || username,
+      resetLink,
+    );
+
     // Set up timeout with Promise to prevent hanging
     const sendEmailPromise = new Promise<boolean>((resolve, reject) => {
       // Set a timeout to prevent hanging indefinitely
       const timeout = setTimeout(() => {
-        reject(new Error('Email sending timed out after 30 seconds'));
+        reject(new Error("Email sending timed out after 30 seconds"));
       }, 30000);
-      
+
       // Attempt to send the email
-      transporter.sendMail({
-        from: process.env.SMTP_USER || process.env.EMAIL_FROM || 'noreply@a3cend.com',
-        to: email,
-        subject: template.subject,
-        html: template.html,
-      })
-      .then(result => {
-        clearTimeout(timeout);
-        resolve(true);
-      })
-      .catch(err => {
-        clearTimeout(timeout);
-        reject(err);
-      });
+      transporter
+        .sendMail({
+          from:
+            process.env.SMTP_USER ||
+            process.env.EMAIL_FROM ||
+            "noreply@a3cend.com",
+          to: email,
+          subject: template.subject,
+          html: template.html,
+        })
+        .then((result) => {
+          clearTimeout(timeout);
+          resolve(true);
+        })
+        .catch((err) => {
+          clearTimeout(timeout);
+          reject(err);
+        });
     });
-    
+
     // Wait for the email to be sent
     await sendEmailPromise;
-    
+
     console.log(`[Email] Password reset email sent successfully to ${email}`);
     return true;
   } catch (error) {
-    console.error('[Email] Error sending password reset email:', error);
+    console.error("[Email] Error sending password reset email:", error);
     // Log specific error details for debugging
     if (error instanceof Error) {
       console.error(`[Email] Error details: ${error.message}`);
@@ -301,21 +335,23 @@ export async function sendWelcomeEmail(
     displayName: string;
     userType: string;
   },
-  req?: any
+  req?: any,
 ): Promise<boolean> {
   try {
     // Start with enhanced logging for debugging
-    console.log(`[Email] Attempting to send welcome email to ${email} for ${userData.username}`);
-    
+    console.log(
+      `[Email] Attempting to send welcome email to ${email} for ${userData.username}`,
+    );
+
     // Generate the login URL with the proper base URL
     const baseUrl = getBaseUrl(req);
     const loginUrl = `${baseUrl}/auth`;
-    
+
     console.log(`[Email] Using base URL: ${baseUrl} for welcome email`);
-    
+
     // Create a custom welcome template with the login URL
     const customTemplate = {
-      subject: 'Welcome to A3CEND Learning Platform',
+      subject: "Welcome to A3CEND Learning Platform",
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 5px;">
           <div style="text-align: center; margin-bottom: 20px;">
@@ -326,22 +362,22 @@ export async function sendWelcomeEmail(
           <p>Thank you for joining A3CEND Learning Platform. Your account has been successfully created as a <strong>${userData.userType}</strong>.</p>
           <p>With A3CEND, you can:</p>
           <ul style="margin-bottom: 20px;">
-            ${userData.userType === 'learner' ? 
-            `<li>Access personalized learning paths</li>
+            ${
+              userData.userType === "learner"
+                ? `<li>Access personalized learning paths</li>
             <li>Take assessments to identify your skill gaps</li>
             <li>Enroll in courses and webinars</li>
-            <li>Connect with coaches for personalized guidance</li>` 
-            : 
-            userData.userType === 'coach' ? 
-            `<li>Connect with learners assigned to you</li>
+            <li>Connect with coaches for personalized guidance</li>`
+                : userData.userType === "coach"
+                  ? `<li>Connect with learners assigned to you</li>
             <li>Schedule and manage coaching sessions</li>
             <li>Track progress and provide feedback</li>
-            <li>Access coaching resources and tools</li>` 
-            : 
-            `<li>Manage users and their permissions</li>
+            <li>Access coaching resources and tools</li>`
+                  : `<li>Manage users and their permissions</li>
             <li>Configure learning content and assessments</li>
             <li>Track platform usage and analytics</li>
-            <li>Administer all aspects of the platform</li>`}
+            <li>Administer all aspects of the platform</li>`
+            }
           </ul>
           <div style="text-align: center; margin: 30px 0;">
             <a href="${loginUrl}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">Log In Now</a>
@@ -354,40 +390,44 @@ export async function sendWelcomeEmail(
             </p>
           </div>
         </div>
-      `
+      `,
     };
-    
+
     // Set up timeout with Promise to prevent hanging
     const sendEmailPromise = new Promise<boolean>((resolve, reject) => {
       // Set a timeout to prevent hanging indefinitely
       const timeout = setTimeout(() => {
-        reject(new Error('Email sending timed out after 30 seconds'));
+        reject(new Error("Email sending timed out after 30 seconds"));
       }, 30000);
-      
+
       // Attempt to send the email
-      transporter.sendMail({
-        from: process.env.SMTP_USER || process.env.EMAIL_FROM || 'noreply@a3cend.com',
-        to: email,
-        subject: customTemplate.subject,
-        html: customTemplate.html,
-      })
-      .then(result => {
-        clearTimeout(timeout);
-        resolve(true);
-      })
-      .catch(err => {
-        clearTimeout(timeout);
-        reject(err);
-      });
+      transporter
+        .sendMail({
+          from:
+            process.env.SMTP_USER ||
+            process.env.EMAIL_FROM ||
+            "noreply@a3cend.com",
+          to: email,
+          subject: customTemplate.subject,
+          html: customTemplate.html,
+        })
+        .then((result) => {
+          clearTimeout(timeout);
+          resolve(true);
+        })
+        .catch((err) => {
+          clearTimeout(timeout);
+          reject(err);
+        });
     });
-    
+
     // Wait for the email to be sent
     await sendEmailPromise;
-    
+
     console.log(`[Email] Welcome email sent successfully to ${email}`);
     return true;
   } catch (error) {
-    console.error('[Email] Error sending welcome email:', error);
+    console.error("[Email] Error sending welcome email:", error);
     // Log specific error details for debugging
     if (error instanceof Error) {
       console.error(`[Email] Error details: ${error.message}`);
@@ -406,14 +446,16 @@ export async function sendAssessmentInvitation(
   relationship: string,
   assessmentTitle: string,
   assesseeName: string,
-  invitationLink: string
-): Promise<{success: boolean, message?: string}> {
+  invitationLink: string,
+): Promise<{ success: boolean; message?: string }> {
   try {
-    const relationshipText = relationship.charAt(0).toUpperCase() + relationship.slice(1);
-    
+    const relationshipText =
+      relationship.charAt(0).toUpperCase() + relationship.slice(1);
+
     // Send email
     const result = await transporter.sendMail({
-      from: process.env.SMTP_USER || process.env.EMAIL_FROM || 'noreply@a3cend.com',
+      from:
+        process.env.SMTP_USER || process.env.EMAIL_FROM || "noreply@a3cend.com",
       to: email,
       subject: `You've been invited to provide feedback for ${assesseeName}`,
       html: `
@@ -439,14 +481,17 @@ export async function sendAssessmentInvitation(
         </div>
       `,
     });
-    
-    console.log(`[Email] Assessment invitation sent to ${email} for ${assesseeName}`);
+
+    console.log(
+      `[Email] Assessment invitation sent to ${email} for ${assesseeName}`,
+    );
     return { success: true };
   } catch (error) {
-    console.error('[Email] Error sending assessment invitation:', error);
-    return { 
-      success: false, 
-      message: error instanceof Error ? error.message : 'Unknown error occurred' 
+    console.error("[Email] Error sending assessment invitation:", error);
+    return {
+      success: false,
+      message:
+        error instanceof Error ? error.message : "Unknown error occurred",
     };
   }
 }
@@ -459,12 +504,13 @@ export async function sendAssessmentReminder(
   email: string,
   assessmentTitle: string,
   assesseeName: string,
-  invitationLink: string
-): Promise<{success: boolean, message?: string}> {
+  invitationLink: string,
+): Promise<{ success: boolean; message?: string }> {
   try {
     // Send email
     const result = await transporter.sendMail({
-      from: process.env.SMTP_USER || process.env.EMAIL_FROM || 'noreply@a3cend.com',
+      from:
+        process.env.SMTP_USER || process.env.EMAIL_FROM || "noreply@a3cend.com",
       to: email,
       subject: `Reminder: Your feedback for ${assesseeName} is pending`,
       html: `
@@ -490,14 +536,17 @@ export async function sendAssessmentReminder(
         </div>
       `,
     });
-    
-    console.log(`[Email] Assessment reminder sent to ${email} for ${assesseeName}`);
+
+    console.log(
+      `[Email] Assessment reminder sent to ${email} for ${assesseeName}`,
+    );
     return { success: true };
   } catch (error) {
-    console.error('[Email] Error sending assessment reminder:', error);
-    return { 
-      success: false, 
-      message: error instanceof Error ? error.message : 'Unknown error occurred' 
+    console.error("[Email] Error sending assessment reminder:", error);
+    return {
+      success: false,
+      message:
+        error instanceof Error ? error.message : "Unknown error occurred",
     };
   }
 }
@@ -507,22 +556,22 @@ export async function sendAssessmentReminder(
 export async function sendSessionFeedbackEmail(
   name: string,
   email: string,
-  topic:string,
-  notes:string,
-  feedbackLink: string
-): Promise<{success: boolean, message?: string}> {
+  topic: string,
+  notes: string,
+  feedbackLink: string,
+): Promise<{ success: boolean; message?: string }> {
   try {
-     const emailSubject = `Send your feedback - ${topic} `;
+    const emailSubject = `Send your feedback - ${topic} `;
 
-      // HTML email content
-      const htmlContent = `
+    // HTML email content
+    const htmlContent = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
         <h2 style="color: #0f766e;">Feedback for the Session: ${topic || ""}</h2>
 
         <!-- Meeting details -->
         <div style="background-color: #f0fdfa; padding: 15px; border-radius: 6px; margin: 15px 0; border-left: 4px solid #0f766e;">
           <p style="margin-top: 0;"><strong>Your feedback is valuable and will help us provide you with the best experience.</strong></p>
-          <p>${notes||''}</p>
+          <p>${notes || ""}</p>
         </div>
 
 
@@ -547,8 +596,8 @@ export async function sendSessionFeedbackEmail(
         </p>
       </div>`;
 
-      // Plain text version for non-HTML email clients
-      const textContent = `
+    // Plain text version for non-HTML email clients
+    const textContent = `
       ====== FEEDBACK FOR THE SESSION: ${topic || ""} ======
 
     Please provide your feedback. Your feedback is valuable and will help us provide you with the best experience.
@@ -561,7 +610,8 @@ export async function sendSessionFeedbackEmail(
 `;
     // Send email
     const result = await transporter.sendMail({
-      from: process.env.SMTP_USER || process.env.EMAIL_FROM || 'noreply@a3cend.com',
+      from:
+        process.env.SMTP_USER || process.env.EMAIL_FROM || "noreply@a3cend.com",
       to: email,
       subject: emailSubject,
       html: `
@@ -573,7 +623,7 @@ export async function sendSessionFeedbackEmail(
           <p>Hello ${name},</p>
           <p>Please share your feedback.</p>
           <p>Your feedback is valuable and will help us provide you with the best experience.</p>
-          <p>${notes||''}</p>
+          <p>${notes || ""}</p>
 
           <div style="text-align: center; margin: 30px 0;">
             <a href="${feedbackLink}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">Send Feedback</a>
@@ -588,16 +638,200 @@ export async function sendSessionFeedbackEmail(
           </div>
         </div>
       `,
-      text:textContent,
+      text: textContent,
     });
-    console.log("session feedback",result)
+    console.log("session feedback", result);
     console.log(`[Email] session feedback email sent to ${email} for ${topic}`);
     return { success: true, message: "Email sent successfully" };
   } catch (error) {
-    console.error('[Email] Error sending feedback email:', error);
-    return { 
-      success: false, 
-      message: error instanceof Error ? error.message : 'Unknown error occurred' 
+    console.error("[Email] Error sending feedback email:", error);
+    return {
+      success: false,
+      message:
+        error instanceof Error ? error.message : "Unknown error occurred",
     };
   }
 }
+
+/**
+ * Sends an email to the coachee when a new assessment is assigned to them
+ */
+export const sendAssessmentAssignedEmailToCoachee = async ({
+  coacheeEmail,
+  coacheeName,
+  coachName,
+  assessmentTitle,
+  dueDate,
+  assessmentLink,
+}) => {
+  const emailSubject = `You've been assigned a new assessment on A3cend`;
+
+  const textContent = `Hi${coacheeName ? ` ${coacheeName}` : ""},\n\nYou have been assigned a new assessment titled "${assessmentTitle}" on A3cend${coachName ? ` by <strong>${coachName}</strong>` : ""}.\n\nPlease complete it by ${dueDate ? fancyDateFormat(dueDate) : "your convenience"}.\nStart now: ${assessmentLink}`;
+
+  const htmlContent = emailContentTemplate.layoutTemplate(`
+    <p>Hello${coacheeName ? ` ${coacheeName}` : ""},</p>
+    <p>You have been assigned a new assessment titled "${assessmentTitle}" on A3cend${coachName ? ` by <strong>${coachName}</strong>` : ""}.</p>
+
+    <p>
+   Please complete it by ${dueDate ? fancyDateFormat(dueDate) : "your convenience"}
+    </p>
+
+    <div style="margin-top: 15px; display: flex; flex-direction: column; align-items: center;">
+      <a href="${assessmentLink}" style="display: inline-block; background-color: #0f766e; color: white; padding: 10px 15px; text-decoration: none; border-radius: 4px; font-weight: bold;">
+        Start Assessment
+      </a>
+     ${
+       process.env.NODE_ENV === "production"
+         ? `<p style="font-size: 12px; color: #666; margin-top: 5px;">
+        Or copy this link: <a href="${assessmentLink}" style="color: #0f766e; word-break: break-all;">${assessmentLink}</a>
+      </p>`
+         : ""
+     }
+    </div>
+
+  `);
+
+  const EMAIL_FROM = process.env.NO_REPLY_EMAIL || "noreply@a3cend.com";
+
+  const emailPayload = {
+    to: coacheeEmail,
+    from: { name: "A3cend Portal", email: EMAIL_FROM },
+    subject: emailSubject,
+    text: textContent,
+    html: htmlContent,
+  };
+
+  return await sendEmail(emailPayload);
+};
+
+export const sendInviteEmailToCoachee = async ({
+  inviteId,
+  email,
+  coachName,
+  coachId,
+  name,
+  message,
+}) => {
+  const baseUrl = getBaseUrl();
+  const inviteLink = `${baseUrl}/learner/invite/${inviteId}`;
+  // convertDevUrltoProdUrl(`${baseUrl}/learner/invite/${inviteId}`);
+  const linkHtml =
+    process.env.NODE_ENV !== "development"
+      ? ` <p style="font-size: 12px; color: #666; margin-top: 5px;">Or copy this link: <a href="${inviteLink}" style="color: #0f766e; word-break: break-all;">${inviteLink}</a></p>`
+      : "";
+
+  const emailSubject = `Coach ${coachName} invited you to join the A3cend portal`;
+  const textContent = `Coach ${coachName} invited you to join the A3cend portal.\nAccept your invitation: ${inviteLink}`;
+  const htmlContent = emailContentTemplate.layoutTemplate(`
+                                                     <p>Hello${name ? ` ${name}` : ""},</p>
+                                                     <p><strong>Coach ${coachName}</strong> invited you to join the A3cend portal.</p>
+                                                     ${message ? `<p>Message from coach: <em>${message}</em></p>` : ""}
+
+
+                                                     <div style="margin-top: 15px; display: flex; flex; flex-direction:column; justify-items:center; align-items: center;">
+                                                       <a href="${inviteLink}" style="display: inline-block; background-color: #0f766e; color: white; padding: 10px 15px; text-decoration: none; border-radius: 4px; font-weight: bold;">
+                                                         Accept Invite
+                                                       </a>
+
+                                                         ${linkHtml}
+
+                                                     </div>
+                                                   `);
+
+  const emailTo = email;
+  const EMAIL_FROM = process.env.NO_REPLY_EMAIL || "noreply@a3cend.com";
+
+  const emailPayload = {
+    to: emailTo,
+    from: { name: "A3cend Portal", email: EMAIL_FROM },
+    subject: emailSubject,
+    text: textContent,
+    html: htmlContent,
+  };
+
+  return await sendEmail(emailPayload);
+};
+export const sendInviteAcceptedEmailToCoach = async ({
+  learnerName,
+  coachName,
+  coachEmail,
+}) => {
+  try {
+    const baseUrl = getBaseUrl();
+    const coachDashboardLink = `${baseUrl}/coach-dashboard?tab=coachees`;
+    const emailSubject = `${learnerName} has accepted your invite.`;
+    const textContent = `${learnerName} has accepted your invite and is now assigned to you as a coachee`;
+    const htmlBody = `
+       <p>Hello${coachName ? ` ${coachName}` : ""},</p>
+       <p><strong>${learnerName}</strong> has accepted your invite and is now assigned to you as a coachee.</p>
+       <p>You can now view their profile, schedule sessions, and start guiding them through their journey on A3cend Portal.</p>
+
+       <div style="margin-top: 15px; display: flex; flex-direction: column; align-items: center;">
+         <a href="${coachDashboardLink}" style="display: inline-block; background-color: #0f766e; color: white; padding: 10px 15px; text-decoration: none; border-radius: 4px; font-weight: bold;">
+           View Coachees
+         </a>
+
+       </div>
+
+       `;
+    const htmlContent = emailContentTemplate.layoutTemplate(htmlBody);
+
+    const emailTo = coachEmail;
+    const EMAIL_FROM = process.env.NO_REPLY_EMAIL || "noreply@a3cend.com";
+
+    const emailPayload = {
+      to: emailTo,
+      from: { name: "A3cend Portal", email: EMAIL_FROM },
+      subject: emailSubject,
+      text: textContent,
+      html: htmlContent,
+    };
+
+    return await sendEmail(emailPayload);
+  } catch (e) {
+    console.error("failed to send invited accepted email to coach", e);
+  }
+};
+export const sendInviteAcceptedEmailToCoachee = async ({
+  learnerName,
+  learnerEmail,
+  coachName,
+}) => {
+  try {
+    const baseUrl = getBaseUrl();
+    const dashboardLink = baseUrl;
+    const emailSubject = `You've been assigned to coach ${coachName}`;
+    const textContent = `Hello ${learnerName ? ` ${learnerName}` : ""},\n\nGreat news — you’ve been successfully assigned to coach ${coachName} on A3cend Portal. ${coachName} is excited to begin working with you!`;
+
+    const htmlBody = `
+       <p>Hello ${learnerName ? `${learnerName}` : ""},</p>
+           <p>Great news — you’ve been successfully assigned to <strong>Coach ${coachName}</strong> on A3cend Portal.</p>
+           <p>${coachName} is excited to begin working with you.</p>
+
+               <p>You can now schedule sessions, access shared resources, and track your progress in your dashboard.</p>
+
+               <div style="margin-top: 15px; display: flex; flex-direction: column; align-items: center;">
+                 <a href="${dashboardLink}" style="display: inline-block; background-color: #0f766e; color: white; padding: 10px 15px; text-decoration: none; border-radius: 4px; font-weight: bold;">
+                   Go to Dashboard
+                 </a>
+
+               </div>
+`;
+    const htmlContent = emailContentTemplate.layoutTemplate(htmlBody);
+
+    const emailTo = learnerEmail;
+    const EMAIL_FROM = process.env.NO_REPLY_EMAIL || "noreply@a3cend.com";
+
+    const emailPayload = {
+      to: emailTo,
+      from: { name: "A3cend Portal", email: EMAIL_FROM },
+      subject: emailSubject,
+      text: textContent,
+      html: htmlContent,
+    };
+
+    return await sendEmail(emailPayload);
+  } catch (e) {
+    console.error("failed to send invite accepted email to coachee", e);
+  }
+};

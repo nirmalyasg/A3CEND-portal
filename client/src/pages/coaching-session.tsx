@@ -311,6 +311,8 @@ const SessionNotesPanel = ({
       // Using any temporarily while we update the schema
       sessionId,
       authorId: userId,
+      learnerId: userId,
+      
       content: noteContent,
       timestamp: new Date(),
       isPrivate,

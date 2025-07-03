@@ -175,6 +175,7 @@ export default function LearnerInvitedPage() {
       </div>
     );
   }
+  console.log('invitedData',invitedData)
 
    return (
     <div className="min-h-screen flex flex-col md:flex-row bg-gradient-to-br from-[#04aac4]/5 to-white">
@@ -301,7 +302,7 @@ export default function LearnerInvitedPage() {
 
           <Card className="border-0 shadow-xl bg-white/10 backdrop-blur-md">
             <CardContent className="pt-6">
-              {invitedData?.status === "accepted" ? (
+              {invitedData?.status === "accepted" &&invitedData?.learnerId? (
                 <div className="flex flex-col items-center justify-center gap-4">
                   <p className="text-lg text-white">
                     You've already accepted this invite

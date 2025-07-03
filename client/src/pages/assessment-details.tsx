@@ -1,25 +1,73 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { 
-  Assessment, 
+import {
+  Assessment,
   type Skill,
   type LearningPath,
-  insertAssessmentSchema 
+  insertAssessmentSchema,
 } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Loader2, ArrowLeft, ClipboardList, Clock, Target, Edit, Lightbulb, Users, UserPlus, FileDown, BarChart, Send, FileUp, ExternalLink } from "lucide-react";
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Loader2,
+  ArrowLeft,
+  ClipboardList,
+  Clock,
+  Target,
+  Edit,
+  Lightbulb,
+  Users,
+  UserPlus,
+  FileDown,
+  BarChart,
+  Send,
+  FileUp,
+  ExternalLink,
+} from "lucide-react";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import AssignAssessmentForm from "@/components/assessments/AssignAssessmentForm";
 import CSVImportForm from "@/components/assessments/CSVImportForm";
@@ -30,10 +78,18 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { z } from "zod";
-import React from 'react';
+import React from "react";
 import { AssessmentInsightsCard } from "@/components/assessment-insights";
 
-const ASSESSMENT_TYPES = ["quiz", "project", "peer-review", "360-assessment", "360-feedback", "external"] as const;
+import { createCoachNavSections } from "@/pages/coach-dashboard-updated";
+const ASSESSMENT_TYPES = [
+  "quiz",
+  "project",
+  "peer-review",
+  "360-assessment",
+  "360-feedback",
+  "external",
+] as const;
 
 // Define the question type
 interface Question {
@@ -70,86 +126,93 @@ export default function AssessmentDetailsPage() {
   const params = useParams<{ id: string }>();
   const { user } = useAuth();
   const { toast } = useToast();
+  const isAllowed = user?.isAdmin || user?.userType === "coach";
+  const isCoach = user?.userType === "coach";
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [csvImportDialogOpen, setCsvImportDialogOpen] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const [showAllQuestions, setShowAllQuestions] = useState(false);
   const assessmentId = params.id ? parseInt(params.id) : NaN;
   const [is360Assessment, setIs360Assessment] = useState(false);
-  const [searchParams] = useSearchParams();
-  const assignmentId = searchParams.get('assignmentId') ? parseInt(searchParams.get('assignmentId')!) : null;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const assignmentId = searchParams.get("assignmentId")
+    ? parseInt(searchParams.get("assignmentId")!)
+    : null;
 
   // First try to fetch standard assessment
-  const { 
-    data: standardAssessmentResponse, 
+  const {
+    data: standardAssessmentResponse,
     isLoading: isLoadingStandard,
-    isError: isErrorStandard 
-  } = useQuery<{success: boolean; data: Assessment;}>({
+    isError: isErrorStandard,
+  } = useQuery<{ success: boolean; data: Assessment }>({
     queryKey: [`/api/assessments/${assessmentId}`],
     enabled: !isNaN(assessmentId),
     retry: 1,
     onSuccess: (response) => {
       if (!response || !response.success || !response.data) {
-        console.log("Standard assessment not found, will try 360 assessment endpoint");
+        console.log(
+          "Standard assessment not found, will try 360 assessment endpoint",
+        );
         setIs360Assessment(true);
       }
     },
     onError: () => {
-      console.log("Error fetching standard assessment, will try 360 assessment endpoint");
+      console.log(
+        "Error fetching standard assessment, will try 360 assessment endpoint",
+      );
       setIs360Assessment(true);
-    }
+    },
   });
-  
+
   // Extract the actual assessment data from the response
-  const standardAssessment = standardAssessmentResponse?.success ? standardAssessmentResponse.data : undefined;
+  const standardAssessment = standardAssessmentResponse?.success
+    ? standardAssessmentResponse.data
+    : undefined;
 
   // If standard assessment not found, try 360 assessment
-  const { 
-    data: assessment360Response,
-    isLoading: isLoading360
-  } = useQuery({
+  const { data: assessment360Response, isLoading: isLoading360 } = useQuery({
     queryKey: [`/api/assessments-360/${assessmentId}`],
     enabled: !isNaN(assessmentId) && is360Assessment,
   });
-  
+
   // Explicitly type the assessment360Response
   type AssessmentResponse = {
     success: boolean;
     data: any;
     error?: string;
   };
-  
+
   // Combine data from both queries
-  const assessment = is360Assessment 
-    ? (assessment360Response as AssessmentResponse)?.success 
-      ? (assessment360Response as AssessmentResponse).data 
-      : undefined 
+  const assessment = is360Assessment
+    ? (assessment360Response as AssessmentResponse)?.success
+      ? (assessment360Response as AssessmentResponse).data
+      : undefined
     : standardAssessment;
   const isLoading = is360Assessment ? isLoading360 : isLoadingStandard;
 
   // Update skills query to use the framework endpoint
   const { data: skills } = useQuery<Skill[]>({
-    queryKey: ['/api/skill-framework/skills'],
+    queryKey: ["/api/skill-framework/skills"],
     enabled: !!assessment?.skillIds,
   });
 
   // Query learning paths
   const { data: learningPaths } = useQuery<LearningPath[]>({
-    queryKey: ['/api/learning-paths'],
+    queryKey: ["/api/learning-paths"],
     // Always load learning paths for selection
     enabled: true,
   });
 
   // Map assessment skills using the framework data
-  const assessmentSkills = skills?.filter(skill => 
-    assessment?.skillIds?.includes(skill.id)
-  ) || [];
-  
+  const assessmentSkills =
+    skills?.filter((skill) => assessment?.skillIds?.includes(skill.id)) || [];
+
   // Map assessment learning paths
-  const assessmentLearningPaths = learningPaths?.filter(path => 
-    assessment?.learningPathIds?.includes(path.id)
-  ) || [];
-  
+  const assessmentLearningPaths =
+    learningPaths?.filter((path) =>
+      assessment?.learningPathIds?.includes(path.id),
+    ) || [];
+
   // Debug assessment questions
   React.useEffect(() => {
     if (assessment?.questions) {
@@ -157,25 +220,31 @@ export default function AssessmentDetailsPage() {
       console.log("First few questions:", assessment.questions.slice(0, 3));
     }
   }, [assessment]);
-  
+
   // Check for external assessment and redirect if needed
   const [redirectToExternal, setRedirectToExternal] = useState(false);
-  
+
   // Add more logging
   React.useEffect(() => {
     console.log("Assessment data:", assessment);
     console.log("Assignment ID:", assignmentId);
-    
+
     if (assessment) {
       console.log("Assessment type:", assessment.type);
       console.log("External link:", assessment.externalLink);
     }
-    
-    if (assessment && assessment.type === "external" && assessment.externalLink) {
+
+    if (
+      assessment &&
+      assessment.type === "external" &&
+      assessment.externalLink
+    ) {
       // If we have an assignmentId, we can use the ExternalAssessmentRedirect component
       if (assignmentId) {
         // Instead of rendering the details page, redirect to external assessment
-        console.log(`Detected external assessment with assignmentId ${assignmentId}, preparing redirect...`);
+        console.log(
+          `Detected external assessment with assignmentId ${assignmentId}, preparing redirect...`,
+        );
         setRedirectToExternal(true);
       }
     }
@@ -186,7 +255,7 @@ export default function AssessmentDetailsPage() {
     defaultValues: {
       title: "",
       description: "",
-      type: "quiz" as typeof ASSESSMENT_TYPES[number],
+      type: "quiz" as (typeof ASSESSMENT_TYPES)[number],
       duration: 60,
       passingScore: 70,
       questions: [],
@@ -206,12 +275,14 @@ export default function AssessmentDetailsPage() {
       const formData: AssessmentFormValues = {
         title: assessment.title,
         description: assessment.description,
-        type: assessment.type as typeof ASSESSMENT_TYPES[number],
+        type: assessment.type as (typeof ASSESSMENT_TYPES)[number],
         duration: assessment.duration !== null ? assessment.duration : 60,
         passingScore: assessment.passingScore,
         questions: assessment.questions ? [...assessment.questions] : [], // Create a new array to avoid reference issues
         skillIds: assessment.skillIds ? [...assessment.skillIds] : [],
-        learningPathIds: assessment.learningPathIds ? [...assessment.learningPathIds] : [],
+        learningPathIds: assessment.learningPathIds
+          ? [...assessment.learningPathIds]
+          : [],
         isActive: assessment.isActive,
         maxRespondents: assessment.maxRespondents || 5,
         responseDeadline: assessment.responseDeadline || null,
@@ -223,22 +294,23 @@ export default function AssessmentDetailsPage() {
 
   const updateMutation = useMutation({
     mutationFn: async (data: AssessmentFormValues) => {
-      const endpoint = is360Assessment 
-        ? `/api/assessments-360/${assessmentId}` 
+      const endpoint = is360Assessment
+        ? `/api/assessments-360/${assessmentId}`
         : `/api/assessments/${assessmentId}`;
-      
-      return apiRequest(
-        endpoint,
-        {
-          method: "PATCH", 
-          body: JSON.stringify(data)
-        }
-      );
+
+      return apiRequest(endpoint, {
+        method: "PATCH",
+        body: JSON.stringify(data),
+      });
     },
     onSuccess: () => {
       // Invalidate both regular and 360 assessment endpoints
-      queryClient.invalidateQueries({ queryKey: [`/api/assessments/${assessmentId}`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/assessments-360/${assessmentId}`] });
+      queryClient.invalidateQueries({
+        queryKey: [`/api/assessments/${assessmentId}`],
+      });
+      queryClient.invalidateQueries({
+        queryKey: [`/api/assessments-360/${assessmentId}`],
+      });
       setEditDialogOpen(false);
       toast({ title: "Assessment updated successfully" });
     },
@@ -253,13 +325,13 @@ export default function AssessmentDetailsPage() {
 
   // Mutation to handle importing questions and metadata from CSV
   const importQuestionsMutation = useMutation({
-    mutationFn: async (data: { 
-      questions: any[], 
-      learningPathIds?: number[],
-      title?: string,
-      description?: string,
-      maxRespondents?: number,
-      responseDeadline?: string
+    mutationFn: async (data: {
+      questions: any[];
+      learningPathIds?: number[];
+      title?: string;
+      description?: string;
+      maxRespondents?: number;
+      responseDeadline?: string;
     }) => {
       // Parse responseDeadline properly
       let parsedDeadline = null;
@@ -271,34 +343,38 @@ export default function AssessmentDetailsPage() {
         }
       }
 
-      const endpoint = is360Assessment 
-        ? `/api/assessments-360/${assessmentId}` 
+      const endpoint = is360Assessment
+        ? `/api/assessments-360/${assessmentId}`
         : `/api/assessments/${assessmentId}`;
-        
-      return apiRequest(
-        endpoint,
-        {
-          method: "PATCH", 
-          body: JSON.stringify({
-            questions: data.questions,
-            ...(data.learningPathIds && { learningPathIds: data.learningPathIds }),
-            ...(data.title && { title: data.title }),
-            ...(data.description && { description: data.description }),
-            ...(data.maxRespondents && { maxRespondents: data.maxRespondents }),
-            ...(parsedDeadline && { responseDeadline: parsedDeadline })
-          })
-        }
-      );
+
+      return apiRequest(endpoint, {
+        method: "PATCH",
+        body: JSON.stringify({
+          questions: data.questions,
+          ...(data.learningPathIds && {
+            learningPathIds: data.learningPathIds,
+          }),
+          ...(data.title && { title: data.title }),
+          ...(data.description && { description: data.description }),
+          ...(data.maxRespondents && { maxRespondents: data.maxRespondents }),
+          ...(parsedDeadline && { responseDeadline: parsedDeadline }),
+        }),
+      });
     },
     onSuccess: () => {
       // Invalidate both regular and 360 assessment endpoints
-      queryClient.invalidateQueries({ queryKey: [`/api/assessments/${assessmentId}`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/assessments-360/${assessmentId}`] });
+      queryClient.invalidateQueries({
+        queryKey: [`/api/assessments/${assessmentId}`],
+      });
+      queryClient.invalidateQueries({
+        queryKey: [`/api/assessments-360/${assessmentId}`],
+      });
       setCsvImportDialogOpen(false);
       setIsImporting(false);
-      toast({ 
+      toast({
         title: "Questions imported successfully",
-        description: "The assessment has been updated with the imported questions."
+        description:
+          "The assessment has been updated with the imported questions.",
       });
     },
     onError: (error: Error) => {
@@ -313,38 +389,39 @@ export default function AssessmentDetailsPage() {
 
   const handleCsvDataImport = (data: any) => {
     setIsImporting(true);
-    importQuestionsMutation.mutate({ 
+    importQuestionsMutation.mutate({
       questions: data.questions,
       learningPathIds: data.learningPathIds,
       // Also update other metadata if provided by the CSV import form
       title: data.title,
       description: data.description,
       maxRespondents: data.maxRespondents,
-      responseDeadline: data.responseDeadline
+      responseDeadline: data.responseDeadline,
     });
   };
 
   const onSubmit = (data: AssessmentFormValues) => {
     updateMutation.mutate(data);
   };
-  
+
   // Setup mutation to update assignment status to "in_progress" before external redirect
   const updateAssignmentStatusMutation = useMutation({
     mutationFn: async (assignmentId: number) => {
-      return apiRequest(
-        `/api/assessment-assignments/${assignmentId}/status`,
-        {
-          method: "PATCH",
-          body: JSON.stringify({
-            status: "in_progress"
-          })
-        }
-      );
+      return apiRequest(`/api/assessment-assignments/${assignmentId}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          status: "in_progress",
+        }),
+      });
     },
     onSuccess: (data, assignmentId) => {
-      console.log(`Successfully updated assignment ${assignmentId} status to 'in_progress'`);
-      queryClient.invalidateQueries({ queryKey: ['/api/assessment-assignments'] });
-      
+      console.log(
+        `Successfully updated assignment ${assignmentId} status to 'in_progress'`,
+      );
+      queryClient.invalidateQueries({
+        queryKey: ["/api/assessment-assignments"],
+      });
+
       // After status is updated, use the centralized external assessment redirect
       if (assessment?.type === "external") {
         // Use our centralized redirection mechanism
@@ -357,12 +434,19 @@ export default function AssessmentDetailsPage() {
         description: error.message,
         variant: "destructive",
       });
-    }
+    },
   });
+  const handleTabChange = (tab: string) => {
+    navigate(`/coach-dashboard?tab=${tab}`)
+   };
+  const navSactions =
+    user?.userType === "coach"
+      ? createCoachNavSections("assessments", handleTabChange)
+      : undefined;
 
   if (isLoading) {
     return (
-      <DashboardLayout>
+      <DashboardLayout navSections={navSactions}>
         <div className="flex justify-center items-center min-h-[50vh]">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
@@ -372,7 +456,10 @@ export default function AssessmentDetailsPage() {
 
   if (!assessment) {
     return (
-      <DashboardLayout initialActiveSection="assessments">
+      <DashboardLayout
+        navSections={navSactions}
+        initialActiveSection="assessments"
+      >
         <div className="p-6">
           <Button
             variant="ghost"
@@ -394,12 +481,17 @@ export default function AssessmentDetailsPage() {
   if (redirectToExternal && assessment?.type === "external" && assignmentId) {
     // Use our centralized external assessment redirect
     React.useEffect(() => {
-      console.log("Redirecting to external assessment via central redirect component");
+      console.log(
+        "Redirecting to external assessment via central redirect component",
+      );
       navigate(`/external-assessment/${assignmentId}`);
     }, [assignmentId, navigate]);
-    
+
     return (
-      <DashboardLayout initialActiveSection="assessments">
+      <DashboardLayout
+        navSections={navSactions}
+        initialActiveSection="assessments"
+      >
         <div className="p-6 flex flex-col items-center justify-center min-h-[60vh]">
           <Card className="w-full max-w-lg p-6">
             <CardHeader className="text-center">
@@ -421,12 +513,18 @@ export default function AssessmentDetailsPage() {
   }
 
   return (
-    <DashboardLayout initialActiveSection="assessments">
+    <DashboardLayout
+      navSections={navSactions}
+      initialActiveSection="assessments"
+    >
       <div className="p-6">
         <div className="flex justify-between items-center mb-6">
           <Button
             variant="ghost"
-            onClick={() => navigate("/assessments?tab=assessments")}
+            onClick={() => {
+              // navigate("/assessments?tab=assessments")
+              navigate(-1);
+            }}
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Assessments
@@ -440,12 +538,15 @@ export default function AssessmentDetailsPage() {
                   Edit Assessment
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-2xl">
+              <DialogContent className="max-w-2xl max-h-[80vh] overflow-scroll">
                 <DialogHeader>
                   <DialogTitle>Edit Assessment</DialogTitle>
                 </DialogHeader>
                 <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                  <form
+                    onSubmit={form.handleSubmit(onSubmit)}
+                    className="space-y-4"
+                  >
                     <FormField
                       control={form.control}
                       name="title"
@@ -510,7 +611,9 @@ export default function AssessmentDetailsPage() {
                               <Input
                                 type="number"
                                 {...field}
-                                onChange={(e) => field.onChange(parseInt(e.target.value))}
+                                onChange={(e) =>
+                                  field.onChange(parseInt(e.target.value))
+                                }
                               />
                             </FormControl>
                             <FormMessage />
@@ -527,7 +630,9 @@ export default function AssessmentDetailsPage() {
                               <Input
                                 type="number"
                                 {...field}
-                                onChange={(e) => field.onChange(parseInt(e.target.value))}
+                                onChange={(e) =>
+                                  field.onChange(parseInt(e.target.value))
+                                }
                               />
                             </FormControl>
                             <FormMessage />
@@ -544,7 +649,10 @@ export default function AssessmentDetailsPage() {
                           <FormItem>
                             <FormLabel>External Assessment Link</FormLabel>
                             <FormControl>
-                              <Input {...field} placeholder="https://example.com/assessment" />
+                              <Input
+                                {...field}
+                                placeholder="https://example.com/assessment"
+                              />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -557,12 +665,16 @@ export default function AssessmentDetailsPage() {
                       name="maxRespondents"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Maximum Respondents (for 360° assessments)</FormLabel>
+                          <FormLabel>
+                            Maximum Respondents (for 360° assessments)
+                          </FormLabel>
                           <FormControl>
                             <Input
                               type="number"
                               {...field}
-                              onChange={(e) => field.onChange(parseInt(e.target.value))}
+                              onChange={(e) =>
+                                field.onChange(parseInt(e.target.value))
+                              }
                             />
                           </FormControl>
                           <FormMessage />
@@ -577,12 +689,20 @@ export default function AssessmentDetailsPage() {
                         <FormItem>
                           <FormLabel>Response Deadline (Optional)</FormLabel>
                           <FormControl>
-                            <Input 
-                              type="date" 
-                              {...field} 
-                              value={field.value ? new Date(field.value).toISOString().split('T')[0] : ''}
+                            <Input
+                              type="date"
+                              {...field}
+                              value={
+                                field.value
+                                  ? new Date(field.value)
+                                      .toISOString()
+                                      .split("T")[0]
+                                  : ""
+                              }
                               onChange={(e) => {
-                                const date = e.target.value ? new Date(e.target.value) : null;
+                                const date = e.target.value
+                                  ? new Date(e.target.value)
+                                  : null;
                                 field.onChange(date);
                               }}
                             />
@@ -591,44 +711,62 @@ export default function AssessmentDetailsPage() {
                         </FormItem>
                       )}
                     />
-                    
+
                     {/* Learning Path Selection */}
                     <div>
-                      <FormLabel className="block mb-2">Learning Paths</FormLabel>
+                      <FormLabel className="block mb-2">
+                        Learning Paths
+                      </FormLabel>
                       <div className="border rounded-md p-4 space-y-4">
                         <p className="text-sm text-muted-foreground mb-2">
                           Associate this assessment with learning paths:
                         </p>
-                        
+
                         {learningPaths && learningPaths.length > 0 ? (
                           <div className="space-y-2 max-h-60 overflow-y-auto">
                             {learningPaths.map((path) => (
-                              <div key={path.id} className="flex items-center space-x-2">
+                              <div
+                                key={path.id}
+                                className="flex items-center space-x-2"
+                              >
                                 <input
                                   type="checkbox"
                                   id={`path-${path.id}`}
-                                  checked={form.watch("learningPathIds")?.includes(path.id)}
+                                  checked={form
+                                    .watch("learningPathIds")
+                                    ?.includes(path.id)}
                                   onChange={(e) => {
-                                    const currentPaths = form.watch("learningPathIds") || [];
+                                    const currentPaths =
+                                      form.watch("learningPathIds") || [];
                                     if (e.target.checked) {
-                                      form.setValue("learningPathIds", [...currentPaths, path.id]);
+                                      form.setValue("learningPathIds", [
+                                        ...currentPaths,
+                                        path.id,
+                                      ]);
                                     } else {
                                       form.setValue(
                                         "learningPathIds",
-                                        currentPaths.filter((id) => id !== path.id)
+                                        currentPaths.filter(
+                                          (id) => id !== path.id,
+                                        ),
                                       );
                                     }
                                   }}
                                   className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
                                 />
-                                <label htmlFor={`path-${path.id}`} className="text-sm font-medium">
+                                <label
+                                  htmlFor={`path-${path.id}`}
+                                  className="text-sm font-medium"
+                                >
                                   {path.title}
                                 </label>
                               </div>
                             ))}
                           </div>
                         ) : (
-                          <p className="text-sm italic text-muted-foreground">No learning paths available</p>
+                          <p className="text-sm italic text-muted-foreground">
+                            No learning paths available
+                          </p>
                         )}
                       </div>
                     </div>
@@ -649,7 +787,9 @@ export default function AssessmentDetailsPage() {
         <div className="space-y-6">
           <div>
             <h1 className="text-3xl font-bold">{assessment.title}</h1>
-            <p className="text-muted-foreground mt-2">{assessment.description}</p>
+            <p className="text-muted-foreground mt-2">
+              {assessment.description}
+            </p>
           </div>
 
           <div className="grid gap-6 md:grid-cols-3">
@@ -660,7 +800,8 @@ export default function AssessmentDetailsPage() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  {assessment.type.charAt(0).toUpperCase() + assessment.type.slice(1)}
+                  {assessment.type.charAt(0).toUpperCase() +
+                    assessment.type.slice(1)}
                 </div>
               </CardContent>
             </Card>
@@ -680,7 +821,9 @@ export default function AssessmentDetailsPage() {
             <Card>
               <CardHeader className="flex flex-row items-center space-y-0 pb-2">
                 <Target className="mr-2 h-4 w-4" />
-                <CardTitle className="text-sm font-medium">Passing Score</CardTitle>
+                <CardTitle className="text-sm font-medium">
+                  Passing Score
+                </CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
@@ -711,7 +854,11 @@ export default function AssessmentDetailsPage() {
               <CardContent>
                 <div className="flex flex-wrap gap-2">
                   {assessmentSkills.map((skill) => (
-                    <Badge key={skill.id} variant="secondary" className="text-sm">
+                    <Badge
+                      key={skill.id}
+                      variant="secondary"
+                      className="text-sm"
+                    >
                       {skill.name}
                     </Badge>
                   ))}
@@ -733,36 +880,48 @@ export default function AssessmentDetailsPage() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {user?.isAdmin && (
+                {isAllowed && (
                   <div className="flex gap-2 flex-wrap">
                     <AssignAssessmentForm assessmentId={assessment.id} />
-                    
-                    <Button 
-                      variant="outline"
-                      size="sm"
-                      onClick={() => navigate(`/assessment-assignments/${assessment.id}`)}
-                    >
-                      <UserPlus className="mr-2 h-4 w-4" />
-                      View All Assignments
-                    </Button>
+                    {user?.isAdmin && (
+                      <>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            navigate(`/assessment-assignments/${assessment.id}`)
+                          }
+                        >
+                          <UserPlus className="mr-2 h-4 w-4" />
+                          View All Assignments
+                        </Button>
 
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => navigate(`/assessments/${assessment.id}/report`)}
-                    >
-                      <BarChart className="mr-2 h-4 w-4" />
-                      View Reports
-                    </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            navigate(`/assessments/${assessment.id}/report`)
+                          }
+                        >
+                          <BarChart className="mr-2 h-4 w-4" />
+                          View Reports
+                        </Button>
+                      </>
+                    )}
                   </div>
                 )}
-                
+
                 <div className="mt-4">
                   <div className="flex justify-between items-center mb-2">
-                    <h3 className="text-md font-medium">Competencies Assessed</h3>
-                    
+                    <h3 className="text-md font-medium">
+                      Competencies Assessed
+                    </h3>
+
                     {user?.isAdmin && (
-                      <Dialog open={csvImportDialogOpen} onOpenChange={setCsvImportDialogOpen}>
+                      <Dialog
+                        open={csvImportDialogOpen}
+                        onOpenChange={setCsvImportDialogOpen}
+                      >
                         <DialogTrigger asChild>
                           <Button variant="outline" size="sm">
                             <FileUp className="mr-2 h-4 w-4" />
@@ -773,15 +932,15 @@ export default function AssessmentDetailsPage() {
                           <DialogHeader>
                             <DialogTitle>Import Questions from CSV</DialogTitle>
                           </DialogHeader>
-                          <CSVImportForm 
-                            onDataPrepared={handleCsvDataImport} 
-                            isLoading={isImporting} 
+                          <CSVImportForm
+                            onDataPrepared={handleCsvDataImport}
+                            isLoading={isImporting}
                           />
                         </DialogContent>
                       </Dialog>
                     )}
                   </div>
-                  
+
                   {assessment.questions && assessment.questions.length > 0 ? (
                     <div className="border rounded-md overflow-hidden">
                       <Table>
@@ -792,35 +951,55 @@ export default function AssessmentDetailsPage() {
                           </TableRow>
                         </TableHeader>
                         <TableBody>
-                          {Array.isArray(assessment.questions) && 
-                            (showAllQuestions 
-                              ? assessment.questions.map((question: {category?: string; question: string}, index: number) => (
-                                <TableRow key={index}>
-                                  <TableCell className="font-medium">{question.category || 'Uncategorized'}</TableCell>
-                                  <TableCell>{question.question}</TableCell>
-                                </TableRow>
-                              ))
-                              : assessment.questions.slice(0, 5).map((question: {category?: string; question: string}, index: number) => (
-                                <TableRow key={index}>
-                                  <TableCell className="font-medium">{question.category || 'Uncategorized'}</TableCell>
-                                  <TableCell>{question.question}</TableCell>
-                                </TableRow>
-                              ))
-                            )
-                          }
+                          {Array.isArray(assessment.questions) &&
+                            (showAllQuestions
+                              ? assessment.questions.map(
+                                  (
+                                    question: {
+                                      category?: string;
+                                      question: string;
+                                    },
+                                    index: number,
+                                  ) => (
+                                    <TableRow key={index}>
+                                      <TableCell className="font-medium">
+                                        {question.category || "Uncategorized"}
+                                      </TableCell>
+                                      <TableCell>{question.question}</TableCell>
+                                    </TableRow>
+                                  ),
+                                )
+                              : assessment.questions.slice(0, 5).map(
+                                  (
+                                    question: {
+                                      category?: string;
+                                      question: string;
+                                    },
+                                    index: number,
+                                  ) => (
+                                    <TableRow key={index}>
+                                      <TableCell className="font-medium">
+                                        {question.category || "Uncategorized"}
+                                      </TableCell>
+                                      <TableCell>{question.question}</TableCell>
+                                    </TableRow>
+                                  ),
+                                ))}
                         </TableBody>
                       </Table>
                       {assessment.questions.length > 5 && (
                         <div className="py-2 px-4 bg-muted text-center flex justify-center items-center space-x-2">
                           <span className="text-sm">
-                            {showAllQuestions 
-                              ? `Showing all ${assessment.questions.length} questions` 
+                            {showAllQuestions
+                              ? `Showing all ${assessment.questions.length} questions`
                               : `Showing 5 of ${assessment.questions.length} questions`}
                           </span>
-                          <Button 
-                            variant="outline" 
-                            size="sm" 
-                            onClick={() => setShowAllQuestions(!showAllQuestions)}
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                              setShowAllQuestions(!showAllQuestions)
+                            }
                           >
                             {showAllQuestions ? "Show Less" : "View All"}
                           </Button>
@@ -829,10 +1008,13 @@ export default function AssessmentDetailsPage() {
                     </div>
                   ) : (
                     <div className="text-center py-10 border rounded-md bg-muted/10">
-                      <p className="text-muted-foreground mb-4">No assessment questions defined</p>
+                      <p className="text-muted-foreground mb-4">
+                        No assessment questions defined
+                      </p>
                       {user?.isAdmin && (
                         <p className="text-sm text-muted-foreground">
-                          Use the "Import Questions" button to add questions from a CSV file
+                          Use the "Import Questions" button to add questions
+                          from a CSV file
                         </p>
                       )}
                     </div>
@@ -841,12 +1023,27 @@ export default function AssessmentDetailsPage() {
               </div>
             </CardContent>
           </Card>
-          
+
           {assessment.type === "external" && assessment.externalLink && (
             <Card>
               <CardHeader>
                 <div className="flex items-center">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2 h-5 w-5"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="mr-2 h-5 w-5"
+                  >
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                    <polyline points="15 3 21 3 21 9"></polyline>
+                    <line x1="10" y1="14" x2="21" y2="3"></line>
+                  </svg>
                   <CardTitle>External Assessment</CardTitle>
                 </div>
                 <CardDescription>
@@ -856,77 +1053,138 @@ export default function AssessmentDetailsPage() {
               <CardContent className="space-y-4">
                 <div className="flex flex-col">
                   <div className="text-sm font-medium mb-2">External URL</div>
-                  <a href={assessment.externalLink} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline flex items-center text-sm">
+                  <a
+                    href={assessment.externalLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-blue-500 hover:underline flex items-center text-sm"
+                  >
                     {assessment.externalLink}
-                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="ml-1"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="ml-1"
+                    >
+                      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                      <polyline points="15 3 21 3 21 9"></polyline>
+                      <line x1="10" y1="14" x2="21" y2="3"></line>
+                    </svg>
                   </a>
                 </div>
-                
-                <Button 
-                  className="w-full bg-green-600 hover:bg-green-700" 
+
+                <Button
+                  className="w-full bg-green-600 hover:bg-green-700"
                   onClick={() => {
                     // Get assignment data from the API and redirect via our centralized component
                     toast({
                       title: "Finding assignment details...",
-                      description: "Preparing to launch the external assessment."
+                      description:
+                        "Preparing to launch the external assessment.",
                     });
                     // Fetch active assignment for this assessment and the current user
-                    apiRequest(`/api/assessment-assignments/by-assessment/${assessment.id}`)
-                      .then(response => {
-                        if (response.success && response.data && response.data.length > 0) {
+                    apiRequest(
+                      `/api/assessment-assignments/by-assessment/${assessment.id}`,
+                    )
+                      .then((response) => {
+                        if (
+                          response.success &&
+                          response.data &&
+                          response.data.length > 0
+                        ) {
                           const assignment = response.data[0]; // Use the first available assignment
                           navigate(`/external-assessment/${assignment.id}`);
                         } else {
                           // Fallback if no assignment exists
                           toast({
                             title: "No active assignment found",
-                            description: "Creating a new assignment for this assessment.",
-                            variant: "default"
+                            description:
+                              "Creating a new assignment for this assessment.",
+                            variant: "default",
                           });
                           // Create a new assignment and then redirect
                           apiRequest(`/api/assessment-assignments`, {
                             method: "POST",
                             body: JSON.stringify({
                               assessmentId: assessment.id,
-                              assignedToUserId: user?.id
-                            })
-                          }).then(assignResponse => {
+                              assignedToUserId: user?.id,
+                            }),
+                          }).then((assignResponse) => {
                             if (assignResponse.success && assignResponse.data) {
-                              navigate(`/external-assessment/${assignResponse.data.id}`);
+                              navigate(
+                                `/external-assessment/${assignResponse.data.id}`,
+                              );
                             } else {
                               toast({
                                 title: "Error",
-                                description: "Could not create assignment. Opening direct link instead.",
-                                variant: "destructive"
+                                description:
+                                  "Could not create assignment. Opening direct link instead.",
+                                variant: "destructive",
                               });
                               window.open(assessment.externalLink, "_blank");
                             }
                           });
                         }
                       })
-                      .catch(err => {
+                      .catch((err) => {
                         console.error("Error finding assignment:", err);
                         toast({
                           title: "Error",
-                          description: "Could not find or create assignment. Opening direct link instead.",
-                          variant: "destructive"
+                          description:
+                            "Could not find or create assignment. Opening direct link instead.",
+                          variant: "destructive",
                         });
                         window.open(assessment.externalLink, "_blank");
                       });
                   }}
                 >
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="mr-2"
+                  >
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                    <polyline points="15 3 21 3 21 9"></polyline>
+                    <line x1="10" y1="14" x2="21" y2="3"></line>
+                  </svg>
                   Start Assessment
                 </Button>
               </CardContent>
             </Card>
           )}
-          
+
           {assessmentLearningPaths.length > 0 && (
             <Card>
               <CardHeader>
                 <div className="flex items-center">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2 h-5 w-5"><path d="M14 9l6 6-6 6"></path><path d="M4 4l6 6-6 6"></path></svg>
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="mr-2 h-5 w-5"
+                  >
+                    <path d="M14 9l6 6-6 6"></path>
+                    <path d="M4 4l6 6-6 6"></path>
+                  </svg>
                   <CardTitle>Learning Paths</CardTitle>
                 </div>
                 <CardDescription>
@@ -936,10 +1194,16 @@ export default function AssessmentDetailsPage() {
               <CardContent>
                 <div className="space-y-2">
                   {assessmentLearningPaths.map((path) => (
-                    <div key={path.id} className="p-3 rounded-md border flex items-center justify-between">
+                    <div
+                      key={path.id}
+                      className="p-3 rounded-md border flex items-center justify-between"
+                    >
                       <div>
                         <h3 className="font-medium">{path.title}</h3>
-                        <p className="text-sm text-muted-foreground">{path.description.substring(0, 100)}{path.description.length > 100 ? '...' : ''}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {path.description.substring(0, 100)}
+                          {path.description.length > 100 ? "..." : ""}
+                        </p>
                       </div>
                       <Button
                         variant="ghost"
@@ -954,7 +1218,7 @@ export default function AssessmentDetailsPage() {
               </CardContent>
             </Card>
           )}
-          
+
           {assessment.is360Assessment && (
             <Card className="mt-6">
               <CardHeader>
@@ -970,28 +1234,38 @@ export default function AssessmentDetailsPage() {
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <h3 className="text-sm font-medium text-muted-foreground mb-1">Maximum Respondents</h3>
-                      <p className="text-lg font-medium">{assessment.maxRespondents || 'Not specified'}</p>
+                      <h3 className="text-sm font-medium text-muted-foreground mb-1">
+                        Maximum Respondents
+                      </h3>
+                      <p className="text-lg font-medium">
+                        {assessment.maxRespondents || "Not specified"}
+                      </p>
                     </div>
                     <div>
-                      <h3 className="text-sm font-medium text-muted-foreground mb-1">Response Deadline</h3>
+                      <h3 className="text-sm font-medium text-muted-foreground mb-1">
+                        Response Deadline
+                      </h3>
                       <p className="text-lg font-medium">
-                        {assessment.responseDeadline 
-                          ? new Date(assessment.responseDeadline).toLocaleDateString() 
-                          : 'No deadline'}
+                        {assessment.responseDeadline
+                          ? new Date(
+                              assessment.responseDeadline,
+                            ).toLocaleDateString()
+                          : "No deadline"}
                       </p>
                     </div>
                   </div>
-                  
+
                   {user?.isAdmin && (
                     <div className="mt-4 space-x-2">
                       {/* Primary action - Assign to Employee */}
                       <AssignAssessmentForm assessmentId={assessment.id} />
-                      
+
                       {/* Secondary action - View all assignments */}
-                      <Button 
+                      <Button
                         variant="outline"
-                        onClick={() => navigate(`/assessment-assignments/${assessment.id}`)}
+                        onClick={() =>
+                          navigate(`/assessment-assignments/${assessment.id}`)
+                        }
                       >
                         <UserPlus className="mr-2 h-4 w-4" />
                         View All Assignments
@@ -1002,7 +1276,10 @@ export default function AssessmentDetailsPage() {
                         onClick={() => {
                           // This is an admin-only API endpoint, not an external assessment
                           // It's okay to use window.open directly here since it's not part of the external assessment flow
-                          window.open(`/api/assessments-360/init-template`, '_blank')
+                          window.open(
+                            `/api/assessments-360/init-template`,
+                            "_blank",
+                          );
                         }}
                       >
                         <Send className="mr-2 h-4 w-4" />
@@ -1010,13 +1287,18 @@ export default function AssessmentDetailsPage() {
                       </Button>
                     </div>
                   )}
-                  
+
                   <div className="mt-6">
                     <div className="flex justify-between items-center mb-2">
-                      <h3 className="text-md font-medium">Competencies Assessed</h3>
-                      
+                      <h3 className="text-md font-medium">
+                        Competencies Assessed
+                      </h3>
+
                       {user?.isAdmin && (
-                        <Dialog open={csvImportDialogOpen} onOpenChange={setCsvImportDialogOpen}>
+                        <Dialog
+                          open={csvImportDialogOpen}
+                          onOpenChange={setCsvImportDialogOpen}
+                        >
                           <DialogTrigger asChild>
                             <Button variant="outline" size="sm">
                               <FileUp className="mr-2 h-4 w-4" />
@@ -1025,43 +1307,62 @@ export default function AssessmentDetailsPage() {
                           </DialogTrigger>
                           <DialogContent className="max-w-2xl">
                             <DialogHeader>
-                              <DialogTitle>Import Questions from CSV</DialogTitle>
+                              <DialogTitle>
+                                Import Questions from CSV
+                              </DialogTitle>
                             </DialogHeader>
-                            <CSVImportForm 
-                              onDataPrepared={handleCsvDataImport} 
-                              isLoading={isImporting} 
+                            <CSVImportForm
+                              onDataPrepared={handleCsvDataImport}
+                              isLoading={isImporting}
                             />
                           </DialogContent>
                         </Dialog>
                       )}
                     </div>
-                    
+
                     {assessment.questions && assessment.questions.length > 0 ? (
                       <div>
                         <div className="mb-4">
-                          <h4 className="text-sm font-medium mb-2">Response Scale</h4>
+                          <h4 className="text-sm font-medium mb-2">
+                            Response Scale
+                          </h4>
                           <div className="flex items-center justify-between px-4 py-2 bg-muted/30 rounded-md">
-                            <span className="text-xs"><strong>1:</strong> Strongly Disagree</span>
-                            <span className="text-xs"><strong>2:</strong> Disagree</span>
-                            <span className="text-xs"><strong>3:</strong> Neutral</span>
-                            <span className="text-xs"><strong>4:</strong> Agree</span>
-                            <span className="text-xs"><strong>5:</strong> Strongly Agree</span>
+                            <span className="text-xs">
+                              <strong>1:</strong> Strongly Disagree
+                            </span>
+                            <span className="text-xs">
+                              <strong>2:</strong> Disagree
+                            </span>
+                            <span className="text-xs">
+                              <strong>3:</strong> Neutral
+                            </span>
+                            <span className="text-xs">
+                              <strong>4:</strong> Agree
+                            </span>
+                            <span className="text-xs">
+                              <strong>5:</strong> Strongly Agree
+                            </span>
                           </div>
                         </div>
-                        
+
                         {/* Import and use the LikertScaleQuestionnaire component */}
-                        <LikertScaleQuestionnaire 
+                        <LikertScaleQuestionnaire
                           questions={assessment.questions}
                           showAll={showAllQuestions}
-                          onToggleShowAll={() => setShowAllQuestions(!showAllQuestions)}
+                          onToggleShowAll={() =>
+                            setShowAllQuestions(!showAllQuestions)
+                          }
                         />
                       </div>
                     ) : (
                       <div className="text-center py-10 border rounded-md bg-muted/10">
-                        <p className="text-muted-foreground mb-4">No assessment questions defined</p>
+                        <p className="text-muted-foreground mb-4">
+                          No assessment questions defined
+                        </p>
                         {user?.isAdmin && (
                           <p className="text-sm text-muted-foreground">
-                            Use the "Import Questions" button to add questions from a CSV file
+                            Use the "Import Questions" button to add questions
+                            from a CSV file
                           </p>
                         )}
                       </div>

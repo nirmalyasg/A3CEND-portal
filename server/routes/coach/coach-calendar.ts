@@ -273,6 +273,7 @@ coachCalendarRouter.get(
         status: slot.status,
         slotType: slot.slotType,
         source: "calendar",
+        metadata: slot.metadata
       }));
 
       res.json({

@@ -1,17 +1,16 @@
-import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Grid } from '@/components/ui/grid';
-import AssignedCoacheesList from './assigned-coachees-list';
-import CoacheeSessionsList from './coachee-sessions-list';
-import { User } from '@shared/schema';
-import { Button } from '@/components/ui/button';
+import React, { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Grid } from "@/components/ui/grid";
+import AssignedCoacheesList, { CoacheeDetails } from "./assigned-coachees-list";
+import CoacheeSessionsList from "./coachee-sessions-list";
+import { User } from "@shared/schema";
+import { Button } from "@/components/ui/button";
 
 interface ApiResponse<T> {
   success: boolean;
   data: T;
   message?: string;
 }
-
 
 interface CoachLearnerAssignment {
   id: number;
@@ -66,36 +65,46 @@ interface CoacheesTabProps {
   coachSessions: CoachSession[] | null;
 }
 
-export default function CoacheesTab({ coachProfile, coachSessions }: CoacheesTabProps) {
+export default function CoacheesTab({
+  coachProfile,
+  coachSessions,
+}: CoacheesTabProps) {
   // If coach profile isn't loaded, we can't get the coach ID
   if (!coachProfile) {
     return <div>Loading coach profile...</div>;
   }
 
   // State for the selected learner
-  const [selectedLearnerId, setSelectedLearnerId] = useState<number | undefined>(undefined);
+  const [selectedLearnerId, setSelectedLearnerId] = useState<
+    number | undefined
+  >(undefined);
 
   // Fetch the coach's assigned learners
   const {
     data: assignmentsResponse,
     isLoading: assignmentsLoading,
-    error: assignmentsError
+    error: assignmentsError,
   } = useQuery<ApiResponse<CoachLearnerAssignment[]>>({
     queryKey: [`/api/coaches/${coachProfile.id}/assigned-learners`],
-    enabled: !!coachProfile.id
+    enabled: !!coachProfile.id,
   });
 
   // Extract the assignments data
-  const assignments = assignmentsResponse?.success ? assignmentsResponse.data : [];
+  const assignments = assignmentsResponse?.success
+    ? assignmentsResponse.data
+    : [];
 
   // Handle selecting a specific learner
   const handleSelectLearner = (learnerId: number) => {
-    setSelectedLearnerId(learnerId === selectedLearnerId ? undefined : learnerId);
+    setSelectedLearnerId(
+      learnerId === selectedLearnerId ? undefined : learnerId,
+    );
   };
 
   // Get the selected learner name for display
-  const selectedLearnerName = selectedLearnerId 
-    ? assignments.find(a => a.learnerId === selectedLearnerId)?.learner?.displayName 
+  const selectedLearnerName = selectedLearnerId
+    ? assignments.find((a) => a.learnerId === selectedLearnerId)?.learner
+        ?.displayName
     : undefined;
 
   return (
@@ -103,18 +112,20 @@ export default function CoacheesTab({ coachProfile, coachSessions }: CoacheesTab
       <div className="flex flex-col md:flex-row justify-between md:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold">
-            {selectedLearnerName ? `Coachee: ${selectedLearnerName}` : 'My Coachees'}
+            {selectedLearnerName
+              ? `Coachee: ${selectedLearnerName}`
+              : "My Coachees"}
           </h1>
           <p className="text-muted-foreground">
-            {selectedLearnerName 
-              ? `View goals and sessions for ${selectedLearnerName}`
-              : 'View and manage your assigned coachees and their coaching sessions.'}
+            {selectedLearnerName
+              ? `Goals and sessions for ${selectedLearnerName}`
+              : "View and manage your assigned coachees and their coaching sessions."}
           </p>
         </div>
-        
+
         {selectedLearnerName && (
-          <Button 
-            variant="outline" 
+          <Button
+            variant="outline"
             onClick={() => setSelectedLearnerId(undefined)}
           >
             Back to All Coachees
@@ -123,23 +134,36 @@ export default function CoacheesTab({ coachProfile, coachSessions }: CoacheesTab
       </div>
 
       <div className="space-y-6">
-        <Grid columns={2} className="gap-6">
+        <Grid columns={1} className="gap-6">
           {/* Assigned Coachees List */}
-          <AssignedCoacheesList 
-            coachId={coachProfile.id} 
-            onSelectLearner={handleSelectLearner}
-            selectedLearnerId={selectedLearnerId}
-          />
-
-          {/* Sessions with Coachees */}
-          <CoacheeSessionsList 
-            coachId={coachProfile.id} 
-            sessions={coachSessions || []}
-            assignments={assignments}
-            isLoading={assignmentsLoading} 
-            error={assignmentsError}
-            selectedLearnerId={selectedLearnerId}
-          />
+          {selectedLearnerId ? (
+            <div className="space-y-6">
+              <CoacheeDetails
+                coachId={coachProfile.id}
+                selectedLearnerId={selectedLearnerId}
+              />
+              {/* Sessions with Coachees */}
+              <CoacheeSessionsList
+                coachId={coachProfile.id}
+                sessions={
+                  coachSessions?.filter((s) => s.userId === selectedLearnerId) ||
+                  []
+                }
+                assignments={assignments?.filter(
+                  (a) => a.learnerId === selectedLearnerId,
+                )}
+                isLoading={assignmentsLoading}
+                error={assignmentsError}
+                selectedLearnerId={selectedLearnerId}
+              />
+            </div>
+          ) : (
+            <AssignedCoacheesList
+              coachId={coachProfile.id}
+              onSelectLearner={handleSelectLearner}
+              selectedLearnerId={selectedLearnerId}
+            />
+          )}
         </Grid>
       </div>
     </div>

@@ -30,6 +30,17 @@ router.get('/profile', requireCoach, async (req, res) => {
         // Keep the S3 key if we can't generate a signed URL
       }
     }
+    if (coach.coverImage) {
+      try {
+        const signedUrl = await generateSignedUrl(coach.coverImage);
+        console.log('[Coach Profile] Generated signed URL for cover image:', signedUrl);
+        // Update the coach object with the signed URL
+        coach.coverImage = signedUrl;
+      } catch (urlError) {
+        console.error('[Coach Profile] Error generating signed URL for cover image:', urlError);
+        // Keep the S3 key if we can't generate a signed URL
+      }
+    }
     
     return res.json({
       success: true,
@@ -69,6 +80,18 @@ router.patch('/profile', requireCoach, async (req, res) => {
         updatedCoach.profileImage = signedUrl;
       } catch (urlError) {
         console.error('[Coach Profile] Error generating signed URL for updated profile image:', urlError);
+        // Keep the S3 key if we can't generate a signed URL
+      }
+    }
+    // If coach has a profile image, generate a signed URL for it
+    if (updatedCoach.coverimage) {
+      try {
+        const signedUrl = await generateSignedUrl(updatedCoach.coverimage);
+        console.log('[Coach Profile] Generated signed URL for updated cover image:', signedUrl);
+        // Update the coach object with the signed URL
+        updatedCoach.coverimage = signedUrl;
+      } catch (urlError) {
+        console.error('[Coach Profile] Error generating signed URL for updated cover image:', urlError);
         // Keep the S3 key if we can't generate a signed URL
       }
     }

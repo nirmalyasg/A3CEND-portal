@@ -1,12 +1,12 @@
 import { Router, Request, Response } from "express";
 import { storage } from "../storage";
 import { eq, inArray } from "drizzle-orm";
-import { 
-  LearningPath, 
-  hrmsProfiles, 
-  employeeCohorts, 
+import {
+  LearningPath,
+  hrmsProfiles,
+  employeeCohorts,
   learningPaths,
-  insertLearningPathComponentProgressSchema 
+  insertLearningPathComponentProgressSchema,
 } from "@shared/schema";
 import { db } from "../db";
 
@@ -31,7 +31,7 @@ router.get("/", async (req, res) => {
     }
 
     // If admin, return all paths
-    if (req.user.isAdmin) {
+    if (req.user.isAdmin || req.user?.userType === "coach") {
       const learningPaths = await storage.getAllLearningPaths();
       return res.json(learningPaths);
     }
@@ -41,9 +41,9 @@ router.get("/", async (req, res) => {
     return res.json(assignedPaths);
   } catch (error) {
     console.error("Error fetching learning paths:", error);
-    return res.status(500).json({ 
+    return res.status(500).json({
       message: "Failed to fetch learning paths",
-      error: error instanceof Error ? error.message : 'Unknown error'
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 });
@@ -65,9 +65,9 @@ router.get("/assigned/:userId", async (req, res) => {
     return res.json(assignedPaths);
   } catch (error) {
     console.error("Error fetching assigned learning paths:", error);
-    return res.status(500).json({ 
+    return res.status(500).json({
       message: "Failed to fetch assigned learning paths",
-      error: error instanceof Error ? error.message : 'Unknown error'
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 });
@@ -88,7 +88,7 @@ router.get("/components/:userId", async (req, res) => {
     console.error("Error fetching user learning path components:", error);
     return res.status(500).json({
       message: "Failed to fetch learning path components",
-      error: error instanceof Error ? error.message : 'Unknown error'
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 });
@@ -98,13 +98,18 @@ router.get("/:id", async (req, res) => {
   try {
     const pathId = parseInt(req.params.id);
     console.log(`Fetching learning path with ID: ${pathId}`);
-    
+
     const path = await storage.getLearningPath(pathId);
-    console.log(`Learning path found:`, path ? { 
-      id: path.id, 
-      title: path.title,
-      components: path.components 
-    } : 'Not found');
+    console.log(
+      `Learning path found:`,
+      path
+        ? {
+            id: path.id,
+            title: path.title,
+            components: path.components,
+          }
+        : "Not found",
+    );
 
     if (!path) {
       return res.status(404).json({ message: "Learning path not found" });
@@ -114,37 +119,47 @@ router.get("/:id", async (req, res) => {
     console.log(`Fetching components and assignments for path ${pathId}`);
     const [components, assignments] = await Promise.all([
       storage.getLearningPathComponents(pathId),
-      req.user?.isAdmin ? storage.getLearningPathAssignments(parseInt(req.params.id)) : Promise.resolve(null)
+      req.user?.isAdmin
+        ? storage.getLearningPathAssignments(parseInt(req.params.id))
+        : Promise.resolve(null),
     ]);
-    
+
     console.log(`Components found:`, {
       courses: components.courses.length,
       webinars: components.webinars.length,
       assessments: components.assessments.length,
-      coachingTopics: components.coachingTopics.length
+      coachingTopics: components.coachingTopics.length,
     });
-    
-    console.log(`Assignments found:`, assignments ? {
-      employeeAssignments: assignments.employeeAssignments.length,
-      cohortAssignments: assignments.cohortAssignments.length
-    } : 'None (not admin)');
+
+    console.log(
+      `Assignments found:`,
+      assignments
+        ? {
+            employeeAssignments: assignments.employeeAssignments.length,
+            cohortAssignments: assignments.cohortAssignments.length,
+          }
+        : "None (not admin)",
+    );
 
     // Create the response data
     const responseData = {
       ...path,
       componentDetails: components,
-      assignments: assignments || { employeeAssignments: [], cohortAssignments: [] }
+      assignments: assignments || {
+        employeeAssignments: [],
+        cohortAssignments: [],
+      },
     };
-    
+
     console.log(`Sending response with components and details`);
-    
+
     // Return complete path data
     return res.json(responseData);
   } catch (error) {
     console.error("Error fetching learning path:", error);
     return res.status(500).json({
       message: "Failed to fetch learning path details",
-      error: error instanceof Error ? error.message : 'Unknown error'
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 });
@@ -158,16 +173,19 @@ router.post("/", async (req, res) => {
 
     const data = req.body;
     console.log("Creating learning path with data:", data);
-    
+
     const newPath = await storage.createLearningPath(data);
-    console.log("Learning path created:", { id: newPath.id, title: newPath.title });
-    
+    console.log("Learning path created:", {
+      id: newPath.id,
+      title: newPath.title,
+    });
+
     return res.status(201).json(newPath);
   } catch (error) {
     console.error("Error creating learning path:", error);
     return res.status(500).json({
       message: "Failed to create learning path",
-      error: error instanceof Error ? error.message : 'Unknown error'
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 });
@@ -181,24 +199,27 @@ router.patch("/:id", async (req, res) => {
 
     const pathId = parseInt(req.params.id);
     const data = req.body;
-    
+
     console.log(`Updating learning path ${pathId} with data:`, data);
-    
+
     // Ensure the learning path exists
     const existingPath = await storage.getLearningPath(pathId);
     if (!existingPath) {
       return res.status(404).json({ message: "Learning path not found" });
     }
-    
+
     const updated = await storage.updateLearningPath(pathId, data);
-    console.log("Learning path updated:", { id: updated.id, title: updated.title });
-    
+    console.log("Learning path updated:", {
+      id: updated.id,
+      title: updated.title,
+    });
+
     return res.json(updated);
   } catch (error) {
     console.error("Error updating learning path:", error);
     return res.status(500).json({
       message: "Failed to update learning path",
-      error: error instanceof Error ? error.message : 'Unknown error'
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 });
@@ -213,9 +234,11 @@ router.post("/:id/assign", async (req, res) => {
     const pathId = parseInt(req.params.id);
     console.log("Full request body:", JSON.stringify(req.body));
     const { assignType, assigneeId, dueDate } = req.body;
-    
-    console.log(`Assigning learning path ${pathId} to ${assignType} ${assigneeId}, dueDate: ${dueDate}`);
-    
+
+    console.log(
+      `Assigning learning path ${pathId} to ${assignType} ${assigneeId}, dueDate: ${dueDate}`,
+    );
+
     // Ensure the learning path exists
     const existingPath = await storage.getLearningPath(pathId);
     if (!existingPath) {
@@ -223,7 +246,7 @@ router.post("/:id/assign", async (req, res) => {
     }
 
     let assignment;
-    
+
     if (assignType === "employee") {
       console.log(`Looking up employee with id: ${assigneeId}`);
       // Get employee record to verify it exists
@@ -232,17 +255,19 @@ router.post("/:id/assign", async (req, res) => {
         .from(hrmsProfiles)
         .where(eq(hrmsProfiles.id, assigneeId))
         .limit(1);
-      
+
       console.log(`Employee lookup result:`, employee);
-      
+
       if (!employee || employee.length === 0) {
         console.log(`Employee with id ${assigneeId} not found`);
         return res.status(404).json({ message: "Employee not found" });
       }
-      
+
       // Make sure we have the correct employee ID format
-      console.log(`Preparing to assign learning path to employee with employee ID: ${employee[0].employeeId}`);
-      
+      console.log(
+        `Preparing to assign learning path to employee with employee ID: ${employee[0].employeeId}`,
+      );
+
       assignment = await storage.assignLearningPathToEmployee({
         learningPathId: pathId,
         employeeId: employee[0].employeeId,
@@ -250,10 +275,13 @@ router.post("/:id/assign", async (req, res) => {
         dueDate: dueDate ? new Date(dueDate) : null,
         status: "in_progress",
         progress: 0,
-        completedAt: null
+        completedAt: null,
       });
-      
-      console.log(`Learning path assigned to employee ${employee[0].employeeId}:`, assignment);
+
+      console.log(
+        `Learning path assigned to employee ${employee[0].employeeId}:`,
+        assignment,
+      );
     } else if (assignType === "cohort") {
       console.log(`Looking up cohort with id: ${assigneeId}`);
       // Get cohort record to verify it exists
@@ -262,50 +290,60 @@ router.post("/:id/assign", async (req, res) => {
         .from(employeeCohorts)
         .where(eq(employeeCohorts.id, assigneeId))
         .limit(1);
-      
+
       console.log(`Cohort lookup result:`, cohort);
-      
+
       if (!cohort || cohort.length === 0) {
         console.log(`Cohort with id ${assigneeId} not found`);
         return res.status(404).json({ message: "Cohort not found" });
       }
-      
+
       // Make sure we have the correct cohort ID format before assigning
-      console.log(`Preparing to assign learning path to cohort with ID: ${assigneeId}, type: ${typeof assigneeId}`);
-      
+      console.log(
+        `Preparing to assign learning path to cohort with ID: ${assigneeId}, type: ${typeof assigneeId}`,
+      );
+
       // Convert the assigneeId to a number if it isn't already
-      const cohortIdNum = typeof assigneeId === 'string' ? parseInt(assigneeId) : assigneeId;
-      
+      const cohortIdNum =
+        typeof assigneeId === "string" ? parseInt(assigneeId) : assigneeId;
+
       assignment = await storage.assignLearningPathToCohort({
         learningPathId: pathId,
         cohortId: cohortIdNum,
         assignedAt: new Date(),
         dueDate: dueDate ? new Date(dueDate) : null,
       });
-      
-      console.log(`Learning path assigned to cohort ${assigneeId}:`, assignment);
+
+      console.log(
+        `Learning path assigned to cohort ${assigneeId}:`,
+        assignment,
+      );
     } else {
-      return res.status(400).json({ message: "Invalid assignment type. Must be 'employee' or 'cohort'" });
+      return res
+        .status(400)
+        .json({
+          message: "Invalid assignment type. Must be 'employee' or 'cohort'",
+        });
     }
-    
+
     return res.status(201).json({ success: true, assignment });
   } catch (error) {
     console.error("Error assigning learning path:", error);
-    
+
     // Log more detailed information about the request
     console.error("Request details:", {
       pathId: req.body.pathId,
       assignType: req.body.assignType,
       assigneeId: req.body.assigneeId,
       dueDate: req.body.dueDate,
-      assigneeIdType: typeof req.body.assigneeId
+      assigneeIdType: typeof req.body.assigneeId,
     });
-    
+
     // Provide more detailed error message
     return res.status(500).json({
       message: "Failed to assign learning path",
-      error: error instanceof Error ? error.message : 'Unknown error',
-      details: JSON.stringify(error)
+      error: error instanceof Error ? error.message : "Unknown error",
+      details: JSON.stringify(error),
     });
   }
 });
@@ -318,39 +356,51 @@ router.post("/assign", async (req: Request, res: Response) => {
     }
 
     const { pathId, assignType, assigneeId, dueDate } = req.body;
-    
+
     // Convert IDs to the right format and ensure they're valid numbers
-    const learningPathId = typeof pathId === 'string' ? parseInt(pathId, 10) : pathId;
-    const assigneeIdValue = typeof assigneeId === 'string' ? parseInt(assigneeId, 10) : assigneeId;
-    
-    console.log(`Assigning learning path with ID ${learningPathId} (type: ${typeof learningPathId}) to ${assignType} ${assigneeIdValue}, dueDate: ${dueDate}`);
-    
+    const learningPathId =
+      typeof pathId === "string" ? parseInt(pathId, 10) : pathId;
+    const assigneeIdValue =
+      typeof assigneeId === "string" ? parseInt(assigneeId, 10) : assigneeId;
+
+    console.log(
+      `Assigning learning path with ID ${learningPathId} (type: ${typeof learningPathId}) to ${assignType} ${assigneeIdValue}, dueDate: ${dueDate}`,
+    );
+
     // Verify we have a valid numeric ID
     if (isNaN(learningPathId) || learningPathId <= 0) {
-      console.error(`Invalid learning path ID: ${pathId}, converted to ${learningPathId}`);
-      return res.status(400).json({ message: `Invalid learning path ID: ${pathId}` });
+      console.error(
+        `Invalid learning path ID: ${pathId}, converted to ${learningPathId}`,
+      );
+      return res
+        .status(400)
+        .json({ message: `Invalid learning path ID: ${pathId}` });
     }
-    
+
     console.log(`Looking up learning path with ID: ${learningPathId}`);
-    
+
     // Ensure the learning path exists by querying database directly for more reliable results
     const existingPaths = await db
       .select()
       .from(learningPaths)
       .where(eq(learningPaths.id, learningPathId));
-      
-    console.log(`Found ${existingPaths.length} learning paths with ID ${learningPathId}`);
-      
+
+    console.log(
+      `Found ${existingPaths.length} learning paths with ID ${learningPathId}`,
+    );
+
     if (!existingPaths || existingPaths.length === 0) {
-      console.error(`Learning path with ID ${learningPathId} not found in database`);
+      console.error(
+        `Learning path with ID ${learningPathId} not found in database`,
+      );
       return res.status(404).json({ message: "Learning path not found" });
     }
-    
+
     // Use the found learning path
     const existingPath = existingPaths[0];
 
     let assignment;
-    
+
     if (assignType === "employee") {
       console.log(`Looking up employee with id: ${assigneeIdValue}`);
       // Get employee record to verify it exists
@@ -359,17 +409,19 @@ router.post("/assign", async (req: Request, res: Response) => {
         .from(hrmsProfiles)
         .where(eq(hrmsProfiles.id, assigneeIdValue))
         .limit(1);
-      
+
       console.log(`Employee lookup result:`, employee);
-      
+
       if (!employee || employee.length === 0) {
         console.log(`Employee with id ${assigneeIdValue} not found`);
         return res.status(404).json({ message: "Employee not found" });
       }
-      
+
       // Make sure we have the correct employee ID format
-      console.log(`Preparing to assign learning path to employee with employee ID: ${employee[0].employeeId}`);
-      
+      console.log(
+        `Preparing to assign learning path to employee with employee ID: ${employee[0].employeeId}`,
+      );
+
       assignment = await storage.assignLearningPathToEmployee({
         learningPathId: learningPathId,
         employeeId: employee[0].employeeId,
@@ -377,10 +429,13 @@ router.post("/assign", async (req: Request, res: Response) => {
         dueDate: dueDate ? new Date(dueDate) : null,
         status: "in_progress",
         progress: 0,
-        completedAt: null
+        completedAt: null,
       });
-      
-      console.log(`Learning path assigned to employee ${employee[0].employeeId}:`, assignment);
+
+      console.log(
+        `Learning path assigned to employee ${employee[0].employeeId}:`,
+        assignment,
+      );
     } else if (assignType === "cohort") {
       console.log(`Looking up cohort with id: ${assigneeIdValue}`);
       // Get cohort record to verify it exists
@@ -389,47 +444,56 @@ router.post("/assign", async (req: Request, res: Response) => {
         .from(employeeCohorts)
         .where(eq(employeeCohorts.id, assigneeIdValue))
         .limit(1);
-      
+
       console.log(`Cohort lookup result:`, cohort);
-      
+
       if (!cohort || cohort.length === 0) {
         console.log(`Cohort with id ${assigneeIdValue} not found`);
         return res.status(404).json({ message: "Cohort not found" });
       }
-      
+
       // Make sure we have the correct cohort ID format before assigning
-      console.log(`Preparing to assign learning path to cohort with ID: ${assigneeIdValue}, type: ${typeof assigneeIdValue}`);
-      
+      console.log(
+        `Preparing to assign learning path to cohort with ID: ${assigneeIdValue}, type: ${typeof assigneeIdValue}`,
+      );
+
       assignment = await storage.assignLearningPathToCohort({
         learningPathId: learningPathId,
         cohortId: assigneeIdValue,
         assignedAt: new Date(),
         dueDate: dueDate ? new Date(dueDate) : null,
       });
-      
-      console.log(`Learning path assigned to cohort ${assigneeIdValue}:`, assignment);
+
+      console.log(
+        `Learning path assigned to cohort ${assigneeIdValue}:`,
+        assignment,
+      );
     } else {
-      return res.status(400).json({ message: "Invalid assignment type. Must be 'employee' or 'cohort'" });
+      return res
+        .status(400)
+        .json({
+          message: "Invalid assignment type. Must be 'employee' or 'cohort'",
+        });
     }
-    
+
     return res.status(201).json({ success: true, assignment });
   } catch (error) {
     console.error("Error assigning learning path:", error);
-    
+
     // Log more detailed information about the request
     console.error("Request details:", {
       pathId: req.body.pathId,
       assignType: req.body.assignType,
       assigneeId: req.body.assigneeId,
       dueDate: req.body.dueDate,
-      assigneeIdType: typeof req.body.assigneeId
+      assigneeIdType: typeof req.body.assigneeId,
     });
-    
+
     // Provide more detailed error message
     return res.status(500).json({
       message: "Failed to assign learning path",
-      error: error instanceof Error ? error.message : 'Unknown error',
-      details: JSON.stringify(error)
+      error: error instanceof Error ? error.message : "Unknown error",
+      details: JSON.stringify(error),
     });
   }
 });
@@ -442,39 +506,52 @@ router.post("/assign-multiple", async (req: Request, res: Response) => {
     }
 
     const { pathId, employeeIds, dueDate } = req.body;
-    
+
     // Convert path ID to the right format and ensure it's a valid number
-    const learningPathId = typeof pathId === 'string' ? parseInt(pathId, 10) : pathId;
-    
-    console.log(`Assigning learning path with ID ${learningPathId} to multiple employees: ${employeeIds.length} employees, dueDate: ${dueDate}`);
-    
+    const learningPathId =
+      typeof pathId === "string" ? parseInt(pathId, 10) : pathId;
+
+    console.log(
+      `Assigning learning path with ID ${learningPathId} to multiple employees: ${employeeIds.length} employees, dueDate: ${dueDate}`,
+    );
+
     // Verify we have a valid numeric ID
     if (isNaN(learningPathId) || learningPathId <= 0) {
-      console.error(`Invalid learning path ID: ${pathId}, converted to ${learningPathId}`);
-      return res.status(400).json({ message: `Invalid learning path ID: ${pathId}` });
+      console.error(
+        `Invalid learning path ID: ${pathId}, converted to ${learningPathId}`,
+      );
+      return res
+        .status(400)
+        .json({ message: `Invalid learning path ID: ${pathId}` });
     }
-    
+
     // Verify we have valid employee IDs
     if (!Array.isArray(employeeIds) || employeeIds.length === 0) {
-      console.error('No employee IDs provided or invalid format');
-      return res.status(400).json({ message: "Please provide at least one employee ID" });
+      console.error("No employee IDs provided or invalid format");
+      return res
+        .status(400)
+        .json({ message: "Please provide at least one employee ID" });
     }
-    
+
     console.log(`Looking up learning path with ID: ${learningPathId}`);
-    
+
     // Ensure the learning path exists by querying database directly
     const existingPaths = await db
       .select()
       .from(learningPaths)
       .where(eq(learningPaths.id, learningPathId));
-      
-    console.log(`Found ${existingPaths.length} learning paths with ID ${learningPathId}`);
-      
+
+    console.log(
+      `Found ${existingPaths.length} learning paths with ID ${learningPathId}`,
+    );
+
     if (!existingPaths || existingPaths.length === 0) {
-      console.error(`Learning path with ID ${learningPathId} not found in database`);
+      console.error(
+        `Learning path with ID ${learningPathId} not found in database`,
+      );
       return res.status(404).json({ message: "Learning path not found" });
     }
-    
+
     // Use the found learning path
     const existingPath = existingPaths[0];
 
@@ -484,22 +561,28 @@ router.post("/assign-multiple", async (req: Request, res: Response) => {
       .select()
       .from(hrmsProfiles)
       .where(inArray(hrmsProfiles.id, employeeIds));
-    
-    console.log(`Found ${employees.length} valid employees out of ${employeeIds.length} requested`);
-    
+
+    console.log(
+      `Found ${employees.length} valid employees out of ${employeeIds.length} requested`,
+    );
+
     if (employees.length === 0) {
-      return res.status(404).json({ message: "No valid employees found with the provided IDs" });
+      return res
+        .status(404)
+        .json({ message: "No valid employees found with the provided IDs" });
     }
-    
+
     // Track successful assignments
     const assignments = [];
     const failedAssignments = [];
-    
+
     // Assign the learning path to each employee
     for (const employee of employees) {
       try {
-        console.log(`Preparing to assign learning path to employee with employee ID: ${employee.employeeId}`);
-        
+        console.log(
+          `Preparing to assign learning path to employee with employee ID: ${employee.employeeId}`,
+        );
+
         const assignment = await storage.assignLearningPathToEmployee({
           learningPathId: learningPathId,
           employeeId: employee.employeeId,
@@ -507,50 +590,61 @@ router.post("/assign-multiple", async (req: Request, res: Response) => {
           dueDate: dueDate ? new Date(dueDate) : null,
           status: "in_progress",
           progress: 0,
-          completedAt: null
+          completedAt: null,
         });
-        
-        console.log(`Learning path assigned to employee ${employee.employeeId}`);
+
+        console.log(
+          `Learning path assigned to employee ${employee.employeeId}`,
+        );
         assignments.push({
           employeeName: `${employee.firstName} ${employee.lastName}`,
           employeeId: employee.employeeId,
-          assignment
+          assignment,
         });
       } catch (err) {
-        console.error(`Failed to assign learning path to employee ${employee.employeeId}:`, err);
+        console.error(
+          `Failed to assign learning path to employee ${employee.employeeId}:`,
+          err,
+        );
         failedAssignments.push({
           employeeName: `${employee.firstName} ${employee.lastName}`,
           employeeId: employee.employeeId,
-          error: err instanceof Error ? err.message : 'Unknown error'
+          error: err instanceof Error ? err.message : "Unknown error",
         });
       }
     }
-    
-    console.log(`Completed assignments: ${assignments.length} successful, ${failedAssignments.length} failed`);
-    
-    return res.status(201).json({ 
-      success: true, 
+
+    console.log(
+      `Completed assignments: ${assignments.length} successful, ${failedAssignments.length} failed`,
+    );
+
+    return res.status(201).json({
+      success: true,
       totalProcessed: employeeIds.length,
       successfulAssignments: assignments.length,
       failedCount: failedAssignments.length,
       assignments,
-      failedAssignments: failedAssignments.length > 0 ? failedAssignments : undefined
+      failedAssignments:
+        failedAssignments.length > 0 ? failedAssignments : undefined,
     });
   } catch (error) {
-    console.error("Error assigning learning path to multiple employees:", error);
-    
+    console.error(
+      "Error assigning learning path to multiple employees:",
+      error,
+    );
+
     // Log more detailed information about the request
     console.error("Request details:", {
       pathId: req.body.pathId,
       employeeIds: req.body.employeeIds?.length || 0,
-      dueDate: req.body.dueDate
+      dueDate: req.body.dueDate,
     });
-    
+
     // Provide more detailed error message
     return res.status(500).json({
       message: "Failed to assign learning path to multiple employees",
-      error: error instanceof Error ? error.message : 'Unknown error',
-      details: JSON.stringify(error)
+      error: error instanceof Error ? error.message : "Unknown error",
+      details: JSON.stringify(error),
     });
   }
 });
@@ -566,13 +660,16 @@ router.get("/:pathId/progress/:userId", async (req, res) => {
       return res.status(403).json({ message: "Unauthorized access" });
     }
 
-    const progress = await storage.getLearningPathComponentProgress(pathId, userId);
+    const progress = await storage.getLearningPathComponentProgress(
+      pathId,
+      userId,
+    );
     return res.json(progress);
   } catch (error) {
     console.error("Error fetching learning path component progress:", error);
     return res.status(500).json({
       message: "Failed to fetch learning path component progress",
-      error: error instanceof Error ? error.message : 'Unknown error'
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 });
@@ -586,29 +683,29 @@ router.post("/:pathId/progress", async (req, res) => {
 
     const pathId = parseInt(req.params.pathId);
     const userId = req.user.id;
-    
+
     // Validate request body
     try {
       const data = insertLearningPathComponentProgressSchema.parse({
         ...req.body,
         learningPathId: pathId,
-        userId
+        userId,
       });
-      
+
       const progress = await storage.updateLearningPathComponentProgress(data);
       return res.status(201).json(progress);
     } catch (validationError) {
       console.error("Validation error:", validationError);
-      return res.status(400).json({ 
-        message: "Invalid data provided", 
-        error: validationError
+      return res.status(400).json({
+        message: "Invalid data provided",
+        error: validationError,
       });
     }
   } catch (error) {
     console.error("Error updating learning path component progress:", error);
     return res.status(500).json({
       message: "Failed to update learning path component progress",
-      error: error instanceof Error ? error.message : 'Unknown error'
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 });
@@ -621,26 +718,31 @@ router.patch("/progress/:progressId", async (req, res) => {
     }
 
     const progressId = parseInt(req.params.progressId);
-    
+
     // Get existing progress to verify ownership
-    const existingProgress = await storage.getLearningPathComponentProgressById(progressId);
-    
+    const existingProgress =
+      await storage.getLearningPathComponentProgressById(progressId);
+
     if (!existingProgress) {
       return res.status(404).json({ message: "Progress record not found" });
     }
-    
+
     // Only allow users to update their own progress or admins to update any
     if (existingProgress.userId !== req.user.id && !req.user.isAdmin) {
       return res.status(403).json({ message: "Unauthorized access" });
     }
-    
-    const updatedProgress = await storage.updateLearningPathComponentProgressById(progressId, req.body);
+
+    const updatedProgress =
+      await storage.updateLearningPathComponentProgressById(
+        progressId,
+        req.body,
+      );
     return res.json(updatedProgress);
   } catch (error) {
     console.error("Error updating component progress:", error);
     return res.status(500).json({
       message: "Failed to update component progress",
-      error: error instanceof Error ? error.message : 'Unknown error'
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 });
@@ -651,41 +753,41 @@ router.delete("/:id", async (req, res) => {
     if (!req.user) {
       return res.status(401).json({ message: "Authentication required" });
     }
-    
+
     // Check that the user is an admin
     if (!req.user.isAdmin) {
-      return res.status(403).json({ 
-        success: false, 
-        message: "Administrator access required to delete learning paths" 
+      return res.status(403).json({
+        success: false,
+        message: "Administrator access required to delete learning paths",
       });
     }
-    
+
     const pathId = parseInt(req.params.id, 10);
     console.log(`Deleting learning path with ID: ${pathId}`);
-    
+
     // First check if the learning path exists
     const existingPath = await storage.getLearningPath(pathId);
-    
+
     if (!existingPath) {
-      return res.status(404).json({ 
-        success: false, 
-        message: "Learning path not found" 
+      return res.status(404).json({
+        success: false,
+        message: "Learning path not found",
       });
     }
-    
+
     // Proceed with deletion
     await storage.deleteLearningPath(pathId);
-    
-    return res.status(200).json({ 
-      success: true, 
-      message: `Learning path "${existingPath.title}" has been successfully deleted`
+
+    return res.status(200).json({
+      success: true,
+      message: `Learning path "${existingPath.title}" has been successfully deleted`,
     });
   } catch (error) {
     console.error("Error deleting learning path:", error);
-    return res.status(500).json({ 
-      success: false, 
+    return res.status(500).json({
+      success: false,
       message: "Error deleting learning path",
-      error: error instanceof Error ? error.message : "Unknown error"
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 });

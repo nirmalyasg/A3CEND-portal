@@ -83,7 +83,6 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
   onCancelClick,
 }) => {
   const sessionDate = new Date(session.scheduledAt);
-  console.log({ sessionDate });
   // Create an internal meeting URL for embedded JaaS meetings
   const internalMeetingUrl = `/coaching/sessions/${session.id}/meeting`;
 

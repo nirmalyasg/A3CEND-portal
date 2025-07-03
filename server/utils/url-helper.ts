@@ -23,7 +23,7 @@ import {
 export function getBaseUrl(req?: Request): string {
   // Log detection attempt
   console.log("[URL Helper] Detecting base URL for application");
-  if (process.env.NODE_ENV === "development" && process.env.DEV_URL) {
+  if (process.env.NODE_ENV === "development" && process.env.DEV_URL) { 
     return process.env.DEV_URL!;
   }
   // 1. First check if BASE_URL is explicitly configured in environment variables

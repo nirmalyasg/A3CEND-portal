@@ -11,6 +11,7 @@ const router = Router();
 router.get("/sessions", requireCoach, async (req, res) => {
   try {
     const userId = req.user!.id;
+    const learnerId = req.query?.learnerId as string | undefined;
     const coach = await storage.getCoachByUserId(userId);
 
     if (!coach) {
@@ -19,8 +20,16 @@ router.get("/sessions", requireCoach, async (req, res) => {
         message: "Coach profile not found",
       });
     }
+    let sessions = [];
 
-    const sessions = await storage.getCoachingSessions(coach.id);
+    if (learnerId) {
+      sessions = await storage.getCoachingSessionsByLearnerId(
+        parseInt(learnerId),
+        coach.id,
+      );
+    } else {
+      sessions = await storage.getCoachingSessions(coach.id);
+    }
 
     return res.json({
       success: true,
@@ -104,11 +113,11 @@ router.get("/session/stats", requireCoach, async (req, res) => {
       });
     }
 
-     const stats = await storage.getCoachingSessionsStats(coach.id);
-    
+    const stats = await storage.getCoachingSessionsStats(coach.id);
+
     return res.json({
       success: true,
-      data:stats,
+      data: stats,
     });
   } catch (error) {
     console.error("[Coach Sessions] Error getting coach sessions:", error);

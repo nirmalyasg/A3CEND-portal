@@ -1,33 +1,76 @@
 import { useState, useEffect } from "react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Assessment, insertAssessmentSchema, Skill, LearningPath } from "@shared/schema";
+import {
+  Assessment,
+  insertAssessmentSchema,
+  Skill,
+  LearningPath,
+} from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  CardFooter,
+} from "@/components/ui/card";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Plus, ClipboardList, Clock, Target, Lightbulb, AlertCircle, CheckCircle, Timer, Link as LinkIcon, ExternalLink } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Loader2,
+  Plus,
+  ClipboardList,
+  Clock,
+  Target,
+  Lightbulb,
+  AlertCircle,
+  CheckCircle,
+  Timer,
+  Link as LinkIcon,
+  ExternalLink,
+} from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AssessmentButton from "@/components/assessments/AssessmentButton";
-
+import { AssessmentsAssignedToCoachees } from "@/pages/admin-assessment-assignments.tsx";
 // Interface for assessment assignments
 interface AssessmentAssignment {
   id: number;
   assessmentId: number;
   assignedToUserId: number;
-  assignedByUserId: number; 
+  assignedByUserId: number;
   status: "pending" | "in_progress" | "completed" | "expired";
   completedAt: string | null;
   expiresAt: string | null;
@@ -47,20 +90,39 @@ const ASSESSMENT_TYPES = [
   "peer-review",
   "360-assessment",
   "360-feedback",
-  "external"
+  "external",
 ] as const;
 
 // Helper to get status badge
 function getStatusBadge(status: string) {
   switch (status) {
     case "pending":
-      return <Badge variant="outline" className="flex items-center gap-1"><Timer className="h-3 w-3" /> Pending</Badge>;
+      return (
+        <Badge variant="outline" className="flex items-center gap-1">
+          <Timer className="h-3 w-3" /> Pending
+        </Badge>
+      );
     case "in_progress":
-      return <Badge variant="secondary" className="flex items-center gap-1"><Clock className="h-3 w-3" /> In Progress</Badge>;
+      return (
+        <Badge variant="secondary" className="flex items-center gap-1">
+          <Clock className="h-3 w-3" /> In Progress
+        </Badge>
+      );
     case "completed":
-      return <Badge variant="outline" className="flex items-center gap-1 bg-green-100 text-green-800"><CheckCircle className="h-3 w-3" /> Completed</Badge>;
+      return (
+        <Badge
+          variant="outline"
+          className="flex items-center gap-1 bg-green-100 text-green-800"
+        >
+          <CheckCircle className="h-3 w-3" /> Completed
+        </Badge>
+      );
     case "expired":
-      return <Badge variant="destructive" className="flex items-center gap-1"><AlertCircle className="h-3 w-3" /> Expired</Badge>;
+      return (
+        <Badge variant="destructive" className="flex items-center gap-1">
+          <AlertCircle className="h-3 w-3" /> Expired
+        </Badge>
+      );
     default:
       return <Badge variant="outline">{status}</Badge>;
   }
@@ -73,25 +135,35 @@ function formatDate(dateString: string | null) {
 }
 
 export default function AssessmentsPage() {
+  return (
+    <DashboardLayout initialActiveSection="assessments">
+      <AssessmentsList />
+    </DashboardLayout>
+  );
+}
+
+export function AssessmentsList({ coachId }: { coachId?: number }) {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const isAllowed = user?.isAdmin || user?.userType === "coach";
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState("assigned");
+  const [activeTab, setActiveTab] = useState(isAllowed ? "all" : "assigned");
   const [statusFilter, setStatusFilter] = useState("all");
-
   // Get user's direct 360-degree assessment assignments
-  const { data: assessmentAssignments, isLoading: isLoadingAssignments } = useQuery<{success: boolean, data: AssessmentAssignment[]}>({
-    queryKey: ["/api/assessments-360/user/assignments"],
-    enabled: !!user?.id,
-  });
-  
-  // Get user's standard assessment assignments 
-  const { data: standardAssignments, isLoading: isLoadingStandardAssignments } = useQuery<{success: boolean, data: AssessmentAssignment[]}>({
-    queryKey: ["/api/assessment-assignments"],
-    enabled: !!user?.id,
-  });
-  
+  const { data: assessmentAssignments, isLoading: isLoadingAssignments } =
+    useQuery<{ success: boolean; data: AssessmentAssignment[] }>({
+      queryKey: ["/api/assessments-360/user/assignments"],
+      enabled: !!user?.id,
+    });
+
+  // Get user's standard assessment assignments
+  const { data: standardAssignments, isLoading: isLoadingStandardAssignments } =
+    useQuery<{ success: boolean; data: AssessmentAssignment[] }>({
+      queryKey: ["/api/assessment-assignments"],
+      enabled: !!user?.id,
+    });
+
   // Get learning path components including assessments
   const { data: userComponents, isLoading: isLoadingComponents } = useQuery<{
     success: boolean;
@@ -114,48 +186,54 @@ export default function AssessmentsPage() {
     coachingTopics: any[];
   }>({
     queryKey: [`/api/learning-paths/components/${user?.id}`],
-    enabled: !!user?.id
+    enabled: !!user?.id,
   });
 
   // Get all standard assessments (admin only)
-  const { data: assessmentsResponse, isLoading: isLoadingAllAssessments } = useQuery<{success: boolean, data: Assessment[]}>({
-    queryKey: ["/api/assessments"],
-    enabled: !!user?.isAdmin,
-  });
-  
+  const { data: assessmentsResponse, isLoading: isLoadingAllAssessments } =
+    useQuery<{ success: boolean; data: Assessment[] }>({
+      queryKey: ["/api/assessments"],
+      enabled: isAllowed,
+    });
+
   // Extract assessments data from response
-  const allAssessments = assessmentsResponse?.success ? assessmentsResponse.data : [];
+  const allAssessments = assessmentsResponse?.success
+    ? assessmentsResponse.data
+    : [];
 
   // Get all 360 assessments (admin only)
-  const { data: all360Assessments, isLoading: isLoading360Assessments } = useQuery<{success: boolean, data: Assessment[]}>({
-    queryKey: ["/api/assessments-360"],
-    enabled: !!user?.isAdmin,
-  });
+  const { data: all360Assessments, isLoading: isLoading360Assessments } =
+    useQuery<{ success: boolean; data: Assessment[] }>({
+      queryKey: ["/api/assessments-360"],
+      enabled: isAllowed,
+    });
 
   // Add query for skills and learning paths (for admin only)
   const { data: skills } = useQuery<Skill[]>({
-    queryKey: ['/api/skills'],
-    enabled: user?.isAdmin,
+    queryKey: ["/api/skills"],
+    enabled: isAllowed,
   });
 
   const { data: learningPaths } = useQuery<LearningPath[]>({
-    queryKey: ['/api/learning-paths'],
-    enabled: user?.isAdmin,
+    queryKey: ["/api/learning-paths"],
+    enabled: isAllowed,
   });
 
-  const skillOptions = skills?.map(skill => ({
-    value: skill.id.toString(),
-    label: skill.name
-  })) || [];
-  
-  const learningPathOptions = learningPaths?.map(path => ({
-    value: path.id.toString(),
-    label: path.title
-  })) || [];
+  const skillOptions =
+    skills?.map((skill) => ({
+      value: skill.id.toString(),
+      label: skill.name,
+    })) || [];
+
+  const learningPathOptions =
+    learningPaths?.map((path) => ({
+      value: path.id.toString(),
+      label: path.title,
+    })) || [];
 
   // State to conditionally show fields based on assessment type
   const [showExternalLinkField, setShowExternalLinkField] = useState(false);
-  
+
   const form = useForm({
     resolver: zodResolver(insertAssessmentSchema),
     defaultValues: {
@@ -171,12 +249,12 @@ export default function AssessmentsPage() {
       externalLink: "",
     },
   });
-  
+
   // Update form fields when assessment type changes
   useEffect(() => {
     const subscription = form.watch((value, { name }) => {
-      if (name === 'type') {
-        setShowExternalLinkField(value.type === 'external');
+      if (name === "type") {
+        setShowExternalLinkField(value.type === "external");
       }
     });
     return () => subscription.unsubscribe();
@@ -187,7 +265,7 @@ export default function AssessmentsPage() {
       console.log("Submitting assessment data:", data);
       return await apiRequest("/api/assessments", {
         method: "POST",
-        body: JSON.stringify(data)
+        body: JSON.stringify(data),
       });
     },
     onSuccess: () => {
@@ -201,7 +279,7 @@ export default function AssessmentsPage() {
       toast({
         title: "Failed to create assessment",
         description: error.message,
-        variant: "destructive"
+        variant: "destructive",
       });
     },
   });
@@ -211,23 +289,22 @@ export default function AssessmentsPage() {
     const formattedData = {
       ...data,
       duration: parseInt(data.duration, 10),
-      passingScore: parseInt(data.passingScore, 10)
+      passingScore: parseInt(data.passingScore, 10),
     };
     console.log("Form submitted with data:", formattedData);
     createMutation.mutate(formattedData);
   };
 
   return (
-    <DashboardLayout initialActiveSection="assessments">
+    <>
       <div className="p-6">
         <div className="flex justify-between items-center mb-6">
           <div>
             <h1 className="text-2xl font-bold">Assessments</h1>
             <p className="text-muted-foreground">
-              {user?.isAdmin
-                ? "Create and manage learning assessments"
-                : "View and complete your assigned assessments"
-              }
+              {isAllowed
+                ? "Create or manage learning assessments"
+                : "View and complete your assigned assessments"}
             </p>
           </div>
           {user?.isAdmin && (
@@ -243,7 +320,10 @@ export default function AssessmentsPage() {
                   <DialogTitle>Create Assessment</DialogTitle>
                 </DialogHeader>
                 <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                  <form
+                    onSubmit={form.handleSubmit(onSubmit)}
+                    className="space-y-4"
+                  >
                     <FormField
                       control={form.control}
                       name="title"
@@ -276,7 +356,10 @@ export default function AssessmentsPage() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Assessment Type</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <Select
+                            onValueChange={field.onChange}
+                            defaultValue={field.value}
+                          >
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select type" />
@@ -301,11 +384,15 @@ export default function AssessmentsPage() {
                         <FormItem>
                           <FormLabel>Duration (minutes)</FormLabel>
                           <FormControl>
-                            <Input 
-                              type="number" 
-                              {...field} 
-                              value={field.value || ''} 
-                              onChange={(e) => field.onChange(parseInt(e.target.value, 10) || '')}
+                            <Input
+                              type="number"
+                              {...field}
+                              value={field.value || ""}
+                              onChange={(e) =>
+                                field.onChange(
+                                  parseInt(e.target.value, 10) || "",
+                                )
+                              }
                             />
                           </FormControl>
                           <FormMessage />
@@ -319,11 +406,15 @@ export default function AssessmentsPage() {
                         <FormItem>
                           <FormLabel>Passing Score (%)</FormLabel>
                           <FormControl>
-                            <Input 
-                              type="number" 
-                              {...field} 
-                              value={field.value || ''} 
-                              onChange={(e) => field.onChange(parseInt(e.target.value, 10) || '')}
+                            <Input
+                              type="number"
+                              {...field}
+                              value={field.value || ""}
+                              onChange={(e) =>
+                                field.onChange(
+                                  parseInt(e.target.value, 10) || "",
+                                )
+                              }
                             />
                           </FormControl>
                           <FormMessage />
@@ -334,18 +425,28 @@ export default function AssessmentsPage() {
                       control={form.control}
                       name="skillIds"
                       render={({ field }) => {
-                        const selectedSkills = field.value && Array.isArray(field.value) ? field.value : [];
+                        const selectedSkills =
+                          field.value && Array.isArray(field.value)
+                            ? field.value
+                            : [];
                         return (
                           <FormItem>
                             <FormLabel>Skills</FormLabel>
                             <FormControl>
                               <MultiSelect
                                 options={skillOptions}
-                                selected={selectedSkills.map(id => ({
+                                selected={selectedSkills.map((id) => ({
                                   value: String(id),
-                                  label: skillOptions.find(opt => opt.value === String(id))?.label || String(id)
+                                  label:
+                                    skillOptions.find(
+                                      (opt) => opt.value === String(id),
+                                    )?.label || String(id),
                                 }))}
-                                onChange={selected => field.onChange(selected.map(s => parseInt(s.value)))}
+                                onChange={(selected) =>
+                                  field.onChange(
+                                    selected.map((s) => parseInt(s.value)),
+                                  )
+                                }
                                 placeholder="Select skills..."
                               />
                             </FormControl>
@@ -354,24 +455,34 @@ export default function AssessmentsPage() {
                         );
                       }}
                     />
-                    
+
                     {/* Learning Path selection */}
                     <FormField
                       control={form.control}
                       name="learningPathIds"
                       render={({ field }) => {
-                        const selectedPaths = field.value && Array.isArray(field.value) ? field.value : [];
+                        const selectedPaths =
+                          field.value && Array.isArray(field.value)
+                            ? field.value
+                            : [];
                         return (
                           <FormItem>
                             <FormLabel>Link to Learning Paths</FormLabel>
                             <FormControl>
                               <MultiSelect
                                 options={learningPathOptions}
-                                selected={selectedPaths.map(id => ({
+                                selected={selectedPaths.map((id) => ({
                                   value: String(id),
-                                  label: learningPathOptions.find(opt => opt.value === String(id))?.label || String(id)
+                                  label:
+                                    learningPathOptions.find(
+                                      (opt) => opt.value === String(id),
+                                    )?.label || String(id),
                                 }))}
-                                onChange={selected => field.onChange(selected.map(s => parseInt(s.value)))}
+                                onChange={(selected) =>
+                                  field.onChange(
+                                    selected.map((s) => parseInt(s.value)),
+                                  )
+                                }
                                 placeholder="Select learning paths..."
                               />
                             </FormControl>
@@ -380,7 +491,7 @@ export default function AssessmentsPage() {
                         );
                       }}
                     />
-                    
+
                     {/* External Link for external assessments */}
                     {showExternalLinkField && (
                       <FormField
@@ -391,7 +502,10 @@ export default function AssessmentsPage() {
                             <FormLabel>External Assessment Link</FormLabel>
                             <div className="flex gap-2 items-center">
                               <FormControl>
-                                <Input {...field} placeholder="https://example.com/assessment" />
+                                <Input
+                                  {...field}
+                                  placeholder="https://example.com/assessment"
+                                />
                               </FormControl>
                               <LinkIcon className="h-4 w-4 text-muted-foreground" />
                             </div>
@@ -400,7 +514,7 @@ export default function AssessmentsPage() {
                         )}
                       />
                     )}
-                    
+
                     <Button type="submit" disabled={createMutation.isPending}>
                       {createMutation.isPending ? (
                         <>
@@ -417,34 +531,50 @@ export default function AssessmentsPage() {
             </Dialog>
           )}
         </div>
-        
+
         {/* Admin-only tabs */}
-        {user?.isAdmin && (
-          <Tabs defaultValue="assigned" value={activeTab} onValueChange={setActiveTab} className="w-full mb-6">
+        {isAllowed && (
+          <Tabs
+            defaultValue={isAllowed ? "all" : "assigned"}
+            value={activeTab}
+            onValueChange={setActiveTab}
+            className="w-full mb-6"
+          >
             <TabsList>
-              <TabsTrigger value="all" onClick={() => setActiveTab("all")}>All Assessments</TabsTrigger>
-              <TabsTrigger value="assigned" onClick={() => setActiveTab("assigned")}>Assigned Assessments</TabsTrigger>
+              <TabsTrigger value="all" onClick={() => setActiveTab("all")}>
+                All Assessments
+              </TabsTrigger>
+              <TabsTrigger
+                value="assigned"
+                onClick={() => setActiveTab("assigned")}
+              >
+                Assigned Assessments
+              </TabsTrigger>
             </TabsList>
           </Tabs>
         )}
-        
-        {/* "All Assessments" tab - Admin only */}
-        {activeTab === "all" && user?.isAdmin && (
+
+        {/* "All Assessments" tab - Admin and coach only */}
+        {activeTab === "all" && isAllowed && (
           <div className="mt-6">
             <div className="flex justify-between mb-4">
               <h2 className="text-xl font-semibold">All Assessments</h2>
             </div>
-            {(isLoadingAllAssessments || isLoading360Assessments) ? (
+            {isLoadingAllAssessments || isLoading360Assessments ? (
               <div className="flex items-center justify-center p-8">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {allAssessments.map((assessment) => (
-                  <Card 
+                  <Card
                     key={`standard-${assessment.id}`}
                     className="cursor-pointer hover:shadow-lg transition-shadow"
-                    onClick={() => navigate(`/assessments/${assessment.id}`)}
+                    onClick={() =>
+                      navigate(
+                        `/assessments/${assessment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
+                      )
+                    }
                   >
                     <CardHeader>
                       <div className="flex items-center justify-between">
@@ -456,7 +586,9 @@ export default function AssessmentsPage() {
                           </Badge>
                         )}
                       </div>
-                      <CardDescription>{assessment.description || "No description available"}</CardDescription>
+                      <CardDescription>
+                        {assessment.description || "No description available"}
+                      </CardDescription>
                     </CardHeader>
                     <CardContent>
                       <div className="space-y-2">
@@ -466,20 +598,27 @@ export default function AssessmentsPage() {
                         </div>
                         <div className="flex justify-between">
                           <span className="text-sm font-medium">Questions</span>
-                          <span className="text-sm">{assessment.questionCount || "N/A"}</span>
+                          <span className="text-sm">
+                            {assessment.questionCount || "N/A"}
+                          </span>
                         </div>
                       </div>
                     </CardContent>
                     <CardFooter>
-                      <Button 
-                        variant="outline" 
+                      <Button
+                        variant="outline"
                         className="w-full"
                         onClick={(e) => {
                           e.stopPropagation();
-                          if (assessment.type === "external" && assessment.externalLink) {
+                          if (
+                            assessment.type === "external" &&
+                            assessment.externalLink
+                          ) {
                             window.open(assessment.externalLink, "_blank");
                           } else {
-                            navigate(`/assessments/${assessment.id}`);
+                            navigate(
+                              `/assessments/${assessment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
+                            );
                           }
                         }}
                       >
@@ -495,240 +634,22 @@ export default function AssessmentsPage() {
                     </CardFooter>
                   </Card>
                 ))}
-                
-                {all360Assessments?.success && all360Assessments.data.map((assessment) => (
-                  <Card 
-                    key={`360-${assessment.id}`}
-                    className="cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
-                    onClick={() => {
-                      if (assessment.type === "external" && assessment.externalLink) {
-                        window.open(assessment.externalLink, "_blank");
-                      } else {
-                        navigate(`/assessments/${assessment.id}`);
-                      }
-                    }}
-                  >
-                    <CardHeader>
-                      <div className="flex items-center justify-between">
-                        <CardTitle>{assessment.title}</CardTitle>
-                        <div className="flex space-x-2">
-                          {assessment.type !== "external" && (
-                            <Badge className="bg-blue-50 text-blue-600 hover:bg-blue-50 border border-blue-200">360°</Badge>
-                          )}
-                          {assessment.type === "external" && (
-                            <Badge className="bg-green-100 text-green-800 hover:bg-green-100 flex items-center">
-                              <ExternalLink className="h-3 w-3 mr-1" />
-                              External
-                            </Badge>
-                          )}
-                        </div>
-                      </div>
-                      <CardDescription>{assessment.description || "No description available"}</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="space-y-2">
-                        <div className="flex justify-between">
-                          <span className="text-sm font-medium">Type</span>
-                          <span className="text-sm">{assessment.type}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-sm font-medium">Questions</span>
-                          <span className="text-sm">{assessment.questionCount || "N/A"}</span>
-                        </div>
-                      </div>
-                    </CardContent>
-                    <CardFooter>
-                      <Button 
-                        variant="default"
-                        className="w-full bg-green-600 hover:bg-green-700"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (assessment.type === "external" && assessment.externalLink) {
-                            window.open(assessment.externalLink, "_blank");
-                          } else {
-                            navigate(`/assessments/${assessment.id}`);
-                          }
-                        }}
-                      >
-                        {assessment.type === "external" ? (
-                          <>
-                            <ExternalLink className="h-4 w-4 mr-2" />
-                            View External Assessment
-                          </>
-                        ) : (
-                          "View Assessment Details"
-                        )}
-                      </Button>
-                    </CardFooter>
-                  </Card>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-        
-        {/* "Assigned Assessments" tab - Available to all users */}
-        {activeTab === "assigned" && (
-          <div className="mt-6">
-            <div className="flex justify-between mb-4">
-              <h2 className="text-xl font-semibold">Your Assessments</h2>
-              <Tabs defaultValue="all" className="w-auto" onValueChange={setStatusFilter}>
-                <TabsList>
-                  <TabsTrigger value="all" onClick={() => setStatusFilter("all")}>All</TabsTrigger>
-                  <TabsTrigger value="not_started" onClick={() => setStatusFilter("not_started")}>Not Started</TabsTrigger>
-                  <TabsTrigger value="in_progress" onClick={() => setStatusFilter("in_progress")}>In Progress</TabsTrigger>
-                  <TabsTrigger value="completed" onClick={() => setStatusFilter("completed")}>Completed</TabsTrigger>
-                </TabsList>
-              </Tabs>
-            </div>
-            
-            {(isLoadingAssignments || isLoadingStandardAssignments || isLoadingComponents) ? (
-              <div className="flex items-center justify-center p-8">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {/* 360-degree assessment assignments - filtered by status */}
-                {assessmentAssignments?.data && assessmentAssignments.data
-                  .filter(assignment => {
-                    if (statusFilter === "all") return true;
-                    if (statusFilter === "not_started") return assignment.status === "pending";
-                    if (statusFilter === "in_progress") return assignment.status === "in_progress";
-                    if (statusFilter === "completed") return assignment.status === "completed";
-                    return true;
-                  })
-                  .map((assignment) => (
+
+                {all360Assessments?.success &&
+                  all360Assessments.data.map((assessment) => (
                     <Card
-                      key={`360-${assignment.id}`}
-                      className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
+                      key={`360-${assessment.id}`}
+                      className="cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
                       onClick={() => {
-                        // Only navigate if not external, otherwise let the button handle it
-                        if (!(assignment.assessment?.type === "external" && assignment.assessment?.externalLink)) {
-                          navigate(`/assessment-assignments/${assignment.id}`);
-                        }
-                      }}
-                    >
-                      <CardHeader>
-                        <div className="flex items-center justify-between">
-                          <CardTitle>{assignment.assessment?.title || "Untitled Assessment"}</CardTitle>
-                          <div className="flex space-x-2">
-                            {assignment.assessment?.type !== "external" && (
-                              <Badge className="bg-blue-50 text-blue-600 hover:bg-blue-50 border border-blue-200">360°</Badge>
-                            )}
-                            {assignment.assessment?.type === "external" && (
-                              <Badge className="bg-green-100 text-green-800 hover:bg-green-100 flex items-center">
-                                <ExternalLink className="h-3 w-3 mr-1" />
-                                External
-                              </Badge>
-                            )}
-                          </div>
-                        </div>
-                        <CardDescription>{assignment.assessment?.description || "No description available"}</CardDescription>
-                      </CardHeader>
-                      <CardContent className="flex-1">
-                        <div className="space-y-4">
-                          <div className="flex flex-col gap-2">
-                            <div className="text-sm font-medium">Status</div>
-                            <div>{getStatusBadge(assignment.status)}</div>
-                          </div>
-                          {assignment.expiresAt && (
-                            <div className="flex flex-col gap-2">
-                              <div className="text-sm font-medium">Due Date</div>
-                              <div className="text-sm">{formatDate(assignment.expiresAt)}</div>
-                            </div>
-                          )}
-                          <div className="flex flex-col gap-2">
-                            <div className="text-sm font-medium">Assigned On</div>
-                            <div className="text-sm">{formatDate(assignment.createdAt)}</div>
-                          </div>
-                        </div>
-                      </CardContent>
-                      <CardFooter>
-                        <AssessmentButton assignment={assignment} />
-                      </CardFooter>
-                    </Card>
-                  ))}
-                
-                {/* Standard assessment assignments - filtered by status */}
-                {standardAssignments?.data && standardAssignments.data
-                  .filter(assignment => {
-                    if (statusFilter === "all") return true;
-                    if (statusFilter === "not_started") return assignment.status === "pending";
-                    if (statusFilter === "in_progress") return assignment.status === "in_progress";
-                    if (statusFilter === "completed") return assignment.status === "completed";
-                    return true;
-                  })
-                  .map((assignment) => (
-                    <Card
-                      key={`standard-${assignment.id}`}
-                      className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
-                      onClick={() => {
-                        // Only navigate if not external, otherwise let the button handle it
-                        if (!(assignment.assessment?.type === "external" && assignment.assessment?.externalLink)) {
-                          navigate(`/assessment-assignments/${assignment.id}`);
-                        }
-                      }}
-                    >
-                      <CardHeader>
-                        <div className="flex items-center justify-between">
-                          <CardTitle>{assignment.assessment?.title || "Untitled Assessment"}</CardTitle>
-                          {assignment.assessment?.type === "external" && (
-                            <Badge className="bg-green-100 text-green-800 hover:bg-green-100 flex items-center">
-                              <ExternalLink className="h-3 w-3 mr-1" />
-                              External
-                            </Badge>
-                          )}
-                        </div>
-                        <CardDescription>{assignment.assessment?.description || "No description available"}</CardDescription>
-                      </CardHeader>
-                      <CardContent className="flex-1">
-                        <div className="space-y-4">
-                          <div className="flex flex-col gap-2">
-                            <div className="text-sm font-medium">Status</div>
-                            <div>{getStatusBadge(assignment.status)}</div>
-                          </div>
-                          {assignment.expiresAt && (
-                            <div className="flex flex-col gap-2">
-                              <div className="text-sm font-medium">Due Date</div>
-                              <div className="text-sm">{formatDate(assignment.expiresAt)}</div>
-                            </div>
-                          )}
-                          <div className="flex flex-col gap-2">
-                            <div className="text-sm font-medium">Assigned On</div>
-                            <div className="text-sm">{formatDate(assignment.createdAt)}</div>
-                          </div>
-                        </div>
-                      </CardContent>
-                      <CardFooter>
-                        <AssessmentButton assignment={assignment} />
-                      </CardFooter>
-                    </Card>
-                  ))}
-                
-                {/* Assessments from learning paths - for learning path components we can't filter by status
-                    since they don't have a status field in the same way as the assignments, so we show them
-                    regardless of the status filter */}
-                {userComponents?.success && userComponents.assessments && userComponents.assessments.map((assessment) => {
-                  // Create a pseudo-assignment object with the minimal required fields for AssessmentButton
-                  const pseudoAssignment = {
-                    id: assessment.id,
-                    status: "pending", // Default to pending since we don't have a real status
-                    assessment: {
-                      id: assessment.id,
-                      title: assessment.title,
-                      type: assessment.type,
-                      // externalLink will be undefined if not external, which is fine
-                    }
-                  };
-                  
-                  return (
-                    <Card
-                      key={`path-assessment-${assessment.id}`}
-                      className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
-                      onClick={() => {
-                        // Only navigate if not external, otherwise let the button handle it
-                        if (!(assessment.type === "external" && pseudoAssignment.assessment?.externalLink)) {
-                          navigate(`/assessment-details/${assessment.id}`);
+                        if (
+                          assessment.type === "external" &&
+                          assessment.externalLink
+                        ) {
+                          window.open(assessment.externalLink, "_blank");
+                        } else {
+                          navigate(
+                            `/assessments/${assessment.id}?tab=assessments${coachId ? "&cid=" + coachId : ""}`,
+                          );
                         }
                       }}
                     >
@@ -736,7 +657,11 @@ export default function AssessmentsPage() {
                         <div className="flex items-center justify-between">
                           <CardTitle>{assessment.title}</CardTitle>
                           <div className="flex space-x-2">
-                            <Badge variant="outline" className="border-yellow-200 bg-yellow-50 text-yellow-700">Path</Badge>
+                            {assessment.type !== "external" && (
+                              <Badge className="bg-blue-50 text-blue-600 hover:bg-blue-50 border border-blue-200">
+                                360°
+                              </Badge>
+                            )}
                             {assessment.type === "external" && (
                               <Badge className="bg-green-100 text-green-800 hover:bg-green-100 flex items-center">
                                 <ExternalLink className="h-3 w-3 mr-1" />
@@ -745,27 +670,41 @@ export default function AssessmentsPage() {
                             )}
                           </div>
                         </div>
-                        <CardDescription>{assessment.description || "No description available"}</CardDescription>
+                        <CardDescription>
+                          {assessment.description || "No description available"}
+                        </CardDescription>
                       </CardHeader>
-                      <CardContent className="flex-1">
-                        <div className="space-y-4">
-                          <div className="flex flex-col gap-2">
-                            <div className="text-sm font-medium">Part of Learning Path</div>
-                            <Badge variant="outline" className="w-fit">Assigned</Badge>
+                      <CardContent>
+                        <div className="space-y-2">
+                          <div className="flex justify-between">
+                            <span className="text-sm font-medium">Type</span>
+                            <span className="text-sm">{assessment.type}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-sm font-medium">
+                              Questions
+                            </span>
+                            <span className="text-sm">
+                              {assessment.questionCount || "N/A"}
+                            </span>
                           </div>
                         </div>
                       </CardContent>
                       <CardFooter>
-                        <Button 
-                          variant="default" 
+                        <Button
+                          variant="default"
                           className="w-full bg-green-600 hover:bg-green-700"
                           onClick={(e) => {
                             e.stopPropagation();
-                            
-                            if (assessment.type === "external" && pseudoAssignment.assessment?.externalLink) {
-                              window.open(pseudoAssignment.assessment.externalLink, "_blank");
+                            if (
+                              assessment.type === "external" &&
+                              assessment.externalLink
+                            ) {
+                              window.open(assessment.externalLink, "_blank");
                             } else {
-                              navigate(`/assessment-details/${assessment.id}`);
+                              navigate(
+                                `/assessments/${assessment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
+                              );
                             }
                           }}
                         >
@@ -775,18 +714,346 @@ export default function AssessmentsPage() {
                               View External Assessment
                             </>
                           ) : (
-                            "View Assessment"
+                            "View Assessment Details"
                           )}
                         </Button>
                       </CardFooter>
                     </Card>
-                  );
-                })}
+                  ))}
+              </div>
+            )}
+          </div>
+        )}
+        {activeTab === "assigned" && isAllowed && (
+          <AssessmentsAssignedToCoachees />
+        )}
+        {/* "Assigned Assessments" tab - Available to all users */}
+        {activeTab === "assigned" && !isAllowed && (
+          <div className="mt-6">
+            <div className="flex justify-between mb-4">
+              <h2 className="text-xl font-semibold">Your Assessments</h2>
+              <Tabs
+                defaultValue="all"
+                className="w-auto"
+                onValueChange={setStatusFilter}
+              >
+                <TabsList>
+                  <TabsTrigger
+                    value="all"
+                    onClick={() => setStatusFilter("all")}
+                  >
+                    All
+                  </TabsTrigger>
+                  <TabsTrigger
+                    value="not_started"
+                    onClick={() => setStatusFilter("not_started")}
+                  >
+                    Not Started
+                  </TabsTrigger>
+                  <TabsTrigger
+                    value="in_progress"
+                    onClick={() => setStatusFilter("in_progress")}
+                  >
+                    In Progress
+                  </TabsTrigger>
+                  <TabsTrigger
+                    value="completed"
+                    onClick={() => setStatusFilter("completed")}
+                  >
+                    Completed
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
+            </div>
+
+            {isLoadingAssignments ||
+            isLoadingStandardAssignments ||
+            isLoadingComponents ? (
+              <div className="flex items-center justify-center p-8">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {/* 360-degree assessment assignments - filtered by status */}
+                {assessmentAssignments?.data &&
+                  assessmentAssignments.data
+                    .filter((assignment) => {
+                      if (statusFilter === "all") return true;
+                      if (statusFilter === "not_started")
+                        return assignment.status === "pending";
+                      if (statusFilter === "in_progress")
+                        return assignment.status === "in_progress";
+                      if (statusFilter === "completed")
+                        return assignment.status === "completed";
+                      return true;
+                    })
+                    .map((assignment) => (
+                      <Card
+                        key={`360-${assignment.id}`}
+                        className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
+                        onClick={() => {
+                          // Only navigate if not external, otherwise let the button handle it
+                          if (
+                            !(
+                              assignment.assessment?.type === "external" &&
+                              assignment.assessment?.externalLink
+                            )
+                          ) {
+                            navigate(
+                              `/assessment-assignments/${assignment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
+                            );
+                          }
+                        }}
+                      >
+                        <CardHeader>
+                          <div className="flex items-center justify-between">
+                            <CardTitle>
+                              {assignment.assessment?.title ||
+                                "Untitled Assessment"}
+                            </CardTitle>
+                            <div className="flex space-x-2">
+                              {assignment.assessment?.type !== "external" && (
+                                <Badge className="bg-blue-50 text-blue-600 hover:bg-blue-50 border border-blue-200">
+                                  360°
+                                </Badge>
+                              )}
+                              {assignment.assessment?.type === "external" && (
+                                <Badge className="bg-green-100 text-green-800 hover:bg-green-100 flex items-center">
+                                  <ExternalLink className="h-3 w-3 mr-1" />
+                                  External
+                                </Badge>
+                              )}
+                            </div>
+                          </div>
+                          <CardDescription>
+                            {assignment.assessment?.description ||
+                              "No description available"}
+                          </CardDescription>
+                        </CardHeader>
+                        <CardContent className="flex-1">
+                          <div className="space-y-4">
+                            <div className="flex flex-col gap-2">
+                              <div className="text-sm font-medium">Status</div>
+                              <div>{getStatusBadge(assignment.status)}</div>
+                            </div>
+                            {assignment.expiresAt && (
+                              <div className="flex flex-col gap-2">
+                                <div className="text-sm font-medium">
+                                  Due Date
+                                </div>
+                                <div className="text-sm">
+                                  {formatDate(assignment.expiresAt)}
+                                </div>
+                              </div>
+                            )}
+                            <div className="flex flex-col gap-2">
+                              <div className="text-sm font-medium">
+                                Assigned On
+                              </div>
+                              <div className="text-sm">
+                                {formatDate(assignment.createdAt)}
+                              </div>
+                            </div>
+                          </div>
+                        </CardContent>
+                        <CardFooter>
+                          <AssessmentButton assignment={assignment} />
+                        </CardFooter>
+                      </Card>
+                    ))}
+
+                {/* Standard assessment assignments - filtered by status */}
+                {standardAssignments?.data &&
+                  standardAssignments.data
+                    .filter((assignment) => {
+                      if (statusFilter === "all") return true;
+                      if (statusFilter === "not_started")
+                        return assignment.status === "pending";
+                      if (statusFilter === "in_progress")
+                        return assignment.status === "in_progress";
+                      if (statusFilter === "completed")
+                        return assignment.status === "completed";
+                      return true;
+                    })
+                    .map((assignment) => (
+                      <Card
+                        key={`standard-${assignment.id}`}
+                        className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
+                        onClick={() => {
+                          // Only navigate if not external, otherwise let the button handle it
+                          if (
+                            !(
+                              assignment.assessment?.type === "external" &&
+                              assignment.assessment?.externalLink
+                            )
+                          ) {
+                            navigate(
+                              `/assessment-assignments/${assignment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
+                            );
+                          }
+                        }}
+                      >
+                        <CardHeader>
+                          <div className="flex items-center justify-between">
+                            <CardTitle>
+                              {assignment.assessment?.title ||
+                                "Untitled Assessment"}
+                            </CardTitle>
+                            {assignment.assessment?.type === "external" && (
+                              <Badge className="bg-green-100 text-green-800 hover:bg-green-100 flex items-center">
+                                <ExternalLink className="h-3 w-3 mr-1" />
+                                External
+                              </Badge>
+                            )}
+                          </div>
+                          <CardDescription>
+                            {assignment.assessment?.description ||
+                              "No description available"}
+                          </CardDescription>
+                        </CardHeader>
+                        <CardContent className="flex-1">
+                          <div className="space-y-4">
+                            <div className="flex flex-col gap-2">
+                              <div className="text-sm font-medium">Status</div>
+                              <div>{getStatusBadge(assignment.status)}</div>
+                            </div>
+                            {assignment.expiresAt && (
+                              <div className="flex flex-col gap-2">
+                                <div className="text-sm font-medium">
+                                  Due Date
+                                </div>
+                                <div className="text-sm">
+                                  {formatDate(assignment.expiresAt)}
+                                </div>
+                              </div>
+                            )}
+                            <div className="flex flex-col gap-2">
+                              <div className="text-sm font-medium">
+                                Assigned On
+                              </div>
+                              <div className="text-sm">
+                                {formatDate(assignment.createdAt)}
+                              </div>
+                            </div>
+                          </div>
+                        </CardContent>
+                        <CardFooter>
+                          <AssessmentButton assignment={assignment} />
+                        </CardFooter>
+                      </Card>
+                    ))}
+
+                {/* Assessments from learning paths - for learning path components we can't filter by status
+                    since they don't have a status field in the same way as the assignments, so we show them
+                    regardless of the status filter */}
+                {userComponents?.success &&
+                  userComponents.assessments &&
+                  userComponents.assessments.map((assessment) => {
+                    // Create a pseudo-assignment object with the minimal required fields for AssessmentButton
+                    const pseudoAssignment = {
+                      id: assessment.id,
+                      status: "pending", // Default to pending since we don't have a real status
+                      assessment: {
+                        id: assessment.id,
+                        title: assessment.title,
+                        type: assessment.type,
+                        // externalLink will be undefined if not external, which is fine
+                      },
+                    };
+
+                    return (
+                      <Card
+                        key={`path-assessment-${assessment.id}`}
+                        className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
+                        onClick={() => {
+                          // Only navigate if not external, otherwise let the button handle it
+                          if (
+                            !(
+                              assessment.type === "external" &&
+                              pseudoAssignment.assessment?.externalLink
+                            )
+                          ) {
+                            navigate(
+                              `/assessment-details/${assessment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
+                            );
+                          }
+                        }}
+                      >
+                        <CardHeader>
+                          <div className="flex items-center justify-between">
+                            <CardTitle>{assessment.title}</CardTitle>
+                            <div className="flex space-x-2">
+                              <Badge
+                                variant="outline"
+                                className="border-yellow-200 bg-yellow-50 text-yellow-700"
+                              >
+                                Path
+                              </Badge>
+                              {assessment.type === "external" && (
+                                <Badge className="bg-green-100 text-green-800 hover:bg-green-100 flex items-center">
+                                  <ExternalLink className="h-3 w-3 mr-1" />
+                                  External
+                                </Badge>
+                              )}
+                            </div>
+                          </div>
+                          <CardDescription>
+                            {assessment.description ||
+                              "No description available"}
+                          </CardDescription>
+                        </CardHeader>
+                        <CardContent className="flex-1">
+                          <div className="space-y-4">
+                            <div className="flex flex-col gap-2">
+                              <div className="text-sm font-medium">
+                                Part of Learning Path
+                              </div>
+                              <Badge variant="outline" className="w-fit">
+                                Assigned
+                              </Badge>
+                            </div>
+                          </div>
+                        </CardContent>
+                        <CardFooter>
+                          <Button
+                            variant="default"
+                            className="w-full bg-green-600 hover:bg-green-700"
+                            onClick={(e) => {
+                              e.stopPropagation();
+
+                              if (
+                                assessment.type === "external" &&
+                                pseudoAssignment.assessment?.externalLink
+                              ) {
+                                window.open(
+                                  pseudoAssignment.assessment.externalLink,
+                                  "_blank",
+                                );
+                              } else {
+                                navigate(
+                                  `/assessment-details/${assessment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
+                                );
+                              }
+                            }}
+                          >
+                            {assessment.type === "external" ? (
+                              <>
+                                <ExternalLink className="h-4 w-4 mr-2" />
+                                View External Assessment
+                              </>
+                            ) : (
+                              "View Assessment"
+                            )}
+                          </Button>
+                        </CardFooter>
+                      </Card>
+                    );
+                  })}
               </div>
             )}
           </div>
         )}
       </div>
-    </DashboardLayout>
+    </>
   );
 }

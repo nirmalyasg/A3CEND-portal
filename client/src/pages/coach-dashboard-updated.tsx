@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -26,7 +27,14 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { isFeatureLive } from "@/lib/utils";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -70,7 +78,12 @@ import {
 } from "@/components/ui/alert-dialog";
 import { format } from "date-fns";
 import { Switch } from "@/components/ui/switch";
-
+import { WhatsappIcon } from "@/components/ui/icons";
+import {
+  encode,
+  fancyDateFormat,
+  getRelativeTime,
+} from "../../../shared/utils";
 import {
   Form,
   FormField,
@@ -82,6 +95,9 @@ import {
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { AddActionNoteButton } from "@/pages/coaching/notes-and-actions";
+import { Separator } from "@/components/ui/separator";
+
 // Define coach-learner assignment interface for type checking
 interface CoachLearnerAssignment {
   id: number;
@@ -125,6 +141,7 @@ import {
   LogOut,
   Trash2,
   Eye,
+  EyeOff,
   Video,
   Search,
   SearchX,
@@ -152,8 +169,15 @@ import {
   List,
   BrainCircuit,
   BookCheck,
+  Share,
+  Link2,
+  ThumbsUp,
+  Send,
+  MessageSquare,
+  Camera,
 } from "lucide-react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
+import { AssessmentsList } from "@/pages/assessments-page";
 import CoacheesTab from "@/components/coaching/coachees-tab";
 import { cn } from "@/lib/utils";
 import { CoachingSession } from "@shared/schema";
@@ -179,6 +203,7 @@ export interface CoachProfile {
   languages: string[] | null;
   location: string;
   profileImage: string | null;
+  coverImage: string | null;
   availability: {
     generalAvailability?: string;
     timezone?: string;
@@ -273,11 +298,13 @@ interface SessionNote {
     profileImage?: string;
   };
 }
-
+export const getCurrentRoute = () => {
+  return window.location.href.split(window.location.origin)[1];
+};
 // Define the navigation section structure
 // We create a function that returns the sections rather than a constant
 // This ensures that every time activeTab changes, the sections are updated properly
-const createCoachNavSections = (
+export const createCoachNavSections = (
   activeTab: string,
   setTabFn: (tab: string) => void,
 ) => {
@@ -289,7 +316,7 @@ const createCoachNavSections = (
       icon: Home,
       items: [
         {
-          to: "#",
+          to: "/coach-dashboard?tab=dashboard",
           onClick: () => setTabFn("dashboard"),
           label: "Coach Dashboard",
           icon: Home,
@@ -303,7 +330,7 @@ const createCoachNavSections = (
       icon: User,
       items: [
         {
-          to: "#",
+          to: "/coach-dashboard?tab=profile",
           onClick: () => setTabFn("profile"),
           label: "My Profile",
           icon: User,
@@ -317,11 +344,25 @@ const createCoachNavSections = (
       icon: Clock,
       items: [
         {
-          to: "#",
+          to: "/coach-dashboard?tab=availability",
           onClick: () => setTabFn("availability"),
           label: "Manage Availability",
           icon: Clock,
           active: activeTab === "availability",
+        },
+      ],
+    },
+    {
+      id: "assessments",
+      label: "Assessments",
+      icon: Award,
+      items: [
+        {
+          to: "/coach-dashboard?tab=assessments",
+          onClick: () => setTabFn("assessments"),
+          label: "Assessments",
+          icon: Award,
+          active: activeTab === "assessments",
         },
       ],
     },
@@ -331,7 +372,7 @@ const createCoachNavSections = (
       icon: UsersIcon,
       items: [
         {
-          to: "#",
+          to: "/coach-dashboard?tab=coachees",
           onClick: () => setTabFn("coachees"),
           label: "Assigned Coachees",
           icon: UsersIcon,
@@ -383,26 +424,123 @@ const createCoachNavSections = (
         },
       ],
     },
-    {
-      id: "avatar",
-      label: "Practice",
-      icon: BrainCircuit,
-      items: [
-        {
-          to: "/coach-dashboard?tab=avatar",
-          onClick: (e) => {
-            if (e) e.preventDefault();
-            setTabFn("avatar");
-          },
-          label: "Results",
-          icon: BookCheck,
-          active: activeTab === "avatar",
-        },
-      ],
-    },
+    // {
+    //   id: "avatar",
+    //   label: "Practice",
+    //   icon: BrainCircuit,
+    //   items: [
+    //     {
+    //       to: "/coach-dashboard?tab=avatar",
+    //       onClick: (e) => {
+    //         if (e) e.preventDefault();
+    //         setTabFn("avatar");
+    //       },
+    //       label: "Results",
+    //       icon: BookCheck,
+    //       active: activeTab === "avatar",
+    //     },
+    //   ],
+    // },
   ];
 };
 
+const AssessmentsTab = ({
+  coachProfile,
+}: {
+  coachProfile: CoachProfile | null;
+}) => {
+  return (
+    <div>
+      <AssessmentsList coachId={coachProfile?.id} />
+    </div>
+  );
+};
+
+export function ShareProfile({
+  coachProfile,
+}: {
+  coachProfile: CoachProfile | null;
+}) {
+  const profileUrl = `${window.location.origin}/view/coach/${encode(coachProfile.id)}?ref=share`;
+
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(profileUrl);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 5000);
+  };
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="link" size={"sm"}>
+          <Share size={36} className="" />
+          Share
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-md">
+        <div className="flex flex-col items-center gap-4 text-center">
+          <Avatar className="h-20 w-20 mb-2">
+            <AvatarImage
+              src={coachProfile?.profileImage || ""}
+              alt={coachProfile?.name}
+            />
+            <AvatarFallback className="text-3xl bg-primary/10 text-primary">
+              {coachProfile?.name?.charAt(0) || user?.username?.charAt(0)}
+            </AvatarFallback>
+          </Avatar>
+          <div>
+            <h2 className="text-2xl font-bold">
+              Share {coachProfile?.name}’s profile
+            </h2>
+            <p className="text-muted-foreground">
+              {/* Full Stack Developer (React, React Native, Electron, Nodejs, Python) */}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 gap-4 mt-6">
+          <Button
+            variant="outline"
+            onClick={handleCopy}
+            className="flex flex-col h-20 items-center w-full"
+          >
+            <Link2 className="mb-1" />
+            {copied ? "Copied" : "Copy link"}
+          </Button>
+
+          <a
+            href={`mailto:?body=${encodeURIComponent(profileUrl)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Button
+              variant="outline"
+              className="flex flex-col h-20 items-center w-full"
+            >
+              <Mail className="mb-1" />
+              Email
+            </Button>
+          </a>
+
+          <a
+            href={`https://web.whatsapp.com/send?text=${encodeURIComponent(profileUrl)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Button
+              variant="outline"
+              className="flex flex-col h-20 items-center w-full"
+            >
+              <WhatsappIcon className="mb-1" />
+              WhatsApp
+            </Button>
+          </a>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
 // Profile Tab Component type
 interface ProfileTabProps {
   coachProfile: CoachProfile | null;
@@ -411,25 +549,71 @@ interface ProfileTabProps {
   setShowEditProfile: (value: boolean) => void;
   handleUpdateCoachProfile: () => void;
   setShowNewSlotDialog?: (value: boolean) => void;
+  showAction?: boolean;
 }
 
 // Tab Components
-const ProfileTab: React.FC<ProfileTabProps> = ({
+export const ProfileTab: React.FC<ProfileTabProps> = ({
   coachProfile,
   user,
   showEditProfile,
   setShowEditProfile,
   handleUpdateCoachProfile,
   setShowNewSlotDialog,
+  showAction = true,
 }) => {
+  const contactRef = useRef<HTMLDivElement>(null);
+
   // Reference for file input
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [profileTab, setProfileTab] = useState("professional");
+  const [loading, setLoading] = useState(false);
+  const [recommending, setRecommending] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const coverImageInputRef = React.useRef<HTMLInputElement>(null);
+  const navigate = useNavigate();
+  const [publicView, setPublicView] = useState(!showAction);
+
+  // States for leads form
+  const [leadForm, setLeadForm] = useState({
+    name: "",
+    email: "",
+    message: "",
+  });
+
+  // States for recommendations
+  const [recommendationForm, setRecommendationForm] = useState({
+    name: "",
+    title: "",
+    company: "",
+    relationship: "",
+    recommendation: "",
+  });
+
+  const scrollToSection = (ref: React.RefObject<HTMLDivElement>) => {
+    ref.current?.scrollIntoView({ behavior: "smooth" });
+  };
+  const { data, error, refetch } = useQuery<
+    ApiResponse<{ success: boolean; data: Record<string, any>[] | null }>
+  >({
+    queryKey: ["/api/coach-leads"],
+    enabled: !!user?.id,
+  });
+  const { data: recommendations, refetch: refetchRecommendations } = useQuery<
+    ApiResponse<{ success: boolean; data: Record<string, any>[] | null }>
+  >({
+    queryKey: ["/api/coach-recommendations/:coachId", coachProfile?.id],
+    queryFn: () =>
+      fetch(`/api/coach-recommendations/${coachProfile?.id}`).then((res) =>
+        res.json(),
+      ),
+    enabled: !!coachProfile?.id,
+  });
 
   // Handle profile image upload
   const handleProfileImageUpload = async (file: File) => {
+    if (publicView) return;
     if (!coachProfile?.id) {
       toast({
         title: "Error",
@@ -482,6 +666,151 @@ const ProfileTab: React.FC<ProfileTabProps> = ({
     }
   };
 
+  // Handle cover image upload
+  const handleCoverImageUpload = async (file: File) => {
+    if (publicView) return;
+
+    if (!coachProfile?.id) {
+      toast({
+        title: "Error",
+        description: "Coach profile ID not found",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      toast({
+        title: "Uploading",
+        description: "Uploading cover image...",
+      });
+
+      const response = await fetch(
+        `/api/coaches/${coachProfile.id}/cover-image`,
+        {
+          method: "POST",
+          body: formData,
+        },
+      );
+
+      if (!response.ok) {
+        throw new Error("Failed to upload cover image");
+      }
+
+      toast({
+        title: "Success",
+        description: "Cover image uploaded successfully",
+      });
+
+      queryClient.invalidateQueries({ queryKey: ["/api/coach/profile"] });
+    } catch (error) {
+      console.error("Error uploading cover image:", error);
+      toast({
+        title: "Error",
+        description: `Failed to upload cover image: ${error instanceof Error ? error.message : "Unknown error"}`,
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Handle lead submission
+  const handleLeadSubmission = async () => {
+    if (!leadForm.name || !leadForm.email || !leadForm.message) {
+      toast({
+        title: "Error",
+        description: "Please fill in all fields",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const response = await fetch(`/api/coach-leads`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ ...leadForm, coachId: coachProfile?.id }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to submit lead");
+      }
+
+      toast({
+        title: "Success",
+        description: "Your message has been sent successfully!",
+      });
+
+      setLeadForm({ name: "", email: "", message: "" });
+      refetch();
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to send message. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Handle recommendation submission
+  const handleRecommendationSubmission = async () => {
+    if (!recommendationForm.name || !recommendationForm.recommendation) {
+      toast({
+        title: "Error",
+        description: "Please fill in required fields",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      setRecommending(true);
+      const response = await fetch(`/api/coach-recommendations`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          ...recommendationForm,
+          coachId: coachProfile?.id,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to submit recommendation");
+      }
+
+      toast({
+        title: "Success",
+        description: "Your recommendation has been submitted!",
+      });
+
+      setRecommendationForm({
+        name: "",
+        title: "",
+        company: "",
+        relationship: "",
+        recommendation: "",
+      });
+      refetchRecommendations();
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to submit recommendation. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setRecommending(false);
+    }
+  };
+
   // Dialog state - removed showAddSlotDialog as it's now managed in parent component
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(
     new Date(),
@@ -491,6 +820,9 @@ const ProfileTab: React.FC<ProfileTabProps> = ({
 
   // Handle adding a new availability slot
   const handleAddAvailabilitySlot = () => {
+    if (publicView) return;
+    navigate("/coach-dashboard?tab=availability");
+    return;
     if (!selectedDate) {
       toast({
         title: "Error",
@@ -525,130 +857,239 @@ const ProfileTab: React.FC<ProfileTabProps> = ({
     <div className="space-y-6">
       {/* The dialog for adding new availability slots has been moved to the parent component */}
       {/* <ModeToggle /> */}
-      <div className="bg-white rounded-md shadow-sm border">
-        {/* Coach profile header - similar to the admin view */}
-        <div className="flex flex-col md:flex-row md:items-start p-4 md:p-6 gap-6 relative">
-          <div className="md:w-1/4 flex flex-col items-center md:items-start">
-            <div className="relative">
-              <Avatar className="h-28 w-28 mb-2">
-                <AvatarImage
-                  src={coachProfile?.profileImage || ""}
-                  alt={coachProfile?.name}
+      <div className="">
+        <Card className="overflow-hidden">
+          {/* Cover Image Section */}
+          <div className="relative h-56 bg-gradient-to-r from-blue-500 to-purple-600">
+            {coachProfile?.coverImage && (
+              <img
+                src={coachProfile.coverImage || "/placeholder.svg"}
+                alt="Cover"
+                className="w-full h-full object-cover"
+              />
+            )}
+            {showEditProfile && (
+              <div className="absolute top-4 right-4">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => coverImageInputRef.current?.click()}
+                  className=""
+                >
+                  <Camera className="h-4 w-4 mr-2" />
+                  Edit Cover
+                </Button>
+                <input
+                  type="file"
+                  ref={coverImageInputRef}
+                  className="hidden"
+                  accept="image/*"
+                  onChange={(e) => {
+                    if (e.target.files && e.target.files[0]) {
+                      handleCoverImageUpload(e.target.files[0]);
+                    }
+                  }}
                 />
-                <AvatarFallback className="text-3xl bg-primary/10 text-primary">
-                  {coachProfile?.name?.charAt(0) || user?.username?.charAt(0)}
-                </AvatarFallback>
-              </Avatar>
-              {showEditProfile && (
-                <div
-                  className="absolute bottom-2 right-0 bg-primary text-white p-1 rounded-full cursor-pointer"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <input
-                    type="file"
-                    ref={fileInputRef}
-                    className="hidden"
-                    accept="image/*"
-                    onChange={(e) => {
-                      if (e.target.files && e.target.files[0]) {
-                        handleProfileImageUpload(e.target.files[0]);
-                      }
-                    }}
-                  />
-                  <PencilIcon className="h-4 w-4" />
-                </div>
-              )}
-            </div>
-
-            <div className="mt-2 text-center md:text-left">
-              <h2 className="text-xl font-bold">{coachProfile?.name}</h2>
-              <div className="flex items-center mt-1 justify-center md:justify-start">
-                <Badge
-                  variant="outline"
-                  className={`${coachProfile?.isActive ? "bg-green-50 text-green-700 border-green-200" : "bg-red-50 text-red-700 border-red-200"} rounded-full`}
-                >
-                  {coachProfile?.isActive ? "Active" : "Inactive"}
-                </Badge>
-              </div>
-            </div>
-          </div>
-
-          <div className="md:w-2/4 space-y-3">
-            <div className="flex items-center gap-2">
-              <MapPin className="h-4 w-4 text-primary/80 shrink-0" />
-              <span className="text-sm">
-                {coachProfile?.location || "Location not specified"}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Mail className="h-4 w-4 text-primary/80 shrink-0" />
-              <span className="text-sm">{coachProfile?.email}</span>
-            </div>
-
-            {coachProfile?.expertiseAreas &&
-              coachProfile.expertiseAreas.length > 0 && (
-                <div className="flex items-start gap-2">
-                  <Compass className="h-4 w-4 text-primary/80 shrink-0 mt-1" />
-                  <div>
-                    <span className="text-sm font-medium">
-                      Areas of Expertise:
-                    </span>
-                    <div className="flex flex-wrap gap-1 mt-1">
-                      {coachProfile.expertiseAreas.map(
-                        (area: string, index: number) => (
-                          <Badge
-                            key={index}
-                            variant="outline"
-                            className="bg-primary/5 hover:bg-primary/5 text-primary border-primary/20"
-                          >
-                            {area}
-                          </Badge>
-                        ),
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-            {coachProfile?.languages && coachProfile.languages.length > 0 && (
-              <div className="flex items-start gap-2">
-                <Globe className="h-4 w-4 text-primary/80 shrink-0 mt-1" />
-                <div>
-                  <span className="text-sm font-medium">Languages:</span>
-                  <div className="flex flex-wrap gap-1 mt-1">
-                    {coachProfile.languages.map(
-                      (language: string, index: number) => (
-                        <Badge
-                          key={index}
-                          variant="outline"
-                          className="bg-blue-50 hover:bg-blue-50 text-blue-700 border-blue-200"
-                        >
-                          {language}
-                        </Badge>
-                      ),
-                    )}
-                  </div>
-                </div>
               </div>
             )}
           </div>
 
-          {/* Action buttons */}
-          <div className="md:w-1/4 flex md:justify-end mt-4 md:mt-0">
-            <Button
-              variant="outline"
-              onClick={() => setShowEditProfile(!showEditProfile)}
-              className="flex items-center gap-1"
-            >
-              <PencilIcon className="h-3.5 w-3.5" />
-              {showEditProfile ? "Cancel Edit" : "Edit Profile"}
-            </Button>
-          </div>
-        </div>
+          {/* Profile Info Section */}
+          <CardContent className="pt-0">
+            <div className="flex flex-col gap-6 -mt-16 relative z-10">
+              {/* Profile Image */}
+              <div className="relative w-fit">
+                <Avatar className="h-32 w-32 border-4 border-white shadow-lg">
+                  <AvatarImage
+                    src={coachProfile?.profileImage || ""}
+                    alt={coachProfile?.name}
+                  />
+                  <AvatarFallback className="text-4xl bg-primary/10 text-primary">
+                    {coachProfile?.name?.charAt(0) || user?.username?.charAt(0)}
+                  </AvatarFallback>
+                </Avatar>
+                {showEditProfile && (
+                  <div
+                    className="absolute bottom-2 right-2 bg-primary text-white p-2 rounded-full cursor-pointer shadow-lg"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <input
+                      type="file"
+                      ref={fileInputRef}
+                      className="hidden"
+                      accept="image/*"
+                      onChange={(e) => {
+                        if (e.target.files && e.target.files[0]) {
+                          handleProfileImageUpload(e.target.files[0]);
+                        }
+                      }}
+                    />
+                    <PencilIcon className="h-4 w-4" />
+                  </div>
+                )}
+              </div>
+
+              {/* Profile Details */}
+              <div className="flex-1 ">
+                <div className="flex flex-col md:flex-row md:justify-between">
+                  <div className="flex flex-col md:flex-row md:justify-between">
+                    <div className="mb-2 md:text-left">
+                      <h3 className="text-xl font-bold">
+                        {coachProfile?.name}
+                      </h3>
+                      <div className="flex items-center mt-1 md:justify-start">
+                        <Badge
+                          variant="outline"
+                          className={`${coachProfile?.isActive ? "bg-green-50 text-green-700 border-green-200" : "bg-red-50 text-red-700 border-red-200"} rounded-full`}
+                        >
+                          {coachProfile?.isActive ? "Active" : "Inactive"}
+                        </Badge>
+                      </div>
+                    </div>
+
+                    <div className="md:w-2/4 space-y-3">
+                      <div className="flex items-center gap-2">
+                        <MapPin className="h-4 w-4 text-primary/80 shrink-0" />
+                        <span className="text-sm">
+                          {coachProfile?.location || "Location not specified"}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <Mail className="h-4 w-4 text-primary/80 shrink-0" />
+                        <span className="text-sm">{coachProfile?.email}</span>
+                      </div>
+
+                      {coachProfile?.expertiseAreas &&
+                        coachProfile.expertiseAreas.length > 0 && (
+                          <div className="flex items-start gap-2">
+                            <Compass className="h-4 w-4 text-primary/80 shrink-0 mt-1" />
+                            <div>
+                              <span className="text-sm font-medium">
+                                Areas of Expertise:
+                              </span>
+                              <div className="flex flex-wrap gap-1 mt-1">
+                                {coachProfile.expertiseAreas.map(
+                                  (area: string, index: number) => (
+                                    <Badge
+                                      key={index}
+                                      variant="outline"
+                                      className="bg-primary/5 hover:bg-primary/5 text-primary border-primary/20"
+                                    >
+                                      {area}
+                                    </Badge>
+                                  ),
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                      {coachProfile?.languages &&
+                        coachProfile.languages.length > 0 && (
+                          <div className="flex items-start gap-2">
+                            <Globe className="h-4 w-4 text-primary/80 shrink-0 mt-1" />
+                            <div>
+                              <span className="text-sm font-medium">
+                                Languages:
+                              </span>
+                              <div className="flex flex-wrap gap-1 mt-1">
+                                {coachProfile.languages.map(
+                                  (language: string, index: number) => (
+                                    <Badge
+                                      key={index}
+                                      variant="outline"
+                                      className="bg-blue-50 hover:bg-blue-50 text-blue-700 border-blue-200"
+                                    >
+                                      {language}
+                                    </Badge>
+                                  ),
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                    </div>
+                  </div>
+                  {showAction ? (
+                    <div
+                      className={`md:w-1/4 flex gap-2 md:justify-end mt-4 md:-mt-16`}
+                    >
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          setPublicView(!publicView);
+                          setShowEditProfile(false);
+                        }}
+                        className="w-fit"
+                        size={"sm"}
+                      >
+                        {publicView ? (
+                          <Eye className="h-3.5 w-3.5" />
+                        ) : (
+                          <EyeOff className="h-3.5 w-3.5" />
+                        )}
+                      </Button>
+                      {publicView && (
+                        <div>
+                          <Button
+                            variant="outline"
+                            onClick={() => {
+                              scrollToSection(contactRef);
+                            }}
+                            className="flex items-center gap-1"
+                            size={"sm"}
+                          >
+                            <MessageSquare className="h-3.5 w-3.5" />
+                            Contact
+                          </Button>
+                        </div>
+                      )}
+                      {!publicView && (
+                        <>
+                          <Button
+                            variant="outline"
+                            onClick={() => setShowEditProfile(!showEditProfile)}
+                            className="flex items-center gap-1"
+                            size={"sm"}
+                          >
+                            <PencilIcon className="h-3.5 w-3.5" />
+                            {showEditProfile ? "Cancel Edit" : "Edit Profile"}
+                          </Button>
+
+                          <ShareProfile coachProfile={coachProfile} />
+                        </>
+                      )}
+                    </div>
+                  ) : (
+                    <div
+                      className={`md:w-1/4 flex gap-2 md:justify-end mt-4 md:-mt-16`}
+                    >
+                      {publicView && (
+                        <div>
+                          <Button
+                            variant="outline"
+                            onClick={() => {
+                              scrollToSection(contactRef);
+                            }}
+                            className="flex items-center gap-1"
+                            size={"sm"}
+                          >
+                            <MessageSquare className="h-3.5 w-3.5" />
+                            Contact
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Tabs for different profile sections - similar to admin view */}
-        <div className="border-t">
+        {/* <div className="border-t">
           <div className="flex border-b overflow-x-auto">
             <button
               className={`px-4 py-2 font-medium text-sm transition-colors relative whitespace-nowrap ${profileTab === "professional" ? "text-primary border-b-2 border-primary" : "text-muted-foreground hover:text-foreground"}`}
@@ -687,683 +1128,953 @@ const ProfileTab: React.FC<ProfileTabProps> = ({
             </button>
           </div>
         </div>
+ */}
 
         {/* Tab content */}
-        <div className="p-6">
-          {profileTab === "professional" && (
-            <div className="space-y-6">
-              {/* Professional Profile */}
-              <div className="rounded-md bg-slate-50 p-5">
-                <div className="flex items-center gap-2 mb-3">
-                  <FileText className="h-5 w-5 text-primary" />
-                  <h3 className="font-medium">Professional Bio</h3>
-                </div>
-
-                {showEditProfile ? (
-                  <div className="space-y-4">
-                    <Textarea
-                      className="min-h-[150px]"
-                      placeholder="Enter your professional bio"
-                      defaultValue={coachProfile?.bio || ""}
-                      id="coach-bio"
-                    />
-                    <div className="flex justify-end">
-                      <Button
-                        onClick={handleUpdateCoachProfile}
-                        className="flex items-center gap-1"
-                      >
-                        <Save className="h-4 w-4" />
-                        Save Changes
-                      </Button>
-                    </div>
+        <div className="mt-6 flex flex-col gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <FileText className="h-5 w-5 text-primary" />
+                Professional Profile
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-6">
+                {/* Professional Profile */}
+                <div className="rounded-md bg-slate-50 p-5">
+                  <div className="flex items-center gap-2 mb-3">
+                    <FileText className="h-5 w-5 text-primary" />
+                    <h3 className="font-medium">Professional Bio</h3>
                   </div>
-                ) : (
-                  <div className="prose prose-sm max-w-none">
-                    <p>
-                      {coachProfile?.bio || "No professional bio available."}
-                    </p>
-                  </div>
-                )}
-              </div>
 
-              {/* Brief Profile */}
-              <div className="rounded-md bg-slate-50 p-5">
-                <div className="flex items-center gap-2 mb-3">
-                  <FileText className="h-5 w-5 text-primary" />
-                  <h3 className="font-medium">Brief Profile</h3>
-                </div>
-
-                {showEditProfile ? (
-                  <div className="space-y-4">
-                    <Textarea
-                      className="min-h-[100px]"
-                      placeholder="Enter a brief profile description"
-                      defaultValue={coachProfile?.briefProfile || ""}
-                      id="coach-brief-profile"
-                    />
-                    <div className="flex justify-end">
-                      <Button
-                        onClick={handleUpdateCoachProfile}
-                        className="flex items-center gap-1"
-                      >
-                        <Save className="h-4 w-4" />
-                        Save Changes
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="prose prose-sm max-w-none">
-                    <p>
-                      {coachProfile?.briefProfile ||
-                        "No brief profile available."}
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              {/* LinkedIn Profile */}
-              <div className="rounded-md bg-slate-50 p-5">
-                <div className="flex items-center gap-2 mb-3">
-                  <Linkedin className="h-5 w-5 text-primary" />
-                  <h3 className="font-medium">LinkedIn Profile</h3>
-                </div>
-
-                {showEditProfile ? (
-                  <div className="space-y-4">
-                    <Input
-                      placeholder="Enter your LinkedIn profile URL"
-                      defaultValue={coachProfile?.linkedinProfile || ""}
-                      id="coach-linkedin"
-                    />
-                    <div className="flex justify-end">
-                      <Button
-                        onClick={handleUpdateCoachProfile}
-                        className="flex items-center gap-1"
-                      >
-                        <Save className="h-4 w-4" />
-                        Save Changes
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex items-center">
-                    {coachProfile?.linkedinProfile ? (
-                      <a
-                        href={coachProfile.linkedinProfile}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-primary hover:underline flex items-center"
-                      >
-                        View LinkedIn Profile{" "}
-                        <ExternalLink className="h-3.5 w-3.5 ml-1" />
-                      </a>
-                    ) : (
-                      <p className="text-muted-foreground">
-                        No LinkedIn profile provided.
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {profileTab === "expertise" && (
-            <div className="space-y-6">
-              <div className="rounded-md bg-slate-50 p-5">
-                <div className="flex items-center gap-2 mb-3">
-                  <Compass className="h-5 w-5 text-primary" />
-                  <h3 className="font-medium">Areas of Expertise</h3>
-                </div>
-
-                {showEditProfile ? (
-                  <div className="space-y-4">
-                    <Textarea
-                      className="min-h-[100px]"
-                      placeholder="Enter your areas of expertise (comma-separated)"
-                      defaultValue={
-                        coachProfile?.expertiseAreas?.join(", ") || ""
-                      }
-                      id="coach-expertise"
-                    />
-                    <div className="flex justify-end">
-                      <Button
-                        onClick={handleUpdateCoachProfile}
-                        className="flex items-center gap-1"
-                      >
-                        <Save className="h-4 w-4" />
-                        Save Changes
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex flex-wrap gap-2">
-                    {coachProfile?.expertiseAreas &&
-                    coachProfile.expertiseAreas.length > 0 ? (
-                      coachProfile.expertiseAreas.map((area, index) => (
-                        <Badge
-                          key={index}
-                          className="bg-primary/10 text-primary hover:bg-primary/10 border-0"
+                  {showEditProfile ? (
+                    <div className="space-y-4">
+                      <Textarea
+                        className="min-h-[150px]"
+                        placeholder="Enter your professional bio"
+                        defaultValue={coachProfile?.bio || ""}
+                        id="coach-bio"
+                      />
+                      <div className="flex justify-end">
+                        <Button
+                          onClick={handleUpdateCoachProfile}
+                          className="flex items-center gap-1"
                         >
-                          {area}
-                        </Badge>
-                      ))
-                    ) : (
-                      <p className="text-sm text-muted-foreground">
-                        No areas of expertise specified.
+                          <Save className="h-4 w-4" />
+                          Save Changes
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="prose prose-sm max-w-none">
+                      <p>
+                        {coachProfile?.bio || "No professional bio available."}
                       </p>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {profileTab === "languages" && (
-            <div className="space-y-6">
-              <div className="rounded-md bg-slate-50 p-5">
-                <div className="flex items-center gap-2 mb-3">
-                  <Globe className="h-5 w-5 text-primary" />
-                  <h3 className="font-medium">Languages</h3>
+                    </div>
+                  )}
                 </div>
 
-                {showEditProfile ? (
-                  <div className="space-y-4">
-                    <Textarea
-                      className="min-h-[100px]"
-                      placeholder="Enter the languages you speak (comma-separated)"
-                      defaultValue={coachProfile?.languages?.join(", ") || ""}
-                      id="coach-languages"
-                    />
-                    <div className="flex justify-end">
-                      <Button
-                        onClick={handleUpdateCoachProfile}
-                        className="flex items-center gap-1"
-                      >
-                        <Save className="h-4 w-4" />
-                        Save Changes
-                      </Button>
-                    </div>
+                {/* Brief Profile */}
+                <div className="rounded-md bg-slate-50 p-5">
+                  <div className="flex items-center gap-2 mb-3">
+                    <FileText className="h-5 w-5 text-primary" />
+                    <h3 className="font-medium">Brief Profile</h3>
                   </div>
-                ) : (
-                  <div className="flex flex-wrap gap-2">
-                    {coachProfile?.languages &&
-                    coachProfile.languages.length > 0 ? (
-                      coachProfile.languages.map((language, index) => (
-                        <Badge
-                          key={index}
-                          variant="outline"
-                          className="bg-blue-50 hover:bg-blue-50 text-blue-700 border-blue-200"
+
+                  {showEditProfile ? (
+                    <div className="space-y-4">
+                      <Textarea
+                        className="min-h-[100px]"
+                        placeholder="Enter a brief profile description"
+                        defaultValue={coachProfile?.briefProfile || ""}
+                        id="coach-brief-profile"
+                      />
+                      <div className="flex justify-end">
+                        <Button
+                          onClick={handleUpdateCoachProfile}
+                          className="flex items-center gap-1"
                         >
-                          {language}
-                        </Badge>
-                      ))
-                    ) : (
-                      <p className="text-sm text-muted-foreground">
-                        No languages specified.
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {profileTab === "certifications" && (
-            <div className="space-y-6">
-              <div className="rounded-md bg-slate-50 p-5">
-                <div className="flex items-center gap-2 mb-3">
-                  <Award className="h-5 w-5 text-primary" />
-                  <h3 className="font-medium">Certifications</h3>
-                </div>
-
-                {showEditProfile ? (
-                  <div className="space-y-4">
-                    {/* Simplified certification editing - this could be expanded with dynamic fields */}
-                    <Textarea
-                      className="min-h-[100px]"
-                      placeholder="Enter your certifications (one per line)"
-                      defaultValue={
-                        Array.isArray(coachProfile?.certifications)
-                          ? coachProfile.certifications.join("\n")
-                          : typeof coachProfile?.certifications === "string"
-                            ? JSON.parse(
-                                coachProfile.certifications as string,
-                              ).join("\n")
-                            : ""
-                      }
-                      id="coach-certifications"
-                    />
-                    <div className="flex justify-end">
-                      <Button
-                        onClick={handleUpdateCoachProfile}
-                        className="flex items-center gap-1"
-                      >
-                        <Save className="h-4 w-4" />
-                        Save Changes
-                      </Button>
+                          <Save className="h-4 w-4" />
+                          Save Changes
+                        </Button>
+                      </div>
                     </div>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {coachProfile?.certifications &&
-                    (Array.isArray(coachProfile.certifications)
-                      ? coachProfile.certifications.length > 0
-                      : typeof coachProfile.certifications === "string" &&
-                        JSON.parse(coachProfile.certifications as string)
-                          .length > 0) ? (
-                      // Handle both array and JSON string formats
-                      (Array.isArray(coachProfile.certifications)
-                        ? coachProfile.certifications
-                        : JSON.parse(coachProfile.certifications as string)
-                      ).map((cert: any, index: number) => {
-                        // Safely extract the certification name
-                        let certName = "";
-                        if (typeof cert === "string") {
-                          certName = cert;
-                        } else if (cert && typeof cert === "object") {
-                          // Handle object with name property
-                          certName = cert.name || "Unknown Certification";
-                        } else {
-                          certName = "Unknown Certification";
-                        }
-
-                        return (
-                          <div key={index} className="p-3 border rounded-md">
-                            <div className="flex items-center gap-2">
-                              <Award className="h-4 w-4 text-primary" />
-                              <h4 className="font-medium">{certName}</h4>
-                            </div>
-                            {/* If cert is an object, display additional details */}
-                            {cert &&
-                              typeof cert === "object" &&
-                              cert.issuer && (
-                                <div className="ml-6 mt-1 text-sm text-muted-foreground">
-                                  Issued by: {cert.issuer}
-                                  {cert.year && ` (${cert.year})`}
-                                </div>
-                              )}
-                          </div>
-                        );
-                      })
-                    ) : (
-                      <p className="text-sm text-muted-foreground">
-                        No certifications specified.
+                  ) : (
+                    <div className="prose prose-sm max-w-none">
+                      <p>
+                        {coachProfile?.briefProfile ||
+                          "No brief profile available."}
                       </p>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {profileTab === "education" && (
-            <div className="space-y-6">
-              <div className="rounded-md bg-slate-50 p-5">
-                <div className="flex items-center gap-2 mb-3">
-                  <GraduationCap className="h-5 w-5 text-primary" />
-                  <h3 className="font-medium">Education</h3>
-                </div>
-
-                {showEditProfile ? (
-                  <div className="space-y-4">
-                    {/* Simplified education editing - this could be expanded with dynamic fields */}
-                    <Textarea
-                      className="min-h-[100px]"
-                      placeholder="Enter your education (one per line)"
-                      defaultValue={
-                        Array.isArray(coachProfile?.education)
-                          ? coachProfile.education.join("\n")
-                          : typeof coachProfile?.education === "string"
-                            ? JSON.parse(coachProfile.education as string).join(
-                                "\n",
-                              )
-                            : ""
-                      }
-                      id="coach-education"
-                    />
-                    <div className="flex justify-end">
-                      <Button
-                        onClick={handleUpdateCoachProfile}
-                        className="flex items-center gap-1"
-                      >
-                        <Save className="h-4 w-4" />
-                        Save Changes
-                      </Button>
                     </div>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {coachProfile?.education &&
-                    (Array.isArray(coachProfile.education)
-                      ? coachProfile.education.length > 0
-                      : typeof coachProfile.education === "string" &&
-                        JSON.parse(coachProfile.education as string).length >
-                          0) ? (
-                      // Handle both array and JSON string formats
-                      (Array.isArray(coachProfile.education)
-                        ? coachProfile.education
-                        : JSON.parse(coachProfile.education as string)
-                      ).map((edu: any, index: number) => {
-                        // Safely extract the education info
-                        let eduText = "";
-                        if (typeof edu === "string") {
-                          eduText = edu;
-                        } else if (edu && typeof edu === "object") {
-                          // Handle object with degree property
-                          eduText = edu.degree || "Unknown Degree";
-                        } else {
-                          eduText = "Unknown Education";
-                        }
-
-                        return (
-                          <div key={index} className="p-3 border rounded-md">
-                            <div className="flex items-center gap-2">
-                              <GraduationCap className="h-4 w-4 text-primary" />
-                              <h4 className="font-medium">{eduText}</h4>
-                            </div>
-                            {/* If education is an object, display additional details */}
-                            {edu &&
-                              typeof edu === "object" &&
-                              edu.institution && (
-                                <div className="ml-6 mt-1 text-sm text-muted-foreground">
-                                  {edu.institution}
-                                  {edu.year && ` (${edu.year})`}
-                                </div>
-                              )}
-                          </div>
-                        );
-                      })
-                    ) : (
-                      <p className="text-sm text-muted-foreground">
-                        No education details specified.
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {profileTab === "availability" && (
-            <div className="space-y-6">
-              <div className="rounded-md bg-slate-50 p-5">
-                <div className="flex items-center gap-2 mb-3">
-                  <CalendarDays className="h-5 w-5 text-primary" />
-                  <h3 className="font-medium">Manage Availability</h3>
+                  )}
                 </div>
 
-                <div className="space-y-6">
-                  {/* Timezone Section */}
-                  <div className="border rounded-md p-4">
-                    <h4 className="font-medium mb-3">Your Timezone</h4>
-                    <div className="space-y-3">
-                      {showEditProfile ? (
-                        <div className="space-y-4">
-                          <Select
-                            defaultValue={
-                              coachProfile?.availability?.timezone || "UTC"
-                            }
+                {/* LinkedIn Profile */}
+                <div className="rounded-md bg-slate-50 p-5">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Linkedin className="h-5 w-5 text-primary" />
+                    <h3 className="font-medium">LinkedIn Profile</h3>
+                  </div>
+
+                  {showEditProfile ? (
+                    <div className="space-y-4">
+                      <Input
+                        placeholder="Enter your LinkedIn profile URL"
+                        defaultValue={coachProfile?.linkedinProfile || ""}
+                        id="coach-linkedin"
+                      />
+                      <div className="flex justify-end">
+                        <Button
+                          onClick={handleUpdateCoachProfile}
+                          className="flex items-center gap-1"
+                        >
+                          <Save className="h-4 w-4" />
+                          Save Changes
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center">
+                      {coachProfile?.linkedinProfile ? (
+                        <a
+                          href={coachProfile.linkedinProfile}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-primary hover:underline flex items-center"
+                        >
+                          View LinkedIn Profile{" "}
+                          <ExternalLink className="h-3.5 w-3.5 ml-1" />
+                        </a>
+                      ) : (
+                        <p className="text-muted-foreground">
+                          No LinkedIn profile provided.
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Compass className="h-5 w-5 text-primary" />
+                Areas of Expertise
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-6">
+                <div className="rounded-md bg-slate-50 p-5">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Compass className="h-5 w-5 text-primary" />
+                    <h3 className="font-medium">Areas of Expertise</h3>
+                  </div>
+
+                  {showEditProfile ? (
+                    <div className="space-y-4">
+                      <Textarea
+                        className="min-h-[100px]"
+                        placeholder="Enter your areas of expertise (comma-separated)"
+                        defaultValue={
+                          coachProfile?.expertiseAreas?.join(", ") || ""
+                        }
+                        id="coach-expertise"
+                      />
+                      <div className="flex justify-end">
+                        <Button
+                          onClick={handleUpdateCoachProfile}
+                          className="flex items-center gap-1"
+                        >
+                          <Save className="h-4 w-4" />
+                          Save Changes
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      {coachProfile?.expertiseAreas &&
+                      coachProfile.expertiseAreas.length > 0 ? (
+                        coachProfile.expertiseAreas.map((area, index) => (
+                          <Badge
+                            key={index}
+                            className="bg-primary/10 text-primary hover:bg-primary/10 border-0"
                           >
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select your timezone" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="UTC">
-                                UTC (Coordinated Universal Time)
-                              </SelectItem>
-                              <SelectItem value="America/New_York">
-                                Eastern Time (ET)
-                              </SelectItem>
-                              <SelectItem value="America/Chicago">
-                                Central Time (CT)
-                              </SelectItem>
-                              <SelectItem value="America/Denver">
-                                Mountain Time (MT)
-                              </SelectItem>
-                              <SelectItem value="America/Los_Angeles">
-                                Pacific Time (PT)
-                              </SelectItem>
-                              <SelectItem value="Europe/London">
-                                London (GMT)
-                              </SelectItem>
-                              <SelectItem value="Europe/Paris">
-                                Central European Time (CET)
-                              </SelectItem>
-                              <SelectItem value="Asia/Tokyo">
-                                Japan Standard Time (JST)
-                              </SelectItem>
-                              <SelectItem value="Asia/Kolkata">
-                                India Standard Time (IST)
-                              </SelectItem>
-                              <SelectItem value="Australia/Sydney">
-                                Australian Eastern Time (AET)
-                              </SelectItem>
-                            </SelectContent>
-                          </Select>
-                          <div className="flex justify-end">
-                            <Button
-                              onClick={handleUpdateCoachProfile}
-                              className="flex items-center gap-1"
+                            {area}
+                          </Badge>
+                        ))
+                      ) : (
+                        <p className="text-sm text-muted-foreground">
+                          No areas of expertise specified.
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Globe className="h-5 w-5 text-primary" />
+                Languages
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-6">
+                <div className="rounded-md bg-slate-50 p-5">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Globe className="h-5 w-5 text-primary" />
+                    <h3 className="font-medium">Languages</h3>
+                  </div>
+
+                  {showEditProfile ? (
+                    <div className="space-y-4">
+                      <Textarea
+                        className="min-h-[100px]"
+                        placeholder="Enter the languages you speak (comma-separated)"
+                        defaultValue={coachProfile?.languages?.join(", ") || ""}
+                        id="coach-languages"
+                      />
+                      <div className="flex justify-end">
+                        <Button
+                          onClick={handleUpdateCoachProfile}
+                          className="flex items-center gap-1"
+                        >
+                          <Save className="h-4 w-4" />
+                          Save Changes
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      {coachProfile?.languages &&
+                      coachProfile.languages.length > 0 ? (
+                        coachProfile.languages.map((language, index) => (
+                          <Badge
+                            key={index}
+                            variant="outline"
+                            className="bg-blue-50 hover:bg-blue-50 text-blue-700 border-blue-200"
+                          >
+                            {language}
+                          </Badge>
+                        ))
+                      ) : (
+                        <p className="text-sm text-muted-foreground">
+                          No languages specified.
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Certifications Section */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Award className="h-5 w-5 text-primary" />
+                Certifications
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-6">
+                <div className="rounded-md bg-slate-50 p-5">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Award className="h-5 w-5 text-primary" />
+                    <h3 className="font-medium">Certifications</h3>
+                  </div>
+
+                  {showEditProfile ? (
+                    <div className="space-y-4">
+                      {/* Simplified certification editing - this could be expanded with dynamic fields */}
+                      <Textarea
+                        className="min-h-[100px]"
+                        placeholder="Enter your certifications (one per line)"
+                        defaultValue={
+                          Array.isArray(coachProfile?.certifications)
+                            ? coachProfile.certifications.join("\n")
+                            : typeof coachProfile?.certifications === "string"
+                              ? JSON.parse(
+                                  coachProfile.certifications as string,
+                                ).join("\n")
+                              : ""
+                        }
+                        id="coach-certifications"
+                      />
+                      <div className="flex justify-end">
+                        <Button
+                          onClick={handleUpdateCoachProfile}
+                          className="flex items-center gap-1"
+                        >
+                          <Save className="h-4 w-4" />
+                          Save Changes
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {coachProfile?.certifications &&
+                      (Array.isArray(coachProfile.certifications)
+                        ? coachProfile.certifications.length > 0
+                        : typeof coachProfile.certifications === "string" &&
+                          JSON.parse(coachProfile.certifications as string)
+                            .length > 0) ? (
+                        // Handle both array and JSON string formats
+                        (Array.isArray(coachProfile.certifications)
+                          ? coachProfile.certifications
+                          : JSON.parse(coachProfile.certifications as string)
+                        ).map((cert: any, index: number) => {
+                          // Safely extract the certification name
+                          let certName = "";
+                          if (typeof cert === "string") {
+                            certName = cert;
+                          } else if (cert && typeof cert === "object") {
+                            // Handle object with name property
+                            certName = cert.name || "Unknown Certification";
+                          } else {
+                            certName = "Unknown Certification";
+                          }
+
+                          return (
+                            <div key={index} className="p-3 border rounded-md">
+                              <div className="flex items-center gap-2">
+                                <Award className="h-4 w-4 text-primary" />
+                                <h4 className="font-medium">{certName}</h4>
+                              </div>
+                              {/* If cert is an object, display additional details */}
+                              {cert &&
+                                typeof cert === "object" &&
+                                cert.issuer && (
+                                  <div className="ml-6 mt-1 text-sm text-muted-foreground">
+                                    Issued by: {cert.issuer}
+                                    {cert.year && ` (${cert.year})`}
+                                  </div>
+                                )}
+                            </div>
+                          );
+                        })
+                      ) : (
+                        <p className="text-sm text-muted-foreground">
+                          No certifications specified.
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Education Section */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <GraduationCap className="h-5 w-5 text-primary" />
+                Education
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-6">
+                <div className="rounded-md bg-slate-50 p-5">
+                  <div className="flex items-center gap-2 mb-3">
+                    <GraduationCap className="h-5 w-5 text-primary" />
+                    <h3 className="font-medium">Education</h3>
+                  </div>
+
+                  {showEditProfile ? (
+                    <div className="space-y-4">
+                      {/* Simplified education editing - this could be expanded with dynamic fields */}
+                      <Textarea
+                        className="min-h-[100px]"
+                        placeholder="Enter your education (one per line)"
+                        defaultValue={
+                          Array.isArray(coachProfile?.education)
+                            ? coachProfile.education.join("\n")
+                            : typeof coachProfile?.education === "string"
+                              ? JSON.parse(
+                                  coachProfile.education as string,
+                                ).join("\n")
+                              : ""
+                        }
+                        id="coach-education"
+                      />
+                      <div className="flex justify-end">
+                        <Button
+                          onClick={handleUpdateCoachProfile}
+                          className="flex items-center gap-1"
+                        >
+                          <Save className="h-4 w-4" />
+                          Save Changes
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {coachProfile?.education &&
+                      (Array.isArray(coachProfile.education)
+                        ? coachProfile.education.length > 0
+                        : typeof coachProfile.education === "string" &&
+                          JSON.parse(coachProfile.education as string).length >
+                            0) ? (
+                        // Handle both array and JSON string formats
+                        (Array.isArray(coachProfile.education)
+                          ? coachProfile.education
+                          : JSON.parse(coachProfile.education as string)
+                        ).map((edu: any, index: number) => {
+                          // Safely extract the education info
+                          let eduText = "";
+                          if (typeof edu === "string") {
+                            eduText = edu;
+                          } else if (edu && typeof edu === "object") {
+                            // Handle object with degree property
+                            eduText = edu.degree || "Unknown Degree";
+                          } else {
+                            eduText = "Unknown Education";
+                          }
+
+                          return (
+                            <div key={index} className="p-3 border rounded-md">
+                              <div className="flex items-center gap-2">
+                                <GraduationCap className="h-4 w-4 text-primary" />
+                                <h4 className="font-medium">{eduText}</h4>
+                              </div>
+                              {/* If education is an object, display additional details */}
+                              {edu &&
+                                typeof edu === "object" &&
+                                edu.institution && (
+                                  <div className="ml-6 mt-1 text-sm text-muted-foreground">
+                                    {edu.institution}
+                                    {edu.year && ` (${edu.year})`}
+                                  </div>
+                                )}
+                            </div>
+                          );
+                        })
+                      ) : (
+                        <p className="text-sm text-muted-foreground">
+                          No education details specified.
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Availablity Section */}
+          {/* <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <CalendarDays className="h-5 w-5 text-primary" />
+                Availability
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-6">
+                <div className="rounded-md bg-slate-50 p-5">
+                  <div className="flex items-center gap-2 mb-3">
+                    <CalendarDays className="h-5 w-5 text-primary" />
+                    <h3 className="font-medium">Manage Availability</h3>
+                  </div>
+
+                  <div className="space-y-6">
+                     <div className="border rounded-md p-4">
+                      <h4 className="font-medium mb-3">Your Timezone</h4>
+                      <div className="space-y-3">
+                        {showEditProfile ? (
+                          <div className="space-y-4">
+                            <Select
+                              defaultValue={
+                                coachProfile?.availability?.timezone || "UTC"
+                              }
                             >
-                              <Save className="h-4 w-4" />
-                              Save Timezone
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select your timezone" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="UTC">
+                                  UTC (Coordinated Universal Time)
+                                </SelectItem>
+                                <SelectItem value="America/New_York">
+                                  Eastern Time (ET)
+                                </SelectItem>
+                                <SelectItem value="America/Chicago">
+                                  Central Time (CT)
+                                </SelectItem>
+                                <SelectItem value="America/Denver">
+                                  Mountain Time (MT)
+                                </SelectItem>
+                                <SelectItem value="America/Los_Angeles">
+                                  Pacific Time (PT)
+                                </SelectItem>
+                                <SelectItem value="Europe/London">
+                                  London (GMT)
+                                </SelectItem>
+                                <SelectItem value="Europe/Paris">
+                                  Central European Time (CET)
+                                </SelectItem>
+                                <SelectItem value="Asia/Tokyo">
+                                  Japan Standard Time (JST)
+                                </SelectItem>
+                                <SelectItem value="Asia/Kolkata">
+                                  India Standard Time (IST)
+                                </SelectItem>
+                                <SelectItem value="Australia/Sydney">
+                                  Australian Eastern Time (AET)
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <div className="flex justify-end">
+                              <Button
+                                onClick={handleUpdateCoachProfile}
+                                className="flex items-center gap-1"
+                              >
+                                <Save className="h-4 w-4" />
+                                Save Timezone
+                              </Button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex items-center">
+                            <Clock className="h-4 w-4 mr-2 text-muted-foreground" />
+                            <span>
+                              {coachProfile?.availability?.timezone ||
+                                "UTC (Coordinated Universal Time)"}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                     <div className="border rounded-md p-4">
+                      <div className="flex justify-between items-center mb-3">
+                        <h4 className="font-medium">
+                          Your Available Time Slots
+                        </h4>
+                        {showAction && (
+                          <div>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="mr-2"
+                              onClick={() =>
+                                setShowNewSlotDialog &&
+                                setShowNewSlotDialog(true)
+                              }
+                            >
+                              <Plus className="h-4 w-4 mr-1" />
+                              Add New Slot
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="space-y-3">
+                        {coachProfile?.availability?.availabilitySlots &&
+                        coachProfile.availability.availabilitySlots.length >
+                          0 ? (
+                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {coachProfile.availability.availabilitySlots.map(
+                              (slot, index) => (
+                                <div
+                                  key={index}
+                                  className="border rounded-md p-3 relative"
+                                >
+                                  <div
+                                    className={`absolute top-2 right-2 px-2 py-1 text-xs rounded-full ${
+                                      slot.status === "available"
+                                        ? "bg-green-100 text-green-700"
+                                        : slot.status === "booked"
+                                          ? "bg-red-100 text-red-700"
+                                          : "bg-amber-100 text-amber-700"
+                                    }`}
+                                  >
+                                    {slot.status.charAt(0).toUpperCase() +
+                                      slot.status.slice(1)}
+                                  </div>
+                                  <div className="mt-4">
+                                    <p className="font-medium">
+                                      {fancyDateFormat(slot.date)}
+                                    </p>
+                                    <p className="text-sm text-muted-foreground">
+                                      {slot.startTime} - {slot.endTime}
+                                    </p>
+                                  </div>
+                                  {showEditProfile &&
+                                    slot.status === "available" && (
+                                      <div className="mt-3 flex justify-end">
+                                        <Button
+                                          variant="outline"
+                                          size="sm"
+                                          className="text-red-600 hover:text-red-700 text-xs"
+                                        >
+                                          <Trash2 className="h-3 w-3 mr-1" />
+                                          Remove
+                                        </Button>
+                                      </div>
+                                    )}
+                                </div>
+                              ),
+                            )}
+                          </div>
+                        ) : (
+                          <div className="text-center py-8 border border-dashed rounded-md bg-slate-50">
+                            <Calendar className="h-12 w-12 mx-auto text-slate-300" />
+                            <p className="mt-2 text-sm text-muted-foreground">
+                              No availability slots configured
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              Add time slots when you're available for coaching
+                              sessions
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                     <div className="border rounded-md p-4">
+                        <div className="flex justify-between items-center mb-3">
+                          <h4 className="font-medium">Recurring Availability</h4>
+                          <div>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="mr-2"
+                              onClick={() => {
+                                toast({
+                                  title: "Adding Recurring Availability",
+                                  description:
+                                    "This feature will be enhanced in an upcoming update.",
+                                  variant: "default",
+                                });
+                              }}
+                            >
+                              <Plus className="h-4 w-4 mr-1" />
+                              Add Recurring Slot
                             </Button>
                           </div>
                         </div>
-                      ) : (
-                        <div className="flex items-center">
-                          <Clock className="h-4 w-4 mr-2 text-muted-foreground" />
-                          <span>
-                            {coachProfile?.availability?.timezone ||
-                              "UTC (Coordinated Universal Time)"}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
 
-                  {/* Available Time Slots */}
-                  <div className="border rounded-md p-4">
-                    <div className="flex justify-between items-center mb-3">
-                      <h4 className="font-medium">Your Available Time Slots</h4>
-                      <div>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="mr-2"
-                          onClick={() =>
-                            setShowNewSlotDialog && setShowNewSlotDialog(true)
-                          }
-                        >
-                          <Plus className="h-4 w-4 mr-1" />
-                          Add New Slot
-                        </Button>
-                      </div>
-                    </div>
-
-                    <div className="space-y-3">
-                      {coachProfile?.availability?.availabilitySlots &&
-                      coachProfile.availability.availabilitySlots.length > 0 ? (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                          {coachProfile.availability.availabilitySlots.map(
-                            (slot, index) => (
-                              <div
-                                key={index}
-                                className="border rounded-md p-3 relative"
-                              >
-                                <div
-                                  className={`absolute top-2 right-2 px-2 py-1 text-xs rounded-full ${
-                                    slot.status === "available"
-                                      ? "bg-green-100 text-green-700"
-                                      : slot.status === "booked"
-                                        ? "bg-red-100 text-red-700"
-                                        : "bg-amber-100 text-amber-700"
-                                  }`}
-                                >
-                                  {slot.status.charAt(0).toUpperCase() +
-                                    slot.status.slice(1)}
-                                </div>
-                                <div className="mt-4">
-                                  <p className="font-medium">
-                                    {new Date(slot.date).toLocaleDateString(
-                                      "en-US",
-                                      {
-                                        weekday: "long",
-                                        month: "short",
-                                        day: "numeric",
-                                      },
-                                    )}
-                                  </p>
-                                  <p className="text-sm text-muted-foreground">
-                                    {slot.startTime} - {slot.endTime}
-                                  </p>
-                                </div>
-                                {showEditProfile &&
-                                  slot.status === "available" && (
-                                    <div className="mt-3 flex justify-end">
-                                      <Button
-                                        variant="outline"
-                                        size="sm"
-                                        className="text-red-600 hover:text-red-700 text-xs"
-                                      >
-                                        <Trash2 className="h-3 w-3 mr-1" />
-                                        Remove
-                                      </Button>
-                                    </div>
-                                  )}
-                              </div>
-                            ),
-                          )}
-                        </div>
-                      ) : (
-                        <div className="text-center py-8 border border-dashed rounded-md bg-slate-50">
-                          <Calendar className="h-12 w-12 mx-auto text-slate-300" />
-                          <p className="mt-2 text-sm text-muted-foreground">
-                            No availability slots configured
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            Add time slots when you're available for coaching
-                            sessions
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Recurring Availability */}
-                  <div className="border rounded-md p-4">
-                    <div className="flex justify-between items-center mb-3">
-                      <h4 className="font-medium">Recurring Availability</h4>
-                      <div>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="mr-2"
-                          onClick={() => {
-                            toast({
-                              title: "Adding Recurring Availability",
-                              description:
-                                "This feature will be enhanced in an upcoming update.",
-                              variant: "default",
-                            });
-                          }}
-                        >
-                          <Plus className="h-4 w-4 mr-1" />
-                          Add Recurring Slot
-                        </Button>
-                      </div>
-                    </div>
-
-                    <div className="space-y-3">
-                      {coachProfile?.availability?.recurringAvailability &&
-                      coachProfile.availability.recurringAvailability.length >
-                        0 ? (
-                        <div className="space-y-4">
-                          {coachProfile.availability.recurringAvailability.map(
-                            (recur, index) => (
-                              <div
-                                key={index}
-                                className="border rounded-md p-3"
-                              >
-                                <div className="flex justify-between items-center">
-                                  <p className="font-medium">{recur.day}</p>
-                                  <Badge
-                                    variant="outline"
-                                    className={
-                                      recur.repeatWeekly
-                                        ? "bg-blue-50 text-blue-700 border-blue-200"
-                                        : ""
-                                    }
+                        <div className="space-y-3">
+                          {coachProfile?.availability?.recurringAvailability &&
+                          coachProfile.availability.recurringAvailability.length >
+                            0 ? (
+                            <div className="space-y-4">
+                              {coachProfile.availability.recurringAvailability.map(
+                                (recur, index) => (
+                                  <div
+                                    key={index}
+                                    className="border rounded-md p-3"
                                   >
-                                    {recur.repeatWeekly ? "Weekly" : "Once"}
-                                  </Badge>
-                                </div>
-                                <div className="mt-2 space-y-2">
-                                  {recur.slots.map((timeSlot, idx) => (
-                                    <div
-                                      key={idx}
-                                      className="flex items-center text-sm"
-                                    >
-                                      <Clock className="h-3.5 w-3.5 mr-2 text-muted-foreground" />
-                                      <span>
-                                        {timeSlot.startTime} -{" "}
-                                        {timeSlot.endTime}
-                                      </span>
-                                      {showEditProfile && (
-                                        <Button
-                                          variant="ghost"
-                                          size="sm"
-                                          className="ml-auto h-6 w-6 p-0 text-red-600"
-                                        >
-                                          <X className="h-4 w-4" />
-                                        </Button>
-                                      )}
+                                    <div className="flex justify-between items-center">
+                                      <p className="font-medium">{recur.day}</p>
+                                      <Badge
+                                        variant="outline"
+                                        className={
+                                          recur.repeatWeekly
+                                            ? "bg-blue-50 text-blue-700 border-blue-200"
+                                            : ""
+                                        }
+                                      >
+                                        {recur.repeatWeekly ? "Weekly" : "Once"}
+                                      </Badge>
                                     </div>
-                                  ))}
-                                </div>
-                                {showEditProfile && (
-                                  <div className="mt-3 flex justify-end gap-2">
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      className="text-xs"
-                                    >
-                                      <PencilIcon className="h-3 w-3 mr-1" />
-                                      Edit
-                                    </Button>
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      className="text-red-600 hover:text-red-700 text-xs"
-                                    >
-                                      <Trash2 className="h-3 w-3 mr-1" />
-                                      Remove
-                                    </Button>
+                                    <div className="mt-2 space-y-2">
+                                      {recur.slots.map((timeSlot, idx) => (
+                                        <div
+                                          key={idx}
+                                          className="flex items-center text-sm"
+                                        >
+                                          <Clock className="h-3.5 w-3.5 mr-2 text-muted-foreground" />
+                                          <span>
+                                            {timeSlot.startTime} -{" "}
+                                            {timeSlot.endTime}
+                                          </span>
+                                          {showEditProfile && (
+                                            <Button
+                                              variant="ghost"
+                                              size="sm"
+                                              className="ml-auto h-6 w-6 p-0 text-red-600"
+                                            >
+                                              <X className="h-4 w-4" />
+                                            </Button>
+                                          )}
+                                        </div>
+                                      ))}
+                                    </div>
+                                    {showEditProfile && (
+                                      <div className="mt-3 flex justify-end gap-2">
+                                        <Button
+                                          variant="outline"
+                                          size="sm"
+                                          className="text-xs"
+                                        >
+                                          <PencilIcon className="h-3 w-3 mr-1" />
+                                          Edit
+                                        </Button>
+                                        <Button
+                                          variant="outline"
+                                          size="sm"
+                                          className="text-red-600 hover:text-red-700 text-xs"
+                                        >
+                                          <Trash2 className="h-3 w-3 mr-1" />
+                                          Remove
+                                        </Button>
+                                      </div>
+                                    )}
                                   </div>
-                                )}
-                              </div>
-                            ),
+                                ),
+                              )}
+                            </div>
+                          ) : (
+                            <div className="text-center py-8 border border-dashed rounded-md bg-slate-50">
+                              <Repeat className="h-12 w-12 mx-auto text-slate-300" />
+                              <p className="mt-2 text-sm text-muted-foreground">
+                                No recurring availability configured
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                Set up recurring weekly time slots when you're
+                                available
+                              </p>
+                            </div>
                           )}
                         </div>
-                      ) : (
-                        <div className="text-center py-8 border border-dashed rounded-md bg-slate-50">
-                          <Repeat className="h-12 w-12 mx-auto text-slate-300" />
-                          <p className="mt-2 text-sm text-muted-foreground">
-                            No recurring availability configured
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            Set up recurring weekly time slots when you're
-                            available
-                          </p>
-                        </div>
-                      )}
-                    </div>
+                      </div>
                   </div>
                 </div>
               </div>
-            </div>
-          )}
+            </CardContent>
+          </Card>
+ */}
+
+          {/* Recommendations Section */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <ThumbsUp className="h-5 w-5 text-primary" />
+                Recommendations
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {/* Add Recommendation Form */}
+              {publicView && (
+                <div className="border rounded-lg p-4 bg-slate-50">
+                  <h4 className="font-medium mb-4">Write a Recommendation</h4>
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <Input
+                        placeholder="Your name"
+                        value={recommendationForm.name}
+                        onChange={(e) =>
+                          setRecommendationForm({
+                            ...recommendationForm,
+                            name: e.target.value,
+                          })
+                        }
+                      />
+                      <Input
+                        placeholder="Your title"
+                        value={recommendationForm.title}
+                        onChange={(e) =>
+                          setRecommendationForm({
+                            ...recommendationForm,
+                            title: e.target.value,
+                          })
+                        }
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <Input
+                        placeholder="Company"
+                        value={recommendationForm.company}
+                        onChange={(e) =>
+                          setRecommendationForm({
+                            ...recommendationForm,
+                            company: e.target.value,
+                          })
+                        }
+                      />
+                      <Input
+                        placeholder="Relationship (e.g., Colleague, Client)"
+                        value={recommendationForm.relationship}
+                        onChange={(e) =>
+                          setRecommendationForm({
+                            ...recommendationForm,
+                            relationship: e.target.value,
+                          })
+                        }
+                      />
+                    </div>
+                    <Textarea
+                      placeholder="Write your recommendation..."
+                      className="min-h-[120px]"
+                      value={recommendationForm.recommendation}
+                      onChange={(e) =>
+                        setRecommendationForm({
+                          ...recommendationForm,
+                          recommendation: e.target.value,
+                        })
+                      }
+                    />
+                    <div className="flex justify-end">
+                      <Button
+                        onClick={handleRecommendationSubmission}
+                        disabled={recommending}
+                      >
+                        <Send className="h-4 w-4 mr-2" />
+                        Submit Recommendation
+                        {recommending && <LoadingSpinner className="ml-2" />}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Existing Recommendations */}
+              <div className="space-y-4">
+                {recommendations && recommendations.data?.length > 0 ? (
+                  recommendations.data.map((rec: any, index: number) => (
+                    <div key={index} className="border rounded-lg p-4">
+                      <div className="flex items-start gap-3">
+                        <Avatar className="h-10 w-10">
+                          <AvatarFallback className="bg-primary/10 text-primary">
+                            {rec.name?.charAt(0) || "U"}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1">
+                          <div className="flex justify-between gap-2">
+                            <div className="flex items-center gap-2 mb-1">
+                              <h4 className="font-medium">{rec.name}</h4>
+                              {rec.title && (
+                                <span className="text-sm text-muted-foreground">
+                                  • {rec.title}
+                                </span>
+                              )}
+                            </div>
+                            <div>
+                              <Badge variant="outline" className="text-xs">
+                                {getRelativeTime(rec.updatedAt)}
+                              </Badge>
+                            </div>
+                          </div>
+                          {rec.company && (
+                            <p className="text-sm text-muted-foreground mb-2">
+                              {rec.company}
+                            </p>
+                          )}
+                          <p className="text-sm mb-2">{rec.recommendation}</p>
+                          {rec.relationship && (
+                            <Badge variant="outline" className="text-xs">
+                              {rec.relationship}
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-center py-8 border border-dashed rounded-lg">
+                    <ThumbsUp className="h-12 w-12 mx-auto text-slate-300 mb-2" />
+                    <p className="text-muted-foreground">
+                      No recommendations yet
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      Be the first to recommend this coach
+                    </p>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+          {/* Contact/Leads Section */}
+          <Card ref={contactRef}>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <MessageSquare className="h-5 w-5 text-primary" />
+                Contact Coach
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {publicView ? (
+                <div className="space-y-4">
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Interested in working with this coach? Send them a message!
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <Input
+                      placeholder="Your name"
+                      value={leadForm.name}
+                      onChange={(e) =>
+                        setLeadForm({ ...leadForm, name: e.target.value })
+                      }
+                    />
+                    <Input
+                      placeholder="Your email"
+                      type="email"
+                      value={leadForm.email}
+                      onChange={(e) =>
+                        setLeadForm({ ...leadForm, email: e.target.value })
+                      }
+                    />
+                  </div>
+                  <Textarea
+                    placeholder="Your message..."
+                    className="min-h-[120px]"
+                    value={leadForm.message}
+                    onChange={(e) =>
+                      setLeadForm({ ...leadForm, message: e.target.value })
+                    }
+                  />
+                  <div className="flex justify-end">
+                    <Button onClick={handleLeadSubmission} disabled={loading}>
+                      <Send className="h-4 w-4 mr-2" />
+                      Send Message
+                      {loading && <LoadingSpinner className="ml-2" />}
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <h4 className="font-medium">Recent Leads</h4>
+                  {data && data?.data?.length > 0 ? (
+                    <div className="space-y-3">
+                      {data.data.map((lead: any, index: number) => (
+                        <div key={index} className="border rounded-lg p-4">
+                          <div className="flex justify-between items-start mb-2">
+                            <div>
+                              <h5 className="font-medium">{lead.name}</h5>
+                              <p className="text-sm text-muted-foreground">
+                                {lead.email}
+                              </p>
+                            </div>
+                            <Badge variant="outline" className="text-xs">
+                              {getRelativeTime(lead.updatedAt)}
+                            </Badge>
+                          </div>
+                          <p className="text-sm">{lead.message}</p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8 border border-dashed rounded-lg">
+                      <Users className="h-12 w-12 mx-auto text-slate-300 mb-2" />
+                      <p className="text-muted-foreground">No leads yet</p>
+                      <p className="text-sm text-muted-foreground">
+                        Leads will appear here when people contact you
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </div>
       </div>
     </div>
@@ -1396,10 +2107,10 @@ const StarRating = ({ rating }: { rating: number }) => {
   );
 };
 
-export function InviteLearnerDialog({
+export function InviteLearner({
   coachProfile,
 }: {
-  coachProfile: CoachProfile|null;
+  coachProfile: CoachProfile | null;
 }) {
   const coachId = coachProfile?.id;
 
@@ -1424,6 +2135,12 @@ export function InviteLearnerDialog({
 
   const onSubmit = async (data: InviteFormValues) => {
     try {
+      if (data.email === coachProfile?.email) {
+        form.setError("email", {
+          message: "You can't invite yourself",
+        });
+        return;
+      }
       setIsSending(true);
       const res = await fetch("/api/coach-learner-invites", {
         method: "POST",
@@ -1437,7 +2154,7 @@ export function InviteLearnerDialog({
         }),
       });
 
-        const inviteData = await res.json();
+      const inviteData = await res.json();
       if (res.ok) {
         setOpen(false);
         form.reset();
@@ -1457,12 +2174,13 @@ export function InviteLearnerDialog({
       } else {
         toast({
           title: "Failed to send invite",
-          description: inviteData?.error || inviteData?.error|| "",
+          description: inviteData?.error || inviteData?.error || "",
           variant: "destructive",
         });
         console.error("Failed to send invite");
       }
     } catch (error) {
+      console.log(error);
       toast({
         title: "Error",
         description: "Failed to send invite",
@@ -1548,6 +2266,123 @@ Invite Learner
   );
 }
 
+const ActiveLearners = ({
+  users,
+  isLoading,
+}: {
+  users?: {
+    id: number;
+    displayName: string | null;
+    email: string | null;
+    profileImage: string | null;
+    username: string | null;
+    totalDuration: number;
+    totalSessions: number;
+  }[];
+  isLoading: boolean;
+}) => {
+  function formatMinutes(minutes) {
+    if (minutes < 60) {
+      return `${minutes}m`;
+    }
+
+    const hours = Math.floor(minutes / 60);
+
+    const mins = minutes % 60;
+    if (mins === 0) {
+      return `${hours}h`;
+    }
+    return `${hours}h ${mins}m`;
+  }
+  return (
+    <>
+      <Card className="h-full">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-xl">Active Coachees</CardTitle>
+          <CardDescription>
+            You have {users?.length || 0} active coachees
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="p-0">
+          {isLoading ? (
+            <div className="p-4 space-y-4">
+              {Array(3)
+                .fill(0)
+                .map((_, i) => (
+                  <div key={i} className="flex items-center space-x-4">
+                    <Skeleton className="h-12 w-12 rounded-full" />
+                    <div className="space-y-2">
+                      <Skeleton className="h-4 w-[150px]" />
+                      <Skeleton className="h-4 w-[100px]" />
+                    </div>
+                  </div>
+                ))}
+            </div>
+          ) : users && users.length > 0 ? (
+            <div className="divide-y divide-border">
+              {users.map((user) => (
+                <div
+                  key={user.id}
+                  className={`flex flex-row items-center justify-between px-4 py-3 hover:bg-muted/50 transition-colors `}
+                >
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <Avatar className="h-10 w-10 flex-shrink-0">
+                      <AvatarImage
+                        src={user.profileImage || ""}
+                        alt={user.displayName || "Coachee"}
+                      />
+                      <AvatarFallback className="text-sm">
+                        {(user.displayName || "C").charAt(0)}
+                      </AvatarFallback>
+                    </Avatar>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="font-medium text-sm sm:text-base truncate">
+                        {user.displayName || "Unknown Coachee"}
+                      </div>
+
+                      {user.email && (
+                        <TooltipProvider>
+                          <Tooltip delayDuration={300}>
+                            <TooltipTrigger asChild>
+                              <div className="text-xs sm:text-sm text-muted-foreground truncate max-w-full">
+                                {user.email}
+                              </div>
+                            </TooltipTrigger>
+                            <TooltipContent
+                              side="bottom"
+                              className="max-w-[300px]"
+                            >
+                              <p className="text-sm">{user.email}</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Display total coaching duration */}
+                  <div className="ml-4 whitespace-nowrap flex flex-col items-end">
+                    <p className="font-medium text-sm sm:text-sm">
+                      Session Duration
+                    </p>
+                    <p className="text-sm sm:text-sm font-medium  text-muted-foreground">
+                      {formatMinutes(user.totalDuration)}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-8 text-muted-foreground">
+              <p>You don't have any assigned coachees yet.</p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </>
+  );
+};
 // Dashboard Tab Component
 const DashboardTab: React.FC<{
   coachProfile: CoachProfile | null;
@@ -1555,11 +2390,38 @@ const DashboardTab: React.FC<{
   activeTab: string;
   setActiveTab: (tab: string) => void;
 }> = ({ coachProfile, coachSessions, activeTab, setActiveTab }) => {
+  const { user } = useAuth();
   const { data, isLoading, error, refetch } = useQuery<
     ApiResponse<{ success: boolean; rating: number | null }>
   >({
     queryKey: ["/api/feedback/rating"],
   });
+  // Fetch the coach's sessions stats with type
+  const {
+    data: coachSessionsStatsResponse,
+    isLoading: statsLoading,
+    error: statsError,
+  } = useQuery<
+    ApiResponse<{
+      totalSessions: number;
+      upcomingSessions: number;
+      users: {
+        id: number;
+        displayName: string | null;
+        email: string | null;
+        profileImage: string | null;
+        username: string | null;
+        totalDuration: number;
+        totalSessions: number;
+      }[];
+    }>
+  >({
+    queryKey: ["/api/coach/session/stats"],
+    enabled: !!user && (user?.userType === "coach" || user?.isAdmin),
+  });
+
+  const coachSessionsStats = coachSessionsStatsResponse?.data || null;
+  console.log("coachSessionsStats", coachSessionsStats);
   return (
     <div className="space-y-6">
       {/* Enhanced Welcome card with the specified color theme */}
@@ -1624,9 +2486,8 @@ const DashboardTab: React.FC<{
 
         <CardContent>
           <div className="grid grid-cols-1 gap-4">
-            {isFeatureLive() && (
-              <InviteLearnerDialog coachProfile={coachProfile} />
-            )}
+            <InviteLearner coachProfile={coachProfile} />
+
             <Card
               className="border-[#fa6793]/10 hover:border-[#fa6793]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#fa6793]/5"
               onClick={() => setActiveTab("availability")}
@@ -1681,81 +2542,92 @@ const DashboardTab: React.FC<{
         </CardContent>
       </Card>
       {/* Enhanced Coach Stats Card with theme colors */}
-      <Card className="border shadow-sm">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-lg flex items-center">
-            <BarChart2 className="h-5 w-5 mr-2 text-[#fa6793]" />
-            Coaching Stats
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="pt-2">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-[#fa6793]/10 p-4 rounded-lg border border-[#fa6793]/20 hover:shadow-sm transition-shadow">
-              <h3 className="text-sm font-medium text-[#fa6793] flex items-center">
-                <CalendarDays className="h-4 w-4 mr-2" />
-                Total Sessions
-              </h3>
-              <p className="text-3xl font-bold text-[#fa6793] mt-2">
-                {coachSessions?.length || 0}
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                All time sessions
-              </p>
-            </div>
-            <div className="bg-[#04aac4]/10 p-4 rounded-lg border border-[#04aac4]/20 hover:shadow-sm transition-shadow">
-              <h3 className="text-sm font-medium text-[#04aac4] flex items-center">
-                <CalendarClock className="h-4 w-4 mr-2" />
-                Upcoming Sessions
-              </h3>
-              <p className="text-3xl font-bold text-[#04aac4] mt-2">
-                {coachSessions?.filter(
-                  (s) =>
-                    new Date(s.scheduledAt) > new Date() &&
-                    s.status !== "cancelled",
-                ).length || 0}
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                Scheduled upcoming sessions
-              </p>
-            </div>
-            <div className="bg-[#ff97a6]/15 p-4 rounded-lg border border-[#ff97a6]/30 hover:shadow-sm transition-shadow">
-              <h3 className="text-sm font-medium text-[#fa6793] flex items-center">
-                <Star className="h-4 w-4 mr-2" />
-                Average Rating
-              </h3>
-              <div className="flex items-center mt-2">
-                {isLoading ? (
-                  <div>
-                    <LoadingSpinner size="sm" />
-                  </div>
-                ) : data?.data?.rating === null ? (
-                  <>
-                    <p className="text-xs text-center text-muted-foreground">
-                      No rating yet
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <span className="text-3xl font-bold text-[#fa6793] mr-1">
-                      {data?.data?.rating}
-                    </span>
-                    <div className="flex">
-                      {/* {[1, 2, 3, 4, 5].map((_, i) => (
+      {coachSessionsStats && (
+        <>
+          <Card className="border shadow-sm">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg flex items-center">
+                <BarChart2 className="h-5 w-5 mr-2 text-[#fa6793]" />
+                Coaching Stats
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-2">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="bg-[#fa6793]/10 p-4 rounded-lg border border-[#fa6793]/20 hover:shadow-sm transition-shadow">
+                  <h3 className="text-sm font-medium text-[#fa6793] flex items-center">
+                    <CalendarDays className="h-4 w-4 mr-2" />
+                    Total Sessions
+                  </h3>
+                  <p className="text-3xl font-bold text-[#fa6793] mt-2">
+                    {/* {coachSessionsStats?.totalSessions || 0} */}
+                    {coachSessions?.length || 0}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    All time sessions
+                  </p>
+                </div>
+                <div className="bg-[#04aac4]/10 p-4 rounded-lg border border-[#04aac4]/20 hover:shadow-sm transition-shadow">
+                  <h3 className="text-sm font-medium text-[#04aac4] flex items-center">
+                    <CalendarClock className="h-4 w-4 mr-2" />
+                    Upcoming Sessions
+                  </h3>
+                  <p className="text-3xl font-bold text-[#04aac4] mt-2">
+                    {/* {coachSessionsStats?.upcomingSessions || 0} */}
+                    {coachSessions?.filter(
+                      (s) =>
+                        new Date(s.scheduledAt) > new Date() &&
+                        s.status !== "cancelled",
+                    ).length || 0}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Scheduled upcoming sessions
+                  </p>
+                </div>
+                <div className="bg-[#ff97a6]/15 p-4 rounded-lg border border-[#ff97a6]/30 hover:shadow-sm transition-shadow">
+                  <h3 className="text-sm font-medium text-[#fa6793] flex items-center">
+                    <Star className="h-4 w-4 mr-2" />
+                    Average Rating
+                  </h3>
+                  <div className="flex items-center mt-2">
+                    {isLoading ? (
+                      <div>
+                        <LoadingSpinner size="sm" />
+                      </div>
+                    ) : data?.data?.rating === null ? (
+                      <>
+                        <p className="text-xs text-center text-muted-foreground">
+                          No rating yet
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-3xl font-bold text-[#fa6793] mr-1">
+                          {data?.data?.rating}
+                        </span>
+                        <div className="flex">
+                          {/* {[1, 2, 3, 4, 5].map((_, i) => (
                     <Star key={i} className="h-4 w-4 fill-[#fa6793] text-[#fa6793]" />
                   ))} */}
-                      <StarRating rating={data?.data?.rating || 4.6} />
-                    </div>
-                  </>
-                )}
+                          <StarRating rating={data?.data?.rating || 4.6} />
+                        </div>
+                      </>
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Based on learner feedback
+                  </p>
+                </div>
               </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                Based on learner feedback
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
+            </CardContent>
+          </Card>
+        </>
+      )}
+      {isFeatureLive() && (
+        <ActiveLearners
+          isLoading={statsLoading}
+          users={coachSessionsStats?.users}
+        />
+      )}
       {/* Grid layout for side-by-side cards */}
       {/* <div className="grid grid-cols-1 md:grid-cols-2 gap-6"> */}
       <div className="">
@@ -2792,6 +3664,8 @@ const NotesTab: React.FC<{
     return false;
   });
 
+  console.log("allActionItems", allActionItems, { selectedLearner });
+
   // Apply additional filters for pending/completed status
   const displayedActionItems = filteredActionItems
     .filter((action) => {
@@ -2971,12 +3845,20 @@ const NotesTab: React.FC<{
                             </AccordionTrigger>
                             <AccordionContent className="px-4 pt-2">
                               <div className="space-y-4">
+                                <div className="flex justify-end">
+                                  <AddActionNoteButton
+                                    learnerId={assignment?.learner?.id}
+                                  />
+                                </div>
+
                                 {learnerActions.map((action) => (
                                   <Card
                                     key={action.id}
                                     className="border-l-4 border-l-blue-500 cursor-pointer hover:bg-gray-50 transition-colors"
                                     onClick={() =>
-                                      navigate(`/coaching/actions/${action.id}`)
+                                      navigate(
+                                        `/coaching/actions/${action.id}?tab=notes`,
+                                      )
                                     }
                                   >
                                     <CardHeader className="pb-2">
@@ -3052,7 +3934,7 @@ const NotesTab: React.FC<{
                                       <Button
                                         size="sm"
                                         variant="outline"
-                                        className="bg-green-50 hover:bg-green-100 border-green-200 text-green-700"
+                                        className="bg-green-50 hover:bg-green-100 border-green-200 text-green-700 hover:text-green-700"
                                         onClick={(e) => {
                                           e.stopPropagation();
                                           handleToggleComplete(
@@ -3101,7 +3983,9 @@ const NotesTab: React.FC<{
                               key={action.id}
                               className="border-l-4 border-l-red-500 cursor-pointer hover:bg-gray-50 transition-colors"
                               onClick={() =>
-                                navigate(`/coaching/actions/${action.id}`)
+                                navigate(
+                                  `/coaching/actions/${action.id}?tab=notes`,
+                                )
                               }
                             >
                               <CardHeader className="pb-2">
@@ -3269,7 +4153,9 @@ const NotesTab: React.FC<{
                               key={action.id}
                               className="border-l-4 border-l-blue-500 cursor-pointer hover:bg-gray-50 transition-colors"
                               onClick={() =>
-                                navigate(`/coaching/actions/${action.id}`)
+                                navigate(
+                                  `/coaching/actions/${action.id}?tab=notes`,
+                                )
                               }
                             >
                               <CardHeader className="pb-2">
@@ -3437,7 +4323,9 @@ const NotesTab: React.FC<{
                     <Card
                       key={action.id}
                       className="border-l-4 border-l-green-500 opacity-80 cursor-pointer hover:bg-gray-50 transition-colors"
-                      onClick={() => navigate(`/coaching/actions/${action.id}`)}
+                      onClick={() =>
+                        navigate(`/coaching/actions/${action.id}?tab=notes`)
+                      }
                     >
                       <CardHeader className="pb-2">
                         <div className="flex justify-between items-start">
@@ -3459,7 +4347,7 @@ const NotesTab: React.FC<{
                               <div className="text-xs text-muted-foreground">
                                 {format(
                                   new Date(action.timestamp),
-                                  "MMM d, yyyy • h:mm a",
+                                  "MMM d, yyyy e�� h:mm a",
                                 )}
                               </div>
                             </div>
@@ -4013,10 +4901,11 @@ const AvailabilityTab: React.FC<{
           )}
         </div>
         <div className="mt-8">
-          {showEditProfile && isFeatureLive() && (
+          {isFeatureLive() && (
             <CalendarIntegration
               coachProfile={coachProfile}
               addAvailabilityMutation={addAvailabilityMutation}
+              isEditable={showEditProfile}
             />
           )}
         </div>
@@ -4065,7 +4954,7 @@ const AvailabilityTab: React.FC<{
                       <div className="flex items-start justify-between">
                         <div>
                           <div className="font-medium">
-                            {new Date(slot.date).toLocaleDateString()}
+                            {fancyDateFormat(slot.date)}
                           </div>
                           <div className="text-sm text-muted-foreground">
                             {slot.startTime} - {slot.endTime}
@@ -4247,7 +5136,7 @@ export default function CoachDashboard() {
 
   // State for tabs and forms
   // Default to "coachees" instead of "dashboard" since coach dashboard displays the coachees view
-  const [activeTab, setActiveTab] = useState(tabFromUrl || "coachees");
+  const [activeTab, setActiveTab] = useState(tabFromUrl || "dashboard");
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   const [startTime, setStartTime] = useState("09:00");
   const [endTime, setEndTime] = useState("17:00");
@@ -4278,11 +5167,12 @@ export default function CoachDashboard() {
   // Handle user type checking with useEffect (must be before any conditional rendering)
   useEffect(() => {
     if (!isLoading && user && user?.userType !== "coach" && !user?.isAdmin) {
-      toast({
-        title: "Access Denied",
-        description: "You don't have permission to access the coach dashboard.",
-        variant: "destructive",
-      });
+      console.log("User is not a coach or admin, ", window.location.pathname);
+      // toast({
+      //   title: "Access Denied",
+      //   description: "You don't have permission to access the coach dashboard.",
+      //   variant: "destructive",
+      // });
     }
   }, [isLoading, user, toast]);
 
@@ -4306,16 +5196,6 @@ export default function CoachDashboard() {
     queryKey: ["/api/coach/sessions"],
     enabled: isAuthenticated && (user?.userType === "coach" || user?.isAdmin),
   });
-  
-  // Fetch the coach's sessions stats with type
-  const {
-    data: coachSessionsStatsResponse,
-    isLoading: statsLoading,
-    error: statsError,
-  } = useQuery<ApiResponse<CoachingSession[]>>({
-    queryKey: ["/api/coach/session/stats"],
-    enabled: isAuthenticated && (user?.userType === "coach" || user?.isAdmin),
-  });
 
   // Fetch the coach's session notes
   const {
@@ -4334,6 +5214,7 @@ export default function CoachDashboard() {
   const coachSessions = coachSessionsResponse?.success
     ? coachSessionsResponse.data
     : null;
+
   const sessionNotes = coachNotesResponse?.success
     ? coachNotesResponse.data
     : null;
@@ -4367,36 +5248,36 @@ export default function CoachDashboard() {
     : [];
 
   // Handle errors with useEffect to avoid re-renders
-  useEffect(() => {
-    if (profileError) {
-      toast({
-        title: "Error",
-        description: "Failed to load coach profile. Please try again later.",
-        variant: "destructive",
-      });
-    }
-  }, [profileError, toast]);
+  // useEffect(() => {
+  //   if (profileError) {
+  //     toast({
+  //       title: "Error",
+  //       description: "Failed to load coach profile. Please try again later.",
+  //       variant: "destructive",
+  //     });
+  //   }
+  // }, [profileError, toast]);
 
-  useEffect(() => {
-    if (sessionsError) {
-      toast({
-        title: "Error",
-        description:
-          "Failed to load coaching sessions. Please try again later.",
-        variant: "destructive",
-      });
-    }
-  }, [sessionsError, toast]);
+  // useEffect(() => {
+  //   if (sessionsError) {
+  //     toast({
+  //       title: "Error",
+  //       description:
+  //         "Failed to load coaching sessions. Please try again later.",
+  //       variant: "destructive",
+  //     });
+  //   }
+  // }, [sessionsError, toast]);
 
-  useEffect(() => {
-    if (notesError) {
-      toast({
-        title: "Error",
-        description: "Failed to load session notes. Please try again later.",
-        variant: "destructive",
-      });
-    }
-  }, [notesError, toast]);
+  // useEffect(() => {
+  //   if (notesError) {
+  //     toast({
+  //       title: "Error",
+  //       description: "Failed to load session notes. Please try again later.",
+  //       variant: "destructive",
+  //     });
+  //   }
+  // }, [notesError, toast]);
 
   // Set up mutation for updating coach profile with improved error handling and cache control
   const updateCoachMutation = useMutation({
@@ -4574,9 +5455,9 @@ export default function CoachDashboard() {
 
   // Create the coach navigation sections with activeTab and our tab change handler
   let coachNavSections = createCoachNavSections(activeTab, handleTabChange);
-  const isAvatarAllowed =isFeatureLive(user.username, user.userType,true)
-    // user.username === "nirmalyaiitkgp" ||
-    // process.env.NODE_ENV === "development";
+  const isAvatarAllowed = isFeatureLive(user.username, user.userType, true);
+  // user.username === "nirmalyaiitkgp" ||
+  // process.env.NODE_ENV === "development";
   if (!isAvatarAllowed) {
     coachNavSections = coachNavSections.filter(
       (section) => section.id !== "avatar",
@@ -5004,6 +5885,10 @@ export default function CoachDashboard() {
             formatDate={formatDate}
             coachProfile={coachProfile}
           />
+        )}
+
+        {activeTab === "assessments" && (
+          <AssessmentsTab coachProfile={coachProfile} />
         )}
 
         {activeTab === "notes" && (

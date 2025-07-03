@@ -1,18 +1,19 @@
-import React from 'react';
-import { 
-  Card, 
-  CardContent, 
-  CardDescription, 
-  CardHeader, 
-  CardTitle 
-} from '@/components/ui/card';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
-import { formatRelative } from 'date-fns';
-import { User } from '@shared/schema';
-import { Link } from 'react-router-dom';
+import React from "react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { formatRelative } from "date-fns";
+import { User } from "@shared/schema";
+import { Link } from "react-router-dom";
+import { useAuth } from "@/hooks/use-auth";
 
 interface ApiResponse<T> {
   success: boolean;
@@ -62,15 +63,16 @@ interface CoacheeSessionsListProps {
   fullWidth?: boolean;
 }
 
-export default function CoacheeSessionsList({ 
-  coachId, 
-  sessions, 
+export default function CoacheeSessionsList({
+  coachId,
+  sessions,
   assignments,
-  isLoading, 
+  isLoading,
   error,
   selectedLearnerId,
-  fullWidth
+  fullWidth,
 }: CoacheeSessionsListProps) {
+  const { user } = useAuth();
   // Filter sessions to show only those with assigned learners
   const getFilteredSessions = () => {
     if (!assignments || assignments.length === 0) {
@@ -78,15 +80,17 @@ export default function CoacheeSessionsList({
     }
 
     // Extract assigned learner IDs
-    const assignedLearnerIds = assignments.map(assignment => assignment.learnerId);
-    
+    const assignedLearnerIds = assignments.map(
+      (assignment) => assignment.learnerId,
+    );
+
     // Filter sessions based on selectedLearnerId if provided
     if (selectedLearnerId) {
-      return sessions.filter(session => session.userId === selectedLearnerId);
+      return sessions.filter((session) => session.userId === selectedLearnerId);
     }
-    
+
     // Otherwise, filter sessions to only include those with assigned learners
-    return sessions.filter(session => {
+    return sessions.filter((session) => {
       // If the session has a userId that matches an assigned learner ID
       return assignedLearnerIds.includes(session.userId);
     });
@@ -97,13 +101,13 @@ export default function CoacheeSessionsList({
   // Get status badge color
   const getStatusBadge = (status: string) => {
     switch (status.toLowerCase()) {
-      case 'scheduled':
+      case "scheduled":
         return <Badge>Scheduled</Badge>;
-      case 'completed':
+      case "completed":
         return <Badge variant="secondary">Completed</Badge>;
-      case 'cancelled':
+      case "cancelled":
         return <Badge variant="destructive">Cancelled</Badge>;
-      case 'in-progress':
+      case "in-progress":
         return <Badge variant="outline">In Progress</Badge>;
       default:
         return <Badge>{status}</Badge>;
@@ -142,80 +146,90 @@ export default function CoacheeSessionsList({
   // Get title and description based on if there's a selected learner
   const getHeaderContent = () => {
     if (selectedLearnerId) {
-      const learnerName = assignments?.find(a => a.learnerId === selectedLearnerId)?.learner?.displayName || 'Selected Coachee';
+      const learnerName =
+        assignments?.find((a) => a.learnerId === selectedLearnerId)?.learner
+          ?.displayName || "Selected Coachee";
       return {
         title: `Sessions with ${learnerName}`,
-        description: `${filteredSessions.length} session${filteredSessions.length !== 1 ? 's' : ''} with ${learnerName}`
+        description: `${filteredSessions.length} session${filteredSessions.length !== 1 ? "s" : ""} with ${learnerName}`,
       };
     }
     return {
-      title: 'Upcoming Sessions',
-      description: `You have ${filteredSessions.length} upcoming session${filteredSessions.length !== 1 ? 's' : ''} with your coachees`
+      title: "Upcoming Sessions",
+      description: `You have ${filteredSessions.length} upcoming session${filteredSessions.length !== 1 ? "s" : ""} with your coachees`,
     };
   };
 
   const headerContent = getHeaderContent();
 
   return (
-    <Card className={`h-full ${fullWidth ? 'w-full' : ''}`}>
+    <Card className={`h-full ${fullWidth ? "w-full" : ""}`}>
       <CardHeader>
         <CardTitle>{headerContent.title}</CardTitle>
-        <CardDescription>
-          {headerContent.description}
-        </CardDescription>
+        <CardDescription>{headerContent.description}</CardDescription>
       </CardHeader>
       <CardContent>
         {isLoading ? (
           // Loading skeleton
           <div className="space-y-4">
-            {Array(3).fill(0).map((_, i) => (
-              <div key={i} className="space-y-2">
-                <Skeleton className="h-4 w-[250px]" />
-                <Skeleton className="h-4 w-[200px]" />
-                <Skeleton className="h-4 w-[150px]" />
-                <Skeleton className="h-1 w-full" />
-              </div>
-            ))}
+            {Array(3)
+              .fill(0)
+              .map((_, i) => (
+                <div key={i} className="space-y-2">
+                  <Skeleton className="h-4 w-[250px]" />
+                  <Skeleton className="h-4 w-[200px]" />
+                  <Skeleton className="h-4 w-[150px]" />
+                  <Skeleton className="h-1 w-full" />
+                </div>
+              ))}
           </div>
         ) : filteredSessions.length > 0 ? (
           // Display sessions
           <div className="space-y-4">
             {filteredSessions.map((session) => (
-              <div 
-                key={session.id} 
+              <div
+                key={session.id}
                 className="p-3 rounded-md border hover:border-primary/20 transition-colors"
               >
                 <div className="flex items-start justify-between">
                   <div>
                     <div className="font-medium">{session.topic}</div>
                     <div className="text-sm text-muted-foreground">
-                      {formatSessionDate(session.scheduledAt)} • {session.duration} minutes
+                      {formatSessionDate(session.scheduledAt)} •{" "}
+                      {session.duration} minutes
                     </div>
-                    
+
                     <div className="flex items-center mt-2 space-x-2">
                       <div className="flex items-center space-x-2">
                         <Avatar className="h-6 w-6">
-                          <AvatarImage 
-                            src={session.learner?.profileImage} 
-                            alt={session.learner?.name || session.learnerName || 'Coachee'} 
+                          <AvatarImage
+                            src={session.learner?.profileImage}
+                            alt={
+                              session.learner?.name ||
+                              session.learnerName ||
+                              "Coachee"
+                            }
                           />
                           <AvatarFallback>
-                            {(session.learner?.name || session.learnerName || 'C').substring(0, 1)}
+                            {(
+                              session.learner?.name ||
+                              session.learnerName ||
+                              "C"
+                            ).substring(0, 1)}
                           </AvatarFallback>
                         </Avatar>
                         <span className="text-sm">
-                          {session.learner?.name || session.learnerName || `User ${session.userId}`}
+                          {session.learner?.name ||
+                            session.learnerName ||
+                            `User ${session.userId}`}
                         </span>
                       </div>
                       {getStatusBadge(session.status)}
                     </div>
                   </div>
-                  
+
                   <Link to={`/coaching/sessions/${session.id}`}>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                    >
+                    <Button variant="outline" size="sm">
                       View Details
                     </Button>
                   </Link>
@@ -228,20 +242,21 @@ export default function CoacheeSessionsList({
           <div className="text-center py-8 text-muted-foreground">
             {selectedLearnerId ? (
               <p>
-                No upcoming sessions with {assignments?.find(a => a.learnerId === selectedLearnerId)?.learner?.displayName || 'this coachee'}.
+                No upcoming sessions with{" "}
+                {assignments?.find((a) => a.learnerId === selectedLearnerId)
+                  ?.learner?.displayName || "this coachee"}
+                .
               </p>
             ) : (
               <p>No upcoming sessions with your assigned coachees.</p>
             )}
-            <Link to="/coaching/sessions/new">
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="mt-4"
-              >
-                Schedule a Session
-              </Button>
-            </Link>
+            {user.userType!=='coach' && (
+              <Link to="/coaching/sessions/new">
+                <Button variant="outline" size="sm" className="mt-4">
+                  Schedule a Session
+                </Button>
+              </Link>
+            )}
           </div>
         )}
       </CardContent>

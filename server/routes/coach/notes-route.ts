@@ -1,39 +1,42 @@
-import { Router } from 'express';
-import { storage } from '../../storage';
-import { requireCoach } from '../../middleware/coach-auth';
-import { eq, and, or } from 'drizzle-orm';
-import { coachingSessions, sessionNotes, users } from '@shared/schema';
-import { db } from '../../db';
-import { sql } from 'drizzle-orm';
+import { Router } from "express";
+import { storage } from "../../storage";
+import { requireCoach } from "../../middleware/coach-auth";
+import { eq, and, or } from "drizzle-orm";
+import { coachingSessions, sessionNotes, users } from "@shared/schema";
+import { db } from "../../db";
+import { sql } from "drizzle-orm";
 
 const router = Router();
 
 // Get all notes for sessions where the user is the coach
-router.get('/notes', requireCoach, async (req, res) => {
+router.get("/notes", requireCoach, async (req, res) => {
   try {
     const userId = req.user!.id;
     const coach = await storage.getCoachByUserId(userId);
-    
+
     if (!coach) {
       return res.status(404).json({
         success: false,
-        message: 'Coach profile not found'
+        message: "Coach profile not found",
       });
     }
-    
+
     // Get all sessions for this coach
-    const sessions = await db.select().from(coachingSessions).where(eq(coachingSessions.coachId, coach.id));
-    
-    if (!sessions || sessions.length === 0) {
-      return res.json({
-        success: true,
-        data: []
-      });
-    }
-    
-    // Get session IDs
-    const sessionIds = sessions.map(session => session.id);
-    
+    // const sessions = await db
+    //   .select()
+    //   .from(coachingSessions)
+    //   .where(eq(coachingSessions.coachId, coach.id));
+
+    // if (!sessions || sessions.length === 0) {
+    //   return res.json({
+    //     success: true,
+    //     data: [],
+    //   });
+    // }
+
+    // // Get session IDs
+    // const sessionIds = sessions.map((session) => session.id);
+
     // Use a simpler query approach to avoid schema issues
     const result = await db.execute(sql`
       SELECT 
@@ -42,26 +45,37 @@ router.get('/notes', requireCoach, async (req, res) => {
         u.profile_image as author_profile_image,
         cs.topic as session_topic,
         cs.scheduled_at as session_scheduled_at,
-        cs.user_id as learner_id,
+        cs.user_id as coaching_session_learner_id,
         lu.display_name as learner_display_name,
         lu.email as learner_email,
-        lu.profile_image as learner_profile_image
+        lu.profile_image as learner_profile_image,
+        learner.display_name as notes_learner_display_name,
+        learner.email as notes_learner_email,
+        learner.profile_image as notes_learner_profile_image
       FROM 
         session_notes sn
       LEFT JOIN 
         users u ON sn.author_id = u.id
       LEFT JOIN 
+        users learner ON sn.learner_id = u.id
+      LEFT JOIN 
         coaching_sessions cs ON sn.session_id = cs.id
       LEFT JOIN
         users lu ON cs.user_id = lu.id
       WHERE 
-        sn.session_id IN (${sql.join(sessionIds, sql`, `)})
+        cs.coach_id = ${coach.id} OR sn.author_id = ${userId}
       ORDER BY 
         sn.timestamp DESC
     `);
-    
+    // sn.session_id IN (${sql.join(sessionIds, sql`, `)})
+    if (!result || result.length === 0) {
+      return res.json({
+        success: true,
+        data: [],
+      });
+    }
     // Process the raw SQL results into properly structured objects
-    const notes = result.rows.map(row => ({
+    const notes = result.rows.map((row) => ({
       id: row.id,
       sessionId: row.session_id,
       authorId: row.author_id,
@@ -74,30 +88,34 @@ router.get('/notes', requireCoach, async (req, res) => {
       author: {
         id: row.author_id,
         displayName: row.author_display_name,
-        profileImage: row.author_profile_image
+        profileImage: row.author_profile_image,
       },
       session: {
         id: row.session_id,
         topic: row.session_topic,
-        scheduledAt: row.session_scheduled_at
+        scheduledAt: row.session_scheduled_at,
       },
-      learner: row.learner_id ? {
-        id: row.learner_id,
-        name: row.learner_display_name,
-        email: row.learner_email,
-        profileImage: row.learner_profile_image
-      } : undefined
+      learner:
+        row.learner_id || row.coaching_session_learner_id
+          ? {
+              id: row.learner_id || row.coaching_session_learner_id,
+              name: row.learner_display_name || row.notes_learner_display_name,
+              email: row.learner_email || row.notes_learner_email,
+              profileImage:
+                row.learner_profile_image || row.notes_learner_profile_image,
+            }
+          : undefined,
     }));
-    
+
     return res.json({
       success: true,
-      data: notes
+      data: notes,
     });
   } catch (error) {
-    console.error('[Coach Notes] Error getting coach notes:', error);
+    console.error("[Coach Notes] Error getting coach notes:", error);
     return res.status(500).json({
       success: false,
-      message: 'Internal server error while retrieving coach notes'
+      message: "Internal server error while retrieving coach notes",
     });
   }
 });

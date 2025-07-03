@@ -1,0 +1,105 @@
+# A3cend Learning Management System
+
+## Overview
+
+A3cend is an advanced AI-powered Learning Management System designed to transform workforce development through intelligent skill assessment and adaptive learning experiences. The platform provides comprehensive learning paths, 360-degree assessments, coaching sessions, and personalized development plans to help organizations develop their workforce effectively.
+
+## System Architecture
+
+### Technology Stack
+- **Frontend**: React with TypeScript, Tailwind CSS, shadcn/ui components
+- **Backend**: Express.js with TypeScript
+- **Database**: PostgreSQL with Drizzle ORM
+- **Cloud Storage**: AWS S3 for file storage
+- **Email Services**: SendGrid for notifications
+- **AI Integration**: OpenAI API for intelligent recommendations
+- **Video Conferencing**: Jitsi for coaching sessions
+- **Calendar**: iCal for event management
+
+### Architecture Pattern
+The system follows a modern full-stack JavaScript architecture with:
+- **Client-Server Separation**: React frontend communicates with Express backend via REST API
+- **Database Abstraction**: Drizzle ORM provides type-safe database operations
+- **Session-based Authentication**: Server-side session management
+- **Cloud-first Design**: Leverages AWS S3 and other cloud services
+
+## Key Components
+
+### Authentication & User Management
+- Multi-role user system (learners, coaches, administrators, content creators)
+- Session-based authentication with role-based access control
+- User profiles with HRMS integration
+- Password reset and email verification
+
+### Learning Management
+- **Learning Paths**: Structured learning journeys with multiple components
+- **Courses**: Content-rich courses with modules and assessments
+- **Webinars**: Live and recorded training sessions
+- **Content Management**: File upload and organization system
+
+### Assessment System
+- **360-Degree Assessments**: Comprehensive feedback from multiple sources
+- **Self-Assessments**: Individual skill evaluations
+- **Competency Framework**: Lominger-based skill taxonomy
+- **Assessment Reports**: AI-powered analysis and recommendations
+
+### Coaching Platform
+- **Session Management**: Scheduling and tracking coaching sessions
+- **Coach-Learner Assignments**: Flexible assignment system
+- **Session Notes**: Detailed session documentation with action items
+- **Calendar Integration**: Automated invite and cancellation emails
+
+### Development Planning
+- **Personalized Plans**: Individual development roadmaps
+- **SMART Goals**: Structured goal setting and tracking
+- **Progress Monitoring**: Real-time progress tracking
+- **Focus Areas**: Targeted skill development areas
+
+## Data Flow
+
+### User Journey
+1. **Registration/Login** → Session establishment → Role-based dashboard
+2. **Assessment Assignment** → Completion → Report generation → Development planning
+3. **Learning Path Assignment** → Content consumption → Progress tracking
+4. **Coaching Sessions** → Scheduling → Session notes → Action items
+
+### Data Processing
+- **Assessment Data**: Responses → AI analysis → Insights → Recommendations
+- **Learning Progress**: Enrollment → Completion tracking → Certification
+- **Coaching Data**: Session notes → Action items → Progress updates
+
+## External Dependencies
+
+### Cloud Services
+- **AWS S3**: File storage for documents, images, and content
+- **Neon Database**: Serverless PostgreSQL hosting
+- **SendGrid**: Email delivery service
+
+### Third-party APIs
+- **OpenAI**: AI-powered content analysis and recommendations
+- **Jitsi**: Video conferencing for coaching sessions
+
+### Development Tools
+- **Drizzle Kit**: Database migration and schema management
+- **Vite**: Build tool and development server
+- **TypeScript**: Type safety across the stack
+
+## Deployment Strategy
+
+### Database Management
+- **Schema Management**: Drizzle ORM with migration files
+- **Environment Configuration**: Environment-specific database URLs
+- **Backup Strategy**: Export/import scripts for data migration
+
+### Application Deployment
+- **Development**: Local development with hot reloading
+- **Production**: Cloud deployment with environment variables
+- **Monitoring**: Server-side logging and error tracking
+
+## Changelog
+
+- July 03, 2025. Initial setup
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.

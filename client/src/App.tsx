@@ -32,6 +32,7 @@ const withRouteParams = (Component: React.ComponentType<any>) => {
   };
 };
 import { ProtectedRoute } from "@/lib/protected-route";
+import { AdminProtectedRoute } from "@/lib/admin-protected-route";
 
 // Import all page components
 import AuthPage from "@/pages/auth-page";
@@ -106,7 +107,7 @@ import MulterTestPage from "@/pages/multer-test-page";
 import StandaloneUploadPage from "@/pages/standalone-upload-page";
 import TestCalendarPage from "@/pages/test-calendar-page";
 import AdminDashboard from "@/pages/admin/admin-dashboard";
-import AdminAssessmentAssignments from "@/pages/admin-assessment-assignments";
+import AdminAssessmentsAssignments from "@/pages/admin-assessment-assignments";
 import ChrysleysAssessmentStatus from "@/pages/chryselys-assessment-status";
 import Admin360AssessmentStatus from "@/pages/admin-360-assessment-status";
 import { SessionFeedback } from "@/pages/Feedback";
@@ -122,7 +123,8 @@ import SessionResultsPage from "@/pages/avatar-simulator/session-results/page";
 import OnboardingPage from "@/pages/avatar-simulator/onboarding/page";
 import AvatarSimulatorDashboard from "@/pages/avatar-simulator/dashboard/page";
 import LearnerInvitedPage from "@/pages/learner-invited-page";
-
+import ViewCoachProfilePage from "@/pages/view-coach-profile";
+import { LearnerProtectedRoute } from "./lib/learner-protected-route";
 function AppRoutes() {
   // Removed debug log
 
@@ -406,7 +408,9 @@ function AppRoutes() {
         path="/notes"
         element={
           <ProtectedRoute>
+            <LearnerProtectedRoute>
             <NotesAndActionsPage />
+            </LearnerProtectedRoute>
           </ProtectedRoute>
         }
       />
@@ -565,13 +569,23 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
+      <Route
+        path="/view/coach/:id"
+        element={
+          <>
+            <ViewCoachProfilePage />
+          </>
+        }
+      />
 
       {/* Admin Routes */}
       <Route
         path="/admin/dashboard"
         element={
           <ProtectedRoute>
-            <AdminDashboard />
+            <AdminProtectedRoute>
+              <AdminDashboard />
+            </AdminProtectedRoute>
           </ProtectedRoute>
         }
       />
@@ -579,7 +593,9 @@ function AppRoutes() {
         path="/admin/employees"
         element={
           <ProtectedRoute>
-            <EmployeeManagementPage />
+            <AdminProtectedRoute>
+              <EmployeeManagementPage />
+            </AdminProtectedRoute>
           </ProtectedRoute>
         }
       />
@@ -607,7 +623,7 @@ function AppRoutes() {
         path="/admin-assessment-assignments"
         element={
           <ProtectedRoute>
-            <AdminAssessmentAssignments />
+            <AdminAssessmentsAssignments />
           </ProtectedRoute>
         }
       />
@@ -969,6 +985,7 @@ class ErrorBoundary extends React.Component<
   }
 }
 import { ThemeProvider } from "@/components/theme-provider";
+
 
 function App() {
   return (

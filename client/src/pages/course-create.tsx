@@ -5,12 +5,32 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { MultiSelect, Option } from "@/components/ui/multi-select";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, ArrowLeft, CheckCircle } from "lucide-react";
@@ -19,8 +39,19 @@ import { z } from "zod";
 import { apiRequest } from "@/lib/queryClient";
 
 // Define course format and difficulty options
-const COURSE_FORMATS = ["self-paced", "instructor-led", "blended", "workshop", "webinar"] as const;
-const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced", "expert"] as const;
+const COURSE_FORMATS = [
+  "self-paced",
+  "instructor-led",
+  "blended",
+  "workshop",
+  "webinar",
+] as const;
+const DIFFICULTY_LEVELS = [
+  "beginner",
+  "intermediate",
+  "advanced",
+  "expert",
+] as const;
 
 // Default form values
 const defaultValues = {
@@ -35,9 +66,9 @@ const defaultValues = {
   prerequisites: {
     requiredSkills: [],
     requiredCourses: [],
-    recommendedSkills: []
+    recommendedSkills: [],
   },
-  learningObjectives: [] as string[]
+  learningObjectives: [] as string[],
 };
 
 // Course creation/edit form component
@@ -50,7 +81,7 @@ export default function CourseCreatePage(props: any) {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("basic");
   const isEditMode = !!paramId;
-  
+
   // Ensure we have a valid ID for API calls
   const id = paramId;
 
@@ -65,12 +96,14 @@ export default function CourseCreatePage(props: any) {
   // Form with validation
   const form = useForm<z.infer<typeof courseCreateSchema>>({
     resolver: zodResolver(courseCreateSchema),
-    defaultValues
+    defaultValues,
   });
-  
+
   // Fetch course data if in edit mode
-  const { data: courseData, isLoading: isLoadingCourse } = useQuery<{success: boolean, data: Course} | Course>({
-    queryKey: ['/api/courses', id],
+  const { data: courseData, isLoading: isLoadingCourse } = useQuery<
+    { success: boolean; data: Course } | Course
+  >({
+    queryKey: ["/api/courses", id],
     enabled: isEditMode, // Only fetch if we're in edit mode
     staleTime: 0, // Disable caching for this query to ensure we always get fresh data
     retry: 3, // Try up to 3 times in case of failure
@@ -79,10 +112,12 @@ export default function CourseCreatePage(props: any) {
       try {
         console.log(`Direct API call to get course with ID: ${id}`);
         const response = await fetch(`/api/courses/${id}`, {
-          credentials: 'include'
+          credentials: "include",
         });
         if (!response.ok) {
-          throw new Error(`Failed to fetch course: ${response.status} ${response.statusText}`);
+          throw new Error(
+            `Failed to fetch course: ${response.status} ${response.statusText}`,
+          );
         }
         const data = await response.json();
         console.log(`API response for course ${id}:`, data);
@@ -91,65 +126,80 @@ export default function CourseCreatePage(props: any) {
         console.error(`Error fetching course ${id}:`, error);
         throw error;
       }
-    }
+    },
   });
-  
+
   // Log the query parameters and response
-  console.log("Course edit query:", { 
-    isEditMode, 
+  console.log("Course edit query:", {
+    isEditMode,
     id,
     courseDataReceived: !!courseData,
-    courseDataType: courseData ? typeof courseData : 'undefined',
-    courseDataDetails: courseData ? JSON.stringify(courseData).substring(0, 200) + '...' : 'undefined'
+    courseDataType: courseData ? typeof courseData : "undefined",
+    courseDataDetails: courseData
+      ? JSON.stringify(courseData).substring(0, 200) + "..."
+      : "undefined",
   });
-  
+
   // Set form values when course data is loaded (edit mode)
   useEffect(() => {
     if (isEditMode && courseData) {
       try {
         // Handle response data with proper typing
         let course: Course | null = null;
-        
-        if (typeof courseData === 'object') {
-          if ('success' in courseData && courseData.success === true && 'data' in courseData) {
+
+        if (typeof courseData === "object") {
+          if (
+            "success" in courseData &&
+            courseData.success === true &&
+            "data" in courseData
+          ) {
             // Format: {success: true, data: {...}}
             course = courseData.data;
-          } else if ('id' in courseData && 'title' in courseData) {
+          } else if ("id" in courseData && "title" in courseData) {
             // Format: Direct course object (legacy format)
             course = courseData as unknown as Course;
           }
         }
-        
-        console.log("Course data format detected:", course ? "Valid course data found" : "No valid course data found");
-        console.log("Raw course data for debugging:", JSON.stringify(courseData, null, 2));
-        
+
+        console.log(
+          "Course data format detected:",
+          course ? "Valid course data found" : "No valid course data found",
+        );
+        console.log(
+          "Raw course data for debugging:",
+          JSON.stringify(courseData, null, 2),
+        );
+
         if (course && course.id) {
           console.log("Filling form with course data:", course.title);
-          
+
           // Reset the form with the course data
           form.reset({
-            title: course.title || '',
-            description: course.description || '',
+            title: course.title || "",
+            description: course.description || "",
             learningObjectives: course.learningObjectives || [],
             skillIds: course.skillIds || [],
-            format: (course.format as any) || 'self-paced',
-            difficulty: (course.difficulty as any) || 'beginner',
-            category: course.category || 'General',
+            format: (course.format as any) || "self-paced",
+            difficulty: (course.difficulty as any) || "beginner",
+            category: course.category || "General",
             isActive: course.isActive ?? true,
             estimatedDuration: course.estimatedDuration || 60,
             prerequisites: course.prerequisites || {
               requiredSkills: [],
               requiredCourses: [],
-              recommendedSkills: []
-            }
+              recommendedSkills: [],
+            },
           });
-          
+
           // Force a form validation after loading the data
           setTimeout(() => {
             form.trigger();
           }, 100);
         } else {
-          console.error("Could not find valid course data in API response:", courseData);
+          console.error(
+            "Could not find valid course data in API response:",
+            courseData,
+          );
         }
       } catch (error) {
         console.error("Error processing course data:", error);
@@ -159,7 +209,7 @@ export default function CourseCreatePage(props: any) {
 
   // Fetch all skills for selection
   const { data: skills = [], isLoading: isLoadingSkills } = useQuery({
-    queryKey: ['/api/skills'],
+    queryKey: ["/api/skills"],
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
@@ -168,7 +218,7 @@ export default function CourseCreatePage(props: any) {
     mutationFn: async (data: z.infer<typeof courseCreateSchema>) => {
       return await apiRequest("/api/courses", {
         method: "POST",
-        body: JSON.stringify(data)
+        body: JSON.stringify(data),
       });
     },
     onSuccess: (data: any) => {
@@ -177,8 +227,8 @@ export default function CourseCreatePage(props: any) {
         description: "Your course has been created successfully.",
         variant: "default",
       });
-      queryClient.invalidateQueries({ queryKey: ['/api/courses'] });
-      
+      queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
+
       // Navigate to course details if we got a course ID back
       if (data && data.data && data.data.id) {
         navigate(`/courses/${data.data.id}`);
@@ -193,52 +243,55 @@ export default function CourseCreatePage(props: any) {
         description: `Failed to create course: ${error.message}`,
         variant: "destructive",
       });
-    }
+    },
   });
-  
+
   // Course update mutation
   const updateCourse = useMutation({
     mutationFn: async (data: z.infer<typeof courseCreateSchema>) => {
       console.log(`Updating course ID ${id} with data:`, data);
-      
+
       // First make sure skill IDs are processed correctly
       const processedData = {
         ...data,
-        skillIds: data.skillIds?.map(id => typeof id === 'string' ? parseInt(id, 10) : id) || []
+        skillIds:
+          data.skillIds?.map((id) =>
+            typeof id === "string" ? parseInt(id, 10) : id,
+          ) || [],
       };
-      
+
       console.log(`Processed skills for update:`, processedData.skillIds);
-      
+
       return await apiRequest(`/api/courses/${id}`, {
         method: "PATCH",
-        body: JSON.stringify(processedData)
+        body: JSON.stringify(processedData),
       });
     },
     onSuccess: (responseData) => {
       console.log("Update successful, response data:", responseData);
-      
+
       // Check that the response includes updated skills
       const updatedSkills = responseData?.data?.skillIds || [];
       console.log("Returned skillIds in response:", updatedSkills);
-      
+
       toast({
         title: "Course updated",
         description: "Your course has been updated successfully.",
         variant: "default",
       });
-      
+
       // Force both cache updates and refetches
-      queryClient.invalidateQueries({ queryKey: ['/api/courses'] });
-      queryClient.refetchQueries({ queryKey: ['/api/courses'] });
-      
-      queryClient.invalidateQueries({ queryKey: ['/api/courses', id] });
-      queryClient.refetchQueries({ queryKey: ['/api/courses', id] });
-      
+      queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
+      queryClient.refetchQueries({ queryKey: ["/api/courses"] });
+
+      queryClient.invalidateQueries({ queryKey: ["/api/courses", id] });
+      queryClient.refetchQueries({ queryKey: ["/api/courses", id] });
+
       // Also update the cache directly with the response data if available
       if (responseData?.data) {
-        queryClient.setQueryData(['/api/courses', id], responseData);
+        queryClient.setQueryData(["/api/courses", id], responseData);
       }
-      
+
       // Navigate back to course details
       navigate(`/courses/${id}`);
     },
@@ -248,48 +301,60 @@ export default function CourseCreatePage(props: any) {
         description: `Failed to update course: ${error.message}`,
         variant: "destructive",
       });
-    }
+    },
   });
 
   // Handle form submission
   const onSubmit = async (data: z.infer<typeof courseCreateSchema>) => {
     // Process skill IDs to ensure they're numbers
     console.log("Form submission data:", data);
-    
+
     // Check if we're on the prerequisites tab and skills are expected but none are selected
-    if (activeTab === "prerequisites" && (!data.skillIds || data.skillIds.length === 0)) {
+    if (
+      activeTab === "prerequisites" &&
+      (!data.skillIds || data.skillIds.length === 0)
+    ) {
       // Show a confirmation dialog before proceeding without skills
-      if (!window.confirm("No skills are selected for this course. Do you want to continue without adding skills?")) {
+      if (
+        !window.confirm(
+          "No skills are selected for this course. Do you want to continue without adding skills?",
+        )
+      ) {
         console.log("Form submission canceled - no skills selected");
         // Focus the skills section
-        document.querySelector('[name="skillIds"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        document
+          .querySelector('[name="skillIds"]')
+          ?.scrollIntoView({ behavior: "smooth", block: "center" });
         return; // Cancel form submission
       }
     }
-    
+
     const processedData = {
       ...data,
-      skillIds: data.skillIds?.map(id => typeof id === 'string' ? parseInt(id, 10) : id) || [],
+      skillIds:
+        data.skillIds?.map((id) =>
+          typeof id === "string" ? parseInt(id, 10) : id,
+        ) || [],
       // Convert any string array items to the proper format
-      learningObjectives: data.learningObjectives || []
+      learningObjectives: data.learningObjectives || [],
     };
-    
+
     console.log("Processed submission data:", processedData);
     console.log("Skills being submitted:", processedData.skillIds);
-    
+
     // Check if skillIds is an array and not empty (when skills were selected)
     if (!Array.isArray(processedData.skillIds)) {
       console.warn("skillIds is not an array, converting to empty array");
       processedData.skillIds = [];
     }
-    
+
     // Always show a loading toast to indicate the submission is in progress
     toast({
       title: isEditMode ? "Updating course" : "Creating course",
       description: "Processing skills and saving changes...",
       variant: "default",
     });
-    
+
     if (isEditMode) {
       updateCourse.mutate(processedData);
     } else {
@@ -298,18 +363,19 @@ export default function CourseCreatePage(props: any) {
   };
 
   // Convert skills data to options format for MultiSelect
-  const skillOptions: { label: string; value: string }[] = Array.isArray(skills) ? 
-    skills.map((skill: any) => ({
-      label: skill.name,
-      value: skill.id.toString()
-    })) : [];
+  const skillOptions: { label: string; value: string }[] = Array.isArray(skills)
+    ? skills.map((skill: any) => ({
+        label: skill.name,
+        value: skill.id.toString(),
+      }))
+    : [];
 
   return (
     <DashboardLayout>
       <div className="container p-6 max-w-5xl">
         <div className="flex items-center mb-6">
-          <Button 
-            variant="ghost" 
+          <Button
+            variant="ghost"
             className="mr-4"
             onClick={() => navigate("/courses")}
           >
@@ -317,49 +383,61 @@ export default function CourseCreatePage(props: any) {
             Back to Courses
           </Button>
           <div>
-            <h1 className="text-3xl font-bold">{isEditMode ? "Edit Course" : "Create New Course"}</h1>
+            <h1 className="text-3xl font-bold">
+              {isEditMode ? "Edit Course" : "Create New Course"}
+            </h1>
             <p className="text-muted-foreground">
-              {isEditMode 
+              {isEditMode
                 ? "Update the course details below"
-                : "Fill in the details to create a new course in the learning management system"
-              }
+                : "Fill in the details to create a new course in the learning management system"}
             </p>
           </div>
         </div>
 
         <Form {...form}>
-          <form 
+          <form
             // Use a custom onSubmit handler to prevent automatic form submission
             onSubmit={(e) => {
               // Always prevent default browser submission
               e.preventDefault();
               e.stopPropagation();
-              
+
               // Only process form submission when we explicitly call it
               // or when Submit button is clicked on the final tab
               if (activeTab === "prerequisites") {
-                console.log("Form submission from Prerequisites tab, proceeding with submit");
+                console.log(
+                  "Form submission from Prerequisites tab, proceeding with submit",
+                );
                 form.handleSubmit(onSubmit)(e);
               } else {
-                console.log("Form submission attempt from non-final tab, preventing submission");
+                console.log(
+                  "Form submission attempt from non-final tab, preventing submission",
+                );
               }
-            }} 
+            }}
             className="space-y-6"
           >
             {/* Tabs for organizing form fields with type="button" to prevent form submission */}
-            <Tabs 
-              value={activeTab} 
+            <Tabs
+              value={activeTab}
               onValueChange={(value) => {
                 console.log(`Tab changing from ${activeTab} to ${value}`);
                 setActiveTab(value);
-              }} 
-              className="w-full">
+              }}
+              className="w-full"
+            >
               <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger type="button" value="basic">Basic Information</TabsTrigger>
-                <TabsTrigger type="button" value="details">Course Details</TabsTrigger>
-                <TabsTrigger type="button" value="prerequisites">Prerequisites & Skills</TabsTrigger>
+                <TabsTrigger type="button" value="basic">
+                  Basic Information
+                </TabsTrigger>
+                <TabsTrigger type="button" value="details">
+                  Course Details
+                </TabsTrigger>
+                <TabsTrigger type="button" value="prerequisites">
+                  Prerequisites & Skills
+                </TabsTrigger>
               </TabsList>
-              
+
               {/* Basic Information Tab */}
               <TabsContent value="basic" className="pt-4">
                 <Card>
@@ -377,13 +455,16 @@ export default function CourseCreatePage(props: any) {
                         <FormItem>
                           <FormLabel>Course Title*</FormLabel>
                           <FormControl>
-                            <Input {...field} placeholder="e.g., Introduction to Leadership" />
+                            <Input
+                              {...field}
+                              placeholder="e.g., Introduction to Leadership"
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
-                    
+
                     <FormField
                       control={form.control}
                       name="description"
@@ -391,8 +472,8 @@ export default function CourseCreatePage(props: any) {
                         <FormItem>
                           <FormLabel>Description*</FormLabel>
                           <FormControl>
-                            <Textarea 
-                              {...field} 
+                            <Textarea
+                              {...field}
                               placeholder="Provide a detailed description of the course..."
                               className="min-h-32"
                             />
@@ -410,8 +491,8 @@ export default function CourseCreatePage(props: any) {
                           <FormItem>
                             <FormLabel>Category*</FormLabel>
                             <FormControl>
-                              <Input 
-                                {...field} 
+                              <Input
+                                {...field}
                                 placeholder="e.g., Leadership, Technical, Soft Skills"
                               />
                             </FormControl>
@@ -419,7 +500,7 @@ export default function CourseCreatePage(props: any) {
                           </FormItem>
                         )}
                       />
-                      
+
                       <FormField
                         control={form.control}
                         name="estimatedDuration"
@@ -427,10 +508,12 @@ export default function CourseCreatePage(props: any) {
                           <FormItem>
                             <FormLabel>Estimated Duration (minutes)*</FormLabel>
                             <FormControl>
-                              <Input 
-                                type="number" 
-                                {...field} 
-                                onChange={e => field.onChange(parseInt(e.target.value) || 0)}
+                              <Input
+                                type="number"
+                                {...field}
+                                onChange={(e) =>
+                                  field.onChange(parseInt(e.target.value) || 0)
+                                }
                               />
                             </FormControl>
                             <FormMessage />
@@ -441,14 +524,15 @@ export default function CourseCreatePage(props: any) {
                   </CardContent>
                 </Card>
               </TabsContent>
-              
+
               {/* Course Details Tab */}
               <TabsContent value="details" className="pt-4">
                 <Card>
                   <CardHeader>
                     <CardTitle>Course Details</CardTitle>
                     <CardDescription>
-                      Define how the course will be delivered and its difficulty level
+                      Define how the course will be delivered and its difficulty
+                      level
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
@@ -459,8 +543,8 @@ export default function CourseCreatePage(props: any) {
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>Course Format*</FormLabel>
-                            <Select 
-                              onValueChange={field.onChange} 
+                            <Select
+                              onValueChange={field.onChange}
                               defaultValue={field.value}
                             >
                               <FormControl>
@@ -471,7 +555,8 @@ export default function CourseCreatePage(props: any) {
                               <SelectContent>
                                 {COURSE_FORMATS.map((format) => (
                                   <SelectItem key={format} value={format}>
-                                    {format.charAt(0).toUpperCase() + format.slice(1).replace(/-/g, ' ')}
+                                    {format.charAt(0).toUpperCase() +
+                                      format.slice(1).replace(/-/g, " ")}
                                   </SelectItem>
                                 ))}
                               </SelectContent>
@@ -480,15 +565,15 @@ export default function CourseCreatePage(props: any) {
                           </FormItem>
                         )}
                       />
-                      
+
                       <FormField
                         control={form.control}
                         name="difficulty"
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>Difficulty Level*</FormLabel>
-                            <Select 
-                              onValueChange={field.onChange} 
+                            <Select
+                              onValueChange={field.onChange}
                               defaultValue={field.value}
                             >
                               <FormControl>
@@ -499,7 +584,8 @@ export default function CourseCreatePage(props: any) {
                               <SelectContent>
                                 {DIFFICULTY_LEVELS.map((level) => (
                                   <SelectItem key={level} value={level}>
-                                    {level.charAt(0).toUpperCase() + level.slice(1)}
+                                    {level.charAt(0).toUpperCase() +
+                                      level.slice(1)}
                                   </SelectItem>
                                 ))}
                               </SelectContent>
@@ -509,7 +595,7 @@ export default function CourseCreatePage(props: any) {
                         )}
                       />
                     </div>
-                    
+
                     <FormField
                       control={form.control}
                       name="learningObjectives"
@@ -517,14 +603,16 @@ export default function CourseCreatePage(props: any) {
                         <FormItem>
                           <FormLabel>Learning Objectives</FormLabel>
                           <FormControl>
-                            <Textarea 
+                            <Textarea
                               placeholder="Enter learning objectives, each on a new line"
                               className="min-h-24"
                               {...field}
-                              value={field.value?.join('\n') || ''}
-                              onChange={e => {
+                              value={field.value?.join("\n") || ""}
+                              onChange={(e) => {
                                 const value = e.target.value;
-                                const objectives = value.split('\n').filter(obj => obj.trim() !== '');
+                                const objectives = value
+                                  .split("\n")
+                                  .filter((obj) => obj.trim() !== "");
                                 field.onChange(objectives);
                               }}
                             />
@@ -539,7 +627,7 @@ export default function CourseCreatePage(props: any) {
                   </CardContent>
                 </Card>
               </TabsContent>
-              
+
               {/* Prerequisites Tab */}
               <TabsContent value="prerequisites" className="pt-4">
                 <Card>
@@ -559,45 +647,70 @@ export default function CourseCreatePage(props: any) {
                           {isLoadingSkills ? (
                             <div className="flex items-center space-x-2 py-2">
                               <Loader2 className="h-4 w-4 animate-spin" />
-                              <span className="text-sm text-muted-foreground">Loading skills...</span>
+                              <span className="text-sm text-muted-foreground">
+                                Loading skills...
+                              </span>
                             </div>
                           ) : (
                             <>
                               <div className="border rounded-md p-3">
                                 <div className="mb-3">
-                                  <p className="text-sm font-medium mb-2">Available Skills:</p>
+                                  <p className="text-sm font-medium mb-2">
+                                    Available Skills:
+                                  </p>
                                   <div className="flex flex-wrap gap-2">
-                                    {Array.isArray(skills) && skills.filter(skill => !field.value.includes(skill.id))
-                                      .map((skill) => (
-                                        <button
-                                          type="button"
-                                          key={skill.id}
-                                          className="px-3 py-1 bg-secondary hover:bg-secondary/80 rounded-md text-sm"
-                                          onClick={(e) => {
-                                            // Prevent event propagation and default behavior
-                                            e.preventDefault();
-                                            e.stopPropagation();
-                                            
-                                            // Add skill to selected skills
-                                            console.log('Adding skill ID:', skill.id);
-                                            field.onChange([...field.value, skill.id]);
-                                          }}
-                                        >
-                                          {skill.name} +
-                                        </button>
-                                    ))}
-                                    {Array.isArray(skills) && skills.filter(skill => !field.value.includes(skill.id)).length === 0 && (
-                                      <p className="text-sm text-muted-foreground italic">No more skills available</p>
-                                    )}
+                                    {Array.isArray(skills) &&
+                                      skills
+                                        .filter(
+                                          (skill) =>
+                                            !field.value.includes(skill.id),
+                                        )
+                                        .map((skill) => (
+                                          <button
+                                            type="button"
+                                            key={skill.id}
+                                            className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-sm"
+                                            onClick={(e) => {
+                                              // Prevent event propagation and default behavior
+                                              e.preventDefault();
+                                              e.stopPropagation();
+
+                                              // Add skill to selected skills
+                                              console.log(
+                                                "Adding skill ID:",
+                                                skill.id,
+                                              );
+                                              field.onChange([
+                                                ...field.value,
+                                                skill.id,
+                                              ]);
+                                            }}
+                                          >
+                                            {skill.name} +
+                                          </button>
+                                        ))}
+                                    {Array.isArray(skills) &&
+                                      skills.filter(
+                                        (skill) =>
+                                          !field.value.includes(skill.id),
+                                      ).length === 0 && (
+                                        <p className="text-sm text-muted-foreground italic">
+                                          No more skills available
+                                        </p>
+                                      )}
                                   </div>
                                 </div>
-                                
+
                                 <div>
-                                  <p className="text-sm font-medium mb-2">Selected Skills:</p>
+                                  <p className="text-sm font-medium mb-2">
+                                    Selected Skills:
+                                  </p>
                                   {field.value && field.value.length > 0 ? (
                                     <div className="flex flex-wrap gap-2">
                                       {field.value.map((skillId) => {
-                                        const skill = Array.isArray(skills) && skills.find((s) => s.id === skillId);
+                                        const skill =
+                                          Array.isArray(skills) &&
+                                          skills.find((s) => s.id === skillId);
                                         return skill ? (
                                           <button
                                             type="button"
@@ -607,21 +720,28 @@ export default function CourseCreatePage(props: any) {
                                               // Prevent event propagation and default behavior
                                               e.preventDefault();
                                               e.stopPropagation();
-                                              
+
                                               // Remove skill from selected skills
-                                              console.log('Removing skill ID:', skillId);
-                                              field.onChange(field.value.filter((id) => id !== skillId));
+                                              console.log(
+                                                "Removing skill ID:",
+                                                skillId,
+                                              );
+                                              field.onChange(
+                                                field.value.filter(
+                                                  (id) => id !== skillId,
+                                                ),
+                                              );
                                             }}
                                           >
                                             {skill.name}
-                                            <svg 
-                                              xmlns="http://www.w3.org/2000/svg" 
-                                              viewBox="0 0 24 24" 
-                                              fill="none" 
-                                              stroke="currentColor" 
-                                              strokeWidth="2" 
-                                              strokeLinecap="round" 
-                                              strokeLinejoin="round" 
+                                            <svg
+                                              xmlns="http://www.w3.org/2000/svg"
+                                              viewBox="0 0 24 24"
+                                              fill="none"
+                                              stroke="currentColor"
+                                              strokeWidth="2"
+                                              strokeLinecap="round"
+                                              strokeLinejoin="round"
                                               className="h-3 w-3 ml-1"
                                             >
                                               <path d="M18 6 6 18"></path>
@@ -641,12 +761,15 @@ export default function CourseCreatePage(props: any) {
                                       })}
                                     </div>
                                   ) : (
-                                    <p className="text-sm text-muted-foreground italic">No skills selected</p>
+                                    <p className="text-sm text-muted-foreground italic">
+                                      No skills selected
+                                    </p>
                                   )}
                                 </div>
                               </div>
                               <FormDescription>
-                                Select skills that learners will acquire or improve by taking this course
+                                Select skills that learners will acquire or
+                                improve by taking this course
                               </FormDescription>
                             </>
                           )}
@@ -660,56 +783,86 @@ export default function CourseCreatePage(props: any) {
             </Tabs>
 
             <div className="flex justify-between pt-4">
-              <Button 
-                type="button" 
+              <Button
+                type="button"
                 variant="outline"
                 onClick={() => navigate("/courses")}
               >
                 Cancel
               </Button>
-              
+
               <div className="flex gap-2">
                 {activeTab !== "basic" && (
-                  <Button 
-                    type="button" 
+                  <Button
+                    type="button"
                     variant="secondary"
                     onClick={(e) => {
                       // Prevent any form submission event
                       e.preventDefault();
                       e.stopPropagation();
-                      
-                      const currentIndex = ["basic", "details", "prerequisites"].indexOf(activeTab);
+
+                      const currentIndex = [
+                        "basic",
+                        "details",
+                        "prerequisites",
+                      ].indexOf(activeTab);
                       if (currentIndex > 0) {
-                        console.log("Moving to previous tab:", ["basic", "details", "prerequisites"][currentIndex - 1]);
-                        setActiveTab(["basic", "details", "prerequisites"][currentIndex - 1]);
+                        console.log(
+                          "Moving to previous tab:",
+                          ["basic", "details", "prerequisites"][
+                            currentIndex - 1
+                          ],
+                        );
+                        setActiveTab(
+                          ["basic", "details", "prerequisites"][
+                            currentIndex - 1
+                          ],
+                        );
                       }
                     }}
                   >
                     Previous
                   </Button>
                 )}
-                
+
                 {activeTab !== "prerequisites" ? (
-                  <Button 
-                    type="button" 
+                  <Button
+                    type="button"
                     onClick={(e) => {
                       // Prevent any form submission event
                       e.preventDefault();
                       e.stopPropagation();
-                      
-                      const currentIndex = ["basic", "details", "prerequisites"].indexOf(activeTab);
+
+                      const currentIndex = [
+                        "basic",
+                        "details",
+                        "prerequisites",
+                      ].indexOf(activeTab);
                       if (currentIndex < 2) {
-                        console.log("Moving to next tab:", ["basic", "details", "prerequisites"][currentIndex + 1]);
-                        setActiveTab(["basic", "details", "prerequisites"][currentIndex + 1]);
+                        console.log(
+                          "Moving to next tab:",
+                          ["basic", "details", "prerequisites"][
+                            currentIndex + 1
+                          ],
+                        );
+                        setActiveTab(
+                          ["basic", "details", "prerequisites"][
+                            currentIndex + 1
+                          ],
+                        );
                       }
                     }}
                   >
                     Next
                   </Button>
                 ) : (
-                  <Button 
+                  <Button
                     type="submit"
-                    disabled={isEditMode ? updateCourse.isPending : createCourse.isPending}
+                    disabled={
+                      isEditMode
+                        ? updateCourse.isPending
+                        : createCourse.isPending
+                    }
                   >
                     {isEditMode ? (
                       updateCourse.isPending ? (
@@ -723,18 +876,16 @@ export default function CourseCreatePage(props: any) {
                           Update Course
                         </>
                       )
+                    ) : createCourse.isPending ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Creating...
+                      </>
                     ) : (
-                      createCourse.isPending ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Creating...
-                        </>
-                      ) : (
-                        <>
-                          <CheckCircle className="mr-2 h-4 w-4" />
-                          Create Course
-                        </>
-                      )
+                      <>
+                        <CheckCircle className="mr-2 h-4 w-4" />
+                        Create Course
+                      </>
                     )}
                   </Button>
                 )}

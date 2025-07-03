@@ -23,7 +23,8 @@ import {
   coachingSessions,
   developmentPlans,
   developmentGoals,
-  users,coachLearnerInvites
+  users,
+  coachLearnerInvites,
 } from "@shared/schema";
 import { db } from "./db";
 import { and, eq, sql, inArray } from "drizzle-orm";
@@ -69,6 +70,8 @@ import coachRoutes from "./routes/coach"; // Coach-specific routes
 import enrollmentsRouter from "./routes/enrollments"; // Course and webinar enrollments
 import coachLearnerAssignmentsRouter from "./routes/coach-learner-assignments"; // Coach-learner assignments
 import coachLearnerInvitesRouter from "./routes/coach-learner-invites"; // Coach-learner invites
+import coachLeadsRouter from "./routes/coach-leads"; // Coach-leads 
+import coachRecommendationsRouter from "./routes/coach-recommendations"; // Coach-recommendations 
 import dashboardApiRouter from "./routes/dashboard-api"; // Dashboard API routes for learner onboarding
 import adminDashboardMetricsRouter from "./routes/admin-dashboard-metrics"; // Admin dashboard metrics API
 import testFocusAreasRouter from "./routes/test-focus-areas"; // Test focus areas router
@@ -90,7 +93,12 @@ import { listAvailableS3Buckets, validateBucketAccess } from "./utils/s3";
 import { createTeamsMeeting } from "./utils/teams";
 import { SessionData } from "./utils/session";
 import OpenAI from "openai";
-
+import {
+  requireAuth,
+  requireCoachOrLearner,
+  requireCoach,
+  requireCurrentUser,
+} from "./middleware/auth";
 // Use the getFileContentFromS3 helper from s3.ts instead of implementing it here
 import { getFileContentFromS3 } from "./utils/s3";
 import { feedbackRouter } from "./routes/feedback";
@@ -250,7 +258,6 @@ export function registerRoutes(app: Express): Server {
   // Create dedicated direct endpoints for minimal development plans
   // This is to ensure the development plan creation dialog works even when there are authentication issues
 
-  
   // Direct endpoint for user-relevant-skills with no auth requirement
   app.get(
     "/api/minimal-development-plans/user-relevant-skills",
@@ -476,7 +483,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       const userId = req.user.id;
-      const isCoach = req.user.userType === "coach"
+      const isCoach = req.user.userType === "coach";
       console.log(
         `[DIRECT API] Fetching development plans for authenticated user: ${userId}`,
       );
@@ -513,7 +520,7 @@ export function registerRoutes(app: Express): Server {
                 id: users.id,
                 displayName: users.displayName,
                 profileImage: users.profileImage,
-                userType: users.userType
+                userType: users.userType,
               },
             })
             .from(sessionNotes)
@@ -521,8 +528,8 @@ export function registerRoutes(app: Express): Server {
             .where(
               and(
                 inArray(sessionNotes.goalId, goalIds),
-                  // eq(sessionNotes.authorId, userId),
-                  eq(sessionNotes.noteType, "action_item")
+                // eq(sessionNotes.authorId, userId),
+                eq(sessionNotes.noteType, "action_item"),
               ),
             );
 
@@ -531,11 +538,11 @@ export function registerRoutes(app: Express): Server {
           for (const { note, author } of notesWithAuthors) {
             const goalId = note.goalId;
             //if note author is not the user or coach, skip it
-            if(author?.id !== userId && author?.userType!=="coach"){
+            if (author?.id !== userId && author?.userType !== "coach") {
               continue;
             }
             //if note is private and author is not the user, skip it
-            if(author?.id !== userId&&note?.isPrivate){
+            if (author?.id !== userId && note?.isPrivate) {
               continue;
             }
             const noteWithAuthor = {
@@ -593,9 +600,9 @@ export function registerRoutes(app: Express): Server {
         return res.status(200).json([]);
       }
       const planId = req.params.id;
-      
+
       const userId = req.user.id;
-      const isCoach = req.user.userType === "coach"
+      const isCoach = req.user.userType === "coach";
       console.log(
         `[DIRECT API] Fetching development plans for authenticated user: ${userId}`,
       );
@@ -604,7 +611,12 @@ export function registerRoutes(app: Express): Server {
       const plans = await db
         .select()
         .from(developmentPlans)
-        .where(and(eq(developmentPlans.userId, userId),eq(developmentPlans.id, planId)));
+        .where(
+          and(
+            eq(developmentPlans.userId, userId),
+            eq(developmentPlans.id, planId),
+          ),
+        );
 
       // Then get goals in a separate query
       const plansWithGoals = await Promise.all(
@@ -632,7 +644,7 @@ export function registerRoutes(app: Express): Server {
                 id: users.id,
                 displayName: users.displayName,
                 profileImage: users.profileImage,
-                userType: users.userType
+                userType: users.userType,
               },
             })
             .from(sessionNotes)
@@ -640,8 +652,8 @@ export function registerRoutes(app: Express): Server {
             .where(
               and(
                 inArray(sessionNotes.goalId, goalIds),
-                  // eq(sessionNotes.authorId, userId),
-                  eq(sessionNotes.noteType, "action_item")
+                // eq(sessionNotes.authorId, userId),
+                eq(sessionNotes.noteType, "action_item"),
               ),
             );
 
@@ -650,11 +662,11 @@ export function registerRoutes(app: Express): Server {
           for (const { note, author } of notesWithAuthors) {
             const goalId = note.goalId;
             //if note author is not the user or coach, skip it
-            if(author?.id !== userId && author?.userType!=="coach"){
+            if (author?.id !== userId && author?.userType !== "coach") {
               continue;
             }
             //if note is private and author is not the user, skip it
-            if(author?.id !== userId&&note?.isPrivate){
+            if (author?.id !== userId && note?.isPrivate) {
               continue;
             }
             const noteWithAuthor = {
@@ -874,8 +886,6 @@ export function registerRoutes(app: Express): Server {
   // Register coach-specific routes
   app.use("/api/coach", coachRoutes);
 
-
-  
   // Register coach profile image upload routes
   app.use("/api/coaches", coachProfileImageRouter);
   app.use("/api/users", userProfileImageRouter);
@@ -890,10 +900,10 @@ export function registerRoutes(app: Express): Server {
   app.use("/api", standaloneUploadRouter);
   // Register coach-learner invite routes
   app.use("/api/coach-learner-invites", coachLearnerInvitesRouter);
+   app.use("/api/coach-leads", coachLeadsRouter);
+  app.use("/api/coach-recommendations", coachRecommendationsRouter);
   // Register coach-learner assignment routes
   app.use("/api/coach-learner-assignments", coachLearnerAssignmentsRouter);
-
-  
 
   // Register dashboard API routes for learner onboarding
   // Must be registered before general api/courses route to handle /api/courses/enrolled properly
@@ -956,7 +966,7 @@ export function registerRoutes(app: Express): Server {
           cs.user_id = ${userId} OR
           (cs.coach_id IN (SELECT id FROM coaches WHERE user_id = ${userId}))
         ORDER BY n.timestamp
-      `); 
+      `);
 
       // Format data for frontend
       const notes = result.rows.map((note: any) => ({
@@ -982,14 +992,16 @@ export function registerRoutes(app: Express): Server {
           topic: note.session_topic || `Session ${note.session_id}`,
           scheduledAt: note.session_scheduled_at,
         },
-        goal: note.developmentGoalId?{
-          id: note.developmentGoalId,
-          title: note.goalTitle,
-          description: note.goalDescription,
-          status: note.goalStatus,
-          priority: note.goalPriority,
-          progress: note.goalProgress,
-        }:null
+        goal: note.developmentGoalId
+          ? {
+              id: note.developmentGoalId,
+              title: note.goalTitle,
+              description: note.goalDescription,
+              status: note.goalStatus,
+              priority: note.goalPriority,
+              progress: note.goalProgress,
+            }
+          : null,
       }));
 
       return res.json({
@@ -1055,7 +1067,10 @@ export function registerRoutes(app: Express): Server {
       
        `);
 
-      console.log(`Found ${req.params.id} notes for user ${userId}`,JSON.stringify(result.rows,null,2));
+      console.log(
+        `Found ${req.params.id} notes for user ${userId}`,
+        JSON.stringify(result.rows, null, 2),
+      );
 
       // Format data for frontend
       const notes = result.rows.map((note: any) => ({
@@ -1081,14 +1096,16 @@ export function registerRoutes(app: Express): Server {
           topic: note.session_topic || `Session ${note.session_id}`,
           scheduledAt: note.session_scheduled_at,
         },
-        goal: note.developmentGoalId?{
-          id: note.developmentGoalId,
-          title: note.goalTitle,
-          description: note.goalDescription,
-          status: note.goalStatus,
-          priority: note.goalPriority,
-          progress: note.goalProgress,
-        }:null
+        goal: note.developmentGoalId
+          ? {
+              id: note.developmentGoalId,
+              title: note.goalTitle,
+              description: note.goalDescription,
+              status: note.goalStatus,
+              priority: note.goalPriority,
+              progress: note.goalProgress,
+            }
+          : null,
       }));
 
       return res.json({
@@ -2183,14 +2200,15 @@ export function registerRoutes(app: Express): Server {
   // Assessments endpoints
   app.get("/api/assessments", async (req, res) => {
     try {
-      console.log("Fetching assessments for user:", {
+      const authInfo = {
         isAuthenticated: req.isAuthenticated(),
         user: req.user
           ? { id: req.user.id, username: req.user.username }
           : null,
         isAdmin: req.user?.isAdmin,
         userType: req.user?.userType,
-      });
+      };
+      console.log("Fetching assessments for user:", authInfo);
 
       // Check authentication
       if (!req.isAuthenticated()) {
@@ -2202,7 +2220,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       // If admin, return all assessments
-      if (req.user?.isAdmin) {
+      if (authInfo?.isAdmin || authInfo?.userType === "coach") {
         const assessments = await storage.getAllAssessments();
         return res.json({
           success: true,
@@ -2458,7 +2476,7 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Update coaching topics for a coach
-  app.patch("/api/coach/:coachId/topics", async (req, res) => {
+  app.patch("/api/coach/:coachId/topics", requireCoach, async (req, res) => {
     try {
       const coachId = parseInt(req.params.coachId);
       const { topics } = req.body;
@@ -2751,6 +2769,7 @@ export function registerRoutes(app: Express): Server {
               languages, 
               location, 
               profile_image as "profileImage", 
+              cover_image as "coverImage", 
               availability, 
               is_active as "isActive", 
               created_at as "createdAt", 
@@ -2918,6 +2937,21 @@ export function registerRoutes(app: Express): Server {
         } catch (urlError) {
           console.error(
             `[API] Error generating signed URL for coach ${coachId}'s profile image:`,
+            urlError,
+          );
+        }
+      }
+      // Generate signed URL for cover image if it exists
+      if (coach.coverImage) {
+        try {
+          const signedUrl = await generateSignedUrl(coach.coverImage);
+          console.log(
+            `[API] Generated signed URL for coach ${coachId}'s cover image: ${signedUrl}`,
+          );
+          coach.coverImage = signedUrl;
+        } catch (urlError) {
+          console.error(
+            `[API] Error generating signed URL for coach ${coachId}'s cover image:`,
             urlError,
           );
         }
@@ -3181,11 +3215,11 @@ export function registerRoutes(app: Express): Server {
   };
 
   // Support both PUT and PATCH methods for coach updates
-  app.put("/api/coaches/:id", handleCoachUpdate);
-  app.patch("/api/coaches/:id", handleCoachUpdate);
+  app.put("/api/coaches/:id", requireCoach, handleCoachUpdate);
+  app.patch("/api/coaches/:id", requireCoach, handleCoachUpdate);
 
   // Get a coach's assigned learners
-  app.get("/api/coaches/:id/assigned-learners", async (req, res) => {
+  app.get("/api/coaches/:id/assigned-learners", requireCoach,async (req, res) => {
     try {
       const coachId = parseInt(req.params.id);
 
@@ -3208,24 +3242,26 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Get the assigned learners
+      // const assignments =
+      //   await storage.getCoachLearnerAssignmentsByCoach(coachId);
       const assignments =
-        await storage.getCoachLearnerAssignmentsByCoach(coachId);
+        await storage.getAssignedLearnersForCoach(coachId);
 
-      // Fetch user details for each learner
-      const enhancedAssignments = await Promise.all(
-        assignments.map(async (assignment) => {
-          // Get user details for the learner
-          const learner = await storage.getUser(assignment.learnerId);
-          return {
-            ...assignment,
-            learner: learner || undefined,
-          };
-        }),
-      );
+      // // Fetch user details for each learner
+      // const enhancedAssignments = await Promise.all(
+      //   assignments.map(async (assignment) => {
+      //     // Get user details for the learner
+      //     const learner = await storage.getUser(assignment.learnerId);
+      //     return {
+      //       ...assignment,
+      //       learner: learner || undefined,
+      //     };
+      //   }),
+      // );
 
       return res.json({
         success: true,
-        data: enhancedAssignments,
+        data: assignments,
       });
     } catch (error) {
       console.error(`[API] Error getting assigned learners for coach:`, error);
@@ -3472,7 +3508,7 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Upload coach profile image
-  app.post("/api/coaches/:id/profile-image", async (req, res) => {
+  app.post("/api/coaches/:id/profile-image", requireCoach, async (req, res) => {
     try {
       if (!req.files || Object.keys(req.files).length === 0) {
         return res.status(400).json({
@@ -3827,139 +3863,144 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Enhanced profile with assessment insights
-  app.get("/api/enhanced-profile/:userId", async (req, res) => {
-    try {
-      console.log(
-        `[DEBUG] Enhanced profile requested for user ID: ${req.params.userId}`,
-      );
-      const userId = parseInt(req.params.userId);
-
-      // Remove the user check to allow managers/HR to view employee profiles
-      // if (!req.user || req.user.id !== userId) {
-      //   console.log(`[DEBUG] Unauthorized access to enhanced profile. Request user: ${req.user?.id}, Requested profile: ${userId}`);
-      //   return res.status(403).json({ message: "Unauthorized access to enhanced profile" });
-      // }
-
-      // Get the base profile data
-      console.log(`[DEBUG] Fetching base profile data for user: ${userId}`);
-      const profile = await storage.getUserProfile(userId);
-      if (!profile) {
-        console.log(`[DEBUG] Profile not found for user: ${userId}`);
-        return res.status(404).json({ message: "Profile not found" });
-      }
-      console.log(
-        `[DEBUG] Profile data retrieved successfully for user: ${userId}`,
-      );
-
-      // Get assessment insights
-      console.log(`[DEBUG] Fetching assessment insights for user: ${userId}`);
-      let assessmentInsights = await storage.getUserAssessmentInsights(userId);
-      console.log(`[DEBUG] Assessment insights result:`, assessmentInsights);
-
-      // For Ana Garcia (user ID 21), trigger report generation if no assessment insights found
-      if (
-        userId === 21 &&
-        (!assessmentInsights || !assessmentInsights.hasAssessmentReports)
-      ) {
+  app.get(
+    "/api/enhanced-profile/:userId",
+    requireCoachOrLearner,
+    async (req, res) => {
+      try {
         console.log(
-          `[DEBUG] Attempting to generate assessment report for Ana Garcia (ID 21)`,
+          `[DEBUG] Enhanced profile requested for user ID: ${req.params.userId}`,
+        );
+        const userId = parseInt(req.params.userId);
+
+        // Remove the user check to allow managers/HR to view employee profiles
+        // if (!req.user || req.user.id !== userId) {
+        //   console.log(`[DEBUG] Unauthorized access to enhanced profile. Request user: ${req.user?.id}, Requested profile: ${userId}`);
+        //   return res.status(403).json({ message: "Unauthorized access to enhanced profile" });
+        // }
+
+        // Get the base profile data
+        console.log(`[DEBUG] Fetching base profile data for user: ${userId}`);
+        const profile = await storage.getUserProfile(userId);
+        if (!profile) {
+          console.log(`[DEBUG] Profile not found for user: ${userId}`);
+          return res.status(404).json({ message: "Profile not found" });
+        }
+        console.log(
+          `[DEBUG] Profile data retrieved successfully for user: ${userId}`,
         );
 
-        // Check if Ana has any assessment assignments
-        const assignments = await db.query.assessmentAssignments.findMany({
-          where: eq(assessmentAssignments.assignedToUserId, userId),
-          orderBy: desc(assessmentAssignments.completedAt),
-        });
+        // Get assessment insights
+        console.log(`[DEBUG] Fetching assessment insights for user: ${userId}`);
+        let assessmentInsights =
+          await storage.getUserAssessmentInsights(userId);
+        console.log(`[DEBUG] Assessment insights result:`, assessmentInsights);
 
-        if (assignments && assignments.length > 0) {
+        // For Ana Garcia (user ID 21), trigger report generation if no assessment insights found
+        if (
+          userId === 21 &&
+          (!assessmentInsights || !assessmentInsights.hasAssessmentReports)
+        ) {
           console.log(
-            `[DEBUG] Found ${assignments.length} assessment assignments for Ana Garcia`,
+            `[DEBUG] Attempting to generate assessment report for Ana Garcia (ID 21)`,
           );
 
-          // Look for 360 assessment assignment - ID 11 is known to be the leadership assessment
-          const leadershipAssignment = assignments.find(
-            (a) => a.assessmentId === 11,
-          );
+          // Check if Ana has any assessment assignments
+          const assignments = await db.query.assessmentAssignments.findMany({
+            where: eq(assessmentAssignments.assignedToUserId, userId),
+            orderBy: desc(assessmentAssignments.completedAt),
+          });
 
-          if (leadershipAssignment) {
-            try {
-              // Try to generate a report
-              console.log(
-                `[DEBUG] Generating report for Ana Garcia's leadership assessment`,
-              );
-              await storage.generateOpenAIAssessmentReport(
-                leadershipAssignment.id,
-              );
+          if (assignments && assignments.length > 0) {
+            console.log(
+              `[DEBUG] Found ${assignments.length} assessment assignments for Ana Garcia`,
+            );
 
-              // Fetch the insights again
-              const updatedInsights =
-                await storage.getUserAssessmentInsights(userId);
-              if (updatedInsights) {
+            // Look for 360 assessment assignment - ID 11 is known to be the leadership assessment
+            const leadershipAssignment = assignments.find(
+              (a) => a.assessmentId === 11,
+            );
+
+            if (leadershipAssignment) {
+              try {
+                // Try to generate a report
                 console.log(
-                  `[DEBUG] Successfully generated new assessment insights for Ana Garcia`,
+                  `[DEBUG] Generating report for Ana Garcia's leadership assessment`,
                 );
-                assessmentInsights = updatedInsights;
+                await storage.generateOpenAIAssessmentReport(
+                  leadershipAssignment.id,
+                );
+
+                // Fetch the insights again
+                const updatedInsights =
+                  await storage.getUserAssessmentInsights(userId);
+                if (updatedInsights) {
+                  console.log(
+                    `[DEBUG] Successfully generated new assessment insights for Ana Garcia`,
+                  );
+                  assessmentInsights = updatedInsights;
+                }
+              } catch (genError) {
+                console.error(
+                  `[DEBUG] Error generating assessment report for Ana Garcia:`,
+                  genError,
+                );
               }
-            } catch (genError) {
-              console.error(
-                `[DEBUG] Error generating assessment report for Ana Garcia:`,
-                genError,
-              );
             }
           }
         }
-      }
 
-      // Combine data
-      // Add skills based on job role if the skills array is empty
-      if (
-        profile.tms &&
-        Array.isArray(profile.tms.skills) &&
-        profile.tms.skills.length === 0
-      ) {
-        // For Ana Garcia (Market Research Analyst)
-        if (profile.hrms.jobTitle === "Market Research Analyst") {
-          profile.tms.skills = [
-            "Data Analysis",
-            "Market Research",
-            "Statistical Modeling",
-            "R Programming",
-            "Survey Design",
-            "Visualization",
-          ];
+        // Combine data
+        // Add skills based on job role if the skills array is empty
+        if (
+          profile.tms &&
+          Array.isArray(profile.tms.skills) &&
+          profile.tms.skills.length === 0
+        ) {
+          // For Ana Garcia (Market Research Analyst)
+          if (profile.hrms.jobTitle === "Market Research Analyst") {
+            profile.tms.skills = [
+              "Data Analysis",
+              "Market Research",
+              "Statistical Modeling",
+              "R Programming",
+              "Survey Design",
+              "Visualization",
+            ];
+          }
         }
+
+        // Prepare the default assessment data structure
+        const defaultAssessmentData = {
+          hasAssessmentReports: false,
+          topStrengths: [],
+          topDevelopmentAreas: [],
+          blindSpots: [],
+          hiddenStrengths: [],
+          recommendations: [],
+          reportsCount: 0,
+        };
+
+        // Use real assessment insights data when available
+        const enhancedProfile = {
+          ...profile,
+          assessmentData: assessmentInsights || defaultAssessmentData,
+        };
+
+        console.log(
+          `[DEBUG] Enhanced profile data for user ${userId} prepared with assessment data:`,
+          assessmentInsights?.hasAssessmentReports
+            ? `Reports: ${assessmentInsights.reportsCount}, Strengths: ${assessmentInsights.topStrengths?.length || 0}, Development Areas: ${assessmentInsights.topDevelopmentAreas?.length || 0}`
+            : "No assessment reports available",
+        );
+
+        res.json(enhancedProfile);
+      } catch (error) {
+        console.error("Error fetching enhanced user profile:", error);
+        res.status(500).json({ message: "Failed to fetch enhanced profile" });
       }
-
-      // Prepare the default assessment data structure
-      const defaultAssessmentData = {
-        hasAssessmentReports: false,
-        topStrengths: [],
-        topDevelopmentAreas: [],
-        blindSpots: [],
-        hiddenStrengths: [],
-        recommendations: [],
-        reportsCount: 0,
-      };
-
-      // Use real assessment insights data when available
-      const enhancedProfile = {
-        ...profile,
-        assessmentData: assessmentInsights || defaultAssessmentData,
-      };
-
-      console.log(
-        `[DEBUG] Enhanced profile data for user ${userId} prepared with assessment data:`,
-        assessmentInsights?.hasAssessmentReports
-          ? `Reports: ${assessmentInsights.reportsCount}, Strengths: ${assessmentInsights.topStrengths?.length || 0}, Development Areas: ${assessmentInsights.topDevelopmentAreas?.length || 0}`
-          : "No assessment reports available",
-      );
-
-      res.json(enhancedProfile);
-    } catch (error) {
-      console.error("Error fetching enhanced user profile:", error);
-      res.status(500).json({ message: "Failed to fetch enhanced profile" });
-    }
-  });
+    },
+  );
 
   // Add employee profile endpoint
   app.get("/api/employee-profile/:userId", async (req, res) => {

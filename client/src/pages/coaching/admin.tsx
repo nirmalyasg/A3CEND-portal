@@ -1,6 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import DashboardLayout from "@/components/layout/dashboard-layout";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2, Users, Calendar, Award } from "lucide-react";
@@ -30,12 +36,14 @@ export default function CoachAdminPage() {
     <DashboardLayout>
       <div className="container mx-auto py-6">
         <h1 className="text-3xl font-bold mb-6">Coach Administration</h1>
-        
+
         <div className="grid gap-6 md:grid-cols-2">
           <Card>
             <CardHeader>
               <CardTitle>Coach Management</CardTitle>
-              <CardDescription>Manage coaching staff and assignments</CardDescription>
+              <CardDescription>
+                Manage coaching staff and assignments
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <Button asChild className="w-full">
@@ -56,7 +64,9 @@ export default function CoachAdminPage() {
           <Card>
             <CardHeader>
               <CardTitle>Coaching Programs</CardTitle>
-              <CardDescription>Configure coaching programs and specializations</CardDescription>
+              <CardDescription>
+                Configure coaching programs and specializations
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <Button asChild className="w-full">

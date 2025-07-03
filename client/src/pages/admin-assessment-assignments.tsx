@@ -18,6 +18,7 @@ import {
   SelectValue 
 } from '@/components/ui/select';
 import DashboardLayout from '@/components/layout/dashboard-layout';
+import { useAuth } from "@/hooks/use-auth";
 
 // Define types for our assessment data
 type AssessmentAssignment = {
@@ -47,7 +48,20 @@ type AssessmentAssignment = {
   };
 };
 
-const AdminAssessmentAssignments: React.FC = () => {
+const AdminAssessmentsAssignments: React.FC = () => {
+
+  return (
+    <DashboardLayout>
+    <AssessmentsAssignedToCoachees/>
+    </DashboardLayout>
+  );
+};
+
+export default AdminAssessmentsAssignments;
+
+
+export const AssessmentsAssignedToCoachees = ()=>{
+  const {user} = useAuth()
   const { toast } = useToast();
   const [showFilters, setShowFilters] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -55,10 +69,11 @@ const AdminAssessmentAssignments: React.FC = () => {
   const [assessmentFilter, setAssessmentFilter] = useState<string>('all');
   const [learnerFilter, setLearnerFilter] = useState<string>('all');
   const [sortBy, setSortBy] = useState<string>('dateDesc');
-  
-  // Fetch assessment assignments made by the admin
+
+  // Fetch assessment assignments assigned by the admin/coach
   const { data, isLoading, error } = useQuery<{ success: boolean; data: AssessmentAssignment[] }>({
-    queryKey: ['/api/assessments-360/admin-assignments'],
+    queryKey: ['/api/assessments-360/assigned-by-assessments'],
+    // queryKey: ['/api/assessments-360/admin-assignments'],
     retry: 1,
   });
 
@@ -95,19 +110,19 @@ const AdminAssessmentAssignments: React.FC = () => {
           (assignment.assessment?.title || '').toLowerCase().includes(searchLower) ||
           (assignment.assignedToUser?.displayName || '').toLowerCase().includes(searchLower) ||
           (assignment.assignedToUser?.email || '').toLowerCase().includes(searchLower);
-          
+
         // Filter by status
         const matchesStatus = statusFilter === 'all' || assignment.status === statusFilter;
-        
+
         // Filter by assessment
         const matchesAssessment = assessmentFilter === 'all' || 
           assignment.assessment?.title === assessmentFilter;
-          
+
         // Filter by learner
         const matchesLearner = learnerFilter === 'all' ||
           assignment.assignedToUser?.displayName === learnerFilter ||
           assignment.assignedToUser?.email === learnerFilter;
-          
+
         return matchesSearch && matchesStatus && matchesAssessment && matchesLearner;
       })
       .sort((a, b) => {
@@ -178,207 +193,203 @@ const AdminAssessmentAssignments: React.FC = () => {
   }
 
   return (
-    <DashboardLayout>
-      <div className="container mx-auto p-6">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">My Assigned Assessments</h1>
-          <p className="text-gray-600">View all assessment assignments you have created for learners</p>
-        </div>
+    <div className="container mx-auto p-6">
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold mb-2">My Assigned Assessments</h1>
+        <p className="text-gray-600">View all assessment assignments you have assigned for learners</p>
+      </div>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <div className="flex justify-between items-center">
-              <div>
-                <CardTitle>Assessment Assignments</CardTitle>
-                <CardDescription>
-                  A list of all assessments you have assigned to learners
-                </CardDescription>
-              </div>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={() => setShowFilters(!showFilters)}
-                className="flex items-center"
-              >
-                {showFilters ? <FilterX className="h-4 w-4 mr-2" /> : <SlidersHorizontal className="h-4 w-4 mr-2" />}
-                {showFilters ? 'Hide Filters' : 'Show Filters'}
-              </Button>
+      <Card>
+        <CardHeader className="pb-2">
+          <div className="flex justify-between items-center">
+            <div>
+              <CardTitle>Assessment Assignments</CardTitle>
+              <CardDescription>
+                A list of all assessments you have assigned to learners
+              </CardDescription>
             </div>
-          </CardHeader>
-          
-          {showFilters && (
-            <CardContent className="border-b pb-4">
-              <div className="space-y-4">
-                <div className="relative">
-                  <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Search by assessment or learner..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-8"
-                  />
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => setShowFilters(!showFilters)}
+              className="flex items-center"
+            >
+              {showFilters ? <FilterX className="h-4 w-4 mr-2" /> : <SlidersHorizontal className="h-4 w-4 mr-2" />}
+              {showFilters ? 'Hide Filters' : 'Show Filters'}
+            </Button>
+          </div>
+        </CardHeader>
+
+        {showFilters && (
+          <CardContent className="border-b pb-4">
+            <div className="space-y-4">
+              <div className="relative">
+                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search by assessment or learner..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-8"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div>
+                  <label className="text-sm font-medium mb-1 block">Assessment</label>
+                  <Select value={assessmentFilter} onValueChange={setAssessmentFilter}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="All Assessments" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Assessments</SelectItem>
+                      {uniqueAssessments.map(assessment => (
+                        <SelectItem key={assessment} value={assessment}>
+                          {assessment}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
-                
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                  <div>
-                    <label className="text-sm font-medium mb-1 block">Assessment</label>
-                    <Select value={assessmentFilter} onValueChange={setAssessmentFilter}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="All Assessments" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All Assessments</SelectItem>
-                        {uniqueAssessments.map(assessment => (
-                          <SelectItem key={assessment} value={assessment}>
-                            {assessment}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  
-                  <div>
-                    <label className="text-sm font-medium mb-1 block">Learner</label>
-                    <Select value={learnerFilter} onValueChange={setLearnerFilter}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="All Learners" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All Learners</SelectItem>
-                        {uniqueLearners.map(learner => (
-                          <SelectItem key={learner} value={learner}>
-                            {learner}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  
-                  <div>
-                    <label className="text-sm font-medium mb-1 block">Status</label>
-                    <Select value={statusFilter} onValueChange={setStatusFilter}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="All Statuses" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All Statuses</SelectItem>
-                        <SelectItem value="pending">Pending</SelectItem>
-                        <SelectItem value="in_progress">In Progress</SelectItem>
-                        <SelectItem value="completed">Completed</SelectItem>
-                        <SelectItem value="expired">Expired</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  
-                  <div>
-                    <label className="text-sm font-medium mb-1 block">Sort By</label>
-                    <Select value={sortBy} onValueChange={setSortBy}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Sort By" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="dateDesc">Newest First</SelectItem>
-                        <SelectItem value="dateAsc">Oldest First</SelectItem>
-                        <SelectItem value="assessmentAZ">Assessment (A-Z)</SelectItem>
-                        <SelectItem value="assessmentZA">Assessment (Z-A)</SelectItem>
-                        <SelectItem value="learnerAZ">Learner (A-Z)</SelectItem>
-                        <SelectItem value="learnerZA">Learner (Z-A)</SelectItem>
-                        <SelectItem value="statusAZ">Status (A-Z)</SelectItem>
-                        <SelectItem value="statusZA">Status (Z-A)</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
+
+                <div>
+                  <label className="text-sm font-medium mb-1 block">Learner</label>
+                  <Select value={learnerFilter} onValueChange={setLearnerFilter}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="All Learners" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Learners</SelectItem>
+                      {uniqueLearners.map(learner => (
+                        <SelectItem key={learner} value={learner}>
+                          {learner}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
-                
-                <div className="flex justify-end">
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    onClick={resetFilters}
-                  >
-                    Reset Filters
-                  </Button>
+
+                <div>
+                  <label className="text-sm font-medium mb-1 block">Status</label>
+                  <Select value={statusFilter} onValueChange={setStatusFilter}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="All Statuses" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Statuses</SelectItem>
+                      <SelectItem value="pending">Pending</SelectItem>
+                      <SelectItem value="in_progress">In Progress</SelectItem>
+                      <SelectItem value="completed">Completed</SelectItem>
+                      <SelectItem value="expired">Expired</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium mb-1 block">Sort By</label>
+                  <Select value={sortBy} onValueChange={setSortBy}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Sort By" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="dateDesc">Newest First</SelectItem>
+                      <SelectItem value="dateAsc">Oldest First</SelectItem>
+                      <SelectItem value="assessmentAZ">Assessment (A-Z)</SelectItem>
+                      <SelectItem value="assessmentZA">Assessment (Z-A)</SelectItem>
+                      <SelectItem value="learnerAZ">Learner (A-Z)</SelectItem>
+                      <SelectItem value="learnerZA">Learner (Z-A)</SelectItem>
+                      <SelectItem value="statusAZ">Status (A-Z)</SelectItem>
+                      <SelectItem value="statusZA">Status (Z-A)</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
-            </CardContent>
-          )}
-          
-          <CardContent className="pt-4">
-            {isLoading ? (
-              <div className="flex justify-center py-8">
-                <LoadingSpinner size="lg" />
+
+              <div className="flex justify-end">
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={resetFilters}
+                >
+                  Reset Filters
+                </Button>
               </div>
-            ) : filteredAssignments.length > 0 ? (
-              <div className="overflow-x-auto">
-                <div className="text-sm text-muted-foreground mb-2">
-                  Showing {filteredAssignments.length} of {allAssignments.length} assignments
-                </div>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Assessment</TableHead>
-                      <TableHead>Assigned To</TableHead>
-                      <TableHead>Date Assigned</TableHead>
-                      <TableHead>Due Date</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filteredAssignments.map((assignment) => (
-                      <TableRow key={assignment.id}>
-                        <TableCell className="font-medium">
-                          {assignment.assessment?.title || `Assessment #${assignment.assessmentId}`}
-                        </TableCell>
-                        <TableCell>
-                          {assignment.assignedToUser?.displayName || assignment.assignedToUser?.email || `User #${assignment.assignedToUserId}`}
-                        </TableCell>
-                        <TableCell>{formatDate(assignment.createdAt)}</TableCell>
-                        <TableCell>{formatDate(assignment.expiresAt)}</TableCell>
-                        <TableCell>{getStatusBadge(assignment.status)}</TableCell>
-                        <TableCell>
-                          <div className="flex space-x-2">
-                            <Link to={`/assessment-assignments/${assignment.id}`}>
+            </div>
+          </CardContent>
+        )}
+
+        <CardContent className="pt-4">
+          {isLoading ? (
+            <div className="flex justify-center py-8">
+              <LoadingSpinner size="lg" />
+            </div>
+          ) : filteredAssignments.length > 0 ? (
+            <div className="overflow-x-auto">
+              <div className="text-sm text-muted-foreground mb-2">
+                Showing {filteredAssignments.length} of {allAssignments.length} assignments
+              </div>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Assessment</TableHead>
+                    <TableHead>Assigned To</TableHead>
+                    <TableHead>Date Assigned</TableHead>
+                    <TableHead>Due Date</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredAssignments.map((assignment) => (
+                    <TableRow key={assignment.id}>
+                      <TableCell className="font-medium">
+                        {assignment.assessment?.title || `Assessment #${assignment.assessmentId}`}
+                      </TableCell>
+                      <TableCell>
+                        {assignment.assignedToUser?.displayName || assignment.assignedToUser?.email || `User #${assignment.assignedToUserId}`}
+                      </TableCell>
+                      <TableCell>{formatDate(assignment.createdAt)}</TableCell>
+                      <TableCell>{formatDate(assignment.expiresAt)}</TableCell>
+                      <TableCell>{getStatusBadge(assignment.status)}</TableCell>
+                      <TableCell>
+                        <div className="flex space-x-2">
+                          <Link to={`/assessment-assignments/${assignment.id}`}>
+                            <Button size="sm" variant="outline" className="flex items-center">
+                              <EyeIcon className="w-4 h-4 mr-1" /> View
+                            </Button>
+                          </Link>
+                          {assignment.status === 'completed'&&user?.isAdmin && (
+                            <Link to={`/assessments/report/${assignment.id}`}>
                               <Button size="sm" variant="outline" className="flex items-center">
-                                <EyeIcon className="w-4 h-4 mr-1" /> View
+                                <FileTextIcon className="w-4 h-4 mr-1" /> Report
                               </Button>
                             </Link>
-                            {assignment.status === 'completed' && (
-                              <Link to={`/assessments/report/${assignment.id}`}>
-                                <Button size="sm" variant="outline" className="flex items-center">
-                                  <FileTextIcon className="w-4 h-4 mr-1" /> Report
-                                </Button>
-                              </Link>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            ) : (
-              <div className="text-center py-8 text-gray-500">
-                {allAssignments.length > 0 ? (
-                  <div>
-                    <p>No assignments match your filters.</p>
-                    <Button onClick={resetFilters} className="mt-4">Clear Filters</Button>
-                  </div>
-                ) : (
-                  <div>
-                    <p>No assessment assignments found. Assign an assessment to see it here.</p>
-                    <Link to="/assessments">
-                      <Button className="mt-4">Go to Assessments</Button>
-                    </Link>
-                  </div>
-                )}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-    </DashboardLayout>
-  );
-};
-
-export default AdminAssessmentAssignments;
+                          )}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          ) : (
+            <div className="text-center py-8 text-gray-500">
+              {allAssignments.length > 0 ? (
+                <div>
+                  <p>No assignments match your filters.</p>
+                  <Button onClick={resetFilters} className="mt-4">Clear Filters</Button>
+                </div>
+              ) : (
+                <div>
+                  <p>No assessment assignments found. Assign an assessment to see it here.</p>
+                  <Link to="/assessments">
+                    <Button className="mt-4">Go to Assessments</Button>
+                  </Link>
+                </div>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  )
+}

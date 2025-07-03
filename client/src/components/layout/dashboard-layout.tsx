@@ -192,7 +192,7 @@ const getNavigationConfig = (user: any) => {
   const getDashboardItems = () => {
     // For coach users, only show My Dashboard
     if (user?.userType === "coach") {
-      return [{ to: "/", label: "My Dashboard", icon: Home }];
+      return [{ to: "/coach-dashboard", label: "My Dashboard", icon: Home }];
     }
 
     // For non-coach users, show profile and development plan
@@ -315,7 +315,7 @@ const getNavigationConfig = (user: any) => {
         id: "coachees",
         label: "My Coachees",
         icon: Users,
-        items: [{ to: "/coach-dashboard", label: "My Coachees", icon: Users }],
+        items: [{ to: "/coach-dashboard?tab=coachees", label: "My Coachees", icon: Users }],
       },
       {
         id: "sessions",
@@ -387,7 +387,7 @@ export default function DashboardLayout({
       pathname === "/coach-dashboard" ||
       pathname.startsWith("/coach-dashboard?")
     ) {
-      return "coachees";
+      return "dashboard";
     }
     if (
       pathname.startsWith("/avatar") ||
@@ -505,7 +505,7 @@ export default function DashboardLayout({
       location.pathname.startsWith("/coach-dashboard?")
     ) {
       // Default to "coachees" for the coach dashboard if no tab param
-      setActiveSection("coachees");
+      setActiveSection("dashboard");
       return;
     }
 
@@ -525,7 +525,7 @@ export default function DashboardLayout({
   const getDashboardItems = () => {
     // For coach users, only show My Dashboard
     if (user?.userType === "coach") {
-      return [{ to: "/", label: "My Dashboard", icon: Home }];
+      return [{ to: "/coach-dashboard?tab=dashboard", label: "My Dashboard", icon: Home }];
     }
 
     // For non-coach users, show profile and development plan

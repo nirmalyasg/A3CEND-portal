@@ -12,59 +12,18 @@ import {
 import { db } from "../db";
 import { storage } from "../storage";
 import { requireCoach, requireAuth } from "../middleware/auth";
+import {
+  sendInviteEmailToCoachee,
+  sendInviteAcceptedEmailToCoach,
+  sendInviteAcceptedEmailToCoachee,
+} from "../utils/email";
+
 const coachLearnerInvitesRouter = express.Router();
 export function isUUID(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
     value,
   );
 }
-const sendInviteEmail = async ({
-  inviteId,
-  email,
-  coachName,
-  coachId,
-  name,
-  message,
-}) => {
-  const baseUrl = getBaseUrl();
-  const inviteLink = `${baseUrl}/learner/invite/${inviteId}`;
-  // convertDevUrltoProdUrl(`${baseUrl}/learner/invite/${inviteId}`);
-  const linkHtml =
-    process.env.NODE_ENV !== "development"
-      ? ` <p style="font-size: 12px; color: #666; margin-top: 5px;">Or copy this link: <a href="${inviteLink}" style="color: #0f766e; word-break: break-all;">${inviteLink}</a></p>`
-      : "";
-
-  const emailSubject = `Coach ${coachName} invited you to join the A3cend portal`;
-  const textContent = `Coach ${coachName} invited you to join the A3cend portal.\nAccept your invitation: ${inviteLink}`;
-  const htmlContent = emailTemplates.layoutTemplate(`
-                                                     <p>Hello${name ? ` ${name}` : ""},</p>
-                                                     <p><strong>Coach ${coachName}</strong> invited you to join the A3cend portal.</p>
-                                                     ${message ? `<p>Message from coach: <em>${message}</em></p>` : ""}
-                                                   
-
-                                                     <div style="margin-top: 15px; display: flex; flex; flex-direction:column; justify-items:center; align-items: center;">
-                                                       <a href="${inviteLink}" style="display: inline-block; background-color: #0f766e; color: white; padding: 10px 15px; text-decoration: none; border-radius: 4px; font-weight: bold;">
-                                                         Accept Invite
-                                                       </a>
-                                                      
-                                                         ${linkHtml}
-                                                       
-                                                     </div>
-                                                   `);
-
-  const emailTo = email;
-  const EMAIL_FROM = process.env.NO_REPLY_EMAIL || "noreply@a3cend.com";
-
-  const emailPayload = {
-    to: emailTo,
-    from: EMAIL_FROM,
-    subject: emailSubject,
-    text: textContent,
-    html: htmlContent,
-  };
-
-  return await sendEmail(emailPayload);
-};
 
 coachLearnerInvitesRouter.post("/", requireCoach, async (req, res) => {
   const { coachId, email, coachName = "", name = "", message = "" } = req.body;
@@ -109,7 +68,7 @@ coachLearnerInvitesRouter.post("/", requireCoach, async (req, res) => {
       //   .set({ name, message, invitedAt: new Date() })
       //   .where(eq(coachLearnerInvites.inviteId, invite.inviteId));
       // resend invite
-      // const isSent = await sendInviteEmail({
+      // const isSent = await sendInviteEmailToCoachee({
       //   inviteId: invite.inviteId,
       //   email,
       //   coachId,
@@ -148,7 +107,7 @@ coachLearnerInvitesRouter.post("/", requireCoach, async (req, res) => {
       })
       .returning();
 
-    const isSent = await sendInviteEmail({
+    const isSent = await sendInviteEmailToCoachee({
       inviteId: invited[0]?.inviteId || inviteId,
       email,
       coachId,
@@ -188,6 +147,7 @@ coachLearnerInvitesRouter.get("/:id", requireAuth, async (req, res) => {
       .select({
         id: coachLearnerInvites.id,
         inviteId: coachLearnerInvites.inviteId,
+        learnerId: coachLearnerInvites.learnerId,
         coachId: coachLearnerInvites.coachId,
         email: coachLearnerInvites.email,
         name: coachLearnerInvites.name,
@@ -262,12 +222,24 @@ coachLearnerInvitesRouter.put("/:id", requireAuth, async (req, res) => {
 
     const invitedData = existing[0];
     try {
+      const coach = await storage.getCoach(invitedData.coachId);
       const data = await storage.upsertCoachLearnerAssignment({
         coachId: invitedData.coachId,
         learnerId,
-        assignedById: invitedData.coachId,
+        assignedById: coach.userId,
       });
       console.log("upsertCoachLearnerAssignment", data);
+
+      await sendInviteAcceptedEmailToCoach({
+        learnerName: name,
+        coachName: coach.name,
+        coachEmail: coach.email,
+      });
+      await sendInviteAcceptedEmailToCoachee({
+        learnerName: name,
+        learnerEmail: email,
+        coachName: coach.name,
+      });
     } catch (e) {
       console.error("error upsertCoachLearnerAssignment", e);
     }

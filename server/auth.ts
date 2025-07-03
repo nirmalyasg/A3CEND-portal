@@ -7,6 +7,7 @@ import { promisify } from "util";
 import { storage } from "./storage";
 import { User as SelectUser, coaches } from "@shared/schema";
 import { generateResetToken, validatePassword, isTokenValid } from "./utils/auth-utils";
+import { requireAuth } from "./middleware/auth";
 // Use the multi-provider email service with fallback capability
 import { MultiProviderEmail } from "./utils/multi-provider-email";
 import { db } from "./db";
@@ -245,7 +246,7 @@ export function setupAuth(app: Express) {
           });
           
           // Assign default assessments to the new learner (IDs 11, 14, 15)
-          await assignDefaultAssessmentsToUser(user.id);
+          // await assignDefaultAssessmentsToUser(user.id);
           
           console.log("[Auth] Successfully created profiles for learner:", user.id);
         } catch (profileError) {
@@ -577,4 +578,6 @@ export function setupAuth(app: Express) {
       });
     }
   });
+  // app.use("/api", requireAuth);
+
 }

@@ -271,6 +271,13 @@ export interface IStorage {
       assessment?: Assessment;
     })[]
   >;
+  getAssessmentsAssignedByUserId(assignedByUserId: number): Promise<
+  (AssessmentAssignment & {
+    assessment?: Assessment;
+    assignedToUser?: User;
+    assignedByUser?: User;
+  })[]
+  >;
   getAssessmentAssignmentsByAdminId(adminId: number): Promise<
     (AssessmentAssignment & {
       assessment?: Assessment;
@@ -568,9 +575,14 @@ export interface IStorage {
   getCoachLearnerAssignment(
     id: number,
   ): Promise<CoachLearnerAssignment | undefined>;
+ 
   getAssignedCoachesForLearner(
     learnerId: number,
   ): Promise<(CoachLearnerAssignment & { coach?: Coach })[]>;
+  getAssignedCoachForLearner(
+    learnerId: number,
+    coachId: number
+  ): Promise<(CoachLearnerAssignment & { coach?: Coach })>;
   getAssignedLearnersForCoach(
     coachId: number,
   ): Promise<(CoachLearnerAssignment & { learner?: User })[]>;
@@ -1568,6 +1580,7 @@ export class DatabaseStorage implements IStorage {
             languages, 
             location, 
             profile_image, 
+            cover_image, 
             availability, 
             is_active, 
             created_at, 
@@ -1713,6 +1726,7 @@ export class DatabaseStorage implements IStorage {
           linkedinProfile: coach.linkedin_profile || "",
           location: coach.location || "",
           profileImage: coach.profile_image || null,
+          coverImage: coach.cover_image || null,
           isActive: coach.is_active !== false,
           createdAt: coach.created_at || null,
           currency: coach.currency || "USD",
@@ -1759,6 +1773,7 @@ export class DatabaseStorage implements IStorage {
             languages, 
             location, 
             profile_image, 
+            cover_image, 
             availability, 
             is_active, 
             created_at, 
@@ -1912,6 +1927,7 @@ export class DatabaseStorage implements IStorage {
           linkedinProfile: coach.linkedin_profile || "",
           location: coach.location || "",
           profileImage: coach.profile_image || null,
+          coverImage: coach.cover_image || null,
           isActive: coach.is_active !== false,
           createdAt: coach.created_at || null,
           currency: coach.currency || "USD",
@@ -2110,6 +2126,7 @@ export class DatabaseStorage implements IStorage {
           linkedinProfile: coach.linkedin_profile || "",
           location: coach.location || "",
           profileImage: coach.profile_image || null,
+          coverImage: coach.cover_image || null,
           isActive: coach.is_active !== false,
           createdAt: coach.created_at || null,
           currency: coach.currency || "USD",
@@ -2149,6 +2166,8 @@ export class DatabaseStorage implements IStorage {
       if (data.location !== undefined) updateObj.location = data.location;
       if (data.profileImage !== undefined)
         updateObj.profile_image = data.profileImage;
+      if (data.coverImage !== undefined)
+        updateObj.cover_image = data.coverImage;
       if (data.isActive !== undefined) updateObj.is_active = data.isActive;
       if (data.currency !== undefined) updateObj.currency = data.currency;
       if (data.briefProfile !== undefined)
@@ -2558,6 +2577,7 @@ export class DatabaseStorage implements IStorage {
         linkedinProfile: coach.linkedin_profile || "",
         location: coach.location || "",
         profileImage: coach.profile_image || null,
+        coverImage: coach.cover_image || null,
         isActive: coach.is_active !== false,
         createdAt: coach.created_at || null,
         currency: coach.currency || "USD",
@@ -2747,6 +2767,7 @@ export class DatabaseStorage implements IStorage {
           linkedinProfile: coach.linkedin_profile || "",
           location: coach.location || "",
           profileImage: coach.profile_image || null,
+          coverImage: coach.cover_image || null,
           isActive: coach.is_active !== false,
           createdAt: coach.created_at || null,
           currency: coach.currency || "USD",
@@ -2872,19 +2893,40 @@ export class DatabaseStorage implements IStorage {
     const upcomingSessions = Number(result.rows[0]?.upcoming_sessions ?? 0);
 
     // Use a detailed query similar to getUserCoachingSessions to fetch coaching sessions with learner info
+    // const results = await db.execute(sql`
+    //   SELECT 
+    //     u.id,
+    //     u.display_name AS user_display_name,
+    //     u.email AS user_email,
+    //     u.profile_image AS user_profile_image,
+    //     u.username AS user_username,
+    //     SUM(cs.duration) AS total_duration,
+    //     COUNT(cs.*) AS total_sessions
+    //   FROM coaching_sessions cs
+    //   LEFT JOIN users u ON cs.user_id = u.id
+    //   WHERE cs.coach_id = ${coachId} and u.is_active = true
+    //   GROUP BY u.id
+    // `);
     const results = await db.execute(sql`
-      SELECT 
-        u.id,
+      SELECT
+   u.id,
         u.display_name AS user_display_name,
         u.email AS user_email,
         u.profile_image AS user_profile_image,
         u.username AS user_username,
-        SUM(cs.duration) AS total_duration,
-        COUNT(cs.*) AS total_sessions
-      FROM coaching_sessions cs
-      LEFT JOIN users u ON cs.user_id = u.id
-      WHERE cs.coach_id = ${coachId} and u.is_active = true
-      GROUP BY u.id
+  COALESCE(SUM(cs.duration), 0) AS total_duration,
+  COUNT(cs.id) AS total_sessions
+FROM coach_learner_assignments cla
+JOIN users u ON cla.learner_id = u.id
+LEFT JOIN coaching_sessions cs
+  ON cs.user_id = cla.learner_id
+  AND cs.coach_id = cla.coach_id
+  AND cs.status = 'scheduled'
+  AND cs.scheduled_at < NOW()
+WHERE cla.coach_id = ${coachId}
+  AND cla.status = 'active'
+  AND u.is_active = true
+GROUP BY u.id
     `);
 
     // Map the raw results to properly shaped objects including user info
@@ -2902,7 +2944,7 @@ export class DatabaseStorage implements IStorage {
     return {
       totalSessions,
       upcomingSessions,
-      user: userData,
+      users: userData,
     };
   }
 
@@ -2920,6 +2962,59 @@ export class DatabaseStorage implements IStorage {
       LEFT JOIN coaches c ON cs.coach_id = c.id
       LEFT JOIN users u ON cs.user_id = u.id
       WHERE cs.user_id = ${userId}
+      ORDER BY cs.scheduled_at DESC
+    `);
+
+    // Map the raw results to properly shaped objects
+    return results.rows.map((row) => ({
+      id: row.id,
+      coachId: row.coach_id,
+      userId: row.user_id,
+      scheduledAt: row.scheduled_at,
+      duration: row.duration,
+      status: row.status,
+      topic: row.topic || null,
+      notes: row.notes || null,
+      meetingType: row.meeting_type || "jitsi",
+      meetingUrl: row.meeting_url || null,
+      meetingId: row.meeting_id || null,
+      meetingPassword: row.meeting_password || null,
+      calendarEventId: row.calendar_event_id || null,
+      calendarInviteSent: row.calendar_invite_sent || false,
+      meetingNeedsUpdate: row.meeting_needs_update || false,
+      embeddedView: row.embedded_view !== false,
+      transcriptionEnabled: row.transcription_enabled !== false,
+      transcriptionMethod: row.transcription_method || "web_speech",
+      hasTranscript: row.has_transcript || false,
+      createdAt: row.created_at,
+      // Add rich data for coach and learner
+      coach: {
+        name: row.coach_name || "Unknown Coach",
+        profileImage: row.coach_profile_image || null,
+      },
+      learner: {
+        displayName: row.user_display_name || "Unknown Learner",
+        email: row.user_email || null,
+        profileImage: row.user_profile_image || null,
+      },
+    }));
+  }
+
+  async getCoachingSessionsByLearnerId(userId: number,coachId:number): Promise<CoachingSession[]> {
+    // Use a similar query as getAllCoachingSessions but filter by userId
+    const results = await db.execute(sql`
+      SELECT 
+        cs.*,
+        c.name AS coach_name,
+        c.profile_image AS coach_profile_image,
+        u.display_name AS user_display_name,
+        u.email AS user_email,
+        u.profile_image AS user_profile_image
+      FROM coaching_sessions cs
+      LEFT JOIN coaches c ON cs.coach_id = c.id
+      LEFT JOIN users u ON cs.user_id = u.id
+      WHERE cs.user_id = ${userId}
+      WHERE cs.coach_id = ${coachId}
       ORDER BY cs.scheduled_at DESC
     `);
 
@@ -3198,15 +3293,27 @@ export class DatabaseStorage implements IStorage {
   async assignAssessmentToUser(
     assignment: Omit<AssessmentAssignment, "id">,
   ): Promise<AssessmentAssignment> {
+    
     const [created] = await db
-      .insert(assessmentAssignments)
-      .values({
-        ...assignment,
-        status: "pending",
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      })
-      .returning();
+    .insert(assessmentAssignments)
+    .values({
+      ...assignment,
+      status: 'pending',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+    .returning();
+    // .onConflictDoUpdate({
+    //   target: [assessmentAssignments.assessmentId, assessmentAssignments.assignedToUserId],
+    //   set: {
+    //     ...(assignment.assignedByUserId
+    //       ? { assignedByUserId: assignment.assignedByUserId }
+    //       : {}),
+    //     status: 'pending',
+    //     updatedAt: new Date(),
+    //   },
+    // })
+
     return created;
   }
 
@@ -3332,6 +3439,36 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
+  async getAssessmentsAssignedByUserId(assignedByUserId: number): Promise<
+    (AssessmentAssignment & {
+      assessment?: Assessment;
+      assignedToUser?: User;
+      assignedByUser?: User;
+    })[]
+  > {
+    try {
+      console.log(
+        `[Storage] Getting assessment assignments assignedBy: ${assignedByUserId}`,
+      );
+
+      return db.query.assessmentAssignments.findMany({
+        where: eq(assessmentAssignments.assignedByUserId, assignedByUserId),
+        with: {
+          assessment: true,
+          assignedToUser: true,
+          assignedByUser: true,
+        },
+        orderBy: desc(assessmentAssignments.createdAt),
+      });
+    } catch (error) {
+      console.error(
+        `Error getting assignments assigned by ${assignedByUserId}:`,
+        error,
+      );
+      throw error;
+    }
+  }
+
   async getAssessmentAssignmentsByAssessmentId(assessmentId: number): Promise<
     (AssessmentAssignment & {
       assessment?: Assessment;
@@ -3357,6 +3494,27 @@ export class DatabaseStorage implements IStorage {
       throw error;
     }
   }
+  async getAssignedAssessmentToUser(
+    assessmentId: number,
+    assignedToUserId: number
+  ): Promise<AssessmentAssignment | null> {
+    try {
+      return await db.query.assessmentAssignments.findFirst({
+        where: and(
+          eq(assessmentAssignments.assessmentId, assessmentId),
+          eq(assessmentAssignments.assignedToUserId, assignedToUserId),
+        ),
+        orderBy: desc(assessmentAssignments.createdAt),
+      });
+    } catch (error) {
+      console.error(
+        `Error getting assignment for assessment ${assessmentId}:`,
+        error
+      );
+      throw error;
+    }
+  }
+
 
   async getAllAssessmentAssignmentsWithDetails(): Promise<
     (AssessmentAssignment & {
@@ -8952,6 +9110,40 @@ Format your response as a structured JSON with the following fields:
       throw error;
     }
   }
+  async getAssignedCoachForLearner(
+    learnerId: number,
+    coachId: number
+  ): Promise<(CoachLearnerAssignment & { coach?: Coach }) | undefined> {
+    try {
+      const assignments = await db
+        .select({
+          assignment: coachLearnerAssignments,
+          coach: coaches,
+        })
+        .from(coachLearnerAssignments)
+        .leftJoin(coaches, eq(coachLearnerAssignments.coachId, coaches.id))
+        .where(
+          and(
+            eq(coachLearnerAssignments.learnerId, learnerId),
+            eq(coachLearnerAssignments.coachId, coachId),
+            eq(coachLearnerAssignments.status, "active")
+          )
+        )
+        .limit(1);
+
+      const result = assignments[0];
+      if (!result) return undefined;
+
+      return {
+        ...result.assignment,
+        coach: result.coach,
+      };
+    } catch (error) {
+      console.error("Error fetching assigned coach for learner:", error);
+      throw error;
+    }
+  }
+
 
   async getAssignedLearnersForCoach(
     coachId: number,

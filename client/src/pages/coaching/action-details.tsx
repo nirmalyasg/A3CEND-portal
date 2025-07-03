@@ -57,7 +57,7 @@ import { apiRequest } from "@/lib/queryClient";
 import ActionItemPanel from "@/components/ActionItemPanel";
 import { useRoute } from "wouter";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
-
+import {createCoachNavSections} from "@/pages/coach-dashboard-updated"
 // Define the resource type for CourseBrowser component
 interface CourseResource {
   id: number;
@@ -146,76 +146,76 @@ interface NavSection {
 }
 
 // Function to create coach navigation sections for the top menu
-const createCoachNavSections = (activeSection: string) => {
-  // Return the navigation sections with updated active states
-  return [
-    {
-      id: "dashboard",
-      label: "Dashboard",
-      icon: Home,
-      items: [
-        {
-          to: "/coach-dashboard?tab=dashboard",
-          label: "Coach Dashboard",
-          icon: Home,
-          active: activeSection === "dashboard",
-        },
-      ],
-    },
-    {
-      id: "profile",
-      label: "Profile",
-      icon: UserIcon,
-      items: [
-        {
-          to: "/coach-dashboard?tab=profile",
-          label: "My Profile",
-          icon: UserIcon,
-          active: activeSection === "profile",
-        },
-      ],
-    },
-    {
-      id: "sessions",
-      label: "Sessions",
-      icon: CalendarIcon,
-      items: [
-        {
-          to: "/coach-dashboard?tab=sessions",
-          label: "Upcoming Sessions",
-          icon: CalendarIcon,
-          active: activeSection === "sessions" && false, // Not active for actions page
-        },
-      ],
-    },
-    {
-      id: "notes_actions",
-      label: "Notes & Actions",
-      icon: ClipboardListIcon,
-      items: [
-        {
-          to: "/coach-dashboard?tab=notes",
-          label: "Notes & Actions",
-          icon: ClipboardListIcon,
-          active: true, // Force active for the action details page
-        },
-      ],
-    },
-    {
-      id: "availability",
-      label: "Availability",
-      icon: Clock,
-      items: [
-        {
-          to: "/coach-dashboard?tab=availability",
-          label: "Manage Availability",
-          icon: Clock,
-          active: activeSection === "availability",
-        },
-      ],
-    },
-  ];
-};
+// const createCoachNavSections = (activeSection: string) => {
+//   // Return the navigation sections with updated active states
+//   return [
+//     {
+//       id: "dashboard",
+//       label: "Dashboard",
+//       icon: Home,
+//       items: [
+//         {
+//           to: "/coach-dashboard?tab=dashboard",
+//           label: "Coach Dashboard",
+//           icon: Home,
+//           active: activeSection === "dashboard",
+//         },
+//       ],
+//     },
+//     {
+//       id: "profile",
+//       label: "Profile",
+//       icon: UserIcon,
+//       items: [
+//         {
+//           to: "/coach-dashboard?tab=profile",
+//           label: "My Profile",
+//           icon: UserIcon,
+//           active: activeSection === "profile",
+//         },
+//       ],
+//     },
+//     {
+//       id: "sessions",
+//       label: "Sessions",
+//       icon: CalendarIcon,
+//       items: [
+//         {
+//           to: "/coach-dashboard?tab=sessions",
+//           label: "Upcoming Sessions",
+//           icon: CalendarIcon,
+//           active: activeSection === "sessions" && false, // Not active for actions page
+//         },
+//       ],
+//     },
+//     {
+//       id: "notes_actions",
+//       label: "Notes & Actions",
+//       icon: ClipboardListIcon,
+//       items: [
+//         {
+//           to: "/coach-dashboard?tab=notes",
+//           label: "Notes & Actions",
+//           icon: ClipboardListIcon,
+//           active: true, // Force active for the action details page
+//         },
+//       ],
+//     },
+//     {
+//       id: "availability",
+//       label: "Availability",
+//       icon: Clock,
+//       items: [
+//         {
+//           to: "/coach-dashboard?tab=availability",
+//           label: "Manage Availability",
+//           icon: Clock,
+//           active: activeSection === "availability",
+//         },
+//       ],
+//     },
+//   ];
+// };
 
 interface ResourceSummary {
   isCourseContent: boolean;
@@ -488,7 +488,7 @@ export default function ActionDetailsPage() {
       });
     },
     onError: (error) => {
-      console.error("Error updating action item:", error);
+      console.error("Error updating action items:", error);
       toast({
         title: "Update failed",
         description: "There was a problem updating the action item",
@@ -563,9 +563,12 @@ export default function ActionDetailsPage() {
   // for non-coaches it should be "coaching" since Notes & Actions is now under Coaching
   const initialActiveSection = isCoach ? "sessions" : "coaching";
 
+  const handleTabChange = (tab: string) => {
+    navigate(`/coach-dashboard?tab=${tab}`);
+  }
   // Create the appropriate nav sections for coach users to ensure consistent navigation
   const coachNavSections = isCoach
-    ? createCoachNavSections("sessions")
+    ? createCoachNavSections("sessions",handleTabChange)
     : undefined;
 
   // If no action is found, show not found message

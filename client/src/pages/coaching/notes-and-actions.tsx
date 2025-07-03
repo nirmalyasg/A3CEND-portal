@@ -573,7 +573,7 @@ export default function NotesAndActionsPage() {
                       <span>{pendingActions.length} pending</span>
                     </Badge>
                     </div>
-                    <AddNoteButton />
+                    <AddActionNoteButton />
                   </div>
                 </div>
 
@@ -1439,7 +1439,7 @@ export default function NotesAndActionsPage() {
   );
 }
 
-const AddNoteButton = () => {
+export const AddActionNoteButton = ({learnerId}:{learnerId?:number}) => {
   const { toast } = useToast();
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -1448,7 +1448,7 @@ const AddNoteButton = () => {
     const [isPrivate, setIsPrivate] = useState(false);
     const [isAction, setIsAction] = useState(true);
     const [actionDueDate, setActionDueDate] = useState<Date | undefined>(
-      undefined,
+      undefined
     );
     const [deleteNote, setDeleteNote] = useState<SessionNoteType | null>(null);
     const [showDeleteNoteDialog, setShowDeleteNoteDialog] = useState(false);
@@ -1563,6 +1563,7 @@ clearState()
       const newNote: any = {
         // Using any temporarily while we update the schema
         authorId: user?.id,
+        learnerid: learnerid||user?.id,
         content: noteContent,
         timestamp: new Date(),
         isPrivate,
@@ -1604,7 +1605,7 @@ clearState()
     <Button className="" onClick={()=>{
       setShowActionPanel(true);
     }}>
-      <FileEdit className="h-4 w-4 mr-2" />
+      <FileEdit className="h-4 w-4" />
       Add Action Item
     </Button>
       {showActionPanel && (
@@ -1617,7 +1618,7 @@ clearState()
           selectedResource={selectedResource}
           actionDueDate={actionDueDate}
           setActionDueDate={setActionDueDate}
-          learnerId={user?.id||0}
+          learnerId={learnerId||user?.id||0}
           setSelectedGoal={setSelectedGoal}
           selectedGoal={selectedGoal}
           handleSaveNote={handleSaveNote}
