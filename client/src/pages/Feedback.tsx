@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useLocation } from "react-router-dom";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation,useQuery } from "@tanstack/react-query";
 import { InsertSessionFeedback } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
@@ -22,6 +22,8 @@ import {
   FormControl,
   FormMessage,
 } from "@/components/ui/form";
+import { RecommendationForm } from "@/pages/coach-dashboard-updated";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 const feedbackSchema = z.object({
   overallRating: z.number().int().positive().min(1).max(5),
   clarityRating: z.number().int().positive().min(1).max(5).optional(),
@@ -46,6 +48,19 @@ export function SessionFeedback() {
       isAnonymous: false,
     },
   });
+  const { data: session } = useQuery<
+    ApiResponse<{ success: boolean; data: Record<string, any>[] | null }>
+  >({
+    queryKey: ["/api/feedback/session/:id", sessionId],
+    queryFn: () =>
+      fetch(`/api/feedback/session/${sessionId}`).then((res) =>
+        res.json(),
+      ),
+    enabled: !!sessionId,
+  });
+
+  console.log(session)
+
   const insertFeedbackMutation = useMutation({
     mutationFn: async ({ payload }: { payload: InsertSessionFeedback }) => {
       const response = await fetch("/api/feedback", {
@@ -98,8 +113,6 @@ export function SessionFeedback() {
     }
     const payload = {
       ...data,
-       
-
       sessionId: parseInt(sessionId, 10),
       userId,
     };
@@ -110,161 +123,179 @@ export function SessionFeedback() {
 
   return (
     <DashboardLayout>
-      <Card className="max-w-xl mx-auto mt-4">
-        <CardHeader>
-          <CardTitle>
-            Session Feedback
-            <p className="text-muted-foreground text-sm font-normal mt-1">
-              Please share your feedback for the session.
-            </p>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-              <FormField
-                control={form.control}
-                name="overallRating"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Overall how was the session? *</FormLabel>
-                    <FormControl>
-                      <RatingSelector
-                        value={field.value}
-                        onChange={field.onChange}
-                        label="Boring"
-                        label2="Fantastic"
-                        className="mt-2"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+      <Card className="max-w-xl mx-auto border-0">
+<Tabs defaultValue="review" className="">
+        <TabsList className="grid grid-cols-2">
+          <TabsTrigger value="review">Session Review</TabsTrigger>
+          <TabsTrigger value="recommendation">Coach Recommendation</TabsTrigger>
+        </TabsList>
+        <TabsContent value="review">
+          <Card className="max-w-xl mx-auto mt-4">
+            <CardHeader>
+              <CardTitle>
+                Session Feedback
+                <p className="text-muted-foreground text-sm font-normal mt-1">
+                  Please share your feedback for the session.
+                </p>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                  <FormField
+                    control={form.control}
+                    name="overallRating"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Overall how was the session? *</FormLabel>
+                        <FormControl>
+                          <RatingSelector
+                            value={field.value}
+                            onChange={field.onChange}
+                            label="Boring"
+                            label2="Fantastic"
+                            className="mt-2"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-              {/* Optional Ratings */}
-              {["clarity", "helpfulness", "punctuality"].map((field) => (
-                <FormField
-                  key={field}
+                  {/* Optional Ratings */}
+                  {["clarity", "helpfulness", "punctuality"].map((field) => (
+                    <FormField
+                      key={field}
+                      control={form.control}
+                      name={`${field}Rating` as const}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="capitalize">
+                            {field.name.replace("Rating", "")} Rating
+                          </FormLabel>
+                          <FormControl>
+                            <RatingSelector
+                              value={field.value}
+                              onChange={field.onChange}
+                              className="mt-2"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  ))}
+
+                  {/* Comment */}
+                  <FormField
+                    control={form.control}
+                    name="comment"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Comments</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Share your thoughts about the session..."
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  {/* Anonymous Option */}
+                  {/* <FormField
+                    control={form.control}
+                    name="isAnonymous"
+                    render={({ field }) => (
+                      <FormItem className="flex items-center space-x-2 space-y-0">
+                        <FormControl>
+                          <input
+                            type="checkbox"
+                            checked={field.value}
+                            onChange={field.onChange}
+                            id="isAnonymous"
+                          />
+                        </FormControl>
+                        <FormLabel htmlFor="isAnonymous">
+                          Submit anonymously
+                        </FormLabel>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  /> */}
+                  {/* Overall Rating */}
+                  {/* <div>
+                <Label className="capitalize">Overall how was the event? *</Label>
+                <Controller
+                  disabled={insertFeedbackMutation.isPending}
                   control={form.control}
-                  name={`${field}Rating` as const}
+                  name="overallRating"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="capitalize">
-                        {field.name.replace("Rating", "")} Rating
-                      </FormLabel>
-                      <FormControl>
-                        <RatingSelector
-                          value={field.value}
-                          onChange={field.onChange}
-                          className="mt-2"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
+                    <RatingSelector value={parseInt(field.value)} onChange={field.onChange} label="Boring" label2='Fantastic'className="mt-2"/>
                   )}
                 />
-              ))}
+              </div> */}
 
-              {/* Comment */}
-              <FormField
-                control={form.control}
-                name="comment"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Comments</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="Share your thoughts about the session..."
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                  {/* Optional Ratings */}
+                  {/* {['clarity', 'helpfulness', 'punctuality'].map((field) => (
+                <div key={field}>
+                  <Label className="capitalize mb-2">{field} Rating</Label>
+                  <Controller
+                  disabled={insertFeedbackMutation.isPending}
+                    control={form.control}
+                    name={`${field as 'clarity'|'helpfulness'| 'punctuality'}Rating` as const}
+                    render={({ field }) => (
+                      <RatingSelector value={field.value&&parseInt(field.value)} onChange={field.onChange} className="mt-2"/>
+                    )}
+                  />
+                </div>
+              ))} */}
 
-              {/* Anonymous Option */}
-              {/* <FormField
-                control={form.control}
-                name="isAnonymous"
-                render={({ field }) => (
-                  <FormItem className="flex items-center space-x-2 space-y-0">
-                    <FormControl>
-                      <input
-                        type="checkbox"
-                        checked={field.value}
-                        onChange={field.onChange}
-                        id="isAnonymous"
-                      />
-                    </FormControl>
-                    <FormLabel htmlFor="isAnonymous">
-                      Submit anonymously
-                    </FormLabel>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              /> */}
-              {/* Overall Rating */}
-              {/* <div>
-            <Label className="capitalize">Overall how was the event? *</Label>
-            <Controller
-              disabled={insertFeedbackMutation.isPending}
-              control={form.control}
-              name="overallRating"
-              render={({ field }) => (
-                <RatingSelector value={parseInt(field.value)} onChange={field.onChange} label="Boring" label2='Fantastic'className="mt-2"/>
-              )}
+                  {/* Comment */}
+                  {/* <div>
+                <Label htmlFor="comment">Comments</Label>
+                <Textarea
+                  disabled={insertFeedbackMutation.isPending}
+          id="comment"
+                  placeholder="Share your thoughts about the session..."
+                  {...form.register('comment')}
+                />
+              </div>
+          */}
+                  {/* Anonymous Option */}
+                  {/* <div className="flex items-center space-x-2">
+                <input
+                  type="checkbox"
+                  id="isAnonymous"
+                  {...form.register('isAnonymous')}
+                />
+                <Label htmlFor="isAnonymous">Submit anonymously</Label>
+              </div> */}
+
+                  {/* Submit Button */}
+                  <Button type="submit" disabled={insertFeedbackMutation.isPending}>
+                    {insertFeedbackMutation.isPending ? (
+                      <LoadingSpinner size="sm" className="mr-2" />
+                    ) : null}
+                    Submit Feedback
+                  </Button>
+                </form>
+              </Form>
+            </CardContent>
+          </Card>
+        </TabsContent>
+        <TabsContent value="recommendation">
+          <Card className="max-w-xl mx-auto mt-4">
+          <RecommendationForm
+            coachId={session?.data?.coachId}
             />
-          </div> */}
+          </Card>
+        </TabsContent>
+      </Tabs>
+        </Card>
 
-              {/* Optional Ratings */}
-              {/* {['clarity', 'helpfulness', 'punctuality'].map((field) => (
-            <div key={field}>
-              <Label className="capitalize mb-2">{field} Rating</Label>
-              <Controller
-              disabled={insertFeedbackMutation.isPending}
-                control={form.control}
-                name={`${field as 'clarity'|'helpfulness'| 'punctuality'}Rating` as const}
-                render={({ field }) => (
-                  <RatingSelector value={field.value&&parseInt(field.value)} onChange={field.onChange} className="mt-2"/>
-                )}
-              />
-            </div>
-          ))} */}
-
-              {/* Comment */}
-              {/* <div>
-            <Label htmlFor="comment">Comments</Label>
-            <Textarea
-              disabled={insertFeedbackMutation.isPending}
-id="comment"
-              placeholder="Share your thoughts about the session..."
-              {...form.register('comment')}
-            />
-          </div>
- */}
-              {/* Anonymous Option */}
-              {/* <div className="flex items-center space-x-2">
-            <input
-              type="checkbox"
-              id="isAnonymous"
-              {...form.register('isAnonymous')}
-            />
-            <Label htmlFor="isAnonymous">Submit anonymously</Label>
-          </div> */}
-
-              {/* Submit Button */}
-              <Button type="submit" disabled={insertFeedbackMutation.isPending}>
-                {insertFeedbackMutation.isPending ? (
-                  <LoadingSpinner size="sm" className="mr-2" />
-                ) : null}
-                Submit Feedback
-              </Button>
-            </form>
-          </Form>
-        </CardContent>
-      </Card>
     </DashboardLayout>
   );
 }

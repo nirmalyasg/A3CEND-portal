@@ -5,7 +5,13 @@ import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, ArrowLeft, Calendar, Users, BookMarked } from "lucide-react";
 import AssignCourseForm from "@/components/courses/AssignCourseForm";
@@ -83,7 +89,9 @@ export default function CourseEnrollmentsList() {
   });
 
   // Fetch enrollments for this course
-  const { data: enrollmentsData, isLoading: loadingEnrollments } = useQuery<CourseEnrollment[]>({
+  const { data: enrollmentsData, isLoading: loadingEnrollments } = useQuery<
+    CourseEnrollment[]
+  >({
     queryKey: [`/api/enrollments/courses/${courseId}`],
     enabled: !!courseId && user?.isAdmin === true,
   });
@@ -137,8 +145,8 @@ export default function CourseEnrollmentsList() {
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Course
           </Button>
-          <AssignCourseForm 
-            courseId={courseId} 
+          <AssignCourseForm
+            courseId={courseId}
             onAssignmentSuccess={() => {
               // Refresh the enrollments list after successfully assigning
               // The query will automatically be invalidated in the form
@@ -154,19 +162,22 @@ export default function CourseEnrollmentsList() {
             <p className="text-muted-foreground mt-2">
               Manage all user enrollments for this course
             </p>
-            
+
             {/* Display course type and category if available */}
             <div className="mt-4 flex flex-wrap gap-4">
               <div className="bg-muted rounded-md px-3 py-1.5 text-sm flex items-center">
                 <span className="font-medium mr-2">Format:</span>
-                {courseData.format.charAt(0).toUpperCase() + courseData.format.slice(1)}
+                {courseData.format
+                  ? courseData.format.charAt(0).toUpperCase() +
+                    courseData.format.slice(1)
+                  : "N/A"}
               </div>
-              
+
               <div className="bg-muted rounded-md px-3 py-1.5 text-sm flex items-center">
                 <span className="font-medium mr-2">Category:</span>
                 {courseData.category}
               </div>
-              
+
               <div className="bg-muted rounded-md px-3 py-1.5 text-sm flex items-center">
                 <span className="font-medium mr-2">Difficulty:</span>
                 {courseData.difficulty}
@@ -177,8 +188,10 @@ export default function CourseEnrollmentsList() {
           {/* Display enrollments */}
           {!enrollments || enrollments.length === 0 ? (
             <div className="text-center py-8">
-              <p className="text-muted-foreground">No enrollments found for this course</p>
-              <Button 
+              <p className="text-muted-foreground">
+                No enrollments found for this course
+              </p>
+              <Button
                 className="mt-4"
                 onClick={() => {
                   document.getElementById("assign-course-dialog")?.click();
@@ -194,15 +207,20 @@ export default function CourseEnrollmentsList() {
                 <Card key={enrollment.id} className="overflow-hidden">
                   <CardHeader className="pb-2">
                     <CardTitle>
-                      {enrollment.employee?.firstName 
+                      {enrollment.employee?.firstName
                         ? `${enrollment.employee.firstName} ${enrollment.employee.lastName}`
-                        : enrollment.user?.displayName || enrollment.user?.username || "Unknown User"}
+                        : enrollment.user?.displayName ||
+                          enrollment.user?.username ||
+                          "Unknown User"}
                     </CardTitle>
                     <div className="text-sm text-muted-foreground">
-                      {enrollment.employee?.email || enrollment.user?.email || "No email"}
+                      {enrollment.employee?.email ||
+                        enrollment.user?.email ||
+                        "No email"}
                     </div>
                     <div className="text-sm text-muted-foreground">
-                      {enrollment.employee?.jobTitle && `${enrollment.employee.jobTitle}`}
+                      {enrollment.employee?.jobTitle &&
+                        `${enrollment.employee.jobTitle}`}
                     </div>
                   </CardHeader>
                   <CardContent>
@@ -211,34 +229,39 @@ export default function CourseEnrollmentsList() {
                         <span className="text-sm font-medium">Status:</span>
                         {getStatusBadge(enrollment.status)}
                       </div>
-                      
+
                       <div className="flex justify-between items-center">
                         <span className="text-sm font-medium">Progress:</span>
                         <div className="text-sm">{enrollment.progress}%</div>
                       </div>
-                      
+
                       <div className="grid grid-cols-2 gap-4">
                         {enrollment.dueDate && (
                           <div className="flex flex-col gap-2">
                             <div className="text-sm font-medium">Due Date</div>
-                            <div className="text-sm">{formatDate(enrollment.dueDate)}</div>
+                            <div className="text-sm">
+                              {formatDate(enrollment.dueDate)}
+                            </div>
                           </div>
                         )}
                         <div className="flex flex-col gap-2">
                           <div className="text-sm font-medium">Assigned On</div>
-                          <div className="text-sm">{formatDate(enrollment.createdAt)}</div>
+                          <div className="text-sm">
+                            {formatDate(enrollment.createdAt)}
+                          </div>
                         </div>
                       </div>
                     </div>
                   </CardContent>
                   <CardFooter>
-                    <Button 
-                      variant="outline" 
+                    <Button
+                      variant="outline"
                       className="w-full"
                       onClick={() => {
                         toast({
                           title: "Feature Coming Soon",
-                          description: "Detailed enrollment management will be available soon.",
+                          description:
+                            "Detailed enrollment management will be available soon.",
                         });
                       }}
                     >

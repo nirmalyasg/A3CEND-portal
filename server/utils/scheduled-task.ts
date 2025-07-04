@@ -1,9 +1,12 @@
 import { CoachingSession, coachingSessions, users } from "@shared/schema";
 import { differenceInMinutes } from "date-fns";
-import { and, gt, lt, eq, gte, lte } from "drizzle-orm";
+import { and, gt, lt, eq, gte, lte,sql } from "drizzle-orm";
 import { db } from "server/db";
 import { CalendarEvent } from "server/types";
 import { ADMIN_EMAILS } from "server/utils/constant";
+import { sendSessionFeedbackEmail } from "./email";
+import { getBaseUrl } from "./url-helper";
+
 // const diffInMinutes = differenceInMinutes(new Date(scheduledAt), new Date());
 export async function sendReminderEmail(
   event: CalendarEvent,
@@ -456,5 +459,68 @@ export const coachingSessionMeetingReminder = async () => {
     await Promise.all(reminder);
   } catch (e) {
     console.log("Error in reminder", e);
+  }
+};
+export const sendPostSessionFeedbackEmail = async () => {
+  try {
+    const sessionsToEmail = await db
+      .select({
+        session: coachingSessions,
+        user: users,
+      })
+      .from(coachingSessions)
+      .leftJoin(users, eq(coachingSessions.userId, users.id))
+      .where(
+        and(
+          lte(
+            sql`scheduled_at + (duration || ' minutes')::interval`,
+            new Date()
+          ),
+          eq(coachingSessions.meetingType, "teams"),
+          eq(coachingSessions.status, "scheduled"),
+          eq(coachingSessions.feedbackEmailSent, false)
+        )
+      );
+
+    if(!sessionsToEmail.length){
+      console.log("No teams sessions found for feedback email");
+    }
+    let successCount = 0;
+
+    for (const { session, user } of sessionsToEmail) {
+      const feedbackUrl = `${getBaseUrl()}/feedback?sid=${session.id}`;  
+      const name = user?.displayName || user?.email.split("@")[0]||'';
+
+      const result = await sendSessionFeedbackEmail(
+       name,
+        user.email,
+        session.topic || "",
+        session.notes || "",
+        feedbackUrl
+      );
+
+      if (result.success) {
+        // Mark feedback email as sent
+        console.log(`✅ Sent feedback email for session ${session.id}`);
+        successCount++;
+        try {
+
+        await db
+        .update(coachingSessions)
+        .set({ feedbackEmailSent: true })
+        .where(eq(coachingSessions.id, session.id));
+        } catch (error) {
+          console.log("Error updating session feedback email sent:",error)
+        }
+       
+      } else {
+        console.log(`❌ Failed to send feedback email for session ${session.id}:`, result?.message);
+      }
+    }
+
+    console.log(`🎉 Finished: Sent ${successCount} out of ${sessionsToEmail.length} feedback emails.`);
+    return {successCount,total:sessionsToEmail?.length};
+  } catch (e) {
+    console.error("❌ Error in sending post session feedback email:", e);
   }
 };

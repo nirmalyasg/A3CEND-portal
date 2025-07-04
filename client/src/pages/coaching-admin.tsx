@@ -2,44 +2,121 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Coach, CoachCohort, insertCoachSchema, insertCoachCohortSchema } from "@shared/schema";
+import {
+  Coach,
+  CoachCohort,
+  insertCoachSchema,
+  insertCoachCohortSchema,
+} from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardFooter,
+} from "@/components/ui/card";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Plus, UserPlus, X, CalendarClock, CalendarDays, Timer, Clock } from "lucide-react";
+import {
+  Loader2,
+  Plus,
+  UserPlus,
+  X,
+  CalendarClock,
+  CalendarDays,
+  Timer,
+  Clock,
+  Info,
+} from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { format, parse, addDays } from "date-fns";
 import { Label } from "@/components/ui/label";
 import AssignLearnersDialog from "@/components/dialogs/assign-learners-dialog";
 
-const LANGUAGES = ["English", "Spanish", "French", "German", "Chinese", "Japanese"] as const;
-const EXPERTISE_AREAS = ["Leadership", "Communication", "Technical Skills", "Project Management", "Soft Skills"] as const;
+const LANGUAGES = [
+  "English",
+  "Spanish",
+  "French",
+  "German",
+  "Chinese",
+  "Japanese",
+] as const;
+const EXPERTISE_AREAS = [
+  "Leadership",
+  "Communication",
+  "Technical Skills",
+  "Project Management",
+  "Soft Skills",
+] as const;
 const LOCATION_PREFERENCES = ["remote", "in-person", "hybrid"] as const;
-const DAYS_OF_WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
+const DAYS_OF_WEEK = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+] as const;
 const TIMEZONES = [
-  "UTC", "GMT", "EST", "CST", "MST", "PST", 
-  "Asia/Kolkata", "Asia/Tokyo", "Asia/Shanghai", "Asia/Singapore", 
-  "Europe/London", "Europe/Paris", "Europe/Berlin", 
-  "Australia/Sydney", "Pacific/Auckland"
+  "UTC",
+  "GMT",
+  "EST",
+  "CST",
+  "MST",
+  "PST",
+  "Asia/Kolkata",
+  "Asia/Tokyo",
+  "Asia/Shanghai",
+  "Asia/Singapore",
+  "Europe/London",
+  "Europe/Paris",
+  "Europe/Berlin",
+  "Australia/Sydney",
+  "Pacific/Auckland",
 ] as const;
 
-type Timezone = typeof TIMEZONES[number];
+type Timezone = (typeof TIMEZONES)[number];
 
-type Language = typeof LANGUAGES[number];
-type ExpertiseArea = typeof EXPERTISE_AREAS[number];
-type LocationPreference = typeof LOCATION_PREFERENCES[number];
+type Language = (typeof LANGUAGES)[number];
+type ExpertiseArea = (typeof EXPERTISE_AREAS)[number];
+type LocationPreference = (typeof LOCATION_PREFERENCES)[number];
 
 export default function CoachingAdmin() {
   const navigate = useNavigate();
@@ -48,7 +125,8 @@ export default function CoachingAdmin() {
   const [addCoachOpen, setAddCoachOpen] = useState(false);
   const [addCohortOpen, setAddCohortOpen] = useState(false);
   const [assignCoachDialogOpen, setAssignCoachDialogOpen] = useState(false);
-  const [assignLearnersDialogOpen, setAssignLearnersDialogOpen] = useState(false);
+  const [assignLearnersDialogOpen, setAssignLearnersDialogOpen] =
+    useState(false);
   const [selectedCohortId, setSelectedCohortId] = useState<number | null>(null);
   const [selectedCoaches, setSelectedCoaches] = useState<number[]>([]);
   const [selectedCoach, setSelectedCoach] = useState<Coach | null>(null);
@@ -62,7 +140,9 @@ export default function CoachingAdmin() {
     queryKey: ["/api/coach-cohorts"],
   });
 
-  const { data: cohortCoaches } = useQuery<{cohortId: number, coaches: Coach[]}[]>({
+  const { data: cohortCoaches } = useQuery<
+    { cohortId: number; coaches: Coach[] }[]
+  >({
     queryKey: ["/api/coach-cohorts/coaches"],
     enabled: !!cohorts?.length,
   });
@@ -84,8 +164,8 @@ export default function CoachingAdmin() {
         availabilitySlots: [],
         recurringAvailability: [],
         generalAvailability: "",
-        timezone: "UTC"
-      }
+        timezone: "UTC",
+      },
     },
   });
 
@@ -100,9 +180,9 @@ export default function CoachingAdmin() {
       costRange: {
         min: 0,
         max: 0,
-        currency: "USD"
+        currency: "USD",
       },
-      isActive: true
+      isActive: true,
     },
   });
 
@@ -126,18 +206,19 @@ export default function CoachingAdmin() {
           isActive: true,
           availability: {
             availabilitySlots: data.availability?.availabilitySlots || [],
-            recurringAvailability: data.availability?.recurringAvailability || [],
+            recurringAvailability:
+              data.availability?.recurringAvailability || [],
             generalAvailability: data.availability?.generalAvailability || "",
-            timezone: data.availability?.timezone || "UTC"
-          }
+            timezone: data.availability?.timezone || "UTC",
+          },
         };
 
         const response = await apiRequest("/api/coaches", {
           method: "POST",
           body: JSON.stringify(coachData),
           headers: {
-            "Content-Type": "application/json"
-          }
+            "Content-Type": "application/json",
+          },
         });
         if (!response.ok) {
           const errorText = await response.text();
@@ -171,15 +252,15 @@ export default function CoachingAdmin() {
         const cohortData = {
           ...data,
           competencyAreas: data.competencyAreas || [],
-          isActive: true
+          isActive: true,
         };
 
         const response = await apiRequest("/api/coach-cohorts", {
           method: "POST",
           body: JSON.stringify(cohortData),
           headers: {
-            "Content-Type": "application/json"
-          }
+            "Content-Type": "application/json",
+          },
         });
         if (!response.ok) {
           const errorText = await response.text();
@@ -210,13 +291,16 @@ export default function CoachingAdmin() {
   const assignCoachMutation = useMutation({
     mutationFn: async (data: { cohortId: number; coachIds: number[] }) => {
       try {
-        const response = await apiRequest(`/api/coach-cohorts/${data.cohortId}/coaches`, {
-          method: "POST",
-          body: JSON.stringify({ coachIds: data.coachIds }),
-          headers: {
-            "Content-Type": "application/json"
-          }
-        });
+        const response = await apiRequest(
+          `/api/coach-cohorts/${data.cohortId}/coaches`,
+          {
+            method: "POST",
+            body: JSON.stringify({ coachIds: data.coachIds }),
+            headers: {
+              "Content-Type": "application/json",
+            },
+          },
+        );
         if (!response.ok) {
           const errorText = await response.text();
           throw new Error(errorText || "Failed to assign coaches to cohort");
@@ -229,7 +313,9 @@ export default function CoachingAdmin() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/coach-cohorts"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/coach-cohorts/coaches"] });
+      queryClient.invalidateQueries({
+        queryKey: ["/api/coach-cohorts/coaches"],
+      });
       setAssignCoachDialogOpen(false);
       setSelectedCoaches([]);
       toast({ title: "Coaches assigned to cohort successfully" });
@@ -263,9 +349,9 @@ export default function CoachingAdmin() {
     if (!coachId?.trim()) return;
     const id = parseInt(coachId);
     if (isNaN(id)) return;
-    setSelectedCoaches(prev => {
+    setSelectedCoaches((prev) => {
       if (prev.includes(id)) {
-        return prev.filter(c => c !== id);
+        return prev.filter((c) => c !== id);
       }
       return [...prev, id];
     });
@@ -290,7 +376,7 @@ export default function CoachingAdmin() {
   };
 
   const getCoachesForCohort = (cohortId: number) => {
-    return cohortCoaches?.find(cc => cc.cohortId === cohortId)?.coaches || [];
+    return cohortCoaches?.find((cc) => cc.cohortId === cohortId)?.coaches || [];
   };
 
   const handleCohortClick = (cohort: CoachCohort) => {
@@ -335,7 +421,9 @@ export default function CoachingAdmin() {
         <div className="flex justify-between items-center mb-6">
           <div>
             <h1 className="text-2xl font-bold">Coaching Administration</h1>
-            <p className="text-muted-foreground">Manage coaches, cohorts and their profiles</p>
+            <p className="text-muted-foreground">
+              Manage coaches, cohorts and their profiles
+            </p>
           </div>
           <div className="space-x-2">
             <Dialog open={addCoachOpen} onOpenChange={setAddCoachOpen}>
@@ -350,7 +438,10 @@ export default function CoachingAdmin() {
                   <DialogTitle>Add New Coach</DialogTitle>
                 </DialogHeader>
                 <Form {...coachForm}>
-                  <form onSubmit={coachForm.handleSubmit(onSubmitCoach)} className="space-y-4">
+                  <form
+                    onSubmit={coachForm.handleSubmit(onSubmitCoach)}
+                    className="space-y-4"
+                  >
                     <FormField
                       control={coachForm.control}
                       name="name"
@@ -358,7 +449,10 @@ export default function CoachingAdmin() {
                         <FormItem>
                           <FormLabel>Coach Name</FormLabel>
                           <FormControl>
-                            <Input {...field} placeholder="Enter coach's name" />
+                            <Input
+                              {...field}
+                              placeholder="Enter coach's name"
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -371,7 +465,10 @@ export default function CoachingAdmin() {
                         <FormItem>
                           <FormLabel>Bio</FormLabel>
                           <FormControl>
-                            <Textarea {...field} placeholder="Coach's professional background..." />
+                            <Textarea
+                              {...field}
+                              placeholder="Coach's professional background..."
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -384,7 +481,10 @@ export default function CoachingAdmin() {
                         <FormItem>
                           <FormLabel>Location</FormLabel>
                           <FormControl>
-                            <Input {...field} placeholder="City, State, Country" />
+                            <Input
+                              {...field}
+                              placeholder="City, State, Country"
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -398,7 +498,8 @@ export default function CoachingAdmin() {
                           <FormLabel>Languages</FormLabel>
                           <Select
                             onValueChange={(value: Language) => {
-                              const currentValues = field.value as Language[] || [];
+                              const currentValues =
+                                (field.value as Language[]) || [];
                               if (!currentValues.includes(value)) {
                                 field.onChange([...currentValues, value]);
                               }
@@ -417,24 +518,31 @@ export default function CoachingAdmin() {
                               ))}
                             </SelectContent>
                           </Select>
-                          {field.value && Array.isArray(field.value) && field.value.length > 0 && (
-                            <div className="flex flex-wrap gap-2 mt-2">
-                              {field.value.map((lang) => (
-                                <div key={lang} className="bg-secondary rounded-full px-3 py-1 text-sm">
-                                  {lang}
-                                  <button
-                                    type="button"
-                                    className="ml-2"
-                                    onClick={() => {
-                                      field.onChange(field.value.filter((l) => l !== lang));
-                                    }}
+                          {field.value &&
+                            Array.isArray(field.value) &&
+                            field.value.length > 0 && (
+                              <div className="flex flex-wrap gap-2 mt-2">
+                                {field.value.map((lang) => (
+                                  <div
+                                    key={lang}
+                                    className="bg-secondary rounded-full px-3 py-1 text-sm"
                                   >
-                                    ×
-                                  </button>
-                                </div>
-                              ))}
-                            </div>
-                          )}
+                                    {lang}
+                                    <button
+                                      type="button"
+                                      className="ml-2"
+                                      onClick={() => {
+                                        field.onChange(
+                                          field.value.filter((l) => l !== lang),
+                                        );
+                                      }}
+                                    >
+                                      ×
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
                           <FormMessage />
                         </FormItem>
                       )}
@@ -447,7 +555,8 @@ export default function CoachingAdmin() {
                           <FormLabel>Areas of Expertise</FormLabel>
                           <Select
                             onValueChange={(value: ExpertiseArea) => {
-                              const currentValues = field.value as ExpertiseArea[] || [];
+                              const currentValues =
+                                (field.value as ExpertiseArea[]) || [];
                               if (!currentValues.includes(value)) {
                                 field.onChange([...currentValues, value]);
                               }
@@ -466,24 +575,31 @@ export default function CoachingAdmin() {
                               ))}
                             </SelectContent>
                           </Select>
-                          {field.value && Array.isArray(field.value) && field.value.length > 0 && (
-                            <div className="flex flex-wrap gap-2 mt-2">
-                              {field.value.map((area) => (
-                                <div key={area} className="bg-secondary rounded-full px-3 py-1 text-sm">
-                                  {area}
-                                  <button
-                                    type="button"
-                                    className="ml-2"
-                                    onClick={() => {
-                                      field.onChange(field.value.filter((a) => a !== area));
-                                    }}
+                          {field.value &&
+                            Array.isArray(field.value) &&
+                            field.value.length > 0 && (
+                              <div className="flex flex-wrap gap-2 mt-2">
+                                {field.value.map((area) => (
+                                  <div
+                                    key={area}
+                                    className="bg-secondary rounded-full px-3 py-1 text-sm"
                                   >
-                                    ×
-                                  </button>
-                                </div>
-                              ))}
-                            </div>
-                          )}
+                                    {area}
+                                    <button
+                                      type="button"
+                                      className="ml-2"
+                                      onClick={() => {
+                                        field.onChange(
+                                          field.value.filter((a) => a !== area),
+                                        );
+                                      }}
+                                    >
+                                      ×
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
                           <FormMessage />
                         </FormItem>
                       )}
@@ -495,13 +611,17 @@ export default function CoachingAdmin() {
                         <FormItem>
                           <FormLabel>Email</FormLabel>
                           <FormControl>
-                            <Input type="email" {...field} placeholder="coach@example.com" />
+                            <Input
+                              type="email"
+                              {...field}
+                              placeholder="coach@example.com"
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
-                    
+
                     <div className="space-y-2">
                       <h3 className="text-lg font-medium">Availability</h3>
                       <div className="grid grid-cols-1 gap-4 p-4 border rounded-md">
@@ -510,25 +630,50 @@ export default function CoachingAdmin() {
                           name="availability.availabilitySlots"
                           render={({ field }) => {
                             const availabilitySlots = field.value || [];
-                            const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
-                            const [startTime, setStartTime] = useState<string>("09:00");
-                            const [endTime, setEndTime] = useState<string>("17:00");
-                            
+                            const [selectedDate, setSelectedDate] = useState<
+                              Date | undefined
+                            >(undefined);
+                            const [startTime, setStartTime] =
+                              useState<string>("09:00");
+                            const [endTime, setEndTime] =
+                              useState<string>("17:00");
+
                             return (
                               <FormItem>
-                                <FormLabel>Calendar-Based Availability Slots</FormLabel>
+                                <FormLabel>
+                                  Calendar-Based Availability Slots
+                                </FormLabel>
                                 <div className="space-y-3">
                                   {availabilitySlots.map((slot, index) => (
-                                    <div key={index} className="flex items-center space-x-2 p-3 border rounded-md bg-card">
+                                    <div
+                                      key={index}
+                                      className="flex items-center space-x-2 p-3 border rounded-md bg-card"
+                                    >
                                       <div className="flex-1">
-                                        <p className="font-medium">{format(new Date(slot.date), "MMMM dd, yyyy")}</p>
+                                        <p className="font-medium">
+                                          {format(
+                                            new Date(slot.date),
+                                            "MMMM dd, yyyy",
+                                          )}
+                                        </p>
                                         <div className="text-sm mt-1">
                                           <div className="flex items-center">
                                             <Clock className="h-3 w-3 mr-1" />
-                                            <span>{slot.startTime} - {slot.endTime}</span>
+                                            <span>
+                                              {slot.startTime} - {slot.endTime}
+                                            </span>
                                           </div>
-                                          <Badge className="mt-2" variant={slot.status === "available" ? "default" : "secondary"}>
-                                            {slot.status === "available" ? "Available" : "Booked"}
+                                          <Badge
+                                            className="mt-2"
+                                            variant={
+                                              slot.status === "available"
+                                                ? "default"
+                                                : "secondary"
+                                            }
+                                          >
+                                            {slot.status === "available"
+                                              ? "Available"
+                                              : "Booked"}
                                           </Badge>
                                         </div>
                                       </div>
@@ -537,7 +682,9 @@ export default function CoachingAdmin() {
                                         size="sm"
                                         type="button"
                                         onClick={() => {
-                                          const newValue = [...availabilitySlots];
+                                          const newValue = [
+                                            ...availabilitySlots,
+                                          ];
                                           newValue.splice(index, 1);
                                           field.onChange(newValue);
                                         }}
@@ -547,13 +694,13 @@ export default function CoachingAdmin() {
                                     </div>
                                   ))}
                                 </div>
-                                
+
                                 <div className="mt-6 p-4 border rounded-lg">
                                   <h4 className="font-medium mb-4 flex items-center">
                                     <CalendarDays className="h-4 w-4 mr-2" />
                                     Add New Availability
                                   </h4>
-                                  
+
                                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                     <div className="space-y-2">
                                       <Label>Select Date</Label>
@@ -564,9 +711,14 @@ export default function CoachingAdmin() {
                                             className="w-full justify-start text-left"
                                           >
                                             {selectedDate ? (
-                                              format(selectedDate, "MMMM dd, yyyy")
+                                              format(
+                                                selectedDate,
+                                                "MMMM dd, yyyy",
+                                              )
                                             ) : (
-                                              <span className="text-muted-foreground">Select a date</span>
+                                              <span className="text-muted-foreground">
+                                                Select a date
+                                              </span>
                                             )}
                                           </Button>
                                         </PopoverTrigger>
@@ -580,7 +732,7 @@ export default function CoachingAdmin() {
                                         </PopoverContent>
                                       </Popover>
                                     </div>
-                                    
+
                                     <div className="space-y-2">
                                       <Label>Start Time</Label>
                                       <Select
@@ -591,15 +743,20 @@ export default function CoachingAdmin() {
                                           <SelectValue placeholder="Start Time" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                          {Array.from({ length: 24 }).map((_, hour) => (
-                                            <SelectItem key={hour} value={`${hour.toString().padStart(2, '0')}:00`}>
-                                              {`${hour.toString().padStart(2, '0')}:00`}
-                                            </SelectItem>
-                                          ))}
+                                          {Array.from({ length: 24 }).map(
+                                            (_, hour) => (
+                                              <SelectItem
+                                                key={hour}
+                                                value={`${hour.toString().padStart(2, "0")}:00`}
+                                              >
+                                                {`${hour.toString().padStart(2, "0")}:00`}
+                                              </SelectItem>
+                                            ),
+                                          )}
                                         </SelectContent>
                                       </Select>
                                     </div>
-                                    
+
                                     <div className="space-y-2">
                                       <Label>End Time</Label>
                                       <Select
@@ -610,16 +767,21 @@ export default function CoachingAdmin() {
                                           <SelectValue placeholder="End Time" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                          {Array.from({ length: 24 }).map((_, hour) => (
-                                            <SelectItem key={hour} value={`${hour.toString().padStart(2, '0')}:00`}>
-                                              {`${hour.toString().padStart(2, '0')}:00`}
-                                            </SelectItem>
-                                          ))}
+                                          {Array.from({ length: 24 }).map(
+                                            (_, hour) => (
+                                              <SelectItem
+                                                key={hour}
+                                                value={`${hour.toString().padStart(2, "0")}:00`}
+                                              >
+                                                {`${hour.toString().padStart(2, "0")}:00`}
+                                              </SelectItem>
+                                            ),
+                                          )}
                                         </SelectContent>
                                       </Select>
                                     </div>
                                   </div>
-                                  
+
                                   <Button
                                     type="button"
                                     variant="default"
@@ -628,49 +790,59 @@ export default function CoachingAdmin() {
                                     disabled={!selectedDate}
                                     onClick={() => {
                                       if (!selectedDate) return;
-                                      
-                                      const formattedDate = format(selectedDate, "yyyy-MM-dd");
+
+                                      const formattedDate = format(
+                                        selectedDate,
+                                        "yyyy-MM-dd",
+                                      );
                                       const newSlot = {
                                         date: formattedDate,
                                         startTime,
                                         endTime,
-                                        status: "available"
+                                        status: "available",
                                       };
-                                      
+
                                       // Check if there's already a slot for this date and time
-                                      const existingSlotIndex = availabilitySlots.findIndex(
-                                        slot => slot.date === formattedDate && 
-                                               slot.startTime === startTime && 
-                                               slot.endTime === endTime
-                                      );
-                                      
+                                      const existingSlotIndex =
+                                        availabilitySlots.findIndex(
+                                          (slot) =>
+                                            slot.date === formattedDate &&
+                                            slot.startTime === startTime &&
+                                            slot.endTime === endTime,
+                                        );
+
                                       if (existingSlotIndex >= 0) {
                                         toast({
                                           title: "Slot already exists",
-                                          description: "This date and time slot already exists.",
-                                          variant: "destructive"
+                                          description:
+                                            "This date and time slot already exists.",
+                                          variant: "destructive",
                                         });
                                         return;
                                       }
-                                      
+
                                       // Validate that end time is after start time
                                       if (startTime >= endTime) {
                                         toast({
                                           title: "Invalid time range",
-                                          description: "End time must be after start time.",
-                                          variant: "destructive"
+                                          description:
+                                            "End time must be after start time.",
+                                          variant: "destructive",
                                         });
                                         return;
                                       }
-                                      
-                                      const newValue = [...availabilitySlots, newSlot];
+
+                                      const newValue = [
+                                        ...availabilitySlots,
+                                        newSlot,
+                                      ];
                                       field.onChange(newValue);
-                                      
+
                                       // Reset the form after adding
                                       setSelectedDate(undefined);
                                       setStartTime("09:00");
                                       setEndTime("17:00");
-                                      
+
                                       toast({
                                         title: "Availability slot added",
                                         description: `Added ${format(selectedDate, "MMMM dd")} from ${startTime} to ${endTime}`,
@@ -693,42 +865,67 @@ export default function CoachingAdmin() {
                             <FormItem>
                               <FormLabel>General Availability</FormLabel>
                               <FormControl>
-                                <Textarea {...field} placeholder="Available most weekdays between 9 AM and 5 PM" />
+                                <Textarea
+                                  {...field}
+                                  placeholder="Available most weekdays between 9 AM and 5 PM"
+                                />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
                           )}
                         />
-                        
+
                         <FormField
                           control={coachForm.control}
                           name="availability.recurringAvailability"
                           render={({ field }) => {
                             const recurringAvailability = field.value || [];
-                            const [selectedDay, setSelectedDay] = useState<string>(DAYS_OF_WEEK[0]);
-                            const [startTime, setStartTime] = useState<string>("09:00");
-                            const [endTime, setEndTime] = useState<string>("17:00");
-                            const [repeatWeekly, setRepeatWeekly] = useState<boolean>(true);
-                            
+                            const [selectedDay, setSelectedDay] =
+                              useState<string>(DAYS_OF_WEEK[0]);
+                            const [startTime, setStartTime] =
+                              useState<string>("09:00");
+                            const [endTime, setEndTime] =
+                              useState<string>("17:00");
+                            const [repeatWeekly, setRepeatWeekly] =
+                              useState<boolean>(true);
+
                             return (
                               <FormItem>
-                                <FormLabel>Weekly Recurring Availability</FormLabel>
+                                <FormLabel>
+                                  Weekly Recurring Availability
+                                </FormLabel>
                                 <div className="space-y-3">
                                   {recurringAvailability.map((item, index) => (
-                                    <div key={index} className="flex items-center space-x-2 p-3 border rounded-md bg-card">
+                                    <div
+                                      key={index}
+                                      className="flex items-center space-x-2 p-3 border rounded-md bg-card"
+                                    >
                                       <div className="flex-1">
                                         <div className="flex items-center gap-2">
                                           <CalendarClock className="h-4 w-4 text-primary" />
-                                          <p className="font-medium">{item.day}</p>
+                                          <p className="font-medium">
+                                            {item.day}
+                                          </p>
                                           {item.repeatWeekly && (
-                                            <Badge variant="outline" className="ml-2">Weekly</Badge>
+                                            <Badge
+                                              variant="outline"
+                                              className="ml-2"
+                                            >
+                                              Weekly
+                                            </Badge>
                                           )}
                                         </div>
                                         <div className="text-sm mt-2">
                                           {item.slots.map((slot, slotIndex) => (
-                                            <div key={slotIndex} className="flex items-center mt-1 text-muted-foreground">
+                                            <div
+                                              key={slotIndex}
+                                              className="flex items-center mt-1 text-muted-foreground"
+                                            >
                                               <Clock className="h-3 w-3 mr-1" />
-                                              <span>{slot.startTime} - {slot.endTime}</span>
+                                              <span>
+                                                {slot.startTime} -{" "}
+                                                {slot.endTime}
+                                              </span>
                                             </div>
                                           ))}
                                         </div>
@@ -738,7 +935,9 @@ export default function CoachingAdmin() {
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => {
-                                          const newValue = [...recurringAvailability];
+                                          const newValue = [
+                                            ...recurringAvailability,
+                                          ];
                                           newValue.splice(index, 1);
                                           field.onChange(newValue);
                                         }}
@@ -748,13 +947,13 @@ export default function CoachingAdmin() {
                                     </div>
                                   ))}
                                 </div>
-                                
+
                                 <div className="mt-6 p-4 border rounded-lg">
                                   <h4 className="font-medium mb-4 flex items-center">
                                     <CalendarClock className="h-4 w-4 mr-2" />
                                     Add Weekly Availability
                                   </h4>
-                                  
+
                                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div className="space-y-2">
                                       <Label>Day of Week</Label>
@@ -774,23 +973,28 @@ export default function CoachingAdmin() {
                                         </SelectContent>
                                       </Select>
                                     </div>
-                                    
+
                                     <div className="flex items-center space-x-4">
                                       <div className="flex items-center space-x-2">
                                         <input
-                                          type="checkbox" 
+                                          type="checkbox"
                                           id="repeatWeekly"
                                           checked={repeatWeekly}
-                                          onChange={(e) => setRepeatWeekly(e.target.checked)}
+                                          onChange={(e) =>
+                                            setRepeatWeekly(e.target.checked)
+                                          }
                                           className="h-4 w-4"
                                         />
-                                        <Label htmlFor="repeatWeekly" className="cursor-pointer">
+                                        <Label
+                                          htmlFor="repeatWeekly"
+                                          className="cursor-pointer"
+                                        >
                                           Repeat Weekly
                                         </Label>
                                       </div>
                                     </div>
                                   </div>
-                                  
+
                                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                                     <div className="space-y-2">
                                       <Label>Start Time</Label>
@@ -802,15 +1006,20 @@ export default function CoachingAdmin() {
                                           <SelectValue placeholder="Start Time" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                          {Array.from({ length: 24 }).map((_, hour) => (
-                                            <SelectItem key={hour} value={`${hour.toString().padStart(2, '0')}:00`}>
-                                              {`${hour.toString().padStart(2, '0')}:00`}
-                                            </SelectItem>
-                                          ))}
+                                          {Array.from({ length: 24 }).map(
+                                            (_, hour) => (
+                                              <SelectItem
+                                                key={hour}
+                                                value={`${hour.toString().padStart(2, "0")}:00`}
+                                              >
+                                                {`${hour.toString().padStart(2, "0")}:00`}
+                                              </SelectItem>
+                                            ),
+                                          )}
                                         </SelectContent>
                                       </Select>
                                     </div>
-                                    
+
                                     <div className="space-y-2">
                                       <Label>End Time</Label>
                                       <Select
@@ -821,16 +1030,21 @@ export default function CoachingAdmin() {
                                           <SelectValue placeholder="End Time" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                          {Array.from({ length: 24 }).map((_, hour) => (
-                                            <SelectItem key={hour} value={`${hour.toString().padStart(2, '0')}:00`}>
-                                              {`${hour.toString().padStart(2, '0')}:00`}
-                                            </SelectItem>
-                                          ))}
+                                          {Array.from({ length: 24 }).map(
+                                            (_, hour) => (
+                                              <SelectItem
+                                                key={hour}
+                                                value={`${hour.toString().padStart(2, "0")}:00`}
+                                              >
+                                                {`${hour.toString().padStart(2, "0")}:00`}
+                                              </SelectItem>
+                                            ),
+                                          )}
                                         </SelectContent>
                                       </Select>
                                     </div>
                                   </div>
-                                  
+
                                   <Button
                                     type="button"
                                     variant="default"
@@ -841,63 +1055,73 @@ export default function CoachingAdmin() {
                                       if (startTime >= endTime) {
                                         toast({
                                           title: "Invalid time range",
-                                          description: "End time must be after start time.",
-                                          variant: "destructive"
+                                          description:
+                                            "End time must be after start time.",
+                                          variant: "destructive",
                                         });
                                         return;
                                       }
-                                      
+
                                       // Check if there's already a slot for this day
-                                      const existingDayIndex = recurringAvailability.findIndex(
-                                        item => item.day === selectedDay
-                                      );
-                                      
+                                      const existingDayIndex =
+                                        recurringAvailability.findIndex(
+                                          (item) => item.day === selectedDay,
+                                        );
+
                                       if (existingDayIndex >= 0) {
                                         // Update existing day's slots
-                                        const updatedValue = [...recurringAvailability];
-                                        const dayItem = updatedValue[existingDayIndex];
-                                        
+                                        const updatedValue = [
+                                          ...recurringAvailability,
+                                        ];
+                                        const dayItem =
+                                          updatedValue[existingDayIndex];
+
                                         // Check if this time slot already exists
                                         const slotExists = dayItem.slots.some(
-                                          slot => slot.startTime === startTime && slot.endTime === endTime
+                                          (slot) =>
+                                            slot.startTime === startTime &&
+                                            slot.endTime === endTime,
                                         );
-                                        
+
                                         if (slotExists) {
                                           toast({
                                             title: "Slot already exists",
-                                            description: "This time slot already exists for the selected day.",
-                                            variant: "destructive"
+                                            description:
+                                              "This time slot already exists for the selected day.",
+                                            variant: "destructive",
                                           });
                                           return;
                                         }
-                                        
+
                                         dayItem.slots.push({
                                           startTime,
-                                          endTime
+                                          endTime,
                                         });
-                                        
+
                                         field.onChange(updatedValue);
-                                        
+
                                         toast({
                                           title: "Time slot added",
                                           description: `Added ${startTime} - ${endTime} to ${selectedDay}`,
                                         });
                                       } else {
                                         // Add new day with this slot
-                                        const newValue = [...recurringAvailability];
+                                        const newValue = [
+                                          ...recurringAvailability,
+                                        ];
                                         newValue.push({
                                           day: selectedDay,
                                           slots: [{ startTime, endTime }],
-                                          repeatWeekly
+                                          repeatWeekly,
                                         });
                                         field.onChange(newValue);
-                                        
+
                                         toast({
                                           title: "Recurring availability added",
                                           description: `Added ${selectedDay} from ${startTime} to ${endTime}`,
                                         });
                                       }
-                                      
+
                                       // Reset defaults
                                       setStartTime("09:00");
                                       setEndTime("17:00");
@@ -912,7 +1136,7 @@ export default function CoachingAdmin() {
                             );
                           }}
                         />
-                        
+
                         <FormField
                           control={coachForm.control}
                           name="availability.timezone"
@@ -921,7 +1145,9 @@ export default function CoachingAdmin() {
                               <FormLabel>Timezone</FormLabel>
                               <Select
                                 value={field.value}
-                                onValueChange={(value: Timezone) => field.onChange(value)}
+                                onValueChange={(value: Timezone) =>
+                                  field.onChange(value)
+                                }
                               >
                                 <FormControl>
                                   <SelectTrigger>
@@ -942,7 +1168,10 @@ export default function CoachingAdmin() {
                         />
                       </div>
                     </div>
-                    <Button type="submit" disabled={createCoachMutation.isPending}>
+                    <Button
+                      type="submit"
+                      disabled={createCoachMutation.isPending}
+                    >
                       {createCoachMutation.isPending && (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       )}
@@ -965,7 +1194,10 @@ export default function CoachingAdmin() {
                   <DialogTitle>Add New Cohort</DialogTitle>
                 </DialogHeader>
                 <Form {...cohortForm}>
-                  <form onSubmit={cohortForm.handleSubmit(onSubmitCohort)} className="space-y-4">
+                  <form
+                    onSubmit={cohortForm.handleSubmit(onSubmitCohort)}
+                    className="space-y-4"
+                  >
                     <FormField
                       control={cohortForm.control}
                       name="name"
@@ -986,7 +1218,10 @@ export default function CoachingAdmin() {
                         <FormItem>
                           <FormLabel>Description</FormLabel>
                           <FormControl>
-                            <Textarea {...field} placeholder="Describe the cohort's focus and objectives..." />
+                            <Textarea
+                              {...field}
+                              placeholder="Describe the cohort's focus and objectives..."
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -998,7 +1233,10 @@ export default function CoachingAdmin() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Location Preference</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <Select
+                            onValueChange={field.onChange}
+                            defaultValue={field.value}
+                          >
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select location preference" />
@@ -1027,7 +1265,9 @@ export default function CoachingAdmin() {
                               <Input
                                 type="number"
                                 {...field}
-                                onChange={(e) => field.onChange(Number(e.target.value))}
+                                onChange={(e) =>
+                                  field.onChange(Number(e.target.value))
+                                }
                               />
                             </FormControl>
                             <FormMessage />
@@ -1044,7 +1284,9 @@ export default function CoachingAdmin() {
                               <Input
                                 type="number"
                                 {...field}
-                                onChange={(e) => field.onChange(Number(e.target.value))}
+                                onChange={(e) =>
+                                  field.onChange(Number(e.target.value))
+                                }
                               />
                             </FormControl>
                             <FormMessage />
@@ -1052,7 +1294,10 @@ export default function CoachingAdmin() {
                         )}
                       />
                     </div>
-                    <Button type="submit" disabled={createCohortMutation.isPending}>
+                    <Button
+                      type="submit"
+                      disabled={createCohortMutation.isPending}
+                    >
                       {createCohortMutation.isPending && (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       )}
@@ -1063,7 +1308,10 @@ export default function CoachingAdmin() {
               </DialogContent>
             </Dialog>
 
-            <Dialog open={assignCoachDialogOpen} onOpenChange={setAssignCoachDialogOpen}>
+            <Dialog
+              open={assignCoachDialogOpen}
+              onOpenChange={setAssignCoachDialogOpen}
+            >
               <DialogContent className="max-w-2xl">
                 <DialogHeader>
                   <DialogTitle>Assign Coaches to Cohort</DialogTitle>
@@ -1076,16 +1324,17 @@ export default function CoachingAdmin() {
                         <SelectValue placeholder="Select coaches" />
                       </SelectTrigger>
                       <SelectContent>
-                        {coaches?.map((coach) => (
-                          coach.id && (
-                            <SelectItem
-                              key={coach.id}
-                              value={String(coach.id)}
-                            >
-                              {coach.name}
-                            </SelectItem>
-                          )
-                        ))}
+                        {coaches?.map(
+                          (coach) =>
+                            coach.id && (
+                              <SelectItem
+                                key={coach.id}
+                                value={String(coach.id)}
+                              >
+                                {coach.name}
+                              </SelectItem>
+                            ),
+                        )}
                       </SelectContent>
                     </Select>
                   </div>
@@ -1103,7 +1352,9 @@ export default function CoachingAdmin() {
                             {coach?.name}
                             <button
                               type="button"
-                              onClick={() => handleCoachSelection(coachId.toString())}
+                              onClick={() =>
+                                handleCoachSelection(coachId.toString())
+                              }
                               className="ml-1 hover:text-destructive"
                             >
                               <X className="h-3 w-3" />
@@ -1116,7 +1367,9 @@ export default function CoachingAdmin() {
 
                   <Button
                     onClick={onAssignCoaches}
-                    disabled={assignCoachMutation.isPending || !selectedCoaches.length}
+                    disabled={
+                      assignCoachMutation.isPending || !selectedCoaches.length
+                    }
                   >
                     {assignCoachMutation.isPending && (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -1136,38 +1389,66 @@ export default function CoachingAdmin() {
           </TabsList>
 
           <TabsContent value="coaches">
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-2">
               {coaches?.map((coach) => (
-                <Card 
-                  key={coach.id} 
-                  className="hover:shadow-lg transition-shadow"
+                <Card
+                  key={coach.id}
+                  className="hover:shadow-lg transition-shadow flex flex-col" // <-- flex container column
                 >
-                  <CardHeader 
-                    className="cursor-pointer" 
+                  <CardHeader
+                    className="cursor-pointer flex flex-col items-center"
                     onClick={() => handleCoachClick(coach)}
                   >
+                    {coach.profileImage ? (
+                      <img
+                        src={coach.profileImage}
+                        alt={`${coach.name}'s profile`}
+                        className="w-20 h-20 rounded-full object-cover mb-2 border"
+                      />
+                    ) : (
+                      <div
+                        className="w-20 h-20 rounded-full text-white flex items-center justify-center text-xl font-semibold mb-2 border"
+                        style={{ backgroundColor: "rgb(4 170 196)" }}
+                      >
+                        {coach.name
+                          ?.split(" ")
+                          .map((part) => part[0])
+                          .join("")
+                          .toUpperCase()
+                          .slice(0, 2)}
+                      </div>
+                    )}
+
                     <CardTitle>{coach.name}</CardTitle>
-                    <CardDescription>{coach.bio}</CardDescription>
+                    <CardDescription className="line-clamp-3">
+                      {coach.bio}
+                    </CardDescription>
                   </CardHeader>
-                  <CardContent>
+
+                  <CardContent className="flex-grow">
+                    {" "}
+                    {/* <-- flex-grow to fill available space */}
                     <div className="space-y-2">
                       <p className="text-sm">
-                        <span className="font-medium">Email:</span> {coach.email}
+                        <span className="font-medium">Email:</span>{" "}
+                        {coach.email}
                       </p>
                       <p className="text-sm">
-                        <span className="font-medium">Location:</span> {coach.location}
+                        <span className="font-medium">Location:</span>{" "}
+                        {coach.location}
                       </p>
                       <p className="text-sm">
                         <span className="font-medium">Languages:</span>{" "}
                         {coach.languages?.join(", ") || "Not specified"}
                       </p>
-                      <p className="text-sm">
+                      <p className="text-sm line-clamp-3">
                         <span className="font-medium">Expertise:</span>{" "}
                         {coach.expertiseAreas?.join(", ") || "Not specified"}
                       </p>
                       <p className="text-sm">
                         <span className="font-medium">Availability:</span>{" "}
-                        {coach.availability?.generalAvailability || "Not specified"}
+                        {coach.availability?.generalAvailability ||
+                          "Not specified"}
                       </p>
                       <p className="text-sm">
                         <span className="font-medium">Timezone:</span>{" "}
@@ -1175,28 +1456,60 @@ export default function CoachingAdmin() {
                       </p>
                     </div>
                   </CardContent>
-                  <CardFooter>
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
+
+                  <CardFooter className="flex flex-col gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                      onClick={() => handleCoachClick(coach)}
+                    >
+                      <Info className="mr-2 h-4 w-4" />
+                      See more
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
                       className="w-full"
                       onClick={(e) => {
                         e.stopPropagation();
-                        console.log("Assigning learners to coach:", JSON.stringify(coach));
-                        
+                        console.log(
+                          "Assigning learners to coach:",
+                          JSON.stringify(coach),
+                        );
+
                         // VERY explicit check and debug for each object property
                         console.log("Coach object properties:");
-                        console.log("- id:", coach?.id, "type:", typeof coach?.id);
-                        console.log("- name:", coach?.name, "type:", typeof coach?.name);
-                        console.log("- email:", coach?.email, "type:", typeof coach?.email);
-                        
+                        console.log(
+                          "- id:",
+                          coach?.id,
+                          "type:",
+                          typeof coach?.id,
+                        );
+                        console.log(
+                          "- name:",
+                          coach?.name,
+                          "type:",
+                          typeof coach?.name,
+                        );
+                        console.log(
+                          "- email:",
+                          coach?.email,
+                          "type:",
+                          typeof coach?.email,
+                        );
+
                         // Create a completely new coach object with guaranteed numeric ID
-                        if (coach && coach.id !== undefined && coach.id !== null) {
+                        if (
+                          coach &&
+                          coach.id !== undefined &&
+                          coach.id !== null
+                        ) {
                           const numericId = Number(coach.id);
                           if (!isNaN(numericId) && numericId > 0) {
                             // Create a minimalist coach object with only the essential fields
-                          // This avoids type mismatches with optional fields
-                          const validCoach = {
+                            // This avoids type mismatches with optional fields
+                            const validCoach = {
                               id: numericId,
                               name: coach.name || "Unknown Coach",
                               email: coach.email || "",
@@ -1214,32 +1527,42 @@ export default function CoachingAdmin() {
                               expertiseAreas: coach.expertiseAreas || [],
                               education: coach.education || [],
                               specializations: coach.specializations || [],
-                              availability: coach.availability || { 
+                              availability: coach.availability || {
                                 availabilitySlots: [],
                                 recurringAvailability: [],
                                 generalAvailability: "",
-                                timezone: ""
+                                timezone: "",
                               },
-                              currency: coach.currency || "USD"
+                              currency: coach.currency || "USD",
                             };
-                            
-                            console.log("Setting coach with valid numeric ID:", numericId, "Full object:", validCoach);
+
+                            console.log(
+                              "Setting coach with valid numeric ID:",
+                              numericId,
+                              "Full object:",
+                              validCoach,
+                            );
                             setSelectedCoach(validCoach);
                             setAssignLearnersDialogOpen(true);
                           } else {
-                            console.error("Coach ID is not a valid number:", coach.id);
-                            toast({ 
+                            console.error(
+                              "Coach ID is not a valid number:",
+                              coach.id,
+                            );
+                            toast({
                               title: "Error",
-                              description: "Invalid coach ID. Please try again with a different coach.",
-                              variant: "destructive"
+                              description:
+                                "Invalid coach ID. Please try again with a different coach.",
+                              variant: "destructive",
                             });
                           }
                         } else {
                           console.error("Invalid coach object:", coach);
-                          toast({ 
+                          toast({
                             title: "Error",
-                            description: "Could not get coach information. Please try again.",
-                            variant: "destructive"
+                            description:
+                              "Could not get coach information. Please try again.",
+                            variant: "destructive",
                           });
                         }
                       }}
@@ -1263,7 +1586,7 @@ export default function CoachingAdmin() {
                     className="cursor-pointer hover:bg-muted/50 transition-colors"
                     onClick={(e) => {
                       e.stopPropagation();
-                      handleCohortClick(cohort)
+                      handleCohortClick(cohort);
                     }}
                   >
                     <CardHeader>
@@ -1273,20 +1596,28 @@ export default function CoachingAdmin() {
                     <CardContent>
                       <div className="space-y-2">
                         <p className="text-sm">
-                          <span className="font-medium">Location Preference:</span>{" "}
-                          {cohort.locationPreference ? 
-                            (cohort.locationPreference.charAt(0).toUpperCase() + cohort.locationPreference.slice(1)) : 
-                            'Not specified'}
+                          <span className="font-medium">
+                            Location Preference:
+                          </span>{" "}
+                          {cohort.locationPreference
+                            ? cohort.locationPreference
+                                .charAt(0)
+                                .toUpperCase() +
+                              cohort.locationPreference.slice(1)
+                            : "Not specified"}
                         </p>
                         {cohort.costRange && (
                           <p className="text-sm">
                             <span className="font-medium">Cost Range:</span>{" "}
-                            {cohort.costRange.min} - {cohort.costRange.max} {cohort.costRange.currency}
+                            {cohort.costRange.min} - {cohort.costRange.max}{" "}
+                            {cohort.costRange.currency}
                           </p>
                         )}
                         {assignedCoaches.length > 0 && (
                           <div>
-                            <span className="text-sm font-medium">Assigned Coaches:</span>
+                            <span className="text-sm font-medium">
+                              Assigned Coaches:
+                            </span>
                             <div className="flex flex-wrap gap-2 mt-1">
                               {assignedCoaches.map((coach) => (
                                 <Badge key={coach.id} variant="secondary">
@@ -1317,11 +1648,14 @@ export default function CoachingAdmin() {
             </div>
           </TabsContent>
         </Tabs>
-        
+
         {/* Assign Learners Dialog */}
         {selectedCoach && (
           <>
-            {console.log("Selected coach for dialog:", JSON.stringify(selectedCoach))}
+            {console.log(
+              "Selected coach for dialog:",
+              JSON.stringify(selectedCoach),
+            )}
             <AssignLearnersDialog
               open={assignLearnersDialogOpen}
               onOpenChange={setAssignLearnersDialogOpen}

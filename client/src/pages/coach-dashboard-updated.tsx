@@ -568,7 +568,6 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [profileTab, setProfileTab] = useState("professional");
   const [loading, setLoading] = useState(false);
-  const [recommending, setRecommending] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const coverImageInputRef = React.useRef<HTMLInputElement>(null);
@@ -1865,76 +1864,10 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
             <CardContent className="space-y-6">
               {/* Add Recommendation Form */}
               {publicView && (
-                <div className="border rounded-lg p-4 bg-slate-50">
-                  <h4 className="font-medium mb-4">Write a Recommendation</h4>
-                  <div className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <Input
-                        placeholder="Your name"
-                        value={recommendationForm.name}
-                        onChange={(e) =>
-                          setRecommendationForm({
-                            ...recommendationForm,
-                            name: e.target.value,
-                          })
-                        }
-                      />
-                      <Input
-                        placeholder="Your title"
-                        value={recommendationForm.title}
-                        onChange={(e) =>
-                          setRecommendationForm({
-                            ...recommendationForm,
-                            title: e.target.value,
-                          })
-                        }
-                      />
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <Input
-                        placeholder="Company"
-                        value={recommendationForm.company}
-                        onChange={(e) =>
-                          setRecommendationForm({
-                            ...recommendationForm,
-                            company: e.target.value,
-                          })
-                        }
-                      />
-                      <Input
-                        placeholder="Relationship (e.g., Colleague, Client)"
-                        value={recommendationForm.relationship}
-                        onChange={(e) =>
-                          setRecommendationForm({
-                            ...recommendationForm,
-                            relationship: e.target.value,
-                          })
-                        }
-                      />
-                    </div>
-                    <Textarea
-                      placeholder="Write your recommendation..."
-                      className="min-h-[120px]"
-                      value={recommendationForm.recommendation}
-                      onChange={(e) =>
-                        setRecommendationForm({
-                          ...recommendationForm,
-                          recommendation: e.target.value,
-                        })
-                      }
-                    />
-                    <div className="flex justify-end">
-                      <Button
-                        onClick={handleRecommendationSubmission}
-                        disabled={recommending}
-                      >
-                        <Send className="h-4 w-4 mr-2" />
-                        Submit Recommendation
-                        {recommending && <LoadingSpinner className="ml-2" />}
-                      </Button>
-                    </div>
-                  </div>
-                </div>
+                <RecommendationForm
+                  refetchRecommendations={refetchRecommendations}
+                  coachId={coachProfile?.id}
+                />
               )}
 
               {/* Existing Recommendations */}
@@ -2080,7 +2013,148 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
     </div>
   );
 };
+export const RecommendationForm = ({
+  refetchRecommendations,
+  coachId,
+}: {
+  refetchRecommendations?: () => void;
+  coachId?:number
+}) => {
+  const {toast} = useToast()
+  const [recommending, setRecommending] = useState(false);
 
+  // States for recommendations
+  const [recommendationForm, setRecommendationForm] = useState({
+    name: "",
+    title: "",
+    company: "",
+    relationship: "",
+    recommendation: "",
+  });
+  // Handle recommendation submission
+  const handleRecommendationSubmission = async () => {
+    if (!recommendationForm.name || !recommendationForm.recommendation) {
+      toast({
+        title: "Error",
+        description: "Please fill in required fields",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      setRecommending(true);
+      const response = await fetch(`/api/coach-recommendations`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          ...recommendationForm,
+          coachId: coachId,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to submit recommendation");
+      }
+
+      toast({
+        title: "Success",
+        description: "Your recommendation has been submitted!",
+      });
+
+      setRecommendationForm({
+        name: "",
+        title: "",
+        company: "",
+        relationship: "",
+        recommendation: "",
+      });
+      refetchRecommendations && refetchRecommendations();
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to submit recommendation. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setRecommending(false);
+    }
+  };
+  return (
+    <div className="border rounded-lg p-4 bg-slate-50">
+      <h4 className="font-medium mb-4">Write a Recommendation</h4>
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Input
+            placeholder="Your name"
+            value={recommendationForm.name}
+            onChange={(e) =>
+              setRecommendationForm({
+                ...recommendationForm,
+                name: e.target.value,
+              })
+            }
+          />
+          <Input
+            placeholder="Your title"
+            value={recommendationForm.title}
+            onChange={(e) =>
+              setRecommendationForm({
+                ...recommendationForm,
+                title: e.target.value,
+              })
+            }
+          />
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Input
+            placeholder="Company"
+            value={recommendationForm.company}
+            onChange={(e) =>
+              setRecommendationForm({
+                ...recommendationForm,
+                company: e.target.value,
+              })
+            }
+          />
+          <Input
+            placeholder="Relationship (e.g., Colleague, Client)"
+            value={recommendationForm.relationship}
+            onChange={(e) =>
+              setRecommendationForm({
+                ...recommendationForm,
+                relationship: e.target.value,
+              })
+            }
+          />
+        </div>
+        <Textarea
+          placeholder="Write your recommendation..."
+          className="min-h-[120px]"
+          value={recommendationForm.recommendation}
+          onChange={(e) =>
+            setRecommendationForm({
+              ...recommendationForm,
+              recommendation: e.target.value,
+            })
+          }
+        />
+        <div className="flex justify-end">
+          <Button
+            onClick={handleRecommendationSubmission}
+            disabled={recommending}
+          >
+            <Send className="h-4 w-4 mr-2" />
+            Submit Recommendation
+            {recommending && <LoadingSpinner className="ml-2" />}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+};
 const StarRating = ({ rating }: { rating: number }) => {
   return (
     <div className="flex items-center gap-1">

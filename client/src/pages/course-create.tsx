@@ -669,7 +669,7 @@ export default function CourseCreatePage(props: any) {
                                           <button
                                             type="button"
                                             key={skill.id}
-                                            className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-sm"
+                                            className="px-3 py-1 bg-secondary hover:bg-secondary/80 rounded-md text-sm text-white"
                                             onClick={(e) => {
                                               // Prevent event propagation and default behavior
                                               e.preventDefault();

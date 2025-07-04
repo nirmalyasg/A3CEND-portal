@@ -88,6 +88,42 @@ feedbackRouter.post("/", requireAuth, async (req, res) => {
     });
   }
 });
+feedbackRouter.get("/session/:id", requireAuth, async (req, res) => {
+  try {
+    const sessionId = parseInt(req.params.id, 10);
+    if (isNaN(sessionId)) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid session ID" });
+    }
+    const userId = req.user?.id;
+    if (!userId) {
+      return res
+        .status(401)
+        .json({ success: false, message: "Authentication required" });
+    }
+
+    const session = await db.query.coachingSessions.findFirst({
+      where: eq(coachingSessions.id, sessionId),
+    });
+
+    console.log("Session:", JSON.stringify(session, null, 2));
+    if (!session) {
+      throw new Error(
+        "Unauthorized: You are not part of this coaching session",
+      );
+    }
+
+    return res.status(200).json({ success: true, data: session });
+  } catch (error) {
+    console.error("Error fetching session:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch session",
+      error: error instanceof Error ? error.message : "Unknown error",
+    });
+  }
+});
 
 feedbackRouter.post("/send", requireAuth, async (req, res) => {
   const data = req.body;
@@ -132,27 +168,39 @@ feedbackRouter.post("/send", requireAuth, async (req, res) => {
     feedbackUrl,
   );
   if (result.success) {
+    try {
+
+    await db
+    .update(coachingSessions)
+    .set({ feedbackEmailSent: true })
+    .where(eq(coachingSessions.id, sessionId));
+    } catch (error) {
+      console.log("Error updating session feedback email sent:",error)
+    }
+
     return res.status(200).json(result);
   } else {
     return res.status(500).json(result);
   }
 });
 feedbackRouter.get("/rating", async (req, res) => {
-  
   const userId = req.user?.id;
   if (!userId) {
-    return res.status(401)
+    return res
+      .status(401)
       .json({ success: false, message: "Authentication required" });
   }
   const feedbacks = await db.query.sessionFeedback.findMany({
     where: eq(sessionFeedback.userId, userId),
   });
-  if(!feedbacks.length){
-    return res.status(200).json({ success: true, data:{rating: null} });
+  if (!feedbacks.length) {
+    return res.status(200).json({ success: true, data: { rating: null } });
   }
   const averageRating =
     feedbacks.reduce((acc, feedback) => {
       return acc + feedback.overallRating;
     }, 0) / feedbacks.length;
-  return res.status(200).json({ success: true, data:{rating: averageRating} });
+  return res
+    .status(200)
+    .json({ success: true, data: { rating: averageRating } });
 });

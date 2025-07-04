@@ -16,7 +16,7 @@ export interface GoogleCalendarCredentials {
   clientSecret?: string;
   email?: string;
   displayName?: string;
-  userId?:string
+  userId?: string;
 }
 
 export interface GoogleCalendarEvent {
@@ -189,13 +189,11 @@ export class GoogleCalendarIntegration {
 
       const events = response.data.items || [];
       console.log(
-        "[Google Calendar] Fetched events:",
+        "[Google Calendar] Fetched events:",events?.length,
         "start date",
         startDate.toISOString(),
         "end date",
-        endDate.toISOString(),
-
-        JSON.stringify(events, null, 2),
+        endDate.toISOString()
       );
       return events.map((event) => ({
         id: event.id!,
@@ -225,9 +223,12 @@ export class GoogleCalendarIntegration {
         updated: event.updated || "",
       }));
     } catch (error) {
-      console.error("[Google Calendar] Error fetching events:", error);
       const status = error?.response?.status;
       const message = error?.response?.data?.error?.message;
+      console.error(
+        "[Google Calendar] Error fetching events:",
+        JSON.stringify({ status, message, res: error?.response }),
+      );
 
       if (
         status === 401 &&
@@ -249,7 +250,10 @@ export class GoogleCalendarIntegration {
               tokenExpiry: refreshedCredentials?.expiry_date
                 ? new Date(refreshedCredentials?.expiry_date)
                 : null,
-                refreshToken:refreshedCredentials?.refresh_token || credentials?.refreshToken||''
+              refreshToken:
+                refreshedCredentials?.refresh_token ||
+                credentials?.refreshToken ||
+                "",
             },
             credentials.userId,
             credentials.email!,
@@ -310,10 +314,14 @@ export class GoogleCalendarIntegration {
       const isRefreshExpired =
         status === 400 &&
         (errorCode === "invalid_grant" || errorCode === "invalid_request") &&
-        errorDescription?.toLowerCase().includes("token has been expired" || "token has been revoked");
+        errorDescription
+          ?.toLowerCase()
+          .includes("token has been expired" || "token has been revoked");
 
       if (isRefreshExpired) {
-        throw new Error("Refresh token expired or revoked — user must reauthenticate");
+        throw new Error(
+          "Refresh token expired or revoked — user must reauthenticate",
+        );
       }
       throw error;
     }
@@ -325,7 +333,7 @@ export class GoogleCalendarIntegration {
         userId,
         "google",
       );
-    
+
       if (!credentials || !credentials?.length) {
         throw new Error("No credentials found");
       }
@@ -347,7 +355,10 @@ export class GoogleCalendarIntegration {
           tokenExpiry: refreshedCredentials?.expiry_date
             ? new Date(refreshedCredentials?.expiry_date)
             : null,
-          refreshToken:refreshedCredentials?.refresh_token || credential?.refreshToken||''
+          refreshToken:
+            refreshedCredentials?.refresh_token ||
+            credential?.refreshToken ||
+            "",
         },
         userId,
       );

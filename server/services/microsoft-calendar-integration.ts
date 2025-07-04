@@ -251,21 +251,13 @@ export class MicrosoftCalendarIntegration {
       }
 
       const data = await response.json();
+      
       console.log(
-        "[Microsoft Calendar] Raw API response:",
-        JSON.stringify(data, null, 2),
-      );
-      console.log(
-        "[Microsoft Calendar] Number of events returned:",
+        "[Microsoft Calendar] Number of events fetched:",
         data.value?.length || 0,
       );
 
-      if (data.value && data.value.length > 0) {
-        console.log(
-          "[Microsoft Calendar] First event sample:",
-          JSON.stringify(data.value[0], null, 2),
-        );
-      }
+    
 
       return data.value || [];
     } catch (error) {
@@ -330,13 +322,11 @@ export class MicrosoftCalendarIntegration {
     });
     
     console.log(
-      "[microsoft Calendar] Fetched events:",
+      "[microsoft Calendar] Fetched events:",mappedEvents?.length,
       "start date",
       timeMin,
       "end date",
       timeMax,
-
-      JSON.stringify(mappedEvents, null, 2),
     );
     return mappedEvents;
   }

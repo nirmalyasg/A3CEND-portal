@@ -844,6 +844,8 @@ export const coachingSessions = pgTable("coaching_sessions", {
   lastTranscriptCheck: timestamp("last_transcript_check"),
   //Flag to indicate if a reminder was sent for this session
   reminderSent: boolean("reminder_sent").default(false),
+  // sent feedback email on session ends
+  feedbackEmailSent: boolean("feedback_email_sent").default(false),
   // Last time transcript availability was checked
   createdBy: integer("created_by"), // User ID who created the session (admin or learner)
   createdAt: timestamp("created_at").defaultNow(),

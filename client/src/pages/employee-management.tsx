@@ -1,7 +1,13 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import DashboardLayout from "@/components/layout/dashboard-layout";
-import { Coach, CoachCohort, Skill, employeeCohorts, insertEmployeeCohortSchema } from "@shared/schema";
+import {
+  Coach,
+  CoachCohort,
+  Skill,
+  employeeCohorts,
+  insertEmployeeCohortSchema,
+} from "@shared/schema";
 
 interface EmployeeCohort {
   id: number;
@@ -102,14 +108,16 @@ export default function EmployeeManagementPage() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
 
-  const { data: employees, isLoading: employeesLoading } = useQuery<EmployeeProfile[]>({
+  const { data: employees, isLoading: employeesLoading } = useQuery<
+    EmployeeProfile[]
+  >({
     queryKey: ["/api/employees"],
   });
-  
+
   const deleteUserMutation = useMutation({
     mutationFn: async (email: string) => {
       return await apiRequest(`/api/users/email/${email}`, {
-        method: "DELETE"
+        method: "DELETE",
       });
     },
     onSuccess: () => {
@@ -130,7 +138,9 @@ export default function EmployeeManagementPage() {
     queryKey: ["/api/skills"],
   });
 
-  const { data: cohorts, isLoading: cohortsLoading } = useQuery<EmployeeCohort[]>({
+  const { data: cohorts, isLoading: cohortsLoading } = useQuery<
+    EmployeeCohort[]
+  >({
     queryKey: ["/api/employee-cohorts"],
   });
 
@@ -152,8 +162,8 @@ export default function EmployeeManagementPage() {
       };
 
       return await apiRequest("/api/employee-cohorts", {
-        method: "POST", 
-        body: JSON.stringify(cohortData)
+        method: "POST",
+        body: JSON.stringify(cohortData),
       });
     },
     onSuccess: () => {
@@ -186,19 +196,26 @@ export default function EmployeeManagementPage() {
 
     const matchesPerformance =
       performanceFilter === "all" ||
-      (employee.performanceRating !== null && employee.performanceRating >= Number(performanceFilter));
+      (employee.performanceRating !== null &&
+        employee.performanceRating >= Number(performanceFilter));
 
     const matchesSkill =
       skillFilter === "all" ||
-      employee.skills?.some((skill) =>
-        skill.name.toLowerCase() === skillFilter.toLowerCase()
+      employee.skills?.some(
+        (skill) => skill.name.toLowerCase() === skillFilter.toLowerCase(),
       );
 
-    return matchesSearch && matchesDepartment && matchesPerformance && matchesSkill;
+    return (
+      matchesSearch && matchesDepartment && matchesPerformance && matchesSkill
+    );
   });
 
   const departments = Array.from(
-    new Set(employees?.map((emp) => emp.department).filter((dept): dept is string => !!dept) || [])
+    new Set(
+      employees
+        ?.map((emp) => emp.department)
+        .filter((dept): dept is string => !!dept) || [],
+    ),
   ).sort();
 
   const columns = [
@@ -302,9 +319,12 @@ export default function EmployeeManagementPage() {
       cell: ({ row }: { row: any }) => {
         const employee = row.original;
         const [isAlertOpen, setIsAlertOpen] = useState(false);
-        
+
         return (
-          <div className="flex items-center justify-end" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="flex items-center justify-end"
+            onClick={(e) => e.stopPropagation()}
+          >
             <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
               <Button
                 variant="ghost"
@@ -318,8 +338,12 @@ export default function EmployeeManagementPage() {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This will permanently delete the user <strong>{employee.firstName} {employee.lastName}</strong> ({employee.email}) 
-                    and all associated data. This action cannot be undone.
+                    This will permanently delete the user{" "}
+                    <strong>
+                      {employee.firstName} {employee.lastName}
+                    </strong>{" "}
+                    ({employee.email}) and all associated data. This action
+                    cannot be undone.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -373,12 +397,16 @@ export default function EmployeeManagementPage() {
               <div>
                 <CardTitle>Employee Management</CardTitle>
                 <CardDescription>
-                  View, filter, and manage employee profiles, skills, and performance
+                  View, filter, and manage employee profiles, skills, and
+                  performance
                 </CardDescription>
               </div>
               <div className="flex gap-4">
                 {selectedEmployeeIds.length > 0 && (
-                  <Dialog open={createCohortOpen} onOpenChange={setCreateCohortOpen}>
+                  <Dialog
+                    open={createCohortOpen}
+                    onOpenChange={setCreateCohortOpen}
+                  >
                     <DialogTrigger asChild>
                       <Button>
                         <Plus className="mr-2 h-4 w-4" />
@@ -390,7 +418,10 @@ export default function EmployeeManagementPage() {
                         <DialogTitle>Create Learning Cohort</DialogTitle>
                       </DialogHeader>
                       <Form {...form}>
-                        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                        <form
+                          onSubmit={form.handleSubmit(onSubmit)}
+                          className="space-y-4"
+                        >
                           <FormField
                             control={form.control}
                             name="name"
@@ -435,7 +466,8 @@ export default function EmployeeManagementPage() {
                                   <SelectContent>
                                     {LOCATION_PREFERENCES.map((pref) => (
                                       <SelectItem key={pref} value={pref}>
-                                        {pref.charAt(0).toUpperCase() + pref.slice(1)}
+                                        {pref.charAt(0).toUpperCase() +
+                                          pref.slice(1)}
                                       </SelectItem>
                                     ))}
                                   </SelectContent>
@@ -451,7 +483,8 @@ export default function EmployeeManagementPage() {
                             {createCohortMutation.isPending && (
                               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                             )}
-                            Create Cohort with {selectedEmployeeIds.length} Employee
+                            Create Cohort with {selectedEmployeeIds.length}{" "}
+                            Employee
                             {selectedEmployeeIds.length !== 1 ? "s" : ""}
                           </Button>
                         </form>
@@ -461,7 +494,7 @@ export default function EmployeeManagementPage() {
                 )}
                 <Button
                   variant="outline"
-                  onClick={() => setLocation("/employee-cohorts")}
+                  onClick={() => (window.location.href = "/employee-cohorts")}
                 >
                   <Users className="mr-2 h-4 w-4" />
                   View Cohorts
@@ -517,10 +550,7 @@ export default function EmployeeManagementPage() {
                   </Select>
                 </div>
                 <div className="w-[250px]">
-                  <Select
-                    value={skillFilter}
-                    onValueChange={setSkillFilter}
-                  >
+                  <Select value={skillFilter} onValueChange={setSkillFilter}>
                     <SelectTrigger>
                       <SelectValue placeholder="Filter by skill" />
                     </SelectTrigger>
@@ -542,10 +572,13 @@ export default function EmployeeManagementPage() {
               pagination
               onRowClick={handleRowClick}
               state={{
-                rowSelection: selectedEmployeeIds.reduce((acc, id) => {
-                  acc[id] = true;
-                  return acc;
-                }, {} as Record<number, boolean>),
+                rowSelection: selectedEmployeeIds.reduce(
+                  (acc, id) => {
+                    acc[id] = true;
+                    return acc;
+                  },
+                  {} as Record<number, boolean>,
+                ),
               }}
             />
           </CardContent>

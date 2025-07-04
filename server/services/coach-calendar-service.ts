@@ -203,11 +203,7 @@ export class CoachCalendarService {
         endDate,
       );
     }
-
-    console.log(
-      `[Coach Calendar] calendar events:`,
-      JSON.stringify(events, null, 2),
-    );
+ 
     // Detect free slots between events
     const freeSlots = this.detectFreeSlots(
       events,
@@ -217,13 +213,11 @@ export class CoachCalendarService {
       credential.provider as "google" | "microsoft",
     );
 
-    console.log(
-      `[Coach Calendar Sync] detected free slots:`,
-      JSON.stringify(freeSlots, null, 2),
-    );
+    console.log(`[Coach Calendar] ${credential.provider} Detected ${freeSlots.length} free slots for coach ${coachId}`);
+   
     // Create availability slots in database
     let slotsCreated = 0;
-    const inserted = await this.createAvailabilitySlot(coachId, freeSlots);
+    const inserted = await this.replaceFutureAvailabilitySlots(coachId, freeSlots);
     slotsCreated = inserted?.length ?? 0;
     // for (const slot of freeSlots) {
     //   try {
@@ -523,6 +517,56 @@ export class CoachCalendarService {
       .values(values)
       .onConflictDoNothing()
       .returning({ id: coachAvailabilitySlots.id });
+  }
+  /**
+   * deletes existing future slots and inserts new ones
+   */
+  private async replaceFutureAvailabilitySlots(
+    coachId: number,
+    freeSlots: CalendarAvailabilitySlot[],
+   ): Promise<{ slotsDetected: number; slotsCreated: number }> {
+    if (freeSlots.length === 0) {
+      console.log(`[Coach Calendar] No free slots to insert for coach ${coachId}`);
+      return {
+        slotsDetected: 0,
+        slotsCreated: 0,
+      };
+    }
+    const now = new Date();
+    return await db.transaction(async (tx) => {
+      // 1. Delete existing future slots
+       const deleted = await tx.delete(coachAvailabilitySlots).where(
+        and(
+          eq(coachAvailabilitySlots.coachId, coachId),
+          gte(coachAvailabilitySlots.startTime, now),
+        ),
+      ).returning();
+
+      console.log(`[Coach Calendar] Deleted ${deleted?.length} future slots for coach ${coachId}`);
+      // 2. Prepare insert values
+      const values = freeSlots.map((slot) => ({
+        coachId,
+        startTime: slot.startTime,
+        endTime: slot.endTime,
+        status: slot.status,
+        slotType: slot.slotType,
+        timezone: slot.timezone,
+        metadata: slot.metadata,
+        sessionId: slot?.sessionId || null,
+      }));
+
+      // 3. Insert
+      const inserted = await tx
+        .insert(coachAvailabilitySlots)
+        .values(values)
+        .onConflictDoNothing()
+        .returning({ id: coachAvailabilitySlots.id });
+
+      return {
+        slotsDetected: freeSlots.length,
+        slotsCreated: inserted.length,
+      };
+    });
   }
 
   /**
