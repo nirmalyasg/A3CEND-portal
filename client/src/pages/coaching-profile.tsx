@@ -1098,7 +1098,7 @@ export default function CoachingProfilePage({
                       "No professional summary available."}
                   </p>
                 </div>
-                
+
                 {/* Expertise Areas */}
                 {coach.expertiseAreas && coach.expertiseAreas.length > 0 && (
                   <div className="bg-cyan-50 dark:bg-cyan-950/30 p-4 rounded-lg">
@@ -1129,7 +1129,7 @@ export default function CoachingProfilePage({
                     </h3>
                     <ul className="list-disc list-inside text-sm text-gray-700 dark:text-gray-300 space-y-1">
                       {coach.education.map((edu, index) => (
-                        <li key={index}>{edu}</li>
+                        <li key={index}>{String(edu)}</li>
                       ))}
                     </ul>
                   </div>
@@ -1149,7 +1149,7 @@ export default function CoachingProfilePage({
                           variant="secondary"
                           className="bg-purple-100 text-purple-700 hover:bg-purple-200 dark:bg-purple-900 dark:text-purple-100"
                         >
-                          {spec}
+                          {String(spec)}
                         </Badge>
                       ))}
                     </div>
@@ -1204,7 +1204,7 @@ export default function CoachingProfilePage({
                           variant="outline"
                           className="bg-yellow-100 text-yellow-700 border-yellow-200 hover:bg-yellow-200 dark:bg-yellow-900 dark:text-yellow-100 dark:border-yellow-800"
                         >
-                          {language}
+                          {String(language)}
                         </Badge>
                       ))}
                     </div>
