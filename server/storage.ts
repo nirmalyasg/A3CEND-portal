@@ -366,6 +366,10 @@ export interface IStorage {
     url?: string;
     error?: string;
   }>;
+  updateAssessmentReport(
+    id: number,
+    data: Partial<AssessmentReport>,
+  ): Promise<AssessmentReport>;
 
   // Webinar Management
   createWebinar(webinar: Omit<Webinar, "id">): Promise<Webinar>;
@@ -6201,6 +6205,14 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
+  async updateAssessmentReport(id:number, data: Partial<AssessmentReport>): Promise<AssessmentReport>{
+    const [updated] = await db
+      .update(assessmentReports)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(assessmentReports.id, id))
+      .returning();
+    return updated;
+  }
   // Webinar Management
   async createWebinar(webinar: Omit<Webinar, "id">): Promise<Webinar> {
     const [created] = await db.insert(webinars).values(webinar).returning();

@@ -27,6 +27,9 @@ import {
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
 type ReportData = {
   summary: {
@@ -73,6 +76,7 @@ type SimpleAssessmentReportProps = {
   report: ReportData;
   onDownload: () => void;
   isDownloading: boolean;
+  reportId: number
 };
 
 // Function to format relationship type for display
@@ -91,7 +95,8 @@ const formatRelationship = (relationship: string) => {
   }
 };
 
-export function SimpleAssessmentReport({ report, onDownload, isDownloading }: SimpleAssessmentReportProps) {
+export function SimpleAssessmentReport({ report, onDownload, isDownloading,reportId }: SimpleAssessmentReportProps) {
+ const {toast} = useToast()
   // Extract assignment ID from URL or props
   const getAssignmentId = () => {
     try {
@@ -148,7 +153,29 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
   console.log("[Report Debug] Report summary:", report.summary);
   console.log("[Report Debug] Report categoryScores:", report.categoryScores);
   console.log("[Report Debug] Report questionDetails count:", report.questionDetails?.length);
-  
+
+
+  const updateAssessmentReportIsSharedMutation = useMutation({
+    mutationFn: async ({ id }: { id: number;  }) => {
+      return apiRequest(
+        `/api/assessments-reports/${id}/share`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ isShared:true })
+        }
+      );
+    },
+    onSuccess: () => {
+      toast({ title: "Assessment report is shared", description: "Assessment report is shared with coach" });
+     },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to share assessment report",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
   // Group questions by questionId to consolidate duplicate entries
   const groupedQuestions = report.questionDetails.reduce((acc, question) => {
     // Use questionId as the key for grouping
@@ -534,11 +561,22 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
             Complete assessment with detailed feedback from {report.summary.completedResponses} responses
           </p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex gap-2">
+          {/* <Button 
+            onClick={()=>{
+              updateAssessmentReportIsSharedMutation.mutate({id:reportId})
+            }} 
+            disabled={updateAssessmentReportIsSharedMutation.isPending} 
+            size="sm"
+            className="bg-blue-600 hover:bg-blue-700"
+          >
+            <FileText className="h-5 w-5 mr-2" />
+            Share Report
+          </Button> */}
           <Button 
             onClick={openPdfInBrowser} 
             disabled={isDownloading} 
-            size="lg"
+            size="sm"
             className="bg-blue-600 hover:bg-blue-700"
           >
             <FileText className="h-5 w-5 mr-2" />
@@ -547,7 +585,7 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
           <Button 
             onClick={onDownload} 
             disabled={isDownloading} 
-            size="lg"
+            size="sm"
             className="bg-primary hover:bg-primary/90"
           >
             {isDownloading ? (

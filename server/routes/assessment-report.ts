@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { storage } from "../storage";
 import { requireAuth } from "../middleware/auth";
+import { insertAssessmentReportSchema } from "@shared/schema";
 
 export const assessmentReportRouter = Router();
 
@@ -84,7 +85,7 @@ assessmentReportRouter.get("/realtime/:assignmentId", async (req, res) => {
 });
 
 // Get a specific assessment report by ID
-assessmentReportRouter.get("/:id", async (req, res) => {
+assessmentReportRouter.get("/:id/share", async (req, res) => {
   try {
     const reportId = parseInt(req.params.id);
     if (isNaN(reportId)) {
@@ -122,6 +123,51 @@ assessmentReportRouter.get("/:id", async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Failed to retrieve assessment report",
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+// update a specific assessment report by ID
+assessmentReportRouter.patch("/:id", async (req, res) => {
+  try {
+    const reportId = parseInt(req.params.id);
+  
+    if (isNaN(reportId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid report ID"
+      });
+    }
+
+    console.log(`[Assessment Report] Fetching report ID: ${reportId} for user ID: ${req.user?.id}`);
+    const parsed = insertAssessmentReportSchema.safeParse(req.body);
+    console.log('parsed ',parsed)
+    if (!parsed.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid report data",
+        errors: parsed.error.flatten() 
+      });
+    }
+    const report = await storage.updateAssessmentReport(reportId,{...body});
+    if (!report) {
+      return res.status(404).json({
+        success: false,
+        message: "Assessment report not found"
+      });
+    }
+
+    
+
+    return res.status(200).json({
+      success: true,
+      data: report
+    });
+  } catch (error) {
+    console.error("[Assessment Report] Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to update assessment report",
       error: error instanceof Error ? error.message : "Unknown error"
     });
   }

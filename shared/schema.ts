@@ -1380,6 +1380,7 @@ export const assessmentReports = pgTable("assessment_reports", {
   assessmentAssignmentId: integer("assessment_assignment_id")
     .notNull()
     .references(() => assessmentAssignments.id),
+  isShared: boolean("is_shared").default(false),
   reportData: jsonb("report_data").$type<{
     summary: {
       overallScore: number;
@@ -1904,6 +1905,7 @@ export const insertUserSchema = createInsertSchema(users).extend({
   department: z.string().optional(),
   jobTitle: z.string().optional(),
 });
+
 export const insertDepartmentSchema = createInsertSchema(departments);
 export const insertRoleSchema = createInsertSchema(roles);
 export const insertCompetencyAreaSchema = createInsertSchema(competencyAreas);

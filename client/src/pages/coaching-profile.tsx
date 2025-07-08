@@ -863,10 +863,17 @@ export default function CoachingProfilePage({
               <div className="flex flex-col items-center text-center md:basis-1/3">
                 <div className="relative">
                   <Avatar className="h-28 w-28 border-3 border-[#04aac4] mb-3">
-                    <AvatarImage
-                      src={coach.profileImage || undefined}
-                      alt={coach.name || "Coach"}
-                    />
+                    {coach.profileImage && coach.profileImage.trim() !== "" && (
+                      <AvatarImage
+                        src={coach.profileImage}
+                        alt={coach.name || "Coach"}
+                        onError={(e) => {
+                          // Hide the image if it fails to load
+                          (e.currentTarget as HTMLImageElement).style.display =
+                            "none";
+                        }}
+                      />
+                    )}
                     <AvatarFallback className="bg-[#04aac4] text-white text-xl">
                       {coach.name
                         ? coach.name
@@ -991,13 +998,13 @@ export default function CoachingProfilePage({
                   )}
                 </div>
 
-                {coach?.expertiseAreas?.length > 0 && (
+                {(coach.expertiseAreas ?? []).length > 0 && (
                   <div className="mt-4">
                     <h3 className="text-sm font-medium text-[#04aac4] mb-1">
                       Areas of Expertise
                     </h3>
                     <div className="flex flex-wrap gap-1.5">
-                      {coach.expertiseAreas.map((area, index) => (
+                      {(coach.expertiseAreas ?? []).map((area, index) => (
                         <Badge
                           key={index}
                           variant="secondary"
@@ -1100,14 +1107,14 @@ export default function CoachingProfilePage({
                 </div>
 
                 {/* Expertise Areas */}
-                {coach.expertiseAreas && coach.expertiseAreas.length > 0 && (
+                {(coach.expertiseAreas ?? []).length > 0 && (
                   <div className="bg-cyan-50 dark:bg-cyan-950/30 p-4 rounded-lg">
                     <h3 className="font-medium text-[#04aac4] mb-2 flex items-center">
                       <Tags className="h-4 w-4 mr-2" />
                       Areas of Expertise
                     </h3>
                     <div className="flex flex-wrap gap-2">
-                      {coach.expertiseAreas.map((area, index) => (
+                      {(coach.expertiseAreas ?? []).map((area, index) => (
                         <Badge
                           key={index}
                           variant="secondary"
@@ -1121,14 +1128,14 @@ export default function CoachingProfilePage({
                 )}
 
                 {/* Education */}
-                {coach.education && coach.education.length > 0 && (
+                {(coach.education ?? []).length > 0 && (
                   <div className="bg-indigo-50 dark:bg-indigo-950/30 p-4 rounded-lg">
                     <h3 className="font-medium text-[#04aac4] mb-2 flex items-center">
                       <Building2 className="h-4 w-4 mr-2" />
                       Education
                     </h3>
                     <ul className="list-disc list-inside text-sm text-gray-700 dark:text-gray-300 space-y-1">
-                      {coach.education.map((edu, index) => (
+                      {(coach.education ?? []).map((edu, index) => (
                         <li key={index}>{String(edu)}</li>
                       ))}
                     </ul>
@@ -1136,14 +1143,14 @@ export default function CoachingProfilePage({
                 )}
 
                 {/* Specializations */}
-                {coach.specializations && coach.specializations.length > 0 && (
+                {(coach.specializations ?? []).length > 0 && (
                   <div className="bg-purple-50 dark:bg-purple-950/30 p-4 rounded-lg">
                     <h3 className="font-medium text-[#04aac4] mb-2 flex items-center">
                       <Award className="h-4 w-4 mr-2" />
                       Specializations
                     </h3>
                     <div className="flex flex-wrap gap-2">
-                      {coach.specializations.map((spec, index) => (
+                      {(coach.specializations ?? []).map((spec, index) => (
                         <Badge
                           key={index}
                           variant="secondary"
@@ -1157,14 +1164,14 @@ export default function CoachingProfilePage({
                 )}
 
                 {/* Certifications */}
-                {coach.certifications && coach.certifications.length > 0 && (
+                {(coach.certifications ?? []).length > 0 && (
                   <div className="bg-green-50 dark:bg-green-950/30 p-4 rounded-lg">
                     <h3 className="font-medium text-[#04aac4] mb-2 flex items-center">
                       <Award className="h-4 w-4 mr-2" />
                       Certifications
                     </h3>
                     <ul className="list-disc list-inside text-sm text-gray-700 dark:text-gray-300 space-y-1">
-                      {coach.certifications.map((cert, index) => (
+                      {(coach.certifications ?? []).map((cert, index) => (
                         <li key={index}>
                           {typeof cert === "string"
                             ? cert
@@ -1191,14 +1198,14 @@ export default function CoachingProfilePage({
                 )}
 
                 {/* Languages */}
-                {coach.languages && coach.languages.length > 0 && (
+                {(coach.languages ?? []).length > 0 && (
                   <div className="bg-yellow-50 dark:bg-yellow-950/30 p-4 rounded-lg">
                     <h3 className="font-medium text-[#04aac4] mb-2 flex items-center">
                       <Languages className="h-4 w-4 mr-2" />
                       Languages
                     </h3>
                     <div className="flex flex-wrap gap-2">
-                      {coach.languages.map((language, index) => (
+                      {(coach.languages ?? []).map((language, index) => (
                         <Badge
                           key={index}
                           variant="outline"
@@ -1656,12 +1663,9 @@ export default function CoachingProfilePage({
                             const startMinutes =
                               startParts[0] * 60 + startParts[1];
                             const endMinutes = endParts[0] * 60 + endParts[1];
-                            const standardDuration = Math.min(
-                              endMinutes - startMinutes,
-                              60,
-                            );
+                            const durationMinutes = endMinutes - startMinutes;
 
-                            scheduleForm.setValue("duration", standardDuration);
+                            scheduleForm.setValue("duration", durationMinutes);
                             scheduleForm.setValue(
                               "topic",
                               `Coaching Session with ${coach.name}`,

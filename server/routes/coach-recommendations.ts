@@ -16,6 +16,7 @@ import {
   sendInviteEmailToCoachee,
   sendInviteAcceptedEmailToCoach,
   sendInviteAcceptedEmailToCoachee,
+  sendRecommendationInviteEmail,
 } from "../utils/email";
 
 const coachRecommendationsRouter = express.Router();
@@ -76,6 +77,49 @@ coachRecommendationsRouter.post("/", async (req, res) => {
     return res.status(500).json({
       success: false,
       error: err?.message || "Failed to add recommendation",
+    });
+  }
+});
+coachRecommendationsRouter.post("/invite", requireCoach, async (req, res) => {
+  const { email, coachProfileUrl, name = "", message = "" } = req.body;
+
+  if (!coachProfileUrl || !email)
+    return res
+      .status(400)
+      .json({ success: false, error: "Missing email or coachProfileUrl." });
+
+  if (email === req?.user?.email) {
+    return res
+      .status(400)
+      .json({ success: false, error: "You cannot invite yourself." });
+  }
+  try {
+    const recommended = await sendRecommendationInviteEmail({
+      coachName: req.user.displayName,
+      email,
+      coachProfileUrl,
+      name,
+      message,
+    });
+
+    if (recommended) {
+      return res.status(200).json({
+        success: true,
+        message: "Recommendation invite sent successfully",
+      });
+    } else {
+      return res
+        .status(400)
+        .json({
+          success: false,
+          error: "Failed to send recommendation invite",
+        });
+    }
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({
+      success: false,
+      error: err?.message || "Failed to send recommendation invite",
     });
   }
 });

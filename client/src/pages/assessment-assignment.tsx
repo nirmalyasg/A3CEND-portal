@@ -148,6 +148,8 @@ export default function AssessmentAssignmentPage() {
     queryKey: [`/api/assessment-reports/realtime/${assignmentId}`],
     enabled: !isNaN(assignmentId) && (activeTab === "report" || !!assignmentResponse?.data?.report),
   });
+
+  console.log("Report response:", reportResponse)
   
   const assignment = assignmentResponse?.data;
   // Check if there's a self-assessment response (also must be unconditional)
@@ -288,6 +290,8 @@ export default function AssessmentAssignmentPage() {
     },
   });
 
+
+  
   // Handle actions for respondent management
   const handleSendReminder = (respondentId: number) => {
     sendReminderMutation.mutate(respondentId);
@@ -645,6 +649,7 @@ export default function AssessmentAssignmentPage() {
                     report={reportResponse.data.reportData} 
                     onDownload={handleDownloadReport}
                     isDownloading={downloadReportMutation.isPending}
+                    reportId={reportResponse.data?.id}
                   />
                 </>
               ) : isAssessmentCompleted ? (

@@ -1,6 +1,10 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -175,6 +179,7 @@ import {
   Send,
   MessageSquare,
   Camera,
+  ChevronDown,
 } from "lucide-react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { AssessmentsList } from "@/pages/assessments-page";
@@ -563,6 +568,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
   showAction = true,
 }) => {
   const contactRef = useRef<HTMLDivElement>(null);
+  const recommendationRef = useRef<HTMLDivElement>(null);
 
   // Reference for file input
   const fileInputRef = React.useRef<HTMLInputElement>(null);
@@ -573,7 +579,8 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
   const coverImageInputRef = React.useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const [publicView, setPublicView] = useState(!showAction);
-
+  const [searchParams] = useSearchParams();
+  const showRecommendSection = searchParams.get("recommend") === "true";
   // States for leads form
   const [leadForm, setLeadForm] = useState({
     name: "",
@@ -593,6 +600,12 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
   const scrollToSection = (ref: React.RefObject<HTMLDivElement>) => {
     ref.current?.scrollIntoView({ behavior: "smooth" });
   };
+
+  useEffect(() => {
+    if (showRecommendSection) {
+      scrollToSection(recommendationRef);
+    }
+  }, [showRecommendSection]);
   const { data, error, refetch } = useQuery<
     ApiResponse<{ success: boolean; data: Record<string, any>[] | null }>
   >({
@@ -1854,7 +1867,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
  */}
 
           {/* Recommendations Section */}
-          <Card>
+          <Card ref={recommendationRef}>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <ThumbsUp className="h-5 w-5 text-primary" />
@@ -1871,58 +1884,64 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
               )}
 
               {/* Existing Recommendations */}
-              <div className="space-y-4">
-                {recommendations && recommendations.data?.length > 0 ? (
-                  recommendations.data.map((rec: any, index: number) => (
-                    <div key={index} className="border rounded-lg p-4">
-                      <div className="flex items-start gap-3">
-                        <Avatar className="h-10 w-10">
-                          <AvatarFallback className="bg-primary/10 text-primary">
-                            {rec.name?.charAt(0) || "U"}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="flex-1">
-                          <div className="flex justify-between gap-2">
-                            <div className="flex items-center gap-2 mb-1">
-                              <h4 className="font-medium">{rec.name}</h4>
-                              {rec.title && (
-                                <span className="text-sm text-muted-foreground">
-                                  • {rec.title}
-                                </span>
-                              )}
-                            </div>
-                            <div>
-                              <Badge variant="outline" className="text-xs">
-                                {getRelativeTime(rec.updatedAt)}
-                              </Badge>
+              <div>{recommendations && recommendations?.data?.length > 0 ? (
+                <Accordion type="single" collapsible className="w-full"  >
+                  <AccordionItem value="recommendations">
+                    <AccordionTrigger className="text-lg font-semibold">
+                      Recommendations ({recommendations?.data?.length||''})
+                    </AccordionTrigger>
+                    <AccordionContent>
+                      <div className="space-y-4 mt-4">
+                        {recommendations.data.map((rec: any, index: number) => (
+                          <div key={index} className="border rounded-lg p-4">
+                            <div className="flex items-start gap-3">
+                              <Avatar className="h-10 w-10">
+                                <AvatarFallback className="bg-primary/10 text-primary">
+                                  {rec.name?.charAt(0) || "U"}
+                                </AvatarFallback>
+                              </Avatar>
+                              <div className="flex-1">
+                                <div className="flex justify-between gap-2">
+                                  <div className="flex items-center gap-2 mb-1">
+                                    <h4 className="font-medium">{rec.name}</h4>
+                                    {rec.title && (
+                                      <span className="text-sm text-muted-foreground">
+                                        • {rec.title}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <Badge variant="outline" className="text-xs">
+                                    {getRelativeTime(rec.updatedAt)}
+                                  </Badge>
+                                </div>
+                                {rec.company && (
+                                  <p className="text-sm text-muted-foreground mb-2">
+                                    {rec.company}
+                                  </p>
+                                )}
+                                <p className="text-sm mb-2">{rec.recommendation}</p>
+                                {rec.relationship && (
+                                  <Badge variant="outline" className="text-xs">
+                                    {rec.relationship}
+                                  </Badge>
+                                )}
+                              </div>
                             </div>
                           </div>
-                          {rec.company && (
-                            <p className="text-sm text-muted-foreground mb-2">
-                              {rec.company}
-                            </p>
-                          )}
-                          <p className="text-sm mb-2">{rec.recommendation}</p>
-                          {rec.relationship && (
-                            <Badge variant="outline" className="text-xs">
-                              {rec.relationship}
-                            </Badge>
-                          )}
-                        </div>
+                        ))}
                       </div>
-                    </div>
-                  ))
-                ) : (
-                  <div className="text-center py-8 border border-dashed rounded-lg">
-                    <ThumbsUp className="h-12 w-12 mx-auto text-slate-300 mb-2" />
-                    <p className="text-muted-foreground">
-                      No recommendations yet
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      Be the first to recommend this coach
-                    </p>
-                  </div>
-                )}
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
+              ) : (
+                <div className="text-center py-8 border border-dashed rounded-lg mt-4">
+                  <ThumbsUp className="h-12 w-12 mx-auto text-slate-300 mb-2" />
+                  <p className="text-muted-foreground">No recommendations yet</p>
+                  <p className="text-sm text-muted-foreground">
+                    Be the first to recommend this coach
+                  </p>
+                </div>
+              )}
               </div>
             </CardContent>
           </Card>
@@ -1974,29 +1993,44 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
                   </div>
                 </div>
               ) : (
-                <div className="space-y-4">
-                  <h4 className="font-medium">Recent Leads</h4>
+                <div>
                   {data && data?.data?.length > 0 ? (
-                    <div className="space-y-3">
-                      {data.data.map((lead: any, index: number) => (
-                        <div key={index} className="border rounded-lg p-4">
-                          <div className="flex justify-between items-start mb-2">
-                            <div>
-                              <h5 className="font-medium">{lead.name}</h5>
-                              <p className="text-sm text-muted-foreground">
-                                {lead.email}
-                              </p>
-                            </div>
-                            <Badge variant="outline" className="text-xs">
-                              {getRelativeTime(lead.updatedAt)}
-                            </Badge>
+                    <Accordion
+                      type="single"
+                      collapsible
+                      className="w-full"
+                     >
+                      <AccordionItem value="leads">
+                        <AccordionTrigger className="text-lg font-semibold">
+                          Recent Leads ({data.data.length||''})
+                        </AccordionTrigger>
+                        <AccordionContent>
+                          <div className="space-y-3 mt-4">
+                            {data.data.map((lead: any, index: number) => (
+                              <div
+                                key={index}
+                                className="border rounded-lg p-4"
+                              >
+                                <div className="flex justify-between items-start mb-2">
+                                  <div>
+                                    <h5 className="font-medium">{lead.name}</h5>
+                                    <p className="text-sm text-muted-foreground">
+                                      {lead.email}
+                                    </p>
+                                  </div>
+                                  <Badge variant="outline" className="text-xs">
+                                    {getRelativeTime(lead.updatedAt)}
+                                  </Badge>
+                                </div>
+                                <p className="text-sm">{lead.message}</p>
+                              </div>
+                            ))}
                           </div>
-                          <p className="text-sm">{lead.message}</p>
-                        </div>
-                      ))}
-                    </div>
+                        </AccordionContent>
+                      </AccordionItem>
+                    </Accordion>
                   ) : (
-                    <div className="text-center py-8 border border-dashed rounded-lg">
+                    <div className="text-center py-8 border border-dashed rounded-lg mt-4">
                       <Users className="h-12 w-12 mx-auto text-slate-300 mb-2" />
                       <p className="text-muted-foreground">No leads yet</p>
                       <p className="text-sm text-muted-foreground">
@@ -2018,9 +2052,9 @@ export const RecommendationForm = ({
   coachId,
 }: {
   refetchRecommendations?: () => void;
-  coachId?:number
+  coachId?: number;
 }) => {
-  const {toast} = useToast()
+  const { toast } = useToast();
   const [recommending, setRecommending] = useState(false);
 
   // States for recommendations
@@ -2339,6 +2373,166 @@ Invite Learner
     </Dialog>
   );
 }
+export function RecommendationInvite({
+  coachProfile,
+}: {
+  coachProfile: CoachProfile | null;
+}) {
+  const coachId = coachProfile?.id;
+
+  const InviteSchema = z.object({
+    email: z.string().email(),
+    name: z.string(),
+    message: z.string().optional(),
+  });
+
+  type InviteFormValues = z.infer<typeof InviteSchema>;
+  const [open, setOpen] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const { toast } = useToast();
+  const form = useForm<InviteFormValues>({
+    resolver: zodResolver(InviteSchema),
+    defaultValues: {
+      email: "",
+      name: "",
+      message: "",
+    },
+  });
+
+  const onSubmit = async (data: InviteFormValues) => {
+    try {
+      if (data.email === coachProfile?.email) {
+        form.setError("email", {
+          message: "You can't invite yourself",
+        });
+        return;
+      }
+      setIsSending(true);
+      const profileUrl = `${window.location.origin}/view/coach/${encode(coachProfile.id || "")}?recommend=true`;
+      const res = await fetch("/api/coach-recommendations/invite", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          ...data,
+          coachId,
+          coachProfileUrl: profileUrl,
+          coachName: coachProfile?.name || "",
+        }),
+      });
+
+      const inviteData = await res.json();
+      if (res.ok) {
+        setOpen(false);
+        form.reset();
+        if (inviteData.success) {
+          toast({
+            title: "Invite Sent",
+            description: inviteData?.message || "",
+            variant: "default",
+          });
+        } else {
+          toast({
+            title: "Failed to send invite",
+            description: inviteData?.error || "",
+            variant: "destructive",
+          });
+        }
+      } else {
+        toast({
+          title: "Failed to send invite",
+          description: inviteData?.error || inviteData?.error || "",
+          variant: "destructive",
+        });
+        console.error("Failed to send invite");
+      }
+    } catch (error) {
+      console.log(error);
+      toast({
+        title: "Error",
+        description: "Failed to send invite",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        {/* <Button className="bg-white border-[#fa6793]/30 text-[#fa6793] hover:bg-[#fa6793]/5">
+          <Mail className="h-4 w-4" />
+Invite Learner
+        </Button> */}
+        <Card className="border-[#04aac4]/10 hover:border-[#04aac4]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#04aac4]/5">
+          <CardContent className="p-4 flex items-center">
+            <div className="h-12 w-12 rounded-full bg-[#04aac4]/10 flex items-center justify-center mr-4">
+              <ThumbsUp className="h-6 w-6 text-[#04aac4]" />
+            </div>
+            <div>
+              <h3 className="font-medium mb-1">Ask For Recommendation</h3>
+              <p className="text-sm text-muted-foreground">
+                Invite someone to recommend you
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Invite for Recommendation</DialogTitle>
+        </DialogHeader>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Email</FormLabel>
+                  <FormControl>
+                    <Input placeholder="name@example.com" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Name" {...field} />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="message"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Message (optional)</FormLabel>
+                  <FormControl>
+                    <Textarea placeholder="Write a short message…" {...field} />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+            <Button type="submit" className="w-full">
+              Send Invite
+              {isSending && <LoadingSpinner className="ml-2" />}
+            </Button>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 const ActiveLearners = ({
   users,
@@ -2561,6 +2755,7 @@ const DashboardTab: React.FC<{
         <CardContent>
           <div className="grid grid-cols-1 gap-4">
             <InviteLearner coachProfile={coachProfile} />
+            <RecommendationInvite coachProfile={coachProfile} />
 
             <Card
               className="border-[#fa6793]/10 hover:border-[#fa6793]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#fa6793]/5"

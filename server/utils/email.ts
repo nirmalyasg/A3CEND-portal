@@ -720,17 +720,67 @@ export const sendInviteEmailToCoachee = async ({
       ? ` <p style="font-size: 12px; color: #666; margin-top: 5px;">Or copy this link: <a href="${inviteLink}" style="color: #0f766e; word-break: break-all;">${inviteLink}</a></p>`
       : "";
 
-  const emailSubject = `Coach ${coachName} invited you to join the A3cend portal`;
-  const textContent = `Coach ${coachName} invited you to join the A3cend portal.\nAccept your invitation: ${inviteLink}`;
+  const emailSubject = `Coach ${coachName} has invited you to join the A3cend portal`;
+  const textContent = `Coach ${coachName} has invited you to join the A3cend portal.\nAccept your invitation: ${inviteLink}`;
   const htmlContent = emailContentTemplate.layoutTemplate(`
                                                      <p>Hello${name ? ` ${name}` : ""},</p>
-                                                     <p><strong>Coach ${coachName}</strong> invited you to join the A3cend portal.</p>
+                                                     <p><strong>Coach ${coachName}</strong> has invited you to join the A3cend portal.</p>
                                                      ${message ? `<p>Message from coach: <em>${message}</em></p>` : ""}
 
 
                                                      <div style="margin-top: 15px; display: flex; flex; flex-direction:column; justify-items:center; align-items: center;">
                                                        <a href="${inviteLink}" style="display: inline-block; background-color: #0f766e; color: white; padding: 10px 15px; text-decoration: none; border-radius: 4px; font-weight: bold;">
                                                          Accept Invite
+                                                       </a>
+
+                                                         ${linkHtml}
+
+                                                     </div>
+                                                   `);
+
+  const emailTo = email;
+  const EMAIL_FROM = process.env.NO_REPLY_EMAIL || "noreply@a3cend.com";
+
+  const emailPayload = {
+    to: emailTo,
+    from: { name: "A3cend Portal", email: EMAIL_FROM },
+    subject: emailSubject,
+    text: textContent,
+    html: htmlContent,
+  };
+
+  return await sendEmail(emailPayload);
+};
+export const sendRecommendationInviteEmail = async ({
+  coachName,
+  coachProfileUrl,
+  email,
+  name,
+  message,
+}:{
+  coachName: string;
+  coachProfileUrl: string;
+  email: string;
+  name: string;
+  message: string
+}) => {
+  // convertDevUrltoProdUrl(`${baseUrl}/learner/invite/${inviteId}`);
+  const linkHtml =
+    process.env.NODE_ENV !== "development"
+      ? ` <p style="font-size: 12px; color: #666; margin-top: 5px;">Or copy this link: <a href="${coachProfileUrl}" style="color: #0f766e; word-break: break-all;">${coachProfileUrl}</a></p>`
+      : "";
+
+  const emailSubject = `${coachName} has invited you to recommend him.`;
+  const textContent = `${coachName} has invited you to recommend him on the A3cend portal.\nYour feedback will help highlight his strengths and contributions. Write a recommendation: ${coachProfileUrl}`;
+  const htmlContent = emailContentTemplate.layoutTemplate(`
+                                                     <p>Hello${name ? ` ${name}` : ""},</p>
+                                                     <p><strong>${coachName}</strong> has invited you to recommend him on the A3cend portal. Your feedback will help highlight his strengths and contributions.</p>
+                                                     ${message ? `<p>Message from ${coachName}: <em>${message}</em></p>` : ""}
+
+
+                                                     <div style="margin-top: 15px; display: flex; flex; flex-direction:column; justify-items:center; align-items: center;">
+                                                       <a href="${coachProfileUrl}" style="display: inline-block; background-color: #0f766e; color: white; padding: 10px 15px; text-decoration: none; border-radius: 4px; font-weight: bold;">
+                                                         Write a recommendation
                                                        </a>
 
                                                          ${linkHtml}
