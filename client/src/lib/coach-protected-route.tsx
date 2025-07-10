@@ -1,43 +1,54 @@
 import { useAuth } from "@/hooks/use-auth";
-import { Loader2 } from "lucide-react";
-import { Navigate, useLocation } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useLocation } from "wouter";
+import { useEffect } from "react";
 
-interface ProtectedRouteProps {
+interface CoachProtectedRouteProps {
   children: React.ReactNode;
 }
 
-export function CoachProtectedRoute({ children }: ProtectedRouteProps) {
-  // States to manage auth context readiness
-  const [authRetries, setAuthRetries] = useState(0);
-  const location = useLocation();
+export function CoachProtectedRoute({ children }: CoachProtectedRouteProps) {
+  const { user, loading } = useAuth();
+  const [, navigate] = useLocation();
 
-  // This is safe since it's at the top level of the component
-  let authUser = null;
-  let authLoading = true;
-  let authContextError = false;
+  useEffect(() => {
+    if (!loading && user) {
+      // Check if user is coach or admin
+      const isCoachOrAdmin = user.userType === 'coach' || user.isAdmin;
+      
+      if (!isCoachOrAdmin) {
+        navigate('/');
+      }
+    }
+  }, [user, loading, navigate]);
 
-  try {
-    // Attempt to use the auth hook at the component's top level
-    const auth = useAuth();
-    authUser = auth.user;
-    authLoading = auth.isLoading;
-  } catch (error) {
-    console.error("Error using auth hook:", error);
-    authContextError = true;
-  }
-  if (authLoading) {
+  // Show loading while checking auth
+  if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="h-8 w-8 animate-spin text-border" />
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
       </div>
     );
   }
-    // If user is not an admin, redirect to unauthorized page
-   if (authUser?.userType !== "coach"){
-     return <Navigate to="/" replace state={{ from: location }} />;
-   }
 
-  // User is authenticated, render children
+  // Redirect if not authenticated
+  if (!user) {
+    navigate('/auth');
+    return null;
+  }
+
+  // Check if user is coach or admin
+  const isCoachOrAdmin = user.userType === 'coach' || user.isAdmin;
+  
+  if (!isCoachOrAdmin) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <h2 className="text-xl font-semibold mb-2">Access Denied</h2>
+          <p className="text-gray-600">You need coach or admin permissions to access this page.</p>
+        </div>
+      </div>
+    );
+  }
+
   return <>{children}</>;
 }

@@ -126,6 +126,7 @@ import AvatarSimulatorDashboard from "@/pages/avatar-simulator/dashboard/page";
 import LearnerInvitedPage from "@/pages/learner-invited-page";
 import ViewCoachProfilePage from "@/pages/view-coach-profile";
 import { LearnerProtectedRoute } from "./lib/learner-protected-route";
+import { CoachProtectedRoute } from "./lib/coach-protected-route";
 function AppRoutes() {
   // Removed debug log
 
@@ -565,7 +566,9 @@ function AppRoutes() {
         path="/coach-engagements"
         element={
           <ProtectedRoute>
-            <CoachEngagementManagement />
+            <CoachProtectedRoute>
+              <CoachEngagementManagement />
+            </CoachProtectedRoute>
           </ProtectedRoute>
         }
       />

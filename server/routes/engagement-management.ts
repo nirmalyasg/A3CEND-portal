@@ -17,7 +17,7 @@ const router = express.Router();
 // ===================================
 
 // Get all client companies
-router.get("/client-companies", requireAuth, async (req, res) => {
+router.get("/client-companies", requireCoach, async (req, res) => {
   try {
     const companies = await storage.getAllClientCompanies();
     res.json(companies);
@@ -28,7 +28,7 @@ router.get("/client-companies", requireAuth, async (req, res) => {
 });
 
 // Get specific client company
-router.get("/client-companies/:id", requireAuth, async (req, res) => {
+router.get("/client-companies/:id", requireCoach, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     const company = await storage.getClientCompany(id);
@@ -43,7 +43,7 @@ router.get("/client-companies/:id", requireAuth, async (req, res) => {
 });
 
 // Create new client company
-router.post("/client-companies", requireAuth, async (req, res) => {
+router.post("/client-companies", requireCoach, async (req, res) => {
   try {
     const validatedData = insertClientCompanyBasicSchema.parse(req.body);
     const company = await storage.createClientCompany(validatedData);
@@ -58,7 +58,7 @@ router.post("/client-companies", requireAuth, async (req, res) => {
 });
 
 // Update client company
-router.put("/client-companies/:id", requireAuth, async (req, res) => {
+router.put("/client-companies/:id", requireCoach, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     const validatedData = insertClientCompanySchema.partial().parse(req.body);
@@ -74,7 +74,7 @@ router.put("/client-companies/:id", requireAuth, async (req, res) => {
 });
 
 // Delete client company
-router.delete("/client-companies/:id", requireAuth, async (req, res) => {
+router.delete("/client-companies/:id", requireCoach, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     await storage.deleteClientCompany(id);
@@ -90,7 +90,7 @@ router.delete("/client-companies/:id", requireAuth, async (req, res) => {
 // ===================================
 
 // Get all engagements
-router.get("/engagements", requireAuth, async (req, res) => {
+router.get("/engagements", requireCoach, async (req, res) => {
   try {
     const engagements = await storage.getAllEngagements();
     res.json(engagements);
@@ -101,7 +101,7 @@ router.get("/engagements", requireAuth, async (req, res) => {
 });
 
 // Get coach-specific engagements
-router.get("/engagements/coach/:coachId", requireAuth, async (req, res) => {
+router.get("/engagements/coach/:coachId", requireCoach, async (req, res) => {
   try {
     const coachId = parseInt(req.params.coachId);
     const engagements = await storage.getCoachEngagements(coachId);
@@ -113,7 +113,7 @@ router.get("/engagements/coach/:coachId", requireAuth, async (req, res) => {
 });
 
 // Get specific engagement
-router.get("/engagements/:id", requireAuth, async (req, res) => {
+router.get("/engagements/:id", requireCoach, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     const engagement = await storage.getEngagement(id);
@@ -128,7 +128,7 @@ router.get("/engagements/:id", requireAuth, async (req, res) => {
 });
 
 // Create new engagement
-router.post("/engagements", requireAuth, async (req, res) => {
+router.post("/engagements", requireCoach, async (req, res) => {
   try {
     const validatedData = insertEngagementSchema.parse(req.body);
     const engagement = await storage.createEngagement(validatedData);
@@ -143,7 +143,7 @@ router.post("/engagements", requireAuth, async (req, res) => {
 });
 
 // Update engagement
-router.put("/engagements/:id", requireAuth, async (req, res) => {
+router.put("/engagements/:id", requireCoach, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     const validatedData = insertEngagementSchema.partial().parse(req.body);
@@ -159,7 +159,7 @@ router.put("/engagements/:id", requireAuth, async (req, res) => {
 });
 
 // Delete engagement
-router.delete("/engagements/:id", requireAuth, async (req, res) => {
+router.delete("/engagements/:id", requireCoach, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     await storage.deleteEngagement(id);
@@ -175,7 +175,7 @@ router.delete("/engagements/:id", requireAuth, async (req, res) => {
 // ===================================
 
 // Get coachees for specific engagement
-router.get("/engagements/:id/coachees", requireAuth, async (req, res) => {
+router.get("/engagements/:id/coachees", requireCoach, async (req, res) => {
   try {
     const engagementId = parseInt(req.params.id);
     const coachees = await storage.getEngagementCoachees(engagementId);
@@ -187,7 +187,7 @@ router.get("/engagements/:id/coachees", requireAuth, async (req, res) => {
 });
 
 // Add coachee to engagement
-router.post("/engagements/:id/coachees", requireAuth, async (req, res) => {
+router.post("/engagements/:id/coachees", requireCoach, async (req, res) => {
   try {
     const engagementId = parseInt(req.params.id);
     const validatedData = insertEngagementCoacheeSchema.parse({
@@ -206,7 +206,7 @@ router.post("/engagements/:id/coachees", requireAuth, async (req, res) => {
 });
 
 // Update engagement coachee
-router.put("/engagement-coachees/:id", requireAuth, async (req, res) => {
+router.put("/engagement-coachees/:id", requireCoach, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     const validatedData = insertEngagementCoacheeSchema.partial().parse(req.body);
@@ -222,7 +222,7 @@ router.put("/engagement-coachees/:id", requireAuth, async (req, res) => {
 });
 
 // Remove coachee from engagement
-router.delete("/engagement-coachees/:id", requireAuth, async (req, res) => {
+router.delete("/engagement-coachees/:id", requireCoach, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     await storage.deleteEngagementCoachee(id);
@@ -238,7 +238,7 @@ router.delete("/engagement-coachees/:id", requireAuth, async (req, res) => {
 // ===================================
 
 // Get invoices for specific engagement
-router.get("/engagements/:id/invoices", requireAuth, async (req, res) => {
+router.get("/engagements/:id/invoices", requireCoach, async (req, res) => {
   try {
     const engagementId = parseInt(req.params.id);
     const invoices = await storage.getEngagementInvoices(engagementId);
@@ -250,7 +250,7 @@ router.get("/engagements/:id/invoices", requireAuth, async (req, res) => {
 });
 
 // Get all invoices
-router.get("/invoices", requireAuth, async (req, res) => {
+router.get("/invoices", requireCoach, async (req, res) => {
   try {
     const invoices = await storage.getAllEngagementInvoices();
     res.json(invoices);
@@ -261,7 +261,7 @@ router.get("/invoices", requireAuth, async (req, res) => {
 });
 
 // Create new invoice
-router.post("/engagements/:id/invoices", requireAuth, async (req, res) => {
+router.post("/engagements/:id/invoices", requireCoach, async (req, res) => {
   try {
     const engagementId = parseInt(req.params.id);
     const validatedData = insertEngagementInvoiceSchema.parse({
@@ -280,7 +280,7 @@ router.post("/engagements/:id/invoices", requireAuth, async (req, res) => {
 });
 
 // Update invoice
-router.put("/invoices/:id", requireAuth, async (req, res) => {
+router.put("/invoices/:id", requireCoach, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     const validatedData = insertEngagementInvoiceSchema.partial().parse(req.body);
@@ -296,7 +296,7 @@ router.put("/invoices/:id", requireAuth, async (req, res) => {
 });
 
 // Delete invoice
-router.delete("/invoices/:id", requireAuth, async (req, res) => {
+router.delete("/invoices/:id", requireCoach, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     await storage.deleteEngagementInvoice(id);
