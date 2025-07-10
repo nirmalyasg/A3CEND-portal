@@ -13,7 +13,7 @@ import {
 import { db } from "../db";
 import { eq, sql } from "drizzle-orm";
 import { getBaseUrl } from "../utils/url-helper";
-import { sendAssessmentAssignedEmailToCoachee } from "../utils/email";
+import { sendAssessmentAssignedEmailToCoachee,sendReportSharedEmailToCoach } from "../utils/email";
 
 export const assessment360Router = Router();
 
@@ -1869,6 +1869,7 @@ assessment360Router.post(
   async (req: Request, res: Response) => {
     try {
       const assignmentId = parseInt(req.params.id);
+      const share = req.query?.share === "true";
       const assignment = await storage.getAssessmentAssignment(assignmentId);
 
       if (!assignment) {
@@ -1890,7 +1891,12 @@ assessment360Router.post(
         });
       }
 
-      const report = await storage.generateAssessmentReport(assignmentId);
+      const report = await storage.generateAssessmentReport(assignmentId,share);
+      // if(share){
+      //   await sendReportSharedEmailToCoach(req.user?.displayName,
+                                           
+      //                                     )
+      // }
       res.json({ success: true, data: report });
     } catch (error) {
       console.error("Error generating assessment report:", error);

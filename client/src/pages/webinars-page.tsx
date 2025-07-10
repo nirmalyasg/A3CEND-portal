@@ -8,22 +8,70 @@ import { useToast } from "@/hooks/use-toast";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
-import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  CardFooter,
+} from "@/components/ui/card";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Loader2, Plus, Calendar, Clock, Users, Lightbulb, Filter, Trash2, Edit, Video } from "lucide-react";
+import {
+  Loader2,
+  Plus,
+  Calendar,
+  Clock,
+  Users,
+  Lightbulb,
+  Filter,
+  Trash2,
+  Edit,
+  Video,
+} from "lucide-react";
 import { format } from "date-fns";
 import { z } from "zod";
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { MultiSelect, type Option } from "@/components/ui/multi-select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { formatDateForDateTimeInput, parseDateFromDateTimeInput, formatISTDateTime, convertToIST } from "@shared/timezone";
+import {
+  formatDateForDateTimeInput,
+  parseDateFromDateTimeInput,
+  formatISTDateTime,
+  convertToIST,
+} from "@shared/timezone";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -45,8 +93,6 @@ interface LearningPathComponents {
   coachingTopics: any[];
 }
 
-
-
 interface EmployeeOption {
   value: string;
   label: string;
@@ -58,15 +104,14 @@ interface CohortOption {
 }
 
 // Define the webinar format and meeting type as constant types
-type WebinarFormat = typeof WEBINAR_FORMATS[number];
-type MeetingType = typeof MEETING_TYPES[number];
+type WebinarFormat = (typeof WEBINAR_FORMATS)[number];
+type MeetingType = (typeof MEETING_TYPES)[number];
 
 // Create the extended schema with proper typing
 const createWebinarSchema = insertWebinarSchema.extend({
   format: z.enum(WEBINAR_FORMATS),
   meetingType: z.enum(MEETING_TYPES).default("teams"),
-  scheduledAt: z.string()
-    .min(1, "Scheduled date and time is required"),
+  scheduledAt: z.string().min(1, "Scheduled date and time is required"),
   attendees: z.array(z.string()).default([]),
   cohorts: z.array(z.string()).default([]),
   sendCalendarInvites: z.boolean().default(true),
@@ -75,7 +120,7 @@ const createWebinarSchema = insertWebinarSchema.extend({
   meetingId: z.string().nullable().optional(),
   meetingPassword: z.string().nullable().optional(),
   calendarEventId: z.string().nullable().optional(),
-  registrationDeadline: z.string().nullable().optional()
+  registrationDeadline: z.string().nullable().optional(),
 });
 
 export default function WebinarsPage() {
@@ -84,47 +129,67 @@ export default function WebinarsPage() {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<'all' | 'upcoming' | 'completed'>('all');
-  const [deletingWebinarId, setDeletingWebinarId] = useState<number | null>(null);
+  const [activeTab, setActiveTab] = useState<"all" | "upcoming" | "completed">(
+    "all",
+  );
+  const [deletingWebinarId, setDeletingWebinarId] = useState<number | null>(
+    null,
+  );
   const [isAlertDialogOpen, setIsAlertDialogOpen] = useState(false);
   const [editingWebinar, setEditingWebinar] = useState<Webinar | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
 
   // Query for all webinars (admin only)
-  const { data: webinarsResponse, isLoading: isLoadingAllWebinars } = useQuery<{ success: boolean, data: Webinar[] }>({
+  const { data: webinarsResponse, isLoading: isLoadingAllWebinars } = useQuery<{
+    success: boolean;
+    data: Webinar[];
+  }>({
     queryKey: ["/api/webinars"],
     enabled: user?.isAdmin,
   });
-  
+
   // Extract the webinars array from the response
   const allWebinars = useMemo(() => {
     if (!webinarsResponse) return [];
     // Handle both formats: direct array or { success: true, data: [] }
-    return Array.isArray(webinarsResponse) ? webinarsResponse : 
-           (webinarsResponse.success && webinarsResponse.data ? webinarsResponse.data : []);
+    return Array.isArray(webinarsResponse)
+      ? webinarsResponse
+      : webinarsResponse.success && webinarsResponse.data
+        ? webinarsResponse.data
+        : [];
   }, [webinarsResponse]);
 
   // For regular users, get webinars from their learning paths
-  const { data: learningPathComponents, isLoading: isLoadingComponents, error: componentsError } = useQuery<LearningPathComponents>({
+  const {
+    data: learningPathComponents,
+    isLoading: isLoadingComponents,
+    error: componentsError,
+  } = useQuery<LearningPathComponents>({
     queryKey: [`/api/learning-paths/components/${user?.id}`],
     enabled: !user?.isAdmin && !!user?.id,
   });
-  
+
   // Debug learning path components
   useEffect(() => {
     console.log("Learning path components data:", learningPathComponents);
     if (componentsError) {
-      console.error("Error fetching learning path components:", componentsError);
+      console.error(
+        "Error fetching learning path components:",
+        componentsError,
+      );
     }
-    
+
     // Direct fetch for debugging
     if (!user?.isAdmin && user?.id) {
       fetch(`/api/learning-paths/components/${user?.id}`)
-        .then(res => {
+        .then((res) => {
           console.log("Learning path components fetch status:", res.status);
           if (!res.ok) {
-            console.error("Learning path components fetch failed:", res.statusText);
-            return res.text().then(text => {
+            console.error(
+              "Learning path components fetch failed:",
+              res.statusText,
+            );
+            return res.text().then((text) => {
               try {
                 return JSON.parse(text);
               } catch (e) {
@@ -134,32 +199,40 @@ export default function WebinarsPage() {
           }
           return res.json();
         })
-        .then(data => console.log("Learning path components fetch result:", data))
-        .catch(err => console.error("Learning path components fetch error:", err));
+        .then((data) =>
+          console.log("Learning path components fetch result:", data),
+        )
+        .catch((err) =>
+          console.error("Learning path components fetch error:", err),
+        );
     }
   }, [learningPathComponents, componentsError, user]);
 
   // Get direct webinar enrollments (for non-admin users)
-  const { data: enrollments, isLoading: isLoadingEnrollments, error: enrollmentsError } = useQuery<any[]>({
-    queryKey: ['/api/enrollments'],
+  const {
+    data: enrollments,
+    isLoading: isLoadingEnrollments,
+    error: enrollmentsError,
+  } = useQuery<any[]>({
+    queryKey: ["/api/enrollments"],
     enabled: !user?.isAdmin && !!user?.id,
   });
-  
+
   // Debug enrollments data
   useEffect(() => {
     console.log("Enrollments data:", enrollments);
     if (enrollmentsError) {
       console.error("Error fetching enrollments:", enrollmentsError);
     }
-    
+
     // Direct fetch for debugging
     if (!user?.isAdmin && user?.id) {
-      fetch('/api/enrollments')
-        .then(res => {
+      fetch("/api/enrollments")
+        .then((res) => {
           console.log("Enrollments fetch status:", res.status);
           if (!res.ok) {
             console.error("Enrollments fetch failed:", res.statusText);
-            return res.text().then(text => {
+            return res.text().then((text) => {
               try {
                 return JSON.parse(text);
               } catch (e) {
@@ -169,76 +242,89 @@ export default function WebinarsPage() {
           }
           return res.json();
         })
-        .then(data => console.log("Enrollments fetch result:", data))
-        .catch(err => console.error("Enrollments fetch error:", err));
+        .then((data) => console.log("Enrollments fetch result:", data))
+        .catch((err) => console.error("Enrollments fetch error:", err));
     }
   }, [enrollments, enrollmentsError, user]);
 
   // Query for skills and categories
   const { data: skills } = useQuery<Skill[]>({
-    queryKey: ['/api/skill-framework/skills'],
+    queryKey: ["/api/skill-framework/skills"],
   });
-  
+
   // Query for employees
   const { data: employees } = useQuery<any[]>({
-    queryKey: ['/api/employees'],
+    queryKey: ["/api/employees"],
     enabled: user?.isAdmin,
   });
-  
+
   // Query for cohorts
   const { data: cohorts } = useQuery<any[]>({
-    queryKey: ['/api/coach-cohorts'],
+    queryKey: ["/api/coach-cohorts"],
     enabled: user?.isAdmin,
   });
-  
+
   // Format employees for multi-select
   const employeeOptions: EmployeeOption[] = useMemo(() => {
     if (!employees) return [];
-    return employees.map(employee => ({
+    return employees.map((employee) => ({
       value: employee.id.toString(),
-      label: `${employee.firstName} ${employee.lastName} (${employee.jobTitle})`
+      label: `${employee.firstName} ${employee.lastName} (${employee.jobTitle})`,
     }));
   }, [employees]);
-  
+
   // Format cohorts for multi-select
   const cohortOptions: CohortOption[] = useMemo(() => {
     if (!cohorts) return [];
-    return cohorts.map(cohort => ({
+    return cohorts.map((cohort) => ({
       value: cohort.id.toString(),
-      label: cohort.name
+      label: cohort.name,
     }));
   }, [cohorts]);
 
   // Get unique categories and competency areas from skills
-  const categories = Array.from(new Set(skills?.map(skill => skill.category || '').filter(category => category !== '') || []));
+  const categories = Array.from(
+    new Set(
+      skills
+        ?.map((skill) => skill.category || "")
+        .filter((category) => category !== "") || [],
+    ),
+  );
   // Since competencyArea doesn't exist directly on the skill object, we create a placeholder
   const competencyAreas = ["Management", "Technical", "Leadership", "Business"];
 
   // Process webinar enrollments if available
-  const [enrollmentWebinarDetails, setEnrollmentWebinarDetails] = useState<any[]>([]);
-  
+  const [enrollmentWebinarDetails, setEnrollmentWebinarDetails] = useState<
+    any[]
+  >([]);
+
   useEffect(() => {
     if (!enrollments || !enrollments.length) return;
-    
+
     // Filter to get only webinar enrollments
-    const webinarEnrollments = enrollments.filter(enrollment => enrollment.type === 'webinar');
+    const webinarEnrollments = enrollments.filter(
+      (enrollment) => enrollment.type === "webinar",
+    );
     console.log("Webinar enrollments found:", webinarEnrollments);
-    
+
     // Fetch details for each enrolled webinar
     const fetchWebinarDetails = async () => {
       const webinarPromises = webinarEnrollments.map(async (enrollment) => {
         console.log("Processing enrollment:", enrollment);
-        
+
         // If webinar data is already included in the enrollment, use it
         if (enrollment.webinar && enrollment.webinar.title) {
           return enrollment.webinar;
         }
-        
+
         // Otherwise fetch the webinar data from the API
         try {
           const response = await fetch(`/api/webinars/${enrollment.webinarId}`);
           if (!response.ok) {
-            console.error(`Failed to fetch webinar ${enrollment.webinarId}:`, response.statusText);
+            console.error(
+              `Failed to fetch webinar ${enrollment.webinarId}:`,
+              response.statusText,
+            );
             return {
               id: enrollment.webinarId,
               title: `Webinar #${enrollment.webinarId}`, // Fallback title
@@ -250,30 +336,35 @@ export default function WebinarsPage() {
               enrollmentId: enrollment.id,
             };
           }
-          
+
           const webinarData = await response.json();
           console.log(`Fetched webinar ${enrollment.webinarId}:`, webinarData);
-          
+
           // Determine webinar status based on scheduled date
           const now = new Date();
           const scheduledAt = new Date(webinarData.scheduledAt);
-          const webinarEndTime = new Date(scheduledAt.getTime() + (webinarData.duration || 60) * 60 * 1000);
-          
+          const webinarEndTime = new Date(
+            scheduledAt.getTime() + (webinarData.duration || 60) * 60 * 1000,
+          );
+
           let status = "upcoming";
           if (scheduledAt <= now && now <= webinarEndTime) {
             status = "in-progress";
           } else if (now > webinarEndTime) {
             status = "completed";
           }
-          
+
           // Add the enrollment ID and status to the webinar data
           return {
             ...webinarData,
             enrollmentId: enrollment.id,
-            status
+            status,
           };
         } catch (error) {
-          console.error(`Error fetching webinar ${enrollment.webinarId}:`, error);
+          console.error(
+            `Error fetching webinar ${enrollment.webinarId}:`,
+            error,
+          );
           return {
             id: enrollment.webinarId,
             title: `Webinar #${enrollment.webinarId}`, // Fallback title
@@ -286,56 +377,59 @@ export default function WebinarsPage() {
           };
         }
       });
-      
+
       const fetchedWebinars = await Promise.all(webinarPromises);
       setEnrollmentWebinarDetails(fetchedWebinars.filter(Boolean));
     };
-    
+
     fetchWebinarDetails();
   }, [enrollments]);
-  
+
   // Use the appropriate webinars based on user type, combining both sources for regular users
-  const webinars = user?.isAdmin 
-    ? allWebinars 
-    : [...(learningPathComponents?.webinars || []), ...enrollmentWebinarDetails];
-    
+  const webinars = user?.isAdmin
+    ? allWebinars
+    : [
+        ...(learningPathComponents?.webinars || []),
+        ...enrollmentWebinarDetails,
+      ];
+
   // Make sure we have a unique set of webinars by ID
   const uniqueWebinars = useMemo(() => {
     if (!webinars || !webinars.length) return [];
-    
+
     // Use a Map to deduplicate by ID
     const webinarMap = new Map();
-    webinars.forEach(webinar => {
+    webinars.forEach((webinar) => {
       if (webinar && webinar.id) {
         webinarMap.set(webinar.id, webinar);
       }
     });
-    
+
     return Array.from(webinarMap.values());
   }, [webinars]);
-  
-  const isLoading = user?.isAdmin 
-    ? isLoadingAllWebinars 
-    : (isLoadingComponents || isLoadingEnrollments);
+
+  const isLoading = user?.isAdmin
+    ? isLoadingAllWebinars
+    : isLoadingComponents || isLoadingEnrollments;
 
   // Apply tab filter to webinars, using the uniqueWebinars set
-  const filteredWebinars = uniqueWebinars.filter(webinar => {
+  const filteredWebinars = uniqueWebinars.filter((webinar) => {
     // Filter by tab selection based on scheduled date
     const webinarDate = new Date(webinar.scheduledAt);
     const now = new Date();
-    
-    if (activeTab === 'upcoming' && webinarDate < now) {
+
+    if (activeTab === "upcoming" && webinarDate < now) {
       return false;
     }
-    if (activeTab === 'completed' && webinarDate >= now) {
+    if (activeTab === "completed" && webinarDate >= now) {
       return false;
     }
-    
+
     return true;
   });
 
   type WebinarFormData = z.infer<typeof createWebinarSchema>;
-  
+
   const form = useForm<WebinarFormData>({
     resolver: zodResolver(createWebinarSchema),
     defaultValues: {
@@ -361,39 +455,39 @@ export default function WebinarsPage() {
       isActive: true,
     },
   });
-  
+
   // Log form errors for debugging
   console.log("Form errors:", form.formState.errors);
 
   const createMutation = useMutation({
     mutationFn: async (data: WebinarFormData) => {
       // Convert string IDs to numbers for the API
-      const attendeeIds = data.attendees.map(id => parseInt(id));
-      const cohortIds = data.cohorts.map(id => parseInt(id));
-      
+      const attendeeIds = data.attendees.map((id) => parseInt(id));
+      const cohortIds = data.cohorts.map((id) => parseInt(id));
+
       // Parse the date from input and convert from IST to UTC for storage
       const parsedDate = parseDateFromDateTimeInput(data.scheduledAt, true);
       console.log("Creating webinar with IST date:", data.scheduledAt);
       console.log("Parsed and converted to UTC:", parsedDate);
       console.log("ISO string for API:", parsedDate.toISOString());
-      
+
       const postData = {
         ...data,
         attendees: attendeeIds,
         cohorts: cohortIds,
         scheduledAt: parsedDate.toISOString(),
       };
-      
+
       console.log("Full webinar creation payload:", postData);
-      
+
       const response = await fetch("/api/webinars", {
         method: "POST",
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
         },
-        body: JSON.stringify(postData)
+        body: JSON.stringify(postData),
       });
-      
+
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || "Failed to create webinar");
@@ -438,7 +532,7 @@ export default function WebinarsPage() {
       const response = await fetch(`/api/webinars/${webinarId}`, {
         method: "DELETE",
       });
-      
+
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || "Failed to delete webinar");
@@ -475,13 +569,18 @@ export default function WebinarsPage() {
             <p className="text-muted-foreground">
               {user?.isAdmin
                 ? "Schedule and manage live learning sessions"
-                : "All webinars assigned to you from learning paths and direct assignments"
-              }
+                : "All webinars assigned to you from learning paths and direct assignments"}
             </p>
           </div>
           <div className="flex gap-2">
             {!user?.isAdmin && (
-              <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as 'all' | 'upcoming' | 'completed')} className="mr-4">
+              <Tabs
+                value={activeTab}
+                onValueChange={(value) =>
+                  setActiveTab(value as "all" | "upcoming" | "completed")
+                }
+                className="mr-4"
+              >
                 <TabsList>
                   <TabsTrigger value="all">All</TabsTrigger>
                   <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
@@ -489,7 +588,6 @@ export default function WebinarsPage() {
                 </TabsList>
               </Tabs>
             )}
-
 
             {user?.isAdmin && (
               <Dialog open={open} onOpenChange={setOpen}>
@@ -499,20 +597,24 @@ export default function WebinarsPage() {
                     Create Webinar
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="max-w-2xl">
+                <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
                   <DialogHeader>
                     <DialogTitle>Schedule New Webinar</DialogTitle>
                   </DialogHeader>
                   <Form {...form}>
-                    <form 
+                    <form
                       onSubmit={(e) => {
                         console.log("Form submit event triggered");
                         form.handleSubmit((data) => {
-                          console.log("Form validation passed, calling onSubmit with data:", data);
+                          console.log(
+                            "Form validation passed, calling onSubmit with data:",
+                            data,
+                          );
                           onSubmit(data);
                         })(e);
-                      }} 
-                      className="space-y-4">
+                      }}
+                      className="space-y-4"
+                    >
                       <FormField
                         control={form.control}
                         name="title"
@@ -545,7 +647,10 @@ export default function WebinarsPage() {
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>Format</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <Select
+                              onValueChange={field.onChange}
+                              defaultValue={field.value}
+                            >
                               <FormControl>
                                 <SelectTrigger>
                                   <SelectValue placeholder="Select format" />
@@ -554,7 +659,8 @@ export default function WebinarsPage() {
                               <SelectContent>
                                 {WEBINAR_FORMATS.map((format) => (
                                   <SelectItem key={format} value={format}>
-                                    {format.charAt(0).toUpperCase() + format.slice(1)}
+                                    {format.charAt(0).toUpperCase() +
+                                      format.slice(1)}
                                   </SelectItem>
                                 ))}
                               </SelectContent>
@@ -573,15 +679,25 @@ export default function WebinarsPage() {
                               <Input
                                 type="datetime-local"
                                 {...field}
-                                value={field.value ? formatDateForDateTimeInput(new Date(field.value)) : ''}
+                                value={
+                                  field.value
+                                    ? formatDateForDateTimeInput(
+                                        new Date(field.value),
+                                      )
+                                    : ""
+                                }
                                 onChange={(e) => {
-                                  console.log("Selected datetime (IST):", e.target.value);
+                                  console.log(
+                                    "Selected datetime (IST):",
+                                    e.target.value,
+                                  );
                                   field.onChange(e.target.value);
                                 }}
                               />
                             </FormControl>
                             <FormDescription>
-                              Select the date and time when the webinar will occur
+                              Select the date and time when the webinar will
+                              occur
                             </FormDescription>
                             <FormMessage />
                           </FormItem>
@@ -597,7 +713,9 @@ export default function WebinarsPage() {
                               <Input
                                 type="number"
                                 {...field}
-                                onChange={(e) => field.onChange(parseInt(e.target.value))}
+                                onChange={(e) =>
+                                  field.onChange(parseInt(e.target.value))
+                                }
                               />
                             </FormControl>
                             <FormMessage />
@@ -605,14 +723,16 @@ export default function WebinarsPage() {
                         )}
                       />
 
-                      
                       <FormField
                         control={form.control}
                         name="meetingType"
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>Meeting Platform</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <Select
+                              onValueChange={field.onChange}
+                              defaultValue={field.value}
+                            >
                               <FormControl>
                                 <SelectTrigger>
                                   <SelectValue placeholder="Select meeting platform" />
@@ -630,7 +750,7 @@ export default function WebinarsPage() {
                           </FormItem>
                         )}
                       />
-                      
+
                       <FormField
                         control={form.control}
                         name="skillIds"
@@ -638,19 +758,26 @@ export default function WebinarsPage() {
                           <FormItem>
                             <FormLabel>Skills (Required)</FormLabel>
                             <FormControl>
-                              <Select 
+                              <Select
                                 onValueChange={(value) => {
                                   // Convert the value to a number and set it as an array
                                   field.onChange([parseInt(value)]);
-                                }} 
-                                value={field.value?.length ? field.value[0].toString() : "9"}
+                                }}
+                                value={
+                                  field.value?.length
+                                    ? field.value[0].toString()
+                                    : "9"
+                                }
                               >
                                 <SelectTrigger>
                                   <SelectValue placeholder="Select skill" />
                                 </SelectTrigger>
                                 <SelectContent>
                                   {skills?.map((skill) => (
-                                    <SelectItem key={skill.id} value={skill.id.toString()}>
+                                    <SelectItem
+                                      key={skill.id}
+                                      value={skill.id.toString()}
+                                    >
                                       {skill.name}
                                     </SelectItem>
                                   ))}
@@ -664,7 +791,7 @@ export default function WebinarsPage() {
                           </FormItem>
                         )}
                       />
-                      
+
                       <div className="space-y-2">
                         <FormLabel>Participants</FormLabel>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -677,11 +804,13 @@ export default function WebinarsPage() {
                                 <FormControl>
                                   <MultiSelect
                                     options={employeeOptions}
-                                    selected={employeeOptions.filter(option => 
-                                      field.value?.includes(option.value)
+                                    selected={employeeOptions.filter((option) =>
+                                      field.value?.includes(option.value),
                                     )}
                                     onChange={(selected) => {
-                                      field.onChange(selected.map(option => option.value));
+                                      field.onChange(
+                                        selected.map((option) => option.value),
+                                      );
                                     }}
                                     placeholder="Select employees..."
                                     className="min-h-10"
@@ -694,7 +823,7 @@ export default function WebinarsPage() {
                               </FormItem>
                             )}
                           />
-                          
+
                           <FormField
                             control={form.control}
                             name="cohorts"
@@ -704,11 +833,13 @@ export default function WebinarsPage() {
                                 <FormControl>
                                   <MultiSelect
                                     options={cohortOptions}
-                                    selected={cohortOptions.filter(option => 
-                                      field.value?.includes(option.value)
+                                    selected={cohortOptions.filter((option) =>
+                                      field.value?.includes(option.value),
                                     )}
                                     onChange={(selected) => {
-                                      field.onChange(selected.map(option => option.value));
+                                      field.onChange(
+                                        selected.map((option) => option.value),
+                                      );
                                     }}
                                     placeholder="Select cohorts..."
                                     className="min-h-10"
@@ -723,7 +854,7 @@ export default function WebinarsPage() {
                           />
                         </div>
                       </div>
-                      
+
                       <FormField
                         control={form.control}
                         name="sendCalendarInvites"
@@ -736,17 +867,16 @@ export default function WebinarsPage() {
                               />
                             </FormControl>
                             <div className="space-y-1 leading-none">
-                              <FormLabel>
-                                Send calendar invitations
-                              </FormLabel>
+                              <FormLabel>Send calendar invitations</FormLabel>
                               <FormDescription>
-                                Automatically send calendar invites with meeting link to all participants
+                                Automatically send calendar invites with meeting
+                                link to all participants
                               </FormDescription>
                             </div>
                           </FormItem>
                         )}
                       />
-                      
+
                       <Button type="submit" disabled={createMutation.isPending}>
                         {createMutation.isPending && (
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -770,16 +900,16 @@ export default function WebinarsPage() {
             <p className="text-muted-foreground">
               {user?.isAdmin
                 ? "No webinars have been created yet"
-                : "You don't have any webinars assigned to you"
-              }
+                : "You don't have any webinars assigned to you"}
             </p>
           </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2">
             {filteredWebinars.map((webinar) => {
-              const webinarSkills = skills?.filter(skill =>
-                webinar.skillIds?.includes(skill.id)
-              ) || [];
+              const webinarSkills =
+                skills?.filter((skill) =>
+                  webinar.skillIds?.includes(skill.id),
+                ) || [];
 
               return (
                 <Card
@@ -788,14 +918,20 @@ export default function WebinarsPage() {
                   onClick={() => navigate(`/webinars/${webinar.id}`)}
                 >
                   <div className="bg-[#04aac4] p-4 mb-2">
-                    <h3 className="text-lg font-semibold text-white truncate" title={webinar.title}>
+                    <h3
+                      className="text-lg font-semibold text-white truncate"
+                      title={webinar.title}
+                    >
                       {webinar.title}
                     </h3>
-                    <Badge 
-                      variant="outline" 
+                    <Badge
+                      variant="outline"
                       className="whitespace-nowrap max-w-[140px] truncate mt-2 bg-white text-[#04aac4] border-white"
                     >
-                      {webinar.format ? webinar.format.charAt(0).toUpperCase() + webinar.format.slice(1) : 'Webinar'}
+                      {webinar.format
+                        ? webinar.format.charAt(0).toUpperCase() +
+                          webinar.format.slice(1)
+                        : "Webinar"}
                     </Badge>
                   </div>
                   <CardHeader className="pt-2">
@@ -803,24 +939,24 @@ export default function WebinarsPage() {
                       <CardTitle className="sr-only">{webinar.title}</CardTitle>
                       <div className="flex items-center gap-2">
                         {webinar.scheduledAt && (
-                          <div 
+                          <div
                             className={`px-2 py-1 rounded-full text-xs font-medium ${
                               new Date(webinar.scheduledAt) < new Date()
-                                ? 'bg-green-100 text-green-800' 
-                                : 'bg-blue-100 text-blue-800'
+                                ? "bg-green-100 text-green-800"
+                                : "bg-blue-100 text-blue-800"
                             }`}
                           >
-                            {new Date(webinar.scheduledAt) < new Date() 
-                              ? 'Completed' 
-                              : 'Upcoming'}
+                            {new Date(webinar.scheduledAt) < new Date()
+                              ? "Completed"
+                              : "Upcoming"}
                           </div>
                         )}
                         {user?.isAdmin && (
                           <div className="flex items-center space-x-1">
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              className="h-8 w-8" 
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setEditingWebinar(webinar);
@@ -829,10 +965,10 @@ export default function WebinarsPage() {
                             >
                               <Edit className="h-4 w-4 text-blue-500" />
                             </Button>
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              className="h-8 w-8" 
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8"
                               onClick={(e) => handleDeleteClick(e, webinar.id)}
                             >
                               <Trash2 className="h-4 w-4 text-red-500" />
@@ -848,11 +984,18 @@ export default function WebinarsPage() {
                       <div className="flex items-center gap-4">
                         <div className="flex items-center text-sm">
                           <Calendar className="h-4 w-4 mr-2" />
-                          {format(convertToIST(new Date(webinar.scheduledAt)), "PPP")}
+                          {format(
+                            convertToIST(new Date(webinar.scheduledAt)),
+                            "PPP",
+                          )}
                         </div>
                         <div className="flex items-center text-sm">
                           <Clock className="h-4 w-4 mr-2" />
-                          {format(convertToIST(new Date(webinar.scheduledAt)), "p")} IST
+                          {format(
+                            convertToIST(new Date(webinar.scheduledAt)),
+                            "p",
+                          )}{" "}
+                          IST
                         </div>
                       </div>
                       <div className="flex items-center gap-4">
@@ -860,26 +1003,28 @@ export default function WebinarsPage() {
                           <Clock className="h-4 w-4 mr-2" />
                           {webinar.duration} minutes
                         </div>
-
                       </div>
                       <div className="text-sm">
-                        Format: {webinar.format.charAt(0).toUpperCase() + webinar.format.slice(1)}
+                        Format:{" "}
+                        {webinar.format.charAt(0).toUpperCase() +
+                          webinar.format.slice(1)}
                       </div>
-                      
+
                       {/* Join Meeting Button */}
-                      {webinar.meetingUrl && webinar.meetingUrl.trim() !== '' && (
-                        <Button 
-                          size="sm"
-                          className="w-full bg-green-600 hover:bg-green-700 mt-2"
-                          onClick={(e) => {
-                            e.stopPropagation(); // Prevent navigation to webinar details
-                            window.open(webinar.meetingUrl, '_blank');
-                          }}
-                        >
-                          <Video className="h-4 w-4 mr-2" />
-                          Join Meeting
-                        </Button>
-                      )}
+                      {webinar.meetingUrl &&
+                        webinar.meetingUrl.trim() !== "" && (
+                          <Button
+                            size="sm"
+                            className="w-full bg-green-600 hover:bg-green-700 mt-2"
+                            onClick={(e) => {
+                              e.stopPropagation(); // Prevent navigation to webinar details
+                              window.open(webinar.meetingUrl, "_blank");
+                            }}
+                          >
+                            <Video className="h-4 w-4 mr-2" />
+                            Join Meeting
+                          </Button>
+                        )}
                       {webinarSkills.length > 0 && (
                         <div>
                           <div className="flex items-center text-sm mb-2">
@@ -887,7 +1032,7 @@ export default function WebinarsPage() {
                             Skills covered:
                           </div>
                           <div className="flex flex-wrap gap-1">
-                            {webinarSkills.map(skill => (
+                            {webinarSkills.map((skill) => (
                               <Badge key={skill.id} variant="secondary">
                                 {skill.name}
                                 {skill.category && (
@@ -914,12 +1059,16 @@ export default function WebinarsPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Webinar</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete this webinar? This action cannot be undone and will remove all enrollments and associated data.
+              Are you sure you want to delete this webinar? This action cannot
+              be undone and will remove all enrollments and associated data.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={confirmDelete}>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={confirmDelete}
+            >
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -933,11 +1082,11 @@ export default function WebinarsPage() {
             <DialogHeader>
               <DialogTitle>Edit Webinar</DialogTitle>
             </DialogHeader>
-            <EditWebinarForm 
-              webinar={editingWebinar} 
-              skills={skills || []} 
+            <EditWebinarForm
+              webinar={editingWebinar}
+              skills={skills || []}
               employeeOptions={employeeOptions}
-              cohortOptions={cohortOptions} 
+              cohortOptions={cohortOptions}
               onSuccess={() => {
                 setEditDialogOpen(false);
                 queryClient.invalidateQueries({ queryKey: ["/api/webinars"] });
@@ -952,24 +1101,32 @@ export default function WebinarsPage() {
 }
 
 // Edit Webinar Form Component
-function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSuccess }: { 
-  webinar: Webinar; 
-  skills: Skill[]; 
+function EditWebinarForm({
+  webinar,
+  skills,
+  employeeOptions,
+  cohortOptions,
+  onSuccess,
+}: {
+  webinar: Webinar;
+  skills: Skill[];
   employeeOptions: EmployeeOption[];
   cohortOptions: CohortOption[];
   onSuccess: () => void;
 }) {
   const { toast } = useToast();
-  
-// Create webinar update schema based on create schema
+
+  // Create webinar update schema based on create schema
   const webinarUpdateSchema = createWebinarSchema.extend({
-    prerequisites: z.object({
-      requiredSkills: z.array(z.number()),
-      recommendedSkills: z.array(z.number()),
-      requiredLevel: z.number(),
-    }).optional(),
+    prerequisites: z
+      .object({
+        requiredSkills: z.array(z.number()),
+        recommendedSkills: z.array(z.number()),
+        requiredLevel: z.number(),
+      })
+      .optional(),
   });
-  
+
   type WebinarUpdateInput = z.infer<typeof webinarUpdateSchema>;
 
   // Format scheduled date for the form in IST with improved logging
@@ -981,8 +1138,9 @@ function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSu
   console.log("Formatted for input field (IST):", formattedScheduledDate);
 
   // Format attendees and cohorts for the form
-  const attendeeIds = webinar.attendees?.map(attendee => attendee.toString()) || [];
-  const cohortIds = webinar.cohorts?.map(cohort => cohort.toString()) || [];
+  const attendeeIds =
+    webinar.attendees?.map((attendee) => attendee.toString()) || [];
+  const cohortIds = webinar.cohorts?.map((cohort) => cohort.toString()) || [];
 
   const form = useForm<WebinarUpdateInput>({
     resolver: zodResolver(webinarUpdateSchema),
@@ -1013,40 +1171,46 @@ function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSu
   const updateMutation = useMutation({
     mutationFn: async (data: WebinarUpdateInput) => {
       // Convert string IDs to numbers for the API
-      const attendeeIds = data.attendees.map(id => parseInt(id));
-      const cohortIds = data.cohorts.map(id => parseInt(id));
-      
+      const attendeeIds = data.attendees.map((id) => parseInt(id));
+      const cohortIds = data.cohorts.map((id) => parseInt(id));
+
       // Log what we're sending to the API
-      console.log('Sending data to API:', {
-        webinarId: webinar.id, 
+      console.log("Sending data to API:", {
+        webinarId: webinar.id,
         skillIds: data.skillIds,
         attendees: attendeeIds,
-        cohorts: cohortIds
+        cohorts: cohortIds,
       });
-      
+
       // Parse the date from input and convert from IST to UTC for storage
       const parsedDate = parseDateFromDateTimeInput(data.scheduledAt, true);
-      console.log("Edit form - Original scheduledAt string (IST):", data.scheduledAt);
+      console.log(
+        "Edit form - Original scheduledAt string (IST):",
+        data.scheduledAt,
+      );
       console.log("Edit form - Parsed and converted to UTC:", parsedDate);
-      console.log("Edit form - ISO string for update:", parsedDate.toISOString());
-      
+      console.log(
+        "Edit form - ISO string for update:",
+        parsedDate.toISOString(),
+      );
+
       const requestBody = {
         ...data,
         attendees: attendeeIds,
         cohorts: cohortIds,
         scheduledAt: parsedDate.toISOString(),
       };
-      
-      console.log('Full request body for update:', requestBody);
-      
+
+      console.log("Full request body for update:", requestBody);
+
       const response = await fetch(`/api/webinars/${webinar.id}`, {
         method: "PATCH",
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
         },
-        body: JSON.stringify(requestBody)
+        body: JSON.stringify(requestBody),
       });
-      
+
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || "Failed to update webinar");
@@ -1067,17 +1231,17 @@ function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSu
 
   const onSubmit = (data: WebinarUpdateInput) => {
     // Add detailed logging to debug form submission
-    console.log('Submitting webinar update with data:', {
+    console.log("Submitting webinar update with data:", {
       ...data,
       title: data.title,
       skillIds: data.skillIds,
       attendees: data.attendees,
-      cohorts: data.cohorts
+      cohorts: data.cohorts,
     });
-    
+
     updateMutation.mutate(data);
   };
-  
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -1134,7 +1298,7 @@ function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSu
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {WEBINAR_FORMATS.map(format => (
+                    {WEBINAR_FORMATS.map((format) => (
                       <SelectItem key={format} value={format}>
                         {format.charAt(0).toUpperCase() + format.slice(1)}
                       </SelectItem>
@@ -1162,7 +1326,7 @@ function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSu
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {MEETING_TYPES.map(type => (
+                    {MEETING_TYPES.map((type) => (
                       <SelectItem key={type} value={type}>
                         Microsoft Teams
                       </SelectItem>
@@ -1181,14 +1345,21 @@ function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSu
               <FormItem>
                 <FormLabel>Date & Time</FormLabel>
                 <FormControl>
-                  <Input 
-                    type="datetime-local" 
+                  <Input
+                    type="datetime-local"
                     {...field}
-                    value={field.value ? formatDateForDateTimeInput(new Date(field.value)) : ''}
+                    value={
+                      field.value
+                        ? formatDateForDateTimeInput(new Date(field.value))
+                        : ""
+                    }
                     onChange={(e) => {
-                      console.log("Edit form - Selected datetime (IST):", e.target.value);
+                      console.log(
+                        "Edit form - Selected datetime (IST):",
+                        e.target.value,
+                      );
                       field.onChange(e.target.value);
-                    }} 
+                    }}
                   />
                 </FormControl>
                 <FormDescription>
@@ -1211,19 +1382,13 @@ function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSu
                     min={15}
                     step={15}
                     {...field}
-                    onChange={(e) =>
-                      field.onChange(parseInt(e.target.value))
-                    }
+                    onChange={(e) => field.onChange(parseInt(e.target.value))}
                   />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
-
-
-
-
 
           <div className="col-span-2">
             <FormField
@@ -1234,19 +1399,21 @@ function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSu
                   <FormLabel>Skills Covered</FormLabel>
                   <FormControl>
                     <MultiSelect
-                      options={skills?.map(skill => ({
-                        value: skill.id.toString(),
-                        label: skill.name
-                      })) || []}
-                      selected={field.value.map(id => {
-                        const skill = skills?.find(s => s.id === id);
+                      options={
+                        skills?.map((skill) => ({
+                          value: skill.id.toString(),
+                          label: skill.name,
+                        })) || []
+                      }
+                      selected={field.value.map((id) => {
+                        const skill = skills?.find((s) => s.id === id);
                         return {
                           value: id.toString(),
-                          label: skill?.name || id.toString()
+                          label: skill?.name || id.toString(),
                         };
                       })}
-                      onChange={values => {
-                        field.onChange(values.map(v => parseInt(v.value)));
+                      onChange={(values) => {
+                        field.onChange(values.map((v) => parseInt(v.value)));
                       }}
                     />
                   </FormControl>
@@ -1266,15 +1433,19 @@ function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSu
                   <FormControl>
                     <MultiSelect
                       options={employeeOptions}
-                      selected={field.value.map(id => {
-                        const employee = employeeOptions.find(emp => emp.value === id);
+                      selected={field.value.map((id) => {
+                        const employee = employeeOptions.find(
+                          (emp) => emp.value === id,
+                        );
                         return {
                           value: id,
-                          label: employee?.label || id
+                          label: employee?.label || id,
                         };
                       })}
-                      onChange={selectedOptions => {
-                        field.onChange(selectedOptions.map(option => option.value));
+                      onChange={(selectedOptions) => {
+                        field.onChange(
+                          selectedOptions.map((option) => option.value),
+                        );
                       }}
                     />
                   </FormControl>
@@ -1294,15 +1465,19 @@ function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSu
                   <FormControl>
                     <MultiSelect
                       options={cohortOptions}
-                      selected={field.value.map(id => {
-                        const cohort = cohortOptions.find(c => c.value === id);
+                      selected={field.value.map((id) => {
+                        const cohort = cohortOptions.find(
+                          (c) => c.value === id,
+                        );
                         return {
                           value: id,
-                          label: cohort?.label || id
+                          label: cohort?.label || id,
                         };
                       })}
-                      onChange={selectedOptions => {
-                        field.onChange(selectedOptions.map(option => option.value));
+                      onChange={(selectedOptions) => {
+                        field.onChange(
+                          selectedOptions.map((option) => option.value),
+                        );
                       }}
                     />
                   </FormControl>
@@ -1314,7 +1489,6 @@ function EditWebinarForm({ webinar, skills, employeeOptions, cohortOptions, onSu
               )}
             />
           </div>
-
 
           <div className="col-span-2">
             <FormField

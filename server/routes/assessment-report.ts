@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { storage } from "../storage";
 import { requireAuth } from "../middleware/auth";
-import { insertAssessmentReportSchema } from "@shared/schema";
+import { insertAssessmentReportSchema,updateAssessmentReportSchema } from "@shared/schema";
 
 export const assessmentReportRouter = Router();
 
@@ -13,73 +13,99 @@ assessmentReportRouter.get("/realtime/:assignmentId", async (req, res) => {
   try {
     const assignmentId = parseInt(req.params.assignmentId);
     if (isNaN(assignmentId)) {
-      console.log(`[Assessment Report] Invalid assignment ID: ${req.params.assignmentId}`);
+      console.log(
+        `[Assessment Report] Invalid assignment ID: ${req.params.assignmentId}`,
+      );
       return res.status(400).json({
         success: false,
-        message: "Invalid assignment ID"
+        message: "Invalid assignment ID",
       });
     }
 
-    console.log(`[Assessment Report] Generating real-time report for assignment ID: ${assignmentId} for user ID: ${req.user?.id}`);
-    
+    console.log(
+      `[Assessment Report] Generating real-time report for assignment ID: ${assignmentId} for user ID: ${req.user?.id}`,
+    );
+
     // For real-time reports, check if the user has permission to view this assignment
     // This is different from stored reports - use the assignment permission check instead
     const assignment = await storage.getAssessmentAssignment(assignmentId);
-    
+
     if (!assignment) {
       console.log(`[Assessment Report] Assignment not found: ${assignmentId}`);
       return res.status(404).json({
         success: false,
-        message: "Assessment assignment not found"
+        message: "Assessment assignment not found",
       });
     }
-    
+
     // If user is the assignee, the assigner, or an admin, they can access it
     const isAssignedUser = assignment.assignedToUserId === req.user?.id;
     const isAssignedBy = assignment.assignedByUserId === req.user?.id;
-    
+
     if (!isAssignedUser && !isAssignedBy && !req.user?.isAdmin) {
-      console.log(`[Assessment Report] Permission denied for user ${req.user?.id} to access assignment ${assignmentId}`);
+      console.log(
+        `[Assessment Report] Permission denied for user ${req.user?.id} to access assignment ${assignmentId}`,
+      );
       return res.status(403).json({
         success: false,
-        message: "You don't have permission to access this report"
+        message: "You don't have permission to access this report",
       });
     }
-    
-    console.log(`[Assessment Report] Permission granted for user ${req.user?.id} to access assignment ${assignmentId}`);
-    
+
+    console.log(
+      `[Assessment Report] Permission granted for user ${req.user?.id} to access assignment ${assignmentId}`,
+    );
+
     try {
+      
+      // check if the report is already generated and stored in the database
+     const report = await storage.getAssessmentReport(assignmentId)
+      console.log("[Assessment Report] getAssessmentReport ", report, "assignmentId ", assignmentId)
       // Generate the report in real-time from response data
-      const report = await storage.generateRealTimeAssessmentReport(assignmentId);
+      // if(!report){
+      //   report = await storage.generateRealTimeAssessmentReport(assignmentId);
+      // }
       
       if (!report) {
-        console.log(`[Assessment Report] No report data generated for assignment: ${assignmentId}`);
+        console.log(
+          `[Assessment Report] No report data generated for assignment: ${assignmentId}`,
+        );
         return res.status(404).json({
           success: false,
-          message: "Could not generate report - no assessment data found"
+          message: "No report found",
+          // message: "Could not generate report - no assessment data found",
         });
       }
-      
-      console.log(`[Assessment Report] Successfully generated real-time report for assignment: ${assignmentId}`);
-      
+
+      console.log(
+        `[Assessment Report] Successfully generated real-time report for assignment: ${assignmentId}`,
+      );
+
       return res.status(200).json({
         success: true,
-        data: report
+        data: report,
       });
     } catch (reportError) {
-      console.error("[Assessment Report] Error in report generation:", reportError);
+      console.error(
+        "[Assessment Report] Error in report generation:",
+        reportError,
+      );
       return res.status(500).json({
         success: false,
         message: "Error generating assessment report",
-        error: reportError instanceof Error ? reportError.message : "Unknown error"
+        error:
+          reportError instanceof Error ? reportError.message : "Unknown error",
       });
     }
   } catch (error) {
-    console.error("[Assessment Report] Error handling realtime report request:", error);
+    console.error(
+      "[Assessment Report] Error handling realtime report request:",
+      error,
+    );
     return res.status(500).json({
       success: false,
       message: "Failed to generate assessment report",
-      error: error instanceof Error ? error.message : "Unknown error"
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 });
@@ -91,39 +117,102 @@ assessmentReportRouter.get("/:id/share", async (req, res) => {
     if (isNaN(reportId)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid report ID"
+        message: "Invalid report ID",
       });
     }
 
-    console.log(`[Assessment Report] Fetching report ID: ${reportId} for user ID: ${req.user?.id}`);
-    
+    console.log(
+      `[Assessment Report] Fetching report ID: ${reportId} for user ID: ${req.user?.id}`,
+    );
+
     const report = await storage.getAssessmentReportById(reportId);
     if (!report) {
       return res.status(404).json({
         success: false,
-        message: "Assessment report not found"
+        message: "Assessment report not found",
       });
     }
 
     // Check if the user has permission to view this report
-    const canAccessReport = await storage.canAccessAssessmentReport(req.user?.id, reportId);
+    const canAccessReport = await storage.canAccessAssessmentReport(
+      req.user?.id,
+      reportId,
+    );
     if (!canAccessReport && !req.user?.isAdmin) {
       return res.status(403).json({
         success: false,
-        message: "You don't have permission to access this report"
+        message: "You don't have permission to access this report",
       });
     }
 
     return res.status(200).json({
       success: true,
-      data: report
+      data: report,
     });
   } catch (error) {
     console.error("[Assessment Report] Error:", error);
     return res.status(500).json({
       success: false,
       message: "Failed to retrieve assessment report",
-      error: error instanceof Error ? error.message : "Unknown error"
+      error: error instanceof Error ? error.message : "Unknown error",
+    });
+  }
+});
+// Get a specific assessment report by ID
+assessmentReportRouter.get("/:id", async (req, res) => {
+  try {
+    const reportId = parseInt(req.params.id);
+    if (isNaN(reportId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid report ID",
+      });
+    }
+
+    console.log(
+      `[Assessment Report] Fetching report ID: ${reportId} for user ID: ${req.user?.id}`,
+    );
+
+    const report = await storage.getAssessmentReportById(reportId);
+    if (!report) {
+      return res.status(404).json({
+        success: false,
+        message: "Assessment report not found",
+      });
+    }
+    const isCoach = req?.user?.userType === "coach";
+
+    if (isCoach && !report.isShared) {
+      return res.status(403).json({
+        success: false,
+        message: "The report is not shared with you.",
+      });
+    }
+
+    // Check if the user has permission to view this report
+    if (!isCoach || !req?.user?.isAdmin) {
+      const canAccessReport = await storage.canAccessAssessmentReport(
+        req.user?.id,
+        reportId,
+      );
+      if (!canAccessReport) {
+        return res.status(403).json({
+          success: false,
+          message: "You don't have permission to access this report",
+        });
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: report,
+    });
+  } catch (error) {
+    console.error("[Assessment Report] Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to retrieve assessment report",
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 });
@@ -131,44 +220,45 @@ assessmentReportRouter.get("/:id/share", async (req, res) => {
 assessmentReportRouter.patch("/:id", async (req, res) => {
   try {
     const reportId = parseInt(req.params.id);
-  
+
     if (isNaN(reportId)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid report ID"
+        message: "Invalid report ID",
       });
     }
 
-    console.log(`[Assessment Report] Fetching report ID: ${reportId} for user ID: ${req.user?.id}`);
-    const parsed = insertAssessmentReportSchema.safeParse(req.body);
-    console.log('parsed ',parsed)
+    console.log(
+      `[Assessment Report] Fetching report ID: ${reportId} for user ID: ${req.user?.id}`,
+    );
+    const parsed = updateAssessmentReportSchema.safeParse(req.body);
+    console.log("parsed ", parsed);
     if (!parsed.success) {
       return res.status(400).json({
         success: false,
         message: "Invalid report data",
-        errors: parsed.error.flatten() 
+        errors: parsed.error.flatten(),
       });
     }
-    const report = await storage.updateAssessmentReport(reportId,{...body});
+    const body = req.body;
+    const report = await storage.updateAssessmentReport(reportId, { ...body });
     if (!report) {
       return res.status(404).json({
         success: false,
-        message: "Assessment report not found"
+        message: "Assessment report not found",
       });
     }
 
-    
-
     return res.status(200).json({
       success: true,
-      data: report
+      data: report,
     });
   } catch (error) {
     console.error("[Assessment Report] Error:", error);
     return res.status(500).json({
       success: false,
       message: "Failed to update assessment report",
-      error: error instanceof Error ? error.message : "Unknown error"
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 });
@@ -180,7 +270,7 @@ assessmentReportRouter.get("/user/:userId", async (req, res) => {
     if (isNaN(userId)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid user ID"
+        message: "Invalid user ID",
       });
     }
 
@@ -188,24 +278,26 @@ assessmentReportRouter.get("/user/:userId", async (req, res) => {
     if (userId !== req.user?.id && !req.user?.isAdmin) {
       return res.status(403).json({
         success: false,
-        message: "You don't have permission to access these reports"
+        message: "You don't have permission to access these reports",
       });
     }
 
-    console.log(`[Assessment Report] Fetching all reports for user ID: ${userId}`);
-    
+    console.log(
+      `[Assessment Report] Fetching all reports for user ID: ${userId}`,
+    );
+
     const reports = await storage.getUserAssessmentReports(userId);
-    
+
     return res.status(200).json({
       success: true,
-      data: reports
+      data: reports,
     });
   } catch (error) {
     console.error("[Assessment Report] Error:", error);
     return res.status(500).json({
       success: false,
       message: "Failed to retrieve assessment reports",
-      error: error instanceof Error ? error.message : "Unknown error"
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 });
@@ -217,16 +309,19 @@ assessmentReportRouter.get("/:id/download", async (req, res) => {
     if (isNaN(reportId)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid report ID"
+        message: "Invalid report ID",
       });
     }
 
     // Check if the user has permission to download this report
-    const canAccessReport = await storage.canAccessAssessmentReport(req.user?.id, reportId);
+    const canAccessReport = await storage.canAccessAssessmentReport(
+      req.user?.id,
+      reportId,
+    );
     if (!canAccessReport && !req.user?.isAdmin) {
       return res.status(403).json({
         success: false,
-        message: "You don't have permission to download this report"
+        message: "You don't have permission to download this report",
       });
     }
 
@@ -234,14 +329,14 @@ assessmentReportRouter.get("/:id/download", async (req, res) => {
     // For now, return a message saying this feature is coming soon
     return res.status(200).json({
       success: false,
-      message: "PDF download feature is coming soon"
+      message: "PDF download feature is coming soon",
     });
   } catch (error) {
     console.error("[Assessment Report] Error:", error);
     return res.status(500).json({
       success: false,
       message: "Failed to download assessment report",
-      error: error instanceof Error ? error.message : "Unknown error"
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 });

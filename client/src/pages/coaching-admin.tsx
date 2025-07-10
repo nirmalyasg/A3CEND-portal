@@ -433,7 +433,7 @@ export default function CoachingAdmin() {
                   Add Coach
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-2xl">
+              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>Add New Coach</DialogTitle>
                 </DialogHeader>

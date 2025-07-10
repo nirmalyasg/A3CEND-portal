@@ -7,13 +7,45 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardFooter,
+} from "@/components/ui/card";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useNavigate, useParams } from "react-router-dom";
-import { Loader2, ArrowLeft, UserPlus, BarChart, FileText, Clock, Send, Download, AlertTriangle, CheckCircle } from "lucide-react";
+import {
+  Loader2,
+  ArrowLeft,
+  UserPlus,
+  BarChart,
+  FileText,
+  Clock,
+  Send,
+  Download,
+  AlertTriangle,
+  CheckCircle,
+} from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Badge } from "@/components/ui/badge";
@@ -45,7 +77,7 @@ type AssessmentAssignment = {
     is360Assessment: boolean;
     maxRespondents: number;
     responseDeadline: Date | null;
-    externalLink?: string;  // Added externalLink for external assessments
+    externalLink?: string; // Added externalLink for external assessments
   };
   assignedToUser?: {
     id: number;
@@ -83,25 +115,34 @@ export default function AssessmentAssignmentPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("self-assessment");
-  
+
   // Use assignment ID directly from URL
   const assignmentId = params.id ? parseInt(params.id) : NaN;
 
   // Get the assignment details directly with the assignment ID
-  const { data: assignmentResponse, isLoading: loadingAssignmentDetails, refetch } = useQuery<{ success: boolean, data: AssessmentAssignment }>({
+  const {
+    data: assignmentResponse,
+    isLoading: loadingAssignmentDetails,
+    refetch,
+  } = useQuery<{ success: boolean; data: AssessmentAssignment }>({
     queryKey: [`/api/assessments-360/assignments/${assignmentId}`],
     enabled: !isNaN(assignmentId),
   });
-  
+
   // Query for self-assessment response - must be unconditional to avoid React hooks error
-  const { data: selfAssessmentResponse } = useQuery<{ success: boolean, data: any }>({
-    queryKey: [`/api/assessments-360/assignments/${assignmentId}/self-assessment`],
+  const { data: selfAssessmentResponse } = useQuery<{
+    success: boolean;
+    data: any;
+  }>({
+    queryKey: [
+      `/api/assessments-360/assignments/${assignmentId}/self-assessment`,
+    ],
     enabled: !isNaN(assignmentId),
   });
-  
+
   // Query for report data when in report tab or when report is available
-  const { data: reportResponse, isLoading: loadingReportDetails } = useQuery<{ 
-    success: boolean, 
+  const { data: reportResponse, isLoading: loadingReportDetails } = useQuery<{
+    success: boolean;
     data: {
       id?: number;
       assessmentAssignmentId: number;
@@ -142,18 +183,22 @@ export default function AssessmentAssignmentPage() {
         comments?: string[];
       };
       generatedAt: string;
-    }
+    };
   }>({
     // Use real-time endpoint which generates the report from assessment_responses table
     queryKey: [`/api/assessment-reports/realtime/${assignmentId}`],
-    enabled: !isNaN(assignmentId) && (activeTab === "report" || !!assignmentResponse?.data?.report),
+    enabled:
+      !isNaN(assignmentId) &&
+      (activeTab === "report" || !!assignmentResponse?.data?.report),
   });
 
-  console.log("Report response:", reportResponse)
-  
+  console.log("Report response:", reportResponse);
+
   const assignment = assignmentResponse?.data;
   // Check if there's a self-assessment response (also must be unconditional)
-  const hasSelfAssessmentResponse = !!(selfAssessmentResponse?.success && selfAssessmentResponse?.data);
+  const hasSelfAssessmentResponse = !!(
+    selfAssessmentResponse?.success && selfAssessmentResponse?.data
+  );
 
   // Mutations for respondent management and report generation
   const sendReminderMutation = useMutation({
@@ -162,8 +207,9 @@ export default function AssessmentAssignmentPage() {
         `/api/assessments-360/respondents/${respondentId}/remind`,
         {
           method: "POST",
-          body: JSON.stringify({})
-        });
+          body: JSON.stringify({}),
+        },
+      );
     },
     onSuccess: () => {
       toast({ title: "Reminder sent successfully" });
@@ -179,13 +225,16 @@ export default function AssessmentAssignmentPage() {
   });
 
   const generateReportMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (share) => {
       return apiRequest(
-        `/api/assessments-360/assignments/${assignmentId}/report`,
+        share
+          ? `/api/assessments-360/assignments/${assignmentId}/report`
+          : `/api/assessments-360/assignments/${assignmentId}/report?share=true`,
         {
           method: "POST",
-          body: JSON.stringify({})
-        });
+          body: JSON.stringify({}),
+        },
+      );
     },
     onSuccess: () => {
       toast({ title: "Report generated successfully" });
@@ -203,39 +252,49 @@ export default function AssessmentAssignmentPage() {
   const downloadReportMutation = useMutation({
     mutationFn: async () => {
       console.log("Starting download process for assignment ID:", assignmentId);
-      
+
       // Use the direct download endpoint which returns the PDF data directly
       // This is the most reliable method since it doesn't depend on S3 URLs
       const directUrl = `/api/assessments-360/reports/download/${assignmentId}`;
       console.log("Using direct PDF download URL:", directUrl);
-      
+
       try {
         // Check if the URL is valid
         if (!directUrl) {
           throw new Error("No valid download URL found");
         }
-        
+
         // Ensure the URL is absolute
-        const absoluteUrl = directUrl.startsWith('/') 
-          ? window.location.origin + directUrl 
+        const absoluteUrl = directUrl.startsWith("/")
+          ? window.location.origin + directUrl
           : directUrl;
-        
+
         console.log("Opening PDF in new window with URL:", absoluteUrl);
-        
+
         // Open the PDF in a new browser window or tab
         // The 'noopener' and 'noreferrer' options increase security
-        const newWindow = window.open(absoluteUrl, '_blank', 'noopener,noreferrer');
-        
+        const newWindow = window.open(
+          absoluteUrl,
+          "_blank",
+          "noopener,noreferrer",
+        );
+
         // Check if the window was blocked by a popup blocker
-        if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
-          console.warn("Popup window may have been blocked. Attempting alternative download method...");
-          
+        if (
+          !newWindow ||
+          newWindow.closed ||
+          typeof newWindow.closed === "undefined"
+        ) {
+          console.warn(
+            "Popup window may have been blocked. Attempting alternative download method...",
+          );
+
           // Alternative method: create an invisible iframe
-          const iframe = document.createElement('iframe');
-          iframe.style.display = 'none';
+          const iframe = document.createElement("iframe");
+          iframe.style.display = "none";
           document.body.appendChild(iframe);
           iframe.src = absoluteUrl;
-          
+
           // Clean up the iframe after loading
           setTimeout(() => {
             if (iframe && iframe.parentNode) {
@@ -243,7 +302,7 @@ export default function AssessmentAssignmentPage() {
             }
           }, 5000);
         }
-        
+
         return { success: true, url: absoluteUrl };
       } catch (error) {
         console.error("Error opening PDF:", error);
@@ -252,9 +311,9 @@ export default function AssessmentAssignmentPage() {
     },
     onSuccess: (response) => {
       console.log("Download successful:", response);
-      toast({ 
+      toast({
         title: "Report downloading",
-        description: "Your report is being downloaded in a new tab."
+        description: "Your report is being downloaded in a new tab.",
       });
     },
     onError: (error: Error) => {
@@ -266,19 +325,19 @@ export default function AssessmentAssignmentPage() {
       });
     },
   });
-  
+
   const updateAssignmentStatusMutation = useMutation({
     mutationFn: async ({ id, status }: { id: number; status: string }) => {
-      return apiRequest(
-        `/api/assessments-360/assignments/${id}`,
-        {
-          method: "PATCH",
-          body: JSON.stringify({ status })
-        }
-      );
+      return apiRequest(`/api/assessments-360/assignments/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+      });
     },
     onSuccess: () => {
-      toast({ title: "Assessment started", description: "You can now complete your self assessment." });
+      toast({
+        title: "Assessment started",
+        description: "You can now complete your self assessment.",
+      });
       refetch();
     },
     onError: (error: Error) => {
@@ -290,15 +349,13 @@ export default function AssessmentAssignmentPage() {
     },
   });
 
-
-  
   // Handle actions for respondent management
   const handleSendReminder = (respondentId: number) => {
     sendReminderMutation.mutate(respondentId);
   };
 
-  const handleGenerateReport = () => {
-    generateReportMutation.mutate();
+  const handleGenerateReport = (share = false) => {
+    generateReportMutation.mutate(share);
   };
 
   const handleDownloadReport = () => {
@@ -309,7 +366,8 @@ export default function AssessmentAssignmentPage() {
       console.error("Error in handleDownloadReport:", error);
       toast({
         title: "Download error",
-        description: "An error occurred while trying to download the report. Please try again.",
+        description:
+          "An error occurred while trying to download the report. Please try again.",
         variant: "destructive",
       });
     }
@@ -336,7 +394,7 @@ export default function AssessmentAssignmentPage() {
 
   // Loading state for assignment details query
   const isLoading = loadingAssignmentDetails;
-  
+
   if (isLoading) {
     return (
       <DashboardLayout initialActiveSection="assessments">
@@ -360,40 +418,46 @@ export default function AssessmentAssignmentPage() {
             Back to Assessments
           </Button>
           <div className="text-center py-8">
-            <p className="text-muted-foreground">Assessment assignment not found</p>
+            <p className="text-muted-foreground">
+              Assessment assignment not found
+            </p>
           </div>
         </div>
       </DashboardLayout>
     );
   }
-  
+
   const isAssessmentCompleted = assignment.status === "completed";
   const isReportAvailable = !!assignment.report;
-  const pendingRespondents = assignment.respondents?.filter(r => r.status !== "completed") || [];
-  const completedRespondents = assignment.respondents?.filter(r => r.status === "completed") || [];
-  
+  const pendingRespondents =
+    assignment.respondents?.filter((r) => r.status !== "completed") || [];
+  const completedRespondents =
+    assignment.respondents?.filter((r) => r.status === "completed") || [];
+
   // Calculate completion percentage including self-assessment status
   let completionPercentage = 0;
   const totalItems = (assignment.respondents?.length || 0) + 1; // +1 for self-assessment
-  
+
   // For self-assessment, it's considered completed if we have a response OR status is completed
-  const selfAssessmentCompleted = hasSelfAssessmentResponse || assignment.status === "completed";
-  
+  const selfAssessmentCompleted =
+    hasSelfAssessmentResponse || assignment.status === "completed";
+
   // Count number of completed items
-  const completedItems = completedRespondents.length + (selfAssessmentCompleted ? 1 : 0);
-  
+  const completedItems =
+    completedRespondents.length + (selfAssessmentCompleted ? 1 : 0);
+
   // Calculate percentage
   if (totalItems > 0) {
     completionPercentage = Math.round((completedItems / totalItems) * 100);
   }
-  
+
   console.log("Assessment completion status:", {
     totalItems,
     selfAssessmentCompleted,
     hasSelfAssessmentResponse,
     completedRespondents: completedRespondents.length,
     completedItems,
-    completionPercentage
+    completionPercentage,
   });
 
   return (
@@ -419,14 +483,24 @@ export default function AssessmentAssignmentPage() {
             </p>
           </div>
 
-          <div className={assignment.assessment?.type === "external" ? "grid gap-6 md:grid-cols-2" : "grid gap-6 md:grid-cols-3"}>
+          <div
+            className={
+              assignment.assessment?.type === "external"
+                ? "grid gap-6 md:grid-cols-2"
+                : "grid gap-6 md:grid-cols-3"
+            }
+          >
             <Card>
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Assigned To</CardTitle>
+                <CardTitle className="text-sm font-medium">
+                  Assigned To
+                </CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="text-lg font-medium">
-                  {assignment.assignedToUser?.displayName || assignment.assignedToUser?.username || "Unknown"}
+                  {assignment.assignedToUser?.displayName ||
+                    assignment.assignedToUser?.username ||
+                    "Unknown"}
                 </div>
                 <p className="text-sm text-muted-foreground">
                   {assignment.assignedToUser?.email || "No email"}
@@ -449,8 +523,8 @@ export default function AssessmentAssignmentPage() {
                   {assignment.completedAt
                     ? `Completed on ${format(new Date(assignment.completedAt), "PPP")}`
                     : assignment.expiresAt
-                    ? `Expires on ${format(new Date(assignment.expiresAt), "PPP")}`
-                    : "No deadline"}
+                      ? `Expires on ${format(new Date(assignment.expiresAt), "PPP")}`
+                      : "No deadline"}
                 </p>
               </CardContent>
             </Card>
@@ -459,35 +533,45 @@ export default function AssessmentAssignmentPage() {
             {assignment.assessment?.type !== "external" && (
               <Card>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium">Respondents</CardTitle>
+                  <CardTitle className="text-sm font-medium">
+                    Respondents
+                  </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="text-lg font-medium">
-                    {assignment.respondents?.length || 0} 
-                    {assignment.assessment?.maxRespondents 
-                      ? ` / ${assignment.assessment.maxRespondents}` 
+                    {assignment.respondents?.length || 0}
+                    {assignment.assessment?.maxRespondents
+                      ? ` / ${assignment.assessment.maxRespondents}`
                       : ""}
                   </div>
                   <p className="text-sm text-muted-foreground">
-                    {completedRespondents.length} completed, {pendingRespondents.length} pending
+                    {completedRespondents.length} completed,{" "}
+                    {pendingRespondents.length} pending
                   </p>
                 </CardContent>
               </Card>
             )}
           </div>
 
-          <Tabs defaultValue="self-assessment" onValueChange={setActiveTab} value={activeTab}>
+          <Tabs
+            defaultValue="self-assessment"
+            onValueChange={setActiveTab}
+            value={activeTab}
+          >
             <TabsList>
               <TabsTrigger value="self-assessment">Self Assessment</TabsTrigger>
-              <TabsTrigger 
-                value="respondents" 
+              <TabsTrigger
+                value="respondents"
                 disabled={assignment.assessment?.type === "external"}
               >
                 Respondents
               </TabsTrigger>
-              <TabsTrigger 
-                value="report" 
-                disabled={(assignment.assessment?.type === "external") || (!isAssessmentCompleted && !isReportAvailable)}
+              <TabsTrigger
+                value="report"
+                disabled={
+                  assignment.assessment?.type === "external" ||
+                  (!isAssessmentCompleted && !isReportAvailable)
+                }
               >
                 Report
               </TabsTrigger>
@@ -501,29 +585,36 @@ export default function AssessmentAssignmentPage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  {assignment.status === "in_progress" || assignment.status === "completed" ? (
+                  {assignment.status === "in_progress" ||
+                  assignment.status === "completed" ? (
                     <div className="space-y-6">
                       {assignment.assessment && (
                         <div className="space-y-8">
                           <div className="bg-muted p-4 rounded-lg">
-                            <h3 className="text-lg font-medium mb-2">Instructions</h3>
-                            <p>{assignment.assessment.description || "Please rate yourself on the following competencies."}</p>
+                            <h3 className="text-lg font-medium mb-2">
+                              Instructions
+                            </h3>
+                            <p>
+                              {assignment.assessment.description ||
+                                "Please rate yourself on the following competencies."}
+                            </p>
                           </div>
-                          
+
                           {assignment.status === "completed" && (
                             <Alert className="bg-green-50 border-green-200">
                               <CheckCircle className="h-4 w-4 text-green-600" />
                               <AlertTitle>Self Assessment Completed</AlertTitle>
                               <AlertDescription>
-                                Your self assessment has been completed. You can still view and edit your responses.
+                                Your self assessment has been completed. You can
+                                still view and edit your responses.
                               </AlertDescription>
                             </Alert>
                           )}
-                          
+
                           {/* For external assessments, use the simplified handler */}
                           {assignment.assessment?.type === "external" ? (
-                            <ExternalAssessmentHandler 
-                              assessmentId={assignment.assessmentId} 
+                            <ExternalAssessmentHandler
+                              assessmentId={assignment.assessmentId}
                               assignmentId={assignment.id}
                               status={assignment.status}
                               externalLink={assignment.assessment.externalLink}
@@ -531,8 +622,8 @@ export default function AssessmentAssignmentPage() {
                               description={assignment.assessment.description}
                             />
                           ) : (
-                            <AssessmentTypeHandler 
-                              assessmentId={assignment.assessmentId} 
+                            <AssessmentTypeHandler
+                              assessmentId={assignment.assessmentId}
                               assignmentId={assignment.id}
                               status={assignment.status}
                             />
@@ -543,14 +634,20 @@ export default function AssessmentAssignmentPage() {
                   ) : (
                     <div className="text-center py-8">
                       <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                      <h3 className="text-lg font-medium">Start Your Assessment</h3>
+                      <h3 className="text-lg font-medium">
+                        Start Your Assessment
+                      </h3>
                       <p className="text-muted-foreground max-w-md mx-auto mt-2">
-                        Begin your self-assessment to provide your perspective on these competencies.
+                        Begin your self-assessment to provide your perspective
+                        on these competencies.
                       </p>
                       <Button
                         className="mt-4"
                         onClick={() => {
-                          updateAssignmentStatusMutation.mutate({ id: assignment.id, status: "in_progress" });
+                          updateAssignmentStatusMutation.mutate({
+                            id: assignment.id,
+                            status: "in_progress",
+                          });
                         }}
                         disabled={updateAssignmentStatusMutation.isPending}
                       >
@@ -570,9 +667,10 @@ export default function AssessmentAssignmentPage() {
                   <AlertTriangle className="h-4 w-4 text-yellow-600" />
                   <AlertTitle>Self Assessment Required</AlertTitle>
                   <AlertDescription>
-                    You need to complete your self assessment before adding respondents.
-                    <Button 
-                      onClick={() => setActiveTab("self-assessment")} 
+                    You need to complete your self assessment before adding
+                    respondents.
+                    <Button
+                      onClick={() => setActiveTab("self-assessment")}
                       variant="outline"
                       size="sm"
                       className="ml-2"
@@ -582,21 +680,21 @@ export default function AssessmentAssignmentPage() {
                   </AlertDescription>
                 </Alert>
               ) : (
-                <RespondentForm 
-                  assessmentAssignmentId={assignment.id} 
-                  onSuccess={() => refetch()} 
+                <RespondentForm
+                  assessmentAssignmentId={assignment.id}
+                  onSuccess={() => refetch()}
                 />
               )}
 
-              <RespondentList 
-                assessmentAssignmentId={assignment.id} 
-              />
-              
+              <RespondentList assessmentAssignmentId={assignment.id} />
+
               {assignment.respondents && assignment.respondents.length > 0 && (
                 <Card>
                   <CardFooter className="flex justify-between py-4">
                     <div className="text-sm text-muted-foreground">
-                      {completedRespondents.length} of {assignment.respondents.length} responded ({completionPercentage}%)
+                      {completedRespondents.length} of{" "}
+                      {assignment.respondents.length} responded (
+                      {completionPercentage}%)
                     </div>
                     {completedRespondents.length > 0 && (
                       <Button
@@ -624,16 +722,25 @@ export default function AssessmentAssignmentPage() {
                         <div>
                           <CardTitle>Real-Time Assessment Report</CardTitle>
                           <CardDescription>
-                            Generated on {format(new Date(reportResponse.data.generatedAt), "PPP")}
+                            Generated on{" "}
+                            {format(
+                              new Date(reportResponse.data.generatedAt),
+                              "PPP",
+                            )}
                           </CardDescription>
                         </div>
                         <div className="flex space-x-2">
-                          <Button 
-                            variant="outline" 
+                          <Button
+                            variant="outline"
                             size="sm"
                             onClick={() => {
-                              console.log(`Opening real-time report for assignment ID: ${assignmentId}`);
-                              window.open(`/assessments/realtime-report/${assignmentId}`, '_blank');
+                              console.log(
+                                `Opening real-time report for assignment ID: ${assignmentId}`,
+                              );
+                              window.open(
+                                `/assessments/realtime-report/${assignmentId}`,
+                                "_blank",
+                              );
                             }}
                           >
                             <FileText className="h-4 w-4 mr-2" />
@@ -644,12 +751,11 @@ export default function AssessmentAssignmentPage() {
                       </div>
                     </CardHeader>
                   </Card>
-                  
-                  <SimpleAssessmentReport 
-                    report={reportResponse.data.reportData} 
+
+                  <SimpleAssessmentReport
+                    report={reportResponse.data}
                     onDownload={handleDownloadReport}
                     isDownloading={downloadReportMutation.isPending}
-                    reportId={reportResponse.data?.id}
                   />
                 </>
               ) : isAssessmentCompleted ? (
@@ -657,11 +763,24 @@ export default function AssessmentAssignmentPage() {
                   <CardContent>
                     <div className="text-center py-8">
                       <AlertTriangle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                      <h3 className="text-lg font-medium">No Report Available</h3>
+                      <h3 className="text-lg font-medium">
+                        No Report Available
+                      </h3>
                       <p className="text-muted-foreground max-w-md mx-auto mt-2">
-                        The assessment is complete, but a report hasn't been generated yet.
+                        The assessment is complete, but a report hasn't been
+                        generated yet.
                       </p>
                       <div className="flex flex-col space-y-3 items-center mt-4">
+                        <Button
+                          onClick={() => handleGenerateReport(true)}
+                          disabled={generateReportMutation.isPending}
+                        >
+                          {generateReportMutation.isPending && (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          )}
+                          <BarChart className="mr-2 h-4 w-4" />
+                          Generate Report and Share
+                        </Button>
                         <Button
                           onClick={handleGenerateReport}
                           disabled={generateReportMutation.isPending}
@@ -674,7 +793,12 @@ export default function AssessmentAssignmentPage() {
                         </Button>
                         <Button
                           variant="outline"
-                          onClick={() => window.open(`/assessments/realtime-report/${assignmentId}`, '_blank')}
+                          onClick={() =>
+                            window.open(
+                              `/assessments/realtime-report/${assignmentId}`,
+                              "_blank",
+                            )
+                          }
                         >
                           <FileText className="h-4 w-4 mr-2" />
                           View Real-Time Report
@@ -688,14 +812,22 @@ export default function AssessmentAssignmentPage() {
                   <CardContent>
                     <div className="text-center py-8">
                       <Clock className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                      <h3 className="text-lg font-medium">Assessment In Progress</h3>
+                      <h3 className="text-lg font-medium">
+                        Assessment In Progress
+                      </h3>
                       <p className="text-muted-foreground max-w-md mx-auto mt-2">
-                        The assessment is still in progress. Reports can be generated when more respondents complete the assessment.
+                        The assessment is still in progress. Reports can be
+                        generated when more respondents complete the assessment.
                       </p>
                       <div className="mt-4">
                         <Button
                           variant="outline"
-                          onClick={() => window.open(`/assessments/realtime-report/${assignmentId}`, '_blank')}
+                          onClick={() =>
+                            window.open(
+                              `/assessments/realtime-report/${assignmentId}`,
+                              "_blank",
+                            )
+                          }
                         >
                           <FileText className="h-4 w-4 mr-2" />
                           View Real-Time Report

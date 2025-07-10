@@ -842,6 +842,87 @@ export const sendInviteAcceptedEmailToCoach = async ({
     console.error("failed to send invited accepted email to coach", e);
   }
 };
+export const sendReportSharedEmailToCoach = async ({
+  learnerName,
+  coachName,
+  coachEmail,
+  reportLink,
+}) => {
+  try {
+     const emailSubject = `${learnerName} has shared assessment report.`;
+    const textContent = `${learnerName} has shared his  assessment report.`;
+    const htmlBody = `
+       <p>Hello${coachName ? ` ${coachName}` : ""},</p>
+       <p><strong>${learnerName}</strong> has shared his  assessment repor.</p>
+       
+
+       <div style="margin-top: 15px; display: flex; flex-direction: column; align-items: center;">
+         <a href="${reportLink}" style="display: inline-block; background-color: #0f766e; color: white; padding: 10px 15px; text-decoration: none; border-radius: 4px; font-weight: bold;">
+           View Report
+         </a>
+
+       </div>
+
+       `;
+    const htmlContent = emailContentTemplate.layoutTemplate(htmlBody);
+
+    const emailTo = coachEmail;
+    const EMAIL_FROM = process.env.NO_REPLY_EMAIL || "noreply@a3cend.com";
+
+    const emailPayload = {
+      to: emailTo,
+      from: { name: "A3cend Portal", email: EMAIL_FROM },
+      subject: emailSubject,
+      text: textContent,
+      html: htmlContent,
+    };
+
+    return await sendEmail(emailPayload);
+  } catch (e) {
+    console.error("failed to send invited accepted email to coach", e);
+  }
+};
+export const sendAssessmentCompletedEmailToCoach = async ({
+  learnerName,
+  coachName,
+  coachEmail,
+  assessmentLink,
+  assessmentTitle
+}) => {
+  try {
+     const emailSubject = `${learnerName} has shared assessment report.`;
+    const textContent = `${learnerName} has completed the assessment${assessmentTitle? ` titled ${assessmentTitle}`:''}.`;
+    const htmlBody = `
+       <p>Hello${coachName ? ` ${coachName}` : ""},</p>
+       <p><strong>${learnerName}</strong> has completed the assessment${assessmentTitle? ` titled ${assessmentTitle}`:''}.</p>
+       
+
+       <div style="margin-top: 15px; display: flex; flex-direction: column; align-items: center;">
+         <a href="${assessmentLink}" style="display: inline-block; background-color: #0f766e; color: white; padding: 10px 15px; text-decoration: none; border-radius: 4px; font-weight: bold;">
+           View Assessment
+         </a>
+
+       </div>
+
+       `;
+    const htmlContent = emailContentTemplate.layoutTemplate(htmlBody);
+
+    const emailTo = coachEmail;
+    const EMAIL_FROM = process.env.NO_REPLY_EMAIL || "noreply@a3cend.com";
+
+    const emailPayload = {
+      to: emailTo,
+      from: { name: "A3cend Portal", email: EMAIL_FROM },
+      subject: emailSubject,
+      text: textContent,
+      html: htmlContent,
+    };
+
+    return await sendEmail(emailPayload);
+  } catch (e) {
+    console.error("failed to send invited accepted email to coach", e);
+  }
+};
 export const sendInviteAcceptedEmailToCoachee = async ({
   learnerName,
   learnerEmail,

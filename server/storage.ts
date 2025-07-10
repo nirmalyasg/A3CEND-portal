@@ -3418,6 +3418,7 @@ GROUP BY u.id
       assessment?: Assessment;
       assignedToUser?: User;
       assignedByUser?: User;
+      report?: AssessmentReport;
     })[]
   > {
     try {
@@ -3431,6 +3432,7 @@ GROUP BY u.id
           assessment: true,
           assignedToUser: true,
           assignedByUser: true,
+          report: true,
         },
         orderBy: desc(assessmentAssignments.createdAt),
       });
@@ -3448,6 +3450,9 @@ GROUP BY u.id
       assessment?: Assessment;
       assignedToUser?: User;
       assignedByUser?: User;
+      report?: {
+        id: number;
+      }
     })[]
   > {
     try {
@@ -3461,7 +3466,11 @@ GROUP BY u.id
           assessment: true,
           assignedToUser: true,
           assignedByUser: true,
-        },
+        report: {
+          columns: {
+            id: true,
+          },
+        },        },
         orderBy: desc(assessmentAssignments.createdAt),
       });
     } catch (error) {
@@ -4252,6 +4261,7 @@ GROUP BY u.id
   // 360 Assessment Reports
   async generateAssessmentReport(
     assessmentAssignmentId: number,
+    share: boolean = false
   ): Promise<AssessmentReport> {
     try {
       // Get all responses for this assessment
@@ -4713,6 +4723,7 @@ GROUP BY u.id
           .set({
             reportData,
             updatedAt: new Date(),
+            is_shared: share
           })
           .where(eq(assessmentReports.id, existingReport.id))
           .returning();
@@ -4728,7 +4739,8 @@ GROUP BY u.id
             generatedAt: new Date(),
             createdAt: new Date(),
             updatedAt: new Date(),
-          })
+          is_shared: share
+})
           .returning();
 
         return created;

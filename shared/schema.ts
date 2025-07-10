@@ -2643,3 +2643,5 @@ export const insertAssessmentReportSchema = createInsertSchema(
     comments: z.array(z.string()).optional(),
   }),
 });
+export const updateAssessmentReportSchema = insertAssessmentReportSchema.partial();
+

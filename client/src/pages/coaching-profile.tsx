@@ -908,7 +908,7 @@ export default function CoachingProfilePage({
 
                 <div>
                   <h1 className="text-2xl font-bold">
-                    {coach?.name || "Coach"}
+                    {coach?.name || "No name provided"}
                   </h1>
                   <div className="flex items-center gap-2 mt-1 justify-center">
                     <Badge variant="secondary" className="text-[#04aac4]">
@@ -966,17 +966,21 @@ export default function CoachingProfilePage({
                   {coach?.location && (
                     <div className="flex items-center text-muted-foreground text-sm">
                       <MapPin className="h-4 w-4 mr-2 flex-shrink-0 text-[#04aac4]" />
-                      <span>{coach.location}</span>
+                      <span>{coach?.location || "Location not specified"}</span>
                     </div>
                   )}
 
-                  {coach?.email &&
-                    (user?.isAdmin || user?.id === coach?.userId) && (
-                      <div className="flex items-center text-muted-foreground text-sm">
-                        <Mail className="h-4 w-4 mr-2 flex-shrink-0 text-[#04aac4]" />
-                        <span>{coach.email}</span>
-                      </div>
-                    )}
+                  {coach?.email ? (
+                    <div className="flex items-center text-muted-foreground text-sm">
+                      <Mail className="h-4 w-4 mr-2 flex-shrink-0 text-[#04aac4]" />
+                      <span>{coach.email}</span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center text-muted-foreground text-sm">
+                      <Mail className="h-4 w-4 mr-2 flex-shrink-0 text-[#04aac4]" />
+                      <span className="text-gray-400">No email provided</span>
+                    </div>
+                  )}
 
                   {coach.linkedinProfile && (
                     <div className="flex items-center text-muted-foreground text-sm">
@@ -1114,15 +1118,17 @@ export default function CoachingProfilePage({
                       Areas of Expertise
                     </h3>
                     <div className="flex flex-wrap gap-2">
-                      {(coach.expertiseAreas ?? []).map((area, index) => (
-                        <Badge
-                          key={index}
-                          variant="secondary"
-                          className="bg-cyan-100 text-cyan-700 hover:bg-cyan-200 dark:bg-cyan-900 dark:text-cyan-100"
-                        >
-                          {String(area)}
-                        </Badge>
-                      ))}
+                      {(coach?.expertiseAreas || ["No expertise listed"]).map(
+                        (area, index) => (
+                          <Badge
+                            key={index}
+                            variant="secondary"
+                            className="bg-[#04aac4]/10 text-[#04aac4] hover:bg-[#04aac4]/20"
+                          >
+                            {area}
+                          </Badge>
+                        ),
+                      )}
                     </div>
                   </div>
                 )}
@@ -1135,8 +1141,26 @@ export default function CoachingProfilePage({
                       Education
                     </h3>
                     <ul className="list-disc list-inside text-sm text-gray-700 dark:text-gray-300 space-y-1">
-                      {(coach.education ?? []).map((edu, index) => (
-                        <li key={index}>{String(edu)}</li>
+                      {(
+                        coach?.education || [
+                          {
+                            institution: "Not specified",
+                            degree: "",
+                            field: "",
+                            year: "",
+                          },
+                        ]
+                      ).map((edu, index) => (
+                        <li key={index}>
+                          {[
+                            edu.institution,
+                            edu.degree && `${edu.degree}`,
+                            edu.field && `in ${edu.field}`,
+                            edu.year && `(${edu.year})`,
+                          ]
+                            .filter(Boolean)
+                            .join(" ")}
+                        </li>
                       ))}
                     </ul>
                   </div>
@@ -1150,15 +1174,15 @@ export default function CoachingProfilePage({
                       Specializations
                     </h3>
                     <div className="flex flex-wrap gap-2">
-                      {(coach.specializations ?? []).map((spec, index) => (
-                        <Badge
-                          key={index}
-                          variant="secondary"
-                          className="bg-purple-100 text-purple-700 hover:bg-purple-200 dark:bg-purple-900 dark:text-purple-100"
-                        >
-                          {String(spec)}
-                        </Badge>
-                      ))}
+                      {(coach?.specializations || ["No specializations"]).map(
+                        (spec, index) => (
+                          <Badge key={index}>
+                            {typeof spec === "string"
+                              ? spec
+                              : spec?.name || "Specialization"}
+                          </Badge>
+                        ),
+                      )}
                     </div>
                   </div>
                 )}
@@ -1171,28 +1195,21 @@ export default function CoachingProfilePage({
                       Certifications
                     </h3>
                     <ul className="list-disc list-inside text-sm text-gray-700 dark:text-gray-300 space-y-1">
-                      {(coach.certifications ?? []).map((cert, index) => (
-                        <li key={index}>
-                          {typeof cert === "string"
-                            ? cert
-                            : cert && typeof cert === "object" && "name" in cert
-                              ? cert.name
-                              : "Unknown Certification"}
-                          {/* Display additional certification details if available */}
-                          {cert &&
-                            typeof cert === "object" &&
-                            "issuer" in cert &&
-                            cert.issuer && (
+                      {(coach?.certifications || ["No certifications"]).map(
+                        (cert, index) => (
+                          <li key={index}>
+                            {typeof cert === "string"
+                              ? cert
+                              : cert?.name || "Certification"}
+                            {typeof cert === "object" && cert?.issuer && (
                               <span className="text-xs text-gray-500 dark:text-gray-400 ml-2">
                                 ({cert.issuer}
-                                {"year" in cert && cert.year
-                                  ? `, ${cert.year}`
-                                  : ""}
-                                )
+                                {cert?.year ? `, ${cert.year}` : ""})
                               </span>
                             )}
-                        </li>
-                      ))}
+                          </li>
+                        ),
+                      )}
                     </ul>
                   </div>
                 )}
@@ -1205,15 +1222,15 @@ export default function CoachingProfilePage({
                       Languages
                     </h3>
                     <div className="flex flex-wrap gap-2">
-                      {(coach.languages ?? []).map((language, index) => (
-                        <Badge
-                          key={index}
-                          variant="outline"
-                          className="bg-yellow-100 text-yellow-700 border-yellow-200 hover:bg-yellow-200 dark:bg-yellow-900 dark:text-yellow-100 dark:border-yellow-800"
-                        >
-                          {String(language)}
-                        </Badge>
-                      ))}
+                      {(coach?.languages || ["Languages not specified"]).map(
+                        (lang, index) => (
+                          <Badge key={index}>
+                            {typeof lang === "string"
+                              ? lang
+                              : lang?.name || lang?.code || "Language"}
+                          </Badge>
+                        ),
+                      )}
                     </div>
                   </div>
                 )}

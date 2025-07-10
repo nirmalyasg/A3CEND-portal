@@ -2363,7 +2363,9 @@ Invite Learner
                 </FormItem>
               )}
             />
-            <Button type="submit" className="w-full">
+            <Button type="submit" className="w-full"
+              disabled={isSending}
+              >
               Send Invite
               {isSending && <LoadingSpinner className="ml-2" />}
             </Button>
@@ -2523,7 +2525,9 @@ Invite Learner
                 </FormItem>
               )}
             />
-            <Button type="submit" className="w-full">
+            <Button type="submit" className="w-full"
+              disabled={isSending}
+>
               Send Invite
               {isSending && <LoadingSpinner className="ml-2" />}
             </Button>

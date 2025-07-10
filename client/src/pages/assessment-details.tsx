@@ -437,8 +437,8 @@ export default function AssessmentDetailsPage() {
     },
   });
   const handleTabChange = (tab: string) => {
-    navigate(`/coach-dashboard?tab=${tab}`)
-   };
+    navigate(`/coach-dashboard?tab=${tab}`);
+  };
   const navSactions =
     user?.userType === "coach"
       ? createCoachNavSections("assessments", handleTabChange)
@@ -899,9 +899,36 @@ export default function AssessmentDetailsPage() {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() =>
-                            navigate(`/assessments/${assessment.id}/report`)
-                          }
+                          onClick={() => {
+                            // First fetch the reports for this assessment
+                            apiRequest(
+                              `/api/assessments/${assessment.id}/reports`,
+                            )
+                              .then((response) => {
+                                if (
+                                  response.success &&
+                                  response.data.length > 0
+                                ) {
+                                  // Navigate to the first report
+                                  navigate(
+                                    `/assessment-reports/${response.data[0].id}`,
+                                  );
+                                } else {
+                                  toast({
+                                    title: "No reports available",
+                                    description:
+                                      "This assessment doesn't have any reports yet",
+                                  });
+                                }
+                              })
+                              .catch((error) => {
+                                toast({
+                                  title: "Error loading reports",
+                                  description: error.message,
+                                  variant: "destructive",
+                                });
+                              });
+                          }}
                         >
                           <BarChart className="mr-2 h-4 w-4" />
                           View Reports

@@ -280,7 +280,7 @@ function AppRoutes() {
         path="/assessments/report/:reportId"
         element={
           <ProtectedRoute>
-            {withRouteParams(AssessmentReportPage)()}
+            <AssessmentReportPage/>
           </ProtectedRoute>
         }
       />
