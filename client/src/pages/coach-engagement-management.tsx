@@ -212,6 +212,11 @@ export default function CoachEngagementManagement() {
     enabled: !!user,
   });
 
+  const { data: coachProfile } = useQuery({
+    queryKey: ['/api/coach/profile'],
+    enabled: !!user,
+  });
+
   // Forms
   const companyForm = useForm<z.infer<typeof clientCompanySchema>>({
     resolver: zodResolver(clientCompanySchema),
@@ -227,7 +232,7 @@ export default function CoachEngagementManagement() {
   const engagementForm = useForm<z.infer<typeof engagementSchema>>({
     resolver: zodResolver(engagementSchema),
     defaultValues: {
-      coachId: user?.id || 0,
+      coachId: coachProfile?.data?.id || 0,
       clientCompanyId: 0,
       title: "",
       description: "",
@@ -399,8 +404,13 @@ export default function CoachEngagementManagement() {
   };
 
   const handleCreateEngagement = (data: z.infer<typeof engagementSchema>) => {
-    console.log('Sending engagement data:', data);
-    createEngagementMutation.mutate(data);
+    // Ensure we use the correct coach ID from the profile
+    const engagementData = {
+      ...data,
+      coachId: coachProfile?.data?.id || data.coachId,
+    };
+    console.log('Sending engagement data:', engagementData);
+    createEngagementMutation.mutate(engagementData);
   };
 
   const handleUpdateEngagement = (data: z.infer<typeof engagementSchema>) => {
