@@ -12,16 +12,23 @@ export async function apiRequest(
   options: {
     method?: string;
     headers?: Record<string, string>;
-    body?: string | FormData;
+    body?: any;
   } = {}
 ): Promise<any> {
+  let body = options.body;
+  
+  // If body is an object (not FormData or string), JSON stringify it
+  if (body && typeof body === 'object' && !(body instanceof FormData)) {
+    body = JSON.stringify(body);
+  }
+  
   const res = await fetch(url, {
     method: options.method || 'GET',
     headers: {
-      ...(options.body && !(options.body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
+      ...(body && !(options.body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
       ...(options.headers || {})
     },
-    body: options.body,
+    body: body,
     credentials: "include",
   });
 

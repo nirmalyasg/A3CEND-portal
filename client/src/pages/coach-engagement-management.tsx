@@ -243,7 +243,7 @@ export default function CoachEngagementManagement() {
       clientCompanyId: 0,
       title: "",
       description: "",
-      type: "",
+      type: "individual",
       status: "active",
       startDate: "",
       endDate: "",
@@ -446,8 +446,6 @@ export default function CoachEngagementManagement() {
       status: engagement.status,
       startDate: engagement.startDate?.split('T')[0] || "",
       endDate: engagement.endDate?.split('T')[0] || "",
-      contractDetails: engagement.contractDetails || {},
-      financialInfo: engagement.financialInfo || {},
       notes: engagement.notes || "",
     });
     setShowEngagementDialog(true);
