@@ -168,20 +168,10 @@ const engagementSchema = z.object({
   clientCompanyId: z.number(),
   title: z.string().min(1, "Title is required"),
   description: z.string().optional(),
-  type: z.string().min(1, "Type is required"),
-  status: z.string().optional().default("active"),
+  type: z.enum(["individual", "group", "corporate_training", "consulting"]),
+  status: z.enum(["active", "completed", "paused", "cancelled"]).optional().default("active"),
   startDate: z.string().min(1, "Start date is required"),
   endDate: z.string().optional(),
-  contractDetails: z.object({
-    duration: z.string().optional(),
-    deliverables: z.array(z.string()).optional(),
-    terms: z.string().optional(),
-  }).optional(),
-  financialInfo: z.object({
-    totalAmount: z.number().optional(),
-    currency: z.string().optional(),
-    paymentTerms: z.string().optional(),
-  }).optional(),
   notes: z.string().optional(),
 });
 
@@ -435,24 +425,13 @@ export default function CoachEngagementManagement() {
   };
 
   const handleCreateEngagement = (data: z.infer<typeof engagementSchema>) => {
-    // Clean up the data to ensure proper serialization
-    const cleanData = {
-      ...data,
-      contractDetails: data.contractDetails || {},
-      financialInfo: data.financialInfo || {},
-    };
-    createEngagementMutation.mutate(cleanData);
+    console.log('Sending engagement data:', data);
+    createEngagementMutation.mutate(data);
   };
 
   const handleUpdateEngagement = (data: z.infer<typeof engagementSchema>) => {
     if (editingEngagement) {
-      // Clean up the data to ensure proper serialization
-      const cleanData = {
-        ...data,
-        contractDetails: data.contractDetails || {},
-        financialInfo: data.financialInfo || {},
-      };
-      updateEngagementMutation.mutate({ id: editingEngagement.id, data: cleanData });
+      updateEngagementMutation.mutate({ id: editingEngagement.id, data });
     }
   };
 
@@ -964,12 +943,10 @@ export default function CoachEngagementManagement() {
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value="executive-coaching">Executive Coaching</SelectItem>
-                            <SelectItem value="team-coaching">Team Coaching</SelectItem>
-                            <SelectItem value="leadership-development">Leadership Development</SelectItem>
-                            <SelectItem value="skills-training">Skills Training</SelectItem>
+                            <SelectItem value="individual">Individual</SelectItem>
+                            <SelectItem value="group">Group</SelectItem>
+                            <SelectItem value="corporate_training">Corporate Training</SelectItem>
                             <SelectItem value="consulting">Consulting</SelectItem>
-                            <SelectItem value="other">Other</SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />
