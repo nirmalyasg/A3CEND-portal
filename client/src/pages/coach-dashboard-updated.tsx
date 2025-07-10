@@ -180,6 +180,7 @@ import {
   MessageSquare,
   Camera,
   ChevronDown,
+  Building,
 } from "lucide-react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { AssessmentsList } from "@/pages/assessments-page";
@@ -340,6 +341,20 @@ export const createCoachNavSections = (
           label: "My Profile",
           icon: User,
           active: activeTab === "profile",
+        },
+      ],
+    },
+    {
+      id: "engagements",
+      label: "Engagements",
+      icon: Building,
+      items: [
+        {
+          to: "/coach-engagements",
+          onClick: () => {},
+          label: "Manage Engagements",
+          icon: Building,
+          active: false,
         },
       ],
     },

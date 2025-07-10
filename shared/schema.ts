@@ -1060,6 +1060,138 @@ export const coachLearnerAssignments = pgTable(
     };
   },
 );
+
+// Client Companies for engagement management
+export const clientCompanies = pgTable("client_companies", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  industry: text("industry"),
+  website: text("website"),
+  logo: text("logo"),
+  address: jsonb("address").$type<{
+    street: string;
+    city: string;
+    state: string;
+    country: string;
+    zipCode: string;
+  }>(),
+  contactInfo: jsonb("contact_info").$type<{
+    primaryContact: {
+      name: string;
+      email: string;
+      phone: string;
+      title: string;
+    };
+    billingContact?: {
+      name: string;
+      email: string;
+      phone: string;
+      title: string;
+    };
+  }>(),
+  status: text("status").default("active"), // 'active', 'inactive', 'suspended'
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// Engagements - Coach-Client relationships
+export const engagements = pgTable("engagements", {
+  id: serial("id").primaryKey(),
+  coachId: integer("coach_id")
+    .notNull()
+    .references(() => coaches.id, { onDelete: "cascade" }),
+  clientCompanyId: integer("client_company_id")
+    .notNull()
+    .references(() => clientCompanies.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  description: text("description"),
+  type: text("type").notNull(), // 'individual', 'group', 'corporate_training', 'consulting'
+  status: text("status").default("active"), // 'active', 'completed', 'paused', 'cancelled'
+  startDate: timestamp("start_date").notNull(),
+  endDate: timestamp("end_date"),
+  contractDetails: jsonb("contract_details").$type<{
+    totalSessions: number;
+    sessionDuration: number; // in minutes
+    sessionFrequency: string; // 'weekly', 'biweekly', 'monthly', 'custom'
+    totalAmount: number;
+    currency: string;
+    paymentTerms: string;
+    deliverables: string[];
+    milestones: {
+      name: string;
+      description: string;
+      dueDate: string;
+      amount: number;
+      status: 'pending' | 'completed' | 'overdue';
+    }[];
+  }>(),
+  financialInfo: jsonb("financial_info").$type<{
+    totalRevenue: number;
+    totalExpenses: number;
+    invoicesSent: number;
+    invoicesPaid: number;
+    outstandingAmount: number;
+    profitMargin: number;
+  }>(),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// Engagement Coachees - Individual learners within an engagement
+export const engagementCoachees = pgTable(
+  "engagement_coachees",
+  {
+    id: serial("id").primaryKey(),
+    engagementId: integer("engagement_id")
+      .notNull()
+      .references(() => engagements.id, { onDelete: "cascade" }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    role: text("role"), // 'participant', 'lead', 'sponsor'
+    status: text("status").default("active"), // 'active', 'inactive', 'completed'
+    joinedAt: timestamp("joined_at").defaultNow(),
+    completedAt: timestamp("completed_at"),
+    notes: text("notes"),
+    createdAt: timestamp("created_at").defaultNow(),
+    updatedAt: timestamp("updated_at"),
+  },
+  (table) => {
+    return {
+      uniqueEngagementUser: uniqueIndex("unique_engagement_user").on(
+        table.engagementId,
+        table.userId,
+      ),
+    };
+  },
+);
+
+// Engagement Invoices and Financial Tracking
+export const engagementInvoices = pgTable("engagement_invoices", {
+  id: serial("id").primaryKey(),
+  engagementId: integer("engagement_id")
+    .notNull()
+    .references(() => engagements.id, { onDelete: "cascade" }),
+  invoiceNumber: text("invoice_number").notNull().unique(),
+  description: text("description"),
+  amount: integer("amount").notNull(), // in cents
+  currency: text("currency").notNull().default("USD"),
+  status: text("status").default("draft"), // 'draft', 'sent', 'paid', 'overdue', 'cancelled'
+  issueDate: timestamp("issue_date").notNull(),
+  dueDate: timestamp("due_date").notNull(),
+  paidDate: timestamp("paid_date"),
+  lineItems: jsonb("line_items").$type<{
+    description: string;
+    quantity: number;
+    rate: number;
+    amount: number;
+  }[]>(),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
 import {
   pgTable,
   serial,
@@ -1782,6 +1914,43 @@ export const coachesRelations = relations(coaches, ({ one, many }) => ({
   coachTopics: many(coachTopics),
   cohortAssignments: many(cohortCoaches),
   learnerAssignments: many(coachLearnerAssignments),
+  engagements: many(engagements),
+}));
+
+// Engagement Relations
+export const clientCompaniesRelations = relations(clientCompanies, ({ many }) => ({
+  engagements: many(engagements),
+}));
+
+export const engagementsRelations = relations(engagements, ({ one, many }) => ({
+  coach: one(coaches, {
+    fields: [engagements.coachId],
+    references: [coaches.id],
+  }),
+  clientCompany: one(clientCompanies, {
+    fields: [engagements.clientCompanyId],
+    references: [clientCompanies.id],
+  }),
+  coachees: many(engagementCoachees),
+  invoices: many(engagementInvoices),
+}));
+
+export const engagementCoacheesRelations = relations(engagementCoachees, ({ one }) => ({
+  engagement: one(engagements, {
+    fields: [engagementCoachees.engagementId],
+    references: [engagements.id],
+  }),
+  user: one(users, {
+    fields: [engagementCoachees.userId],
+    references: [users.id],
+  }),
+}));
+
+export const engagementInvoicesRelations = relations(engagementInvoices, ({ one }) => ({
+  engagement: one(engagements, {
+    fields: [engagementInvoices.engagementId],
+    references: [engagements.id],
+  }),
 }));
 
 export const coachLearnerAssignmentsRelations = relations(
@@ -1891,6 +2060,12 @@ export type CoachLearnerAssignment =
   typeof coachLearnerAssignments.$inferSelect;
 export type LearningPathComponentProgress =
   typeof learningPathComponentProgress.$inferSelect;
+
+// Engagement Types
+export type ClientCompany = typeof clientCompanies.$inferSelect;
+export type Engagement = typeof engagements.$inferSelect;
+export type EngagementCoachee = typeof engagementCoachees.$inferSelect;
+export type EngagementInvoice = typeof engagementInvoices.$inferSelect;
 
 // =====================
 // Insert Schemas
@@ -2334,6 +2509,99 @@ export const insertCoachLearnerAssignmentSchema = createInsertSchema(
   updatedAt: z.date().optional(),
 });
 
+// Engagement Insert Schemas
+export const insertClientCompanySchema = createInsertSchema(clientCompanies).extend({
+  name: z.string().min(1, "Company name is required"),
+  description: z.string().optional(),
+  industry: z.string().optional(),
+  website: z.string().url("Must be a valid URL").optional(),
+  address: z.object({
+    street: z.string(),
+    city: z.string(),
+    state: z.string(),
+    country: z.string(),
+    zipCode: z.string(),
+  }).optional(),
+  contactInfo: z.object({
+    primaryContact: z.object({
+      name: z.string(),
+      email: z.string().email(),
+      phone: z.string(),
+      title: z.string(),
+    }),
+    billingContact: z.object({
+      name: z.string(),
+      email: z.string().email(),
+      phone: z.string(),
+      title: z.string(),
+    }).optional(),
+  }).optional(),
+  status: z.enum(["active", "inactive", "suspended"]).default("active"),
+});
+
+export const insertEngagementSchema = createInsertSchema(engagements).extend({
+  coachId: z.number(),
+  clientCompanyId: z.number(),
+  title: z.string().min(1, "Engagement title is required"),
+  description: z.string().optional(),
+  type: z.enum(["individual", "group", "corporate_training", "consulting"]),
+  status: z.enum(["active", "completed", "paused", "cancelled"]).default("active"),
+  startDate: z.coerce.date(),
+  endDate: z.coerce.date().optional(),
+  contractDetails: z.object({
+    totalSessions: z.number().min(1),
+    sessionDuration: z.number().min(15),
+    sessionFrequency: z.enum(["weekly", "biweekly", "monthly", "custom"]),
+    totalAmount: z.number().min(0),
+    currency: z.string().default("USD"),
+    paymentTerms: z.string(),
+    deliverables: z.array(z.string()),
+    milestones: z.array(z.object({
+      name: z.string(),
+      description: z.string(),
+      dueDate: z.string(),
+      amount: z.number(),
+      status: z.enum(["pending", "completed", "overdue"]).default("pending"),
+    })),
+  }).optional(),
+  financialInfo: z.object({
+    totalRevenue: z.number().default(0),
+    totalExpenses: z.number().default(0),
+    invoicesSent: z.number().default(0),
+    invoicesPaid: z.number().default(0),
+    outstandingAmount: z.number().default(0),
+    profitMargin: z.number().default(0),
+  }).optional(),
+  notes: z.string().optional(),
+});
+
+export const insertEngagementCoacheeSchema = createInsertSchema(engagementCoachees).extend({
+  engagementId: z.number(),
+  userId: z.number(),
+  role: z.enum(["participant", "lead", "sponsor"]).optional(),
+  status: z.enum(["active", "inactive", "completed"]).default("active"),
+  notes: z.string().optional(),
+});
+
+export const insertEngagementInvoiceSchema = createInsertSchema(engagementInvoices).extend({
+  engagementId: z.number(),
+  invoiceNumber: z.string().min(1, "Invoice number is required"),
+  description: z.string().optional(),
+  amount: z.number().min(0),
+  currency: z.string().default("USD"),
+  status: z.enum(["draft", "sent", "paid", "overdue", "cancelled"]).default("draft"),
+  issueDate: z.coerce.date(),
+  dueDate: z.coerce.date(),
+  paidDate: z.coerce.date().optional(),
+  lineItems: z.array(z.object({
+    description: z.string(),
+    quantity: z.number(),
+    rate: z.number(),
+    amount: z.number(),
+  })).optional(),
+  notes: z.string().optional(),
+});
+
 export const insertCohortCoachSchema = z.object({
   cohortId: z.number(),
   coachId: z.number(),
@@ -2344,6 +2612,12 @@ export type InsertCohortCoach = z.infer<typeof insertCohortCoachSchema>;
 export type InsertCoachLearnerAssignment = z.infer<
   typeof insertCoachLearnerAssignmentSchema
 >;
+
+// Engagement Insert Types
+export type InsertClientCompany = z.infer<typeof insertClientCompanySchema>;
+export type InsertEngagement = z.infer<typeof insertEngagementSchema>;
+export type InsertEngagementCoachee = z.infer<typeof insertEngagementCoacheeSchema>;
+export type InsertEngagementInvoice = z.infer<typeof insertEngagementInvoiceSchema>;
 
 export const insertHrmsProfileSchema = createInsertSchema(hrmsProfiles);
 export const insertTmsProfileSchema = createInsertSchema(tmsProfiles);

@@ -1,0 +1,309 @@
+import express from "express";
+import { storage } from "../storage";
+import { requireAuth, requireCoach } from "../middleware/auth";
+import { 
+  insertClientCompanySchema, 
+  insertEngagementSchema, 
+  insertEngagementCoacheeSchema, 
+  insertEngagementInvoiceSchema 
+} from "@shared/schema";
+import { z } from "zod";
+
+const router = express.Router();
+
+// ===================================
+// Client Company Management Routes
+// ===================================
+
+// Get all client companies
+router.get("/client-companies", requireAuth, async (req, res) => {
+  try {
+    const companies = await storage.getAllClientCompanies();
+    res.json(companies);
+  } catch (error) {
+    console.error("Error fetching client companies:", error);
+    res.status(500).json({ error: "Failed to fetch client companies" });
+  }
+});
+
+// Get specific client company
+router.get("/client-companies/:id", requireAuth, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const company = await storage.getClientCompany(id);
+    if (!company) {
+      return res.status(404).json({ error: "Client company not found" });
+    }
+    res.json(company);
+  } catch (error) {
+    console.error("Error fetching client company:", error);
+    res.status(500).json({ error: "Failed to fetch client company" });
+  }
+});
+
+// Create new client company
+router.post("/client-companies", requireAuth, async (req, res) => {
+  try {
+    const validatedData = insertClientCompanySchema.parse(req.body);
+    const company = await storage.createClientCompany(validatedData);
+    res.status(201).json(company);
+  } catch (error) {
+    console.error("Error creating client company:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: "Invalid data", details: error.errors });
+    }
+    res.status(500).json({ error: "Failed to create client company" });
+  }
+});
+
+// Update client company
+router.put("/client-companies/:id", requireAuth, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const validatedData = insertClientCompanySchema.partial().parse(req.body);
+    const company = await storage.updateClientCompany(id, validatedData);
+    res.json(company);
+  } catch (error) {
+    console.error("Error updating client company:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: "Invalid data", details: error.errors });
+    }
+    res.status(500).json({ error: "Failed to update client company" });
+  }
+});
+
+// Delete client company
+router.delete("/client-companies/:id", requireAuth, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    await storage.deleteClientCompany(id);
+    res.json({ success: true });
+  } catch (error) {
+    console.error("Error deleting client company:", error);
+    res.status(500).json({ error: "Failed to delete client company" });
+  }
+});
+
+// ===================================
+// Engagement Management Routes
+// ===================================
+
+// Get all engagements
+router.get("/engagements", requireAuth, async (req, res) => {
+  try {
+    const engagements = await storage.getAllEngagements();
+    res.json(engagements);
+  } catch (error) {
+    console.error("Error fetching engagements:", error);
+    res.status(500).json({ error: "Failed to fetch engagements" });
+  }
+});
+
+// Get coach-specific engagements
+router.get("/engagements/coach/:coachId", requireAuth, async (req, res) => {
+  try {
+    const coachId = parseInt(req.params.coachId);
+    const engagements = await storage.getCoachEngagements(coachId);
+    res.json(engagements);
+  } catch (error) {
+    console.error("Error fetching coach engagements:", error);
+    res.status(500).json({ error: "Failed to fetch coach engagements" });
+  }
+});
+
+// Get specific engagement
+router.get("/engagements/:id", requireAuth, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const engagement = await storage.getEngagement(id);
+    if (!engagement) {
+      return res.status(404).json({ error: "Engagement not found" });
+    }
+    res.json(engagement);
+  } catch (error) {
+    console.error("Error fetching engagement:", error);
+    res.status(500).json({ error: "Failed to fetch engagement" });
+  }
+});
+
+// Create new engagement
+router.post("/engagements", requireAuth, async (req, res) => {
+  try {
+    const validatedData = insertEngagementSchema.parse(req.body);
+    const engagement = await storage.createEngagement(validatedData);
+    res.status(201).json(engagement);
+  } catch (error) {
+    console.error("Error creating engagement:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: "Invalid data", details: error.errors });
+    }
+    res.status(500).json({ error: "Failed to create engagement" });
+  }
+});
+
+// Update engagement
+router.put("/engagements/:id", requireAuth, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const validatedData = insertEngagementSchema.partial().parse(req.body);
+    const engagement = await storage.updateEngagement(id, validatedData);
+    res.json(engagement);
+  } catch (error) {
+    console.error("Error updating engagement:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: "Invalid data", details: error.errors });
+    }
+    res.status(500).json({ error: "Failed to update engagement" });
+  }
+});
+
+// Delete engagement
+router.delete("/engagements/:id", requireAuth, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    await storage.deleteEngagement(id);
+    res.json({ success: true });
+  } catch (error) {
+    console.error("Error deleting engagement:", error);
+    res.status(500).json({ error: "Failed to delete engagement" });
+  }
+});
+
+// ===================================
+// Engagement Coachee Management Routes
+// ===================================
+
+// Get coachees for specific engagement
+router.get("/engagements/:id/coachees", requireAuth, async (req, res) => {
+  try {
+    const engagementId = parseInt(req.params.id);
+    const coachees = await storage.getEngagementCoachees(engagementId);
+    res.json(coachees);
+  } catch (error) {
+    console.error("Error fetching engagement coachees:", error);
+    res.status(500).json({ error: "Failed to fetch engagement coachees" });
+  }
+});
+
+// Add coachee to engagement
+router.post("/engagements/:id/coachees", requireAuth, async (req, res) => {
+  try {
+    const engagementId = parseInt(req.params.id);
+    const validatedData = insertEngagementCoacheeSchema.parse({
+      ...req.body,
+      engagementId,
+    });
+    const coachee = await storage.createEngagementCoachee(validatedData);
+    res.status(201).json(coachee);
+  } catch (error) {
+    console.error("Error adding engagement coachee:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: "Invalid data", details: error.errors });
+    }
+    res.status(500).json({ error: "Failed to add engagement coachee" });
+  }
+});
+
+// Update engagement coachee
+router.put("/engagement-coachees/:id", requireAuth, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const validatedData = insertEngagementCoacheeSchema.partial().parse(req.body);
+    const coachee = await storage.updateEngagementCoachee(id, validatedData);
+    res.json(coachee);
+  } catch (error) {
+    console.error("Error updating engagement coachee:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: "Invalid data", details: error.errors });
+    }
+    res.status(500).json({ error: "Failed to update engagement coachee" });
+  }
+});
+
+// Remove coachee from engagement
+router.delete("/engagement-coachees/:id", requireAuth, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    await storage.deleteEngagementCoachee(id);
+    res.json({ success: true });
+  } catch (error) {
+    console.error("Error removing engagement coachee:", error);
+    res.status(500).json({ error: "Failed to remove engagement coachee" });
+  }
+});
+
+// ===================================
+// Engagement Invoice Management Routes
+// ===================================
+
+// Get invoices for specific engagement
+router.get("/engagements/:id/invoices", requireAuth, async (req, res) => {
+  try {
+    const engagementId = parseInt(req.params.id);
+    const invoices = await storage.getEngagementInvoices(engagementId);
+    res.json(invoices);
+  } catch (error) {
+    console.error("Error fetching engagement invoices:", error);
+    res.status(500).json({ error: "Failed to fetch engagement invoices" });
+  }
+});
+
+// Get all invoices
+router.get("/invoices", requireAuth, async (req, res) => {
+  try {
+    const invoices = await storage.getAllEngagementInvoices();
+    res.json(invoices);
+  } catch (error) {
+    console.error("Error fetching all invoices:", error);
+    res.status(500).json({ error: "Failed to fetch all invoices" });
+  }
+});
+
+// Create new invoice
+router.post("/engagements/:id/invoices", requireAuth, async (req, res) => {
+  try {
+    const engagementId = parseInt(req.params.id);
+    const validatedData = insertEngagementInvoiceSchema.parse({
+      ...req.body,
+      engagementId,
+    });
+    const invoice = await storage.createEngagementInvoice(validatedData);
+    res.status(201).json(invoice);
+  } catch (error) {
+    console.error("Error creating engagement invoice:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: "Invalid data", details: error.errors });
+    }
+    res.status(500).json({ error: "Failed to create engagement invoice" });
+  }
+});
+
+// Update invoice
+router.put("/invoices/:id", requireAuth, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const validatedData = insertEngagementInvoiceSchema.partial().parse(req.body);
+    const invoice = await storage.updateEngagementInvoice(id, validatedData);
+    res.json(invoice);
+  } catch (error) {
+    console.error("Error updating engagement invoice:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: "Invalid data", details: error.errors });
+    }
+    res.status(500).json({ error: "Failed to update engagement invoice" });
+  }
+});
+
+// Delete invoice
+router.delete("/invoices/:id", requireAuth, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    await storage.deleteEngagementInvoice(id);
+    res.json({ success: true });
+  } catch (error) {
+    console.error("Error deleting engagement invoice:", error);
+    res.status(500).json({ error: "Failed to delete engagement invoice" });
+  }
+});
+
+export { router as engagementManagementRouter };

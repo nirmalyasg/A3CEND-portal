@@ -74,6 +74,14 @@ import {
   InsertCoachLearnerAssignment,
   learningPathComponentProgress,
   LearningPathComponentProgress,
+  clientCompanies,
+  ClientCompany,
+  engagements,
+  Engagement,
+  engagementCoachees,
+  EngagementCoachee,
+  engagementInvoices,
+  EngagementInvoice,
 } from "@shared/schema";
 import { db } from "./db";
 import { and, eq, gt, not, or, inArray, sql, desc, isNull } from "drizzle-orm";
@@ -624,6 +632,31 @@ export interface IStorage {
       }[];
     },
   ): Promise<void>;
+
+  // Engagement Management
+  createClientCompany(company: Omit<ClientCompany, "id">): Promise<ClientCompany>;
+  getClientCompany(id: number): Promise<ClientCompany | undefined>;
+  getAllClientCompanies(): Promise<ClientCompany[]>;
+  updateClientCompany(id: number, data: Partial<ClientCompany>): Promise<ClientCompany>;
+  deleteClientCompany(id: number): Promise<void>;
+
+  createEngagement(engagement: Omit<Engagement, "id">): Promise<Engagement>;
+  getEngagement(id: number): Promise<Engagement | undefined>;
+  getAllEngagements(): Promise<Engagement[]>;
+  getCoachEngagements(coachId: number): Promise<Engagement[]>;
+  updateEngagement(id: number, data: Partial<Engagement>): Promise<Engagement>;
+  deleteEngagement(id: number): Promise<void>;
+
+  createEngagementCoachee(coachee: Omit<EngagementCoachee, "id">): Promise<EngagementCoachee>;
+  getEngagementCoachees(engagementId: number): Promise<EngagementCoachee[]>;
+  updateEngagementCoachee(id: number, data: Partial<EngagementCoachee>): Promise<EngagementCoachee>;
+  deleteEngagementCoachee(id: number): Promise<void>;
+
+  createEngagementInvoice(invoice: Omit<EngagementInvoice, "id">): Promise<EngagementInvoice>;
+  getEngagementInvoices(engagementId: number): Promise<EngagementInvoice[]>;
+  getAllEngagementInvoices(): Promise<EngagementInvoice[]>;
+  updateEngagementInvoice(id: number, data: Partial<EngagementInvoice>): Promise<EngagementInvoice>;
+  deleteEngagementInvoice(id: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -9251,6 +9284,291 @@ Format your response as a structured JSON with the following fields:
         .where(eq(coachLearnerAssignments.id, id));
     } catch (error) {
       console.error("Error deleting coach-learner assignment:", error);
+      throw error;
+    }
+  }
+
+  // ===================================
+  // Engagement Management Methods
+  // ===================================
+
+  // Client Company Methods
+  async createClientCompany(company: Omit<ClientCompany, "id">): Promise<ClientCompany> {
+    try {
+      const [created] = await db
+        .insert(clientCompanies)
+        .values({
+          ...company,
+          createdAt: new Date(),
+        })
+        .returning();
+      return created;
+    } catch (error) {
+      console.error("Error creating client company:", error);
+      throw error;
+    }
+  }
+
+  async getClientCompany(id: number): Promise<ClientCompany | undefined> {
+    try {
+      const [company] = await db
+        .select()
+        .from(clientCompanies)
+        .where(eq(clientCompanies.id, id));
+      return company;
+    } catch (error) {
+      console.error("Error getting client company:", error);
+      throw error;
+    }
+  }
+
+  async getAllClientCompanies(): Promise<ClientCompany[]> {
+    try {
+      return await db
+        .select()
+        .from(clientCompanies)
+        .orderBy(desc(clientCompanies.createdAt));
+    } catch (error) {
+      console.error("Error getting all client companies:", error);
+      throw error;
+    }
+  }
+
+  async updateClientCompany(id: number, data: Partial<ClientCompany>): Promise<ClientCompany> {
+    try {
+      const [updated] = await db
+        .update(clientCompanies)
+        .set({
+          ...data,
+          updatedAt: new Date(),
+        })
+        .where(eq(clientCompanies.id, id))
+        .returning();
+      return updated;
+    } catch (error) {
+      console.error("Error updating client company:", error);
+      throw error;
+    }
+  }
+
+  async deleteClientCompany(id: number): Promise<void> {
+    try {
+      await db
+        .delete(clientCompanies)
+        .where(eq(clientCompanies.id, id));
+    } catch (error) {
+      console.error("Error deleting client company:", error);
+      throw error;
+    }
+  }
+
+  // Engagement Methods
+  async createEngagement(engagement: Omit<Engagement, "id">): Promise<Engagement> {
+    try {
+      const [created] = await db
+        .insert(engagements)
+        .values({
+          ...engagement,
+          createdAt: new Date(),
+        })
+        .returning();
+      return created;
+    } catch (error) {
+      console.error("Error creating engagement:", error);
+      throw error;
+    }
+  }
+
+  async getEngagement(id: number): Promise<Engagement | undefined> {
+    try {
+      const [engagement] = await db
+        .select()
+        .from(engagements)
+        .where(eq(engagements.id, id));
+      return engagement;
+    } catch (error) {
+      console.error("Error getting engagement:", error);
+      throw error;
+    }
+  }
+
+  async getAllEngagements(): Promise<Engagement[]> {
+    try {
+      return await db
+        .select()
+        .from(engagements)
+        .orderBy(desc(engagements.createdAt));
+    } catch (error) {
+      console.error("Error getting all engagements:", error);
+      throw error;
+    }
+  }
+
+  async getCoachEngagements(coachId: number): Promise<Engagement[]> {
+    try {
+      return await db
+        .select()
+        .from(engagements)
+        .where(eq(engagements.coachId, coachId))
+        .orderBy(desc(engagements.createdAt));
+    } catch (error) {
+      console.error("Error getting coach engagements:", error);
+      throw error;
+    }
+  }
+
+  async updateEngagement(id: number, data: Partial<Engagement>): Promise<Engagement> {
+    try {
+      const [updated] = await db
+        .update(engagements)
+        .set({
+          ...data,
+          updatedAt: new Date(),
+        })
+        .where(eq(engagements.id, id))
+        .returning();
+      return updated;
+    } catch (error) {
+      console.error("Error updating engagement:", error);
+      throw error;
+    }
+  }
+
+  async deleteEngagement(id: number): Promise<void> {
+    try {
+      await db
+        .delete(engagements)
+        .where(eq(engagements.id, id));
+    } catch (error) {
+      console.error("Error deleting engagement:", error);
+      throw error;
+    }
+  }
+
+  // Engagement Coachee Methods
+  async createEngagementCoachee(coachee: Omit<EngagementCoachee, "id">): Promise<EngagementCoachee> {
+    try {
+      const [created] = await db
+        .insert(engagementCoachees)
+        .values({
+          ...coachee,
+          createdAt: new Date(),
+        })
+        .returning();
+      return created;
+    } catch (error) {
+      console.error("Error creating engagement coachee:", error);
+      throw error;
+    }
+  }
+
+  async getEngagementCoachees(engagementId: number): Promise<EngagementCoachee[]> {
+    try {
+      return await db
+        .select()
+        .from(engagementCoachees)
+        .where(eq(engagementCoachees.engagementId, engagementId))
+        .orderBy(desc(engagementCoachees.createdAt));
+    } catch (error) {
+      console.error("Error getting engagement coachees:", error);
+      throw error;
+    }
+  }
+
+  async updateEngagementCoachee(id: number, data: Partial<EngagementCoachee>): Promise<EngagementCoachee> {
+    try {
+      const [updated] = await db
+        .update(engagementCoachees)
+        .set({
+          ...data,
+          updatedAt: new Date(),
+        })
+        .where(eq(engagementCoachees.id, id))
+        .returning();
+      return updated;
+    } catch (error) {
+      console.error("Error updating engagement coachee:", error);
+      throw error;
+    }
+  }
+
+  async deleteEngagementCoachee(id: number): Promise<void> {
+    try {
+      await db
+        .delete(engagementCoachees)
+        .where(eq(engagementCoachees.id, id));
+    } catch (error) {
+      console.error("Error deleting engagement coachee:", error);
+      throw error;
+    }
+  }
+
+  // Engagement Invoice Methods
+  async createEngagementInvoice(invoice: Omit<EngagementInvoice, "id">): Promise<EngagementInvoice> {
+    try {
+      const [created] = await db
+        .insert(engagementInvoices)
+        .values({
+          ...invoice,
+          createdAt: new Date(),
+        })
+        .returning();
+      return created;
+    } catch (error) {
+      console.error("Error creating engagement invoice:", error);
+      throw error;
+    }
+  }
+
+  async getEngagementInvoices(engagementId: number): Promise<EngagementInvoice[]> {
+    try {
+      return await db
+        .select()
+        .from(engagementInvoices)
+        .where(eq(engagementInvoices.engagementId, engagementId))
+        .orderBy(desc(engagementInvoices.createdAt));
+    } catch (error) {
+      console.error("Error getting engagement invoices:", error);
+      throw error;
+    }
+  }
+
+  async getAllEngagementInvoices(): Promise<EngagementInvoice[]> {
+    try {
+      return await db
+        .select()
+        .from(engagementInvoices)
+        .orderBy(desc(engagementInvoices.createdAt));
+    } catch (error) {
+      console.error("Error getting all engagement invoices:", error);
+      throw error;
+    }
+  }
+
+  async updateEngagementInvoice(id: number, data: Partial<EngagementInvoice>): Promise<EngagementInvoice> {
+    try {
+      const [updated] = await db
+        .update(engagementInvoices)
+        .set({
+          ...data,
+          updatedAt: new Date(),
+        })
+        .where(eq(engagementInvoices.id, id))
+        .returning();
+      return updated;
+    } catch (error) {
+      console.error("Error updating engagement invoice:", error);
+      throw error;
+    }
+  }
+
+  async deleteEngagementInvoice(id: number): Promise<void> {
+    try {
+      await db
+        .delete(engagementInvoices)
+        .where(eq(engagementInvoices.id, id));
+    } catch (error) {
+      console.error("Error deleting engagement invoice:", error);
       throw error;
     }
   }
