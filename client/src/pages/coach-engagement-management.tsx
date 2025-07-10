@@ -399,12 +399,24 @@ export default function CoachEngagementManagement() {
 
   // Handlers
   const handleCreateCompany = (data: z.infer<typeof clientCompanySchema>) => {
-    createCompanyMutation.mutate(data);
+    // Clean up the data to ensure proper serialization
+    const cleanData = {
+      ...data,
+      address: data.address || {},
+      contactInfo: data.contactInfo || {},
+    };
+    createCompanyMutation.mutate(cleanData);
   };
 
   const handleUpdateCompany = (data: z.infer<typeof clientCompanySchema>) => {
     if (editingCompany) {
-      updateCompanyMutation.mutate({ id: editingCompany.id, data });
+      // Clean up the data to ensure proper serialization
+      const cleanData = {
+        ...data,
+        address: data.address || {},
+        contactInfo: data.contactInfo || {},
+      };
+      updateCompanyMutation.mutate({ id: editingCompany.id, data: cleanData });
     }
   };
 
@@ -423,12 +435,24 @@ export default function CoachEngagementManagement() {
   };
 
   const handleCreateEngagement = (data: z.infer<typeof engagementSchema>) => {
-    createEngagementMutation.mutate(data);
+    // Clean up the data to ensure proper serialization
+    const cleanData = {
+      ...data,
+      contractDetails: data.contractDetails || {},
+      financialInfo: data.financialInfo || {},
+    };
+    createEngagementMutation.mutate(cleanData);
   };
 
   const handleUpdateEngagement = (data: z.infer<typeof engagementSchema>) => {
     if (editingEngagement) {
-      updateEngagementMutation.mutate({ id: editingEngagement.id, data });
+      // Clean up the data to ensure proper serialization
+      const cleanData = {
+        ...data,
+        contractDetails: data.contractDetails || {},
+        financialInfo: data.financialInfo || {},
+      };
+      updateEngagementMutation.mutate({ id: editingEngagement.id, data: cleanData });
     }
   };
 
