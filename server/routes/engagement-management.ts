@@ -3,6 +3,7 @@ import { storage } from "../storage";
 import { requireAuth, requireCoach } from "../middleware/auth";
 import { 
   insertClientCompanySchema, 
+  insertClientCompanyBasicSchema,
   insertEngagementSchema, 
   insertEngagementCoacheeSchema, 
   insertEngagementInvoiceSchema 
@@ -44,7 +45,7 @@ router.get("/client-companies/:id", requireAuth, async (req, res) => {
 // Create new client company
 router.post("/client-companies", requireAuth, async (req, res) => {
   try {
-    const validatedData = insertClientCompanySchema.parse(req.body);
+    const validatedData = insertClientCompanyBasicSchema.parse(req.body);
     const company = await storage.createClientCompany(validatedData);
     res.status(201).json(company);
   } catch (error) {

@@ -2514,14 +2514,14 @@ export const insertClientCompanySchema = createInsertSchema(clientCompanies).ext
   name: z.string().min(1, "Company name is required"),
   description: z.string().optional(),
   industry: z.string().optional(),
-  website: z.string().url("Must be a valid URL").optional(),
+  website: z.string().url("Must be a valid URL").optional().or(z.literal("")),
   address: z.object({
     street: z.string(),
     city: z.string(),
     state: z.string(),
     country: z.string(),
     zipCode: z.string(),
-  }).optional(),
+  }).optional().nullable(),
   contactInfo: z.object({
     primaryContact: z.object({
       name: z.string(),
@@ -2535,7 +2535,16 @@ export const insertClientCompanySchema = createInsertSchema(clientCompanies).ext
       phone: z.string(),
       title: z.string(),
     }).optional(),
-  }).optional(),
+  }).optional().nullable(),
+  status: z.enum(["active", "inactive", "suspended"]).default("active"),
+});
+
+// Simplified schema for basic company creation
+export const insertClientCompanyBasicSchema = z.object({
+  name: z.string().min(1, "Company name is required"),
+  description: z.string().optional(),
+  industry: z.string().optional(),
+  website: z.string().url("Must be a valid URL").optional().or(z.literal("")),
   status: z.enum(["active", "inactive", "suspended"]).default("active"),
 });
 

@@ -148,19 +148,7 @@ const clientCompanySchema = z.object({
   description: z.string().optional(),
   industry: z.string().optional(),
   website: z.string().url().optional().or(z.literal("")),
-  address: z.object({
-    street: z.string().optional(),
-    city: z.string().optional(),
-    state: z.string().optional(),
-    country: z.string().optional(),
-    zipCode: z.string().optional(),
-  }).optional(),
-  contactInfo: z.object({
-    primaryContact: z.string().optional(),
-    email: z.string().email().optional().or(z.literal("")),
-    phone: z.string().optional(),
-  }).optional(),
-  status: z.string().optional().default("active"),
+  status: z.enum(["active", "inactive", "suspended"]).optional().default("active"),
 });
 
 const engagementSchema = z.object({
@@ -389,24 +377,12 @@ export default function CoachEngagementManagement() {
 
   // Handlers
   const handleCreateCompany = (data: z.infer<typeof clientCompanySchema>) => {
-    // Clean up the data to ensure proper serialization
-    const cleanData = {
-      ...data,
-      address: data.address || {},
-      contactInfo: data.contactInfo || {},
-    };
-    createCompanyMutation.mutate(cleanData);
+    createCompanyMutation.mutate(data);
   };
 
   const handleUpdateCompany = (data: z.infer<typeof clientCompanySchema>) => {
     if (editingCompany) {
-      // Clean up the data to ensure proper serialization
-      const cleanData = {
-        ...data,
-        address: data.address || {},
-        contactInfo: data.contactInfo || {},
-      };
-      updateCompanyMutation.mutate({ id: editingCompany.id, data: cleanData });
+      updateCompanyMutation.mutate({ id: editingCompany.id, data });
     }
   };
 
@@ -418,8 +394,6 @@ export default function CoachEngagementManagement() {
       industry: company.industry || "",
       website: company.website || "",
       status: company.status,
-      address: company.address || {},
-      contactInfo: company.contactInfo || {},
     });
     setShowCompanyDialog(true);
   };
