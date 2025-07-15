@@ -400,11 +400,11 @@ export default function EngagementDetailsPage() {
   });
 
   const { data: sessions, isLoading: sessionsLoading, error: sessionsError } = useQuery<CoachingSession[]>({
-    queryKey: ['/api/engagement/sessions', id],
+    queryKey: ['/api/engagement/engagements', id, 'sessions'],
     queryFn: async () => {
       console.log(`[Sessions] Fetching sessions for engagement ${id}`);
       try {
-        const response = await fetch(`/api/engagement/sessions/${id}`, {
+        const response = await fetch(`/api/engagement/engagements/${id}/sessions`, {
           credentials: 'include',
           headers: {
             'Accept': 'application/json',
@@ -442,11 +442,11 @@ export default function EngagementDetailsPage() {
   });
 
   const { data: invoices, isLoading: invoicesLoading, error: invoicesError } = useQuery<EngagementInvoice[]>({
-    queryKey: ['/api/engagement/engagement-invoices', id],
+    queryKey: ['/api/engagement/engagements', id, 'invoices'],
     queryFn: async () => {
       console.log(`[Invoices] Fetching invoices for engagement ${id}`);
       try {
-        const response = await fetch(`/api/engagement/engagement-invoices/${id}`, {
+        const response = await fetch(`/api/engagement/engagements/${id}/invoices`, {
           credentials: 'include',
           headers: {
             'Accept': 'application/json',
