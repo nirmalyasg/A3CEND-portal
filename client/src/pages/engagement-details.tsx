@@ -237,13 +237,18 @@ export default function EngagementDetailsPage() {
   const { data: engagement, isLoading: engagementLoading, error: engagementError } = useQuery<Engagement>({
     queryKey: ['/api/engagement/engagements', id],
     queryFn: async () => {
+      console.log(`[Engagement Details] Fetching engagement ${id}`);
       const response = await fetch(`/api/engagement/engagements/${id}`, {
         credentials: 'include'
       });
+      console.log(`[Engagement Details] Response status: ${response.status}`);
       if (!response.ok) {
+        const errorText = await response.text();
+        console.error(`[Engagement Details] Error response:`, errorText);
         throw new Error(`Failed to fetch engagement: ${response.status} ${response.statusText}`);
       }
       const result = await response.json();
+      console.log(`[Engagement Details] Success:`, result);
       return result.data || result;
     },
     enabled: !!user && !!id,
