@@ -208,32 +208,32 @@ export default function EngagementDetailsEnhanced() {
   const queryClient = useQueryClient();
 
   const { data: engagement, isLoading: engagementLoading } = useQuery<Engagement>({
-    queryKey: ['/api/engagement/engagements', id],
+    queryKey: [`/api/engagement/engagements/${id}`],
     enabled: !!id,
   });
 
   const { data: coachees = [], isLoading: coacheesLoading } = useQuery<EngagementCoachee[]>({
-    queryKey: ['/api/engagement/coachees', id],
+    queryKey: [`/api/engagement/coachees/${id}`],
     enabled: !!id,
   });
 
   const { data: sessions = [], isLoading: sessionsLoading } = useQuery<EngagementSession[]>({
-    queryKey: ['/api/engagement/sessions', id],
+    queryKey: [`/api/engagement/sessions/${id}`],
     enabled: !!id,
   });
 
   const { data: invoices = [], isLoading: invoicesLoading } = useQuery<EngagementInvoice[]>({
-    queryKey: ['/api/engagement/engagement-invoices', id],
+    queryKey: [`/api/engagement/engagement-invoices/${id}`],
     enabled: !!id,
   });
 
   const { data: contracts = [], isLoading: contractsLoading } = useQuery<EngagementContract[]>({
-    queryKey: ['/api/engagement/contracts', id],
+    queryKey: [`/api/engagement/contracts/${id}`],
     enabled: !!id,
   });
 
   const { data: clientCompany } = useQuery({
-    queryKey: ['/api/engagement/client-companies', engagement?.clientCompanyId],
+    queryKey: [`/api/engagement/client-companies/${engagement?.clientCompanyId}`],
     enabled: !!engagement?.clientCompanyId,
   });
 
