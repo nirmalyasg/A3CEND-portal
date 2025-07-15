@@ -233,20 +233,44 @@ export default function EngagementDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
+  
+  // Clear cache on component mount
+  const queryClient = useQueryClient();
+  
+  const handleClearCache = () => {
+    console.log('[Engagement Details] Clearing cache and refetching');
+    queryClient.clear();
+    window.location.reload();
+  };
 
   const { data: engagement, isLoading: engagementLoading, error: engagementError } = useQuery<Engagement>({
     queryKey: ['/api/engagement/engagements', id],
+    retry: false, // Disable retry to avoid cached errors
     queryFn: async () => {
       console.log(`[Engagement Details] Fetching engagement ${id}`);
       const response = await fetch(`/api/engagement/engagements/${id}`, {
         credentials: 'include'
       });
       console.log(`[Engagement Details] Response status: ${response.status}`);
+      const contentType = response.headers.get('content-type');
+      console.log(`[Engagement Details] Content-Type: ${contentType}`);
+      
       if (!response.ok) {
         const errorText = await response.text();
         console.error(`[Engagement Details] Error response:`, errorText);
+        if (response.status === 401) {
+          throw new Error('Authentication required. Please log in again.');
+        }
         throw new Error(`Failed to fetch engagement: ${response.status} ${response.statusText}`);
       }
+      
+      // Check if response is JSON
+      if (!contentType || !contentType.includes('application/json')) {
+        const responseText = await response.text();
+        console.error(`[Engagement Details] Non-JSON response:`, responseText.substring(0, 200));
+        throw new Error(`Server returned non-JSON response: ${contentType}`);
+      }
+      
       const result = await response.json();
       console.log(`[Engagement Details] Success:`, result);
       return result.data || result;
@@ -373,9 +397,14 @@ export default function EngagementDetailsPage() {
           <p className="text-muted-foreground mb-4">
             {engagementError?.message || clientError?.message || coacheesError?.message || sessionsError?.message || invoicesError?.message}
           </p>
-          <Button onClick={() => navigate('/coach-dashboard?tab=engagements')}>
-            Back to Engagements
-          </Button>
+          <div className="space-x-4">
+            <Button onClick={handleClearCache} variant="outline">
+              Clear Cache & Retry
+            </Button>
+            <Button onClick={() => navigate('/coach-dashboard?tab=engagements')}>
+              Back to Engagements
+            </Button>
+          </div>
         </div>
       </div>
     );
