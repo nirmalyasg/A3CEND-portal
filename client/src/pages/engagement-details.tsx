@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/use-auth';
+import { useToast } from '@/hooks/use-toast';
 import {
   Card,
   CardContent,
@@ -9,6 +10,17 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -25,9 +37,14 @@ import {
   Building2,
   CheckCircle,
   XCircle,
-  Activity
+  Activity,
+  Plus,
+  UserPlus,
+  Mail,
+  Phone
 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
+import { apiRequest } from '@/lib/queryClient';
 
 interface Engagement {
   id: number;
@@ -100,6 +117,116 @@ interface EngagementInvoice {
   dueDate: string;
   createdAt: string;
   updatedAt: string | null;
+}
+
+// Invite Coachee Dialog Component
+function InviteCoacheeDialog({ engagementId }: { engagementId: number }) {
+  const [open, setOpen] = useState(false);
+  const [formData, setFormData] = useState({
+    email: '',
+    message: ''
+  });
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const inviteCoacheeMutation = useMutation({
+    mutationFn: async (data: { email: string; message: string }) => {
+      const response = await apiRequest(`/api/engagement/engagements/${engagementId}/coachees/invite`, {
+        method: 'POST',
+        body: JSON.stringify(data)
+      });
+      return response;
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Success',
+        description: 'Coachee invitation sent successfully',
+      });
+      setOpen(false);
+      setFormData({ email: '', message: '' });
+      queryClient.invalidateQueries({ queryKey: ['/api/engagement/coachees', engagementId.toString()] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to send invitation',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.email.trim()) {
+      toast({
+        title: 'Error',
+        description: 'Please enter an email address',
+        variant: 'destructive',
+      });
+      return;
+    }
+    inviteCoacheeMutation.mutate(formData);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button size="sm" className="flex items-center gap-2">
+          <UserPlus className="h-4 w-4" />
+          Invite Coachee
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Invite Coachee to Engagement</DialogTitle>
+          <DialogDescription>
+            Send an invitation to a coachee to join this engagement.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="email">Email Address</Label>
+            <Input
+              id="email"
+              type="email"
+              value={formData.email}
+              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              placeholder="Enter coachee's email address"
+              required
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="message">Message (Optional)</Label>
+            <Textarea
+              id="message"
+              value={formData.message}
+              onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+              placeholder="Add a personal message to the invitation"
+              rows={3}
+            />
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={inviteCoacheeMutation.isPending}>
+              {inviteCoacheeMutation.isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  Sending...
+                </>
+              ) : (
+                <>
+                  <Mail className="h-4 w-4 mr-2" />
+                  Send Invitation
+                </>
+              )}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
 }
 
 export default function EngagementDetailsPage() {
@@ -302,10 +429,13 @@ export default function EngagementDetailsPage() {
           {/* Mapped Coachees */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-xl flex items-center gap-2">
-                <Users className="h-5 w-5" />
-                Mapped Coachees ({coachees?.length || 0})
-              </CardTitle>
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-xl flex items-center gap-2">
+                  <Users className="h-5 w-5" />
+                  Mapped Coachees ({coachees?.length || 0})
+                </CardTitle>
+                <InviteCoacheeDialog engagementId={engagement.id} />
+              </div>
             </CardHeader>
             <CardContent>
               {!coachees || coachees.length === 0 ? (
