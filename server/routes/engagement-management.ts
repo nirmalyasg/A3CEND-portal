@@ -93,6 +93,12 @@ router.post("/engagements", requireAuth, async (req, res) => {
   try {
     const engagementData = insertEngagementSchema.parse(req.body);
     
+    // Get the current coach's ID from the database
+    const currentCoach = await storage.getCoachByUserId(req.user.id);
+    if (!currentCoach) {
+      return res.status(404).json({ success: false, error: "Coach not found" });
+    }
+    
     // Validate client type consistency
     if (engagementData.clientType === "company" && !engagementData.clientCompanyId) {
       return res.status(400).json({ success: false, error: "Company engagements require a client company ID" });
@@ -101,7 +107,13 @@ router.post("/engagements", requireAuth, async (req, res) => {
       return res.status(400).json({ success: false, error: "Individual engagements require a client user ID" });
     }
     
-    const engagement = await storage.createEngagement(engagementData);
+    // Set the coach ID from the current authenticated coach
+    const engagementWithCoachId = {
+      ...engagementData,
+      coachId: currentCoach.id
+    };
+    
+    const engagement = await storage.createEngagement(engagementWithCoachId);
     res.json({ success: true, data: engagement });
   } catch (error) {
     console.error("Error creating engagement:", error);

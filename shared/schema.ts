@@ -2644,7 +2644,7 @@ export const insertClientCompanyBasicSchema = z.object({
 });
 
 export const insertEngagementSchema = createInsertSchema(engagements).extend({
-  coachId: z.number(),
+  coachId: z.number().optional(),
   clientType: z.enum(["company", "individual"]),
   clientCompanyId: z.number().optional(),
   clientUserId: z.number().optional(),
