@@ -363,15 +363,14 @@ router.post("/engagements/:engagementId/coachees/invite", requireAuth, async (re
       .returning();
     
     // Send invitation email using existing system
-    const { sendInviteEmailToCoachee } = await import("../email/send-coach-invite");
+    const { sendInviteEmailToCoachee } = await import("../utils/email");
     await sendInviteEmailToCoachee({
       inviteId: invitation[0].inviteId,
       email,
       coachId: engagement.coachId,
       name,
       message,
-      coachName: coach.name,
-      engagementTitle: engagement.title // Add engagement context
+      coachName: coach.name
     });
     
     res.json({ success: true, message: "Invitation sent successfully", data: invitation[0] });
