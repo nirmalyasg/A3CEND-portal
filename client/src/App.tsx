@@ -97,7 +97,7 @@ import PdfAnalysisDebug from "@/pages/pdf-analysis-debug";
 import AssessmentAnalysisPage from "@/pages/assessment-analysis";
 import TestDevPaths from "@/test-dev-paths";
 import CoachDashboard from "@/pages/coach-dashboard-updated";
-import CoachEngagementManagement from "@/pages/coach-engagement-management";
+// import CoachEngagementManagement from "@/pages/coach-engagement-management";
 import { DebugFocusAreas } from "@/components/development-plans/debug-focus-areas";
 import LearningPage from "@/pages/learning";
 import DevelopmentPage from "@/pages/development";
@@ -562,16 +562,7 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
-      <Route
-        path="/coach-engagements"
-        element={
-          <ProtectedRoute>
-            <CoachProtectedRoute>
-              <CoachEngagementManagement />
-            </CoachProtectedRoute>
-          </ProtectedRoute>
-        }
-      />
+      {/* Coach engagements route removed - now integrated into coach dashboard */}
       {/* Coach Routes */}
       <Route
         path="/coach-profile"

@@ -1,0 +1,355 @@
+import React, { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/hooks/use-auth';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '@/components/ui/tabs';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { 
+  Loader2, 
+  Building2, 
+  Briefcase, 
+  FileText, 
+  Plus, 
+  Edit,
+  Users,
+  DollarSign,
+  Calendar
+} from 'lucide-react';
+import { format, parseISO } from 'date-fns';
+import { apiRequest } from '@/lib/queryClient';
+
+// Types
+interface ClientCompany {
+  id: number;
+  name: string;
+  description: string | null;
+  industry: string | null;
+  website: string | null;
+  status: string;
+  createdAt: string;
+  updatedAt: string | null;
+}
+
+interface Engagement {
+  id: number;
+  coachId: number;
+  clientCompanyId: number;
+  title: string;
+  description: string | null;
+  type: string;
+  status: string;
+  startDate: string;
+  endDate: string | null;
+  createdAt: string;
+  updatedAt: string | null;
+}
+
+interface EngagementInvoice {
+  id: number;
+  engagementId: number;
+  invoiceNumber: string;
+  description: string | null;
+  amount: number;
+  currency: string;
+  status: string;
+  issueDate: string;
+  dueDate: string;
+  createdAt: string;
+  updatedAt: string | null;
+}
+
+interface CoachEngagementManagementProps {
+  initialTab: string;
+}
+
+export default function CoachEngagementManagement({ initialTab }: CoachEngagementManagementProps) {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Map coach dashboard tabs to engagement management tabs
+  const getEngagementTab = (dashboardTab: string) => {
+    switch (dashboardTab) {
+      case "clients":
+        return "companies";
+      case "engagements":
+        return "engagements";
+      case "invoices":
+        return "invoices";
+      default:
+        return "companies";
+    }
+  };
+
+  const [selectedTab, setSelectedTab] = useState(getEngagementTab(initialTab));
+
+  // Update selected tab when initialTab changes
+  useEffect(() => {
+    setSelectedTab(getEngagementTab(initialTab));
+  }, [initialTab]);
+
+  // Queries
+  const { data: companies, isLoading: companiesLoading } = useQuery<ClientCompany[]>({
+    queryKey: ['/api/engagement/client-companies'],
+    enabled: !!user,
+  });
+
+  const { data: engagements, isLoading: engagementsLoading } = useQuery<Engagement[]>({
+    queryKey: ['/api/engagement/engagements'],
+    enabled: !!user,
+  });
+
+  const { data: invoices, isLoading: invoicesLoading } = useQuery<EngagementInvoice[]>({
+    queryKey: ['/api/engagement/invoices'],
+    enabled: !!user,
+  });
+
+  const getCompanyName = (companyId: number) => {
+    const company = companies?.find(c => c.id === companyId);
+    return company?.name || "Unknown Company";
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status.toLowerCase()) {
+      case 'active':
+        return 'bg-green-100 text-green-800';
+      case 'completed':
+        return 'bg-blue-100 text-blue-800';
+      case 'paused':
+        return 'bg-yellow-100 text-yellow-800';
+      case 'cancelled':
+        return 'bg-red-100 text-red-800';
+      case 'draft':
+        return 'bg-gray-100 text-gray-800';
+      case 'sent':
+        return 'bg-blue-100 text-blue-800';
+      case 'paid':
+        return 'bg-green-100 text-green-800';
+      case 'overdue':
+        return 'bg-red-100 text-red-800';
+      default:
+        return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  if (!user) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-3xl font-bold">Engagement Management</h1>
+          <p className="text-muted-foreground">
+            Manage your client companies, engagements, and invoices
+          </p>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <Tabs value={selectedTab} onValueChange={setSelectedTab}>
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="companies">Client Companies</TabsTrigger>
+          <TabsTrigger value="engagements">Engagements</TabsTrigger>
+          <TabsTrigger value="invoices">Invoices</TabsTrigger>
+        </TabsList>
+
+        {/* Client Companies Tab */}
+        <TabsContent value="companies" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h2 className="text-xl font-semibold">Client Companies</h2>
+            <Button>
+              <Plus className="h-4 w-4 mr-2" />
+              Add Company
+            </Button>
+          </div>
+
+          {companiesLoading ? (
+            <div className="flex justify-center py-8">
+              <Loader2 className="h-8 w-8 animate-spin" />
+            </div>
+          ) : (
+            <div className="grid gap-4">
+              {companies?.map((company) => (
+                <Card key={company.id}>
+                  <CardHeader>
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <CardTitle className="flex items-center gap-2">
+                          <Building2 className="h-5 w-5" />
+                          {company.name}
+                        </CardTitle>
+                        <CardDescription>
+                          {company.industry && (
+                            <span className="text-sm text-muted-foreground">
+                              {company.industry}
+                            </span>
+                          )}
+                        </CardDescription>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge className={getStatusColor(company.status)}>
+                          {company.status}
+                        </Badge>
+                        <Button variant="ghost" size="sm">
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-sm text-muted-foreground mb-2">
+                      {company.description || "No description available"}
+                    </p>
+                    {company.website && (
+                      <p className="text-sm text-blue-600">
+                        🌐 {company.website}
+                      </p>
+                    )}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        {/* Engagements Tab */}
+        <TabsContent value="engagements" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h2 className="text-xl font-semibold">Engagements</h2>
+            <Button>
+              <Plus className="h-4 w-4 mr-2" />
+              Add Engagement
+            </Button>
+          </div>
+
+          {engagementsLoading ? (
+            <div className="flex justify-center py-8">
+              <Loader2 className="h-8 w-8 animate-spin" />
+            </div>
+          ) : (
+            <div className="grid gap-4">
+              {engagements?.map((engagement) => (
+                <Card key={engagement.id}>
+                  <CardHeader>
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <CardTitle className="flex items-center gap-2">
+                          <Briefcase className="h-5 w-5" />
+                          {engagement.title}
+                        </CardTitle>
+                        <CardDescription>
+                          {getCompanyName(engagement.clientCompanyId)}
+                        </CardDescription>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge className={getStatusColor(engagement.status)}>
+                          {engagement.status}
+                        </Badge>
+                        <Button variant="ghost" size="sm">
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      <p className="text-sm text-muted-foreground">
+                        {engagement.description || "No description available"}
+                      </p>
+                      <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                        <span className="flex items-center gap-1">
+                          <Calendar className="h-4 w-4" />
+                          {format(parseISO(engagement.startDate), 'MMM dd, yyyy')}
+                        </span>
+                        <span>Type: {engagement.type}</span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        {/* Invoices Tab */}
+        <TabsContent value="invoices" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h2 className="text-xl font-semibold">Invoices</h2>
+            <Button>
+              <Plus className="h-4 w-4 mr-2" />
+              Create Invoice
+            </Button>
+          </div>
+
+          {invoicesLoading ? (
+            <div className="flex justify-center py-8">
+              <Loader2 className="h-8 w-8 animate-spin" />
+            </div>
+          ) : (
+            <div className="grid gap-4">
+              {invoices?.map((invoice) => (
+                <Card key={invoice.id}>
+                  <CardHeader>
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <CardTitle className="flex items-center gap-2">
+                          <FileText className="h-5 w-5" />
+                          {invoice.invoiceNumber}
+                        </CardTitle>
+                        <CardDescription>
+                          {invoice.description}
+                        </CardDescription>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge className={getStatusColor(invoice.status)}>
+                          {invoice.status}
+                        </Badge>
+                        <Button variant="ghost" size="sm">
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-4 text-sm">
+                        <span className="flex items-center gap-1">
+                          <DollarSign className="h-4 w-4" />
+                          {invoice.amount.toFixed(2)} {invoice.currency}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <Calendar className="h-4 w-4" />
+                          Due: {format(parseISO(invoice.dueDate), 'MMM dd, yyyy')}
+                        </span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

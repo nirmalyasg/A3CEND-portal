@@ -190,7 +190,7 @@ import { CoachingSession } from "@shared/schema";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { SessionResults } from "./avatar-simulator/results/page";
 import { SessionAnalysisResults } from "./avatar-simulator/session-results/page";
-import CoachEngagementManagement from "./coach-engagement-management";
+import CoachEngagementManagement from "./coach-engagement-management-simple";
 
 // Define types for the API responses
 interface ApiResponse<T> {
