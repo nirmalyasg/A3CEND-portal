@@ -70,8 +70,8 @@ import coachRoutes from "./routes/coach"; // Coach-specific routes
 import enrollmentsRouter from "./routes/enrollments"; // Course and webinar enrollments
 import coachLearnerAssignmentsRouter from "./routes/coach-learner-assignments"; // Coach-learner assignments
 import coachLearnerInvitesRouter from "./routes/coach-learner-invites"; // Coach-learner invites
-import coachLeadsRouter from "./routes/coach-leads"; // Coach-leads 
-import coachRecommendationsRouter from "./routes/coach-recommendations"; // Coach-recommendations 
+import coachLeadsRouter from "./routes/coach-leads"; // Coach-leads
+import coachRecommendationsRouter from "./routes/coach-recommendations"; // Coach-recommendations
 import dashboardApiRouter from "./routes/dashboard-api"; // Dashboard API routes for learner onboarding
 import adminDashboardMetricsRouter from "./routes/admin-dashboard-metrics"; // Admin dashboard metrics API
 import testFocusAreasRouter from "./routes/test-focus-areas"; // Test focus areas router
@@ -902,7 +902,7 @@ export function registerRoutes(app: Express): Server {
   app.use("/api", standaloneUploadRouter);
   // Register coach-learner invite routes
   app.use("/api/coach-learner-invites", coachLearnerInvitesRouter);
-   app.use("/api/coach-leads", coachLeadsRouter);
+  app.use("/api/coach-leads", coachLeadsRouter);
   app.use("/api/coach-recommendations", coachRecommendationsRouter);
   // Register coach-learner assignment routes
   app.use("/api/coach-learner-assignments", coachLearnerAssignmentsRouter);
@@ -920,6 +920,7 @@ export function registerRoutes(app: Express): Server {
   // Direct endpoint for accessing notes - only shows notes from sessions the user is part of
   app.get("/api/direct-notes", async (req, res) => {
     try {
+      const learnerId = req.query?.learnerId;
       // Get the authenticated user
       if (!req.user || !req.user.id) {
         return res.status(401).json({
@@ -935,11 +936,43 @@ export function registerRoutes(app: Express): Server {
       // 1. The author of the note
       // 2. The user in the coaching session
       // 3. The coach in the coaching session
+      const isCoach = req.user.userType === "coach";
+      // This ensures:
+      // Get learner's direct notes
+      // Get coach's notes directly about the learner
+      // Get session-based notes only if they were authored by the learner or the coach
+      const learnerOrUserFilter = `
+         (
+          n.author_id = ${learnerId}
+          OR (n.author_id = ${userId} AND n.learner_id = ${learnerId})
+          OR (
+            cs.user_id = ${learnerId}
+            AND cs.coach_id IN (
+              SELECT id FROM coaches WHERE user_id = ${userId}
+            )
+            AND (n.author_id = ${learnerId} OR n.author_id = ${userId})
+          )
+        )
+
+      `;
+
+      const userOnlyFilter = `
+        (
+          n.author_id = ${userId} OR 
+          cs.user_id = ${userId} OR 
+          cs.coach_id IN (SELECT id FROM coaches WHERE user_id = ${userId})
+        )
+      `;
+
+      const filter =
+        isCoach && learnerId ? learnerOrUserFilter : userOnlyFilter;
+
       const result = await db.execute(`
         SELECT 
           n.id, 
           n.session_id, 
           n.author_id, 
+          n.learner_id,
           n.content, 
           n.timestamp, 
           n.is_private, 
@@ -964,9 +997,7 @@ export function registerRoutes(app: Express): Server {
         LEFT JOIN coaching_sessions cs ON n.session_id = cs.id
         LEFT JOIN development_goals g ON n.goal_id = g.id
         WHERE 
-          n.author_id = ${userId} OR
-          cs.user_id = ${userId} OR
-          (cs.coach_id IN (SELECT id FROM coaches WHERE user_id = ${userId}))
+          ${filter}
         ORDER BY n.timestamp
       `);
 
@@ -975,6 +1006,7 @@ export function registerRoutes(app: Express): Server {
         id: note.id,
         sessionId: note.session_id,
         authorId: note.author_id,
+        learnerId: note.learner_id,
         content: note.content,
         noteType: note.note_type || "note",
         timestamp:
@@ -992,6 +1024,7 @@ export function registerRoutes(app: Express): Server {
         session: {
           id: note.session_id,
           topic: note.session_topic || `Session ${note.session_id}`,
+          userId: note.session_user_id,
           scheduledAt: note.session_scheduled_at,
         },
         goal: note.developmentGoalId
@@ -3221,59 +3254,65 @@ export function registerRoutes(app: Express): Server {
   app.patch("/api/coaches/:id", requireCoach, handleCoachUpdate);
 
   // Get a coach's assigned learners
-  app.get("/api/coaches/:id/assigned-learners", requireCoach,async (req, res) => {
-    try {
-      const coachId = parseInt(req.params.id);
+  app.get(
+    "/api/coaches/:id/assigned-learners",
+    requireCoach,
+    async (req, res) => {
+      try {
+        const coachId = parseInt(req.params.id);
 
-      if (isNaN(coachId)) {
-        return res.status(400).json({
+        if (isNaN(coachId)) {
+          return res.status(400).json({
+            success: false,
+            message: "Invalid coach ID",
+          });
+        }
+
+        console.log(`[API] Getting assigned learners for coach ID: ${coachId}`);
+
+        // Check if the coach exists
+        const coach = await storage.getCoach(coachId);
+        if (!coach) {
+          return res.status(404).json({
+            success: false,
+            message: "Coach not found",
+          });
+        }
+
+        // Get the assigned learners
+        // const assignments =
+        //   await storage.getCoachLearnerAssignmentsByCoach(coachId);
+        const assignments = await storage.getAssignedLearnersForCoach(coachId);
+
+        // // Fetch user details for each learner
+        // const enhancedAssignments = await Promise.all(
+        //   assignments.map(async (assignment) => {
+        //     // Get user details for the learner
+        //     const learner = await storage.getUser(assignment.learnerId);
+        //     return {
+        //       ...assignment,
+        //       learner: learner || undefined,
+        //     };
+        //   }),
+        // );
+
+        return res.json({
+          success: true,
+          data: assignments,
+        });
+      } catch (error) {
+        console.error(
+          `[API] Error getting assigned learners for coach:`,
+          error,
+        );
+        return res.status(500).json({
           success: false,
-          message: "Invalid coach ID",
+          message: "Failed to fetch assigned learners",
+          error: error instanceof Error ? error.message : "Unknown error",
         });
       }
-
-      console.log(`[API] Getting assigned learners for coach ID: ${coachId}`);
-
-      // Check if the coach exists
-      const coach = await storage.getCoach(coachId);
-      if (!coach) {
-        return res.status(404).json({
-          success: false,
-          message: "Coach not found",
-        });
-      }
-
-      // Get the assigned learners
-      // const assignments =
-      //   await storage.getCoachLearnerAssignmentsByCoach(coachId);
-      const assignments =
-        await storage.getAssignedLearnersForCoach(coachId);
-
-      // // Fetch user details for each learner
-      // const enhancedAssignments = await Promise.all(
-      //   assignments.map(async (assignment) => {
-      //     // Get user details for the learner
-      //     const learner = await storage.getUser(assignment.learnerId);
-      //     return {
-      //       ...assignment,
-      //       learner: learner || undefined,
-      //     };
-      //   }),
-      // );
-
-      return res.json({
-        success: true,
-        data: assignments,
-      });
-    } catch (error) {
-      console.error(`[API] Error getting assigned learners for coach:`, error);
-      return res.status(500).json({
-        success: false,
-        message: "Failed to fetch assigned learners",
-        error: error instanceof Error ? error.message : "Unknown error",
-      });
-    }
-  });
+    },
+  );
 
   // Get a coach's availability (both recurring and specific slots)
   app.get("/api/coaches/:id/availability", async (req, res) => {
@@ -4094,8 +4133,15 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Employees endpoint
-  app.get("/api/employees", async (req, res) => {
+  app.get("/api/employees", requireCoach, async (req, res) => {
     try {
+      const isCoach = req.user?.userType === "coach";
+      if (isCoach) {
+        const coach = await storage.getCoachByUserId(req.user.id);
+        const employees = await storage.getAssignedHrmsProfileForCoach(coach?.id);
+        res.json(employees);
+        return;
+      }
       const employees = await storage.getAllHrmsProfiles();
       res.json(employees);
     } catch (error) {

@@ -1,8 +1,13 @@
 import { Router } from "express";
 import { storage } from "../storage";
 import { requireAuth } from "../middleware/auth";
-import { insertAssessmentReportSchema,updateAssessmentReportSchema } from "@shared/schema";
-
+import {
+  insertAssessmentReportSchema,
+  updateAssessmentReportSchema,
+} from "@shared/schema";
+import {
+   sendReportSharedEmailToCoach,
+} from "../utils/email";
 export const assessmentReportRouter = Router();
 
 // Apply authentication middleware to all routes
@@ -57,15 +62,19 @@ assessmentReportRouter.get("/realtime/:assignmentId", async (req, res) => {
     );
 
     try {
-      
       // check if the report is already generated and stored in the database
-     const report = await storage.getAssessmentReport(assignmentId)
-      console.log("[Assessment Report] getAssessmentReport ", report, "assignmentId ", assignmentId)
+      const report = await storage.getAssessmentReport(assignmentId);
+      console.log(
+        "[Assessment Report] getAssessmentReport ",
+        report,
+        "assignmentId ",
+        assignmentId,
+      );
       // Generate the report in real-time from response data
       // if(!report){
       //   report = await storage.generateRealTimeAssessmentReport(assignmentId);
       // }
-      
+
       if (!report) {
         console.log(
           `[Assessment Report] No report data generated for assignment: ${assignmentId}`,
@@ -220,7 +229,7 @@ assessmentReportRouter.get("/:id", async (req, res) => {
 assessmentReportRouter.patch("/:id", async (req, res) => {
   try {
     const reportId = parseInt(req.params.id);
-
+    const share = req.query?.share === "true";
     if (isNaN(reportId)) {
       return res.status(400).json({
         success: false,
@@ -242,6 +251,23 @@ assessmentReportRouter.patch("/:id", async (req, res) => {
     }
     const body = req.body;
     const report = await storage.updateAssessmentReport(reportId, { ...body });
+    if (report?.assessmentAssignmentId && share) {
+      const assignment = await storage.getAssessmentAssignment(
+        report.assessmentAssignmentId,
+      );
+      if (assignment) {
+        const assignedByUser = assignment?.assignedByUser;
+        if (assignedByUser?.userType === "coach") {
+          const reportLink = `${getBaseUrl()}/assessments/report/${report.id}`;
+          await sendReportSharedEmailToCoach(
+            req.user?.displayName,
+            assignedByUser?.displayName,
+            assignedByUser?.email,
+            reportLink,
+          );
+        }
+      }
+    }
     if (!report) {
       return res.status(404).json({
         success: false,

@@ -170,7 +170,7 @@ export function SimpleAssessmentReport({
 
   const updateAssessmentReportIsSharedMutation = useMutation({
     mutationFn: async ({ id }: { id: number }) => {
-      return apiRequest(`/api/assessment-reports/${id}`, {
+      return apiRequest(`/api/assessment-reports/${id}?share=true`, {
         method: "PATCH",
         body: JSON.stringify({ isShared: true }),
       });
@@ -713,7 +713,7 @@ export function SimpleAssessmentReport({
               className="bg-blue-600 hover:bg-blue-700"
             >
               <FileText className="h-5 w-5  " />
-              Share with Coach
+              Share Report
               {updateAssessmentReportIsSharedMutation.isPending && (
                 <LoadingSpinner />
               )}

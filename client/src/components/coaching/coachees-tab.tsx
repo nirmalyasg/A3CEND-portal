@@ -1,11 +1,20 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Grid } from "@/components/ui/grid";
 import AssignedCoacheesList, { CoacheeDetails } from "./assigned-coachees-list";
 import CoacheeSessionsList from "./coachee-sessions-list";
 import { User } from "@shared/schema";
 import { Button } from "@/components/ui/button";
-
+import { NotesAndActions } from "@/pages/coaching/notes-and-actions";
+import { CourseCards } from "@/pages/courses-page";
+import {
+  Navigate,
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
+import { createCoachNavSections } from "@/pages/coach-dashboard-updated";
 interface ApiResponse<T> {
   success: boolean;
   data: T;
@@ -69,6 +78,8 @@ export default function CoacheesTab({
   coachProfile,
   coachSessions,
 }: CoacheesTabProps) {
+  const [searchParams, setSearchParams] = useSearchParams();
+
   // If coach profile isn't loaded, we can't get the coach ID
   if (!coachProfile) {
     return <div>Loading coach profile...</div>;
@@ -96,6 +107,10 @@ export default function CoacheesTab({
 
   // Handle selecting a specific learner
   const handleSelectLearner = (learnerId: number) => {
+    setSearchParams((prevSearchParams) => {
+      prevSearchParams.set("learner", learnerId.toString());
+      return prevSearchParams;
+    });
     setSelectedLearnerId(
       learnerId === selectedLearnerId ? undefined : learnerId,
     );
@@ -106,7 +121,19 @@ export default function CoacheesTab({
     ? assignments.find((a) => a.learnerId === selectedLearnerId)?.learner
         ?.displayName
     : undefined;
+  const section = searchParams.get("section");
+  const learner = searchParams.get("learner");
 
+  // Scroll into view when `section` changes
+  useEffect(() => {
+    if (section) {
+      const el = document.getElementById(section);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+    setSelectedLearnerId(learner ? parseInt(learner, 10) :undefined)
+  }, [section,learner]);
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between md:items-center gap-4">
@@ -126,7 +153,10 @@ export default function CoacheesTab({
         {selectedLearnerName && (
           <Button
             variant="outline"
-            onClick={() => setSelectedLearnerId(undefined)}
+            onClick={() => {
+              setSelectedLearnerId(undefined);
+              setSearchParams({ tab: "coachees" });
+            }}
           >
             Back to All Coachees
           </Button>
@@ -134,28 +164,39 @@ export default function CoacheesTab({
       </div>
 
       <div className="space-y-6">
-        <Grid columns={1} className="gap-6">
+        <div className="gap-6">
           {/* Assigned Coachees List */}
           {selectedLearnerId ? (
             <div className="space-y-6">
-              <CoacheeDetails
-                coachId={coachProfile.id}
-                selectedLearnerId={selectedLearnerId}
-              />
+              <div id="profile">
+                <CoacheeDetails
+                  coachId={coachProfile.id}
+                  selectedLearnerId={selectedLearnerId}
+                />
+              </div>
               {/* Sessions with Coachees */}
-              <CoacheeSessionsList
-                coachId={coachProfile.id}
-                sessions={
-                  coachSessions?.filter((s) => s.userId === selectedLearnerId) ||
-                  []
-                }
-                assignments={assignments?.filter(
-                  (a) => a.learnerId === selectedLearnerId,
-                )}
-                isLoading={assignmentsLoading}
-                error={assignmentsError}
-                selectedLearnerId={selectedLearnerId}
-              />
+              <div id="sessions">
+                <CoacheeSessionsList
+                  coachId={coachProfile.id}
+                  sessions={
+                    coachSessions?.filter(
+                      (s) => s.userId === selectedLearnerId,
+                    ) || []
+                  }
+                  assignments={assignments?.filter(
+                    (a) => a.learnerId === selectedLearnerId,
+                  )}
+                  isLoading={assignmentsLoading}
+                  error={assignmentsError}
+                  selectedLearnerId={selectedLearnerId}
+                />
+              </div>
+              <div id="notes">
+                <NotesAndActions learnerId={selectedLearnerId} />
+              </div>
+              <div id="courses">
+                <CourseCards learnerId={selectedLearnerId} />
+              </div>
             </div>
           ) : (
             <AssignedCoacheesList
@@ -164,7 +205,7 @@ export default function CoacheesTab({
               selectedLearnerId={selectedLearnerId}
             />
           )}
-        </Grid>
+        </div>
       </div>
     </div>
   );

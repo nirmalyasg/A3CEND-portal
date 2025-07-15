@@ -11,7 +11,7 @@ import { coachCalendarService } from "./coach-calendar-service";
 import { getBaseUrl } from "../utils/url-helper";
 export interface GoogleCalendarCredentials {
   accessToken: string;
-  refreshToken: string;
+  refreshToken: string; 
   clientId?: string;
   clientSecret?: string;
   email?: string;

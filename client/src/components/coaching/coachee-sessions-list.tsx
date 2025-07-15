@@ -14,7 +14,12 @@ import { formatRelative } from "date-fns";
 import { User } from "@shared/schema";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
-
+import {
+  Accordion,
+  AccordionItem,
+  AccordionTrigger,
+  AccordionContent,
+} from "@/components/ui/accordion"
 interface ApiResponse<T> {
   success: boolean;
   data: T;
@@ -185,58 +190,67 @@ export default function CoacheeSessionsList({
           </div>
         ) : filteredSessions.length > 0 ? (
           // Display sessions
-          <div className="space-y-4">
-            {filteredSessions.map((session) => (
-              <div
-                key={session.id}
-                className="p-3 rounded-md border hover:border-primary/20 transition-colors"
-              >
-                <div className="flex items-start justify-between">
-                  <div>
-                    <div className="font-medium">{session.topic}</div>
-                    <div className="text-sm text-muted-foreground">
-                      {formatSessionDate(session.scheduledAt)} •{" "}
-                      {session.duration} minutes
-                    </div>
 
-                    <div className="flex items-center mt-2 space-x-2">
-                      <div className="flex items-center space-x-2">
-                        <Avatar className="h-6 w-6">
-                          <AvatarImage
-                            src={session.learner?.profileImage}
-                            alt={
-                              session.learner?.name ||
-                              session.learnerName ||
-                              "Coachee"
-                            }
-                          />
-                          <AvatarFallback>
-                            {(
-                              session.learner?.name ||
-                              session.learnerName ||
-                              "C"
-                            ).substring(0, 1)}
-                          </AvatarFallback>
-                        </Avatar>
-                        <span className="text-sm">
-                          {session.learner?.name ||
-                            session.learnerName ||
-                            `User ${session.userId}`}
-                        </span>
+      <Accordion type="single" collapsible className="w-full">
+        <AccordionItem value="sessions">
+          <AccordionTrigger className="text-lg font-semibold">
+            Coaching Sessions
+          </AccordionTrigger>
+          <AccordionContent>
+            <div className="space-y-4 mt-4">
+              {filteredSessions.map((session) => (
+                <div
+                  key={session.id}
+                  className="p-3 rounded-md border hover:border-primary/20 transition-colors"
+                >
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <div className="font-medium">{session.topic}</div>
+                      <div className="text-sm text-muted-foreground">
+                        {formatSessionDate(session.scheduledAt)} • {session.duration} minutes
                       </div>
-                      {getStatusBadge(session.status)}
-                    </div>
-                  </div>
 
-                  <Link to={`/coaching/sessions/${session.id}`}>
-                    <Button variant="outline" size="sm">
-                      View Details
-                    </Button>
-                  </Link>
+                      <div className="flex items-center mt-2 space-x-2">
+                        <div className="flex items-center space-x-2">
+                          <Avatar className="h-6 w-6">
+                            <AvatarImage
+                              src={session.learner?.profileImage}
+                              alt={
+                                session.learner?.name ||
+                                session.learnerName ||
+                                "Coachee"
+                              }
+                            />
+                            <AvatarFallback>
+                              {(
+                                session.learner?.name ||
+                                session.learnerName ||
+                                "C"
+                              ).substring(0, 1)}
+                            </AvatarFallback>
+                          </Avatar>
+                          <span className="text-sm">
+                            {session.learner?.name ||
+                              session.learnerName ||
+                              `User ${session.userId}`}
+                          </span>
+                        </div>
+                        {getStatusBadge(session.status)}
+                      </div>
+                    </div>
+
+                    <Link to={`/coaching/sessions/${session.id}`}>
+                      <Button variant="outline" size="sm">
+                        View Details
+                      </Button>
+                    </Link>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
         ) : (
           // No sessions
           <div className="text-center py-8 text-muted-foreground">

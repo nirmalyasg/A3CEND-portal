@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Collapsible,
@@ -190,6 +190,7 @@ import { CoachingSession } from "@shared/schema";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { SessionResults } from "./avatar-simulator/results/page";
 import { SessionAnalysisResults } from "./avatar-simulator/session-results/page";
+import CoachEngagementManagement from "./coach-engagement-management";
 
 // Define types for the API responses
 interface ApiResponse<T> {
@@ -350,11 +351,25 @@ export const createCoachNavSections = (
       icon: Building,
       items: [
         {
-          to: "/coach-engagements",
-          onClick: () => {},
-          label: "Manage Engagements",
+          to: "/coach-dashboard?tab=engagements",
+          onClick: () => setTabFn("engagements"),
+          label: "Engagements",
           icon: Building,
-          active: false,
+          active: activeTab === "engagements",
+        },
+        {
+          to: "/coach-dashboard?tab=clients",
+          onClick: () => setTabFn("clients"),
+          label: "Clients",
+          icon: Users,
+          active: activeTab === "clients",
+        },
+        {
+          to: "/coach-dashboard?tab=invoices",
+          onClick: () => setTabFn("invoices"),
+          label: "Invoices",
+          icon: FileText,
+          active: activeTab === "invoices",
         },
       ],
     },
@@ -1899,64 +1914,82 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
               )}
 
               {/* Existing Recommendations */}
-              <div>{recommendations && recommendations?.data?.length > 0 ? (
-                <Accordion type="single" collapsible className="w-full"  >
-                  <AccordionItem value="recommendations">
-                    <AccordionTrigger className="text-lg font-semibold">
-                      Recommendations ({recommendations?.data?.length||''})
-                    </AccordionTrigger>
-                    <AccordionContent>
-                      <div className="space-y-4 mt-4">
-                        {recommendations.data.map((rec: any, index: number) => (
-                          <div key={index} className="border rounded-lg p-4">
-                            <div className="flex items-start gap-3">
-                              <Avatar className="h-10 w-10">
-                                <AvatarFallback className="bg-primary/10 text-primary">
-                                  {rec.name?.charAt(0) || "U"}
-                                </AvatarFallback>
-                              </Avatar>
-                              <div className="flex-1">
-                                <div className="flex justify-between gap-2">
-                                  <div className="flex items-center gap-2 mb-1">
-                                    <h4 className="font-medium">{rec.name}</h4>
-                                    {rec.title && (
-                                      <span className="text-sm text-muted-foreground">
-                                        • {rec.title}
-                                      </span>
+              <div>
+                {recommendations && recommendations?.data?.length > 0 ? (
+                  <Accordion type="single" collapsible className="w-full">
+                    <AccordionItem value="recommendations">
+                      <AccordionTrigger className="text-lg font-semibold">
+                        Recommendations ({recommendations?.data?.length || ""})
+                      </AccordionTrigger>
+                      <AccordionContent>
+                        <div className="space-y-4 mt-4">
+                          {recommendations.data.map(
+                            (rec: any, index: number) => (
+                              <div
+                                key={index}
+                                className="border rounded-lg p-4"
+                              >
+                                <div className="flex items-start gap-3">
+                                  <Avatar className="h-10 w-10">
+                                    <AvatarFallback className="bg-primary/10 text-primary">
+                                      {rec.name?.charAt(0) || "U"}
+                                    </AvatarFallback>
+                                  </Avatar>
+                                  <div className="flex-1">
+                                    <div className="flex justify-between gap-2">
+                                      <div className="flex items-center gap-2 mb-1">
+                                        <h4 className="font-medium">
+                                          {rec.name}
+                                        </h4>
+                                        {rec.title && (
+                                          <span className="text-sm text-muted-foreground">
+                                            • {rec.title}
+                                          </span>
+                                        )}
+                                      </div>
+                                      <Badge
+                                        variant="outline"
+                                        className="text-xs"
+                                      >
+                                        {getRelativeTime(rec.updatedAt)}
+                                      </Badge>
+                                    </div>
+                                    {rec.company && (
+                                      <p className="text-sm text-muted-foreground mb-2">
+                                        {rec.company}
+                                      </p>
+                                    )}
+                                    <p className="text-sm mb-2">
+                                      {rec.recommendation}
+                                    </p>
+                                    {rec.relationship && (
+                                      <Badge
+                                        variant="outline"
+                                        className="text-xs"
+                                      >
+                                        {rec.relationship}
+                                      </Badge>
                                     )}
                                   </div>
-                                  <Badge variant="outline" className="text-xs">
-                                    {getRelativeTime(rec.updatedAt)}
-                                  </Badge>
                                 </div>
-                                {rec.company && (
-                                  <p className="text-sm text-muted-foreground mb-2">
-                                    {rec.company}
-                                  </p>
-                                )}
-                                <p className="text-sm mb-2">{rec.recommendation}</p>
-                                {rec.relationship && (
-                                  <Badge variant="outline" className="text-xs">
-                                    {rec.relationship}
-                                  </Badge>
-                                )}
                               </div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </AccordionContent>
-                  </AccordionItem>
-                </Accordion>
-              ) : (
-                <div className="text-center py-8 border border-dashed rounded-lg mt-4">
-                  <ThumbsUp className="h-12 w-12 mx-auto text-slate-300 mb-2" />
-                  <p className="text-muted-foreground">No recommendations yet</p>
-                  <p className="text-sm text-muted-foreground">
-                    Be the first to recommend this coach
-                  </p>
-                </div>
-              )}
+                            ),
+                          )}
+                        </div>
+                      </AccordionContent>
+                    </AccordionItem>
+                  </Accordion>
+                ) : (
+                  <div className="text-center py-8 border border-dashed rounded-lg mt-4">
+                    <ThumbsUp className="h-12 w-12 mx-auto text-slate-300 mb-2" />
+                    <p className="text-muted-foreground">
+                      No recommendations yet
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      Be the first to recommend this coach
+                    </p>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -2010,14 +2043,10 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
               ) : (
                 <div>
                   {data && data?.data?.length > 0 ? (
-                    <Accordion
-                      type="single"
-                      collapsible
-                      className="w-full"
-                     >
+                    <Accordion type="single" collapsible className="w-full">
                       <AccordionItem value="leads">
                         <AccordionTrigger className="text-lg font-semibold">
-                          Recent Leads ({data.data.length||''})
+                          Recent Leads ({data.data.length || ""})
                         </AccordionTrigger>
                         <AccordionContent>
                           <div className="space-y-3 mt-4">
@@ -2378,9 +2407,7 @@ Invite Learner
                 </FormItem>
               )}
             />
-            <Button type="submit" className="w-full"
-              disabled={isSending}
-              >
+            <Button type="submit" className="w-full" disabled={isSending}>
               Send Invite
               {isSending && <LoadingSpinner className="ml-2" />}
             </Button>
@@ -2540,9 +2567,7 @@ Invite Learner
                 </FormItem>
               )}
             />
-            <Button type="submit" className="w-full"
-              disabled={isSending}
->
+            <Button type="submit" className="w-full" disabled={isSending}>
               Send Invite
               {isSending && <LoadingSpinner className="ml-2" />}
             </Button>
@@ -5742,15 +5767,54 @@ export default function CoachDashboard() {
   };
 
   // Create the coach navigation sections with activeTab and our tab change handler
-  let coachNavSections = createCoachNavSections(activeTab, handleTabChange);
-  const isAvatarAllowed = isFeatureLive(user.username, user.userType, true);
-  // user.username === "nirmalyaiitkgp" ||
-  // process.env.NODE_ENV === "development";
-  if (!isAvatarAllowed) {
-    coachNavSections = coachNavSections.filter(
-      (section) => section.id !== "avatar",
-    );
-  }
+  const section = searchParams.get("section");
+  const learner = searchParams.get("learner");
+
+  const coachNavSections = useMemo(() => {
+    let sections = createCoachNavSections(activeTab, handleTabChange);
+
+    console.log({ section });
+    if (activeTab === "coachees" && learner) {
+      const coacheesMenu = sections.find((s) => s.id === "coachees");
+
+      if (coacheesMenu) {
+        coacheesMenu.items = [
+          {
+            label: "Profile",
+            to: `/coach-dashboard?tab=coachees&learner=${learner}&section=profile`,
+            icon: User,
+            active: section === "profile",
+           },
+          {
+            label: "Notes",
+            to: `/coach-dashboard?tab=coachees&learner=${learner}&section=notes`,
+            icon: ClipboardListIcon,
+            active: section === "notes",
+           },
+          {
+            label: "Sessions",
+            to: `/coach-dashboard?tab=coachees&learner=${learner}&section=sessions`,
+            icon: CalendarIcon,
+            active: section === "sessions",
+           },
+          {
+            label: "Courses",
+            to: `/coach-dashboard?tab=coachees&learner=${learner}&section=courses`,
+            icon: ClipboardListIcon,
+            active: section === "courses",
+           },
+        ];
+      }
+    }
+
+    const isAvatarAllowed = isFeatureLive(user.username, user.userType, true);
+    // user.username === "nirmalyaiitkgp" ||
+    // process.env.NODE_ENV === "development";
+    if (!isAvatarAllowed) {
+      sections = sections.filter((section) => section.id !== "avatar");
+    }
+    return sections;
+  }, [activeTab, section, learner, handleTabChange]);
   // When a top menu item is clicked, select that section and update all UI components accordingly
   const handleTopMenuClick = (tab: string) => {
     console.log(`Top menu clicked: ${tab}`);
@@ -6227,6 +6291,10 @@ export default function CoachDashboard() {
             coachProfile={coachProfile}
             coachSessions={coachSessions}
           />
+        )}
+
+        {(activeTab === "engagements" || activeTab === "clients" || activeTab === "invoices") && (
+          <CoachEngagementManagement initialTab={activeTab} />
         )}
       </div>
 

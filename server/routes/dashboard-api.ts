@@ -63,8 +63,10 @@ router.get("/courses/enrolled", requireAuth, async (req: Request, res: Response)
     console.log("🔍 DASHBOARD API: /courses/enrolled endpoint was called");
     
     // Ensure userId is a valid number
-    const userId = typeof req.user?.id === 'number' ? req.user.id : parseInt(req.user?.id as any);
-    
+    let userId = typeof req.user?.id === 'number' ? req.user.id : parseInt(req.user?.id as any);
+    if(req.query?.learnerId){
+      userId = parseInt(req.query?.learnerId as string);
+    }
     // Validate userId is a proper number before proceeding
     if (!userId || isNaN(userId)) {
       console.error(`Invalid user ID: ${req.user?.id}, converted to ${userId}`);

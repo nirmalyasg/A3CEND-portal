@@ -3,6 +3,8 @@ import { db } from "../db";
 import { coachingSessions, coaches, users, Coach, User } from "@shared/schema";
 import { eq, desc, and, sql } from "drizzle-orm";
 import { requireAuth } from "../middleware/auth";
+import { storage } from "../storage";
+
 export const coachingRouter = Router();
 export const getCoachById = async (coachId: number): Promise<Coach | null> => {
   let coach = null;
@@ -80,7 +82,7 @@ coachingRouter.get("/", requireAuth, async (req: Request, res: Response) => {
   try {
     // Debug log to see if endpoint is being called
     console.log("[Coaching Router] GET / called by user:", req.user?.id);
-
+    const learnerId = req.query?.learnerId;
     // Ensure we have a valid userId
     const userId = req.user?.id;
     if (!userId) {
@@ -88,6 +90,18 @@ coachingRouter.get("/", requireAuth, async (req: Request, res: Response) => {
         success: false,
         message: "Authentication required",
       });
+    }
+    const isCoach = req.user.userType === "coach";
+    let coachId = null;
+    if (isCoach) {
+      const coach = await storage.getCoachByUserId(userId);
+      if (!coach) {
+        return res.status(404).json({
+          success: false,
+          message: "Coach profile not found",
+        });
+      }
+      coachId = coach.id;
     }
 
     // Admin users can see all sessions
@@ -122,6 +136,13 @@ coachingRouter.get("/", requireAuth, async (req: Request, res: Response) => {
       console.log(
         `[Coaching Router] User ${userId} fetching their coaching sessions`,
       );
+      let filter;
+      if (isCoach && learnerId) {
+        filter = sql`cs.coach_id = ${coachId} AND cs.user_id = ${learnerId}`;
+      } else {
+        filter = sql`cs.user_id = ${userId}`;
+      }
+
       query = sql`
         SELECT 
           cs.*,
@@ -139,7 +160,7 @@ coachingRouter.get("/", requireAuth, async (req: Request, res: Response) => {
         LEFT JOIN coaches c ON cs.coach_id = c.id
         LEFT JOIN users u ON cs.user_id = u.id
         LEFT JOIN users cu ON cs.created_by = cu.id
-        WHERE cs.user_id = ${userId}
+        WHERE ${filter}
         ORDER BY cs.scheduled_at DESC
       `;
     }
@@ -858,7 +879,6 @@ coachingRouter.patch(
             `[Coaching Router] Freeing up availability slot for cancelled session ${sessionId} isCancellation`,
           );
 
-         
           console.log(
             "[Coaching Router] Coach availability before update:",
             coach,
@@ -939,8 +959,7 @@ coachingRouter.patch(
                 `[Coaching Router] Error updating coach availability for cancellation:`,
                 e,
               );
-              return null
-
+              return null;
             }
           }
         } catch (availabilityError) {
@@ -948,7 +967,7 @@ coachingRouter.patch(
             "[Coaching Router] Error freeing up availability slot:",
             availabilityError,
           );
-          return null
+          return null;
           // Don't fail the request if updating the availability slot fails
         }
       };
@@ -1151,7 +1170,6 @@ coachingRouter.patch(
               `[Coaching] Confirmation received - Deleting session ${sessionId} from database`,
             );
 
-           
             // Delete the session completely
             const deleteResult = await db
               .delete(coachingSessions)

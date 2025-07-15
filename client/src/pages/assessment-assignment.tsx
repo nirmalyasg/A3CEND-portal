@@ -225,11 +225,11 @@ export default function AssessmentAssignmentPage() {
   });
 
   const generateReportMutation = useMutation({
-    mutationFn: async (share) => {
+    mutationFn: async (share:boolean) => {
       return apiRequest(
         share
-          ? `/api/assessments-360/assignments/${assignmentId}/report`
-          : `/api/assessments-360/assignments/${assignmentId}/report?share=true`,
+          ? `/api/assessments-360/assignments/${assignmentId}/report?share=true`
+          : `/api/assessments-360/assignments/${assignmentId}/report`,
         {
           method: "POST",
           body: JSON.stringify({}),

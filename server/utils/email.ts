@@ -849,11 +849,11 @@ export const sendReportSharedEmailToCoach = async ({
   reportLink,
 }) => {
   try {
-     const emailSubject = `${learnerName} has shared assessment report.`;
-    const textContent = `${learnerName} has shared his  assessment report.`;
+     const emailSubject = `${learnerName||"Learner"} has shared assessment report.`;
+    const textContent = `${learnerName||"Learner"} has shared his assessment report.`;
     const htmlBody = `
        <p>Hello${coachName ? ` ${coachName}` : ""},</p>
-       <p><strong>${learnerName}</strong> has shared his  assessment repor.</p>
+       <p><strong>${learnerName||"Learner"}</strong> has shared his  assessment report.</p>
        
 
        <div style="margin-top: 15px; display: flex; flex-direction: column; align-items: center;">
@@ -882,6 +882,29 @@ export const sendReportSharedEmailToCoach = async ({
     console.error("failed to send invited accepted email to coach", e);
   }
 };
+const EMAIL_FROM = process.env.NO_REPLY_EMAIL || "noreply@a3cend.com";
+export const sendNoRecentSessionReminderEmailsToCoachee = async (email: string, name: string) => {
+  const emailSubject = `Let’s book your next coaching session`
+  const url = getBaseUrl()+'/coaching/sessions';
+  const textContent = `Hi ${name||''},\n\nWe noticed you haven’t booked a coaching session in a while. We're here to help you stay on track!\n\nBook your next session now: ${url}`
+  const htmlContent =  `<p>Hi ${name||''},</p>
+     <p>We noticed you haven’t booked a coaching session in a while. We're here to help you stay on track!</p>
+
+      <div style="margin-top: 15px; display: flex; flex-direction: column; align-items: center;">
+        <a href="${url}" style="display: inline-block; background-color: #0f766e; color: white; padding: 10px 15px; text-decoration: none; border-radius: 4px; font-weight: bold;">
+          Book session
+        </a></div>
+     `
+    
+  return sendEmail({
+    to: email,
+    subject: emailSubject,
+    from: { name: "A3cend Portal", email: EMAIL_FROM },
+    text:textContent,
+    html:emailContentTemplate.layoutTemplate(htmlContent),
+  });
+};
+
 export const sendAssessmentCompletedEmailToCoach = async ({
   learnerName,
   coachName,
@@ -908,7 +931,7 @@ export const sendAssessmentCompletedEmailToCoach = async ({
     const htmlContent = emailContentTemplate.layoutTemplate(htmlBody);
 
     const emailTo = coachEmail;
-    const EMAIL_FROM = process.env.NO_REPLY_EMAIL || "noreply@a3cend.com";
+  
 
     const emailPayload = {
       to: emailTo,

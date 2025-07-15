@@ -13,7 +13,10 @@ import {
 import { db } from "../db";
 import { eq, sql } from "drizzle-orm";
 import { getBaseUrl } from "../utils/url-helper";
-import { sendAssessmentAssignedEmailToCoachee,sendReportSharedEmailToCoach } from "../utils/email";
+import {
+  sendAssessmentAssignedEmailToCoachee,
+  sendReportSharedEmailToCoach,
+} from "../utils/email";
 
 export const assessment360Router = Router();
 
@@ -158,10 +161,9 @@ assessment360Router.get(
 // Get all assignments assigned by the admin or coach
 assessment360Router.get(
   "/assigned-by-assessments",
-   requireCoach,
+  requireCoach,
   async (req: Request, res: Response) => {
     try {
-    
       const assignedByUserId = req.user?.id;
       console.log(
         `[360 Assessment Router] Requested assignments created by admin ID: ${assignedByUserId}`,
@@ -1721,7 +1723,7 @@ assessment360Router.post(
           coachName: coach?.name || "Nirmalya Sengupta",
           assessmentTitle: assessment.title,
           dueDate: assignmentData.expiresAt,
-          assessmentLink: `${getBaseUrl()}/assessment-assignments/${assignment.id}`, 
+          assessmentLink: `${getBaseUrl()}/assessment-assignments/${assignment.id}`,
         });
       } catch (e) {
         console.log("error sending assigned assessment email to coachee ", e);
@@ -1891,12 +1893,22 @@ assessment360Router.post(
         });
       }
 
-      const report = await storage.generateAssessmentReport(assignmentId,share);
-      // if(share){
-      //   await sendReportSharedEmailToCoach(req.user?.displayName,
-                                           
-      //                                     )
-      // }
+      const report = await storage.generateAssessmentReport(
+        assignmentId,
+        share,
+      );
+
+      const assignedByUser = assignment?.assignedByUser;
+      console.log("assignment", JSON.stringify(assignment, null, 2))
+      if (share && assignedByUser?.userType === "coach") {
+        const reportLink = `${getBaseUrl()}/assessments/report/${report.id}`;
+        await sendReportSharedEmailToCoach(
+          req.user?.displayName,
+          assignedByUser?.displayName,
+          assignedByUser?.email,
+          reportLink,
+        );
+      }
       res.json({ success: true, data: report });
     } catch (error) {
       console.error("Error generating assessment report:", error);

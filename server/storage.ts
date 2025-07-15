@@ -8226,6 +8226,29 @@ Format your response as a structured JSON with the following fields:
       throw error;
     }
   }
+  async getAssignedHrmsProfileForCoach(coachId: number): Promise<HrmsProfile[]>{
+    try{
+      
+    const assignedLearners = await db
+      .select({
+        learnerAssignmentId: coachLearnerAssignments.id,
+        assignedAt: coachLearnerAssignments.assignedAt,
+        status: coachLearnerAssignments.status,
+        profile: hrmsProfiles
+      })
+      .from(coachLearnerAssignments)
+      .innerJoin(
+        hrmsProfiles,
+        eq(coachLearnerAssignments.learnerId, hrmsProfiles.userId)
+      )
+      .where(eq(coachLearnerAssignments.coachId, coachId));
+
+    return assignedLearners.map((row) => row.profile);
+    }catch (error) {
+      console.error("Error in getAssignedHrmsProfileForCoach:", error);
+      throw error;
+    }
+  };
   async getAssignedLearningPaths(userId: number): Promise<LearningPath[]> {
     try {
       console.log("Getting assigned learning paths for user:", userId);

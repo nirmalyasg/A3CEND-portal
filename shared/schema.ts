@@ -94,6 +94,7 @@ export const users = pgTable("users", {
   resetTokenExpiry: timestamp("reset_token_expiry"),
   passwordChangeRequired: boolean("password_change_required").default(false),
   lastLoginAt: timestamp("last_login_at"),
+    lastSessionReminderSent: timestamp("last_session_reminder_sent"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
 });

@@ -1,10 +1,10 @@
 import { CoachingSession, coachingSessions, users } from "@shared/schema";
 import { differenceInMinutes } from "date-fns";
-import { and, gt, lt, eq, gte, lte,sql } from "drizzle-orm";
+import { and, gt, lt, eq, gte, lte, sql, or, isNull, sql } from "drizzle-orm";
 import { db } from "server/db";
 import { CalendarEvent } from "server/types";
 import { ADMIN_EMAILS } from "server/utils/constant";
-import { sendSessionFeedbackEmail } from "./email";
+import { sendSessionFeedbackEmail,sendNoRecentSessionReminderEmailsToCoachee } from "./email";
 import { getBaseUrl } from "./url-helper";
 
 // const diffInMinutes = differenceInMinutes(new Date(scheduledAt), new Date());
@@ -211,7 +211,6 @@ NOTE: This reminder was sent from the Learning Management System. Please mark th
           text: textContent,
           html: htmlContent,
           headers,
-          
         });
       } catch (emailError) {
         console.error(
@@ -398,29 +397,32 @@ export const coachingSessionMeetingReminder = async () => {
 
     const reminder = sessions.map(async ({ session, user }) => {
       try {
-      const [coach] = await Promise.all([
-        db.query.users.findFirst({ where: eq(users.id, session.coachId) }),
-      ]);
-      const testEmails = ["tahjib.alsakin@gmail.com", "sakin@a3cend.com"]
-      if (!user &&!coach) return;
-        if(!testEmails.includes(user.email)&&!testEmails.includes(coach?.email)){
+        const [coach] = await Promise.all([
+          db.query.users.findFirst({ where: eq(users.id, session.coachId) }),
+        ]);
+        const testEmails = ["tahjib.alsakin@gmail.com", "sakin@a3cend.com"];
+        if (!user && !coach) return;
+        if (
+          !testEmails.includes(user.email) &&
+          !testEmails.includes(coach?.email)
+        ) {
           // console.log('skipping reminder for ', user?.email, coach?.email)
           return;
-      }
-        console.log("Sending reminder for session", user?.email, coach?.email)
-      const meetingData = getMeetingData({
-        session,
-        user,
-        coach:  {
-          email: coach?.email,
-          id: coach?.id,
-          name: coach?.displayName,
-        },
-      });
+        }
+        console.log("Sending reminder for session", user?.email, coach?.email);
+        const meetingData = getMeetingData({
+          session,
+          user,
+          coach: {
+            email: coach?.email,
+            id: coach?.id,
+            name: coach?.displayName,
+          },
+        });
         console.log(
           "Meeting data for reminder",
           JSON.stringify(meetingData, null, 2),
-        )
+        );
         if (
           meetingData &&
           process.env.SMTP_HOST &&
@@ -428,10 +430,7 @@ export const coachingSessionMeetingReminder = async () => {
           process.env.SMTP_PASS
         ) {
           const result = await sendReminderEmail(meetingData);
-          console.log(
-            "Reminder result",
-            JSON.stringify(result, null, 2),
-          )
+          console.log("Reminder result", JSON.stringify(result, null, 2));
           if (result.success) {
             await db
               .update(coachingSessions)
@@ -474,29 +473,29 @@ export const sendPostSessionFeedbackEmail = async () => {
         and(
           lte(
             sql`scheduled_at + (duration || ' minutes')::interval`,
-            new Date()
+            new Date(),
           ),
           eq(coachingSessions.meetingType, "teams"),
           eq(coachingSessions.status, "scheduled"),
-          eq(coachingSessions.feedbackEmailSent, false)
-        )
+          eq(coachingSessions.feedbackEmailSent, false),
+        ),
       );
 
-    if(!sessionsToEmail.length){
+    if (!sessionsToEmail.length) {
       console.log("No teams sessions found for feedback email");
     }
     let successCount = 0;
 
     for (const { session, user } of sessionsToEmail) {
-      const feedbackUrl = `${getBaseUrl()}/feedback?sid=${session.id}`;  
-      const name = user?.displayName || user?.email.split("@")[0]||'';
+      const feedbackUrl = `${getBaseUrl()}/feedback?sid=${session.id}`;
+      const name = user?.displayName || user?.email.split("@")[0] || "";
 
       const result = await sendSessionFeedbackEmail(
-       name,
+        name,
         user.email,
         session.topic || "",
         session.notes || "",
-        feedbackUrl
+        feedbackUrl,
       );
 
       if (result.success) {
@@ -504,23 +503,78 @@ export const sendPostSessionFeedbackEmail = async () => {
         console.log(`✅ Sent feedback email for session ${session.id}`);
         successCount++;
         try {
-
-        await db
-        .update(coachingSessions)
-        .set({ feedbackEmailSent: true })
-        .where(eq(coachingSessions.id, session.id));
+          await db
+            .update(coachingSessions)
+            .set({ feedbackEmailSent: true })
+            .where(eq(coachingSessions.id, session.id));
         } catch (error) {
-          console.log("Error updating session feedback email sent:",error)
+          console.log("Error updating session feedback email sent:", error);
         }
-       
       } else {
-        console.log(`❌ Failed to send feedback email for session ${session.id}:`, result?.message);
+        console.log(
+          `❌ Failed to send feedback email for session ${session.id}:`,
+          result?.message,
+        );
       }
     }
 
-    console.log(`🎉 Finished: Sent ${successCount} out of ${sessionsToEmail.length} feedback emails.`);
-    return {successCount,total:sessionsToEmail?.length};
+    console.log(
+      `🎉 Finished: Sent ${successCount} out of ${sessionsToEmail.length} feedback emails.`,
+    );
+    return { successCount, total: sessionsToEmail?.length };
   } catch (e) {
     console.error("❌ Error in sending post session feedback email:", e);
+  }
+};
+
+export const sendNoRecentSessionReminderEmails = async () => {
+  try {
+    const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
+
+    // Get users who have no sessions scheduled in last 14 days
+    const usersToRemind = await db
+      .select()
+      .from(users)
+      .where(
+        sql`
+        users.user_type = 'learner'
+        AND (
+          users.last_session_reminder_sent IS NULL OR
+          users.last_session_reminder_sent < ${fourteenDaysAgo}
+        )
+       AND
+       NOT EXISTS (
+            SELECT 1 FROM coaching_sessions
+            WHERE coaching_sessions.user_id = users.id
+            AND coaching_sessions.scheduled_at >= ${fourteenDaysAgo}
+          )
+        `,
+      );
+
+    console.log("users to remind",usersToRemind.length);
+    for (const user of usersToRemind) {
+      // const result = await sendNoRecentSessionReminderEmailsToCoachee(
+      //   user.email,
+      //   user.displayName,
+      // );
+
+      // if (result.success) {
+      //   await db
+      //     .update(users)
+      //     .set({ lastSessionReminderSent: new Date() })
+      //     .where(eq(users.id, user.id));
+
+      //   console.log(`✅ Sent no-session reminder to ${user.email}`);
+      // } else {
+      //   console.log(
+      //     `❌ Failed to send reminder to ${user.email}:`,
+      //     result?.message,
+      //   );
+      // }
+    }
+
+    console.log(`🎉 Reminder job complete. Total: ${usersToRemind.length}`);
+  } catch (e) {
+    console.error("❌ Error sending session reminder emails:", e);
   }
 };

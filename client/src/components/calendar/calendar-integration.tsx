@@ -659,7 +659,7 @@ export function CalendarIntegration({
                 >
                   <div>
                     <p className="font-medium">
-                      {fancyDateFormat(slot?.date||"")}
+                      {fancyDateFormat(slot?.date || "")}
                       {/* {new Date(slot?.date).toLocaleDateString()} */}
                     </p>
                     <p className="text-sm text-muted-foreground">
@@ -672,9 +672,15 @@ export function CalendarIntegration({
                     </Badge>
                     <Badge
                       className="ml-2"
-                      variant={slot?.metadata?.calendarProvider === "google" ? "default" : "secondary"}
+                      variant={
+                        slot?.metadata?.calendarProvider === "google"
+                          ? "default"
+                          : "secondary"
+                      }
                     >
-                      {slot?.metadata?.calendarProvider === "google" ? "Google" : "Microsoft"}
+                      {slot?.metadata?.calendarProvider === "google"
+                        ? "Google"
+                        : "Microsoft"}
                     </Badge>
                   </div>
                   <Button
@@ -1068,7 +1074,7 @@ const ConnectedAccount = ({ account, isEditable }) => {
       const data = await response.json();
       if (!data.success) {
         // console.log("refresh account ", data);
-        throw new Error(data || "Refresh failed");
+        throw new Error(data?.message || provider+" Refresh failed");
       }
 
       return data;
@@ -1079,9 +1085,14 @@ const ConnectedAccount = ({ account, isEditable }) => {
       });
     },
     onError: (error: Error) => {
+      console.log("failed to refresh account ", error);
+      const title = error.message?.toLowerCase()?.includes("refresh token")
+        ? "Please disconnect and connect again"
+        : "Failed to refresh";
+
       toast({
-        title: "Failed to refresh",
-        description: error.message,
+        title: title,
+        description: error?.message || "Please disconnect and connect again",
         variant: "destructive",
       });
     },
