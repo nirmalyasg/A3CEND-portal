@@ -23,10 +23,10 @@ const engagementFormSchema = z.object({
   clientType: z.enum(["company", "individual"]),
   clientCompanyId: z.number().optional(),
   clientUserId: z.number().optional(),
-  type: z.enum(["coaching", "mentoring", "consulting", "workshop", "training"]).default("coaching"),
+  type: z.enum(["individual", "group", "corporate_training", "consulting"]).default("individual"),
   startDate: z.string(),
   endDate: z.string().optional(),
-  status: z.enum(["draft", "active", "completed", "cancelled"]).default("draft"),
+  status: z.enum(["active", "completed", "paused", "cancelled"]).default("active"),
 });
 
 type EngagementFormData = z.infer<typeof engagementFormSchema>;
@@ -67,8 +67,8 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel }: S
     resolver: zodResolver(engagementFormSchema),
     defaultValues: {
       clientType: "company",
-      type: "coaching",
-      status: "draft",
+      type: "individual",
+      status: "active",
     },
   });
 
@@ -249,11 +249,10 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel }: S
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="coaching">Coaching</SelectItem>
-                        <SelectItem value="mentoring">Mentoring</SelectItem>
+                        <SelectItem value="individual">Individual Coaching</SelectItem>
+                        <SelectItem value="group">Group Coaching</SelectItem>
+                        <SelectItem value="corporate_training">Corporate Training</SelectItem>
                         <SelectItem value="consulting">Consulting</SelectItem>
-                        <SelectItem value="workshop">Workshop</SelectItem>
-                        <SelectItem value="training">Training</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />

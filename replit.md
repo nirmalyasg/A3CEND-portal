@@ -98,6 +98,13 @@ The system follows a modern full-stack JavaScript architecture with:
 
 ## Changelog
 
+- July 15, 2025. Enhanced engagement system with proper client filtering and invitation functionality
+  - Fixed client filtering to show only coach's aligned learners and companies with existing engagements
+  - Added client invitation functionality for individual clients with automatic user creation
+  - Enhanced individual client selection with plus button to invite new clients
+  - Fixed engagement form schema validation errors by aligning with database enum values
+  - Updated engagement type options to match database schema (individual, group, corporate_training, consulting)
+  - Improved engagement management with streamlined client assignment process
 - July 15, 2025. Simplified engagement creation with separate invoice management
   - Created simplified engagement form focusing only on basic engagement setup
   - Separated engagement creation from invoicing as distinct workflow steps
