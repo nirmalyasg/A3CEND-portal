@@ -203,7 +203,7 @@ export default function EnhancedEngagementForm({ coachId, onSuccess, onCancel }:
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Offering Type</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue placeholder="Select offering type" />
@@ -282,7 +282,7 @@ export default function EnhancedEngagementForm({ coachId, onSuccess, onCancel }:
                         <FormItem>
                           <FormLabel>Select Company</FormLabel>
                           <div className="flex space-x-2">
-                            <Select onValueChange={(value) => field.onChange(parseInt(value))}>
+                            <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value?.toString()}>
                               <FormControl>
                                 <SelectTrigger className="flex-1">
                                   <SelectValue placeholder="Select existing company" />
@@ -294,7 +294,7 @@ export default function EnhancedEngagementForm({ coachId, onSuccess, onCancel }:
                                     {company.name}
                                   </SelectItem>
                                 )) : (
-                                  <SelectItem value="" disabled>No companies available</SelectItem>
+                                  <SelectItem value="no-companies" disabled>No companies available</SelectItem>
                                 )}
                               </SelectContent>
                             </Select>
@@ -392,7 +392,7 @@ export default function EnhancedEngagementForm({ coachId, onSuccess, onCancel }:
                         <FormItem>
                           <FormLabel>Select Individual Client</FormLabel>
                           <div className="flex space-x-2">
-                            <Select onValueChange={(value) => field.onChange(parseInt(value))}>
+                            <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value?.toString()}>
                               <FormControl>
                                 <SelectTrigger className="flex-1">
                                   <SelectValue placeholder="Select existing client" />
@@ -406,7 +406,7 @@ export default function EnhancedEngagementForm({ coachId, onSuccess, onCancel }:
                                       {client.name} ({client.contactEmail})
                                     </SelectItem>
                                   )) : (
-                                  <SelectItem value="" disabled>No individual clients available</SelectItem>
+                                  <SelectItem value="no-individuals" disabled>No individual clients available</SelectItem>
                                 )}
                               </SelectContent>
                             </Select>
@@ -432,7 +432,7 @@ export default function EnhancedEngagementForm({ coachId, onSuccess, onCancel }:
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Billing Cycle</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue placeholder="Select billing cycle" />
@@ -455,7 +455,7 @@ export default function EnhancedEngagementForm({ coachId, onSuccess, onCancel }:
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Invoice Frequency</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue placeholder="Select invoice frequency" />
