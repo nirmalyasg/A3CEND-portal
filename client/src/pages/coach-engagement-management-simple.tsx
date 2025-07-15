@@ -601,7 +601,7 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
   };
 
   const handleViewEngagementDetails = (engagement: Engagement) => {
-    navigate(`/engagement-details-enhanced/${engagement.id}`);
+    navigate(`/engagement-details/${engagement.id}`);
   };
 
   // Helper functions for engagement data
@@ -768,13 +768,11 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
                           {engagement.status}
                         </Badge>
                         <Button 
-                          variant="outline" 
+                          variant="ghost" 
                           size="sm"
                           onClick={() => handleViewEngagementDetails(engagement)}
-                          className="gap-2"
                         >
                           <Eye className="h-4 w-4" />
-                          View Details
                         </Button>
                         <Button variant="ghost" size="sm" onClick={() => handleEditEngagement(engagement)}>
                           <Edit className="h-4 w-4" />
