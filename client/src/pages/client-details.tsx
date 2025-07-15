@@ -245,7 +245,7 @@ export default function ClientDetailsPage() {
                       <div className="flex items-center gap-4 text-sm text-muted-foreground">
                         <span className="flex items-center gap-1">
                           <Calendar className="h-4 w-4" />
-                          Started: {format(parseISO(engagement.startDate), 'MMM dd, yyyy')}
+                          Started: {engagement.startDate ? format(parseISO(engagement.startDate), 'MMM dd, yyyy') : 'Not specified'}
                         </span>
                         <span className="flex items-center gap-1">
                           <DollarSign className="h-4 w-4" />
@@ -295,7 +295,7 @@ export default function ClientDetailsPage() {
                       <div className="flex items-center gap-4 text-sm text-muted-foreground">
                         <span className="flex items-center gap-1">
                           <Calendar className="h-4 w-4" />
-                          {format(parseISO(engagement.startDate), 'MMM dd, yyyy')} - 
+                          {engagement.startDate ? format(parseISO(engagement.startDate), 'MMM dd, yyyy') : 'Not specified'} - 
                           {engagement.endDate ? format(parseISO(engagement.endDate), 'MMM dd, yyyy') : 'Ongoing'}
                         </span>
                         <span className="flex items-center gap-1">
@@ -371,7 +371,7 @@ export default function ClientDetailsPage() {
                         </span>
                         <span className="flex items-center gap-1">
                           <Calendar className="h-3 w-3" />
-                          Due: {format(parseISO(invoice.dueDate), 'MMM dd')}
+                          Due: {invoice.dueDate ? format(parseISO(invoice.dueDate), 'MMM dd') : 'Not specified'}
                         </span>
                       </div>
                     </div>

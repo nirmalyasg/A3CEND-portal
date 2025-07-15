@@ -246,7 +246,9 @@ export default function EngagementDetailsPage() {
                 </div>
                 <div>
                   <label className="text-sm font-medium text-muted-foreground">Start Date</label>
-                  <p className="text-sm">{format(parseISO(engagement.startDate), 'MMM dd, yyyy')}</p>
+                  <p className="text-sm">
+                    {engagement.startDate ? format(parseISO(engagement.startDate), 'MMM dd, yyyy') : 'Not specified'}
+                  </p>
                 </div>
                 <div>
                   <label className="text-sm font-medium text-muted-foreground">End Date</label>
@@ -299,7 +301,7 @@ export default function EngagementDetailsPage() {
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                         <div>
                           <span className="text-muted-foreground">Assigned: </span>
-                          {format(parseISO(coachee.assignedAt), 'MMM dd, yyyy')}
+                          {coachee.assignedAt ? format(parseISO(coachee.assignedAt), 'MMM dd, yyyy') : 'Not specified'}
                         </div>
                         <div>
                           <span className="text-muted-foreground">Last session: </span>
@@ -343,7 +345,7 @@ export default function EngagementDetailsPage() {
                       <div className="flex items-center gap-4 text-sm text-muted-foreground">
                         <span className="flex items-center gap-1">
                           <Calendar className="h-4 w-4" />
-                          {format(parseISO(session.scheduledDate), 'MMM dd, yyyy HH:mm')}
+                          {session.scheduledDate ? format(parseISO(session.scheduledDate), 'MMM dd, yyyy HH:mm') : 'Not scheduled'}
                         </span>
                         <span className="flex items-center gap-1">
                           <Clock className="h-4 w-4" />
@@ -388,7 +390,7 @@ export default function EngagementDetailsPage() {
                         </span>
                         <span className="flex items-center gap-1">
                           <Calendar className="h-4 w-4" />
-                          Due: {format(parseISO(invoice.dueDate), 'MMM dd, yyyy')}
+                          Due: {invoice.dueDate ? format(parseISO(invoice.dueDate), 'MMM dd, yyyy') : 'Not specified'}
                         </span>
                       </div>
                     </div>
