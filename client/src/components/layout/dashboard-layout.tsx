@@ -381,12 +381,21 @@ export default function DashboardLayout({
     )
       return "coaching";
 
-    // Special handling for the coach dashboard - always default to "coachees" section
-    // (we now handle tab parameters separately in the useEffect)
+    // Special handling for the coach dashboard - check tab parameter for engagement management
     if (
       pathname === "/coach-dashboard" ||
       pathname.startsWith("/coach-dashboard?")
     ) {
+      // Check if this is an engagement management tab
+      const urlSearchParams = new URLSearchParams(pathname.split('?')[1] || '');
+      const tab = urlSearchParams.get('tab');
+      
+      // For engagement management tabs, return "engagements" section
+      if (tab === 'clients' || tab === 'engagements' || tab === 'invoices') {
+        return "engagements";
+      }
+      
+      // For other tabs, return "dashboard"
       return "dashboard";
     }
     if (
@@ -463,7 +472,12 @@ export default function DashboardLayout({
 
     // If a tab parameter exists in the URL, use it (highest priority)
     if (tabParam) {
-      setActiveSection(tabParam);
+      // For engagement management tabs, map to "engagements" section
+      if (tabParam === 'clients' || tabParam === 'engagements' || tabParam === 'invoices') {
+        setActiveSection("engagements");
+      } else {
+        setActiveSection(tabParam);
+      }
       return;
     }
 
