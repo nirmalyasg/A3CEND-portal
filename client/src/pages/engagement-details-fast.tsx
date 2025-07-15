@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useParams, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -44,18 +45,40 @@ export default function EngagementDetailsFast() {
   const { id } = useParams<{ id: string }>();
   const [location, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState("overview");
+  const { user, isLoading: authLoading } = useAuth();
 
-  const { data: engagement, isLoading } = useQuery<Engagement>({
+  const { data: engagement, isLoading, error } = useQuery<Engagement>({
     queryKey: [`/api/engagement/engagements/${id}`],
-    enabled: !!id,
+    enabled: !!id && !!user && !authLoading,
     staleTime: 5 * 60 * 1000,
+    retry: 3,
   });
 
-  if (isLoading) {
+  if (authLoading || isLoading) {
     return (
       <div className="flex items-center justify-center h-96">
         <Loader2 className="h-8 w-8 animate-spin" />
-        <span className="ml-2">Loading engagement...</span>
+        <span className="ml-2">
+          {authLoading ? "Authenticating..." : "Loading engagement..."}
+        </span>
+      </div>
+    );
+  }
+
+  if (error) {
+    console.log("Engagement fetch error:", error);
+    return (
+      <div className="p-6 max-w-7xl mx-auto">
+        <div className="text-center py-12">
+          <h2 className="text-2xl font-bold text-gray-900 mb-4">Error Loading Engagement</h2>
+          <p className="text-gray-600 mb-6">
+            {error instanceof Error ? error.message : "Failed to load engagement data"}
+          </p>
+          <Button onClick={() => setLocation("/coach-dashboard")}>
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back to Dashboard
+          </Button>
+        </div>
       </div>
     );
   }
