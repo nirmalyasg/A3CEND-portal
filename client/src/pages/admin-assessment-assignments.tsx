@@ -77,7 +77,7 @@ const AdminAssessmentsAssignments: React.FC = () => {
 
 export default AdminAssessmentsAssignments;
 
-export const AssessmentsAssignedToCoachees = () => {
+export const AssessmentsAssignedToCoachees = ({learnerId}:{learnerId?:number}) => {
   const { user } = useAuth();
   const { toast } = useToast();
   const [showFilters, setShowFilters] = useState(false);
@@ -92,7 +92,7 @@ export const AssessmentsAssignedToCoachees = () => {
     success: boolean;
     data: AssessmentAssignment[];
   }>({
-    queryKey: ["/api/assessments-360/assigned-by-assessments"],
+    queryKey: [learnerId?`/api/assessments-360/assigned-by-assessments?learnerId=${learnerId}`:"/api/assessments-360/assigned-by-assessments"],
     // queryKey: ['/api/assessments-360/admin-assignments'],
     retry: 1,
   });

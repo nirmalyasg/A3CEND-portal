@@ -3592,7 +3592,7 @@ GROUP BY u.id
     }
   }
 
-  async getAssessmentsAssignedByUserId(assignedByUserId: number): Promise<
+  async getUserAssessmentsAssignedByUserId(assignedByUserId: number,userId:number): Promise<
     (AssessmentAssignment & {
       assessment?: Assessment;
       assignedToUser?: User;
@@ -3608,7 +3608,7 @@ GROUP BY u.id
       );
 
       return db.query.assessmentAssignments.findMany({
-        where: eq(assessmentAssignments.assignedByUserId, assignedByUserId),
+        where: and(eq(assessmentAssignments.assignedByUserId, assignedByUserId),eq(assessmentAssignments.assignedToUserId, userId)),
         with: {
           assessment: true,
           assignedToUser: true,

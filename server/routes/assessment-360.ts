@@ -165,13 +165,18 @@ assessment360Router.get(
   async (req: Request, res: Response) => {
     try {
       const assignedByUserId = req.user?.id;
+      const learnerId = req.query?.learnerId as string;
       console.log(
         `[360 Assessment Router] Requested assignments created by admin ID: ${assignedByUserId}`,
       );
 
       // Get all assignments created by this admin
-      const assignments =
-        await storage.getAssessmentsAssignedByUserId(assignedByUserId);
+      const assignments = learnerId
+        ? await storage.getUserAssessmentsAssignedByUserId(
+            assignedByUserId,
+            learnerId,
+          )
+        : await storage.getAssessmentsAssignedByUserId(assignedByUserId);
 
       console.log(
         `[360 Assessment Router] Found ${assignments.length} assignments asssigend by: ${assignedByUserId}`,
@@ -1899,7 +1904,7 @@ assessment360Router.post(
       );
 
       const assignedByUser = assignment?.assignedByUser;
-      console.log("assignment", JSON.stringify(assignment, null, 2))
+      console.log("assignment", JSON.stringify(assignment, null, 2));
       if (share && assignedByUser?.userType === "coach") {
         const reportLink = `${getBaseUrl()}/assessments/report/${report.id}`;
         await sendReportSharedEmailToCoach(

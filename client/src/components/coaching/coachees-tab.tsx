@@ -199,7 +199,7 @@ export default function CoacheesTab({
                 <CourseCards learnerId={selectedLearnerId} />
               </div>
               <div id="assessments">
-                <AssessmentsAssignedToCoachees />
+                <AssessmentsAssignedToCoachees learnerId={selectedLearnerId} />
               </div>
             </div>
           ) : (
