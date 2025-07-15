@@ -54,10 +54,13 @@ export default function InvoiceManagement({ engagementId, engagementTitle }: Inv
   });
 
   // Fetch invoices for the engagement
-  const { data: invoices = [], isLoading } = useQuery({
+  const { data: invoicesData, isLoading } = useQuery({
     queryKey: ['/api/engagement/engagements', engagementId, 'invoices'],
     queryFn: () => apiRequest(`/api/engagement/engagements/${engagementId}/invoices`),
   });
+
+  // Ensure invoices is always an array
+  const invoices = Array.isArray(invoicesData) ? invoicesData : [];
 
   // Generate invoice mutation
   const generateInvoiceMutation = useMutation({
