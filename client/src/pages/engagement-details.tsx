@@ -692,8 +692,8 @@ export default function EngagementDetailsPage() {
                             <User className="h-5 w-5 text-primary" />
                           </div>
                           <div>
-                            <h4 className="font-medium">{coachee.user.displayName}</h4>
-                            <p className="text-sm text-muted-foreground">{coachee.user.email}</p>
+                            <h4 className="font-medium">{coachee.user?.displayName || 'Unknown User'}</h4>
+                            <p className="text-sm text-muted-foreground">{coachee.user?.email || 'No email'}</p>
                           </div>
                         </div>
                         <div className="text-right">

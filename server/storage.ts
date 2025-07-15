@@ -9989,11 +9989,30 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getEngagementCoachees(engagementId: number): Promise<EngagementCoachee[]> {
+  async getEngagementCoachees(engagementId: number): Promise<any[]> {
     try {
       return await db
-        .select()
+        .select({
+          id: engagementCoachees.id,
+          engagementId: engagementCoachees.engagementId,
+          userId: engagementCoachees.userId,
+          role: engagementCoachees.role,
+          status: engagementCoachees.status,
+          joinedAt: engagementCoachees.joinedAt,
+          completedAt: engagementCoachees.completedAt,
+          notes: engagementCoachees.notes,
+          createdAt: engagementCoachees.createdAt,
+          updatedAt: engagementCoachees.updatedAt,
+          user: {
+            id: users.id,
+            displayName: users.displayName,
+            email: users.email,
+            username: users.username,
+            profileImage: users.profileImage,
+          }
+        })
         .from(engagementCoachees)
+        .leftJoin(users, eq(engagementCoachees.userId, users.id))
         .where(eq(engagementCoachees.engagementId, engagementId))
         .orderBy(desc(engagementCoachees.createdAt));
     } catch (error) {
