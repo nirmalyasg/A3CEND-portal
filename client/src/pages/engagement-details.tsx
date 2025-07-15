@@ -109,26 +109,61 @@ export default function EngagementDetailsPage() {
 
   const { data: engagement, isLoading: engagementLoading } = useQuery<Engagement>({
     queryKey: ['/api/engagement/engagements', id],
+    queryFn: async () => {
+      const response = await fetch(`/api/engagement/engagements/${id}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch engagement');
+      }
+      return response.json();
+    },
     enabled: !!user && !!id,
   });
 
   const { data: client, isLoading: clientLoading } = useQuery<ClientCompany>({
     queryKey: ['/api/engagement/client-companies', engagement?.clientCompanyId],
+    queryFn: async () => {
+      const response = await fetch(`/api/engagement/client-companies/${engagement?.clientCompanyId}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch client company');
+      }
+      return response.json();
+    },
     enabled: !!user && !!engagement?.clientCompanyId,
   });
 
   const { data: coachees, isLoading: coacheesLoading } = useQuery<EngagementCoachee[]>({
     queryKey: ['/api/engagement/coachees', id],
+    queryFn: async () => {
+      const response = await fetch(`/api/engagement/coachees/${id}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch engagement coachees');
+      }
+      return response.json();
+    },
     enabled: !!user && !!id,
   });
 
   const { data: sessions, isLoading: sessionsLoading } = useQuery<CoachingSession[]>({
     queryKey: ['/api/engagement/sessions', id],
+    queryFn: async () => {
+      const response = await fetch(`/api/engagement/sessions/${id}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch engagement sessions');
+      }
+      return response.json();
+    },
     enabled: !!user && !!id,
   });
 
   const { data: invoices, isLoading: invoicesLoading } = useQuery<EngagementInvoice[]>({
     queryKey: ['/api/engagement/engagement-invoices', id],
+    queryFn: async () => {
+      const response = await fetch(`/api/engagement/engagement-invoices/${id}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch engagement invoices');
+      }
+      return response.json();
+    },
     enabled: !!user && !!id,
   });
 

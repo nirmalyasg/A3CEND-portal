@@ -74,11 +74,25 @@ export default function ClientDetailsPage() {
 
   const { data: client, isLoading: clientLoading } = useQuery<ClientCompany>({
     queryKey: ['/api/engagement/client-companies', id],
+    queryFn: async () => {
+      const response = await fetch(`/api/engagement/client-companies/${id}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch client company');
+      }
+      return response.json();
+    },
     enabled: !!user && !!id,
   });
 
   const { data: engagements, isLoading: engagementsLoading } = useQuery<Engagement[]>({
     queryKey: ['/api/engagement/client-engagements', id],
+    queryFn: async () => {
+      const response = await fetch(`/api/engagement/client-engagements/${id}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch client engagements');
+      }
+      return response.json();
+    },
     enabled: !!user && !!id,
   });
 
