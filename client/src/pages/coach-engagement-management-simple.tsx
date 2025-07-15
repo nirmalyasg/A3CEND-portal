@@ -64,7 +64,7 @@ import {
 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { apiRequest } from '@/lib/queryClient';
-import EnhancedEngagementForm from '@/components/engagement/enhanced-engagement-form';
+import SimpleEngagementForm from '@/components/engagement/simple-engagement-form';
 import InvoiceManagement from '@/components/engagement/invoice-management';
 
 // Types
@@ -1053,16 +1053,10 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
         </DialogContent>
       </Dialog>
 
-      {/* Enhanced Engagement Form Dialog */}
+      {/* Simple Engagement Form Dialog */}
       <Dialog open={showEnhancedForm} onOpenChange={setShowEnhancedForm}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Create Enhanced Engagement</DialogTitle>
-            <DialogDescription>
-              Create a comprehensive engagement with flexible client options and advanced features
-            </DialogDescription>
-          </DialogHeader>
-          <EnhancedEngagementForm
+          <SimpleEngagementForm
             coachId={user?.id || 0}
             onSuccess={() => {
               queryClient.invalidateQueries({ queryKey: ['/api/engagement/engagements'] });

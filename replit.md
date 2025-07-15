@@ -98,6 +98,12 @@ The system follows a modern full-stack JavaScript architecture with:
 
 ## Changelog
 
+- July 15, 2025. Simplified engagement creation with separate invoice management
+  - Created simplified engagement form focusing only on basic engagement setup
+  - Separated engagement creation from invoicing as distinct workflow steps
+  - Fixed existing client data population to show all available clients
+  - Updated client selection to include all learners, not just those with existing engagements
+  - Enhanced engagement management with proper client type handling
 - July 15, 2025. Enhanced engagement management system with flexible client types and comprehensive invoicing
   - Added database schema support for client types (company vs individual)
   - Implemented enhanced engagement form with rate structures and contract details

@@ -9656,21 +9656,8 @@ Format your response as a structured JSON with the following fields:
 
   async getCoachExistingClients(coachId: number): Promise<any[]> {
     try {
-      // Get company clients
-      const companyClients = await db
-        .select({
-          id: clientCompanies.id,
-          name: clientCompanies.name,
-          type: sql<string>`'company'`.as('type'),
-          contactEmail: sql<string>`(contact_info->>'primaryContact')::jsonb->>'email'`.as('contactEmail'),
-          contactName: sql<string>`(contact_info->>'primaryContact')::jsonb->>'name'`.as('contactName'),
-        })
-        .from(clientCompanies)
-        .innerJoin(engagements, eq(clientCompanies.id, engagements.clientCompanyId))
-        .where(eq(engagements.coachId, coachId))
-        .groupBy(clientCompanies.id);
-
-      // Get individual clients (users invited by this coach)
+      // Get all available individual clients (users who can be assigned to a coach)
+      // This includes users who might not have engagements yet
       const individualClients = await db
         .select({
           id: users.id,
@@ -9680,9 +9667,19 @@ Format your response as a structured JSON with the following fields:
           contactName: users.displayName,
         })
         .from(users)
-        .innerJoin(engagements, eq(users.id, engagements.clientUserId))
-        .where(eq(engagements.coachId, coachId))
-        .groupBy(users.id);
+        .where(eq(users.userType, 'learner')); // Only get learners who can be coached
+
+      // Get clients who have existing engagements (both companies and individuals)
+      const companyClients = await db
+        .select({
+          id: clientCompanies.id,
+          name: clientCompanies.name,
+          type: sql<string>`'company'`.as('type'),
+          contactEmail: sql<string>`(contact_info->>'primaryContact')::jsonb->>'email'`.as('contactEmail'),
+          contactName: sql<string>`(contact_info->>'primaryContact')::jsonb->>'name'`.as('contactName'),
+        })
+        .from(clientCompanies)
+        .where(eq(clientCompanies.status, 'active')); // Only get active companies
 
       return [...companyClients, ...individualClients];
     } catch (error) {
