@@ -72,26 +72,28 @@ export default function ClientDetailsPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const { data: client, isLoading: clientLoading } = useQuery<ClientCompany>({
+  const { data: client, isLoading: clientLoading, error: clientError } = useQuery<ClientCompany>({
     queryKey: ['/api/engagement/client-companies', id],
     queryFn: async () => {
       const response = await fetch(`/api/engagement/client-companies/${id}`);
       if (!response.ok) {
         throw new Error('Failed to fetch client company');
       }
-      return response.json();
+      const result = await response.json();
+      return result.data || result;
     },
     enabled: !!user && !!id,
   });
 
-  const { data: engagements, isLoading: engagementsLoading } = useQuery<Engagement[]>({
+  const { data: engagements, isLoading: engagementsLoading, error: engagementsError } = useQuery<Engagement[]>({
     queryKey: ['/api/engagement/client-engagements', id],
     queryFn: async () => {
       const response = await fetch(`/api/engagement/client-engagements/${id}`);
       if (!response.ok) {
         throw new Error('Failed to fetch client engagements');
       }
-      return response.json();
+      const result = await response.json();
+      return result.data || result || [];
     },
     enabled: !!user && !!id,
   });
@@ -141,7 +143,26 @@ export default function ClientDetailsPage() {
   if (clientLoading || engagementsLoading || invoicesLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="h-8 w-8 animate-spin" />
+        <div className="text-center">
+          <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4" />
+          <p className="text-muted-foreground">Loading client details...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (clientError || engagementsError) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold mb-4">Error Loading Client</h2>
+          <p className="text-muted-foreground mb-4">
+            {clientError?.message || engagementsError?.message}
+          </p>
+          <Button onClick={() => navigate('/coach-dashboard?tab=clients')}>
+            Back to Clients
+          </Button>
+        </div>
       </div>
     );
   }

@@ -234,62 +234,71 @@ export default function EngagementDetailsPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const { data: engagement, isLoading: engagementLoading } = useQuery<Engagement>({
+  const { data: engagement, isLoading: engagementLoading, error: engagementError } = useQuery<Engagement>({
     queryKey: ['/api/engagement/engagements', id],
     queryFn: async () => {
       const response = await fetch(`/api/engagement/engagements/${id}`);
       if (!response.ok) {
         throw new Error('Failed to fetch engagement');
       }
-      return response.json();
+      const result = await response.json();
+      return result.data || result;
     },
     enabled: !!user && !!id,
   });
 
-  const { data: client, isLoading: clientLoading } = useQuery<ClientCompany>({
+  const { data: client, isLoading: clientLoading, error: clientError } = useQuery<ClientCompany>({
     queryKey: ['/api/engagement/client-companies', engagement?.clientCompanyId],
     queryFn: async () => {
       const response = await fetch(`/api/engagement/client-companies/${engagement?.clientCompanyId}`);
       if (!response.ok) {
         throw new Error('Failed to fetch client company');
       }
-      return response.json();
+      const result = await response.json();
+      return result.data || result;
     },
     enabled: !!user && !!engagement?.clientCompanyId,
   });
 
-  const { data: coachees, isLoading: coacheesLoading } = useQuery<EngagementCoachee[]>({
+  const { data: coachees, isLoading: coacheesLoading, error: coacheesError } = useQuery<EngagementCoachee[]>({
     queryKey: ['/api/engagement/coachees', id],
     queryFn: async () => {
       const response = await fetch(`/api/engagement/coachees/${id}`);
       if (!response.ok) {
+        // Return empty array for 404 errors (no coachees found)
+        if (response.status === 404) {
+          return [];
+        }
         throw new Error('Failed to fetch engagement coachees');
       }
-      return response.json();
+      const result = await response.json();
+      return result.data || result || [];
     },
     enabled: !!user && !!id,
   });
 
-  const { data: sessions, isLoading: sessionsLoading } = useQuery<CoachingSession[]>({
+  const { data: sessions, isLoading: sessionsLoading, error: sessionsError } = useQuery<CoachingSession[]>({
     queryKey: ['/api/engagement/sessions', id],
     queryFn: async () => {
       const response = await fetch(`/api/engagement/sessions/${id}`);
       if (!response.ok) {
         throw new Error('Failed to fetch engagement sessions');
       }
-      return response.json();
+      const result = await response.json();
+      return result.data || result || [];
     },
     enabled: !!user && !!id,
   });
 
-  const { data: invoices, isLoading: invoicesLoading } = useQuery<EngagementInvoice[]>({
+  const { data: invoices, isLoading: invoicesLoading, error: invoicesError } = useQuery<EngagementInvoice[]>({
     queryKey: ['/api/engagement/engagement-invoices', id],
     queryFn: async () => {
       const response = await fetch(`/api/engagement/engagement-invoices/${id}`);
       if (!response.ok) {
         throw new Error('Failed to fetch engagement invoices');
       }
-      return response.json();
+      const result = await response.json();
+      return result.data || result || [];
     },
     enabled: !!user && !!id,
   });
@@ -319,10 +328,40 @@ export default function EngagementDetailsPage() {
     }
   };
 
+  // Show loading state with debugging info
   if (engagementLoading || clientLoading || coacheesLoading || sessionsLoading || invoicesLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="h-8 w-8 animate-spin" />
+        <div className="text-center">
+          <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4" />
+          <p className="text-muted-foreground">Loading engagement details...</p>
+          {process.env.NODE_ENV === 'development' && (
+            <div className="mt-4 text-xs text-muted-foreground">
+              <p>Engagement: {engagementLoading ? 'Loading...' : 'Loaded'}</p>
+              <p>Client: {clientLoading ? 'Loading...' : 'Loaded'}</p>
+              <p>Coachees: {coacheesLoading ? 'Loading...' : 'Loaded'}</p>
+              <p>Sessions: {sessionsLoading ? 'Loading...' : 'Loaded'}</p>
+              <p>Invoices: {invoicesLoading ? 'Loading...' : 'Loaded'}</p>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // Show error state
+  if (engagementError || clientError || coacheesError || sessionsError || invoicesError) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold mb-4">Error Loading Engagement</h2>
+          <p className="text-muted-foreground mb-4">
+            {engagementError?.message || clientError?.message || coacheesError?.message || sessionsError?.message || invoicesError?.message}
+          </p>
+          <Button onClick={() => navigate('/coach-dashboard?tab=engagements')}>
+            Back to Engagements
+          </Button>
+        </div>
       </div>
     );
   }
