@@ -10171,41 +10171,45 @@ Format your response as a structured JSON with the following fields:
 
       const userIds = mappedUserIds.map(row => row.userId);
 
-      // Get sessions directly linked to engagement OR sessions for mapped users
-      const whereCondition = userIds.length > 0 
-        ? or(
-            eq(coachingSessions.engagementId, engagementId),
-            inArray(coachingSessions.coacheeId, userIds)
-          )
-        : eq(coachingSessions.engagementId, engagementId);
-
-      return await db
-        .select({
-          id: coachingSessions.id,
-          coachId: coachingSessions.coachId,
-          coacheeId: coachingSessions.coacheeId,
-          engagementId: coachingSessions.engagementId,
-          title: coachingSessions.title,
-          description: coachingSessions.description,
-          scheduledAt: coachingSessions.scheduledAt,
-          duration: coachingSessions.duration,
-          status: coachingSessions.status,
-          meetingLink: coachingSessions.meetingLink,
-          notes: coachingSessions.notes,
-          createdAt: coachingSessions.createdAt,
-          updatedAt: coachingSessions.updatedAt,
-          coachee: {
-            id: users.id,
-            displayName: users.displayName,
-            email: users.email,
-            username: users.username,
-            profileImage: users.profileImage,
-          }
-        })
+      // Get sessions directly linked to engagement
+      const directSessions = await db
+        .select()
         .from(coachingSessions)
-        .leftJoin(users, eq(coachingSessions.coacheeId, users.id))
-        .where(whereCondition)
+        .where(eq(coachingSessions.engagementId, engagementId))
         .orderBy(desc(coachingSessions.scheduledAt));
+
+      // Get sessions for mapped users (if any)
+      const mappedUserSessions = userIds.length > 0 
+        ? await db
+            .select()
+            .from(coachingSessions)
+            .where(inArray(coachingSessions.coacheeId, userIds))
+            .orderBy(desc(coachingSessions.scheduledAt))
+        : [];
+
+      // Combine and deduplicate sessions
+      const allSessions = [...directSessions, ...mappedUserSessions];
+      const uniqueSessions = allSessions.filter((session, index, self) => 
+        self.findIndex(s => s.id === session.id) === index
+      );
+
+      // Get user details for each session
+      const sessionsWithUsers = await Promise.all(
+        uniqueSessions.map(async (session) => {
+          const coachee = session.coacheeId 
+            ? await db.select().from(users).where(eq(users.id, session.coacheeId)).limit(1)
+            : [];
+          
+          return {
+            ...session,
+            coachee: coachee[0] || null
+          };
+        })
+      );
+
+      return sessionsWithUsers.sort((a, b) => 
+        new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime()
+      );
     } catch (error) {
       console.error("Error getting coaching sessions by engagement:", error);
       throw error;
