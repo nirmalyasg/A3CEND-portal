@@ -241,7 +241,7 @@ export default function EngagementDetailsPage() {
         credentials: 'include'
       });
       if (!response.ok) {
-        throw new Error('Failed to fetch engagement');
+        throw new Error(`Failed to fetch engagement: ${response.status} ${response.statusText}`);
       }
       const result = await response.json();
       return result.data || result;
@@ -256,7 +256,7 @@ export default function EngagementDetailsPage() {
         credentials: 'include'
       });
       if (!response.ok) {
-        throw new Error('Failed to fetch client company');
+        throw new Error(`Failed to fetch client company: ${response.status} ${response.statusText}`);
       }
       const result = await response.json();
       return result.data || result;
