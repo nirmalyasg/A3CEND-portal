@@ -239,13 +239,11 @@ coachLearnerInvitesRouter.put("/:id", requireAuth, async (req, res) => {
         
         // Create engagement-coachee mapping
         try {
-          const existingCoachee = await storage.getEngagementCoacheeByEmail(engagementId, email);
+          const existingCoachee = await storage.getEngagementCoacheeByUserId(engagementId, learnerId);
           if (!existingCoachee) {
             await storage.createEngagementCoachee({
               engagementId,
               userId: learnerId,
-              email,
-              name: name || invitedData.name,
               role: "participant",
               status: "active"
             });

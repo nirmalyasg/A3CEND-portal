@@ -10014,18 +10014,18 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getEngagementCoacheeByEmail(engagementId: number, email: string): Promise<EngagementCoachee | undefined> {
+  async getEngagementCoacheeByUserId(engagementId: number, userId: number): Promise<EngagementCoachee | undefined> {
     try {
       const [coachee] = await db
         .select()
         .from(engagementCoachees)
         .where(and(
           eq(engagementCoachees.engagementId, engagementId),
-          eq(engagementCoachees.email, email)
+          eq(engagementCoachees.userId, userId)
         ));
       return coachee;
     } catch (error) {
-      console.error("Error getting engagement coachee by email:", error);
+      console.error("Error getting engagement coachee by user ID:", error);
       throw error;
     }
   }
