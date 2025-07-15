@@ -657,6 +657,10 @@ export interface IStorage {
   getAllEngagementInvoices(): Promise<EngagementInvoice[]>;
   updateEngagementInvoice(id: number, data: Partial<EngagementInvoice>): Promise<EngagementInvoice>;
   deleteEngagementInvoice(id: number): Promise<void>;
+
+  // Additional engagement methods for detailed views
+  getEngagementsByClient(clientId: number): Promise<Engagement[]>;
+  getEngagementSessions(engagementId: number): Promise<CoachingSession[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -9592,6 +9596,54 @@ Format your response as a structured JSON with the following fields:
         .where(eq(engagementInvoices.id, id));
     } catch (error) {
       console.error("Error deleting engagement invoice:", error);
+      throw error;
+    }
+  }
+
+  // Additional engagement methods for detailed views
+  async getEngagementsByClient(clientId: number): Promise<Engagement[]> {
+    try {
+      return await db
+        .select()
+        .from(engagements)
+        .where(eq(engagements.clientCompanyId, clientId))
+        .orderBy(desc(engagements.createdAt));
+    } catch (error) {
+      console.error("Error getting engagements by client:", error);
+      throw error;
+    }
+  }
+
+  async getEngagementSessions(engagementId: number): Promise<CoachingSession[]> {
+    try {
+      // Get sessions for coachees in this engagement
+      const sessionsResult = await db
+        .select({
+          id: coachingSessions.id,
+          coachId: coachingSessions.coachId,
+          learnerId: coachingSessions.learnerId,
+          title: coachingSessions.title,
+          description: coachingSessions.description,
+          scheduledDate: coachingSessions.scheduledDate,
+          duration: coachingSessions.duration,
+          status: coachingSessions.status,
+          createdAt: coachingSessions.createdAt,
+          updatedAt: coachingSessions.updatedAt,
+          learnerName: users.displayName,
+          learnerEmail: users.email,
+        })
+        .from(coachingSessions)
+        .innerJoin(engagementCoachees, eq(coachingSessions.learnerId, engagementCoachees.userId))
+        .innerJoin(users, eq(coachingSessions.learnerId, users.id))
+        .where(eq(engagementCoachees.engagementId, engagementId))
+        .orderBy(desc(coachingSessions.scheduledDate));
+
+      return sessionsResult.map(session => ({
+        ...session,
+        engagementId: engagementId,
+      }));
+    } catch (error) {
+      console.error("Error getting engagement sessions:", error);
       throw error;
     }
   }

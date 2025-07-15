@@ -307,4 +307,56 @@ router.delete("/invoices/:id", requireCoach, async (req, res) => {
   }
 });
 
+// ===================================
+// Detailed View Routes
+// ===================================
+
+// Get engagements for a specific client
+router.get("/client-engagements/:clientId", requireCoach, async (req, res) => {
+  try {
+    const clientId = parseInt(req.params.clientId);
+    const engagements = await storage.getEngagementsByClient(clientId);
+    res.json(engagements);
+  } catch (error) {
+    console.error("Error fetching client engagements:", error);
+    res.status(500).json({ error: "Failed to fetch client engagements" });
+  }
+});
+
+// Get coachees for a specific engagement
+router.get("/coachees/:engagementId", requireCoach, async (req, res) => {
+  try {
+    const engagementId = parseInt(req.params.engagementId);
+    const coachees = await storage.getEngagementCoachees(engagementId);
+    res.json(coachees);
+  } catch (error) {
+    console.error("Error fetching engagement coachees:", error);
+    res.status(500).json({ error: "Failed to fetch engagement coachees" });
+  }
+});
+
+// Get sessions for a specific engagement
+router.get("/sessions/:engagementId", requireCoach, async (req, res) => {
+  try {
+    const engagementId = parseInt(req.params.engagementId);
+    const sessions = await storage.getEngagementSessions(engagementId);
+    res.json(sessions);
+  } catch (error) {
+    console.error("Error fetching engagement sessions:", error);
+    res.status(500).json({ error: "Failed to fetch engagement sessions" });
+  }
+});
+
+// Get invoices for a specific engagement
+router.get("/engagement-invoices/:engagementId", requireCoach, async (req, res) => {
+  try {
+    const engagementId = parseInt(req.params.engagementId);
+    const invoices = await storage.getEngagementInvoices(engagementId);
+    res.json(invoices);
+  } catch (error) {
+    console.error("Error fetching engagement invoices:", error);
+    res.status(500).json({ error: "Failed to fetch engagement invoices" });
+  }
+});
+
 export { router as engagementManagementRouter };
