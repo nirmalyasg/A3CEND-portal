@@ -237,7 +237,9 @@ export default function EngagementDetailsPage() {
   const { data: engagement, isLoading: engagementLoading, error: engagementError } = useQuery<Engagement>({
     queryKey: ['/api/engagement/engagements', id],
     queryFn: async () => {
-      const response = await fetch(`/api/engagement/engagements/${id}`);
+      const response = await fetch(`/api/engagement/engagements/${id}`, {
+        credentials: 'include'
+      });
       if (!response.ok) {
         throw new Error('Failed to fetch engagement');
       }
@@ -250,7 +252,9 @@ export default function EngagementDetailsPage() {
   const { data: client, isLoading: clientLoading, error: clientError } = useQuery<ClientCompany>({
     queryKey: ['/api/engagement/client-companies', engagement?.clientCompanyId],
     queryFn: async () => {
-      const response = await fetch(`/api/engagement/client-companies/${engagement?.clientCompanyId}`);
+      const response = await fetch(`/api/engagement/client-companies/${engagement?.clientCompanyId}`, {
+        credentials: 'include'
+      });
       if (!response.ok) {
         throw new Error('Failed to fetch client company');
       }
@@ -263,7 +267,9 @@ export default function EngagementDetailsPage() {
   const { data: coachees, isLoading: coacheesLoading, error: coacheesError } = useQuery<EngagementCoachee[]>({
     queryKey: ['/api/engagement/coachees', id],
     queryFn: async () => {
-      const response = await fetch(`/api/engagement/coachees/${id}`);
+      const response = await fetch(`/api/engagement/coachees/${id}`, {
+        credentials: 'include'
+      });
       if (!response.ok) {
         // Return empty array for 404 errors (no coachees found)
         if (response.status === 404) {
@@ -280,7 +286,9 @@ export default function EngagementDetailsPage() {
   const { data: sessions, isLoading: sessionsLoading, error: sessionsError } = useQuery<CoachingSession[]>({
     queryKey: ['/api/engagement/sessions', id],
     queryFn: async () => {
-      const response = await fetch(`/api/engagement/sessions/${id}`);
+      const response = await fetch(`/api/engagement/sessions/${id}`, {
+        credentials: 'include'
+      });
       if (!response.ok) {
         throw new Error('Failed to fetch engagement sessions');
       }
@@ -293,7 +301,9 @@ export default function EngagementDetailsPage() {
   const { data: invoices, isLoading: invoicesLoading, error: invoicesError } = useQuery<EngagementInvoice[]>({
     queryKey: ['/api/engagement/engagement-invoices', id],
     queryFn: async () => {
-      const response = await fetch(`/api/engagement/engagement-invoices/${id}`);
+      const response = await fetch(`/api/engagement/engagement-invoices/${id}`, {
+        credentials: 'include'
+      });
       if (!response.ok) {
         throw new Error('Failed to fetch engagement invoices');
       }
