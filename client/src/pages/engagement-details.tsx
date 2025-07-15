@@ -240,6 +240,17 @@ export default function EngagementDetailsPage() {
   const handleClearCache = () => {
     console.log('[Engagement Details] Clearing cache and refetching');
     queryClient.clear();
+    
+    // Force clear browser cache
+    if ('caches' in window) {
+      caches.keys().then(names => {
+        names.forEach(name => {
+          caches.delete(name);
+        });
+      });
+    }
+    
+    // Force reload with cache bypass
     window.location.reload();
   };
   
@@ -518,8 +529,16 @@ export default function EngagementDetailsPage() {
     );
   }
 
-  // Show error state
+  // Show error state with detailed debugging
   if (engagementError || clientError || coacheesError || sessionsError || invoicesError) {
+    console.error('[Error State] All errors:', {
+      engagementError,
+      clientError,
+      coacheesError,
+      sessionsError,
+      invoicesError
+    });
+    
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
@@ -527,6 +546,16 @@ export default function EngagementDetailsPage() {
           <p className="text-muted-foreground mb-4">
             {engagementError?.message || clientError?.message || coacheesError?.message || sessionsError?.message || invoicesError?.message}
           </p>
+          {process.env.NODE_ENV === 'development' && (
+            <div className="text-xs text-left mb-4 p-4 bg-gray-100 rounded">
+              <p><strong>Debugging Info:</strong></p>
+              {engagementError && <p>• Engagement Error: {engagementError.message}</p>}
+              {clientError && <p>• Client Error: {clientError.message}</p>}
+              {coacheesError && <p>• Coachees Error: {coacheesError.message}</p>}
+              {sessionsError && <p>• Sessions Error: {sessionsError.message}</p>}
+              {invoicesError && <p>• Invoices Error: {invoicesError.message}</p>}
+            </div>
+          )}
           <div className="space-x-4">
             <Button onClick={handleClearCache} variant="outline">
               Clear Cache & Retry
