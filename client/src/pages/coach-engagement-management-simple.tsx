@@ -146,6 +146,85 @@ interface EngagementCoachee {
 }
 
 // Edit Form Components
+function AddClientForm({ onSave, onCancel, isLoading }: {
+  onSave: (data: Partial<ClientCompany>) => void;
+  onCancel: () => void;
+  isLoading: boolean;
+}) {
+  const [formData, setFormData] = useState({
+    name: '',
+    description: '',
+    industry: '',
+    website: '',
+    status: 'active',
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave(formData);
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="space-y-2">
+        <Label htmlFor="name">Company Name</Label>
+        <Input
+          id="name"
+          value={formData.name}
+          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+          required
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="industry">Industry</Label>
+        <Input
+          id="industry"
+          value={formData.industry}
+          onChange={(e) => setFormData({ ...formData, industry: e.target.value })}
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="website">Website</Label>
+        <Input
+          id="website"
+          value={formData.website}
+          onChange={(e) => setFormData({ ...formData, website: e.target.value })}
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="status">Status</Label>
+        <Select value={formData.status} onValueChange={(value) => setFormData({ ...formData, status: value })}>
+          <SelectTrigger>
+            <SelectValue placeholder="Select status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="active">Active</SelectItem>
+            <SelectItem value="inactive">Inactive</SelectItem>
+            <SelectItem value="pending">Pending</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="description">Description</Label>
+        <Textarea
+          id="description"
+          value={formData.description}
+          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+          rows={3}
+        />
+      </div>
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="outline" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={isLoading}>
+          {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Add Company'}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 function EditClientForm({ client, onSave, onCancel, isLoading }: {
   client: ClientCompany;
   onSave: (updates: Partial<ClientCompany>) => void;
@@ -481,6 +560,9 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
   const [editingClient, setEditingClient] = useState<ClientCompany | null>(null);
   const [editingEngagement, setEditingEngagement] = useState<Engagement | null>(null);
   const [editingInvoice, setEditingInvoice] = useState<EngagementInvoice | null>(null);
+  const [showEnhancedForm, setShowEnhancedForm] = useState(false);
+  const [showInvoiceManagement, setShowInvoiceManagement] = useState(false);
+  const [selectedEngagementForInvoice, setSelectedEngagementForInvoice] = useState<Engagement | null>(null);
 
   // Map coach dashboard tabs to engagement management tabs
   const getEngagementTab = (dashboardTab: string) => {
@@ -532,6 +614,24 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
   };
 
   // Edit mutations
+  const addClientMutation = useMutation({
+    mutationFn: async (data: Partial<ClientCompany>) => {
+      return apiRequest('/api/engagement/client-companies', {
+        method: 'POST',
+        body: data,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/engagement/client-companies'] });
+      setEditClientOpen(false);
+      setEditingClient(null);
+      toast({ title: 'Client company added successfully' });
+    },
+    onError: (error: any) => {
+      toast({ title: 'Error adding client company', description: error.message, variant: 'destructive' });
+    },
+  });
+
   const editClientMutation = useMutation({
     mutationFn: async (data: { id: number; updates: Partial<ClientCompany> }) => {
       return apiRequest(`/api/engagement/client-companies/${data.id}`, {
@@ -669,10 +769,9 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
 
       {/* Main Content */}
       <Tabs value={selectedTab} onValueChange={setSelectedTab}>
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="companies">Client Companies</TabsTrigger>
           <TabsTrigger value="engagements">Engagements</TabsTrigger>
-          <TabsTrigger value="enhanced">Enhanced</TabsTrigger>
           <TabsTrigger value="invoices">Invoices</TabsTrigger>
         </TabsList>
 
@@ -680,7 +779,10 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
         <TabsContent value="companies" className="space-y-4">
           <div className="flex justify-between items-center">
             <h2 className="text-xl font-semibold">Client Companies</h2>
-            <Button>
+            <Button onClick={() => {
+              setEditingClient(null);
+              setEditClientOpen(true);
+            }}>
               <Plus className="h-4 w-4 mr-2" />
               Add Company
             </Button>
@@ -746,10 +848,16 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
         <TabsContent value="engagements" className="space-y-4">
           <div className="flex justify-between items-center">
             <h2 className="text-xl font-semibold">Engagements</h2>
-            <Button>
-              <Plus className="h-4 w-4 mr-2" />
-              Add Engagement
-            </Button>
+            <div className="flex gap-2">
+              <Button onClick={() => setShowEnhancedForm(true)}>
+                <Plus className="h-4 w-4 mr-2" />
+                Add Engagement
+              </Button>
+              <Button variant="outline" onClick={() => setShowInvoiceManagement(true)}>
+                <FileText className="h-4 w-4 mr-2" />
+                Manage Invoices
+              </Button>
+            </div>
           </div>
 
           {engagementsLoading ? (
@@ -785,6 +893,16 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
                         <Button variant="ghost" size="sm" onClick={() => handleEditEngagement(engagement)}>
                           <Edit className="h-4 w-4" />
                         </Button>
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          onClick={() => {
+                            setSelectedEngagementForInvoice(engagement);
+                            setShowInvoiceManagement(true);
+                          }}
+                        >
+                          <FileText className="h-4 w-4" />
+                        </Button>
                       </div>
                     </div>
                   </CardHeader>
@@ -806,66 +924,6 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
               ))}
             </div>
           )}
-        </TabsContent>
-
-        {/* Enhanced Tab */}
-        <TabsContent value="enhanced" className="space-y-4">
-          <div className="space-y-6">
-            <div>
-              <h2 className="text-2xl font-bold mb-2">Enhanced Engagement Management</h2>
-              <p className="text-muted-foreground mb-6">
-                Create comprehensive engagements with flexible client options and advanced invoicing
-              </p>
-              
-              {/* Enhanced Engagement Form */}
-              <EnhancedEngagementForm
-                coachId={user?.id || 0}
-                onSuccess={() => {
-                  queryClient.invalidateQueries({ queryKey: ['/api/engagement/engagements'] });
-                  toast({ title: "Success", description: "Engagement created successfully" });
-                }}
-                onCancel={() => setSelectedTab('engagements')}
-              />
-            </div>
-
-            {/* Invoice Management Section */}
-            <div className="mt-8">
-              <h3 className="text-xl font-semibold mb-4">Invoice Management</h3>
-              {engagements.length > 0 ? (
-                <div className="space-y-4">
-                  {engagements.map((engagement) => (
-                    <Card key={engagement.id}>
-                      <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                          <FileText className="h-5 w-5" />
-                          {engagement.title}
-                        </CardTitle>
-                        <CardDescription>
-                          {getCompanyName(engagement.clientCompanyId)} • {engagement.type}
-                        </CardDescription>
-                      </CardHeader>
-                      <CardContent>
-                        <InvoiceManagement
-                          engagementId={engagement.id}
-                          engagementTitle={engagement.title}
-                        />
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              ) : (
-                <Card>
-                  <CardContent className="p-6">
-                    <div className="text-center text-muted-foreground">
-                      <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                      <p>No engagements available for invoice management</p>
-                      <p className="text-sm mt-2">Create an engagement first to manage invoices</p>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-            </div>
-          </div>
         </TabsContent>
 
         {/* Invoices Tab */}
@@ -932,17 +990,23 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
       <Dialog open={editClientOpen} onOpenChange={setEditClientOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Edit Client Company</DialogTitle>
+            <DialogTitle>{editingClient ? 'Edit Client Company' : 'Add Client Company'}</DialogTitle>
             <DialogDescription>
-              Update the client company information.
+              {editingClient ? 'Update the client company information.' : 'Add a new client company to your engagement management.'}
             </DialogDescription>
           </DialogHeader>
-          {editingClient && (
+          {editingClient ? (
             <EditClientForm 
               client={editingClient} 
               onSave={(updates) => editClientMutation.mutate({ id: editingClient.id, updates })}
               onCancel={() => setEditClientOpen(false)}
               isLoading={editClientMutation.isPending}
+            />
+          ) : (
+            <AddClientForm 
+              onSave={(data) => addClientMutation.mutate(data)}
+              onCancel={() => setEditClientOpen(false)}
+              isLoading={addClientMutation.isPending}
             />
           )}
         </DialogContent>
@@ -985,6 +1049,75 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
               onCancel={() => setEditInvoiceOpen(false)}
               isLoading={editInvoiceMutation.isPending}
             />
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Enhanced Engagement Form Dialog */}
+      <Dialog open={showEnhancedForm} onOpenChange={setShowEnhancedForm}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Create Enhanced Engagement</DialogTitle>
+            <DialogDescription>
+              Create a comprehensive engagement with flexible client options and advanced features
+            </DialogDescription>
+          </DialogHeader>
+          <EnhancedEngagementForm
+            coachId={user?.id || 0}
+            onSuccess={() => {
+              queryClient.invalidateQueries({ queryKey: ['/api/engagement/engagements'] });
+              setShowEnhancedForm(false);
+              toast({ title: "Success", description: "Engagement created successfully" });
+            }}
+            onCancel={() => setShowEnhancedForm(false)}
+          />
+        </DialogContent>
+      </Dialog>
+
+      {/* Invoice Management Dialog */}
+      <Dialog open={showInvoiceManagement} onOpenChange={setShowInvoiceManagement}>
+        <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Invoice Management</DialogTitle>
+            <DialogDescription>
+              {selectedEngagementForInvoice 
+                ? `Manage invoices for: ${selectedEngagementForInvoice.title}`
+                : "Manage invoices for all engagements"
+              }
+            </DialogDescription>
+          </DialogHeader>
+          {selectedEngagementForInvoice ? (
+            <InvoiceManagement
+              engagementId={selectedEngagementForInvoice.id}
+              engagementTitle={selectedEngagementForInvoice.title}
+            />
+          ) : (
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold">Select an engagement to manage invoices</h3>
+              {engagements.length > 0 ? (
+                <div className="grid gap-4">
+                  {engagements.map((engagement) => (
+                    <Card key={engagement.id} className="cursor-pointer hover:bg-gray-50" onClick={() => setSelectedEngagementForInvoice(engagement)}>
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                          <FileText className="h-5 w-5" />
+                          {engagement.title}
+                        </CardTitle>
+                        <CardDescription>
+                          {getCompanyName(engagement.clientCompanyId)} • {engagement.type}
+                        </CardDescription>
+                      </CardHeader>
+                    </Card>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center text-muted-foreground py-8">
+                  <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                  <p>No engagements available</p>
+                  <p className="text-sm mt-2">Create an engagement first to manage invoices</p>
+                </div>
+              )}
+            </div>
           )}
         </DialogContent>
       </Dialog>

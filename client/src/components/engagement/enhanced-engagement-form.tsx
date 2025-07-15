@@ -289,11 +289,13 @@ export default function EnhancedEngagementForm({ coachId, onSuccess, onCancel }:
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                {companies.map((company: any) => (
+                                {companies && companies.length > 0 ? companies.map((company: any) => (
                                   <SelectItem key={company.id} value={company.id.toString()}>
                                     {company.name}
                                   </SelectItem>
-                                ))}
+                                )) : (
+                                  <SelectItem value="" disabled>No companies available</SelectItem>
+                                )}
                               </SelectContent>
                             </Select>
                             <Dialog open={showCompanyForm} onOpenChange={setShowCompanyForm}>
@@ -397,13 +399,15 @@ export default function EnhancedEngagementForm({ coachId, onSuccess, onCancel }:
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                {existingClients
+                                {existingClients && existingClients.length > 0 ? existingClients
                                   .filter((client: any) => client.type === "individual")
                                   .map((client: any) => (
                                     <SelectItem key={client.id} value={client.id.toString()}>
                                       {client.name} ({client.contactEmail})
                                     </SelectItem>
-                                  ))}
+                                  )) : (
+                                  <SelectItem value="" disabled>No individual clients available</SelectItem>
+                                )}
                               </SelectContent>
                             </Select>
                             <Button type="button" variant="outline" size="icon" onClick={() => setShowInviteForm(true)}>

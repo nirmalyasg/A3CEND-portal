@@ -98,6 +98,12 @@ The system follows a modern full-stack JavaScript architecture with:
 
 ## Changelog
 
+- July 15, 2025. Enhanced engagement management system with flexible client types and comprehensive invoicing
+  - Added database schema support for client types (company vs individual)
+  - Implemented enhanced engagement form with rate structures and contract details
+  - Created comprehensive invoice management with flexible billing cycles
+  - Integrated enhanced features into existing engagement management tabs
+  - Added support for automatic recipient determination based on client type
 - July 15, 2025. Enhanced engagement-coachee integration with session visibility
 - July 03, 2025. Initial setup
 
