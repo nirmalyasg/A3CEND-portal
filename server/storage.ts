@@ -10161,12 +10161,41 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getCoachingSessionsByEngagement(engagementId: number): Promise<CoachingSession[]> {
+  async getCoachingSessionsByEngagement(engagementId: number): Promise<any[]> {
     try {
+      // Get sessions directly linked to engagement OR sessions for coachees mapped to this engagement
       return await db
-        .select()
+        .select({
+          id: coachingSessions.id,
+          coachId: coachingSessions.coachId,
+          coacheeId: coachingSessions.coacheeId,
+          engagementId: coachingSessions.engagementId,
+          title: coachingSessions.title,
+          description: coachingSessions.description,
+          scheduledAt: coachingSessions.scheduledAt,
+          duration: coachingSessions.duration,
+          status: coachingSessions.status,
+          meetingLink: coachingSessions.meetingLink,
+          notes: coachingSessions.notes,
+          createdAt: coachingSessions.createdAt,
+          updatedAt: coachingSessions.updatedAt,
+          coachee: {
+            id: users.id,
+            displayName: users.displayName,
+            email: users.email,
+            username: users.username,
+            profileImage: users.profileImage,
+          }
+        })
         .from(coachingSessions)
-        .where(eq(coachingSessions.engagementId, engagementId))
+        .leftJoin(users, eq(coachingSessions.coacheeId, users.id))
+        .leftJoin(engagementCoachees, eq(coachingSessions.coacheeId, engagementCoachees.userId))
+        .where(
+          or(
+            eq(coachingSessions.engagementId, engagementId),
+            eq(engagementCoachees.engagementId, engagementId)
+          )
+        )
         .orderBy(desc(coachingSessions.scheduledAt));
     } catch (error) {
       console.error("Error getting coaching sessions by engagement:", error);
