@@ -10196,13 +10196,16 @@ Format your response as a structured JSON with the following fields:
       // Get user details for each session
       const sessionsWithUsers = await Promise.all(
         uniqueSessions.map(async (session) => {
-          const coachee = session.coacheeId 
-            ? await db.select().from(users).where(eq(users.id, session.coacheeId)).limit(1)
+          const coachee = session.userId 
+            ? await db.select().from(users).where(eq(users.id, session.userId)).limit(1)
             : [];
           
           return {
             ...session,
-            coachee: coachee[0] || null
+            coachee: coachee[0] || null,
+            learnerName: coachee[0]?.displayName || coachee[0]?.username || 'Unknown User',
+            scheduledDate: session.scheduledAt ? session.scheduledAt.toISOString() : null,
+            title: session.topic || 'Untitled Session'
           };
         })
       );
