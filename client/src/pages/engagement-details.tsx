@@ -248,32 +248,46 @@ export default function EngagementDetailsPage() {
     retry: false, // Disable retry to avoid cached errors
     queryFn: async () => {
       console.log(`[Engagement Details] Fetching engagement ${id}`);
-      const response = await fetch(`/api/engagement/engagements/${id}`, {
-        credentials: 'include'
-      });
-      console.log(`[Engagement Details] Response status: ${response.status}`);
-      const contentType = response.headers.get('content-type');
-      console.log(`[Engagement Details] Content-Type: ${contentType}`);
-      
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error(`[Engagement Details] Error response:`, errorText);
-        if (response.status === 401) {
-          throw new Error('Authentication required. Please log in again.');
+      try {
+        const response = await fetch(`/api/engagement/engagements/${id}`, {
+          credentials: 'include',
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json'
+          }
+        });
+        
+        console.log(`[Engagement Details] Response status: ${response.status}`);
+        const contentType = response.headers.get('content-type');
+        console.log(`[Engagement Details] Content-Type: ${contentType}`);
+        console.log(`[Engagement Details] Response URL: ${response.url}`);
+        
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error(`[Engagement Details] Error response:`, errorText);
+          if (response.status === 401) {
+            throw new Error('Authentication required. Please log in again.');
+          }
+          throw new Error(`Failed to fetch engagement: ${response.status} ${response.statusText}`);
         }
-        throw new Error(`Failed to fetch engagement: ${response.status} ${response.statusText}`);
-      }
-      
-      // Check if response is JSON
-      if (!contentType || !contentType.includes('application/json')) {
+        
+        // Get response as text first to debug
         const responseText = await response.text();
-        console.error(`[Engagement Details] Non-JSON response:`, responseText.substring(0, 200));
-        throw new Error(`Server returned non-JSON response: ${contentType}`);
+        console.log(`[Engagement Details] Raw response text (first 300 chars):`, responseText.substring(0, 300));
+        
+        // Check if response looks like JSON
+        if (!responseText.trim().startsWith('{') && !responseText.trim().startsWith('[')) {
+          console.error(`[Engagement Details] Response is not JSON:`, responseText.substring(0, 200));
+          throw new Error(`Server returned HTML instead of JSON. Response: ${responseText.substring(0, 100)}...`);
+        }
+        
+        const result = JSON.parse(responseText);
+        console.log(`[Engagement Details] Parsed result:`, result);
+        return result.data || result;
+      } catch (error) {
+        console.error(`[Engagement Details] Fetch error:`, error);
+        throw error;
       }
-      
-      const result = await response.json();
-      console.log(`[Engagement Details] Success:`, result);
-      return result.data || result;
     },
     enabled: !!user && !!id,
   });
