@@ -3558,6 +3558,7 @@ GROUP BY u.id
       throw error;
     }
   }
+ 
 
   async getAssessmentAssignmentsByAdminId(adminId: number): Promise<
     (AssessmentAssignment & {
@@ -3585,6 +3586,43 @@ GROUP BY u.id
     } catch (error) {
       console.error(
         `Error getting assignments created by admin ${adminId}:`,
+        error,
+      );
+      throw error;
+    }
+  }
+
+  async getAssessmentsAssignedByUserId(assignedByUserId: number): Promise<
+    (AssessmentAssignment & {
+      assessment?: Assessment;
+      assignedToUser?: User;
+      assignedByUser?: User;
+      report?: {
+        id: number;
+      }
+    })[]
+  > {
+    try {
+      console.log(
+        `[Storage] Getting assessment assignments assignedBy: ${assignedByUserId}`,
+      );
+
+      return db.query.assessmentAssignments.findMany({
+        where: eq(assessmentAssignments.assignedByUserId, assignedByUserId),
+        with: {
+          assessment: true,
+          assignedToUser: true,
+          assignedByUser: true,
+        report: {
+          columns: {
+            id: true,
+          },
+        },        },
+        orderBy: desc(assessmentAssignments.createdAt),
+      });
+    } catch (error) {
+      console.error(
+        `Error getting assignments assigned by ${assignedByUserId}:`,
         error,
       );
       throw error;

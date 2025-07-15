@@ -15,6 +15,7 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import { createCoachNavSections } from "@/pages/coach-dashboard-updated";
+import { AssessmentsAssignedToCoachees } from "@/pages/admin-assessment-assignments.tsx";
 interface ApiResponse<T> {
   success: boolean;
   data: T;
@@ -196,6 +197,9 @@ export default function CoacheesTab({
               </div>
               <div id="courses">
                 <CourseCards learnerId={selectedLearnerId} />
+              </div>
+              <div id="assessments">
+                <AssessmentsAssignedToCoachees />
               </div>
             </div>
           ) : (

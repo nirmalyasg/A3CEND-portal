@@ -5803,6 +5803,12 @@ export default function CoachDashboard() {
             icon: ClipboardListIcon,
             active: section === "courses",
            },
+          {
+            label: "Assessments",
+            to: `/coach-dashboard?tab=coachees&learner=${learner}&section=assessments`,
+            icon: ClipboardListIcon,
+            active: section === "assessments",
+           },
         ];
       }
     }
