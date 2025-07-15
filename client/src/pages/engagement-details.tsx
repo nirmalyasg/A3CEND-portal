@@ -795,7 +795,7 @@ export default function EngagementDetailsPage() {
                           </div>
                         </div>
                         <div className="flex gap-2 mt-3">
-                          <Button size="sm" variant="outline" onClick={() => navigate(`/user-profile/${coachee.userId}`)}>
+                          <Button size="sm" variant="outline" onClick={() => navigate(`/coach-dashboard?tab=coachees&learner=${coachee.userId}`)}>
                             View Profile
                           </Button>
                           <Button size="sm" variant="outline" onClick={() => navigate(`/coach-dashboard?tab=sessions&coachee=${coachee.userId}`)}>
