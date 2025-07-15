@@ -2,14 +2,18 @@ import { Router } from "express";
 import { z } from "zod";
 import { storage } from "../storage";
 import { requireAuth } from "../middleware/auth";
+import { db } from "../db";
 import { 
   insertClientCompanySchema, 
   insertEngagementSchema, 
   insertEngagementCoacheeSchema,
   insertEngagementInvoiceSchema,
   insertCoachingSessionSchema,
-  insertSessionNoteSchema
+  insertSessionNoteSchema,
+  coachLearnerInvites
 } from "@shared/schema";
+import { eq, and, desc, sql } from "drizzle-orm";
+import { randomUUID } from "crypto";
 
 const router = Router();
 
@@ -276,24 +280,101 @@ router.get("/engagements/:engagementId/analytics", requireAuth, async (req, res)
   }
 });
 
-// Coachee invitation management
+// Coachee invitation management - integrated with existing coach-learner invite system
 router.post("/engagements/:engagementId/coachees/invite", requireAuth, async (req, res) => {
   try {
     const engagementId = parseInt(req.params.engagementId);
-    const { email, role = "participant", message } = req.body;
+    const { email, name = "", message = "" } = req.body;
     
-    // Create a learner invitation
+    // Get engagement details to find the coach
+    const engagement = await storage.getEngagement(engagementId);
+    if (!engagement) {
+      return res.status(404).json({ success: false, error: "Engagement not found" });
+    }
+    
+    // Get coach details
+    const coach = await storage.getCoach(engagement.coachId);
+    if (!coach) {
+      return res.status(404).json({ success: false, error: "Coach not found" });
+    }
+    
+    // Use the existing coach-learner invite system with engagement mapping
     const inviteData = {
       email,
-      role,
+      name,
       message,
-      engagementId,
+      coachId: engagement.coachId,
+      engagementId, // This will be stored for later mapping
       invitedBy: req.user.id,
       status: "pending"
     };
     
-    const invitation = await storage.createCoachLearnerInvite(inviteData);
-    res.json({ success: true, data: invitation });
+    // Check if invite already exists
+    const existingInvite = await db
+      .select()
+      .from(coachLearnerInvites)
+      .where(
+        and(
+          eq(coachLearnerInvites.coachId, engagement.coachId),
+          eq(coachLearnerInvites.email, email)
+        )
+      )
+      .limit(1);
+    
+    if (existingInvite.length > 0) {
+      const invite = existingInvite[0];
+      if (invite.learnerId) {
+        // If already accepted, create the engagement coachee mapping
+        const existingCoachee = await storage.getEngagementCoacheeByEmail(engagementId, email);
+        if (!existingCoachee) {
+          await storage.createEngagementCoachee({
+            engagementId,
+            userId: invite.learnerId,
+            email,
+            name: name || invite.name,
+            role: "participant",
+            status: "active"
+          });
+        }
+        return res.json({ 
+          success: true, 
+          message: "Learner already accepted invite and has been added to engagement",
+          data: existingCoachee 
+        });
+      } else {
+        return res.status(409).json({
+          success: false,
+          error: "Invite already sent to this learner"
+        });
+      }
+    }
+    
+    // Create new invite using the existing system
+    const invitation = await db
+      .insert(coachLearnerInvites)
+      .values({
+        inviteId: randomUUID(),
+        email,
+        name,
+        message,
+        coachId: engagement.coachId,
+        status: "pending"
+      })
+      .returning();
+    
+    // Send invitation email using existing system
+    const { sendInviteEmailToCoachee } = await import("../email/send-coach-invite");
+    await sendInviteEmailToCoachee({
+      inviteId: invitation[0].inviteId,
+      email,
+      coachId: engagement.coachId,
+      name,
+      message,
+      coachName: coach.name,
+      engagementTitle: engagement.title // Add engagement context
+    });
+    
+    res.json({ success: true, message: "Invitation sent successfully", data: invitation[0] });
   } catch (error) {
     console.error("Error creating coachee invitation:", error);
     res.status(500).json({ success: false, error: "Failed to create coachee invitation" });
