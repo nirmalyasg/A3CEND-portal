@@ -72,6 +72,7 @@ import {
   coachLearnerAssignments,
   CoachLearnerAssignment,
   InsertCoachLearnerAssignment,
+  coachLearnerInvites,
   learningPathComponentProgress,
   // Enhanced engagement management imports
   clientCompanies,
