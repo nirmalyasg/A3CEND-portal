@@ -174,6 +174,153 @@ router.get("/engagements/:engagementId/coachees", requireAuth, async (req, res) 
   }
 });
 
+router.put("/engagements/:engagementId/coachees/:coacheeId", requireAuth, async (req, res) => {
+  try {
+    const coacheeId = parseInt(req.params.coacheeId);
+    const updateData = insertEngagementCoacheeSchema.partial().parse(req.body);
+    const coachee = await storage.updateEngagementCoachee(coacheeId, updateData);
+    res.json({ success: true, data: coachee });
+  } catch (error) {
+    console.error("Error updating engagement coachee:", error);
+    res.status(500).json({ success: false, error: "Failed to update engagement coachee" });
+  }
+});
+
+router.delete("/engagements/:engagementId/coachees/:coacheeId", requireAuth, async (req, res) => {
+  try {
+    const coacheeId = parseInt(req.params.coacheeId);
+    const deleted = await storage.deleteEngagementCoachee(coacheeId);
+    res.json({ success: true, data: { deleted } });
+  } catch (error) {
+    console.error("Error deleting engagement coachee:", error);
+    res.status(500).json({ success: false, error: "Failed to delete engagement coachee" });
+  }
+});
+
+// Enhanced Session Management with Engagement Integration
+router.post("/engagements/:engagementId/sessions", requireAuth, async (req, res) => {
+  try {
+    const engagementId = parseInt(req.params.engagementId);
+    const sessionData = insertCoachingSessionSchema.parse({
+      ...req.body,
+      engagementId
+    });
+    const session = await storage.createCoachingSessionWithEngagement(sessionData);
+    res.json({ success: true, data: session });
+  } catch (error) {
+    console.error("Error creating coaching session:", error);
+    res.status(500).json({ success: false, error: "Failed to create coaching session" });
+  }
+});
+
+router.get("/engagements/:engagementId/sessions", requireAuth, async (req, res) => {
+  try {
+    const engagementId = parseInt(req.params.engagementId);
+    const sessions = await storage.getCoachingSessionsByEngagement(engagementId);
+    res.json({ success: true, data: sessions });
+  } catch (error) {
+    console.error("Error getting engagement sessions:", error);
+    res.status(500).json({ success: false, error: "Failed to get engagement sessions" });
+  }
+});
+
+// Enhanced Session Notes with Engagement Integration
+router.post("/engagements/:engagementId/sessions/:sessionId/notes", requireAuth, async (req, res) => {
+  try {
+    const engagementId = parseInt(req.params.engagementId);
+    const sessionId = parseInt(req.params.sessionId);
+    const noteData = insertSessionNoteSchema.parse({
+      ...req.body,
+      sessionId,
+      engagementId
+    });
+    const note = await storage.createSessionNoteWithEngagement(noteData);
+    res.json({ success: true, data: note });
+  } catch (error) {
+    console.error("Error creating session note:", error);
+    res.status(500).json({ success: false, error: "Failed to create session note" });
+  }
+});
+
+router.get("/engagements/:engagementId/notes", requireAuth, async (req, res) => {
+  try {
+    const engagementId = parseInt(req.params.engagementId);
+    const notes = await storage.getSessionNotesByEngagement(engagementId);
+    res.json({ success: true, data: notes });
+  } catch (error) {
+    console.error("Error getting engagement notes:", error);
+    res.status(500).json({ success: false, error: "Failed to get engagement notes" });
+  }
+});
+
+// Engagement Analytics and Reporting
+router.get("/engagements/:engagementId/analytics", requireAuth, async (req, res) => {
+  try {
+    const engagementId = parseInt(req.params.engagementId);
+    const analytics = await storage.getEngagementAnalytics(engagementId);
+    res.json({ success: true, data: analytics });
+  } catch (error) {
+    console.error("Error getting engagement analytics:", error);
+    res.status(500).json({ success: false, error: "Failed to get engagement analytics" });
+  }
+});
+
+// Coachee invitation management
+router.post("/engagements/:engagementId/coachees/invite", requireAuth, async (req, res) => {
+  try {
+    const engagementId = parseInt(req.params.engagementId);
+    const { email, role = "participant", message } = req.body;
+    
+    // Create a learner invitation
+    const inviteData = {
+      email,
+      role,
+      message,
+      engagementId,
+      invitedBy: req.user.id,
+      status: "pending"
+    };
+    
+    const invitation = await storage.createCoachLearnerInvite(inviteData);
+    res.json({ success: true, data: invitation });
+  } catch (error) {
+    console.error("Error creating coachee invitation:", error);
+    res.status(500).json({ success: false, error: "Failed to create coachee invitation" });
+  }
+});
+
+// Admin user management
+router.get("/admin/users", requireAuth, async (req, res) => {
+  try {
+    const users = await storage.getAllUsers();
+    res.json({ success: true, data: users });
+  } catch (error) {
+    console.error("Error getting users:", error);
+    res.status(500).json({ success: false, error: "Failed to get users" });
+  }
+});
+
+router.get("/admin/coaches", requireAuth, async (req, res) => {
+  try {
+    const coaches = await storage.getAllCoaches();
+    res.json({ success: true, data: coaches });
+  } catch (error) {
+    console.error("Error getting coaches:", error);
+    res.status(500).json({ success: false, error: "Failed to get coaches" });
+  }
+});
+
+router.get("/engagements/:engagementId/coachees", requireAuth, async (req, res) => {
+  try {
+    const engagementId = parseInt(req.params.engagementId);
+    const coachees = await storage.getEngagementCoachees(engagementId);
+    res.json({ success: true, data: coachees });
+  } catch (error) {
+    console.error("Error getting engagement coachees:", error);
+    res.status(500).json({ success: false, error: "Failed to get engagement coachees" });
+  }
+});
+
 router.get("/coachees/:id", requireAuth, async (req, res) => {
   try {
     const id = parseInt(req.params.id);

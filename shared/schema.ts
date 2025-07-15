@@ -2660,7 +2660,7 @@ export const insertEngagementSchema = createInsertSchema(engagements).extend({
     confidentialityClause: z.string().optional(),
     ipOwnership: z.string().optional(),
   }).optional(),
-  type: z.enum(["individual", "group", "corporate_training", "consulting"]),
+  type: z.enum(["individual", "group", "corporate_training", "consulting"]).optional(),
   status: z.enum(["active", "completed", "paused", "cancelled"]).default("active"),
   startDate: z.coerce.date(),
   endDate: z.coerce.date().optional(),

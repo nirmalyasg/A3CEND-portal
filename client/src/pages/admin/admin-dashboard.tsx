@@ -34,6 +34,7 @@ import {
   LineChart,
   ChevronRight,
   Target,
+  Briefcase,
 } from "lucide-react";
 import { format } from "date-fns";
 import AvatarSimulatorDashboard from "../avatar-simulator/dashboard/page";
@@ -461,6 +462,10 @@ export default function AdminDashboard() {
               <BarChart4 className="h-4 w-4 mr-2" />
               Analytics
             </TabsTrigger>
+            <TabsTrigger value="engagement-management">
+              <Briefcase className="h-4 w-4 mr-2" />
+              Engagement Management
+            </TabsTrigger>
           </TabsList>
 
           {/* Overview Tab */}
@@ -681,6 +686,119 @@ export default function AdminDashboard() {
               <CardFooter>
                 <Button className="w-full" onClick={() => navigate("/reports")}>
                   View Detailed Reports
+                </Button>
+              </CardFooter>
+            </Card>
+          </TabsContent>
+
+          {/* Engagement Management Tab */}
+          <TabsContent value="engagement-management" className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {/* Client Management Section */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Client Management</CardTitle>
+                  <CardDescription>
+                    Manage client companies and relationships
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left"
+                    onClick={() => navigate("/admin/engagement-management")}
+                  >
+                    <Briefcase className="h-4 w-4 mr-2" />
+                    Client Companies
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left"
+                    onClick={() => navigate("/admin/engagement-management")}
+                  >
+                    <Users className="h-4 w-4 mr-2" />
+                    Engagement Overview
+                  </Button>
+                </CardContent>
+              </Card>
+
+              {/* Engagement Operations Section */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Engagement Operations</CardTitle>
+                  <CardDescription>
+                    Create and manage coaching engagements
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left"
+                    onClick={() => navigate("/admin/engagement-management")}
+                  >
+                    <PlusCircle className="h-4 w-4 mr-2" />
+                    Create Engagement
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left"
+                    onClick={() => navigate("/admin/engagement-management")}
+                  >
+                    <UserPlus className="h-4 w-4 mr-2" />
+                    Manage Coachees
+                  </Button>
+                </CardContent>
+              </Card>
+
+              {/* Financial Management Section */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Financial Management</CardTitle>
+                  <CardDescription>
+                    Handle invoicing and financial tracking
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left"
+                    onClick={() => navigate("/admin/engagement-management")}
+                  >
+                    <Database className="h-4 w-4 mr-2" />
+                    View Invoices
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left"
+                    onClick={() => navigate("/admin/engagement-management")}
+                  >
+                    <LineChart className="h-4 w-4 mr-2" />
+                    Financial Reports
+                  </Button>
+                </CardContent>
+              </Card>
+            </div>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Full Engagement Management</CardTitle>
+                <CardDescription>
+                  Access the complete engagement management system
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground mb-4">
+                  Manage all aspects of client engagements including companies, coachees, 
+                  sessions, notes, and invoicing in one comprehensive interface.
+                </p>
+              </CardContent>
+              <CardFooter>
+                <Button 
+                  className="w-full" 
+                  onClick={() => navigate("/admin/engagement-management")}
+                >
+                  <Briefcase className="h-4 w-4 mr-2" />
+                  Open Engagement Management
                 </Button>
               </CardFooter>
             </Card>

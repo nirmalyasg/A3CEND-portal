@@ -110,6 +110,7 @@ import MulterTestPage from "@/pages/multer-test-page";
 import StandaloneUploadPage from "@/pages/standalone-upload-page";
 import TestCalendarPage from "@/pages/test-calendar-page";
 import AdminDashboard from "@/pages/admin/admin-dashboard";
+import AdminEngagementManagement from "@/pages/admin/engagement-management";
 import AdminAssessmentsAssignments from "@/pages/admin-assessment-assignments";
 import ChrysleysAssessmentStatus from "@/pages/chryselys-assessment-status";
 import Admin360AssessmentStatus from "@/pages/admin-360-assessment-status";
@@ -607,6 +608,16 @@ function AppRoutes() {
           <ProtectedRoute>
             <AdminProtectedRoute>
               <AdminDashboard />
+            </AdminProtectedRoute>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/engagement-management"
+        element={
+          <ProtectedRoute>
+            <AdminProtectedRoute>
+              <AdminEngagementManagement />
             </AdminProtectedRoute>
           </ProtectedRoute>
         }

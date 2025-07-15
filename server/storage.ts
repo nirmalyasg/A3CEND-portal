@@ -10350,6 +10350,70 @@ Format your response as a structured JSON with the following fields:
       throw error;
     }
   }
+
+  // Admin user management methods
+  async getAllUsers(): Promise<User[]> {
+    try {
+      const allUsers = await db
+        .select()
+        .from(users)
+        .orderBy(desc(users.createdAt));
+      return allUsers;
+    } catch (error) {
+      console.error("Error getting all users:", error);
+      throw error;
+    }
+  }
+
+  async getAllCoaches(): Promise<Coach[]> {
+    try {
+      const allCoaches = await db
+        .select()
+        .from(coaches)
+        .innerJoin(users, eq(coaches.userId, users.id))
+        .orderBy(desc(coaches.createdAt));
+      
+      return allCoaches.map(row => ({
+        ...row.coaches,
+        name: row.users.displayName || row.users.username,
+        email: row.users.email,
+        user: row.users
+      }));
+    } catch (error) {
+      console.error("Error getting all coaches:", error);
+      throw error;
+    }
+  }
+
+  // Enhanced coach-learner invite creation with engagement support
+  async createCoachLearnerInvite(data: {
+    email: string;
+    role: string;
+    message?: string;
+    engagementId?: number;
+    invitedBy: number;
+    status: string;
+  }): Promise<any> {
+    try {
+      const [created] = await db
+        .insert(coachLearnerInvites)
+        .values({
+          email: data.email,
+          role: data.role,
+          message: data.message,
+          engagementId: data.engagementId,
+          invitedBy: data.invitedBy,
+          status: data.status,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+      return created;
+    } catch (error) {
+      console.error("Error creating coach-learner invite:", error);
+      throw error;
+    }
+  }
 }
 
 export const storage = new DatabaseStorage();
