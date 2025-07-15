@@ -210,37 +210,55 @@ export default function EngagementDetailsEnhanced() {
   const { data: engagement, isLoading: engagementLoading } = useQuery<Engagement>({
     queryKey: [`/api/engagement/engagements/${id}`],
     enabled: !!id,
+    staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
   const { data: coachees = [], isLoading: coacheesLoading } = useQuery<EngagementCoachee[]>({
     queryKey: [`/api/engagement/coachees/${id}`],
     enabled: !!id,
+    staleTime: 5 * 60 * 1000,
   });
 
   const { data: sessions = [], isLoading: sessionsLoading } = useQuery<EngagementSession[]>({
     queryKey: [`/api/engagement/sessions/${id}`],
     enabled: !!id,
+    staleTime: 5 * 60 * 1000,
   });
 
   const { data: invoices = [], isLoading: invoicesLoading } = useQuery<EngagementInvoice[]>({
     queryKey: [`/api/engagement/engagement-invoices/${id}`],
     enabled: !!id,
+    staleTime: 5 * 60 * 1000,
   });
 
   const { data: contracts = [], isLoading: contractsLoading } = useQuery<EngagementContract[]>({
     queryKey: [`/api/engagement/contracts/${id}`],
     enabled: !!id,
+    staleTime: 5 * 60 * 1000,
   });
 
   const { data: clientCompany } = useQuery({
     queryKey: [`/api/engagement/client-companies/${engagement?.clientCompanyId}`],
     enabled: !!engagement?.clientCompanyId,
+    staleTime: 10 * 60 * 1000, // 10 minutes
   });
 
   if (engagementLoading || !engagement) {
     return (
-      <div className="flex items-center justify-center h-96">
-        <Loader2 className="h-8 w-8 animate-spin" />
+      <div className="p-6 max-w-7xl mx-auto">
+        <div className="flex items-center justify-between mb-8">
+          <div className="h-8 w-48 bg-gray-200 animate-pulse rounded"></div>
+          <div className="h-10 w-32 bg-gray-200 animate-pulse rounded"></div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          <div className="h-32 bg-gray-200 animate-pulse rounded"></div>
+          <div className="h-32 bg-gray-200 animate-pulse rounded"></div>
+          <div className="h-32 bg-gray-200 animate-pulse rounded"></div>
+        </div>
+        <div className="flex items-center justify-center h-32">
+          <Loader2 className="h-8 w-8 animate-spin" />
+          <span className="ml-2 text-gray-600">Loading engagement details...</span>
+        </div>
       </div>
     );
   }
