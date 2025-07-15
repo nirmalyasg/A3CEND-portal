@@ -42,6 +42,14 @@ const companyFormSchema = z.object({
 
 type CompanyFormData = z.infer<typeof companyFormSchema>;
 
+// Client invite form schema
+const clientInviteFormSchema = z.object({
+  email: z.string().email("Valid email is required"),
+  displayName: z.string().min(1, "Full name is required"),
+});
+
+type ClientInviteFormData = z.infer<typeof clientInviteFormSchema>;
+
 interface SimpleEngagementFormProps {
   coachId: number;
   onSuccess?: () => void;
@@ -52,6 +60,7 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel }: S
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [showCompanyForm, setShowCompanyForm] = useState(false);
+  const [showClientInviteForm, setShowClientInviteForm] = useState(false);
   const [selectedClientType, setSelectedClientType] = useState<"company" | "individual">("company");
 
   const form = useForm<EngagementFormData>({
@@ -67,6 +76,14 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel }: S
     resolver: zodResolver(companyFormSchema),
     defaultValues: {
       status: "active",
+    },
+  });
+
+  const clientInviteForm = useForm<ClientInviteFormData>({
+    resolver: zodResolver(clientInviteFormSchema),
+    defaultValues: {
+      email: "",
+      displayName: "",
     },
   });
 
@@ -136,16 +153,36 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel }: S
     createCompanyMutation.mutate(data);
   };
 
+  // Invite client mutation
+  const inviteClientMutation = useMutation({
+    mutationFn: (data: ClientInviteFormData) => {
+      return apiRequest(`/api/engagement/coaches/${coachId}/invite-client`, {
+        method: 'POST',
+        body: data,
+      });
+    },
+    onSuccess: (newClient) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/engagement/coaches', coachId, 'existing-clients'] });
+      form.setValue('clientUserId', newClient.id);
+      setShowClientInviteForm(false);
+      clientInviteForm.reset();
+      toast({ title: "Success", description: "Client invited successfully" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const handleClientInvite = (data: ClientInviteFormData) => {
+    inviteClientMutation.mutate(data);
+  };
+
   const clientTypeOptions = [
     { value: "company", label: "Company Client", icon: Building },
     { value: "individual", label: "Individual Client", icon: User },
   ];
 
   const getFilteredIndividualClients = () => {
-    console.log('Existing clients data:', existingClients);
-    console.log('Clients loading:', clientsLoading);
-    console.log('Clients error:', clientsError);
-    
     // Handle the API response format
     const clientsData = existingClients?.data || existingClients;
     if (!clientsData || !Array.isArray(clientsData)) return [];
@@ -400,29 +437,85 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel }: S
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Select Individual Client</FormLabel>
-                      <Select 
-                        onValueChange={(value) => field.onChange(parseInt(value))} 
-                        value={field.value?.toString() || ""}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select existing client" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {clientsLoading ? (
-                            <SelectItem value="loading" disabled>Loading clients...</SelectItem>
-                          ) : getFilteredIndividualClients().length > 0 ? (
-                            getFilteredIndividualClients().map((client: any) => (
-                              <SelectItem key={client.id} value={client.id.toString()}>
-                                {client.name} ({client.contactEmail})
-                              </SelectItem>
-                            ))
-                          ) : (
-                            <SelectItem value="no-individuals" disabled>No individual clients available</SelectItem>
-                          )}
-                        </SelectContent>
-                      </Select>
+                      <div className="flex space-x-2">
+                        <Select 
+                          onValueChange={(value) => field.onChange(parseInt(value))} 
+                          value={field.value?.toString() || ""}
+                        >
+                          <FormControl>
+                            <SelectTrigger className="flex-1">
+                              <SelectValue placeholder="Select existing client" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {clientsLoading ? (
+                              <SelectItem value="loading" disabled>Loading clients...</SelectItem>
+                            ) : getFilteredIndividualClients().length > 0 ? (
+                              getFilteredIndividualClients().map((client: any) => (
+                                <SelectItem key={client.id} value={client.id.toString()}>
+                                  {client.name} ({client.contactEmail})
+                                </SelectItem>
+                              ))
+                            ) : (
+                              <SelectItem value="no-individuals" disabled>No individual clients available</SelectItem>
+                            )}
+                          </SelectContent>
+                        </Select>
+                        <Dialog open={showClientInviteForm} onOpenChange={setShowClientInviteForm}>
+                          <DialogTrigger asChild>
+                            <Button type="button" variant="outline" size="icon">
+                              <Plus className="h-4 w-4" />
+                            </Button>
+                          </DialogTrigger>
+                          <DialogContent className="max-w-md">
+                            <DialogHeader>
+                              <DialogTitle>Invite New Client</DialogTitle>
+                            </DialogHeader>
+                            <Form {...clientInviteForm}>
+                              <form onSubmit={clientInviteForm.handleSubmit(handleClientInvite)} className="space-y-4">
+                                <FormField
+                                  control={clientInviteForm.control}
+                                  name="email"
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>Email Address</FormLabel>
+                                      <FormControl>
+                                        <Input placeholder="client@example.com" {...field} />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                                <FormField
+                                  control={clientInviteForm.control}
+                                  name="displayName"
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>Full Name</FormLabel>
+                                      <FormControl>
+                                        <Input placeholder="John Doe" {...field} />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                                <div className="flex justify-end space-x-2">
+                                  <Button type="button" variant="outline" onClick={() => setShowClientInviteForm(false)}>
+                                    Cancel
+                                  </Button>
+                                  <Button type="submit" disabled={inviteClientMutation.isPending}>
+                                    {inviteClientMutation.isPending ? (
+                                      <Loader2 className="h-4 w-4 animate-spin" />
+                                    ) : (
+                                      "Send Invitation"
+                                    )}
+                                  </Button>
+                                </div>
+                              </form>
+                            </Form>
+                          </DialogContent>
+                        </Dialog>
+                      </div>
                       <FormMessage />
                     </FormItem>
                   )}

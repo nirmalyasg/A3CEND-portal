@@ -14,6 +14,7 @@ import {
 } from "@shared/schema";
 import { eq, and, desc, sql } from "drizzle-orm";
 import { randomUUID } from "crypto";
+import bcrypt from "bcrypt";
 
 const router = Router();
 
@@ -298,6 +299,59 @@ router.get("/coaches/:coachId/existing-clients", requireAuth, async (req, res) =
   } catch (error) {
     console.error("Error getting coach existing clients:", error);
     res.status(500).json({ success: false, error: "Failed to get existing clients" });
+  }
+});
+
+// Invite new individual client
+router.post("/coaches/:coachId/invite-client", requireAuth, async (req, res) => {
+  try {
+    const coachId = parseInt(req.params.coachId);
+    const { email, displayName } = req.body;
+    
+    // Check if user already exists
+    const existingUser = await storage.getUserByEmail(email);
+    if (existingUser) {
+      return res.status(400).json({ 
+        success: false, 
+        error: "User already exists with this email" 
+      });
+    }
+    
+    // Create new user with temporary password
+    const temporaryPassword = Math.random().toString(36).slice(-8) + 'A1!';
+    const hashedPassword = await bcrypt.hash(temporaryPassword, 10);
+    
+    const newUser = await storage.createUser({
+      email,
+      displayName,
+      username: email.split('@')[0], // Use email prefix as username
+      password: hashedPassword,
+      userType: 'learner',
+      passwordChangeRequired: true
+    });
+    
+    // Create coach-learner assignment
+    await storage.createCoachLearnerAssignment({
+      coachId,
+      learnerId: newUser.id,
+      assignedById: req.user.id, // Current user (coach) is assigning
+      status: 'active'
+    });
+    
+    // Send invitation email (placeholder - would need actual email service)
+    // await sendInvitationEmail(email, displayName, temporaryPassword);
+    
+    res.json({ 
+      success: true, 
+      data: { 
+        id: newUser.id, 
+        email: newUser.email, 
+        displayName: newUser.displayName 
+      } 
+    });
+  } catch (error) {
+    console.error("Error inviting client:", error);
+    res.status(500).json({ success: false, error: "Failed to invite client" });
   }
 });
 

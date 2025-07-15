@@ -9656,8 +9656,7 @@ Format your response as a structured JSON with the following fields:
 
   async getCoachExistingClients(coachId: number): Promise<any[]> {
     try {
-      // Get all available individual clients (users who can be assigned to a coach)
-      // This includes users who might not have engagements yet
+      // Get only individual clients assigned to this coach
       const individualClients = await db
         .select({
           id: users.id,
@@ -9667,9 +9666,16 @@ Format your response as a structured JSON with the following fields:
           contactName: users.displayName,
         })
         .from(users)
-        .where(eq(users.userType, 'learner')); // Only get learners who can be coached
+        .innerJoin(coachLearnerAssignments, eq(users.id, coachLearnerAssignments.learnerId))
+        .where(
+          and(
+            eq(users.userType, 'learner'),
+            eq(coachLearnerAssignments.coachId, coachId),
+            eq(coachLearnerAssignments.status, 'active')
+          )
+        );
 
-      // Get all active companies (simplified approach without complex JSON parsing)
+      // Get companies that have engagements with this coach
       const companyClients = await db
         .select({
           id: clientCompanies.id,
@@ -9679,7 +9685,14 @@ Format your response as a structured JSON with the following fields:
           contactName: sql<string>`''`.as('contactName'), // Default empty string
         })
         .from(clientCompanies)
-        .where(eq(clientCompanies.status, 'active')); // Only get active companies
+        .innerJoin(engagements, eq(clientCompanies.id, engagements.clientCompanyId))
+        .where(
+          and(
+            eq(clientCompanies.status, 'active'),
+            eq(engagements.coachId, coachId)
+          )
+        )
+        .groupBy(clientCompanies.id, clientCompanies.name); // Avoid duplicates
 
       return [...companyClients, ...individualClients];
     } catch (error) {
