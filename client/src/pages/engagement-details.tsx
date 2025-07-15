@@ -999,7 +999,7 @@ export default function EngagementDetailsPage() {
                 size="sm" 
                 variant="outline" 
                 className="w-full justify-start"
-                onClick={() => navigate(`/invoices?engagement=${engagement.id}`)}
+                onClick={() => navigate(`/coach-dashboard?tab=invoices&engagement=${engagement.id}`)}
               >
                 <DollarSign className="h-4 w-4 mr-2" />
                 View Invoices
