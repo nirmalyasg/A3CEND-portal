@@ -601,7 +601,7 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
   };
 
   const handleViewEngagementDetails = (engagement: Engagement) => {
-    navigate(`/engagement-details/${engagement.id}`);
+    navigate(`/engagement-details-enhanced/${engagement.id}`);
   };
 
   // Helper functions for engagement data

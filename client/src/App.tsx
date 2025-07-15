@@ -99,6 +99,7 @@ import TestDevPaths from "@/test-dev-paths";
 import CoachDashboard from "@/pages/coach-dashboard-updated";
 import ClientDetailsPage from "@/pages/client-details";
 import EngagementDetailsPage from "@/pages/engagement-details";
+import EngagementDetailsEnhanced from "@/pages/engagement-details-enhanced";
 // import CoachEngagementManagement from "@/pages/coach-engagement-management";
 import { DebugFocusAreas } from "@/components/development-plans/debug-focus-areas";
 import LearningPage from "@/pages/learning";
@@ -578,6 +579,14 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <EngagementDetailsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/engagement-details-enhanced/:id"
+        element={
+          <ProtectedRoute>
+            <EngagementDetailsEnhanced />
           </ProtectedRoute>
         }
       />

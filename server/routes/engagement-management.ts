@@ -359,4 +359,80 @@ router.get("/engagement-invoices/:engagementId", requireCoach, async (req, res) 
   }
 });
 
+// Contract Management Routes
+
+// Get contract templates for a coach
+router.get("/contract-templates", requireCoach, async (req, res) => {
+  try {
+    const coachId = req.user.coachId;
+    const templates = await storage.getContractTemplates(coachId);
+    res.json(templates);
+  } catch (error) {
+    console.error("Error fetching contract templates:", error);
+    res.status(500).json({ error: "Failed to fetch contract templates" });
+  }
+});
+
+// Create contract template
+router.post("/contract-templates", requireCoach, async (req, res) => {
+  try {
+    const coachId = req.user.coachId;
+    const templateData = { ...req.body, coachId };
+    const template = await storage.createContractTemplate(templateData);
+    res.json(template);
+  } catch (error) {
+    console.error("Error creating contract template:", error);
+    res.status(500).json({ error: "Failed to create contract template" });
+  }
+});
+
+// Get contracts for a specific engagement
+router.get("/contracts/:engagementId", requireCoach, async (req, res) => {
+  try {
+    const engagementId = parseInt(req.params.engagementId);
+    const contracts = await storage.getEngagementContracts(engagementId);
+    res.json(contracts);
+  } catch (error) {
+    console.error("Error fetching engagement contracts:", error);
+    res.status(500).json({ error: "Failed to fetch engagement contracts" });
+  }
+});
+
+// Create engagement contract
+router.post("/contracts", requireCoach, async (req, res) => {
+  try {
+    const contract = await storage.createEngagementContract(req.body);
+    res.json(contract);
+  } catch (error) {
+    console.error("Error creating engagement contract:", error);
+    res.status(500).json({ error: "Failed to create engagement contract" });
+  }
+});
+
+// Update contract status (for signing, etc.)
+router.patch("/contracts/:contractId", requireCoach, async (req, res) => {
+  try {
+    const contractId = parseInt(req.params.contractId);
+    const contract = await storage.updateEngagementContract(contractId, req.body);
+    res.json(contract);
+  } catch (error) {
+    console.error("Error updating engagement contract:", error);
+    res.status(500).json({ error: "Failed to update engagement contract" });
+  }
+});
+
+// Export contract as PDF
+router.get("/contracts/:contractId/export", requireCoach, async (req, res) => {
+  try {
+    const contractId = parseInt(req.params.contractId);
+    const pdfBuffer = await storage.exportContractAsPDF(contractId);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename=contract-${contractId}.pdf`);
+    res.send(pdfBuffer);
+  } catch (error) {
+    console.error("Error exporting contract:", error);
+    res.status(500).json({ error: "Failed to export contract" });
+  }
+});
+
 export { router as engagementManagementRouter };

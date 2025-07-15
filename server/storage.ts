@@ -73,6 +73,10 @@ import {
   CoachLearnerAssignment,
   InsertCoachLearnerAssignment,
   learningPathComponentProgress,
+  contractTemplates,
+  ContractTemplate,
+  engagementContracts,
+  EngagementContract,
   LearningPathComponentProgress,
   clientCompanies,
   ClientCompany,
@@ -661,6 +665,18 @@ export interface IStorage {
   // Additional engagement methods for detailed views
   getEngagementsByClient(clientId: number): Promise<Engagement[]>;
   getEngagementSessions(engagementId: number): Promise<CoachingSession[]>;
+
+  // Contract Management
+  createContractTemplate(template: Omit<ContractTemplate, "id">): Promise<ContractTemplate>;
+  getContractTemplates(coachId: number): Promise<ContractTemplate[]>;
+  updateContractTemplate(id: number, data: Partial<ContractTemplate>): Promise<ContractTemplate>;
+  deleteContractTemplate(id: number): Promise<void>;
+
+  createEngagementContract(contract: Omit<EngagementContract, "id">): Promise<EngagementContract>;
+  getEngagementContracts(engagementId: number): Promise<EngagementContract[]>;
+  updateEngagementContract(id: number, data: Partial<EngagementContract>): Promise<EngagementContract>;
+  deleteEngagementContract(id: number): Promise<void>;
+  exportContractAsPDF(contractId: number): Promise<Buffer>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -9616,6 +9632,17 @@ Format your response as a structured JSON with the following fields:
 
   async getEngagementSessions(engagementId: number): Promise<CoachingSession[]> {
     try {
+      // First check if engagement exists
+      const engagement = await db
+        .select()
+        .from(engagements)
+        .where(eq(engagements.id, engagementId))
+        .limit(1);
+
+      if (engagement.length === 0) {
+        return [];
+      }
+
       // Get sessions for coachees in this engagement
       const sessionsResult = await db
         .select({
@@ -9644,6 +9671,179 @@ Format your response as a structured JSON with the following fields:
       }));
     } catch (error) {
       console.error("Error getting engagement sessions:", error);
+      // Return empty array instead of throwing to prevent crashes
+      return [];
+    }
+  }
+
+  // Contract Management Methods
+  async createContractTemplate(template: Omit<ContractTemplate, "id">): Promise<ContractTemplate> {
+    try {
+      const [created] = await db
+        .insert(contractTemplates)
+        .values({
+          ...template,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+      return created;
+    } catch (error) {
+      console.error("Error creating contract template:", error);
+      throw error;
+    }
+  }
+
+  async getContractTemplates(coachId: number): Promise<ContractTemplate[]> {
+    try {
+      return await db
+        .select()
+        .from(contractTemplates)
+        .where(and(eq(contractTemplates.coachId, coachId), eq(contractTemplates.isActive, true)))
+        .orderBy(desc(contractTemplates.createdAt));
+    } catch (error) {
+      console.error("Error getting contract templates:", error);
+      throw error;
+    }
+  }
+
+  async updateContractTemplate(id: number, data: Partial<ContractTemplate>): Promise<ContractTemplate> {
+    try {
+      const [updated] = await db
+        .update(contractTemplates)
+        .set({ ...data, updatedAt: new Date() })
+        .where(eq(contractTemplates.id, id))
+        .returning();
+      return updated;
+    } catch (error) {
+      console.error("Error updating contract template:", error);
+      throw error;
+    }
+  }
+
+  async deleteContractTemplate(id: number): Promise<void> {
+    try {
+      await db
+        .update(contractTemplates)
+        .set({ isActive: false, updatedAt: new Date() })
+        .where(eq(contractTemplates.id, id));
+    } catch (error) {
+      console.error("Error deleting contract template:", error);
+      throw error;
+    }
+  }
+
+  async createEngagementContract(contract: Omit<EngagementContract, "id">): Promise<EngagementContract> {
+    try {
+      const [created] = await db
+        .insert(engagementContracts)
+        .values({
+          ...contract,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+      return created;
+    } catch (error) {
+      console.error("Error creating engagement contract:", error);
+      throw error;
+    }
+  }
+
+  async getEngagementContracts(engagementId: number): Promise<EngagementContract[]> {
+    try {
+      return await db
+        .select()
+        .from(engagementContracts)
+        .where(eq(engagementContracts.engagementId, engagementId))
+        .orderBy(desc(engagementContracts.createdAt));
+    } catch (error) {
+      console.error("Error getting engagement contracts:", error);
+      throw error;
+    }
+  }
+
+  async updateEngagementContract(id: number, data: Partial<EngagementContract>): Promise<EngagementContract> {
+    try {
+      const [updated] = await db
+        .update(engagementContracts)
+        .set({ ...data, updatedAt: new Date() })
+        .where(eq(engagementContracts.id, id))
+        .returning();
+      return updated;
+    } catch (error) {
+      console.error("Error updating engagement contract:", error);
+      throw error;
+    }
+  }
+
+  async deleteEngagementContract(id: number): Promise<void> {
+    try {
+      await db
+        .delete(engagementContracts)
+        .where(eq(engagementContracts.id, id));
+    } catch (error) {
+      console.error("Error deleting engagement contract:", error);
+      throw error;
+    }
+  }
+
+  async exportContractAsPDF(contractId: number): Promise<Buffer> {
+    try {
+      const contract = await db
+        .select()
+        .from(engagementContracts)
+        .where(eq(engagementContracts.id, contractId))
+        .limit(1);
+
+      if (!contract.length) {
+        throw new Error("Contract not found");
+      }
+
+      // Use PDFKit to generate PDF
+      const PDFDocument = require('pdfkit');
+      const doc = new PDFDocument();
+      const chunks: Buffer[] = [];
+
+      doc.on('data', (chunk: Buffer) => chunks.push(chunk));
+      doc.on('end', () => {});
+
+      // Add contract content
+      doc.fontSize(20).text(contract[0].title, { align: 'center' });
+      doc.moveDown();
+      doc.fontSize(12).text(`Contract Number: ${contract[0].contractNumber}`);
+      doc.moveDown();
+      
+      // Remove HTML tags and add content
+      const cleanContent = contract[0].content.replace(/<[^>]*>/g, '');
+      doc.text(cleanContent);
+      
+      if (contract[0].financialTerms) {
+        doc.addPage();
+        doc.fontSize(16).text('Financial Terms', { underline: true });
+        doc.moveDown();
+        doc.fontSize(12).text(`Total Amount: ${contract[0].financialTerms.totalAmount} ${contract[0].financialTerms.currency}`);
+        
+        if (contract[0].financialTerms.paymentSchedule) {
+          doc.moveDown();
+          doc.text('Payment Schedule:', { underline: true });
+          contract[0].financialTerms.paymentSchedule.forEach((payment, index) => {
+            doc.text(`${index + 1}. ${payment.milestone}: ${payment.amount} ${contract[0].financialTerms?.currency} (Due: ${payment.dueDate})`);
+          });
+        }
+      }
+
+      doc.end();
+
+      return new Promise((resolve, reject) => {
+        doc.on('end', () => {
+          const result = Buffer.concat(chunks);
+          resolve(result);
+        });
+        doc.on('error', reject);
+      });
+    } catch (error) {
+      console.error("Error exporting contract as PDF:", error);
       throw error;
     }
   }
