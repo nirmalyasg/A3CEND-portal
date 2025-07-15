@@ -72,6 +72,17 @@ router.delete("/client-companies/:id", requireAuth, async (req, res) => {
   }
 });
 
+router.get("/client-engagements/:clientCompanyId", requireAuth, async (req, res) => {
+  try {
+    const clientCompanyId = parseInt(req.params.clientCompanyId);
+    const engagements = await storage.getEngagementsByClientCompany(clientCompanyId);
+    res.json({ success: true, data: engagements });
+  } catch (error) {
+    console.error("Error getting client engagements:", error);
+    res.status(500).json({ success: false, error: "Failed to get client engagements" });
+  }
+});
+
 // Engagement Management
 router.post("/engagements", requireAuth, async (req, res) => {
   try {
