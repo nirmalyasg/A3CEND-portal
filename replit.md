@@ -98,6 +98,7 @@ The system follows a modern full-stack JavaScript architecture with:
 
 ## Changelog
 
+- July 15, 2025. Enhanced engagement-coachee integration with session visibility
 - July 03, 2025. Initial setup
 
 ## User Preferences

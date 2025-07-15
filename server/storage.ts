@@ -10163,7 +10163,22 @@ Format your response as a structured JSON with the following fields:
 
   async getCoachingSessionsByEngagement(engagementId: number): Promise<any[]> {
     try {
-      // Get sessions directly linked to engagement OR sessions for coachees mapped to this engagement
+      // First get all user IDs mapped to this engagement
+      const mappedUserIds = await db
+        .select({ userId: engagementCoachees.userId })
+        .from(engagementCoachees)
+        .where(eq(engagementCoachees.engagementId, engagementId));
+
+      const userIds = mappedUserIds.map(row => row.userId);
+
+      // Get sessions directly linked to engagement OR sessions for mapped users
+      const whereCondition = userIds.length > 0 
+        ? or(
+            eq(coachingSessions.engagementId, engagementId),
+            inArray(coachingSessions.coacheeId, userIds)
+          )
+        : eq(coachingSessions.engagementId, engagementId);
+
       return await db
         .select({
           id: coachingSessions.id,
@@ -10189,13 +10204,7 @@ Format your response as a structured JSON with the following fields:
         })
         .from(coachingSessions)
         .leftJoin(users, eq(coachingSessions.coacheeId, users.id))
-        .leftJoin(engagementCoachees, eq(coachingSessions.coacheeId, engagementCoachees.userId))
-        .where(
-          or(
-            eq(coachingSessions.engagementId, engagementId),
-            eq(engagementCoachees.engagementId, engagementId)
-          )
-        )
+        .where(whereCondition)
         .orderBy(desc(coachingSessions.scheduledAt));
     } catch (error) {
       console.error("Error getting coaching sessions by engagement:", error);
