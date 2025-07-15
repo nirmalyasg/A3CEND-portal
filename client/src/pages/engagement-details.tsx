@@ -242,6 +242,13 @@ export default function EngagementDetailsPage() {
     queryClient.clear();
     window.location.reload();
   };
+  
+  // If not authenticated, redirect to login
+  if (!user) {
+    console.log('[Engagement Details] User not authenticated, redirecting to login');
+    navigate('/login');
+    return null;
+  }
 
   const { data: engagement, isLoading: engagementLoading, error: engagementError } = useQuery<Engagement>({
     queryKey: ['/api/engagement/engagements', id],
@@ -295,14 +302,41 @@ export default function EngagementDetailsPage() {
   const { data: client, isLoading: clientLoading, error: clientError } = useQuery<ClientCompany>({
     queryKey: ['/api/engagement/client-companies', engagement?.clientCompanyId],
     queryFn: async () => {
-      const response = await fetch(`/api/engagement/client-companies/${engagement?.clientCompanyId}`, {
-        credentials: 'include'
-      });
-      if (!response.ok) {
-        throw new Error(`Failed to fetch client company: ${response.status} ${response.statusText}`);
+      console.log(`[Client Details] Fetching client company ${engagement?.clientCompanyId}`);
+      try {
+        const response = await fetch(`/api/engagement/client-companies/${engagement?.clientCompanyId}`, {
+          credentials: 'include',
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json'
+          }
+        });
+        
+        console.log(`[Client Details] Response status: ${response.status}`);
+        const contentType = response.headers.get('content-type');
+        console.log(`[Client Details] Content-Type: ${contentType}`);
+        
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error(`[Client Details] Error response:`, errorText);
+          throw new Error(`Failed to fetch client company: ${response.status} ${response.statusText}`);
+        }
+        
+        const responseText = await response.text();
+        console.log(`[Client Details] Raw response text (first 200 chars):`, responseText.substring(0, 200));
+        
+        if (!responseText.trim().startsWith('{') && !responseText.trim().startsWith('[')) {
+          console.error(`[Client Details] Response is not JSON:`, responseText.substring(0, 200));
+          throw new Error(`Server returned HTML instead of JSON. Response: ${responseText.substring(0, 100)}...`);
+        }
+        
+        const result = JSON.parse(responseText);
+        console.log(`[Client Details] Parsed result:`, result);
+        return result.data || result;
+      } catch (error) {
+        console.error(`[Client Details] Fetch error:`, error);
+        throw error;
       }
-      const result = await response.json();
-      return result.data || result;
     },
     enabled: !!user && !!engagement?.clientCompanyId,
   });
@@ -329,14 +363,41 @@ export default function EngagementDetailsPage() {
   const { data: sessions, isLoading: sessionsLoading, error: sessionsError } = useQuery<CoachingSession[]>({
     queryKey: ['/api/engagement/sessions', id],
     queryFn: async () => {
-      const response = await fetch(`/api/engagement/sessions/${id}`, {
-        credentials: 'include'
-      });
-      if (!response.ok) {
-        throw new Error('Failed to fetch engagement sessions');
+      console.log(`[Sessions] Fetching sessions for engagement ${id}`);
+      try {
+        const response = await fetch(`/api/engagement/sessions/${id}`, {
+          credentials: 'include',
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json'
+          }
+        });
+        
+        console.log(`[Sessions] Response status: ${response.status}`);
+        const contentType = response.headers.get('content-type');
+        console.log(`[Sessions] Content-Type: ${contentType}`);
+        
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error(`[Sessions] Error response:`, errorText);
+          throw new Error('Failed to fetch engagement sessions');
+        }
+        
+        const responseText = await response.text();
+        console.log(`[Sessions] Raw response text (first 200 chars):`, responseText.substring(0, 200));
+        
+        if (!responseText.trim().startsWith('{') && !responseText.trim().startsWith('[')) {
+          console.error(`[Sessions] Response is not JSON:`, responseText.substring(0, 200));
+          throw new Error(`Server returned HTML instead of JSON. Response: ${responseText.substring(0, 100)}...`);
+        }
+        
+        const result = JSON.parse(responseText);
+        console.log(`[Sessions] Parsed result:`, result);
+        return result.data || result || [];
+      } catch (error) {
+        console.error(`[Sessions] Fetch error:`, error);
+        throw error;
       }
-      const result = await response.json();
-      return result.data || result || [];
     },
     enabled: !!user && !!id,
   });
@@ -344,14 +405,41 @@ export default function EngagementDetailsPage() {
   const { data: invoices, isLoading: invoicesLoading, error: invoicesError } = useQuery<EngagementInvoice[]>({
     queryKey: ['/api/engagement/engagement-invoices', id],
     queryFn: async () => {
-      const response = await fetch(`/api/engagement/engagement-invoices/${id}`, {
-        credentials: 'include'
-      });
-      if (!response.ok) {
-        throw new Error('Failed to fetch engagement invoices');
+      console.log(`[Invoices] Fetching invoices for engagement ${id}`);
+      try {
+        const response = await fetch(`/api/engagement/engagement-invoices/${id}`, {
+          credentials: 'include',
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json'
+          }
+        });
+        
+        console.log(`[Invoices] Response status: ${response.status}`);
+        const contentType = response.headers.get('content-type');
+        console.log(`[Invoices] Content-Type: ${contentType}`);
+        
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error(`[Invoices] Error response:`, errorText);
+          throw new Error('Failed to fetch engagement invoices');
+        }
+        
+        const responseText = await response.text();
+        console.log(`[Invoices] Raw response text (first 200 chars):`, responseText.substring(0, 200));
+        
+        if (!responseText.trim().startsWith('{') && !responseText.trim().startsWith('[')) {
+          console.error(`[Invoices] Response is not JSON:`, responseText.substring(0, 200));
+          throw new Error(`Server returned HTML instead of JSON. Response: ${responseText.substring(0, 100)}...`);
+        }
+        
+        const result = JSON.parse(responseText);
+        console.log(`[Invoices] Parsed result:`, result);
+        return result.data || result || [];
+      } catch (error) {
+        console.error(`[Invoices] Fetch error:`, error);
+        throw error;
       }
-      const result = await response.json();
-      return result.data || result || [];
     },
     enabled: !!user && !!id,
   });
