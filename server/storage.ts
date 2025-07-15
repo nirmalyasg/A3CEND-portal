@@ -9619,6 +9619,190 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
+  // Enhanced Engagement Methods with Client Type Support
+  async getEngagementsByClientType(coachId: number, clientType: "company" | "individual"): Promise<Engagement[]> {
+    try {
+      return await db
+        .select()
+        .from(engagements)
+        .where(
+          and(
+            eq(engagements.coachId, coachId),
+            eq(engagements.clientType, clientType)
+          )
+        )
+        .orderBy(desc(engagements.createdAt));
+    } catch (error) {
+      console.error("Error getting engagements by client type:", error);
+      throw error;
+    }
+  }
+
+  async getEngagementWithClientDetails(id: number): Promise<any> {
+    try {
+      const engagement = await db
+        .select()
+        .from(engagements)
+        .where(eq(engagements.id, id))
+        .leftJoin(clientCompanies, eq(engagements.clientCompanyId, clientCompanies.id))
+        .leftJoin(users, eq(engagements.clientUserId, users.id));
+      
+      return engagement[0];
+    } catch (error) {
+      console.error("Error getting engagement with client details:", error);
+      throw error;
+    }
+  }
+
+  async getCoachExistingClients(coachId: number): Promise<any[]> {
+    try {
+      // Get company clients
+      const companyClients = await db
+        .select({
+          id: clientCompanies.id,
+          name: clientCompanies.name,
+          type: sql<string>`'company'`.as('type'),
+          contactEmail: sql<string>`(contact_info->>'primaryContact')::jsonb->>'email'`.as('contactEmail'),
+          contactName: sql<string>`(contact_info->>'primaryContact')::jsonb->>'name'`.as('contactName'),
+        })
+        .from(clientCompanies)
+        .innerJoin(engagements, eq(clientCompanies.id, engagements.clientCompanyId))
+        .where(eq(engagements.coachId, coachId))
+        .groupBy(clientCompanies.id);
+
+      // Get individual clients (users invited by this coach)
+      const individualClients = await db
+        .select({
+          id: users.id,
+          name: users.displayName,
+          type: sql<string>`'individual'`.as('type'),
+          contactEmail: users.email,
+          contactName: users.displayName,
+        })
+        .from(users)
+        .innerJoin(engagements, eq(users.id, engagements.clientUserId))
+        .where(eq(engagements.coachId, coachId))
+        .groupBy(users.id);
+
+      return [...companyClients, ...individualClients];
+    } catch (error) {
+      console.error("Error getting coach existing clients:", error);
+      throw error;
+    }
+  }
+
+  // Invoice Generation Methods
+  async generateInvoiceForEngagement(
+    engagementId: number,
+    period: { start?: Date; end?: Date } = {}
+  ): Promise<EngagementInvoice> {
+    try {
+      const engagement = await this.getEngagementWithClientDetails(engagementId);
+      if (!engagement) {
+        throw new Error("Engagement not found");
+      }
+
+      // Get sessions for the period
+      const sessions = await db
+        .select()
+        .from(coachingSessions)
+        .where(
+          and(
+            eq(coachingSessions.engagementId, engagementId),
+            period.start ? sql`${coachingSessions.scheduledStartTime} >= ${period.start}` : undefined,
+            period.end ? sql`${coachingSessions.scheduledStartTime} <= ${period.end}` : undefined
+          )
+        );
+
+      // Calculate invoice amount and line items
+      const lineItems = sessions.map(session => ({
+        description: `Coaching Session - ${session.topic || 'General Session'}`,
+        quantity: 1,
+        rate: engagement.engagements.rateStructure?.sessionRate || 100,
+        amount: engagement.engagements.rateStructure?.sessionRate || 100,
+      }));
+
+      const totalAmount = lineItems.reduce((sum, item) => sum + item.amount, 0);
+
+      // Determine recipient based on client type
+      let recipientEmail = "";
+      let recipientName = "";
+      let recipientType: "company_contact" | "individual_client" = "individual_client";
+
+      if (engagement.engagements.clientType === "company" && engagement.client_companies) {
+        const contactInfo = engagement.client_companies.contactInfo;
+        recipientEmail = contactInfo?.primaryContact?.email || "";
+        recipientName = contactInfo?.primaryContact?.name || "";
+        recipientType = "company_contact";
+      } else if (engagement.engagements.clientType === "individual" && engagement.users) {
+        recipientEmail = engagement.users.email;
+        recipientName = engagement.users.displayName;
+        recipientType = "individual_client";
+      }
+
+      // Generate invoice number
+      const invoiceNumber = `INV-${Date.now()}-${engagementId}`;
+
+      const invoiceData = {
+        engagementId,
+        invoiceNumber,
+        description: `Invoice for ${engagement.engagements.title}`,
+        amount: totalAmount * 100, // Convert to cents
+        currency: "USD",
+        status: "draft" as const,
+        issueDate: new Date(),
+        dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days from now
+        periodStart: period.start,
+        periodEnd: period.end,
+        recipientEmail,
+        recipientName,
+        recipientType,
+        lineItems,
+      };
+
+      const [invoice] = await db
+        .insert(engagementInvoices)
+        .values(invoiceData)
+        .returning();
+
+      return invoice;
+    } catch (error) {
+      console.error("Error generating invoice:", error);
+      throw error;
+    }
+  }
+
+  async getEngagementInvoices(engagementId: number): Promise<EngagementInvoice[]> {
+    try {
+      return await db
+        .select()
+        .from(engagementInvoices)
+        .where(eq(engagementInvoices.engagementId, engagementId))
+        .orderBy(desc(engagementInvoices.createdAt));
+    } catch (error) {
+      console.error("Error getting engagement invoices:", error);
+      throw error;
+    }
+  }
+
+  async updateInvoiceStatus(invoiceId: number, status: string): Promise<EngagementInvoice> {
+    try {
+      const [updated] = await db
+        .update(engagementInvoices)
+        .set({
+          status,
+          updatedAt: new Date(),
+          ...(status === "paid" ? { paidDate: new Date() } : {}),
+        })
+        .where(eq(engagementInvoices.id, invoiceId))
+        .returning();
+      return updated;
+    } catch (error) {
+      console.error("Error updating invoice status:", error);
+      throw error;
+    }
+  }
+
   // Engagement Coachee Methods
   async createEngagementCoachee(coachee: Omit<EngagementCoachee, "id">): Promise<EngagementCoachee> {
     try {

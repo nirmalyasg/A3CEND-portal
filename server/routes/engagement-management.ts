@@ -91,6 +91,15 @@ router.get("/client-engagements/:clientCompanyId", requireAuth, async (req, res)
 router.post("/engagements", requireAuth, async (req, res) => {
   try {
     const engagementData = insertEngagementSchema.parse(req.body);
+    
+    // Validate client type consistency
+    if (engagementData.clientType === "company" && !engagementData.clientCompanyId) {
+      return res.status(400).json({ success: false, error: "Company engagements require a client company ID" });
+    }
+    if (engagementData.clientType === "individual" && !engagementData.clientUserId) {
+      return res.status(400).json({ success: false, error: "Individual engagements require a client user ID" });
+    }
+    
     const engagement = await storage.createEngagement(engagementData);
     res.json({ success: true, data: engagement });
   } catch (error) {
@@ -277,6 +286,93 @@ router.get("/engagements/:engagementId/analytics", requireAuth, async (req, res)
   } catch (error) {
     console.error("Error getting engagement analytics:", error);
     res.status(500).json({ success: false, error: "Failed to get engagement analytics" });
+  }
+});
+
+// Get existing clients for a coach
+router.get("/coaches/:coachId/existing-clients", requireAuth, async (req, res) => {
+  try {
+    const coachId = parseInt(req.params.coachId);
+    const clients = await storage.getCoachExistingClients(coachId);
+    res.json({ success: true, data: clients });
+  } catch (error) {
+    console.error("Error getting coach existing clients:", error);
+    res.status(500).json({ success: false, error: "Failed to get existing clients" });
+  }
+});
+
+// Invoice Management Routes
+router.post("/engagements/:engagementId/invoices/generate", requireAuth, async (req, res) => {
+  try {
+    const engagementId = parseInt(req.params.engagementId);
+    const { periodStart, periodEnd } = req.body;
+    
+    const invoice = await storage.generateInvoiceForEngagement(engagementId, {
+      start: periodStart ? new Date(periodStart) : undefined,
+      end: periodEnd ? new Date(periodEnd) : undefined,
+    });
+    
+    res.json({ success: true, data: invoice });
+  } catch (error) {
+    console.error("Error generating invoice:", error);
+    res.status(500).json({ success: false, error: "Failed to generate invoice" });
+  }
+});
+
+router.get("/engagements/:engagementId/invoices", requireAuth, async (req, res) => {
+  try {
+    const engagementId = parseInt(req.params.engagementId);
+    const invoices = await storage.getEngagementInvoices(engagementId);
+    res.json({ success: true, data: invoices });
+  } catch (error) {
+    console.error("Error getting engagement invoices:", error);
+    res.status(500).json({ success: false, error: "Failed to get invoices" });
+  }
+});
+
+router.patch("/invoices/:invoiceId/status", requireAuth, async (req, res) => {
+  try {
+    const invoiceId = parseInt(req.params.invoiceId);
+    const { status } = req.body;
+    
+    const invoice = await storage.updateInvoiceStatus(invoiceId, status);
+    res.json({ success: true, data: invoice });
+  } catch (error) {
+    console.error("Error updating invoice status:", error);
+    res.status(500).json({ success: false, error: "Failed to update invoice status" });
+  }
+});
+
+// Get engagements by client type
+router.get("/engagements/by-client-type", requireAuth, async (req, res) => {
+  try {
+    const { coachId, clientType } = req.query;
+    
+    if (!coachId || !clientType) {
+      return res.status(400).json({ success: false, error: "Coach ID and client type are required" });
+    }
+    
+    const engagements = await storage.getEngagementsByClientType(
+      parseInt(coachId as string),
+      clientType as "company" | "individual"
+    );
+    
+    res.json({ success: true, data: engagements });
+  } catch (error) {
+    console.error("Error getting engagements by client type:", error);
+    res.status(500).json({ success: false, error: "Failed to get engagements" });
+  }
+});
+
+// Get engagement with client details
+router.get("/engagements/:id/with-client", requireAuth, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const engagement = await storage.getEngagementWithClientDetails(id);
+    res.json({ success: true, data: engagement });
+  } catch (error) {
+    console.error("Error getting engagement with client details:", error);
+    res.status(500).json({ success: false, error: "Failed to get engagement details" });
   }
 });
 

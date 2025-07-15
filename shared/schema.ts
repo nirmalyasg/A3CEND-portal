@@ -1146,9 +1146,11 @@ export const engagements = pgTable("engagements", {
   coachId: integer("coach_id")
     .notNull()
     .references(() => coaches.id, { onDelete: "cascade" }),
+  clientType: text("client_type").notNull().$type<"company" | "individual">(), // 'company' or 'individual'
   clientCompanyId: integer("client_company_id")
-    .notNull()
     .references(() => clientCompanies.id, { onDelete: "cascade" }),
+  clientUserId: integer("client_user_id")
+    .references(() => users.id, { onDelete: "cascade" }),
   title: text("title").notNull(),
   description: text("description"),
   type: text("type").notNull(), // 'individual', 'group', 'corporate_training', 'consulting'
@@ -1158,6 +1160,7 @@ export const engagements = pgTable("engagements", {
   // Enhanced offering details
   offeringType: text("offering_type").default("coaching"), // 'coaching', 'mentoring', 'consulting', 'workshop', 'training'
   billingCycle: text("billing_cycle").default("monthly"), // 'hourly', 'per_session', 'monthly', 'quarterly', 'annually', 'project_based'
+  invoiceFrequency: text("invoice_frequency").default("monthly").$type<"per_session" | "monthly" | "quarterly" | "on_completion">(),
   rateStructure: jsonb("rate_structure").$type<{
     hourlyRate?: number;
     sessionRate?: number;
@@ -1248,6 +1251,11 @@ export const engagementInvoices = pgTable("engagement_invoices", {
   issueDate: timestamp("issue_date").notNull(),
   dueDate: timestamp("due_date").notNull(),
   paidDate: timestamp("paid_date"),
+  periodStart: timestamp("period_start"),
+  periodEnd: timestamp("period_end"),
+  recipientEmail: text("recipient_email").notNull(),
+  recipientName: text("recipient_name").notNull(),
+  recipientType: text("recipient_type").notNull().$type<"company_contact" | "individual_client">(),
   lineItems: jsonb("line_items").$type<{
     description: string;
     quantity: number;
@@ -2637,11 +2645,14 @@ export const insertClientCompanyBasicSchema = z.object({
 
 export const insertEngagementSchema = createInsertSchema(engagements).extend({
   coachId: z.number(),
-  clientCompanyId: z.number(),
+  clientType: z.enum(["company", "individual"]),
+  clientCompanyId: z.number().optional(),
+  clientUserId: z.number().optional(),
   title: z.string().min(1, "Engagement title is required"),
   description: z.string().optional(),
   offeringType: z.enum(["coaching", "mentoring", "consulting", "workshop", "training"]).default("coaching"),
   billingCycle: z.enum(["hourly", "per_session", "monthly", "quarterly", "annually", "project_based"]).default("monthly"),
+  invoiceFrequency: z.enum(["per_session", "monthly", "quarterly", "on_completion"]).default("monthly"),
   rateStructure: z.object({
     hourlyRate: z.number().optional(),
     sessionRate: z.number().optional(),
@@ -2709,6 +2720,11 @@ export const insertEngagementInvoiceSchema = createInsertSchema(engagementInvoic
   issueDate: z.coerce.date(),
   dueDate: z.coerce.date(),
   paidDate: z.coerce.date().optional(),
+  periodStart: z.coerce.date().optional(),
+  periodEnd: z.coerce.date().optional(),
+  recipientEmail: z.string().email("Valid email is required"),
+  recipientName: z.string().min(1, "Recipient name is required"),
+  recipientType: z.enum(["company_contact", "individual_client"]),
   lineItems: z.array(z.object({
     description: z.string(),
     quantity: z.number(),

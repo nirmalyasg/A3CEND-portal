@@ -64,6 +64,8 @@ import {
 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { apiRequest } from '@/lib/queryClient';
+import EnhancedEngagementForm from '@/components/engagement/enhanced-engagement-form';
+import InvoiceManagement from '@/components/engagement/invoice-management';
 
 // Types
 interface ClientCompany {
@@ -667,9 +669,10 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
 
       {/* Main Content */}
       <Tabs value={selectedTab} onValueChange={setSelectedTab}>
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="companies">Client Companies</TabsTrigger>
           <TabsTrigger value="engagements">Engagements</TabsTrigger>
+          <TabsTrigger value="enhanced">Enhanced</TabsTrigger>
           <TabsTrigger value="invoices">Invoices</TabsTrigger>
         </TabsList>
 
@@ -803,6 +806,66 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
               ))}
             </div>
           )}
+        </TabsContent>
+
+        {/* Enhanced Tab */}
+        <TabsContent value="enhanced" className="space-y-4">
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-2xl font-bold mb-2">Enhanced Engagement Management</h2>
+              <p className="text-muted-foreground mb-6">
+                Create comprehensive engagements with flexible client options and advanced invoicing
+              </p>
+              
+              {/* Enhanced Engagement Form */}
+              <EnhancedEngagementForm
+                coachId={user?.id || 0}
+                onSuccess={() => {
+                  queryClient.invalidateQueries({ queryKey: ['/api/engagement/engagements'] });
+                  toast({ title: "Success", description: "Engagement created successfully" });
+                }}
+                onCancel={() => setSelectedTab('engagements')}
+              />
+            </div>
+
+            {/* Invoice Management Section */}
+            <div className="mt-8">
+              <h3 className="text-xl font-semibold mb-4">Invoice Management</h3>
+              {engagements.length > 0 ? (
+                <div className="space-y-4">
+                  {engagements.map((engagement) => (
+                    <Card key={engagement.id}>
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                          <FileText className="h-5 w-5" />
+                          {engagement.title}
+                        </CardTitle>
+                        <CardDescription>
+                          {getCompanyName(engagement.clientCompanyId)} • {engagement.type}
+                        </CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                        <InvoiceManagement
+                          engagementId={engagement.id}
+                          engagementTitle={engagement.title}
+                        />
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              ) : (
+                <Card>
+                  <CardContent className="p-6">
+                    <div className="text-center text-muted-foreground">
+                      <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                      <p>No engagements available for invoice management</p>
+                      <p className="text-sm mt-2">Create an engagement first to manage invoices</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          </div>
         </TabsContent>
 
         {/* Invoices Tab */}
