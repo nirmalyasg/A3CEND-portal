@@ -1,0 +1,471 @@
+import React from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '@/hooks/use-auth';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
+import { 
+  Loader2, 
+  Briefcase, 
+  ArrowLeft,
+  Calendar,
+  DollarSign,
+  Users,
+  Clock,
+  FileText,
+  User,
+  Building2,
+  CheckCircle,
+  XCircle,
+  Activity
+} from 'lucide-react';
+import { format, parseISO } from 'date-fns';
+
+interface Engagement {
+  id: number;
+  coachId: number;
+  clientCompanyId: number;
+  title: string;
+  description: string | null;
+  type: string;
+  status: string;
+  startDate: string;
+  endDate: string | null;
+  createdAt: string;
+  updatedAt: string | null;
+}
+
+interface ClientCompany {
+  id: number;
+  name: string;
+  description: string | null;
+  industry: string | null;
+  website: string | null;
+  status: string;
+  createdAt: string;
+  updatedAt: string | null;
+}
+
+interface EngagementCoachee {
+  id: number;
+  engagementId: number;
+  userId: number;
+  assignedAt: string;
+  user: {
+    id: number;
+    displayName: string;
+    email: string;
+    profileImage: string | null;
+  };
+  completedSessions: number;
+  pendingSessions: number;
+  totalSessions: number;
+  lastSessionDate: string | null;
+  nextSessionDate: string | null;
+}
+
+interface CoachingSession {
+  id: number;
+  coachId: number;
+  learnerId: number;
+  title: string;
+  description: string | null;
+  scheduledDate: string;
+  duration: number;
+  status: string;
+  createdAt: string;
+  updatedAt: string | null;
+  learnerName?: string;
+  learnerEmail?: string;
+  engagementId?: number;
+}
+
+interface EngagementInvoice {
+  id: number;
+  engagementId: number;
+  invoiceNumber: string;
+  description: string | null;
+  amount: number;
+  currency: string;
+  status: string;
+  issueDate: string;
+  dueDate: string;
+  createdAt: string;
+  updatedAt: string | null;
+}
+
+export default function EngagementDetailsPage() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+
+  const { data: engagement, isLoading: engagementLoading } = useQuery<Engagement>({
+    queryKey: ['/api/engagement/engagements', id],
+    enabled: !!user && !!id,
+  });
+
+  const { data: client, isLoading: clientLoading } = useQuery<ClientCompany>({
+    queryKey: ['/api/engagement/client-companies', engagement?.clientCompanyId],
+    enabled: !!user && !!engagement?.clientCompanyId,
+  });
+
+  const { data: coachees, isLoading: coacheesLoading } = useQuery<EngagementCoachee[]>({
+    queryKey: ['/api/engagement/coachees', id],
+    enabled: !!user && !!id,
+  });
+
+  const { data: sessions, isLoading: sessionsLoading } = useQuery<CoachingSession[]>({
+    queryKey: ['/api/engagement/sessions', id],
+    enabled: !!user && !!id,
+  });
+
+  const { data: invoices, isLoading: invoicesLoading } = useQuery<EngagementInvoice[]>({
+    queryKey: ['/api/engagement/engagement-invoices', id],
+    enabled: !!user && !!id,
+  });
+
+  const getStatusColor = (status: string) => {
+    switch (status?.toLowerCase()) {
+      case 'active': return 'bg-green-100 text-green-800';
+      case 'completed': return 'bg-blue-100 text-blue-800';
+      case 'cancelled': return 'bg-red-100 text-red-800';
+      case 'draft': return 'bg-gray-100 text-gray-800';
+      case 'pending': return 'bg-yellow-100 text-yellow-800';
+      case 'paid': return 'bg-green-100 text-green-800';
+      case 'overdue': return 'bg-red-100 text-red-800';
+      case 'paused': return 'bg-yellow-100 text-yellow-800';
+      case 'sent': return 'bg-blue-100 text-blue-800';
+      case 'scheduled': return 'bg-blue-100 text-blue-800';
+      default: return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  const getSessionStatusIcon = (status: string) => {
+    switch (status?.toLowerCase()) {
+      case 'completed': return <CheckCircle className="h-4 w-4 text-green-600" />;
+      case 'cancelled': return <XCircle className="h-4 w-4 text-red-600" />;
+      case 'scheduled': return <Clock className="h-4 w-4 text-blue-600" />;
+      default: return <Activity className="h-4 w-4 text-gray-600" />;
+    }
+  };
+
+  if (engagementLoading || clientLoading || coacheesLoading || sessionsLoading || invoicesLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+
+  if (!engagement) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold mb-4">Engagement Not Found</h2>
+          <Button onClick={() => navigate('/coach-dashboard?tab=engagements')}>
+            Back to Engagements
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const totalInvoiceAmount = invoices?.reduce((sum, invoice) => sum + invoice.amount, 0) || 0;
+  const completedSessions = sessions?.filter(s => s.status === 'completed').length || 0;
+  const pendingSessions = sessions?.filter(s => s.status === 'scheduled').length || 0;
+
+  return (
+    <div className="container mx-auto px-4 py-8 max-w-6xl">
+      {/* Header */}
+      <div className="flex items-center gap-4 mb-8">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => navigate('/coach-dashboard?tab=engagements')}
+        >
+          <ArrowLeft className="h-4 w-4 mr-2" />
+          Back to Engagements
+        </Button>
+        <div className="flex items-center gap-4">
+          <Briefcase className="h-8 w-8 text-primary" />
+          <div>
+            <h1 className="text-3xl font-bold">{engagement.title}</h1>
+            <p className="text-muted-foreground">
+              {client?.name || 'Loading client...'}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Main Content */}
+        <div className="lg:col-span-2 space-y-6">
+          {/* Engagement Information */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-xl">Engagement Details</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">Title</label>
+                  <p className="text-sm">{engagement.title}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">Client</label>
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm">{client?.name || 'Loading...'}</p>
+                    {client && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => navigate(`/client-details/${client.id}`)}
+                      >
+                        View Client
+                      </Button>
+                    )}
+                  </div>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">Type</label>
+                  <p className="text-sm">{engagement.type}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">Status</label>
+                  <Badge className={getStatusColor(engagement.status)}>
+                    {engagement.status}
+                  </Badge>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">Start Date</label>
+                  <p className="text-sm">{format(parseISO(engagement.startDate), 'MMM dd, yyyy')}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">End Date</label>
+                  <p className="text-sm">
+                    {engagement.endDate ? format(parseISO(engagement.endDate), 'MMM dd, yyyy') : 'Ongoing'}
+                  </p>
+                </div>
+              </div>
+              <div>
+                <label className="text-sm font-medium text-muted-foreground">Description</label>
+                <p className="text-sm">{engagement.description || 'No description available'}</p>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Mapped Coachees */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-xl flex items-center gap-2">
+                <Users className="h-5 w-5" />
+                Mapped Coachees ({coachees?.length || 0})
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {!coachees || coachees.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No coachees assigned to this engagement</p>
+              ) : (
+                <div className="space-y-4">
+                  {coachees.map((coachee) => (
+                    <div key={coachee.id} className="border rounded-lg p-4">
+                      <div className="flex justify-between items-start mb-2">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
+                            <User className="h-5 w-5 text-primary" />
+                          </div>
+                          <div>
+                            <h4 className="font-medium">{coachee.user.displayName}</h4>
+                            <p className="text-sm text-muted-foreground">{coachee.user.email}</p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-sm font-medium">
+                            {coachee.completedSessions || 0} / {coachee.totalSessions || 0} sessions
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {coachee.pendingSessions || 0} pending
+                          </p>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                        <div>
+                          <span className="text-muted-foreground">Assigned: </span>
+                          {format(parseISO(coachee.assignedAt), 'MMM dd, yyyy')}
+                        </div>
+                        <div>
+                          <span className="text-muted-foreground">Last session: </span>
+                          {coachee.lastSessionDate ? format(parseISO(coachee.lastSessionDate), 'MMM dd, yyyy') : 'No sessions yet'}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Sessions */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-xl flex items-center gap-2">
+                <Clock className="h-5 w-5" />
+                Sessions ({sessions?.length || 0})
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {!sessions || sessions.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No sessions scheduled for this engagement</p>
+              ) : (
+                <div className="space-y-4">
+                  {sessions.map((session) => (
+                    <div key={session.id} className="border rounded-lg p-4">
+                      <div className="flex justify-between items-start mb-2">
+                        <div>
+                          <h4 className="font-medium flex items-center gap-2">
+                            {getSessionStatusIcon(session.status)}
+                            {session.title}
+                          </h4>
+                          <p className="text-sm text-muted-foreground">{session.learnerName}</p>
+                        </div>
+                        <Badge className={getStatusColor(session.status)}>
+                          {session.status}
+                        </Badge>
+                      </div>
+                      <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                        <span className="flex items-center gap-1">
+                          <Calendar className="h-4 w-4" />
+                          {format(parseISO(session.scheduledDate), 'MMM dd, yyyy HH:mm')}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <Clock className="h-4 w-4" />
+                          {session.duration} minutes
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Invoices */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-xl flex items-center gap-2">
+                <FileText className="h-5 w-5" />
+                Invoices ({invoices?.length || 0})
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {!invoices || invoices.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No invoices for this engagement</p>
+              ) : (
+                <div className="space-y-4">
+                  {invoices.map((invoice) => (
+                    <div key={invoice.id} className="border rounded-lg p-4">
+                      <div className="flex justify-between items-start mb-2">
+                        <div>
+                          <h4 className="font-medium">{invoice.invoiceNumber}</h4>
+                          <p className="text-sm text-muted-foreground">{invoice.description}</p>
+                        </div>
+                        <Badge className={getStatusColor(invoice.status)}>
+                          {invoice.status}
+                        </Badge>
+                      </div>
+                      <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                        <span className="flex items-center gap-1">
+                          <DollarSign className="h-4 w-4" />
+                          {invoice.amount.toFixed(2)} {invoice.currency}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <Calendar className="h-4 w-4" />
+                          Due: {format(parseISO(invoice.dueDate), 'MMM dd, yyyy')}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Sidebar */}
+        <div className="space-y-6">
+          {/* Quick Stats */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Quick Stats</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-muted-foreground">Total Coachees</span>
+                <span className="font-medium">{coachees?.length || 0}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-muted-foreground">Total Sessions</span>
+                <span className="font-medium">{sessions?.length || 0}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-muted-foreground">Completed Sessions</span>
+                <span className="font-medium">{completedSessions}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-muted-foreground">Pending Sessions</span>
+                <span className="font-medium">{pendingSessions}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-muted-foreground">Total Revenue</span>
+                <span className="font-medium">${totalInvoiceAmount.toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-muted-foreground">Total Invoices</span>
+                <span className="font-medium">{invoices?.length || 0}</span>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Client Info */}
+          {client && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Building2 className="h-5 w-5" />
+                  Client Information
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div>
+                  <p className="font-medium">{client.name}</p>
+                  <p className="text-sm text-muted-foreground">{client.industry}</p>
+                </div>
+                <div>
+                  <Badge className={getStatusColor(client.status)}>
+                    {client.status}
+                  </Badge>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full"
+                  onClick={() => navigate(`/client-details/${client.id}`)}
+                >
+                  View Client Details
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
