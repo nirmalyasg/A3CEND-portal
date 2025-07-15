@@ -77,7 +77,7 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel }: S
   });
 
   // Fetch existing individual clients
-  const { data: existingClients, isLoading: clientsLoading } = useQuery({
+  const { data: existingClients, isLoading: clientsLoading, error: clientsError } = useQuery({
     queryKey: ['/api/engagement/coaches', coachId, 'existing-clients'],
     queryFn: () => apiRequest(`/api/engagement/coaches/${coachId}/existing-clients`),
   });
@@ -142,8 +142,14 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel }: S
   ];
 
   const getFilteredIndividualClients = () => {
-    if (!existingClients) return [];
-    return existingClients.filter((client: any) => client.type === "individual");
+    console.log('Existing clients data:', existingClients);
+    console.log('Clients loading:', clientsLoading);
+    console.log('Clients error:', clientsError);
+    
+    // Handle the API response format
+    const clientsData = existingClients?.data || existingClients;
+    if (!clientsData || !Array.isArray(clientsData)) return [];
+    return clientsData.filter((client: any) => client.type === "individual");
   };
 
   return (
@@ -281,15 +287,18 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel }: S
                           <SelectContent>
                             {companiesLoading ? (
                               <SelectItem value="loading" disabled>Loading companies...</SelectItem>
-                            ) : companies && companies.length > 0 ? (
-                              companies.map((company: any) => (
-                                <SelectItem key={company.id} value={company.id.toString()}>
-                                  {company.name}
-                                </SelectItem>
-                              ))
-                            ) : (
-                              <SelectItem value="no-companies" disabled>No companies available</SelectItem>
-                            )}
+                            ) : (() => {
+                                const companiesData = companies?.data || companies;
+                                return companiesData && Array.isArray(companiesData) && companiesData.length > 0 ? (
+                                  companiesData.map((company: any) => (
+                                    <SelectItem key={company.id} value={company.id.toString()}>
+                                      {company.name}
+                                    </SelectItem>
+                                  ))
+                                ) : (
+                                  <SelectItem value="no-companies" disabled>No companies available</SelectItem>
+                                );
+                              })()}
                           </SelectContent>
                         </Select>
                         <Dialog open={showCompanyForm} onOpenChange={setShowCompanyForm}>

@@ -9669,14 +9669,14 @@ Format your response as a structured JSON with the following fields:
         .from(users)
         .where(eq(users.userType, 'learner')); // Only get learners who can be coached
 
-      // Get clients who have existing engagements (both companies and individuals)
+      // Get all active companies (simplified approach without complex JSON parsing)
       const companyClients = await db
         .select({
           id: clientCompanies.id,
           name: clientCompanies.name,
           type: sql<string>`'company'`.as('type'),
-          contactEmail: sql<string>`(contact_info->>'primaryContact')::jsonb->>'email'`.as('contactEmail'),
-          contactName: sql<string>`(contact_info->>'primaryContact')::jsonb->>'name'`.as('contactName'),
+          contactEmail: sql<string>`''`.as('contactEmail'), // Default empty string
+          contactName: sql<string>`''`.as('contactName'), // Default empty string
         })
         .from(clientCompanies)
         .where(eq(clientCompanies.status, 'active')); // Only get active companies
