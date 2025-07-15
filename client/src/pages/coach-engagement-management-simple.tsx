@@ -768,11 +768,13 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
                           {engagement.status}
                         </Badge>
                         <Button 
-                          variant="ghost" 
+                          variant="outline" 
                           size="sm"
                           onClick={() => handleViewEngagementDetails(engagement)}
+                          className="gap-2"
                         >
                           <Eye className="h-4 w-4" />
+                          View Details
                         </Button>
                         <Button variant="ghost" size="sm" onClick={() => handleEditEngagement(engagement)}>
                           <Edit className="h-4 w-4" />
