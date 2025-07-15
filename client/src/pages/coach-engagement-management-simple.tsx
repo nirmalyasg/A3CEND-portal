@@ -16,7 +16,24 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/tabs';
-// Dialog imports removed - using navigation instead
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -126,11 +143,342 @@ interface EngagementCoachee {
   nextSessionDate: string | null;
 }
 
+// Edit Form Components
+function EditClientForm({ client, onSave, onCancel, isLoading }: {
+  client: ClientCompany;
+  onSave: (updates: Partial<ClientCompany>) => void;
+  onCancel: () => void;
+  isLoading: boolean;
+}) {
+  const [formData, setFormData] = useState({
+    name: client.name,
+    description: client.description || '',
+    industry: client.industry || '',
+    website: client.website || '',
+    status: client.status,
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave(formData);
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="space-y-2">
+        <Label htmlFor="name">Company Name</Label>
+        <Input
+          id="name"
+          value={formData.name}
+          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+          required
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="industry">Industry</Label>
+        <Input
+          id="industry"
+          value={formData.industry}
+          onChange={(e) => setFormData({ ...formData, industry: e.target.value })}
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="website">Website</Label>
+        <Input
+          id="website"
+          value={formData.website}
+          onChange={(e) => setFormData({ ...formData, website: e.target.value })}
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="status">Status</Label>
+        <Select value={formData.status} onValueChange={(value) => setFormData({ ...formData, status: value })}>
+          <SelectTrigger>
+            <SelectValue placeholder="Select status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="active">Active</SelectItem>
+            <SelectItem value="inactive">Inactive</SelectItem>
+            <SelectItem value="pending">Pending</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="description">Description</Label>
+        <Textarea
+          id="description"
+          value={formData.description}
+          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+          rows={3}
+        />
+      </div>
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="outline" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={isLoading}>
+          {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save Changes'}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function EditEngagementForm({ engagement, companies, onSave, onCancel, isLoading }: {
+  engagement: Engagement;
+  companies: ClientCompany[];
+  onSave: (updates: Partial<Engagement>) => void;
+  onCancel: () => void;
+  isLoading: boolean;
+}) {
+  const [formData, setFormData] = useState({
+    title: engagement.title,
+    description: engagement.description || '',
+    type: engagement.type,
+    status: engagement.status,
+    clientCompanyId: engagement.clientCompanyId.toString(),
+    startDate: engagement.startDate ? engagement.startDate.split('T')[0] : '',
+    endDate: engagement.endDate ? engagement.endDate.split('T')[0] : '',
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave({
+      ...formData,
+      clientCompanyId: parseInt(formData.clientCompanyId),
+      startDate: formData.startDate ? new Date(formData.startDate).toISOString() : undefined,
+      endDate: formData.endDate ? new Date(formData.endDate).toISOString() : undefined,
+    });
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="space-y-2">
+        <Label htmlFor="title">Engagement Title</Label>
+        <Input
+          id="title"
+          value={formData.title}
+          onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+          required
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="client">Client Company</Label>
+        <Select value={formData.clientCompanyId} onValueChange={(value) => setFormData({ ...formData, clientCompanyId: value })}>
+          <SelectTrigger>
+            <SelectValue placeholder="Select client company" />
+          </SelectTrigger>
+          <SelectContent>
+            {companies.map((company) => (
+              <SelectItem key={company.id} value={company.id.toString()}>
+                {company.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="type">Type</Label>
+        <Select value={formData.type} onValueChange={(value) => setFormData({ ...formData, type: value })}>
+          <SelectTrigger>
+            <SelectValue placeholder="Select type" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="consulting">Consulting</SelectItem>
+            <SelectItem value="training">Training</SelectItem>
+            <SelectItem value="coaching">Coaching</SelectItem>
+            <SelectItem value="assessment">Assessment</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="status">Status</Label>
+        <Select value={formData.status} onValueChange={(value) => setFormData({ ...formData, status: value })}>
+          <SelectTrigger>
+            <SelectValue placeholder="Select status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="active">Active</SelectItem>
+            <SelectItem value="completed">Completed</SelectItem>
+            <SelectItem value="cancelled">Cancelled</SelectItem>
+            <SelectItem value="paused">Paused</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <Label htmlFor="startDate">Start Date</Label>
+          <Input
+            id="startDate"
+            type="date"
+            value={formData.startDate}
+            onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="endDate">End Date</Label>
+          <Input
+            id="endDate"
+            type="date"
+            value={formData.endDate}
+            onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
+          />
+        </div>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="description">Description</Label>
+        <Textarea
+          id="description"
+          value={formData.description}
+          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+          rows={3}
+        />
+      </div>
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="outline" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={isLoading}>
+          {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save Changes'}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function EditInvoiceForm({ invoice, onSave, onCancel, isLoading }: {
+  invoice: EngagementInvoice;
+  onSave: (updates: Partial<EngagementInvoice>) => void;
+  onCancel: () => void;
+  isLoading: boolean;
+}) {
+  const [formData, setFormData] = useState({
+    invoiceNumber: invoice.invoiceNumber,
+    description: invoice.description || '',
+    amount: invoice.amount.toString(),
+    currency: invoice.currency,
+    status: invoice.status,
+    issueDate: invoice.issueDate ? invoice.issueDate.split('T')[0] : '',
+    dueDate: invoice.dueDate ? invoice.dueDate.split('T')[0] : '',
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave({
+      ...formData,
+      amount: parseFloat(formData.amount),
+      issueDate: formData.issueDate ? new Date(formData.issueDate).toISOString() : undefined,
+      dueDate: formData.dueDate ? new Date(formData.dueDate).toISOString() : undefined,
+    });
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="space-y-2">
+        <Label htmlFor="invoiceNumber">Invoice Number</Label>
+        <Input
+          id="invoiceNumber"
+          value={formData.invoiceNumber}
+          onChange={(e) => setFormData({ ...formData, invoiceNumber: e.target.value })}
+          required
+        />
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <Label htmlFor="amount">Amount</Label>
+          <Input
+            id="amount"
+            type="number"
+            step="0.01"
+            value={formData.amount}
+            onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+            required
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="currency">Currency</Label>
+          <Select value={formData.currency} onValueChange={(value) => setFormData({ ...formData, currency: value })}>
+            <SelectTrigger>
+              <SelectValue placeholder="Select currency" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="USD">USD</SelectItem>
+              <SelectItem value="EUR">EUR</SelectItem>
+              <SelectItem value="GBP">GBP</SelectItem>
+              <SelectItem value="INR">INR</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="status">Status</Label>
+        <Select value={formData.status} onValueChange={(value) => setFormData({ ...formData, status: value })}>
+          <SelectTrigger>
+            <SelectValue placeholder="Select status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="draft">Draft</SelectItem>
+            <SelectItem value="sent">Sent</SelectItem>
+            <SelectItem value="paid">Paid</SelectItem>
+            <SelectItem value="overdue">Overdue</SelectItem>
+            <SelectItem value="cancelled">Cancelled</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <Label htmlFor="issueDate">Issue Date</Label>
+          <Input
+            id="issueDate"
+            type="date"
+            value={formData.issueDate}
+            onChange={(e) => setFormData({ ...formData, issueDate: e.target.value })}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="dueDate">Due Date</Label>
+          <Input
+            id="dueDate"
+            type="date"
+            value={formData.dueDate}
+            onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
+          />
+        </div>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="description">Description</Label>
+        <Textarea
+          id="description"
+          value={formData.description}
+          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+          rows={3}
+        />
+      </div>
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="outline" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={isLoading}>
+          {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save Changes'}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 export default function CoachEngagementManagement({ initialTab }: CoachEngagementManagementProps) {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+
+  // Edit dialog states
+  const [editClientOpen, setEditClientOpen] = useState(false);
+  const [editEngagementOpen, setEditEngagementOpen] = useState(false);
+  const [editInvoiceOpen, setEditInvoiceOpen] = useState(false);
+  const [editingClient, setEditingClient] = useState<ClientCompany | null>(null);
+  const [editingEngagement, setEditingEngagement] = useState<Engagement | null>(null);
+  const [editingInvoice, setEditingInvoice] = useState<EngagementInvoice | null>(null);
 
   // Map coach dashboard tabs to engagement management tabs
   const getEngagementTab = (dashboardTab: string) => {
@@ -174,6 +522,77 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
   const getCompanyName = (companyId: number) => {
     const company = companies?.find(c => c.id === companyId);
     return company?.name || "Unknown Company";
+  };
+
+  // Edit mutations
+  const editClientMutation = useMutation({
+    mutationFn: async (data: { id: number; updates: Partial<ClientCompany> }) => {
+      return apiRequest(`/api/engagement/client-companies/${data.id}`, {
+        method: 'PUT',
+        body: data.updates,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/engagement/client-companies'] });
+      setEditClientOpen(false);
+      setEditingClient(null);
+      toast({ title: 'Client company updated successfully' });
+    },
+    onError: (error: any) => {
+      toast({ title: 'Error updating client company', description: error.message, variant: 'destructive' });
+    },
+  });
+
+  const editEngagementMutation = useMutation({
+    mutationFn: async (data: { id: number; updates: Partial<Engagement> }) => {
+      return apiRequest(`/api/engagement/engagements/${data.id}`, {
+        method: 'PUT',
+        body: data.updates,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/engagement/engagements'] });
+      setEditEngagementOpen(false);
+      setEditingEngagement(null);
+      toast({ title: 'Engagement updated successfully' });
+    },
+    onError: (error: any) => {
+      toast({ title: 'Error updating engagement', description: error.message, variant: 'destructive' });
+    },
+  });
+
+  const editInvoiceMutation = useMutation({
+    mutationFn: async (data: { id: number; updates: Partial<EngagementInvoice> }) => {
+      return apiRequest(`/api/engagement/invoices/${data.id}`, {
+        method: 'PUT',
+        body: data.updates,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/engagement/invoices'] });
+      setEditInvoiceOpen(false);
+      setEditingInvoice(null);
+      toast({ title: 'Invoice updated successfully' });
+    },
+    onError: (error: any) => {
+      toast({ title: 'Error updating invoice', description: error.message, variant: 'destructive' });
+    },
+  });
+
+  // Edit handlers
+  const handleEditClient = (client: ClientCompany) => {
+    setEditingClient(client);
+    setEditClientOpen(true);
+  };
+
+  const handleEditEngagement = (engagement: Engagement) => {
+    setEditingEngagement(engagement);
+    setEditEngagementOpen(true);
+  };
+
+  const handleEditInvoice = (invoice: EngagementInvoice) => {
+    setEditingInvoice(invoice);
+    setEditInvoiceOpen(true);
   };
 
   // Handlers for detailed views - now using navigation
@@ -293,7 +712,7 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
                         >
                           <Eye className="h-4 w-4" />
                         </Button>
-                        <Button variant="ghost" size="sm">
+                        <Button variant="ghost" size="sm" onClick={() => handleEditClient(company)}>
                           <Edit className="h-4 w-4" />
                         </Button>
                       </div>
@@ -355,7 +774,7 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
                         >
                           <Eye className="h-4 w-4" />
                         </Button>
-                        <Button variant="ghost" size="sm">
+                        <Button variant="ghost" size="sm" onClick={() => handleEditEngagement(engagement)}>
                           <Edit className="h-4 w-4" />
                         </Button>
                       </div>
@@ -414,7 +833,7 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
                         <Badge className={getStatusColor(invoice.status)}>
                           {invoice.status}
                         </Badge>
-                        <Button variant="ghost" size="sm">
+                        <Button variant="ghost" size="sm" onClick={() => handleEditInvoice(invoice)}>
                           <Edit className="h-4 w-4" />
                         </Button>
                       </div>
@@ -441,7 +860,66 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
         </TabsContent>
       </Tabs>
 
-      {/* Modal dialogs removed - now using dedicated pages */}
+      {/* Edit Client Dialog */}
+      <Dialog open={editClientOpen} onOpenChange={setEditClientOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Client Company</DialogTitle>
+            <DialogDescription>
+              Update the client company information.
+            </DialogDescription>
+          </DialogHeader>
+          {editingClient && (
+            <EditClientForm 
+              client={editingClient} 
+              onSave={(updates) => editClientMutation.mutate({ id: editingClient.id, updates })}
+              onCancel={() => setEditClientOpen(false)}
+              isLoading={editClientMutation.isPending}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Engagement Dialog */}
+      <Dialog open={editEngagementOpen} onOpenChange={setEditEngagementOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Engagement</DialogTitle>
+            <DialogDescription>
+              Update the engagement information.
+            </DialogDescription>
+          </DialogHeader>
+          {editingEngagement && (
+            <EditEngagementForm 
+              engagement={editingEngagement} 
+              companies={companies || []}
+              onSave={(updates) => editEngagementMutation.mutate({ id: editingEngagement.id, updates })}
+              onCancel={() => setEditEngagementOpen(false)}
+              isLoading={editEngagementMutation.isPending}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Invoice Dialog */}
+      <Dialog open={editInvoiceOpen} onOpenChange={setEditInvoiceOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Invoice</DialogTitle>
+            <DialogDescription>
+              Update the invoice information.
+            </DialogDescription>
+          </DialogHeader>
+          {editingInvoice && (
+            <EditInvoiceForm 
+              invoice={editingInvoice} 
+              onSave={(updates) => editInvoiceMutation.mutate({ id: editingInvoice.id, updates })}
+              onCancel={() => setEditInvoiceOpen(false)}
+              isLoading={editInvoiceMutation.isPending}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
