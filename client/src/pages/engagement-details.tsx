@@ -342,20 +342,48 @@ export default function EngagementDetailsPage() {
   });
 
   const { data: coachees, isLoading: coacheesLoading, error: coacheesError } = useQuery<EngagementCoachee[]>({
-    queryKey: ['/api/engagement/coachees', id],
+    queryKey: ['/api/engagement/engagements', id, 'coachees'],
     queryFn: async () => {
-      const response = await fetch(`/api/engagement/coachees/${id}`, {
-        credentials: 'include'
-      });
-      if (!response.ok) {
-        // Return empty array for 404 errors (no coachees found)
-        if (response.status === 404) {
-          return [];
+      console.log(`[Coachees] Fetching coachees for engagement ${id}`);
+      try {
+        const response = await fetch(`/api/engagement/engagements/${id}/coachees`, {
+          credentials: 'include',
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json'
+          }
+        });
+        
+        console.log(`[Coachees] Response status: ${response.status}`);
+        const contentType = response.headers.get('content-type');
+        console.log(`[Coachees] Content-Type: ${contentType}`);
+        
+        if (!response.ok) {
+          // Return empty array for 404 errors (no coachees found)
+          if (response.status === 404) {
+            console.log(`[Coachees] 404 - No coachees found, returning empty array`);
+            return [];
+          }
+          const errorText = await response.text();
+          console.error(`[Coachees] Error response:`, errorText);
+          throw new Error('Failed to fetch engagement coachees');
         }
-        throw new Error('Failed to fetch engagement coachees');
+        
+        const responseText = await response.text();
+        console.log(`[Coachees] Raw response text (first 200 chars):`, responseText.substring(0, 200));
+        
+        if (!responseText.trim().startsWith('{') && !responseText.trim().startsWith('[')) {
+          console.error(`[Coachees] Response is not JSON:`, responseText.substring(0, 200));
+          throw new Error(`Server returned HTML instead of JSON. Response: ${responseText.substring(0, 100)}...`);
+        }
+        
+        const result = JSON.parse(responseText);
+        console.log(`[Coachees] Parsed result:`, result);
+        return result.data || result || [];
+      } catch (error) {
+        console.error(`[Coachees] Fetch error:`, error);
+        throw error;
       }
-      const result = await response.json();
-      return result.data || result || [];
     },
     enabled: !!user && !!id,
   });
