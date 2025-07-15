@@ -823,8 +823,11 @@ export const coachingSessions = pgTable("coaching_sessions", {
   id: serial("id").primaryKey(),
   coachId: integer("coach_id").notNull(),
   userId: integer("user_id").notNull(),
+  // Link to engagement for better organization
+  engagementId: integer("engagement_id").references(() => engagements.id, { onDelete: "cascade" }),
+  // Link to specific coachee within engagement
+  coacheeId: integer("coachee_id").references(() => engagementCoachees.id, { onDelete: "cascade" }),
   scheduledAt: timestamp("scheduled_at").notNull(),
-
   duration: integer("duration").notNull(),
   status: text("status").notNull(),
   notes: text("notes"),
@@ -847,6 +850,13 @@ export const coachingSessions = pgTable("coaching_sessions", {
   reminderSent: boolean("reminder_sent").default(false),
   // sent feedback email on session ends
   feedbackEmailSent: boolean("feedback_email_sent").default(false),
+  // Enhanced billing and engagement tracking
+  billableHours: integer("billable_hours"), // Billable hours for this session (in minutes)
+  billingStatus: text("billing_status").default("pending"), // 'pending', 'billed', 'paid', 'disputed', 'not_billable'
+  sessionRate: integer("session_rate"), // Rate for this specific session (in cents)
+  billingCategory: text("billing_category").default("session_delivery"), // 'session_prep', 'session_delivery', 'follow_up', 'admin'
+  // Session type within engagement context
+  sessionType: text("session_type").default("individual"), // 'individual', 'group', 'workshop', 'assessment', 'review'
   // Last time transcript availability was checked
   createdBy: integer("created_by"), // User ID who created the session (admin or learner)
   createdAt: timestamp("created_at").defaultNow(),
@@ -902,6 +912,9 @@ export const sessionNotes = pgTable("session_notes", {
     .references(() => users.id),
   learnerId: integer("learner_id").references(() => users.id),
   goalId: integer("goal_id").references(() => developmentGoals.id),
+  // Enhanced engagement linkage
+  engagementId: integer("engagement_id").references(() => engagements.id, { onDelete: "cascade" }),
+  coacheeId: integer("coachee_id").references(() => engagementCoachees.id, { onDelete: "cascade" }),
   content: text("content").notNull(),
   noteType: text("note_type").default("note"), // 'note', 'key_point', 'action_item', 'feedback', 'goal', 'progress', 'action_plan', 'review'
   progressStage: integer("progress_stage").default(1), // Tracks which stage of the coaching process this note belongs to (1-5)
@@ -912,6 +925,11 @@ export const sessionNotes = pgTable("session_notes", {
   actionAssignee: text("action_assignee"), // Assignee for action items
   actionCompleted: boolean("action_completed").default(false), // Whether the action item is completed
   resourceLink: text("resource_link"), // Link to related course content or resource
+  // Enhanced billing and categorization
+  billingCategory: text("billing_category").default("session_delivery"), // 'session_prep', 'session_delivery', 'follow_up', 'admin'
+  billableTime: integer("billable_time"), // Time spent on this note in minutes
+  priority: text("priority").default("medium"), // 'low', 'medium', 'high', 'urgent'
+  tags: text("tags").array().default([]), // Tags for better organization
   sessionStructure: jsonb("session_structure").$type<{
     // Stage 1: Feedback & Goals finalized
     feedback?: string;
@@ -988,6 +1006,15 @@ export const coachingSessionsRelations = relations(
       fields: [coachingSessions.createdBy],
       references: [users.id],
     }),
+    // Enhanced engagement linkages
+    engagement: one(engagements, {
+      fields: [coachingSessions.engagementId],
+      references: [engagements.id],
+    }),
+    coachee: one(engagementCoachees, {
+      fields: [coachingSessions.coacheeId],
+      references: [engagementCoachees.id],
+    }),
     notes: many(sessionNotes),
     transcripts: many(meetingTranscripts),
   }),
@@ -1001,6 +1028,23 @@ export const sessionNotesRelations = relations(sessionNotes, ({ one }) => ({
   author: one(users, {
     fields: [sessionNotes.authorId],
     references: [users.id],
+  }),
+  learner: one(users, {
+    fields: [sessionNotes.learnerId],
+    references: [users.id],
+  }),
+  goal: one(developmentGoals, {
+    fields: [sessionNotes.goalId],
+    references: [developmentGoals.id],
+  }),
+  // Enhanced engagement linkages
+  engagement: one(engagements, {
+    fields: [sessionNotes.engagementId],
+    references: [engagements.id],
+  }),
+  coachee: one(engagementCoachees, {
+    fields: [sessionNotes.coacheeId],
+    references: [engagementCoachees.id],
   }),
 }));
 
@@ -1111,6 +1155,27 @@ export const engagements = pgTable("engagements", {
   status: text("status").default("active"), // 'active', 'completed', 'paused', 'cancelled'
   startDate: timestamp("start_date").notNull(),
   endDate: timestamp("end_date"),
+  // Enhanced offering details
+  offeringType: text("offering_type").default("coaching"), // 'coaching', 'mentoring', 'consulting', 'workshop', 'training'
+  billingCycle: text("billing_cycle").default("monthly"), // 'hourly', 'per_session', 'monthly', 'quarterly', 'annually', 'project_based'
+  rateStructure: jsonb("rate_structure").$type<{
+    hourlyRate?: number;
+    sessionRate?: number;
+    packageRate?: number;
+    customPricing?: {
+      description: string;
+      amount: number;
+    }[];
+  }>(),
+  autoRenewal: boolean("auto_renewal").default(false),
+  contractTerms: jsonb("contract_terms").$type<{
+    cancellationPolicy?: string;
+    paymentTerms?: string;
+    renewalTerms?: string;
+    terminationClause?: string;
+    confidentialityClause?: string;
+    ipOwnership?: string;
+  }>(),
   contractDetails: jsonb("contract_details").$type<{
     totalSessions: number;
     sessionDuration: number; // in minutes
@@ -1934,9 +1999,11 @@ export const engagementsRelations = relations(engagements, ({ one, many }) => ({
   }),
   coachees: many(engagementCoachees),
   invoices: many(engagementInvoices),
+  sessions: many(coachingSessions),
+  notes: many(sessionNotes),
 }));
 
-export const engagementCoacheesRelations = relations(engagementCoachees, ({ one }) => ({
+export const engagementCoacheesRelations = relations(engagementCoachees, ({ one, many }) => ({
   engagement: one(engagements, {
     fields: [engagementCoachees.engagementId],
     references: [engagements.id],
@@ -1945,6 +2012,8 @@ export const engagementCoacheesRelations = relations(engagementCoachees, ({ one 
     fields: [engagementCoachees.userId],
     references: [users.id],
   }),
+  sessions: many(coachingSessions),
+  notes: many(sessionNotes),
 }));
 
 export const engagementInvoicesRelations = relations(engagementInvoices, ({ one }) => ({
@@ -2391,6 +2460,8 @@ export const insertCoachingSessionSchema = createInsertSchema(
 ).extend({
   coachId: z.number(),
   userId: z.number(),
+  engagementId: z.number().optional(),
+  coacheeId: z.number().optional(),
   scheduledAt: z.coerce.date(),
   duration: z.number().min(15, "Duration must be at least 15 minutes"),
   status: z.enum(["scheduled", "completed", "cancelled", "rescheduled"]),
@@ -2404,6 +2475,12 @@ export const insertCoachingSessionSchema = createInsertSchema(
   calendarInviteSent: z.boolean().default(false),
   meetingNeedsUpdate: z.boolean().default(false),
   embeddedView: z.boolean().default(false),
+  // Enhanced billing and engagement fields
+  billableHours: z.number().optional(),
+  billingStatus: z.enum(["pending", "billed", "paid", "disputed", "not_billable"]).default("pending"),
+  sessionRate: z.number().optional(),
+  billingCategory: z.enum(["session_prep", "session_delivery", "follow_up", "admin"]).default("session_delivery"),
+  sessionType: z.enum(["individual", "group", "workshop", "assessment", "review"]).default("individual"),
 });
 export const insertSessionFeedbackSchema = createInsertSchema(
   sessionFeedback,
@@ -2421,6 +2498,10 @@ export const insertSessionFeedbackSchema = createInsertSchema(
 export const insertSessionNoteSchema = createInsertSchema(sessionNotes).extend({
   sessionId: z.number().optional(),
   authorId: z.number(),
+  learnerId: z.number().optional(),
+  goalId: z.number().optional(),
+  engagementId: z.number().optional(),
+  coacheeId: z.number().optional(),
   content: z.string().min(1, "Note content cannot be empty"),
   noteType: z
     .enum([
@@ -2444,6 +2525,11 @@ export const insertSessionNoteSchema = createInsertSchema(sessionNotes).extend({
   resourceLink: z
     .union([z.string().url("Must be a valid URL"), z.literal("")])
     .optional(),
+  // Enhanced billing and engagement fields
+  billingCategory: z.enum(["session_prep", "session_delivery", "follow_up", "admin"]).default("session_delivery"),
+  billableTime: z.number().optional(),
+  priority: z.enum(["low", "medium", "high", "urgent"]).default("medium"),
+  tags: z.array(z.string()).default([]),
   sessionStructure: z
     .object({
       feedback: z.string().optional(),
@@ -2554,6 +2640,26 @@ export const insertEngagementSchema = createInsertSchema(engagements).extend({
   clientCompanyId: z.number(),
   title: z.string().min(1, "Engagement title is required"),
   description: z.string().optional(),
+  offeringType: z.enum(["coaching", "mentoring", "consulting", "workshop", "training"]).default("coaching"),
+  billingCycle: z.enum(["hourly", "per_session", "monthly", "quarterly", "annually", "project_based"]).default("monthly"),
+  rateStructure: z.object({
+    hourlyRate: z.number().optional(),
+    sessionRate: z.number().optional(),
+    packageRate: z.number().optional(),
+    customPricing: z.array(z.object({
+      description: z.string(),
+      amount: z.number(),
+    })).optional(),
+  }).optional(),
+  autoRenewal: z.boolean().default(false),
+  contractTerms: z.object({
+    cancellationPolicy: z.string().optional(),
+    paymentTerms: z.string().optional(),
+    renewalTerms: z.string().optional(),
+    terminationClause: z.string().optional(),
+    confidentialityClause: z.string().optional(),
+    ipOwnership: z.string().optional(),
+  }).optional(),
   type: z.enum(["individual", "group", "corporate_training", "consulting"]),
   status: z.enum(["active", "completed", "paused", "cancelled"]).default("active"),
   startDate: z.coerce.date(),

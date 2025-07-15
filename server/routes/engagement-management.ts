@@ -1,362 +1,379 @@
-import express from "express";
+import { Router } from "express";
+import { z } from "zod";
 import { storage } from "../storage";
-import { requireAuth, requireCoach } from "../middleware/auth";
+import { requireAuth } from "../middleware/auth";
 import { 
   insertClientCompanySchema, 
-  insertClientCompanyBasicSchema,
   insertEngagementSchema, 
-  insertEngagementCoacheeSchema, 
-  insertEngagementInvoiceSchema 
+  insertEngagementCoacheeSchema,
+  insertEngagementInvoiceSchema,
+  insertCoachingSessionSchema,
+  insertSessionNoteSchema
 } from "@shared/schema";
-import { z } from "zod";
 
-const router = express.Router();
+const router = Router();
 
-// ===================================
-// Client Company Management Routes
-// ===================================
-
-// Get all client companies
-router.get("/client-companies", requireCoach, async (req, res) => {
+// Client Company Management
+router.post("/client-companies", requireAuth, async (req, res) => {
   try {
-    const companies = await storage.getAllClientCompanies();
-    res.json(companies);
+    const companyData = insertClientCompanySchema.parse(req.body);
+    const company = await storage.createClientCompany(companyData);
+    res.json({ success: true, data: company });
   } catch (error) {
-    console.error("Error fetching client companies:", error);
-    res.status(500).json({ error: "Failed to fetch client companies" });
+    console.error("Error creating client company:", error);
+    res.status(500).json({ success: false, error: "Failed to create client company" });
   }
 });
 
-// Get specific client company
-router.get("/client-companies/:id", requireCoach, async (req, res) => {
+router.get("/client-companies", requireAuth, async (req, res) => {
+  try {
+    const companies = await storage.getAllClientCompanies();
+    res.json({ success: true, data: companies });
+  } catch (error) {
+    console.error("Error getting client companies:", error);
+    res.status(500).json({ success: false, error: "Failed to get client companies" });
+  }
+});
+
+router.get("/client-companies/:id", requireAuth, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     const company = await storage.getClientCompany(id);
     if (!company) {
-      return res.status(404).json({ error: "Client company not found" });
+      return res.status(404).json({ success: false, error: "Client company not found" });
     }
-    res.json(company);
+    res.json({ success: true, data: company });
   } catch (error) {
-    console.error("Error fetching client company:", error);
-    res.status(500).json({ error: "Failed to fetch client company" });
+    console.error("Error getting client company:", error);
+    res.status(500).json({ success: false, error: "Failed to get client company" });
   }
 });
 
-// Create new client company
-router.post("/client-companies", requireCoach, async (req, res) => {
-  try {
-    const validatedData = insertClientCompanyBasicSchema.parse(req.body);
-    const company = await storage.createClientCompany(validatedData);
-    res.status(201).json(company);
-  } catch (error) {
-    console.error("Error creating client company:", error);
-    if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: "Invalid data", details: error.errors });
-    }
-    res.status(500).json({ error: "Failed to create client company" });
-  }
-});
-
-// Update client company
-router.put("/client-companies/:id", requireCoach, async (req, res) => {
+router.put("/client-companies/:id", requireAuth, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
-    const validatedData = insertClientCompanySchema.partial().parse(req.body);
-    const company = await storage.updateClientCompany(id, validatedData);
-    res.json(company);
+    const updateData = insertClientCompanySchema.partial().parse(req.body);
+    const company = await storage.updateClientCompany(id, updateData);
+    res.json({ success: true, data: company });
   } catch (error) {
     console.error("Error updating client company:", error);
-    if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: "Invalid data", details: error.errors });
-    }
-    res.status(500).json({ error: "Failed to update client company" });
+    res.status(500).json({ success: false, error: "Failed to update client company" });
   }
 });
 
-// Delete client company
-router.delete("/client-companies/:id", requireCoach, async (req, res) => {
+router.delete("/client-companies/:id", requireAuth, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
-    await storage.deleteClientCompany(id);
-    res.json({ success: true });
+    const deleted = await storage.deleteClientCompany(id);
+    res.json({ success: true, data: { deleted } });
   } catch (error) {
     console.error("Error deleting client company:", error);
-    res.status(500).json({ error: "Failed to delete client company" });
+    res.status(500).json({ success: false, error: "Failed to delete client company" });
   }
 });
 
-// ===================================
-// Engagement Management Routes
-// ===================================
-
-// Get all engagements
-router.get("/engagements", requireCoach, async (req, res) => {
+// Engagement Management
+router.post("/engagements", requireAuth, async (req, res) => {
   try {
-    const engagements = await storage.getAllEngagements();
-    res.json(engagements);
+    const engagementData = insertEngagementSchema.parse(req.body);
+    const engagement = await storage.createEngagement(engagementData);
+    res.json({ success: true, data: engagement });
   } catch (error) {
-    console.error("Error fetching engagements:", error);
-    res.status(500).json({ error: "Failed to fetch engagements" });
+    console.error("Error creating engagement:", error);
+    res.status(500).json({ success: false, error: "Failed to create engagement" });
   }
 });
 
-// Get coach-specific engagements
-router.get("/engagements/coach/:coachId", requireCoach, async (req, res) => {
+router.get("/engagements", requireAuth, async (req, res) => {
   try {
-    const coachId = parseInt(req.params.coachId);
-    const engagements = await storage.getCoachEngagements(coachId);
-    res.json(engagements);
+    const { coachId, clientCompanyId } = req.query;
+    
+    let engagements;
+    if (coachId) {
+      engagements = await storage.getEngagementsByCoach(parseInt(coachId as string));
+    } else if (clientCompanyId) {
+      engagements = await storage.getEngagementsByClientCompany(parseInt(clientCompanyId as string));
+    } else {
+      // Return all engagements or engagements for the current coach
+      const currentCoach = await storage.getCoachByUserId(req.user.id);
+      if (currentCoach) {
+        engagements = await storage.getEngagementsByCoach(currentCoach.id);
+      } else {
+        engagements = [];
+      }
+    }
+    
+    res.json({ success: true, data: engagements });
   } catch (error) {
-    console.error("Error fetching coach engagements:", error);
-    res.status(500).json({ error: "Failed to fetch coach engagements" });
+    console.error("Error getting engagements:", error);
+    res.status(500).json({ success: false, error: "Failed to get engagements" });
   }
 });
 
-// Get specific engagement
-router.get("/engagements/:id", requireCoach, async (req, res) => {
+router.get("/engagements/:id", requireAuth, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     const engagement = await storage.getEngagement(id);
     if (!engagement) {
-      return res.status(404).json({ error: "Engagement not found" });
+      return res.status(404).json({ success: false, error: "Engagement not found" });
     }
-    res.json(engagement);
+    res.json({ success: true, data: engagement });
   } catch (error) {
-    console.error("Error fetching engagement:", error);
-    res.status(500).json({ error: "Failed to fetch engagement" });
+    console.error("Error getting engagement:", error);
+    res.status(500).json({ success: false, error: "Failed to get engagement" });
   }
 });
 
-// Create new engagement
-router.post("/engagements", requireCoach, async (req, res) => {
-  try {
-    const validatedData = insertEngagementSchema.parse(req.body);
-    const engagement = await storage.createEngagement(validatedData);
-    res.status(201).json(engagement);
-  } catch (error) {
-    console.error("Error creating engagement:", error);
-    if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: "Invalid data", details: error.errors });
-    }
-    res.status(500).json({ error: "Failed to create engagement" });
-  }
-});
-
-// Update engagement
-router.put("/engagements/:id", requireCoach, async (req, res) => {
+router.put("/engagements/:id", requireAuth, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
-    const validatedData = insertEngagementSchema.partial().parse(req.body);
-    const engagement = await storage.updateEngagement(id, validatedData);
-    res.json(engagement);
+    const updateData = insertEngagementSchema.partial().parse(req.body);
+    const engagement = await storage.updateEngagement(id, updateData);
+    res.json({ success: true, data: engagement });
   } catch (error) {
     console.error("Error updating engagement:", error);
-    if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: "Invalid data", details: error.errors });
-    }
-    res.status(500).json({ error: "Failed to update engagement" });
+    res.status(500).json({ success: false, error: "Failed to update engagement" });
   }
 });
 
-// Delete engagement
-router.delete("/engagements/:id", requireCoach, async (req, res) => {
+router.delete("/engagements/:id", requireAuth, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
-    await storage.deleteEngagement(id);
-    res.json({ success: true });
+    const deleted = await storage.deleteEngagement(id);
+    res.json({ success: true, data: { deleted } });
   } catch (error) {
     console.error("Error deleting engagement:", error);
-    res.status(500).json({ error: "Failed to delete engagement" });
+    res.status(500).json({ success: false, error: "Failed to delete engagement" });
   }
 });
 
-// ===================================
-// Engagement Coachee Management Routes
-// ===================================
-
-// Get coachees for specific engagement
-router.get("/engagements/:id/coachees", requireCoach, async (req, res) => {
+// Engagement Coachee Management
+router.post("/engagements/:engagementId/coachees", requireAuth, async (req, res) => {
   try {
-    const engagementId = parseInt(req.params.id);
+    const engagementId = parseInt(req.params.engagementId);
+    const coacheeData = insertEngagementCoacheeSchema.parse({
+      ...req.body,
+      engagementId
+    });
+    const coachee = await storage.createEngagementCoachee(coacheeData);
+    res.json({ success: true, data: coachee });
+  } catch (error) {
+    console.error("Error creating engagement coachee:", error);
+    res.status(500).json({ success: false, error: "Failed to create engagement coachee" });
+  }
+});
+
+router.get("/engagements/:engagementId/coachees", requireAuth, async (req, res) => {
+  try {
+    const engagementId = parseInt(req.params.engagementId);
     const coachees = await storage.getEngagementCoachees(engagementId);
-    res.json(coachees);
+    res.json({ success: true, data: coachees });
   } catch (error) {
-    console.error("Error fetching engagement coachees:", error);
-    res.status(500).json({ error: "Failed to fetch engagement coachees" });
+    console.error("Error getting engagement coachees:", error);
+    res.status(500).json({ success: false, error: "Failed to get engagement coachees" });
   }
 });
 
-// Add coachee to engagement
-router.post("/engagements/:id/coachees", requireCoach, async (req, res) => {
-  try {
-    const engagementId = parseInt(req.params.id);
-    const validatedData = insertEngagementCoacheeSchema.parse({
-      ...req.body,
-      engagementId,
-    });
-    const coachee = await storage.createEngagementCoachee(validatedData);
-    res.status(201).json(coachee);
-  } catch (error) {
-    console.error("Error adding engagement coachee:", error);
-    if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: "Invalid data", details: error.errors });
-    }
-    res.status(500).json({ error: "Failed to add engagement coachee" });
-  }
-});
-
-// Update engagement coachee
-router.put("/engagement-coachees/:id", requireCoach, async (req, res) => {
+router.get("/coachees/:id", requireAuth, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
-    const validatedData = insertEngagementCoacheeSchema.partial().parse(req.body);
-    const coachee = await storage.updateEngagementCoachee(id, validatedData);
-    res.json(coachee);
-  } catch (error) {
-    console.error("Error updating engagement coachee:", error);
-    if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: "Invalid data", details: error.errors });
+    const coachee = await storage.getEngagementCoachee(id);
+    if (!coachee) {
+      return res.status(404).json({ success: false, error: "Coachee not found" });
     }
-    res.status(500).json({ error: "Failed to update engagement coachee" });
+    res.json({ success: true, data: coachee });
+  } catch (error) {
+    console.error("Error getting coachee:", error);
+    res.status(500).json({ success: false, error: "Failed to get coachee" });
   }
 });
 
-// Remove coachee from engagement
-router.delete("/engagement-coachees/:id", requireCoach, async (req, res) => {
+router.put("/coachees/:id", requireAuth, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
-    await storage.deleteEngagementCoachee(id);
-    res.json({ success: true });
+    const updateData = insertEngagementCoacheeSchema.partial().parse(req.body);
+    const coachee = await storage.updateEngagementCoachee(id, updateData);
+    res.json({ success: true, data: coachee });
   } catch (error) {
-    console.error("Error removing engagement coachee:", error);
-    res.status(500).json({ error: "Failed to remove engagement coachee" });
+    console.error("Error updating coachee:", error);
+    res.status(500).json({ success: false, error: "Failed to update coachee" });
   }
 });
 
-// ===================================
-// Engagement Invoice Management Routes
-// ===================================
-
-// Get invoices for specific engagement
-router.get("/engagements/:id/invoices", requireCoach, async (req, res) => {
+router.delete("/coachees/:id", requireAuth, async (req, res) => {
   try {
-    const engagementId = parseInt(req.params.id);
-    const invoices = await storage.getEngagementInvoices(engagementId);
-    res.json(invoices);
+    const id = parseInt(req.params.id);
+    const deleted = await storage.deleteEngagementCoachee(id);
+    res.json({ success: true, data: { deleted } });
   } catch (error) {
-    console.error("Error fetching engagement invoices:", error);
-    res.status(500).json({ error: "Failed to fetch engagement invoices" });
+    console.error("Error deleting coachee:", error);
+    res.status(500).json({ success: false, error: "Failed to delete coachee" });
   }
 });
 
-// Get all invoices
-router.get("/invoices", requireCoach, async (req, res) => {
+// Engagement Invoice Management
+router.post("/engagements/:engagementId/invoices", requireAuth, async (req, res) => {
   try {
-    const invoices = await storage.getAllEngagementInvoices();
-    res.json(invoices);
-  } catch (error) {
-    console.error("Error fetching all invoices:", error);
-    res.status(500).json({ error: "Failed to fetch all invoices" });
-  }
-});
-
-// Create new invoice
-router.post("/engagements/:id/invoices", requireCoach, async (req, res) => {
-  try {
-    const engagementId = parseInt(req.params.id);
-    const validatedData = insertEngagementInvoiceSchema.parse({
+    const engagementId = parseInt(req.params.engagementId);
+    const invoiceData = insertEngagementInvoiceSchema.parse({
       ...req.body,
-      engagementId,
+      engagementId
     });
-    const invoice = await storage.createEngagementInvoice(validatedData);
-    res.status(201).json(invoice);
+    const invoice = await storage.createEngagementInvoice(invoiceData);
+    res.json({ success: true, data: invoice });
   } catch (error) {
     console.error("Error creating engagement invoice:", error);
-    if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: "Invalid data", details: error.errors });
-    }
-    res.status(500).json({ error: "Failed to create engagement invoice" });
+    res.status(500).json({ success: false, error: "Failed to create engagement invoice" });
   }
 });
 
-// Update invoice
-router.put("/invoices/:id", requireCoach, async (req, res) => {
-  try {
-    const id = parseInt(req.params.id);
-    const validatedData = insertEngagementInvoiceSchema.partial().parse(req.body);
-    const invoice = await storage.updateEngagementInvoice(id, validatedData);
-    res.json(invoice);
-  } catch (error) {
-    console.error("Error updating engagement invoice:", error);
-    if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: "Invalid data", details: error.errors });
-    }
-    res.status(500).json({ error: "Failed to update engagement invoice" });
-  }
-});
-
-// Delete invoice
-router.delete("/invoices/:id", requireCoach, async (req, res) => {
-  try {
-    const id = parseInt(req.params.id);
-    await storage.deleteEngagementInvoice(id);
-    res.json({ success: true });
-  } catch (error) {
-    console.error("Error deleting engagement invoice:", error);
-    res.status(500).json({ error: "Failed to delete engagement invoice" });
-  }
-});
-
-// ===================================
-// Detailed View Routes
-// ===================================
-
-// Get engagements for a specific client
-router.get("/client-engagements/:clientId", requireCoach, async (req, res) => {
-  try {
-    const clientId = parseInt(req.params.clientId);
-    const engagements = await storage.getEngagementsByClient(clientId);
-    res.json(engagements);
-  } catch (error) {
-    console.error("Error fetching client engagements:", error);
-    res.status(500).json({ error: "Failed to fetch client engagements" });
-  }
-});
-
-// Get coachees for a specific engagement
-router.get("/coachees/:engagementId", requireCoach, async (req, res) => {
-  try {
-    const engagementId = parseInt(req.params.engagementId);
-    const coachees = await storage.getEngagementCoachees(engagementId);
-    res.json(coachees);
-  } catch (error) {
-    console.error("Error fetching engagement coachees:", error);
-    res.status(500).json({ error: "Failed to fetch engagement coachees" });
-  }
-});
-
-// Get sessions for a specific engagement
-router.get("/sessions/:engagementId", requireCoach, async (req, res) => {
-  try {
-    const engagementId = parseInt(req.params.engagementId);
-    const sessions = await storage.getEngagementSessions(engagementId);
-    res.json(sessions);
-  } catch (error) {
-    console.error("Error fetching engagement sessions:", error);
-    res.status(500).json({ error: "Failed to fetch engagement sessions" });
-  }
-});
-
-// Get invoices for a specific engagement
-router.get("/engagement-invoices/:engagementId", requireCoach, async (req, res) => {
+router.get("/engagements/:engagementId/invoices", requireAuth, async (req, res) => {
   try {
     const engagementId = parseInt(req.params.engagementId);
     const invoices = await storage.getEngagementInvoices(engagementId);
-    res.json(invoices);
+    res.json({ success: true, data: invoices });
   } catch (error) {
-    console.error("Error fetching engagement invoices:", error);
-    res.status(500).json({ error: "Failed to fetch engagement invoices" });
+    console.error("Error getting engagement invoices:", error);
+    res.status(500).json({ success: false, error: "Failed to get engagement invoices" });
   }
 });
 
-export { router as engagementManagementRouter };
+router.get("/invoices/:id", requireAuth, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const invoice = await storage.getEngagementInvoice(id);
+    if (!invoice) {
+      return res.status(404).json({ success: false, error: "Invoice not found" });
+    }
+    res.json({ success: true, data: invoice });
+  } catch (error) {
+    console.error("Error getting invoice:", error);
+    res.status(500).json({ success: false, error: "Failed to get invoice" });
+  }
+});
+
+router.put("/invoices/:id", requireAuth, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const updateData = insertEngagementInvoiceSchema.partial().parse(req.body);
+    const invoice = await storage.updateEngagementInvoice(id, updateData);
+    res.json({ success: true, data: invoice });
+  } catch (error) {
+    console.error("Error updating invoice:", error);
+    res.status(500).json({ success: false, error: "Failed to update invoice" });
+  }
+});
+
+router.delete("/invoices/:id", requireAuth, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const deleted = await storage.deleteEngagementInvoice(id);
+    res.json({ success: true, data: { deleted } });
+  } catch (error) {
+    console.error("Error deleting invoice:", error);
+    res.status(500).json({ success: false, error: "Failed to delete invoice" });
+  }
+});
+
+// Enhanced Session Management with Engagement Linkages
+router.post("/engagements/:engagementId/sessions", requireAuth, async (req, res) => {
+  try {
+    const engagementId = parseInt(req.params.engagementId);
+    const sessionData = insertCoachingSessionSchema.parse({
+      ...req.body,
+      engagementId,
+      createdBy: req.user.id
+    });
+    const session = await storage.createCoachingSessionWithEngagement(sessionData);
+    res.json({ success: true, data: session });
+  } catch (error) {
+    console.error("Error creating session with engagement:", error);
+    res.status(500).json({ success: false, error: "Failed to create session with engagement" });
+  }
+});
+
+router.get("/engagements/:engagementId/sessions", requireAuth, async (req, res) => {
+  try {
+    const engagementId = parseInt(req.params.engagementId);
+    const sessions = await storage.getCoachingSessionsByEngagement(engagementId);
+    res.json({ success: true, data: sessions });
+  } catch (error) {
+    console.error("Error getting engagement sessions:", error);
+    res.status(500).json({ success: false, error: "Failed to get engagement sessions" });
+  }
+});
+
+router.get("/coachees/:coacheeId/sessions", requireAuth, async (req, res) => {
+  try {
+    const coacheeId = parseInt(req.params.coacheeId);
+    const sessions = await storage.getCoachingSessionsByCoachee(coacheeId);
+    res.json({ success: true, data: sessions });
+  } catch (error) {
+    console.error("Error getting coachee sessions:", error);
+    res.status(500).json({ success: false, error: "Failed to get coachee sessions" });
+  }
+});
+
+// Enhanced Session Notes with Engagement Linkages
+router.post("/engagements/:engagementId/notes", requireAuth, async (req, res) => {
+  try {
+    const engagementId = parseInt(req.params.engagementId);
+    const noteData = insertSessionNoteSchema.parse({
+      ...req.body,
+      engagementId,
+      authorId: req.user.id
+    });
+    const note = await storage.createSessionNoteWithEngagement(noteData);
+    res.json({ success: true, data: note });
+  } catch (error) {
+    console.error("Error creating session note with engagement:", error);
+    res.status(500).json({ success: false, error: "Failed to create session note with engagement" });
+  }
+});
+
+router.get("/engagements/:engagementId/notes", requireAuth, async (req, res) => {
+  try {
+    const engagementId = parseInt(req.params.engagementId);
+    const notes = await storage.getSessionNotesByEngagement(engagementId);
+    res.json({ success: true, data: notes });
+  } catch (error) {
+    console.error("Error getting engagement notes:", error);
+    res.status(500).json({ success: false, error: "Failed to get engagement notes" });
+  }
+});
+
+router.get("/coachees/:coacheeId/notes", requireAuth, async (req, res) => {
+  try {
+    const coacheeId = parseInt(req.params.coacheeId);
+    const notes = await storage.getSessionNotesByCoachee(coacheeId);
+    res.json({ success: true, data: notes });
+  } catch (error) {
+    console.error("Error getting coachee notes:", error);
+    res.status(500).json({ success: false, error: "Failed to get coachee notes" });
+  }
+});
+
+// Analytics and Reporting
+router.get("/engagements/:engagementId/analytics", requireAuth, async (req, res) => {
+  try {
+    const engagementId = parseInt(req.params.engagementId);
+    const analytics = await storage.getEngagementAnalytics(engagementId);
+    res.json({ success: true, data: analytics });
+  } catch (error) {
+    console.error("Error getting engagement analytics:", error);
+    res.status(500).json({ success: false, error: "Failed to get engagement analytics" });
+  }
+});
+
+router.get("/coachees/:coacheeId/analytics", requireAuth, async (req, res) => {
+  try {
+    const coacheeId = parseInt(req.params.coacheeId);
+    const analytics = await storage.getCoacheeAnalytics(coacheeId);
+    res.json({ success: true, data: analytics });
+  } catch (error) {
+    console.error("Error getting coachee analytics:", error);
+    res.status(500).json({ success: false, error: "Failed to get coachee analytics" });
+  }
+});
+
+export default router;

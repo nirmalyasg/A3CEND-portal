@@ -501,21 +501,26 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
     setSelectedTab(getEngagementTab(initialTab));
   }, [initialTab]);
 
-  // Queries
-  const { data: companies, isLoading: companiesLoading } = useQuery<ClientCompany[]>({
+  // Queries with proper data extraction
+  const { data: companiesResponse, isLoading: companiesLoading } = useQuery<{ success: boolean; data: ClientCompany[] }>({
     queryKey: ['/api/engagement/client-companies'],
     enabled: !!user,
   });
 
-  const { data: engagements, isLoading: engagementsLoading } = useQuery<Engagement[]>({
+  const { data: engagementsResponse, isLoading: engagementsLoading } = useQuery<{ success: boolean; data: Engagement[] }>({
     queryKey: ['/api/engagement/engagements'],
     enabled: !!user,
   });
 
-  const { data: invoices, isLoading: invoicesLoading } = useQuery<EngagementInvoice[]>({
+  const { data: invoicesResponse, isLoading: invoicesLoading } = useQuery<{ success: boolean; data: EngagementInvoice[] }>({
     queryKey: ['/api/engagement/invoices'],
     enabled: !!user,
   });
+
+  // Extract data from response objects
+  const companies = companiesResponse?.data || [];
+  const engagements = engagementsResponse?.data || [];
+  const invoices = invoicesResponse?.data || [];
 
   // Removed detailed view queries - now handled by separate pages
 

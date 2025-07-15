@@ -73,6 +73,28 @@ import {
   CoachLearnerAssignment,
   InsertCoachLearnerAssignment,
   learningPathComponentProgress,
+  // Enhanced engagement management imports
+  clientCompanies,
+  ClientCompany,
+  engagements,
+  Engagement,
+  engagementCoachees,
+  EngagementCoachee,
+  engagementInvoices,
+  EngagementInvoice,
+  sessionNotes,
+  SessionNote,
+  sessionFeedback,
+  SessionFeedback,
+  meetingTranscripts,
+  MeetingTranscript,
+  InsertClientCompany,
+  InsertEngagement,
+  InsertEngagementCoachee,
+  InsertEngagementInvoice,
+  InsertSessionNote,
+  InsertSessionFeedback,
+  InsertMeetingTranscript,
   LearningPathComponentProgress,
   clientCompanies,
   ClientCompany,
@@ -551,6 +573,92 @@ export interface IStorage {
   getEmployeeCourseEnrollments(
     employeeId: string,
   ): Promise<(typeof courseEnrollments.$inferSelect)[]>;
+
+  // Enhanced Engagement Management
+  createClientCompany(company: InsertClientCompany): Promise<ClientCompany>;
+  updateClientCompany(id: number, data: Partial<ClientCompany>): Promise<ClientCompany>;
+  getClientCompany(id: number): Promise<ClientCompany | undefined>;
+  getAllClientCompanies(): Promise<ClientCompany[]>;
+  deleteClientCompany(id: number): Promise<boolean>;
+  
+  createEngagement(engagement: InsertEngagement): Promise<Engagement>;
+  updateEngagement(id: number, data: Partial<Engagement>): Promise<Engagement>;
+  getEngagement(id: number): Promise<Engagement | undefined>;
+  getEngagementsByCoach(coachId: number): Promise<Engagement[]>;
+  getEngagementsByClientCompany(clientCompanyId: number): Promise<Engagement[]>;
+  deleteEngagement(id: number): Promise<boolean>;
+  
+  createEngagementCoachee(coachee: InsertEngagementCoachee): Promise<EngagementCoachee>;
+  updateEngagementCoachee(id: number, data: Partial<EngagementCoachee>): Promise<EngagementCoachee>;
+  getEngagementCoachee(id: number): Promise<EngagementCoachee | undefined>;
+  getEngagementCoachees(engagementId: number): Promise<EngagementCoachee[]>;
+  deleteEngagementCoachee(id: number): Promise<boolean>;
+  
+  createEngagementInvoice(invoice: InsertEngagementInvoice): Promise<EngagementInvoice>;
+  updateEngagementInvoice(id: number, data: Partial<EngagementInvoice>): Promise<EngagementInvoice>;
+  getEngagementInvoice(id: number): Promise<EngagementInvoice | undefined>;
+  getEngagementInvoices(engagementId: number): Promise<EngagementInvoice[]>;
+  deleteEngagementInvoice(id: number): Promise<boolean>;
+  
+  // Enhanced Session Management with Engagement Linkages
+  createCoachingSessionWithEngagement(
+    session: Omit<CoachingSession, "id" | "createdAt" | "updatedAt"> & {
+      engagementId?: number;
+      coacheeId?: number;
+    }
+  ): Promise<CoachingSession>;
+  
+  updateCoachingSessionWithEngagement(
+    id: number,
+    data: Partial<CoachingSession> & {
+      engagementId?: number;
+      coacheeId?: number;
+    }
+  ): Promise<CoachingSession>;
+  
+  getCoachingSessionsByEngagement(engagementId: number): Promise<CoachingSession[]>;
+  getCoachingSessionsByCoachee(coacheeId: number): Promise<CoachingSession[]>;
+  
+  // Enhanced Session Notes with Engagement Linkages
+  createSessionNoteWithEngagement(
+    note: InsertSessionNote & {
+      engagementId?: number;
+      coacheeId?: number;
+    }
+  ): Promise<SessionNote>;
+  
+  updateSessionNoteWithEngagement(
+    id: number,
+    data: Partial<SessionNote> & {
+      engagementId?: number;
+      coacheeId?: number;
+    }
+  ): Promise<SessionNote>;
+  
+  getSessionNotesByEngagement(engagementId: number): Promise<SessionNote[]>;
+  getSessionNotesByCoachee(coacheeId: number): Promise<SessionNote[]>;
+  
+  // Engagement Analytics and Reporting
+  getEngagementAnalytics(engagementId: number): Promise<{
+    totalSessions: number;
+    totalBillableHours: number;
+    totalRevenue: number;
+    averageSessionRating: number;
+    completedActionItems: number;
+    activeCoachees: number;
+    sessionsByMonth: { month: string; count: number }[];
+    revenueByMonth: { month: string; revenue: number }[];
+  }>;
+  
+  getCoacheeAnalytics(coacheeId: number): Promise<{
+    totalSessions: number;
+    totalBillableHours: number;
+    averageSessionRating: number;
+    completedActionItems: number;
+    developmentGoalsProgress: number;
+    recentSessions: CoachingSession[];
+    recentNotes: SessionNote[];
+  }>;
   updateCourseEnrollment(
     id: number,
     data: Partial<typeof courseEnrollments.$inferInsert>,
@@ -9644,6 +9752,601 @@ Format your response as a structured JSON with the following fields:
       }));
     } catch (error) {
       console.error("Error getting engagement sessions:", error);
+      throw error;
+    }
+  }
+  // Enhanced Engagement Management Implementation
+  async createClientCompany(company: InsertClientCompany): Promise<ClientCompany> {
+    try {
+      const [created] = await db
+        .insert(clientCompanies)
+        .values({
+          ...company,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+      return created;
+    } catch (error) {
+      console.error("Error creating client company:", error);
+      throw error;
+    }
+  }
+
+  async updateClientCompany(id: number, data: Partial<ClientCompany>): Promise<ClientCompany> {
+    try {
+      const [updated] = await db
+        .update(clientCompanies)
+        .set({ ...data, updatedAt: new Date() })
+        .where(eq(clientCompanies.id, id))
+        .returning();
+      return updated;
+    } catch (error) {
+      console.error("Error updating client company:", error);
+      throw error;
+    }
+  }
+
+  async getClientCompany(id: number): Promise<ClientCompany | undefined> {
+    try {
+      const [company] = await db
+        .select()
+        .from(clientCompanies)
+        .where(eq(clientCompanies.id, id));
+      return company;
+    } catch (error) {
+      console.error("Error getting client company:", error);
+      throw error;
+    }
+  }
+
+  async getAllClientCompanies(): Promise<ClientCompany[]> {
+    try {
+      return await db
+        .select()
+        .from(clientCompanies)
+        .orderBy(desc(clientCompanies.createdAt));
+    } catch (error) {
+      console.error("Error getting all client companies:", error);
+      throw error;
+    }
+  }
+
+  async deleteClientCompany(id: number): Promise<boolean> {
+    try {
+      const result = await db
+        .delete(clientCompanies)
+        .where(eq(clientCompanies.id, id));
+      return result.rowCount > 0;
+    } catch (error) {
+      console.error("Error deleting client company:", error);
+      throw error;
+    }
+  }
+
+  async createEngagement(engagement: InsertEngagement): Promise<Engagement> {
+    try {
+      const [created] = await db
+        .insert(engagements)
+        .values({
+          ...engagement,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+      return created;
+    } catch (error) {
+      console.error("Error creating engagement:", error);
+      throw error;
+    }
+  }
+
+  async updateEngagement(id: number, data: Partial<Engagement>): Promise<Engagement> {
+    try {
+      const [updated] = await db
+        .update(engagements)
+        .set({ ...data, updatedAt: new Date() })
+        .where(eq(engagements.id, id))
+        .returning();
+      return updated;
+    } catch (error) {
+      console.error("Error updating engagement:", error);
+      throw error;
+    }
+  }
+
+  async getEngagement(id: number): Promise<Engagement | undefined> {
+    try {
+      const [engagement] = await db
+        .select()
+        .from(engagements)
+        .where(eq(engagements.id, id));
+      return engagement;
+    } catch (error) {
+      console.error("Error getting engagement:", error);
+      throw error;
+    }
+  }
+
+  async getEngagementsByCoach(coachId: number): Promise<Engagement[]> {
+    try {
+      return await db
+        .select()
+        .from(engagements)
+        .where(eq(engagements.coachId, coachId))
+        .orderBy(desc(engagements.createdAt));
+    } catch (error) {
+      console.error("Error getting engagements by coach:", error);
+      throw error;
+    }
+  }
+
+  async getEngagementsByClientCompany(clientCompanyId: number): Promise<Engagement[]> {
+    try {
+      return await db
+        .select()
+        .from(engagements)
+        .where(eq(engagements.clientCompanyId, clientCompanyId))
+        .orderBy(desc(engagements.createdAt));
+    } catch (error) {
+      console.error("Error getting engagements by client company:", error);
+      throw error;
+    }
+  }
+
+  async deleteEngagement(id: number): Promise<boolean> {
+    try {
+      const result = await db
+        .delete(engagements)
+        .where(eq(engagements.id, id));
+      return result.rowCount > 0;
+    } catch (error) {
+      console.error("Error deleting engagement:", error);
+      throw error;
+    }
+  }
+
+  async createEngagementCoachee(coachee: InsertEngagementCoachee): Promise<EngagementCoachee> {
+    try {
+      const [created] = await db
+        .insert(engagementCoachees)
+        .values({
+          ...coachee,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+      return created;
+    } catch (error) {
+      console.error("Error creating engagement coachee:", error);
+      throw error;
+    }
+  }
+
+  async updateEngagementCoachee(id: number, data: Partial<EngagementCoachee>): Promise<EngagementCoachee> {
+    try {
+      const [updated] = await db
+        .update(engagementCoachees)
+        .set({ ...data, updatedAt: new Date() })
+        .where(eq(engagementCoachees.id, id))
+        .returning();
+      return updated;
+    } catch (error) {
+      console.error("Error updating engagement coachee:", error);
+      throw error;
+    }
+  }
+
+  async getEngagementCoachee(id: number): Promise<EngagementCoachee | undefined> {
+    try {
+      const [coachee] = await db
+        .select()
+        .from(engagementCoachees)
+        .where(eq(engagementCoachees.id, id));
+      return coachee;
+    } catch (error) {
+      console.error("Error getting engagement coachee:", error);
+      throw error;
+    }
+  }
+
+  async getEngagementCoachees(engagementId: number): Promise<EngagementCoachee[]> {
+    try {
+      return await db
+        .select()
+        .from(engagementCoachees)
+        .where(eq(engagementCoachees.engagementId, engagementId))
+        .orderBy(desc(engagementCoachees.createdAt));
+    } catch (error) {
+      console.error("Error getting engagement coachees:", error);
+      throw error;
+    }
+  }
+
+  async deleteEngagementCoachee(id: number): Promise<boolean> {
+    try {
+      const result = await db
+        .delete(engagementCoachees)
+        .where(eq(engagementCoachees.id, id));
+      return result.rowCount > 0;
+    } catch (error) {
+      console.error("Error deleting engagement coachee:", error);
+      throw error;
+    }
+  }
+
+  async createEngagementInvoice(invoice: InsertEngagementInvoice): Promise<EngagementInvoice> {
+    try {
+      const [created] = await db
+        .insert(engagementInvoices)
+        .values({
+          ...invoice,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+      return created;
+    } catch (error) {
+      console.error("Error creating engagement invoice:", error);
+      throw error;
+    }
+  }
+
+  async updateEngagementInvoice(id: number, data: Partial<EngagementInvoice>): Promise<EngagementInvoice> {
+    try {
+      const [updated] = await db
+        .update(engagementInvoices)
+        .set({ ...data, updatedAt: new Date() })
+        .where(eq(engagementInvoices.id, id))
+        .returning();
+      return updated;
+    } catch (error) {
+      console.error("Error updating engagement invoice:", error);
+      throw error;
+    }
+  }
+
+  async getEngagementInvoice(id: number): Promise<EngagementInvoice | undefined> {
+    try {
+      const [invoice] = await db
+        .select()
+        .from(engagementInvoices)
+        .where(eq(engagementInvoices.id, id));
+      return invoice;
+    } catch (error) {
+      console.error("Error getting engagement invoice:", error);
+      throw error;
+    }
+  }
+
+  async getEngagementInvoices(engagementId: number): Promise<EngagementInvoice[]> {
+    try {
+      return await db
+        .select()
+        .from(engagementInvoices)
+        .where(eq(engagementInvoices.engagementId, engagementId))
+        .orderBy(desc(engagementInvoices.createdAt));
+    } catch (error) {
+      console.error("Error getting engagement invoices:", error);
+      throw error;
+    }
+  }
+
+  async deleteEngagementInvoice(id: number): Promise<boolean> {
+    try {
+      const result = await db
+        .delete(engagementInvoices)
+        .where(eq(engagementInvoices.id, id));
+      return result.rowCount > 0;
+    } catch (error) {
+      console.error("Error deleting engagement invoice:", error);
+      throw error;
+    }
+  }
+
+  // Enhanced Session Management with Engagement Linkages
+  async createCoachingSessionWithEngagement(
+    session: Omit<CoachingSession, "id" | "createdAt" | "updatedAt"> & {
+      engagementId?: number;
+      coacheeId?: number;
+    }
+  ): Promise<CoachingSession> {
+    try {
+      const [created] = await db
+        .insert(coachingSessions)
+        .values({
+          ...session,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+      return created;
+    } catch (error) {
+      console.error("Error creating coaching session with engagement:", error);
+      throw error;
+    }
+  }
+
+  async updateCoachingSessionWithEngagement(
+    id: number,
+    data: Partial<CoachingSession> & {
+      engagementId?: number;
+      coacheeId?: number;
+    }
+  ): Promise<CoachingSession> {
+    try {
+      const [updated] = await db
+        .update(coachingSessions)
+        .set({ ...data, updatedAt: new Date() })
+        .where(eq(coachingSessions.id, id))
+        .returning();
+      return updated;
+    } catch (error) {
+      console.error("Error updating coaching session with engagement:", error);
+      throw error;
+    }
+  }
+
+  async getCoachingSessionsByEngagement(engagementId: number): Promise<CoachingSession[]> {
+    try {
+      return await db
+        .select()
+        .from(coachingSessions)
+        .where(eq(coachingSessions.engagementId, engagementId))
+        .orderBy(desc(coachingSessions.scheduledAt));
+    } catch (error) {
+      console.error("Error getting coaching sessions by engagement:", error);
+      throw error;
+    }
+  }
+
+  async getCoachingSessionsByCoachee(coacheeId: number): Promise<CoachingSession[]> {
+    try {
+      return await db
+        .select()
+        .from(coachingSessions)
+        .where(eq(coachingSessions.coacheeId, coacheeId))
+        .orderBy(desc(coachingSessions.scheduledAt));
+    } catch (error) {
+      console.error("Error getting coaching sessions by coachee:", error);
+      throw error;
+    }
+  }
+
+  // Enhanced Session Notes with Engagement Linkages
+  async createSessionNoteWithEngagement(
+    note: InsertSessionNote & {
+      engagementId?: number;
+      coacheeId?: number;
+    }
+  ): Promise<SessionNote> {
+    try {
+      const [created] = await db
+        .insert(sessionNotes)
+        .values({
+          ...note,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+      return created;
+    } catch (error) {
+      console.error("Error creating session note with engagement:", error);
+      throw error;
+    }
+  }
+
+  async updateSessionNoteWithEngagement(
+    id: number,
+    data: Partial<SessionNote> & {
+      engagementId?: number;
+      coacheeId?: number;
+    }
+  ): Promise<SessionNote> {
+    try {
+      const [updated] = await db
+        .update(sessionNotes)
+        .set({ ...data, updatedAt: new Date() })
+        .where(eq(sessionNotes.id, id))
+        .returning();
+      return updated;
+    } catch (error) {
+      console.error("Error updating session note with engagement:", error);
+      throw error;
+    }
+  }
+
+  async getSessionNotesByEngagement(engagementId: number): Promise<SessionNote[]> {
+    try {
+      return await db
+        .select()
+        .from(sessionNotes)
+        .where(eq(sessionNotes.engagementId, engagementId))
+        .orderBy(desc(sessionNotes.createdAt));
+    } catch (error) {
+      console.error("Error getting session notes by engagement:", error);
+      throw error;
+    }
+  }
+
+  async getSessionNotesByCoachee(coacheeId: number): Promise<SessionNote[]> {
+    try {
+      return await db
+        .select()
+        .from(sessionNotes)
+        .where(eq(sessionNotes.coacheeId, coacheeId))
+        .orderBy(desc(sessionNotes.createdAt));
+    } catch (error) {
+      console.error("Error getting session notes by coachee:", error);
+      throw error;
+    }
+  }
+
+  // Engagement Analytics and Reporting
+  async getEngagementAnalytics(engagementId: number): Promise<{
+    totalSessions: number;
+    totalBillableHours: number;
+    totalRevenue: number;
+    averageSessionRating: number;
+    completedActionItems: number;
+    activeCoachees: number;
+    sessionsByMonth: { month: string; count: number }[];
+    revenueByMonth: { month: string; revenue: number }[];
+  }> {
+    try {
+      // Get basic session statistics
+      const sessionStats = await db
+        .select({
+          totalSessions: sql<number>`COUNT(${coachingSessions.id})`,
+          totalBillableHours: sql<number>`SUM(${coachingSessions.billableHours})`,
+          totalRevenue: sql<number>`SUM(${coachingSessions.billableHours} * ${coachingSessions.sessionRate})`,
+        })
+        .from(coachingSessions)
+        .where(eq(coachingSessions.engagementId, engagementId));
+
+      // Get active coachees count
+      const activeCoachees = await db
+        .select({
+          count: sql<number>`COUNT(DISTINCT ${engagementCoachees.id})`,
+        })
+        .from(engagementCoachees)
+        .where(
+          and(
+            eq(engagementCoachees.engagementId, engagementId),
+            eq(engagementCoachees.status, "active")
+          )
+        );
+
+      // Get completed action items
+      const completedActions = await db
+        .select({
+          count: sql<number>`COUNT(*)`,
+        })
+        .from(sessionNotes)
+        .where(
+          and(
+            eq(sessionNotes.engagementId, engagementId),
+            eq(sessionNotes.isAction, true),
+            eq(sessionNotes.actionCompleted, true)
+          )
+        );
+
+      // Get average session rating from feedback
+      const avgRating = await db
+        .select({
+          average: sql<number>`AVG(${sessionFeedback.overallRating})`,
+        })
+        .from(sessionFeedback)
+        .innerJoin(coachingSessions, eq(sessionFeedback.sessionId, coachingSessions.id))
+        .where(eq(coachingSessions.engagementId, engagementId));
+
+      // Get sessions by month
+      const sessionsByMonth = await db
+        .select({
+          month: sql<string>`TO_CHAR(${coachingSessions.scheduledAt}, 'YYYY-MM')`,
+          count: sql<number>`COUNT(*)`,
+        })
+        .from(coachingSessions)
+        .where(eq(coachingSessions.engagementId, engagementId))
+        .groupBy(sql`TO_CHAR(${coachingSessions.scheduledAt}, 'YYYY-MM')`)
+        .orderBy(sql`TO_CHAR(${coachingSessions.scheduledAt}, 'YYYY-MM')`);
+
+      // Get revenue by month
+      const revenueByMonth = await db
+        .select({
+          month: sql<string>`TO_CHAR(${coachingSessions.scheduledAt}, 'YYYY-MM')`,
+          revenue: sql<number>`SUM(${coachingSessions.billableHours} * ${coachingSessions.sessionRate})`,
+        })
+        .from(coachingSessions)
+        .where(eq(coachingSessions.engagementId, engagementId))
+        .groupBy(sql`TO_CHAR(${coachingSessions.scheduledAt}, 'YYYY-MM')`)
+        .orderBy(sql`TO_CHAR(${coachingSessions.scheduledAt}, 'YYYY-MM')`);
+
+      return {
+        totalSessions: sessionStats[0]?.totalSessions || 0,
+        totalBillableHours: sessionStats[0]?.totalBillableHours || 0,
+        totalRevenue: sessionStats[0]?.totalRevenue || 0,
+        averageSessionRating: avgRating[0]?.average || 0,
+        completedActionItems: completedActions[0]?.count || 0,
+        activeCoachees: activeCoachees[0]?.count || 0,
+        sessionsByMonth: sessionsByMonth || [],
+        revenueByMonth: revenueByMonth || [],
+      };
+    } catch (error) {
+      console.error("Error getting engagement analytics:", error);
+      throw error;
+    }
+  }
+
+  async getCoacheeAnalytics(coacheeId: number): Promise<{
+    totalSessions: number;
+    totalBillableHours: number;
+    averageSessionRating: number;
+    completedActionItems: number;
+    developmentGoalsProgress: number;
+    recentSessions: CoachingSession[];
+    recentNotes: SessionNote[];
+  }> {
+    try {
+      // Get basic session statistics
+      const sessionStats = await db
+        .select({
+          totalSessions: sql<number>`COUNT(${coachingSessions.id})`,
+          totalBillableHours: sql<number>`SUM(${coachingSessions.billableHours})`,
+        })
+        .from(coachingSessions)
+        .where(eq(coachingSessions.coacheeId, coacheeId));
+
+      // Get completed action items
+      const completedActions = await db
+        .select({
+          count: sql<number>`COUNT(*)`,
+        })
+        .from(sessionNotes)
+        .where(
+          and(
+            eq(sessionNotes.coacheeId, coacheeId),
+            eq(sessionNotes.isAction, true),
+            eq(sessionNotes.actionCompleted, true)
+          )
+        );
+
+      // Get average session rating from feedback
+      const avgRating = await db
+        .select({
+          average: sql<number>`AVG(${sessionFeedback.overallRating})`,
+        })
+        .from(sessionFeedback)
+        .innerJoin(coachingSessions, eq(sessionFeedback.sessionId, coachingSessions.id))
+        .where(eq(coachingSessions.coacheeId, coacheeId));
+
+      // Get recent sessions
+      const recentSessions = await db
+        .select()
+        .from(coachingSessions)
+        .where(eq(coachingSessions.coacheeId, coacheeId))
+        .orderBy(desc(coachingSessions.scheduledAt))
+        .limit(5);
+
+      // Get recent notes
+      const recentNotes = await db
+        .select()
+        .from(sessionNotes)
+        .where(eq(sessionNotes.coacheeId, coacheeId))
+        .orderBy(desc(sessionNotes.createdAt))
+        .limit(10);
+
+      return {
+        totalSessions: sessionStats[0]?.totalSessions || 0,
+        totalBillableHours: sessionStats[0]?.totalBillableHours || 0,
+        averageSessionRating: avgRating[0]?.average || 0,
+        completedActionItems: completedActions[0]?.count || 0,
+        developmentGoalsProgress: 0, // This would need to be calculated based on development goals
+        recentSessions: recentSessions || [],
+        recentNotes: recentNotes || [],
+      };
+    } catch (error) {
+      console.error("Error getting coachee analytics:", error);
       throw error;
     }
   }

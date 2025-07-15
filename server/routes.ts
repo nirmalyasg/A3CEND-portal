@@ -102,7 +102,7 @@ import {
 // Use the getFileContentFromS3 helper from s3.ts instead of implementing it here
 import { getFileContentFromS3 } from "./utils/s3";
 import { feedbackRouter } from "./routes/feedback";
-import { engagementManagementRouter } from "./routes/engagement-management";
+import engagementManagementRouter from "./routes/engagement-management";
 
 // Add testS3ContentAccess function
 async function testS3ContentAccess(
