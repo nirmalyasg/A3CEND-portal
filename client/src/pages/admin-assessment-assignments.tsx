@@ -79,6 +79,8 @@ export default AdminAssessmentsAssignments;
 
 export const AssessmentsAssignedToCoachees = ({learnerId}:{learnerId?:number}) => {
   const { user } = useAuth();
+  const isCoach = user?.userType === "coach";
+
   const { toast } = useToast();
   const [showFilters, setShowFilters] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -507,7 +509,7 @@ export const AssessmentsAssignedToCoachees = ({learnerId}:{learnerId?:number}) =
                     No assessment assignments found. Assign an assessment to see
                     it here.
                   </p>
-                  <Link to="/assessments">
+                  <Link to={isCoach?"/coach-dashboard?tab=assessments":"/assessments"}>
                     <Button className="mt-4">Go to Assessments</Button>
                   </Link>
                 </div>

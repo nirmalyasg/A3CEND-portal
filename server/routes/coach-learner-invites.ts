@@ -230,6 +230,32 @@ coachLearnerInvitesRouter.put("/:id", requireAuth, async (req, res) => {
       });
       console.log("upsertCoachLearnerAssignment", data);
 
+      // Check if this invite has engagement context
+      const message = invitedData.message || "";
+      const engagementMatch = message.match(/\[ENGAGEMENT_CONTEXT:(\d+)\]/);
+      if (engagementMatch) {
+        const engagementId = parseInt(engagementMatch[1]);
+        console.log("Found engagement context in invite:", engagementId);
+        
+        // Create engagement-coachee mapping
+        try {
+          const existingCoachee = await storage.getEngagementCoacheeByEmail(engagementId, email);
+          if (!existingCoachee) {
+            await storage.createEngagementCoachee({
+              engagementId,
+              userId: learnerId,
+              email,
+              name: name || invitedData.name,
+              role: "participant",
+              status: "active"
+            });
+            console.log("Created engagement-coachee mapping for engagement:", engagementId);
+          }
+        } catch (engagementError) {
+          console.error("Error creating engagement-coachee mapping:", engagementError);
+        }
+      }
+
       await sendInviteAcceptedEmailToCoach({
         learnerName: name,
         coachName: coach.name,

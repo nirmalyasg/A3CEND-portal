@@ -349,14 +349,14 @@ router.post("/engagements/:engagementId/coachees/invite", requireAuth, async (re
       }
     }
     
-    // Create new invite using the existing system
+    // Create new invite using the existing system with engagement context
     const invitation = await db
       .insert(coachLearnerInvites)
       .values({
         inviteId: randomUUID(),
         email,
         name,
-        message,
+        message: `${message}\n\n[ENGAGEMENT_CONTEXT:${engagementId}]`,
         coachId: engagement.coachId,
         status: "pending"
       })
