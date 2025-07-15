@@ -508,6 +508,64 @@ export default function EngagementDetailsPage() {
     }
   };
 
+  const SessionCard = ({ session }: { session: any }) => (
+    <div className="border rounded-lg p-4 hover:bg-gray-50 transition-colors">
+      <div className="flex justify-between items-start mb-2">
+        <div>
+          <h4 className="font-medium flex items-center gap-2">
+            {getSessionStatusIcon(session.status)}
+            <span className="cursor-pointer hover:text-primary transition-colors">
+              {session.title}
+            </span>
+          </h4>
+          <p className="text-sm text-muted-foreground">{session.learnerName}</p>
+        </div>
+        <Badge className={getStatusColor(session.status)}>
+          {session.status}
+        </Badge>
+      </div>
+      <div className="flex items-center gap-4 text-sm text-muted-foreground mb-3">
+        <span className="flex items-center gap-1">
+          <Calendar className="h-4 w-4" />
+          {session.scheduledDate ? format(parseISO(session.scheduledDate), 'MMM dd, yyyy HH:mm') : 'Not scheduled'}
+        </span>
+        <span className="flex items-center gap-1">
+          <Clock className="h-4 w-4" />
+          {session.duration} minutes
+        </span>
+        <span className="flex items-center gap-1">
+          <User className="h-4 w-4" />
+          {session.sessionType || 'individual'}
+        </span>
+      </div>
+      <div className="flex gap-2">
+        <Button 
+          size="sm" 
+          variant="outline" 
+          onClick={() => navigate(`/coach-dashboard?tab=sessions&session=${session.id}`)}
+        >
+          View Session
+        </Button>
+        <Button 
+          size="sm" 
+          variant="outline" 
+          onClick={() => navigate(`/session-notes/${session.id}`)}
+        >
+          Session Notes
+        </Button>
+        {session.status === 'scheduled' && (
+          <Button 
+            size="sm" 
+            variant="outline" 
+            onClick={() => navigate(`/coaching-session/${session.id}`)}
+          >
+            Join Session
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+
   // Show loading state with debugging info
   if (engagementLoading || clientLoading || coacheesLoading || sessionsLoading || invoicesLoading) {
     return (
@@ -585,6 +643,20 @@ export default function EngagementDetailsPage() {
   const totalInvoiceAmount = invoices?.reduce((sum, invoice) => sum + invoice.amount, 0) || 0;
   const completedSessions = sessions?.filter(s => s.status === 'completed').length || 0;
   const pendingSessions = sessions?.filter(s => s.status === 'scheduled').length || 0;
+  const upcomingSessions = sessions?.filter(s => s.status === 'scheduled' && new Date(s.scheduledDate) > new Date()).length || 0;
+  const pastSessions = sessions?.filter(s => s.status === 'completed' || (s.status === 'scheduled' && new Date(s.scheduledDate) < new Date())).length || 0;
+  
+  // Categorize sessions by time and status
+  const categorizedSessions = {
+    upcoming: sessions?.filter(s => s.status === 'scheduled' && new Date(s.scheduledDate) > new Date()) || [],
+    current: sessions?.filter(s => s.status === 'scheduled' && 
+      new Date(s.scheduledDate) <= new Date() && 
+      new Date(s.scheduledDate) > new Date(Date.now() - 24 * 60 * 60 * 1000)
+    ) || [],
+    past: sessions?.filter(s => s.status === 'completed' || 
+      (s.status === 'scheduled' && new Date(s.scheduledDate) < new Date(Date.now() - 24 * 60 * 60 * 1000))
+    ) || []
+  };
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-6xl">
@@ -684,39 +756,55 @@ export default function EngagementDetailsPage() {
                 <p className="text-sm text-muted-foreground">No coachees assigned to this engagement</p>
               ) : (
                 <div className="space-y-4">
-                  {coachees.map((coachee) => (
-                    <div key={coachee.id} className="border rounded-lg p-4">
-                      <div className="flex justify-between items-start mb-2">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
-                            <User className="h-5 w-5 text-primary" />
+                  {coachees.map((coachee) => {
+                    const coacheeSessions = sessions?.filter(s => s.userId === coachee.userId) || [];
+                    const completedCount = coacheeSessions.filter(s => s.status === 'completed').length;
+                    const upcomingCount = coacheeSessions.filter(s => s.status === 'scheduled' && new Date(s.scheduledDate) > new Date()).length;
+                    
+                    return (
+                      <div key={coachee.id} className="border rounded-lg p-4 hover:bg-gray-50 transition-colors">
+                        <div className="flex justify-between items-start mb-2">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
+                              <User className="h-5 w-5 text-primary" />
+                            </div>
+                            <div>
+                              <h4 className="font-medium cursor-pointer hover:text-primary transition-colors">
+                                {coachee.user?.displayName || 'Unknown User'}
+                              </h4>
+                              <p className="text-sm text-muted-foreground">{coachee.user?.email || 'No email'}</p>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-sm font-medium">
+                              {completedCount} / {coacheeSessions.length} sessions
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {upcomingCount} upcoming
+                            </p>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm mb-3">
+                          <div>
+                            <span className="text-muted-foreground">Assigned: </span>
+                            {coachee.assignedAt ? format(parseISO(coachee.assignedAt), 'MMM dd, yyyy') : 'Not specified'}
                           </div>
                           <div>
-                            <h4 className="font-medium">{coachee.user?.displayName || 'Unknown User'}</h4>
-                            <p className="text-sm text-muted-foreground">{coachee.user?.email || 'No email'}</p>
+                            <span className="text-muted-foreground">Last Session: </span>
+                            {coachee.lastSessionDate ? format(parseISO(coachee.lastSessionDate), 'MMM dd, yyyy') : 'No sessions yet'}
                           </div>
                         </div>
-                        <div className="text-right">
-                          <p className="text-sm font-medium">
-                            {coachee.completedSessions || 0} / {coachee.totalSessions || 0} sessions
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {coachee.pendingSessions || 0} pending
-                          </p>
+                        <div className="flex gap-2 mt-3">
+                          <Button size="sm" variant="outline" onClick={() => navigate(`/user-profile/${coachee.userId}`)}>
+                            View Profile
+                          </Button>
+                          <Button size="sm" variant="outline" onClick={() => navigate(`/coach-dashboard?tab=sessions&coachee=${coachee.userId}`)}>
+                            View Sessions
+                          </Button>
                         </div>
                       </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                        <div>
-                          <span className="text-muted-foreground">Assigned: </span>
-                          {coachee.assignedAt ? format(parseISO(coachee.assignedAt), 'MMM dd, yyyy') : 'Not specified'}
-                        </div>
-                        <div>
-                          <span className="text-muted-foreground">Last session: </span>
-                          {coachee.lastSessionDate ? format(parseISO(coachee.lastSessionDate), 'MMM dd, yyyy') : 'No sessions yet'}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </CardContent>
@@ -725,42 +813,74 @@ export default function EngagementDetailsPage() {
           {/* Sessions */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-xl flex items-center gap-2">
-                <Clock className="h-5 w-5" />
-                Sessions ({sessions?.length || 0})
-              </CardTitle>
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-xl flex items-center gap-2">
+                  <Clock className="h-5 w-5" />
+                  Sessions ({sessions?.length || 0})
+                </CardTitle>
+                <Button size="sm" variant="outline" onClick={() => navigate(`/coach-dashboard?tab=sessions&engagement=${engagement.id}`)}>
+                  Manage All Sessions
+                </Button>
+              </div>
             </CardHeader>
             <CardContent>
               {!sessions || sessions.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No sessions scheduled for this engagement</p>
               ) : (
-                <div className="space-y-4">
-                  {sessions.map((session) => (
-                    <div key={session.id} className="border rounded-lg p-4">
-                      <div className="flex justify-between items-start mb-2">
-                        <div>
-                          <h4 className="font-medium flex items-center gap-2">
-                            {getSessionStatusIcon(session.status)}
-                            {session.title}
-                          </h4>
-                          <p className="text-sm text-muted-foreground">{session.learnerName}</p>
-                        </div>
-                        <Badge className={getStatusColor(session.status)}>
-                          {session.status}
-                        </Badge>
-                      </div>
-                      <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                        <span className="flex items-center gap-1">
-                          <Calendar className="h-4 w-4" />
-                          {session.scheduledDate ? format(parseISO(session.scheduledDate), 'MMM dd, yyyy HH:mm') : 'Not scheduled'}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Clock className="h-4 w-4" />
-                          {session.duration} minutes
-                        </span>
+                <div className="space-y-6">
+                  {/* Upcoming Sessions */}
+                  {categorizedSessions.upcoming.length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-lg mb-3 flex items-center gap-2">
+                        <Calendar className="h-5 w-5 text-blue-600" />
+                        Upcoming Sessions ({categorizedSessions.upcoming.length})
+                      </h4>
+                      <div className="space-y-3">
+                        {categorizedSessions.upcoming.map((session) => (
+                          <SessionCard key={session.id} session={session} />
+                        ))}
                       </div>
                     </div>
-                  ))}
+                  )}
+                  
+                  {/* Current Sessions */}
+                  {categorizedSessions.current.length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-lg mb-3 flex items-center gap-2">
+                        <Activity className="h-5 w-5 text-green-600" />
+                        Current Sessions ({categorizedSessions.current.length})
+                      </h4>
+                      <div className="space-y-3">
+                        {categorizedSessions.current.map((session) => (
+                          <SessionCard key={session.id} session={session} />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  
+                  {/* Past Sessions */}
+                  {categorizedSessions.past.length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-lg mb-3 flex items-center gap-2">
+                        <CheckCircle className="h-5 w-5 text-gray-600" />
+                        Past Sessions ({categorizedSessions.past.length})
+                      </h4>
+                      <div className="space-y-3">
+                        {categorizedSessions.past.slice(0, 5).map((session) => (
+                          <SessionCard key={session.id} session={session} />
+                        ))}
+                        {categorizedSessions.past.length > 5 && (
+                          <Button 
+                            size="sm" 
+                            variant="ghost" 
+                            onClick={() => navigate(`/coach-dashboard?tab=sessions&engagement=${engagement.id}&filter=past`)}
+                          >
+                            View All {categorizedSessions.past.length} Past Sessions
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </CardContent>
@@ -825,12 +945,20 @@ export default function EngagementDetailsPage() {
                 <span className="font-medium">{sessions?.length || 0}</span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-sm text-muted-foreground">Completed Sessions</span>
-                <span className="font-medium">{completedSessions}</span>
+                <span className="text-sm text-muted-foreground">Upcoming Sessions</span>
+                <span className="font-medium text-blue-600">{categorizedSessions.upcoming.length}</span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-sm text-muted-foreground">Pending Sessions</span>
-                <span className="font-medium">{pendingSessions}</span>
+                <span className="text-sm text-muted-foreground">Current Sessions</span>
+                <span className="font-medium text-green-600">{categorizedSessions.current.length}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-muted-foreground">Completed Sessions</span>
+                <span className="font-medium text-gray-600">{completedSessions}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-muted-foreground">Past Sessions</span>
+                <span className="font-medium text-gray-600">{categorizedSessions.past.length}</span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-sm text-muted-foreground">Total Revenue</span>
@@ -840,6 +968,51 @@ export default function EngagementDetailsPage() {
                 <span className="text-sm text-muted-foreground">Total Invoices</span>
                 <span className="font-medium">{invoices?.length || 0}</span>
               </div>
+            </CardContent>
+          </Card>
+
+          {/* Quick Actions */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Quick Actions</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <Button 
+                size="sm" 
+                variant="outline" 
+                className="w-full justify-start"
+                onClick={() => navigate(`/coach-dashboard?tab=sessions&engagement=${engagement.id}`)}
+              >
+                <Clock className="h-4 w-4 mr-2" />
+                Manage Sessions
+              </Button>
+              <Button 
+                size="sm" 
+                variant="outline" 
+                className="w-full justify-start"
+                onClick={() => navigate(`/coach-dashboard?tab=notes&engagement=${engagement.id}`)}
+              >
+                <FileText className="h-4 w-4 mr-2" />
+                Session Notes
+              </Button>
+              <Button 
+                size="sm" 
+                variant="outline" 
+                className="w-full justify-start"
+                onClick={() => navigate(`/invoices?engagement=${engagement.id}`)}
+              >
+                <DollarSign className="h-4 w-4 mr-2" />
+                View Invoices
+              </Button>
+              <Button 
+                size="sm" 
+                variant="outline" 
+                className="w-full justify-start"
+                onClick={() => navigate(`/coach-dashboard?tab=analytics&engagement=${engagement.id}`)}
+              >
+                <Activity className="h-4 w-4 mr-2" />
+                Analytics
+              </Button>
             </CardContent>
           </Card>
 
