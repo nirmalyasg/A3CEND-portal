@@ -461,6 +461,11 @@ export default function EngagementDetailsPage() {
         if (!response.ok) {
           const errorText = await response.text();
           console.error(`[Invoices] Error response:`, errorText);
+          // Don't throw error for 401, just return empty array
+          if (response.status === 401) {
+            console.log(`[Invoices] Authentication failed, returning empty array`);
+            return [];
+          }
           throw new Error('Failed to fetch engagement invoices');
         }
         
@@ -477,10 +482,12 @@ export default function EngagementDetailsPage() {
         return result.data || result || [];
       } catch (error) {
         console.error(`[Invoices] Fetch error:`, error);
-        throw error;
+        // Return empty array on error to avoid breaking the UI
+        return [];
       }
     },
     enabled: !!user && !!id,
+    retry: false, // Don't retry on authentication errors
   });
 
   const getStatusColor = (status: string) => {
@@ -640,7 +647,7 @@ export default function EngagementDetailsPage() {
     );
   }
 
-  const totalInvoiceAmount = invoices?.reduce((sum, invoice) => sum + invoice.amount, 0) || 0;
+  const totalInvoiceAmount = invoices?.reduce((sum, invoice) => sum + (invoice.amount / 100), 0) || 0;
   const completedSessions = sessions?.filter(s => s.status === 'completed').length || 0;
   const pendingSessions = sessions?.filter(s => s.status === 'scheduled').length || 0;
   const upcomingSessions = sessions?.filter(s => s.status === 'scheduled' && new Date(s.scheduledDate) > new Date()).length || 0;
@@ -895,8 +902,17 @@ export default function EngagementDetailsPage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
+              {invoicesError && (
+                <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg mb-4">
+                  <p className="text-sm text-yellow-800">
+                    Unable to load invoices. Please check your authentication or try refreshing the page.
+                  </p>
+                </div>
+              )}
               {!invoices || invoices.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No invoices for this engagement</p>
+                <p className="text-sm text-muted-foreground">
+                  {invoicesError ? 'Unable to load invoices' : 'No invoices for this engagement'}
+                </p>
               ) : (
                 <div className="space-y-4">
                   {invoices.map((invoice) => (
@@ -913,7 +929,7 @@ export default function EngagementDetailsPage() {
                       <div className="flex items-center gap-4 text-sm text-muted-foreground">
                         <span className="flex items-center gap-1">
                           <DollarSign className="h-4 w-4" />
-                          {invoice.amount.toFixed(2)} {invoice.currency}
+                          {(invoice.amount / 100).toFixed(2)} {invoice.currency}
                         </span>
                         <span className="flex items-center gap-1">
                           <Calendar className="h-4 w-4" />
