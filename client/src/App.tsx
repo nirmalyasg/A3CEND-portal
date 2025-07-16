@@ -12,6 +12,7 @@ import { AuthProvider } from "@/hooks/use-auth";
 import { StrictMode, Suspense } from "react";
 import React from "react";
 import { Loader2 } from "lucide-react";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 // Loader component for suspense fallback
 const LoadingFallback = () => (
@@ -285,7 +286,7 @@ function AppRoutes() {
         path="/assessments/report/:reportId"
         element={
           <ProtectedRoute>
-            <AssessmentReportPage/>
+            <AssessmentReportPage />
           </ProtectedRoute>
         }
       />
@@ -414,7 +415,7 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <LearnerProtectedRoute>
-            <NotesAndActionsPage />
+              <NotesAndActionsPage />
             </LearnerProtectedRoute>
           </ProtectedRoute>
         }
@@ -1019,24 +1020,25 @@ class ErrorBoundary extends React.Component<
 }
 import { ThemeProvider } from "@/components/theme-provider";
 
-
 function App() {
   return (
     <StrictMode>
-      <ThemeProvider defaultTheme="light" storageKey="vite-ui-theme">
-        <QueryClientProvider client={queryClient}>
-          <Router>
-            <ErrorBoundary>
-              <AuthProvider>
-                <Suspense fallback={<LoadingFallback />}>
-                  <AppRoutes />
-                </Suspense>
-                <Toaster />
-              </AuthProvider>
-            </ErrorBoundary>
-          </Router>
-        </QueryClientProvider>
-      </ThemeProvider>
+      <TooltipProvider>
+        <ThemeProvider defaultTheme="light" storageKey="vite-ui-theme">
+          <QueryClientProvider client={queryClient}>
+            <Router>
+              <ErrorBoundary>
+                <AuthProvider>
+                  <Suspense fallback={<LoadingFallback />}>
+                    <AppRoutes />
+                  </Suspense>
+                  <Toaster />
+                </AuthProvider>
+              </ErrorBoundary>
+            </Router>
+          </QueryClientProvider>
+        </ThemeProvider>
+      </TooltipProvider>
     </StrictMode>
   );
 }

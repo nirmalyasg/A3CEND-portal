@@ -15,7 +15,7 @@ import { eq, sql } from "drizzle-orm";
 import { getBaseUrl } from "../utils/url-helper";
 import {
   sendAssessmentAssignedEmailToCoachee,
-  sendReportSharedEmailToCoach,
+  sendReportSharedEmailToCoach,sendAssessmentCompletedEmailToCoach
 } from "../utils/email";
 
 export const assessment360Router = Router();
@@ -2057,7 +2057,18 @@ assessment360Router.post(
 
       // Submit the response
       const response = await storage.submitAssessmentResponse(responseData);
-
+      const assignedByUser = assignment?.assignedByUser;
+      console.log("assignment", JSON.stringify(assignment, null, 2));
+      if (assignedByUser?.userType === "coach") {
+        const assessmentLink = `${getBaseUrl()}/coach-dashboard?tab=assessments`;
+        await sendAssessmentCompletedEmailToCoach(
+          req.user?.displayName,
+          assignedByUser?.displayName,
+          assignedByUser?.email,
+          assessmentLink,
+          assignment?.assessment?.title||''
+        );
+      }
       console.log(
         `[360 Router] Self-assessment submitted successfully for assignment ${assignmentId}`,
       );

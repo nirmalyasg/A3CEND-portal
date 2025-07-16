@@ -328,6 +328,7 @@ export default function ExternalAssessmentHandler({
     // Pass assessment details as query parameters to help pre-fill the upload form
     const params = new URLSearchParams();
     params.append('assessmentId', assessmentId.toString());
+    params.append('assignmentId', assignmentId.toString());
     params.append('assessmentTitle', title || 'External Assessment');
     params.append('documentType', 'assessment');
     params.append('source', 'external');

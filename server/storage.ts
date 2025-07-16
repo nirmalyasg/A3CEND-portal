@@ -316,6 +316,13 @@ export interface IStorage {
       assignedByUser?: User;
     })[]
   >;
+  getAssessmentAssignmentByAssessmentIdAndUserId(assessmentId: number,userId:Number): Promise<
+    (AssessmentAssignment & {
+      assessment?: Assessment;
+      assignedToUser?: User;
+      assignedByUser?: User;
+    })[]
+  >;
   getAssessmentAssignmentsByAssessmentId(assessmentId: number): Promise<
     (AssessmentAssignment & {
       assessment?: Assessment;
@@ -715,8 +722,11 @@ export interface IStorage {
 
   // Document Management
   createUserDocument(document: Omit<UserDocument, "id">): Promise<UserDocument>;
+  updateUserDocument(document: Omit<Partial<UserDocument>, "id">): Promise<UserDocument>;
+  
   getUserDocument(id: number): Promise<UserDocument | undefined>;
   getUserDocuments(userId: number): Promise<UserDocument[]>;
+  
   deleteUserDocument(id: number): Promise<void>;
 
   // User Skills Management
@@ -3676,6 +3686,34 @@ GROUP BY u.id
     try {
       return db.query.assessmentAssignments.findMany({
         where: eq(assessmentAssignments.assessmentId, assessmentId),
+        with: {
+          assessment: true,
+          assignedToUser: true,
+          assignedByUser: true,
+        },
+        orderBy: desc(assessmentAssignments.createdAt),
+      });
+    } catch (error) {
+      console.error(
+        `Error getting assignments for assessment ${assessmentId}:`,
+        error,
+      );
+      throw error;
+    }
+  }
+
+  async getAssessmentAssignmentByAssessmentIdAndUserId(assessmentId: number,userId:number): Promise<
+    (AssessmentAssignment & {
+      assessment?: Assessment;
+      assignedToUser?: User;
+      assignedByUser?: User;
+    })[]
+  > {
+    try {
+      return db.query.assessmentAssignments.findMany({
+        where: and(eq(assessmentAssignments.assessmentId, assessmentId),
+                   eq(assessmentAssignments.userId, userId)
+                  ),
         with: {
           assessment: true,
           assignedToUser: true,
@@ -8215,6 +8253,15 @@ Format your response as a structured JSON with the following fields:
       .values(document)
       .returning();
     return created;
+  }
+  async updateUserDocument(
+    document: Omit<Partial<UserDocument>, "id">,
+  ): Promise<UserDocument> {
+    const [updated] = await db
+      .update(userDocuments)
+      .values(document)
+      .returning();
+    return updated;
   }
 
   async getUserDocument(id: number): Promise<UserDocument | undefined> {

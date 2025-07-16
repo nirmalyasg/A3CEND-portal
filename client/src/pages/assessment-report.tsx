@@ -88,10 +88,27 @@ const AssessmentReportPage: React.FC = () => {
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["/api/assessment-reports", reportId],
-    queryFn: () =>
-      apiRequest<{ success: boolean; data: AssessmentReport }>(
-        `/api/assessment-reports/${reportId}`,
-      ),
+    // queryFn: () =>
+    //   apiRequest<{ success: boolean; data: AssessmentReport }>(
+    //     `/api/assessment-reports/${reportId}`,
+    //   ),
+    queryFn: async (): Promise<{ success: boolean; data: AssessmentReport }> => {
+      const response = await fetch(`/api/assessment-reports/${reportId}`, {
+        method: 'GET',
+        credentials: 'include', // optional, based on your setup
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      const json = await response.json();
+
+      if (!response.ok) {
+        throw new Error(json?.message || 'Failed to fetch assessment report');
+      }
+
+      return json;
+    },
     enabled: !isNaN(reportId),
   });
 
@@ -116,7 +133,7 @@ const AssessmentReportPage: React.FC = () => {
             : "Could not load the assessment report. Please try again later."}
         </p>
         <Button
-           className="flex items-center space-x-2"
+           className="flex items-center space-x-2 mt-2"
           onClick={() => navigate(-1)}
         >
           <>

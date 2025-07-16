@@ -94,7 +94,7 @@ export const users = pgTable("users", {
   resetTokenExpiry: timestamp("reset_token_expiry"),
   passwordChangeRequired: boolean("password_change_required").default(false),
   lastLoginAt: timestamp("last_login_at"),
-    lastSessionReminderSent: timestamp("last_session_reminder_sent"),
+  lastSessionReminderSent: timestamp("last_session_reminder_sent"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
 });
@@ -473,6 +473,10 @@ export const userDocuments = pgTable("user_documents", {
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
+  isShared: boolean("is_shared").default(false),
+  assessmentAssignmentId: integer("assessment_assignment_id").references(
+    () => assessmentAssignments.id,
+  ),
 });
 
 // Assignments and submissions
@@ -824,9 +828,13 @@ export const coachingSessions = pgTable("coaching_sessions", {
   coachId: integer("coach_id").notNull(),
   userId: integer("user_id").notNull(),
   // Link to engagement for better organization
-  engagementId: integer("engagement_id").references(() => engagements.id, { onDelete: "cascade" }),
+  engagementId: integer("engagement_id").references(() => engagements.id, {
+    onDelete: "cascade",
+  }),
   // Link to specific coachee within engagement
-  coacheeId: integer("coachee_id").references(() => engagementCoachees.id, { onDelete: "cascade" }),
+  coacheeId: integer("coachee_id").references(() => engagementCoachees.id, {
+    onDelete: "cascade",
+  }),
   scheduledAt: timestamp("scheduled_at").notNull(),
   duration: integer("duration").notNull(),
   status: text("status").notNull(),
@@ -913,8 +921,12 @@ export const sessionNotes = pgTable("session_notes", {
   learnerId: integer("learner_id").references(() => users.id),
   goalId: integer("goal_id").references(() => developmentGoals.id),
   // Enhanced engagement linkage
-  engagementId: integer("engagement_id").references(() => engagements.id, { onDelete: "cascade" }),
-  coacheeId: integer("coachee_id").references(() => engagementCoachees.id, { onDelete: "cascade" }),
+  engagementId: integer("engagement_id").references(() => engagements.id, {
+    onDelete: "cascade",
+  }),
+  coacheeId: integer("coachee_id").references(() => engagementCoachees.id, {
+    onDelete: "cascade",
+  }),
   content: text("content").notNull(),
   noteType: text("note_type").default("note"), // 'note', 'key_point', 'action_item', 'feedback', 'goal', 'progress', 'action_plan', 'review'
   progressStage: integer("progress_stage").default(1), // Tracks which stage of the coaching process this note belongs to (1-5)
@@ -1147,10 +1159,13 @@ export const engagements = pgTable("engagements", {
     .notNull()
     .references(() => coaches.id, { onDelete: "cascade" }),
   clientType: text("client_type").notNull().$type<"company" | "individual">(), // 'company' or 'individual'
-  clientCompanyId: integer("client_company_id")
-    .references(() => clientCompanies.id, { onDelete: "cascade" }),
-  clientUserId: integer("client_user_id")
-    .references(() => users.id, { onDelete: "cascade" }),
+  clientCompanyId: integer("client_company_id").references(
+    () => clientCompanies.id,
+    { onDelete: "cascade" },
+  ),
+  clientUserId: integer("client_user_id").references(() => users.id, {
+    onDelete: "cascade",
+  }),
   title: text("title").notNull(),
   description: text("description"),
   type: text("type").notNull(), // 'individual', 'group', 'corporate_training', 'consulting'
@@ -1160,7 +1175,9 @@ export const engagements = pgTable("engagements", {
   // Enhanced offering details
   offeringType: text("offering_type").default("coaching"), // 'coaching', 'mentoring', 'consulting', 'workshop', 'training'
   billingCycle: text("billing_cycle").default("monthly"), // 'hourly', 'per_session', 'monthly', 'quarterly', 'annually', 'project_based'
-  invoiceFrequency: text("invoice_frequency").default("monthly").$type<"per_session" | "monthly" | "quarterly" | "on_completion">(),
+  invoiceFrequency: text("invoice_frequency")
+    .default("monthly")
+    .$type<"per_session" | "monthly" | "quarterly" | "on_completion">(),
   rateStructure: jsonb("rate_structure").$type<{
     hourlyRate?: number;
     sessionRate?: number;
@@ -1192,7 +1209,7 @@ export const engagements = pgTable("engagements", {
       description: string;
       dueDate: string;
       amount: number;
-      status: 'pending' | 'completed' | 'overdue';
+      status: "pending" | "completed" | "overdue";
     }[];
   }>(),
   financialInfo: jsonb("financial_info").$type<{
@@ -1255,13 +1272,17 @@ export const engagementInvoices = pgTable("engagement_invoices", {
   periodEnd: timestamp("period_end"),
   recipientEmail: text("recipient_email").notNull(),
   recipientName: text("recipient_name").notNull(),
-  recipientType: text("recipient_type").notNull().$type<"company_contact" | "individual_client">(),
-  lineItems: jsonb("line_items").$type<{
-    description: string;
-    quantity: number;
-    rate: number;
-    amount: number;
-  }[]>(),
+  recipientType: text("recipient_type")
+    .notNull()
+    .$type<"company_contact" | "individual_client">(),
+  lineItems: jsonb("line_items").$type<
+    {
+      description: string;
+      quantity: number;
+      rate: number;
+      amount: number;
+    }[]
+  >(),
   notes: text("notes"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
@@ -1992,9 +2013,12 @@ export const coachesRelations = relations(coaches, ({ one, many }) => ({
 }));
 
 // Engagement Relations
-export const clientCompaniesRelations = relations(clientCompanies, ({ many }) => ({
-  engagements: many(engagements),
-}));
+export const clientCompaniesRelations = relations(
+  clientCompanies,
+  ({ many }) => ({
+    engagements: many(engagements),
+  }),
+);
 
 export const engagementsRelations = relations(engagements, ({ one, many }) => ({
   coach: one(coaches, {
@@ -2011,25 +2035,31 @@ export const engagementsRelations = relations(engagements, ({ one, many }) => ({
   notes: many(sessionNotes),
 }));
 
-export const engagementCoacheesRelations = relations(engagementCoachees, ({ one, many }) => ({
-  engagement: one(engagements, {
-    fields: [engagementCoachees.engagementId],
-    references: [engagements.id],
+export const engagementCoacheesRelations = relations(
+  engagementCoachees,
+  ({ one, many }) => ({
+    engagement: one(engagements, {
+      fields: [engagementCoachees.engagementId],
+      references: [engagements.id],
+    }),
+    user: one(users, {
+      fields: [engagementCoachees.userId],
+      references: [users.id],
+    }),
+    sessions: many(coachingSessions),
+    notes: many(sessionNotes),
   }),
-  user: one(users, {
-    fields: [engagementCoachees.userId],
-    references: [users.id],
-  }),
-  sessions: many(coachingSessions),
-  notes: many(sessionNotes),
-}));
+);
 
-export const engagementInvoicesRelations = relations(engagementInvoices, ({ one }) => ({
-  engagement: one(engagements, {
-    fields: [engagementInvoices.engagementId],
-    references: [engagements.id],
+export const engagementInvoicesRelations = relations(
+  engagementInvoices,
+  ({ one }) => ({
+    engagement: one(engagements, {
+      fields: [engagementInvoices.engagementId],
+      references: [engagements.id],
+    }),
   }),
-}));
+);
 
 export const coachLearnerAssignmentsRelations = relations(
   coachLearnerAssignments,
@@ -2485,10 +2515,16 @@ export const insertCoachingSessionSchema = createInsertSchema(
   embeddedView: z.boolean().default(false),
   // Enhanced billing and engagement fields
   billableHours: z.number().optional(),
-  billingStatus: z.enum(["pending", "billed", "paid", "disputed", "not_billable"]).default("pending"),
+  billingStatus: z
+    .enum(["pending", "billed", "paid", "disputed", "not_billable"])
+    .default("pending"),
   sessionRate: z.number().optional(),
-  billingCategory: z.enum(["session_prep", "session_delivery", "follow_up", "admin"]).default("session_delivery"),
-  sessionType: z.enum(["individual", "group", "workshop", "assessment", "review"]).default("individual"),
+  billingCategory: z
+    .enum(["session_prep", "session_delivery", "follow_up", "admin"])
+    .default("session_delivery"),
+  sessionType: z
+    .enum(["individual", "group", "workshop", "assessment", "review"])
+    .default("individual"),
 });
 export const insertSessionFeedbackSchema = createInsertSchema(
   sessionFeedback,
@@ -2534,7 +2570,9 @@ export const insertSessionNoteSchema = createInsertSchema(sessionNotes).extend({
     .union([z.string().url("Must be a valid URL"), z.literal("")])
     .optional(),
   // Enhanced billing and engagement fields
-  billingCategory: z.enum(["session_prep", "session_delivery", "follow_up", "admin"]).default("session_delivery"),
+  billingCategory: z
+    .enum(["session_prep", "session_delivery", "follow_up", "admin"])
+    .default("session_delivery"),
   billableTime: z.number().optional(),
   priority: z.enum(["low", "medium", "high", "urgent"]).default("medium"),
   tags: z.array(z.string()).default([]),
@@ -2605,32 +2643,42 @@ export const insertCoachLearnerAssignmentSchema = createInsertSchema(
 });
 
 // Engagement Insert Schemas
-export const insertClientCompanySchema = createInsertSchema(clientCompanies).extend({
+export const insertClientCompanySchema = createInsertSchema(
+  clientCompanies,
+).extend({
   name: z.string().min(1, "Company name is required"),
   description: z.string().optional(),
   industry: z.string().optional(),
   website: z.string().url("Must be a valid URL").optional().or(z.literal("")),
-  address: z.object({
-    street: z.string(),
-    city: z.string(),
-    state: z.string(),
-    country: z.string(),
-    zipCode: z.string(),
-  }).optional().nullable(),
-  contactInfo: z.object({
-    primaryContact: z.object({
-      name: z.string(),
-      email: z.string().email(),
-      phone: z.string(),
-      title: z.string(),
-    }),
-    billingContact: z.object({
-      name: z.string(),
-      email: z.string().email(),
-      phone: z.string(),
-      title: z.string(),
-    }).optional(),
-  }).optional().nullable(),
+  address: z
+    .object({
+      street: z.string(),
+      city: z.string(),
+      state: z.string(),
+      country: z.string(),
+      zipCode: z.string(),
+    })
+    .optional()
+    .nullable(),
+  contactInfo: z
+    .object({
+      primaryContact: z.object({
+        name: z.string(),
+        email: z.string().email(),
+        phone: z.string(),
+        title: z.string(),
+      }),
+      billingContact: z
+        .object({
+          name: z.string(),
+          email: z.string().email(),
+          phone: z.string(),
+          title: z.string(),
+        })
+        .optional(),
+    })
+    .optional()
+    .nullable(),
   status: z.enum(["active", "inactive", "suspended"]).default("active"),
 });
 
@@ -2650,59 +2698,94 @@ export const insertEngagementSchema = createInsertSchema(engagements).extend({
   clientUserId: z.number().optional(),
   title: z.string().min(1, "Engagement title is required"),
   description: z.string().optional(),
-  offeringType: z.enum(["coaching", "mentoring", "consulting", "workshop", "training"]).default("coaching"),
-  billingCycle: z.enum(["hourly", "per_session", "monthly", "quarterly", "annually", "project_based"]).default("monthly"),
-  invoiceFrequency: z.enum(["per_session", "monthly", "quarterly", "on_completion"]).default("monthly"),
-  rateStructure: z.object({
-    hourlyRate: z.number().optional(),
-    sessionRate: z.number().optional(),
-    packageRate: z.number().optional(),
-    customPricing: z.array(z.object({
-      description: z.string(),
-      amount: z.number(),
-    })).optional(),
-  }).optional(),
+  offeringType: z
+    .enum(["coaching", "mentoring", "consulting", "workshop", "training"])
+    .default("coaching"),
+  billingCycle: z
+    .enum([
+      "hourly",
+      "per_session",
+      "monthly",
+      "quarterly",
+      "annually",
+      "project_based",
+    ])
+    .default("monthly"),
+  invoiceFrequency: z
+    .enum(["per_session", "monthly", "quarterly", "on_completion"])
+    .default("monthly"),
+  rateStructure: z
+    .object({
+      hourlyRate: z.number().optional(),
+      sessionRate: z.number().optional(),
+      packageRate: z.number().optional(),
+      customPricing: z
+        .array(
+          z.object({
+            description: z.string(),
+            amount: z.number(),
+          }),
+        )
+        .optional(),
+    })
+    .optional(),
   autoRenewal: z.boolean().default(false),
-  contractTerms: z.object({
-    cancellationPolicy: z.string().optional(),
-    paymentTerms: z.string().optional(),
-    renewalTerms: z.string().optional(),
-    terminationClause: z.string().optional(),
-    confidentialityClause: z.string().optional(),
-    ipOwnership: z.string().optional(),
-  }).optional(),
-  type: z.enum(["individual", "group", "corporate_training", "consulting"]).optional(),
-  status: z.enum(["active", "completed", "paused", "cancelled"]).default("active"),
+  contractTerms: z
+    .object({
+      cancellationPolicy: z.string().optional(),
+      paymentTerms: z.string().optional(),
+      renewalTerms: z.string().optional(),
+      terminationClause: z.string().optional(),
+      confidentialityClause: z.string().optional(),
+      ipOwnership: z.string().optional(),
+    })
+    .optional(),
+  type: z
+    .enum(["individual", "group", "corporate_training", "consulting"])
+    .optional(),
+  status: z
+    .enum(["active", "completed", "paused", "cancelled"])
+    .default("active"),
   startDate: z.coerce.date(),
   endDate: z.coerce.date().optional(),
-  contractDetails: z.object({
-    totalSessions: z.number().min(1),
-    sessionDuration: z.number().min(15),
-    sessionFrequency: z.enum(["weekly", "biweekly", "monthly", "custom"]),
-    totalAmount: z.number().min(0),
-    currency: z.string().default("USD"),
-    paymentTerms: z.string(),
-    deliverables: z.array(z.string()),
-    milestones: z.array(z.object({
-      name: z.string(),
-      description: z.string(),
-      dueDate: z.string(),
-      amount: z.number(),
-      status: z.enum(["pending", "completed", "overdue"]).default("pending"),
-    })),
-  }).optional(),
-  financialInfo: z.object({
-    totalRevenue: z.number().default(0),
-    totalExpenses: z.number().default(0),
-    invoicesSent: z.number().default(0),
-    invoicesPaid: z.number().default(0),
-    outstandingAmount: z.number().default(0),
-    profitMargin: z.number().default(0),
-  }).optional(),
+  contractDetails: z
+    .object({
+      totalSessions: z.number().min(1),
+      sessionDuration: z.number().min(15),
+      sessionFrequency: z.enum(["weekly", "biweekly", "monthly", "custom"]),
+      totalAmount: z.number().min(0),
+      currency: z.string().default("USD"),
+      paymentTerms: z.string(),
+      deliverables: z.array(z.string()),
+      milestones: z.array(
+        z.object({
+          name: z.string(),
+          description: z.string(),
+          dueDate: z.string(),
+          amount: z.number(),
+          status: z
+            .enum(["pending", "completed", "overdue"])
+            .default("pending"),
+        }),
+      ),
+    })
+    .optional(),
+  financialInfo: z
+    .object({
+      totalRevenue: z.number().default(0),
+      totalExpenses: z.number().default(0),
+      invoicesSent: z.number().default(0),
+      invoicesPaid: z.number().default(0),
+      outstandingAmount: z.number().default(0),
+      profitMargin: z.number().default(0),
+    })
+    .optional(),
   notes: z.string().optional(),
 });
 
-export const insertEngagementCoacheeSchema = createInsertSchema(engagementCoachees).extend({
+export const insertEngagementCoacheeSchema = createInsertSchema(
+  engagementCoachees,
+).extend({
   engagementId: z.number(),
   userId: z.number(),
   role: z.enum(["participant", "lead", "sponsor"]).optional(),
@@ -2710,13 +2793,17 @@ export const insertEngagementCoacheeSchema = createInsertSchema(engagementCoache
   notes: z.string().optional(),
 });
 
-export const insertEngagementInvoiceSchema = createInsertSchema(engagementInvoices).extend({
+export const insertEngagementInvoiceSchema = createInsertSchema(
+  engagementInvoices,
+).extend({
   engagementId: z.number(),
   invoiceNumber: z.string().min(1, "Invoice number is required"),
   description: z.string().optional(),
   amount: z.number().min(0),
   currency: z.string().default("USD"),
-  status: z.enum(["draft", "sent", "paid", "overdue", "cancelled"]).default("draft"),
+  status: z
+    .enum(["draft", "sent", "paid", "overdue", "cancelled"])
+    .default("draft"),
   issueDate: z.coerce.date(),
   dueDate: z.coerce.date(),
   paidDate: z.coerce.date().optional(),
@@ -2725,12 +2812,16 @@ export const insertEngagementInvoiceSchema = createInsertSchema(engagementInvoic
   recipientEmail: z.string().email("Valid email is required"),
   recipientName: z.string().min(1, "Recipient name is required"),
   recipientType: z.enum(["company_contact", "individual_client"]),
-  lineItems: z.array(z.object({
-    description: z.string(),
-    quantity: z.number(),
-    rate: z.number(),
-    amount: z.number(),
-  })).optional(),
+  lineItems: z
+    .array(
+      z.object({
+        description: z.string(),
+        quantity: z.number(),
+        rate: z.number(),
+        amount: z.number(),
+      }),
+    )
+    .optional(),
   notes: z.string().optional(),
 });
 
@@ -2748,8 +2839,12 @@ export type InsertCoachLearnerAssignment = z.infer<
 // Engagement Insert Types
 export type InsertClientCompany = z.infer<typeof insertClientCompanySchema>;
 export type InsertEngagement = z.infer<typeof insertEngagementSchema>;
-export type InsertEngagementCoachee = z.infer<typeof insertEngagementCoacheeSchema>;
-export type InsertEngagementInvoice = z.infer<typeof insertEngagementInvoiceSchema>;
+export type InsertEngagementCoachee = z.infer<
+  typeof insertEngagementCoacheeSchema
+>;
+export type InsertEngagementInvoice = z.infer<
+  typeof insertEngagementInvoiceSchema
+>;
 
 export const insertHrmsProfileSchema = createInsertSchema(hrmsProfiles);
 export const insertTmsProfileSchema = createInsertSchema(tmsProfiles);
@@ -3049,5 +3144,5 @@ export const insertAssessmentReportSchema = createInsertSchema(
     comments: z.array(z.string()).optional(),
   }),
 });
-export const updateAssessmentReportSchema = insertAssessmentReportSchema.partial();
-
+export const updateAssessmentReportSchema =
+  insertAssessmentReportSchema.partial();
