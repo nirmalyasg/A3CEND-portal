@@ -334,6 +334,19 @@ export default function EngagementManagement() {
         <p className="text-muted-foreground">
           Manage client companies, engagements, and coachee relationships
         </p>
+        <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+          <h3 className="font-medium text-blue-900 mb-2">New to engagement setup?</h3>
+          <p className="text-sm text-blue-700 mb-3">
+            Try our guided setup flow to create your first engagement step by step
+          </p>
+          <Button 
+            onClick={() => window.location.href = '/coach/engagement-setup'}
+            className="bg-blue-600 hover:bg-blue-700"
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            Start Setup Flow
+          </Button>
+        </div>
       </div>
 
       <Tabs value={selectedTab} onValueChange={setSelectedTab}>
@@ -360,20 +373,29 @@ export default function EngagementManagement() {
                 Filter
               </Button>
             </div>
-            <Dialog open={showClientDialog} onOpenChange={setShowClientDialog}>
-              <DialogTrigger asChild>
-                <Button>
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Client
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-2xl">
-                <DialogHeader>
-                  <DialogTitle>Add New Client Company</DialogTitle>
-                </DialogHeader>
-                <ClientForm onSubmit={createClientMutation.mutate} />
-              </DialogContent>
-            </Dialog>
+            <div className="flex gap-2">
+              <Button 
+                variant="outline"
+                onClick={() => window.location.href = '/coach/engagement-setup'}
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Quick Setup Flow
+              </Button>
+              <Dialog open={showClientDialog} onOpenChange={setShowClientDialog}>
+                <DialogTrigger asChild>
+                  <Button>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Client
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-2xl">
+                  <DialogHeader>
+                    <DialogTitle>Add New Client Company</DialogTitle>
+                  </DialogHeader>
+                  <ClientForm onSubmit={createClientMutation.mutate} />
+                </DialogContent>
+              </Dialog>
+            </div>
           </div>
 
           {clientsLoading ? (

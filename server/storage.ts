@@ -9766,8 +9766,8 @@ Format your response as a structured JSON with the following fields:
         .where(
           and(
             eq(coachingSessions.engagementId, engagementId),
-            period.start ? sql`${coachingSessions.scheduledStartTime} >= ${period.start}` : undefined,
-            period.end ? sql`${coachingSessions.scheduledStartTime} <= ${period.end}` : undefined
+            period.start ? sql`${coachingSessions.scheduledAt} >= ${period.start}` : undefined,
+            period.end ? sql`${coachingSessions.scheduledAt} <= ${period.end}` : undefined
           )
         );
 

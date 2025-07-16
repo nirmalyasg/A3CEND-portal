@@ -113,6 +113,7 @@ import TestCalendarPage from "@/pages/test-calendar-page";
 import AdminDashboard from "@/pages/admin/admin-dashboard";
 import AdminEngagementManagement from "@/pages/admin/engagement-management";
 import AdminAssessmentsAssignments from "@/pages/admin-assessment-assignments";
+import EngagementSetupFlow from "@/pages/EngagementSetupFlow";
 import ChrysleysAssessmentStatus from "@/pages/chryselys-assessment-status";
 import Admin360AssessmentStatus from "@/pages/admin-360-assessment-status";
 import { SessionFeedback } from "@/pages/Feedback";
@@ -590,6 +591,16 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <CoachingProfilePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/coach/engagement-setup"
+        element={
+          <ProtectedRoute>
+            <CoachProtectedRoute>
+              <EngagementSetupFlow />
+            </CoachProtectedRoute>
           </ProtectedRoute>
         }
       />
