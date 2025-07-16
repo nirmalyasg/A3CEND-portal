@@ -226,7 +226,7 @@ export const AddActionNoteButton = ({ learnerId }: { learnerId?: number }) => {
     },
   });
 
-  const saveNote = () => {
+  const saveNote = (templateId?: number, templateData?: any) => {
     if (!noteContent.trim()) {
       toast({
         title: "Cannot save empty note",
@@ -278,6 +278,14 @@ export const AddActionNoteButton = ({ learnerId }: { learnerId?: number }) => {
       // goalId: selectedGoal,
     };
 
+    // Add template metadata if provided
+    if (templateId) {
+      newNote.templateId = templateId;
+    }
+    if (templateData) {
+      newNote.templateData = templateData;
+    }
+
     // Add progress stage if selected (and not "none")
     if (progressStage && progressStage !== "none") {
       newNote.progressStage = progressStage;
@@ -298,8 +306,8 @@ export const AddActionNoteButton = ({ learnerId }: { learnerId?: number }) => {
 
     createNoteMutation.mutate(newNote);
   };
-  const handleSaveNote = () => {
-    saveNote();
+  const handleSaveNote = (templateId?: number, templateData?: any) => {
+    saveNote(templateId, templateData);
   };
 
   return (

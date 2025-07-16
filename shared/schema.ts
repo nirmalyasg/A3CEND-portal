@@ -942,6 +942,30 @@ export const sessionNotes = pgTable("session_notes", {
   billableTime: integer("billable_time"), // Time spent on this note in minutes
   priority: text("priority").default("medium"), // 'low', 'medium', 'high', 'urgent'
   tags: text("tags").array().default([]), // Tags for better organization
+  
+  // Template metadata fields
+  templateId: integer("template_id").references(() => noteTemplates.id),
+  templateData: jsonb("template_data").$type<{
+    // For structured templates
+    sections?: Array<{
+      id: string;
+      title: string;
+      value: string;
+    }>;
+    // For checklist templates
+    checklistItems?: Array<{
+      id: string;
+      text: string;
+      checked: boolean;
+    }>;
+    // For freeform templates
+    freeformContent?: string;
+    // Original template information
+    templateTitle?: string;
+    templateType?: string;
+    templateCategory?: string;
+  }>(),
+  
   sessionStructure: jsonb("session_structure").$type<{
     // Stage 1: Feedback & Goals finalized
     feedback?: string;
@@ -2702,6 +2726,25 @@ export const insertSessionNoteSchema = createInsertSchema(sessionNotes).extend({
       resourceLink: z.string().optional(),
     })
     .nullable()
+    .optional(),
+  templateId: z.number().optional(),
+  templateData: z
+    .object({
+      sections: z.array(z.object({
+        id: z.string(),
+        title: z.string(),
+        value: z.string(),
+      })).optional(),
+      checklistItems: z.array(z.object({
+        id: z.string(),
+        text: z.string(),
+        checked: z.boolean(),
+      })).optional(),
+      freeformContent: z.string().optional(),
+      templateTitle: z.string().optional(),
+      templateType: z.string().optional(),
+      templateCategory: z.string().optional(),
+    })
     .optional(),
 });
 

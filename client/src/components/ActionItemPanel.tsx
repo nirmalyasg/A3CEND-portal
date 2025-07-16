@@ -144,6 +144,8 @@ export default function ActionItemPanel({
   const [open, setOpen] = useState(isAction);
   const [selectedTab, setSelectedTab] = useState<string>("action_item");
   const [isTemplatesSelectorOpen, setIsTemplatesSelectorOpen] = useState(false);
+  const [selectedTemplate, setSelectedTemplate] = useState<any>(null);
+  const [templateData, setTemplateData] = useState<any>(null);
 
   const onClose = (e: boolean) => {
     setOpen(e);
@@ -151,6 +153,10 @@ export default function ActionItemPanel({
   };
 
   const handleTemplateSelect = (template: any, filledData: any) => {
+    // Store template metadata
+    setSelectedTemplate(template);
+    setTemplateData(filledData);
+    
     // Convert template structure to note content
     let noteContent = '';
     
@@ -389,7 +395,14 @@ export default function ActionItemPanel({
                         : "Take notes during your coaching session"}
                     </div>
                     <Button
-                      onClick={handleSaveNote}
+                      onClick={() => {
+                        // Pass template metadata if available
+                        if (selectedTemplate) {
+                          handleSaveNote(selectedTemplate.id, templateData);
+                        } else {
+                          handleSaveNote();
+                        }
+                      }}
                       disabled={
                         createNoteMutation?.isPending || !noteContent.trim()
                       }

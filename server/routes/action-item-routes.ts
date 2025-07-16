@@ -215,6 +215,10 @@ router.post("/",async (req, res) => {
       const actionCompleted = validationResult.data.actionCompleted || false;
       const progressStage = validationResult.data.progressStage || 1;
       const sessionStructure = validationResult.data.sessionStructure || null;
+      
+      // Template metadata fields
+      const templateId = validationResult.data.templateId || null;
+      const templateData = validationResult.data.templateData || null;
 
       
     const userId = req.user.id
@@ -244,6 +248,8 @@ router.post("/",async (req, res) => {
         action_assignee,
         action_completed,
         session_structure,
+        template_id,
+        template_data,
         created_at
       ) VALUES (
         ${goalId},
@@ -258,6 +264,8 @@ router.post("/",async (req, res) => {
         ${actionAssignee},
         ${actionCompleted},
         ${sessionStructure ? JSON.stringify(sessionStructure) : null},
+        ${templateId},
+        ${templateData ? JSON.stringify(templateData) : null},
         NOW()
       ) 
       RETURNING 
@@ -275,6 +283,8 @@ router.post("/",async (req, res) => {
         action_assignee as "actionAssignee",
         action_completed as "actionCompleted",
         session_structure as "sessionStructure",
+        template_id as "templateId",
+        template_data as "templateData",
         created_at as "createdAt",
         updated_at as "updatedAt"
     `);
