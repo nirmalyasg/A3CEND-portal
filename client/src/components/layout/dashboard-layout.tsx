@@ -583,7 +583,12 @@ export default function DashboardLayout({
   const tabFromUrl = searchParams.get("tab");
 
   // Use URL parameter or fall back to activeSection state
-  const effectiveActiveSection = tabFromUrl || activeSection;
+  let effectiveActiveSection = tabFromUrl || activeSection;
+  
+  // Map engagement-related tabs to "engagements" section for navigation
+  if (effectiveActiveSection === 'clients' || effectiveActiveSection === 'invoices') {
+    effectiveActiveSection = 'engagements';
+  }
   // Get current active section
   // If effectiveActiveSection is 'dashboard', always use the default dashboard section
   // This guarantees the dashboard menu is always available
