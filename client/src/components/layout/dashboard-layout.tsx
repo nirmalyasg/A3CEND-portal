@@ -581,6 +581,11 @@ export default function DashboardLayout({
   if (effectiveActiveSection === 'clients' || effectiveActiveSection === 'invoices') {
     effectiveActiveSection = 'engagements';
   }
+  
+  // Map coaching-related tabs to "coaching" section for navigation
+  if (effectiveActiveSection === 'coachees' || effectiveActiveSection === 'sessions' || effectiveActiveSection === 'availability') {
+    effectiveActiveSection = 'coaching';
+  }
   // Get current active section
   // If effectiveActiveSection is 'dashboard', always use the default dashboard section
   // This guarantees the dashboard menu is always available
