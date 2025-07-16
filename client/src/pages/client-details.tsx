@@ -102,11 +102,13 @@ export default function ClientDetailsPage() {
     enabled: !!user && !!id,
   });
 
-  const { data: invoices, isLoading: invoicesLoading } = useQuery<EngagementInvoice[]>({
+  const { data: invoicesResponse, isLoading: invoicesLoading } = useQuery<{ success: boolean; data: EngagementInvoice[] }>({
     queryKey: ['/api/engagement/invoices/all'],
     queryFn: () => apiRequest('/api/engagement/invoices/all'),
     enabled: !!user,
   });
+
+  const invoices = invoicesResponse?.data || [];
 
   const getStatusColor = (status: string) => {
     switch (status?.toLowerCase()) {
