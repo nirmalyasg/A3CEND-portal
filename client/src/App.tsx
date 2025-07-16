@@ -101,6 +101,7 @@ import CoachDashboard from "@/pages/coach-dashboard-updated";
 import ClientDetailsPage from "@/pages/client-details";
 import EngagementDetailsPage from "@/pages/engagement-details";
 import InvoiceDetailsPage from "@/pages/invoice-details";
+import EngagementLayout from "@/pages/engagement/engagement-layout";
 // import CoachEngagementManagement from "@/pages/coach-engagement-management";
 import { DebugFocusAreas } from "@/components/development-plans/debug-focus-areas";
 import LearningPage from "@/pages/learning";
@@ -565,6 +566,15 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <CoachDashboard />
+          </ProtectedRoute>
+        }
+      />
+      {/* New Engagement Management Hub */}
+      <Route
+        path="/engagement-hub"
+        element={
+          <ProtectedRoute>
+            <EngagementLayout />
           </ProtectedRoute>
         }
       />

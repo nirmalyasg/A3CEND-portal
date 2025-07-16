@@ -351,6 +351,13 @@ export const createCoachNavSections = (
       icon: Building,
       items: [
         {
+          to: "/engagement-hub",
+          onClick: () => window.location.href = "/engagement-hub",
+          label: "Engagement Hub",
+          icon: Building,
+          active: false,
+        },
+        {
           to: "/coach-dashboard?tab=engagements",
           onClick: () => setTabFn("engagements"),
           label: "Engagements",
