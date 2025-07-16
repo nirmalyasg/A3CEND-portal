@@ -98,6 +98,14 @@ The system follows a modern full-stack JavaScript architecture with:
 
 ## Changelog
 
+- July 16, 2025. Successfully integrated engagement management system into main coach dashboard
+  - Restructured engagement functionality from separate pages to integrated tabs within coach dashboard
+  - Implemented proper navigation state management for engagement tabs (engagements, clients, invoices)
+  - Fixed sidebar navigation to maintain engagement submenu when switching between tabs
+  - Corrected top menu active state to highlight "Engagements" for all engagement-related tabs
+  - Ensured consistent teal/cyan theme and /coach-dashboard?tab=xxx URL structure
+  - Added comprehensive invoice analytics with insights for total invoices, pending invoices, and client/engagement breakdowns
+  - All engagement functionality now seamlessly integrated with main dashboard navigation
 - July 16, 2025. Fixed critical React Query data mapping issue in invoice management system
   - Resolved invoice details page showing empty data due to incorrect API response handling
   - Fixed invoice list in client details page being empty when navigating back from invoice details
