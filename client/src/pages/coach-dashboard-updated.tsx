@@ -191,6 +191,9 @@ import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { SessionResults } from "./avatar-simulator/results/page";
 import { SessionAnalysisResults } from "./avatar-simulator/session-results/page";
 import CoachEngagementManagement from "./coach-engagement-management-simple";
+import ClientsManagement from "./engagement/clients-management";
+import EngagementsManagement from "./engagement/engagements-management";
+import InvoiceAnalytics from "./engagement/invoice-analytics";
 
 // Define types for the API responses
 interface ApiResponse<T> {
@@ -350,13 +353,6 @@ export const createCoachNavSections = (
       label: "Engagements",
       icon: Building,
       items: [
-        {
-          to: "/engagement-hub",
-          onClick: () => window.location.href = "/engagement-hub",
-          label: "Engagement Hub",
-          icon: Building,
-          active: false,
-        },
         {
           to: "/coach-dashboard?tab=engagements",
           onClick: () => setTabFn("engagements"),
@@ -6303,6 +6299,24 @@ export default function CoachDashboard() {
             showRecurringSlotDialog={showRecurringSlotDialog}
             setShowRecurringSlotDialog={setShowRecurringSlotDialog}
           />
+        )}
+
+        {activeTab === "engagements" && (
+          <div className="space-y-6">
+            <EngagementsManagement />
+          </div>
+        )}
+
+        {activeTab === "clients" && (
+          <div className="space-y-6">
+            <ClientsManagement />
+          </div>
+        )}
+
+        {activeTab === "invoices" && (
+          <div className="space-y-6">
+            <InvoiceAnalytics />
+          </div>
         )}
 
         {activeTab === "coachees" && (
