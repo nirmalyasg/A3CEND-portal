@@ -10,13 +10,65 @@ import {
   insertEngagementInvoiceSchema,
   insertCoachingSessionSchema,
   insertSessionNoteSchema,
-  coachLearnerInvites
+  coachLearnerInvites,
+  users
 } from "@shared/schema";
 import { eq, and, desc, sql } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import bcrypt from "bcrypt";
 
 const router = Router();
+
+// User Management for Engagement Flow
+router.post("/users/by-email", requireAuth, async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      return res.status(400).json({ success: false, error: "Email is required" });
+    }
+    
+    const user = await storage.getUserByEmail(email);
+    if (!user) {
+      return res.status(404).json({ success: false, error: "User not found" });
+    }
+    
+    res.json({ success: true, data: user });
+  } catch (error) {
+    console.error("Error finding user by email:", error);
+    res.status(500).json({ success: false, error: "Failed to find user" });
+  }
+});
+
+router.post("/users", requireAuth, async (req, res) => {
+  try {
+    const { email, displayName, username, userType } = req.body;
+    
+    if (!email || !displayName || !username) {
+      return res.status(400).json({ success: false, error: "Email, displayName, and username are required" });
+    }
+    
+    // Check if user already exists
+    const existingUser = await storage.getUserByEmail(email);
+    if (existingUser) {
+      return res.json({ success: true, data: existingUser });
+    }
+    
+    // Create new user
+    const newUser = await storage.createUser({
+      email,
+      displayName,
+      username,
+      userType: userType || 'learner',
+      password: await bcrypt.hash('defaultPassword123', 10), // Default password
+      isActive: true
+    });
+    
+    res.json({ success: true, data: newUser });
+  } catch (error) {
+    console.error("Error creating user:", error);
+    res.status(500).json({ success: false, error: "Failed to create user" });
+  }
+});
 
 // Client Company Management
 router.post("/client-companies", requireAuth, async (req, res) => {

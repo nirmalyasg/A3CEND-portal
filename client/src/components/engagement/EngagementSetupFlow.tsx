@@ -212,14 +212,36 @@ export default function EngagementSetupFlow({ coachId, onSuccess, onCancel }: En
       // Step 3: Create participants (if any)
       for (const participant of flowData.participants) {
         if (participant.name && participant.email) {
-          await apiRequest(`/api/engagement/engagements/${engagementId}/coachees`, {
-            method: 'POST',
-            body: {
-              name: participant.name,
-              email: participant.email,
-              role: participant.role
-            }
-          });
+          // First, find or create the user
+          let userResponse;
+          try {
+            // Try to find existing user by email
+            userResponse = await apiRequest('/api/engagement/users/by-email', {
+              method: 'POST',
+              body: { email: participant.email }
+            });
+          } catch (error) {
+            // If user doesn't exist, create a new one
+            userResponse = await apiRequest('/api/engagement/users', {
+              method: 'POST',
+              body: {
+                email: participant.email,
+                displayName: participant.name,
+                username: participant.email.split('@')[0],
+                userType: 'learner'
+              }
+            });
+          }
+
+          if (userResponse?.data?.id) {
+            await apiRequest(`/api/engagement/engagements/${engagementId}/coachees`, {
+              method: 'POST',
+              body: {
+                userId: userResponse.data.id,
+                role: participant.role || 'participant'
+              }
+            });
+          }
         }
       }
 

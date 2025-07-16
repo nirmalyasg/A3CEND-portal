@@ -5809,6 +5809,12 @@ export default function CoachDashboard() {
             icon: ClipboardListIcon,
             active: section === "assessments",
            },
+          {
+            label: "Reports",
+            to: `/coach-dashboard?tab=coachees&learner=${learner}&section=reports`,
+            icon: ClipboardListIcon,
+            active: section === "reports",
+           },
         ];
       }
     }

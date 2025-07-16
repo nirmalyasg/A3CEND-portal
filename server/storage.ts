@@ -746,7 +746,10 @@ export interface IStorage {
 
   getUserDocument(id: number): Promise<UserDocument | undefined>;
   getUserDocuments(userId: number): Promise<UserDocument[]>;
-  getUserDocumentsAssignedByUser(assignedByuserId: number): Promise<UserDocument[]>;
+  getUserDocumentsAssignedByUser(
+    assignedByuserId: number,
+    learnerId: number,
+  ): Promise<UserDocument[]>;
 
   deleteUserDocument(id: number): Promise<void>;
 
@@ -8332,6 +8335,7 @@ Format your response as a structured JSON with the following fields:
   }
   async getUserDocumentsAssignedByUser(
     assignedByUserId: number,
+    learnerId: number,
   ): Promise<UserDocument[]> {
     const docs = await db
       .select({
@@ -8346,6 +8350,7 @@ Format your response as a structured JSON with the following fields:
       .where(
         and(
           eq(assessmentAssignments.assignedByUserId, assignedByUserId),
+          eq(assessmentAssignments.assignedToUserId, learnerId),
           eq(userDocuments.isShared, true),
         ),
       );

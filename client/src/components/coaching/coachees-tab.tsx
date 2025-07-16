@@ -16,6 +16,7 @@ import {
 } from "react-router-dom";
 import { createCoachNavSections } from "@/pages/coach-dashboard-updated";
 import { AssessmentsAssignedToCoachees } from "@/pages/admin-assessment-assignments.tsx";
+import { AssessmentReportLibrary } from "@/pages/assessment-analysis.tsx";
 interface ApiResponse<T> {
   success: boolean;
   data: T;
@@ -133,8 +134,8 @@ export default function CoacheesTab({
         el.scrollIntoView({ behavior: "smooth", block: "start" });
       }
     }
-    setSelectedLearnerId(learner ? parseInt(learner, 10) :undefined)
-  }, [section,learner]);
+    setSelectedLearnerId(learner ? parseInt(learner, 10) : undefined);
+  }, [section, learner]);
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between md:items-center gap-4">
@@ -201,6 +202,9 @@ export default function CoacheesTab({
               <div id="assessments">
                 <AssessmentsAssignedToCoachees learnerId={selectedLearnerId} />
               </div>
+              <div id="reports">
+                <AssessmentReports learnerId={selectedLearnerId} />
+              </div>
             </div>
           ) : (
             <AssignedCoacheesList
@@ -214,3 +218,31 @@ export default function CoacheesTab({
     </div>
   );
 }
+
+const AssessmentReports = ({ learnerId }: { learnerId: number }) => {
+  // Query to fetch all documents
+  const {
+    data: documentsResponse,
+    isLoading: isLoadingDocuments,
+    refetch: refetchDocuments,
+  } = useQuery<{ success: boolean; data: Document[] }>({
+    queryKey: ["/api/documents", learnerId], // include learnerId in key
+    queryFn: async () => {
+      const res = await fetch(`/api/documents?learnerId=${learnerId}`);
+      const json = res.json();
+      if (!res.ok) {
+        throw new Error(json?.message || "Failed to fetch documents");
+      }
+      return json;
+    },
+    staleTime: 0, // Ensure the data is always considered stale to force refetch
+  });
+
+  // Extract the actual documents from the response
+  const documents = documentsResponse?.success ? documentsResponse.data : [];
+  return (
+    <>
+      <AssessmentReportLibrary documents={documents} />
+    </>
+  );
+};
