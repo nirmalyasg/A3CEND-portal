@@ -100,10 +100,24 @@ export default function InvoiceAnalytics() {
 
   const { data: clients = [] } = useQuery({
     queryKey: ['/api/engagement/client-companies'],
+    queryFn: async () => {
+      const response = await fetch('/api/engagement/client-companies', {
+        credentials: 'include'
+      });
+      const result = await response.json();
+      return result.data || [];
+    },
   });
 
   const { data: engagements = [] } = useQuery({
     queryKey: ['/api/engagement/engagements'],
+    queryFn: async () => {
+      const response = await fetch('/api/engagement/engagements', {
+        credentials: 'include'
+      });
+      const result = await response.json();
+      return result.data || [];
+    },
   });
 
   // Calculate comprehensive analytics

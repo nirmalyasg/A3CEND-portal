@@ -84,14 +84,35 @@ export default function EngagementsManagement() {
 
   const { data: clients = [] } = useQuery({
     queryKey: ['/api/engagement/client-companies'],
+    queryFn: async () => {
+      const response = await fetch('/api/engagement/client-companies', {
+        credentials: 'include'
+      });
+      const result = await response.json();
+      return result.data || [];
+    },
   });
 
   const { data: invoices = [] } = useQuery({
     queryKey: ['/api/engagement/invoices/all'],
+    queryFn: async () => {
+      const response = await fetch('/api/engagement/invoices/all', {
+        credentials: 'include'
+      });
+      const result = await response.json();
+      return result.data || [];
+    },
   });
 
   const { data: sessions = [] } = useQuery({
     queryKey: ['/api/coach/sessions'],
+    queryFn: async () => {
+      const response = await fetch('/api/coach/sessions', {
+        credentials: 'include'
+      });
+      const result = await response.json();
+      return result.data || [];
+    },
   });
 
   // Calculate analytics
@@ -169,6 +190,7 @@ export default function EngagementsManagement() {
   };
 
   const getClientName = (clientCompanyId: number) => {
+    if (!Array.isArray(clients) || !clients.length) return 'Unknown Client';
     const client = clients.find(c => c.id === clientCompanyId);
     return client?.name || 'Unknown Client';
   };
