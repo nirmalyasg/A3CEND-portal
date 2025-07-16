@@ -26,6 +26,7 @@ import { avatarSimulator } from "./routes/avatar-simulator";
 import { requireAdmin } from "./middleware/auth"
 import googleMSCalendarRouter from './routes/calendar-auth'
 import migrateCoachAvailabilityRouter from "./routes/migrate-coach-availability";
+import { registerNoteTemplateRoutes } from "./routes/note-templates";
 const app = express();
 
 // Basic middleware
@@ -97,6 +98,9 @@ app.use("/api/migrate", migrateCoachAvailabilityRouter);
 
 // Register course content routes for document upload and summarization
 registerCourseContentRoutes(app);
+
+// Register note templates routes
+registerNoteTemplateRoutes(app);
 
 // Add debug assessment routes for testing S3 integration and PDF processing
 app.use("/api/debug-assessment-improved", debugAssessmentImprovedRouter);

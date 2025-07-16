@@ -973,6 +973,47 @@ export const sessionNotes = pgTable("session_notes", {
   updatedAt: timestamp("updated_at"),
 });
 
+// Notes templates for standardized note formats
+export const noteTemplates = pgTable("note_templates", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  description: text("description"),
+  category: text("category").notNull(), // 'coaching_summary', 'feedback_report', 'action_plan', 'progress_review', 'custom'
+  templateType: text("template_type").notNull(), // 'structured', 'freeform', 'checklist'
+  content: jsonb("content").$type<{
+    // For structured templates
+    sections?: {
+      id: string;
+      title: string;
+      placeholder: string;
+      required: boolean;
+      type: 'text' | 'textarea' | 'checkbox' | 'select' | 'date';
+      options?: string[]; // for select type
+    }[];
+    
+    // For freeform templates
+    freeformContent?: string;
+    
+    // For checklist templates
+    checklistItems?: {
+      id: string;
+      text: string;
+      checked: boolean;
+    }[];
+    
+    // Metadata
+    variables?: Record<string, any>; // Variables that can be replaced in template
+  }>().notNull(),
+  isActive: boolean("is_active").default(true),
+  isDefault: boolean("is_default").default(false), // Whether this is a default system template
+  createdBy: integer("created_by").references(() => users.id),
+  organizationId: integer("organization_id"), // For multi-tenant support
+  usageCount: integer("usage_count").default(0), // Track how often template is used
+  tags: text("tags").array().default([]), // Tags for better organization
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
 // Meeting transcripts from any source (Teams, Jitsi, etc.)
 export const meetingTranscripts = pgTable("meeting_transcripts", {
   id: serial("id").primaryKey(),
@@ -2663,6 +2704,42 @@ export const insertSessionNoteSchema = createInsertSchema(sessionNotes).extend({
     .nullable()
     .optional(),
 });
+
+// Note Templates schemas
+export const insertNoteTemplateSchema = createInsertSchema(noteTemplates).extend({
+  title: z.string().min(1, "Template title is required"),
+  description: z.string().optional(),
+  category: z.enum(["coaching_summary", "feedback_report", "action_plan", "progress_review", "custom"]),
+  templateType: z.enum(["structured", "freeform", "checklist"]),
+  content: z.object({
+    sections: z.array(z.object({
+      id: z.string(),
+      title: z.string(),
+      placeholder: z.string(),
+      required: z.boolean(),
+      type: z.enum(["text", "textarea", "checkbox", "select", "date"]),
+      options: z.array(z.string()).optional(),
+    })).optional(),
+    freeformContent: z.string().optional(),
+    checklistItems: z.array(z.object({
+      id: z.string(),
+      text: z.string(),
+      checked: z.boolean(),
+    })).optional(),
+    variables: z.record(z.any()).optional(),
+  }),
+  isActive: z.boolean().default(true),
+  isDefault: z.boolean().default(false),
+  createdBy: z.number().optional(),
+  organizationId: z.number().optional(),
+  usageCount: z.number().default(0),
+  tags: z.array(z.string()).default([]),
+});
+
+export const updateNoteTemplateSchema = insertNoteTemplateSchema.partial();
+export type InsertNoteTemplate = z.infer<typeof insertNoteTemplateSchema>;
+export type UpdateNoteTemplate = z.infer<typeof updateNoteTemplateSchema>;
+export type NoteTemplate = typeof noteTemplates.$inferSelect;
 
 export const insertMeetingTranscriptSchema = createInsertSchema(
   meetingTranscripts,

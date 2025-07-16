@@ -25,7 +25,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { CalendarIcon, ChevronLeftIcon, FileText, Link2, Search } from 'lucide-react';
+import { CalendarIcon, ChevronLeftIcon, FileText, Link2, Search, ClipboardList } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
@@ -33,6 +33,7 @@ import { format } from 'date-fns';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { NoteTemplateSelector } from '@/components/NoteTemplateSelector';
 
 // Form schema for validation - matches the server-side schema
 const sessionNoteSchema = z.object({
@@ -84,6 +85,7 @@ export default function SessionNotesForm({ sessionId, onSuccess }: SessionNotesF
   const [isCourseBrowserOpen, setIsCourseBrowserOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedResource, setSelectedResource] = useState<CourseContent | null>(null);
+  const [isTemplatesSelectorOpen, setIsTemplatesSelectorOpen] = useState(false);
   
   // Form setup with default values
   const form = useForm<SessionNoteFormValues>({
@@ -249,6 +251,56 @@ export default function SessionNotesForm({ sessionId, onSuccess }: SessionNotesF
     setIsCourseBrowserOpen(false);
   };
   
+  const handleTemplateSelect = (template: any, filledData: any) => {
+    // Convert template structure to note content
+    let noteContent = '';
+    
+    if (template.templateType === 'structured' && template.content.sections) {
+      // Format structured template data
+      noteContent = template.content.sections
+        .map((section: any) => {
+          const value = filledData[section.id] || '';
+          return `**${section.title}**\n${value}\n`;
+        })
+        .join('\n');
+    } else if (template.templateType === 'checklist' && template.content.checklistItems) {
+      // Format checklist template data
+      noteContent = `**${template.title}**\n\n`;
+      noteContent += template.content.checklistItems
+        .map((item: any) => {
+          const checked = filledData[item.id] || item.checked;
+          return `${checked ? '☑' : '☐'} ${item.text}`;
+        })
+        .join('\n');
+    } else if (template.templateType === 'freeform') {
+      // Format freeform template data
+      noteContent = filledData.freeformContent || '';
+    }
+    
+    // Set the form content
+    form.setValue('content', noteContent);
+    
+    // Set appropriate note type based on template category
+    const noteTypeMap: Record<string, string> = {
+      'coaching_summary': 'note',
+      'feedback_report': 'feedback',
+      'action_plan': 'action_plan',
+      'progress_review': 'progress',
+      'custom': 'note'
+    };
+    
+    const noteType = noteTypeMap[template.category] || 'note';
+    form.setValue('noteType', noteType);
+    
+    // If it's an action plan, set it as an action item
+    if (template.category === 'action_plan') {
+      form.setValue('isAction', true);
+    }
+    
+    // Close the template selector
+    setIsTemplatesSelectorOpen(false);
+  };
+  
   const onSubmit = (data: SessionNoteFormValues) => {
     createMutation.mutate(data);
   };
@@ -292,7 +344,19 @@ export default function SessionNotesForm({ sessionId, onSuccess }: SessionNotesF
           name="content"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Content</FormLabel>
+              <div className="flex items-center justify-between">
+                <FormLabel>Content</FormLabel>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsTemplatesSelectorOpen(true)}
+                  className="flex items-center gap-2"
+                >
+                  <ClipboardList className="h-4 w-4" />
+                  Use Template
+                </Button>
+              </div>
               <FormControl>
                 <Textarea
                   placeholder="Enter your note here..."
@@ -523,6 +587,13 @@ export default function SessionNotesForm({ sessionId, onSuccess }: SessionNotesF
           {createMutation.isPending ? 'Adding Note...' : 'Add Note'}
         </Button>
       </form>
+      
+      <NoteTemplateSelector
+        isOpen={isTemplatesSelectorOpen}
+        setIsOpen={setIsTemplatesSelectorOpen}
+        onSelectTemplate={handleTemplateSelect}
+        onCancel={() => setIsTemplatesSelectorOpen(false)}
+      />
     </Form>
   );
 }
