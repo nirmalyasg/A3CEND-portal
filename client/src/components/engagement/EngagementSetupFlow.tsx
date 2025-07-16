@@ -184,18 +184,27 @@ export default function EngagementSetupFlow({ coachId, onSuccess, onCancel }: En
       }
 
       // Step 2: Create engagement
+      const engagementData: any = {
+        coachId,
+        clientType: 'company',
+        clientCompanyId: clientId,
+        title: flowData.engagement.title,
+        description: flowData.engagement.description,
+        type: flowData.engagement.type,
+        status: 'active'
+      };
+
+      // Add dates if provided
+      if (flowData.engagement.startDate) {
+        engagementData.startDate = flowData.engagement.startDate;
+      }
+      if (flowData.engagement.endDate) {
+        engagementData.endDate = flowData.engagement.endDate;
+      }
+
       const engagementResponse = await apiRequest('/api/engagement/engagements', {
         method: 'POST',
-        body: {
-          coachId,
-          clientCompanyId: clientId,
-          title: flowData.engagement.title,
-          description: flowData.engagement.description,
-          type: flowData.engagement.type,
-          status: 'active',
-          startDate: flowData.engagement.startDate,
-          endDate: flowData.engagement.endDate
-        }
+        body: engagementData
       });
 
       const engagementId = engagementResponse.data.id;
