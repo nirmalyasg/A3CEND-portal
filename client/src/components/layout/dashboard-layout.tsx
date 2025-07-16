@@ -347,6 +347,9 @@ export default function DashboardLayout({
   const navSections = user?.isAdmin
     ? getAdminNavigationSections()
     : customNavSections || getNavigationConfig(user);
+  
+  // Debug logging to see what sections are being generated
+  console.log("navSections for user:", user?.userType, navSections);
   if (user?.userType === "admin") {
     navSections.push(avatarSection);
   }
