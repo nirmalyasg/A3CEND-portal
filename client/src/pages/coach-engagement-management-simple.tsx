@@ -66,6 +66,7 @@ import { format, parseISO } from 'date-fns';
 import { apiRequest } from '@/lib/queryClient';
 import SimpleEngagementForm from '@/components/engagement/simple-engagement-form';
 import InvoiceManagement from '@/components/engagement/invoice-management';
+import EngagementSetupFlow from '@/components/engagement/EngagementSetupFlow';
 
 // Types
 interface ClientCompany {
@@ -563,6 +564,7 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
   const [showEnhancedForm, setShowEnhancedForm] = useState(false);
   const [showInvoiceManagement, setShowInvoiceManagement] = useState(false);
   const [selectedEngagementForInvoice, setSelectedEngagementForInvoice] = useState<Engagement | null>(null);
+  const [showFlowDialog, setShowFlowDialog] = useState(false);
 
   // Map coach dashboard tabs to engagement management tabs
   const getEngagementTab = (dashboardTab: string) => {
@@ -849,9 +851,13 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
           <div className="flex justify-between items-center">
             <h2 className="text-xl font-semibold">Engagements</h2>
             <div className="flex gap-2">
-              <Button onClick={() => setShowEnhancedForm(true)}>
+              <Button onClick={() => setShowFlowDialog(true)} className="bg-green-600 hover:bg-green-700">
                 <Plus className="h-4 w-4 mr-2" />
-                Add Engagement
+                Setup New Engagement
+              </Button>
+              <Button onClick={() => setShowEnhancedForm(true)} variant="outline">
+                <Plus className="h-4 w-4 mr-2" />
+                Quick Add
               </Button>
               <Button variant="outline" onClick={() => setShowInvoiceManagement(true)}>
                 <FileText className="h-4 w-4 mr-2" />
@@ -859,6 +865,25 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
               </Button>
             </div>
           </div>
+          
+          {/* Flow Introduction Card */}
+          <Card className="bg-gradient-to-r from-green-50 to-blue-50 border-green-200">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-green-700">
+                <Activity className="h-5 w-5" />
+                New Engagement Flow
+              </CardTitle>
+              <CardDescription className="text-green-600">
+                Set up a complete engagement with guided steps: client selection, engagement details, participant management, and invoice configuration
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button onClick={() => setShowFlowDialog(true)} className="bg-green-600 hover:bg-green-700">
+                <Plus className="h-4 w-4 mr-2" />
+                Start Engagement Setup Flow
+              </Button>
+            </CardContent>
+          </Card>
 
           {engagementsLoading ? (
             <div className="flex justify-center py-8">
@@ -1113,6 +1138,22 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
               )}
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Flow Dialog */}
+      <Dialog open={showFlowDialog} onOpenChange={setShowFlowDialog}>
+        <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
+          <EngagementSetupFlow
+            coachId={user?.id || 0}
+            onSuccess={() => {
+              queryClient.invalidateQueries({ queryKey: ['/api/engagement/engagements'] });
+              queryClient.invalidateQueries({ queryKey: ['/api/engagement/client-companies'] });
+              setShowFlowDialog(false);
+              toast({ title: "Success", description: "Engagement setup completed successfully" });
+            }}
+            onCancel={() => setShowFlowDialog(false)}
+          />
         </DialogContent>
       </Dialog>
     </div>
