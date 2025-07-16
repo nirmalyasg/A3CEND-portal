@@ -148,7 +148,6 @@ export default function InvoiceDetailsPage() {
     queryKey: ['/api/engagement/invoices', id],
     queryFn: async () => {
       const response = await apiRequest(`/api/engagement/invoices/${id}`);
-      console.log('API Response:', response);
       return response.data; // Extract the data field from the API response
     },
     enabled: !!id,

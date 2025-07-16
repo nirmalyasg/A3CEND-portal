@@ -107,7 +107,6 @@ export default function ClientDetailsPage() {
     queryKey: ['/api/engagement/invoices/all'],
     queryFn: async () => {
       const response = await apiRequest('/api/engagement/invoices/all');
-      console.log('Invoices API Response:', response);
       return response.data || response || [];
     },
     enabled: !!user,

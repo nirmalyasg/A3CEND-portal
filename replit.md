@@ -98,6 +98,13 @@ The system follows a modern full-stack JavaScript architecture with:
 
 ## Changelog
 
+- July 16, 2025. Fixed critical React Query data mapping issue in invoice management system
+  - Resolved invoice details page showing empty data due to incorrect API response handling
+  - Fixed invoice list in client details page being empty when navigating back from invoice details
+  - Updated both pages to properly extract data from API response objects {success: true, data: {...}}
+  - Added proper null/undefined handling for invoice arrays and calculations
+  - Improved error handling and data validation throughout invoice components
+  - All invoice functionality now working correctly: viewing, PDF download, and navigation
 - July 16, 2025. Comprehensive invoice management system with professional PDF generation and email delivery
   - Updated database schema with extensive business details including addresses, tax information, and payment details
   - Created professional PDF invoice generator using pdfkit with complete business formatting
