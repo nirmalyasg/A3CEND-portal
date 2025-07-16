@@ -98,6 +98,13 @@ The system follows a modern full-stack JavaScript architecture with:
 
 ## Changelog
 
+- July 16, 2025. Successfully consolidated coaching navigation into unified menu structure
+  - Combined separate "Availability", "My Coachees", and "Sessions" top menu items into single "Coaching" menu
+  - Implemented sidebar navigation with three sub-items: My Coachees, Sessions, and Availability
+  - Added proper navigation state management to activate coaching section when any sub-tab is selected
+  - Fixed tab parameter mapping in DashboardLayout to recognize coaching-related tabs
+  - Updated both main dashboard layouts for consistency across the application
+  - Streamlined coach navigation experience with cleaner top menu and intuitive sidebar organization
 - July 16, 2025. Successfully integrated engagement management system into main coach dashboard
   - Restructured engagement functionality from separate pages to integrated tabs within coach dashboard
   - Implemented proper navigation state management for engagement tabs (engagements, clients, invoices)
