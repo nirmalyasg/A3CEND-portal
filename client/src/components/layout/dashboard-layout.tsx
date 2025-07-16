@@ -468,6 +468,10 @@ export default function DashboardLayout({
       // For engagement management tabs, map to "engagements" section
       if (tabParam === 'clients' || tabParam === 'engagements' || tabParam === 'invoices') {
         setActiveSection("engagements");
+      } 
+      // For coaching tabs, map to "coaching" section
+      else if (tabParam === 'coachees' || tabParam === 'sessions' || tabParam === 'availability') {
+        setActiveSection("coaching");
       } else {
         setActiveSection(tabParam);
       }
