@@ -375,6 +375,11 @@ export default function DashboardLayout({
         return "engagements";
       }
       
+      // For coaching tabs, return "coaching" section
+      if (tab === 'coachees' || tab === 'sessions' || tab === 'availability') {
+        return "coaching";
+      }
+      
       // For other tabs, return "dashboard"
       return "dashboard";
     }
@@ -424,9 +429,12 @@ export default function DashboardLayout({
       // For engagement management tabs, map to "engagements" section
       if (tabParam === 'clients' || tabParam === 'engagements' || tabParam === 'invoices') {
         return "engagements";
-      } else {
-        return tabParam;
       }
+      // For coaching tabs, map to "coaching" section
+      if (tabParam === 'coachees' || tabParam === 'sessions' || tabParam === 'availability') {
+        return "coaching";
+      }
+      return tabParam;
     }
 
     // Always default to dashboard section if at root path
