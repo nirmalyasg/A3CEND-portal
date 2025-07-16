@@ -38,15 +38,15 @@ import { apiRequest } from '@/lib/queryClient';
 interface EnhancedInvoice {
   id: number;
   invoiceNumber: string;
-  description: string;
-  amount: number;
+  description: string | null;
+  amount: number; // in cents from database
   currency: string;
-  status: 'draft' | 'sent' | 'paid' | 'overdue' | 'cancelled';
+  status: string | null;
   issueDate: string;
   dueDate: string;
-  paidDate?: string;
-  periodStart?: string;
-  periodEnd?: string;
+  paidDate?: string | null;
+  periodStart?: string | null;
+  periodEnd?: string | null;
   
   // Client Information
   recipientEmail: string;
@@ -61,10 +61,10 @@ interface EnhancedInvoice {
     state: string;
     zipCode: string;
     country: string;
-  };
-  businessPhone?: string;
-  businessEmail?: string;
-  businessWebsite?: string;
+  } | null;
+  businessPhone?: string | null;
+  businessEmail?: string | null;
+  businessWebsite?: string | null;
   
   // Service Provider Details
   providerName: string;
@@ -74,45 +74,45 @@ interface EnhancedInvoice {
     state: string;
     zipCode: string;
     country: string;
-  };
-  providerPhone?: string;
-  providerEmail?: string;
-  providerWebsite?: string;
+  } | null;
+  providerPhone?: string | null;
+  providerEmail?: string | null;
+  providerWebsite?: string | null;
   
-  // Financial Details
+  // Financial Details - amounts are in cents from database
   subtotalAmount: number;
-  taxRate?: number;
-  taxAmount?: number;
+  taxRate?: number | null;
+  taxAmount?: number | null;
   totalAmount: number;
   
   // Payment Details
-  paymentAccountName?: string;
-  paymentAccountNumber?: string;
-  paymentBankName?: string;
-  paymentBankCode?: string;
-  paymentInstructions?: string;
+  paymentAccountName?: string | null;
+  paymentAccountNumber?: string | null;
+  paymentBankName?: string | null;
+  paymentBankCode?: string | null;
+  paymentInstructions?: string | null;
   
   // Tax Information
-  gstNumber?: string;
-  taxNumber?: string;
+  gstNumber?: string | null;
+  taxNumber?: string | null;
   
   // Additional Details
-  termsAndConditions?: string;
-  notes?: string;
+  termsAndConditions?: string | null;
+  notes?: string | null;
   
   // Line Items
   lineItems?: Array<{
-    id: number;
     description: string;
     quantity: number;
     rate: number;
     amount: number;
-  }>;
+    taxable: boolean;
+  }> | null;
   
   // Engagement Details
-  engagementTitle?: string;
-  engagementType?: string;
-  serviceDescription?: string;
+  engagementTitle?: string | null;
+  engagementType?: string | null;
+  serviceDescription?: string | null;
   
   createdAt: string;
   updatedAt: string;
@@ -134,11 +134,27 @@ export default function InvoiceDetailsPage() {
     }
   };
 
+  // Helper function to convert cents to dollars and format currency
+  const formatCurrency = (amountInCents: number | null | undefined, currency: string = 'USD') => {
+    if (!amountInCents && amountInCents !== 0) return '$0.00';
+    const amount = amountInCents / 100;
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: currency,
+    }).format(amount);
+  };
+
   const { data: invoice, isLoading, error } = useQuery<EnhancedInvoice>({
     queryKey: ['/api/engagement/invoices', id],
     queryFn: () => apiRequest(`/api/engagement/invoices/${id}`),
     enabled: !!id,
   });
+
+  // Debug logging
+  console.log('Invoice data:', invoice);
+  console.log('Invoice ID:', id);
+  console.log('Is loading:', isLoading);
+  console.log('Error:', error);
 
   const handleDownloadPDF = async () => {
     try {
@@ -204,13 +220,6 @@ export default function InvoiceDetailsPage() {
       case 'cancelled': return 'bg-gray-100 text-gray-800';
       default: return 'bg-gray-100 text-gray-800';
     }
-  };
-
-  const formatCurrency = (amount: number, currency: string = 'USD') => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: currency,
-    }).format(amount / 100);
   };
 
   const formatAddress = (address: any) => {
