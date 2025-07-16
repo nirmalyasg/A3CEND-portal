@@ -103,7 +103,8 @@ export default function ClientDetailsPage() {
   });
 
   const { data: invoices, isLoading: invoicesLoading } = useQuery<EngagementInvoice[]>({
-    queryKey: ['/api/engagement/invoices'],
+    queryKey: ['/api/engagement/invoices/all'],
+    queryFn: () => apiRequest('/api/engagement/invoices/all'),
     enabled: !!user,
   });
 

@@ -699,6 +699,16 @@ router.get("/engagements/:engagementId/invoices", requireAuth, async (req, res) 
   }
 });
 
+router.get("/invoices/all", requireAuth, async (req, res) => {
+  try {
+    const invoices = await storage.getAllEngagementInvoices();
+    res.json({ success: true, data: invoices });
+  } catch (error) {
+    console.error("Error getting all invoices:", error);
+    res.status(500).json({ success: false, error: "Failed to get all invoices" });
+  }
+});
+
 router.get("/invoices/:id", requireAuth, async (req, res) => {
   try {
     const id = parseInt(req.params.id);

@@ -87,9 +87,9 @@ export default function InvoiceManagement({ engagementId, engagementTitle }: Inv
   // Update invoice status mutation
   const updateInvoiceStatusMutation = useMutation({
     mutationFn: ({ invoiceId, status }: { invoiceId: number; status: string }) =>
-      apiRequest(`/api/engagement/invoices/${invoiceId}/status`, {
-        method: 'PATCH',
-        body: JSON.stringify({ status }),
+      apiRequest(`/api/engagement/invoices/${invoiceId}`, {
+        method: 'PUT',
+        body: { status },
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/engagement/engagements', engagementId, 'invoices'] });

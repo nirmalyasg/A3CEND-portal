@@ -160,7 +160,8 @@ const AdminEngagementManagement: React.FC = () => {
   });
 
   const { data: invoicesResponse, isLoading: invoicesLoading } = useQuery<{ success: boolean; data: EngagementInvoice[] }>({
-    queryKey: ['/api/engagement/invoices'],
+    queryKey: ['/api/engagement/invoices/all'],
+    queryFn: () => apiRequest('/api/engagement/invoices/all'),
     enabled: !!user,
   });
 

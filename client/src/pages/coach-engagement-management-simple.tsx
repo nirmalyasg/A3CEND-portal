@@ -599,7 +599,8 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
   });
 
   const { data: invoicesResponse, isLoading: invoicesLoading } = useQuery<{ success: boolean; data: EngagementInvoice[] }>({
-    queryKey: ['/api/engagement/invoices'],
+    queryKey: ['/api/engagement/invoices/all'],
+    queryFn: () => apiRequest('/api/engagement/invoices/all'),
     enabled: !!user,
   });
 
@@ -678,7 +679,7 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/engagement/invoices'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/engagement/invoices/all'] });
       setEditInvoiceOpen(false);
       setEditingInvoice(null);
       toast({ title: 'Invoice updated successfully' });

@@ -247,10 +247,9 @@ export default function EngagementSetupFlow({ coachId, onSuccess, onCancel }: En
 
       // Step 4: Create invoice (if requested)
       if (flowData.invoiceSettings.createInvoice) {
-        await apiRequest('/api/engagement/invoices', {
+        await apiRequest(`/api/engagement/engagements/${engagementId}/invoices`, {
           method: 'POST',
           body: {
-            engagementId,
             invoiceNumber: flowData.invoiceSettings.invoiceNumber,
             description: flowData.invoiceSettings.description,
             amount: parseFloat(flowData.invoiceSettings.amount),
@@ -265,7 +264,7 @@ export default function EngagementSetupFlow({ coachId, onSuccess, onCancel }: En
       // Success
       queryClient.invalidateQueries({ queryKey: ['/api/engagement/engagements'] });
       queryClient.invalidateQueries({ queryKey: ['/api/engagement/client-companies'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/engagement/invoices'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/engagement/invoices/all'] });
       
       toast({
         title: "Success!",
