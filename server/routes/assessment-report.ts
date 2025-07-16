@@ -8,6 +8,7 @@ import {
 import {
    sendReportSharedEmailToCoach,
 } from "../utils/email";
+import { getBaseUrl } from "../utils/url-helper";
 export const assessmentReportRouter = Router();
 
 // Apply authentication middleware to all routes
