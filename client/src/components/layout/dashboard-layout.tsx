@@ -441,7 +441,12 @@ export default function DashboardLayout({
     const searchParams = new URLSearchParams(location.search);
     const tabParam = searchParams.get("tab");
     if (tabParam) {
-      return tabParam;
+      // For engagement management tabs, map to "engagements" section
+      if (tabParam === 'clients' || tabParam === 'engagements' || tabParam === 'invoices') {
+        return "engagements";
+      } else {
+        return tabParam;
+      }
     }
 
     // Always default to dashboard section if at root path
