@@ -146,29 +146,18 @@ export default function InvoiceDetailsPage() {
 
   const { data: invoice, isLoading, error } = useQuery<EnhancedInvoice>({
     queryKey: ['/api/engagement/invoices', id],
-    queryFn: () => apiRequest(`/api/engagement/invoices/${id}`),
+    queryFn: async () => {
+      const response = await apiRequest(`/api/engagement/invoices/${id}`);
+      console.log('API Response:', response);
+      return response.data; // Extract the data field from the API response
+    },
     enabled: !!id,
   });
 
   // Debug logging
-  console.log('=== INVOICE DEBUG ===');
-  console.log('Invoice data:', invoice);
-  console.log('Invoice ID:', id);
-  console.log('Is loading:', isLoading);
-  console.log('Error:', error);
-  console.log('Invoice object keys:', invoice ? Object.keys(invoice) : 'No invoice');
-  
-  // Log specific fields to debug
   if (invoice) {
-    console.log('Invoice Number:', invoice.invoiceNumber);
-    console.log('Business Name:', invoice.businessName);
-    console.log('Total Amount:', invoice.totalAmount);
-    console.log('Status:', invoice.status);
-    console.log('Issue Date:', invoice.issueDate);
-    console.log('Invoice object type:', typeof invoice);
-    console.log('Invoice stringified:', JSON.stringify(invoice, null, 2));
+    console.log('Invoice loaded successfully:', invoice.invoiceNumber);
   }
-  console.log('=== END DEBUG ===');
 
   const handleDownloadPDF = async () => {
     try {
