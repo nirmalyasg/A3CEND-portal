@@ -181,6 +181,7 @@ import {
   Camera,
   ChevronDown,
   Building,
+  Headphones,
 } from "lucide-react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { AssessmentsList } from "@/pages/assessments-page";
@@ -377,14 +378,31 @@ export const createCoachNavSections = (
       ],
     },
     {
-      id: "availability",
-      label: "Availability",
-      icon: Clock,
+      id: "coaching",
+      label: "Coaching",
+      icon: Headphones,
       items: [
+        {
+          to: "/coach-dashboard?tab=coachees",
+          onClick: () => setTabFn("coachees"),
+          label: "My Coachees",
+          icon: UsersIcon,
+          active: activeTab === "coachees",
+        },
+        {
+          to: "/coach-dashboard?tab=sessions",
+          onClick: (e) => {
+            if (e) e.preventDefault();
+            setTabFn("sessions");
+          },
+          label: "Sessions",
+          icon: CalendarIcon,
+          active: activeTab === "sessions",
+        },
         {
           to: "/coach-dashboard?tab=availability",
           onClick: () => setTabFn("availability"),
-          label: "Manage Availability",
+          label: "Availability",
           icon: Clock,
           active: activeTab === "availability",
         },
@@ -401,47 +419,6 @@ export const createCoachNavSections = (
           label: "Assessments",
           icon: Award,
           active: activeTab === "assessments",
-        },
-      ],
-    },
-    {
-      id: "coachees",
-      label: "My Coachees",
-      icon: UsersIcon,
-      items: [
-        {
-          to: "/coach-dashboard?tab=coachees",
-          onClick: () => setTabFn("coachees"),
-          label: "Assigned Coachees",
-          icon: UsersIcon,
-          active: activeTab === "coachees",
-        },
-      ],
-    },
-    {
-      id: "sessions",
-      label: "Sessions",
-      icon: CalendarIcon,
-      items: [
-        {
-          to: "/coach-dashboard?tab=sessions",
-          onClick: (e) => {
-            if (e) e.preventDefault();
-            setTabFn("sessions");
-          },
-          label: "Upcoming Sessions",
-          icon: CalendarIcon,
-          active: activeTab === "sessions",
-        },
-        {
-          to: "/coach-dashboard?tab=coachees",
-          onClick: (e) => {
-            if (e) e.preventDefault();
-            setTabFn("coachees");
-          },
-          label: "My Coachees",
-          icon: UsersIcon,
-          active: activeTab === "coachees",
         },
       ],
     },

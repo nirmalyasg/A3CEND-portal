@@ -300,33 +300,13 @@ const getNavigationConfig = (user: any) => {
     navSections = [
       dashboardSection,
       {
-        id: "availability",
-        label: "Availability",
-        icon: Clock,
+        id: "coaching",
+        label: "Coaching",
+        icon: Headphones,
         items: [
-          {
-            to: "/coach-dashboard?tab=availability",
-            label: "Manage Availability",
-            icon: Clock,
-          },
-        ],
-      },
-      {
-        id: "coachees",
-        label: "My Coachees",
-        icon: Users,
-        items: [{ to: "/coach-dashboard?tab=coachees", label: "My Coachees", icon: Users }],
-      },
-      {
-        id: "sessions",
-        label: "Sessions",
-        icon: Calendar,
-        items: [
-          {
-            to: "/coach-dashboard?tab=sessions",
-            label: "My Sessions",
-            icon: Calendar,
-          },
+          { to: "/coach-dashboard?tab=coachees", label: "My Coachees", icon: Users },
+          { to: "/coach-dashboard?tab=sessions", label: "Sessions", icon: Calendar },
+          { to: "/coach-dashboard?tab=availability", label: "Availability", icon: Clock },
         ],
       },
       getNotesAndActionsSection(user),
