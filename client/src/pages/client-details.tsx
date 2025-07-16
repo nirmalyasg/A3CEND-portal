@@ -2,6 +2,7 @@ import React from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/use-auth';
+import { apiRequest } from '@/lib/queryClient';
 import {
   Card,
   CardContent,
@@ -102,13 +103,15 @@ export default function ClientDetailsPage() {
     enabled: !!user && !!id,
   });
 
-  const { data: invoicesResponse, isLoading: invoicesLoading } = useQuery<{ success: boolean; data: EngagementInvoice[] }>({
+  const { data: invoices, isLoading: invoicesLoading } = useQuery<EngagementInvoice[]>({
     queryKey: ['/api/engagement/invoices/all'],
-    queryFn: () => apiRequest('/api/engagement/invoices/all'),
+    queryFn: async () => {
+      const response = await apiRequest('/api/engagement/invoices/all');
+      console.log('Invoices API Response:', response);
+      return response.data || response || [];
+    },
     enabled: !!user,
   });
-
-  const invoices = invoicesResponse?.data || [];
 
   const getStatusColor = (status: string) => {
     switch (status?.toLowerCase()) {
@@ -138,11 +141,12 @@ export default function ClientDetailsPage() {
   };
 
   const getTotalInvoiceAmount = (engagementId: number) => {
-    return getInvoicesByEngagement(engagementId).reduce((sum, invoice) => sum + invoice.amount, 0);
+    const engagementInvoices = getInvoicesByEngagement(engagementId);
+    return engagementInvoices.reduce((sum, invoice) => sum + (invoice.amount || 0), 0);
   };
 
   const getAllClientInvoices = () => {
-    if (!engagements || !invoices) return [];
+    if (!engagements || !invoices || !Array.isArray(invoices)) return [];
     const engagementIds = engagements.map(e => e.id);
     return invoices.filter(invoice => engagementIds.includes(invoice.engagementId));
   };
