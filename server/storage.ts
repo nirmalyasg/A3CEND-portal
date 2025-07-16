@@ -8361,7 +8361,99 @@ Format your response as a structured JSON with the following fields:
   async deleteUserDocument(id: number): Promise<void> {
     await db.delete(userDocuments).where(eq(userDocuments.id, id));
   }
+  createCoachLearnerReport = async ({
+    coachId,
+    learnerId,
+    reportId,
+    documentId,
+  }: {
+    coachId: number;
+    learnerId: number;
+    reportId?: number;
+    documentId?: number;
+  }) => {
+    const [created] = await db
+      .insert(coachLearnerReports)
+      .values({
+        coachId,
+        learnerId,
+        reportId,
+        documentId,
+      })
+      .returning();
 
+    return created;
+  };
+  updateCoachLearnerReport = async (
+    id: number,
+    updates: Partial<{
+      coachId: number;
+      learnerId: number;
+      reportId: number;
+      documentId: number;
+    }>,
+  ) => {
+    const [updated] = await db
+      .update(coachLearnerReports)
+      .set(updates)
+      .where(eq(coachLearnerReports.id, id))
+      .returning();
+
+    return updated;
+  };
+  getCoachLearnerReports = async ({
+    coachId,
+    learnerId,
+    reportId,
+    documentId,
+  }: Partial<{
+    coachId: number;
+    learnerId: number;
+    reportId: number;
+    documentId: number;
+  }>) => {
+    const conditions = [];
+
+    if (coachId !== undefined)
+      conditions.push(eq(coachLearnerReports.coachId, coachId));
+    if (learnerId !== undefined)
+      conditions.push(eq(coachLearnerReports.learnerId, learnerId));
+    if (reportId !== undefined)
+      conditions.push(eq(coachLearnerReports.reportId, reportId));
+    if (documentId !== undefined)
+      conditions.push(eq(coachLearnerReports.documentId, documentId));
+
+    const result = await db
+      .select()
+      .from(coachLearnerReports)
+      .where(conditions.length > 0 ? and(...conditions) : undefined);
+
+    return result;
+  };
+  getCoachLearnerReportDetails = async (reportId: number) => {
+    const result = await db
+      .select({
+        report: coachLearnerReports,
+        coach: coaches,
+        learner: users,
+        assessment: assessmentReports,
+        document: userDocuments,
+      })
+      .from(coachLearnerReports)
+      .leftJoin(coaches, eq(coachLearnerReports.coachId, coaches.id))
+      .leftJoin(users, eq(coachLearnerReports.learnerId, users.id))
+      .leftJoin(
+        assessmentReports,
+        eq(coachLearnerReports.reportId, assessmentReports.id),
+      )
+      .leftJoin(
+        userDocuments,
+        eq(coachLearnerReports.documentId, userDocuments.id),
+      )
+      .where(eq(coachLearnerReports.id, reportId));
+
+    return result || null;
+  };
   // Learning Path Component Progress
   async getLearningPathComponentProgress(
     pathId: number,
@@ -10482,10 +10574,10 @@ Format your response as a structured JSON with the following fields:
         .select()
         .from(engagementInvoices)
         .where(eq(engagementInvoices.id, id));
-      
+
       // Debug logging to check what we're getting from the database
-      console.log('Raw invoice data from database:', invoice);
-      
+      console.log("Raw invoice data from database:", invoice);
+
       return invoice;
     } catch (error) {
       console.error("Error getting engagement invoice:", error);

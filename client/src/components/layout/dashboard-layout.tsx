@@ -300,6 +300,15 @@ const getNavigationConfig = (user: any) => {
     navSections = [
       dashboardSection,
       {
+        id: "learning",
+        label: "Learning",
+        icon: BookOpen,
+        items: [
+          { to: "/assessments", label: "Assessments", icon: Award },
+          { to: "/courses", label: "Content", icon: BookOpen },
+        ],
+      },
+      {
         id: "coaching",
         label: "Coaching",
         icon: Headphones,
@@ -380,6 +389,11 @@ export default function DashboardLayout({
         return "coaching";
       }
       
+      // For learning tabs, return "learning" section
+      if (tab === 'assessments' || tab === 'content') {
+        return "learning";
+      }
+      
       // For other tabs, return "dashboard"
       return "dashboard";
     }
@@ -434,6 +448,11 @@ export default function DashboardLayout({
       if (tabParam === 'coachees' || tabParam === 'sessions' || tabParam === 'availability') {
         return "coaching";
       }
+      
+      // For learning tabs, map to "learning" section
+      if (tabParam === 'assessments' || tabParam === 'content') {
+        return "learning";
+      }
       return tabParam;
     }
 
@@ -472,6 +491,10 @@ export default function DashboardLayout({
       // For coaching tabs, map to "coaching" section
       else if (tabParam === 'coachees' || tabParam === 'sessions' || tabParam === 'availability') {
         setActiveSection("coaching");
+      }
+      // For learning tabs, map to "learning" section
+      else if (tabParam === 'assessments' || tabParam === 'content') {
+        setActiveSection("learning");
       } else {
         setActiveSection(tabParam);
       }
@@ -585,6 +608,11 @@ export default function DashboardLayout({
   // Map coaching-related tabs to "coaching" section for navigation
   if (effectiveActiveSection === 'coachees' || effectiveActiveSection === 'sessions' || effectiveActiveSection === 'availability') {
     effectiveActiveSection = 'coaching';
+  }
+  
+  // Map learning-related tabs to "learning" section for navigation
+  if (effectiveActiveSection === 'assessments' || effectiveActiveSection === 'content') {
+    effectiveActiveSection = 'learning';
   }
   // Get current active section
   // If effectiveActiveSection is 'dashboard', always use the default dashboard section

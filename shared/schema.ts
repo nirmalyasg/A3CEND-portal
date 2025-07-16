@@ -1117,7 +1117,23 @@ export const coachLearnerAssignments = pgTable(
     };
   },
 );
-
+export const coachLearnerReports = pgTable("coach_learner_reports", {
+  id: serial("id").primaryKey(),
+  coachId: integer("coach_id")
+    .notNull()
+    .references(() => coaches.id, { onDelete: "cascade" }),
+  learnerId: integer("learner_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  reportId: integer("report_id").references(() => assessmentReports.id, {
+    onDelete: "cascade",
+  }),
+  documentId: integer("document_id").references(() => userDocuments.id, {
+    onDelete: "cascade",
+  }),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
 // Client Companies for engagement management
 export const clientCompanies = pgTable("client_companies", {
   id: serial("id").primaryKey(),
@@ -1270,14 +1286,14 @@ export const engagementInvoices = pgTable("engagement_invoices", {
   paidDate: timestamp("paid_date"),
   periodStart: timestamp("period_start"),
   periodEnd: timestamp("period_end"),
-  
+
   // Client Information
   recipientEmail: text("recipient_email").notNull(),
   recipientName: text("recipient_name").notNull(),
   recipientType: text("recipient_type")
     .notNull()
     .$type<"company_contact" | "individual_client">(),
-  
+
   // Business Details
   businessName: text("business_name").notNull(),
   businessAddress: jsonb("business_address").$type<{
@@ -1290,38 +1306,42 @@ export const engagementInvoices = pgTable("engagement_invoices", {
   businessPhone: text("business_phone"),
   businessEmail: text("business_email"),
   businessWebsite: text("business_website"),
-  
+
   // Service Provider Details (A3cend)
-  providerName: text("provider_name").notNull().default("A3cend Learning Management"),
-  providerAddress: jsonb("provider_address").$type<{
-    street: string;
-    city: string;
-    state: string;
-    zipCode: string;
-    country: string;
-  }>().notNull(),
+  providerName: text("provider_name")
+    .notNull()
+    .default("A3cend Learning Management"),
+  providerAddress: jsonb("provider_address")
+    .$type<{
+      street: string;
+      city: string;
+      state: string;
+      zipCode: string;
+      country: string;
+    }>()
+    .notNull(),
   providerPhone: text("provider_phone"),
   providerEmail: text("provider_email").notNull(),
   providerWebsite: text("provider_website"),
-  
+
   // Payment Details
   paymentAccountNumber: text("payment_account_number"),
   paymentAccountName: text("payment_account_name"),
   paymentBankName: text("payment_bank_name"),
   paymentBankCode: text("payment_bank_code"),
   paymentInstructions: text("payment_instructions"),
-  
+
   // Tax Information
   taxRate: integer("tax_rate").default(0), // in percentage (e.g., 10 for 10%)
   taxAmount: integer("tax_amount").default(0), // in cents
   gstNumber: text("gst_number"),
   taxNumber: text("tax_number"),
-  
+
   // Engagement and Service Details
   engagementTitle: text("engagement_title").notNull(),
   engagementType: text("engagement_type").notNull(),
   serviceDescription: text("service_description"),
-  
+
   // Line Items and Totals
   lineItems: jsonb("line_items").$type<
     {
@@ -1334,7 +1354,7 @@ export const engagementInvoices = pgTable("engagement_invoices", {
   >(),
   subtotalAmount: integer("subtotal_amount").notNull(), // in cents
   totalAmount: integer("total_amount").notNull(), // in cents
-  
+
   notes: text("notes"),
   termsAndConditions: text("terms_and_conditions"),
   createdAt: timestamp("created_at").defaultNow(),
@@ -2862,25 +2882,27 @@ export const insertEngagementInvoiceSchema = createInsertSchema(
   paidDate: z.coerce.date().optional(),
   periodStart: z.coerce.date().optional(),
   periodEnd: z.coerce.date().optional(),
-  
+
   // Client Information
   recipientEmail: z.string().email("Valid email is required"),
   recipientName: z.string().min(1, "Recipient name is required"),
   recipientType: z.enum(["company_contact", "individual_client"]),
-  
+
   // Business Details
   businessName: z.string().min(1, "Business name is required"),
-  businessAddress: z.object({
-    street: z.string(),
-    city: z.string(),
-    state: z.string(),
-    zipCode: z.string(),
-    country: z.string(),
-  }).optional(),
+  businessAddress: z
+    .object({
+      street: z.string(),
+      city: z.string(),
+      state: z.string(),
+      zipCode: z.string(),
+      country: z.string(),
+    })
+    .optional(),
   businessPhone: z.string().optional(),
   businessEmail: z.string().email().optional(),
   businessWebsite: z.string().optional(),
-  
+
   // Service Provider Details
   providerName: z.string().default("A3cend Learning Management"),
   providerAddress: z.object({
@@ -2893,25 +2915,25 @@ export const insertEngagementInvoiceSchema = createInsertSchema(
   providerPhone: z.string().optional(),
   providerEmail: z.string().email("Valid provider email is required"),
   providerWebsite: z.string().optional(),
-  
+
   // Payment Details
   paymentAccountNumber: z.string().optional(),
   paymentAccountName: z.string().optional(),
   paymentBankName: z.string().optional(),
   paymentBankCode: z.string().optional(),
   paymentInstructions: z.string().optional(),
-  
+
   // Tax Information
   taxRate: z.number().min(0).max(100).default(0),
   taxAmount: z.number().min(0).default(0),
   gstNumber: z.string().optional(),
   taxNumber: z.string().optional(),
-  
+
   // Engagement Details
   engagementTitle: z.string().min(1, "Engagement title is required"),
   engagementType: z.string().min(1, "Engagement type is required"),
   serviceDescription: z.string().optional(),
-  
+
   // Line Items and Totals
   lineItems: z
     .array(
@@ -2926,7 +2948,7 @@ export const insertEngagementInvoiceSchema = createInsertSchema(
     .optional(),
   subtotalAmount: z.number().min(0),
   totalAmount: z.number().min(0),
-  
+
   notes: z.string().optional(),
   termsAndConditions: z.string().optional(),
 });
