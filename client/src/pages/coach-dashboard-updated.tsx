@@ -5773,6 +5773,14 @@ export default function CoachDashboard() {
   const section = searchParams.get("section");
   const learner = searchParams.get("learner");
 
+  // Determine the initial active section based on current tab
+  const getInitialActiveSection = (tab: string) => {
+    if (tab === "engagements" || tab === "clients" || tab === "invoices") {
+      return "engagements";
+    }
+    return tab;
+  };
+
   const coachNavSections = useMemo(() => {
     let sections = createCoachNavSections(activeTab, handleTabChange);
 
@@ -6224,7 +6232,7 @@ export default function CoachDashboard() {
   return (
     <DashboardLayout
       navSections={coachNavSections}
-      initialActiveSection={activeTab}
+      initialActiveSection={getInitialActiveSection(activeTab)}
     >
       <div className="container mx-auto p-4 md:p-6">
         {activeTab === "dashboard" && (
