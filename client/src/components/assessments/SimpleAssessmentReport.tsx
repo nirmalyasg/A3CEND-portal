@@ -170,10 +170,20 @@ export function SimpleAssessmentReport({
 
   const updateAssessmentReportIsSharedMutation = useMutation({
     mutationFn: async ({ id }: { id: number }) => {
-      return apiRequest(`/api/assessment-reports/${id}?share=true`, {
+      const response = await fetch(`/api/assessment-reports/${id}?share=true`, {
         method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({ isShared: true }),
       });
+      const json = await response.json()
+      if (!response.ok) {
+
+        throw new Error(json?.message || "Failed to share the assessment report.");
+      }
+
+      return json
     },
     onSuccess: () => {
       toast({
@@ -185,7 +195,7 @@ export function SimpleAssessmentReport({
       console.log('failed ', error)
       toast({
         title: "Failed to share assessment report",
-        description: error.message,
+        description: error?.message||'',
         variant: "destructive",
       });
     },

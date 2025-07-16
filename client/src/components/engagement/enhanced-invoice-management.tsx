@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { apiRequest } from '@/lib/queryClient';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -29,7 +30,16 @@ import {
   Phone,
   Globe,
   FileCheck,
-  Trash2
+  Trash2,
+  Filter,
+  Search,
+  TrendingUp,
+  PieChart,
+  Receipt,
+  AlertCircle,
+  CheckCircle,
+  Clock,
+  XCircle
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
@@ -130,8 +140,11 @@ export default function EnhancedInvoiceManagement({
 }: EnhancedInvoiceManagementProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [editingInvoice, setEditingInvoice] = useState<EnhancedInvoice | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
   const [invoiceFormData, setInvoiceFormData] = useState({
     invoiceNumber: `INV-${Date.now()}`,
     description: '',
@@ -201,6 +214,29 @@ export default function EnhancedInvoiceManagement({
   });
 
   const invoices = Array.isArray(invoicesData?.data) ? invoicesData.data : [];
+
+  // Filter invoices based on search term and status
+  const filteredInvoices = invoices.filter((invoice: EnhancedInvoice) => {
+    const matchesSearch = invoice.invoiceNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         invoice.businessName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         invoice.description?.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    const matchesStatus = statusFilter === 'all' || invoice.status === statusFilter;
+    
+    return matchesSearch && matchesStatus;
+  });
+
+  // Calculate summary statistics
+  const invoiceSummary = {
+    totalInvoices: invoices.length,
+    totalAmount: invoices.reduce((sum, invoice) => sum + (invoice.totalAmount || invoice.amount), 0),
+    draftCount: invoices.filter(inv => inv.status === 'draft').length,
+    sentCount: invoices.filter(inv => inv.status === 'sent').length,
+    paidCount: invoices.filter(inv => inv.status === 'paid').length,
+    overdueCount: invoices.filter(inv => inv.status === 'overdue').length,
+    paidAmount: invoices.filter(inv => inv.status === 'paid').reduce((sum, inv) => sum + (inv.totalAmount || inv.amount), 0),
+    outstandingAmount: invoices.filter(inv => inv.status !== 'paid' && inv.status !== 'cancelled').reduce((sum, inv) => sum + (inv.totalAmount || inv.amount), 0)
+  };
 
   // Calculate totals
   const calculateTotals = () => {
@@ -321,8 +357,109 @@ export default function EnhancedInvoiceManagement({
 
   const { subtotal, taxAmount, total } = calculateTotals();
 
+  const handleViewInvoice = (invoiceId: number) => {
+    navigate(`/invoice-details/${invoiceId}`);
+  };
+
   return (
     <div className="space-y-6">
+      {/* Summary Section */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600">Total Invoices</p>
+                <p className="text-2xl font-bold text-gray-900">{invoiceSummary.totalInvoices}</p>
+              </div>
+              <Receipt className="h-8 w-8 text-blue-500" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600">Total Amount</p>
+                <p className="text-2xl font-bold text-gray-900">
+                  {new Intl.NumberFormat('en-US', {
+                    style: 'currency',
+                    currency: 'USD',
+                  }).format(invoiceSummary.totalAmount / 100)}
+                </p>
+              </div>
+              <DollarSign className="h-8 w-8 text-green-500" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600">Paid Amount</p>
+                <p className="text-2xl font-bold text-green-600">
+                  {new Intl.NumberFormat('en-US', {
+                    style: 'currency',
+                    currency: 'USD',
+                  }).format(invoiceSummary.paidAmount / 100)}
+                </p>
+              </div>
+              <CheckCircle className="h-8 w-8 text-green-500" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600">Outstanding</p>
+                <p className="text-2xl font-bold text-orange-600">
+                  {new Intl.NumberFormat('en-US', {
+                    style: 'currency',
+                    currency: 'USD',
+                  }).format(invoiceSummary.outstandingAmount / 100)}
+                </p>
+              </div>
+              <Clock className="h-8 w-8 text-orange-500" />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Status Summary */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <PieChart className="h-5 w-5" />
+            Invoice Status Summary
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="text-center p-3 bg-gray-50 rounded-lg">
+              <div className="text-2xl font-bold text-gray-600">{invoiceSummary.draftCount}</div>
+              <div className="text-sm text-gray-500">Draft</div>
+            </div>
+            <div className="text-center p-3 bg-blue-50 rounded-lg">
+              <div className="text-2xl font-bold text-blue-600">{invoiceSummary.sentCount}</div>
+              <div className="text-sm text-blue-500">Sent</div>
+            </div>
+            <div className="text-center p-3 bg-green-50 rounded-lg">
+              <div className="text-2xl font-bold text-green-600">{invoiceSummary.paidCount}</div>
+              <div className="text-sm text-green-500">Paid</div>
+            </div>
+            <div className="text-center p-3 bg-red-50 rounded-lg">
+              <div className="text-2xl font-bold text-red-600">{invoiceSummary.overdueCount}</div>
+              <div className="text-sm text-red-500">Overdue</div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Header with Actions */}
       <div className="flex justify-between items-center">
         <div>
           <h2 className="text-2xl font-bold">Invoice Management</h2>
@@ -688,10 +825,39 @@ export default function EnhancedInvoiceManagement({
         </Dialog>
       </div>
 
-      {/* Invoices Table */}
+      {/* Invoices Table with Filters */}
       <Card>
         <CardHeader>
-          <CardTitle>Invoices</CardTitle>
+          <CardTitle>Detailed Invoices</CardTitle>
+          <div className="flex flex-col sm:flex-row gap-4 mt-4">
+            <div className="flex-1">
+              <div className="relative">
+                <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                <Input
+                  placeholder="Search invoices..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-40">
+                  <Filter className="h-4 w-4 mr-2" />
+                  <SelectValue placeholder="Filter by status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="draft">Draft</SelectItem>
+                  <SelectItem value="sent">Sent</SelectItem>
+                  <SelectItem value="paid">Paid</SelectItem>
+                  <SelectItem value="overdue">Overdue</SelectItem>
+                  <SelectItem value="cancelled">Cancelled</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           {isLoading ? (
@@ -712,9 +878,16 @@ export default function EnhancedInvoiceManagement({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {invoices.map((invoice: EnhancedInvoice) => (
+                {filteredInvoices.map((invoice: EnhancedInvoice) => (
                   <TableRow key={invoice.id}>
-                    <TableCell className="font-medium">{invoice.invoiceNumber}</TableCell>
+                    <TableCell className="font-medium">
+                      <button
+                        onClick={() => handleViewInvoice(invoice.id)}
+                        className="text-blue-600 hover:text-blue-800 hover:underline"
+                      >
+                        {invoice.invoiceNumber}
+                      </button>
+                    </TableCell>
                     <TableCell>{invoice.businessName}</TableCell>
                     <TableCell>
                       {new Intl.NumberFormat('en-US', {
@@ -731,6 +904,13 @@ export default function EnhancedInvoiceManagement({
                     <TableCell>{format(new Date(invoice.dueDate), 'MMM dd, yyyy')}</TableCell>
                     <TableCell>
                       <div className="flex space-x-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleViewInvoice(invoice.id)}
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Button>
                         <Button
                           variant="outline"
                           size="sm"
@@ -752,6 +932,11 @@ export default function EnhancedInvoiceManagement({
                 ))}
               </TableBody>
             </Table>
+          )}
+          {filteredInvoices.length === 0 && !isLoading && (
+            <div className="text-center py-8 text-gray-500">
+              No invoices found matching your criteria.
+            </div>
           )}
         </CardContent>
       </Card>

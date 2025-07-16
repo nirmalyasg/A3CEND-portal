@@ -399,12 +399,27 @@ export default function ClientDetailsPage() {
                     <div key={invoice.id} className="border rounded-lg p-3">
                       <div className="flex justify-between items-start mb-1">
                         <div>
-                          <h5 className="text-sm font-medium">{invoice.invoiceNumber}</h5>
+                          <button
+                            onClick={() => navigate(`/invoice-details/${invoice.id}`)}
+                            className="text-sm font-medium text-blue-600 hover:text-blue-800 hover:underline"
+                          >
+                            {invoice.invoiceNumber}
+                          </button>
                           <p className="text-xs text-muted-foreground">{invoice.description}</p>
                         </div>
-                        <Badge className={getStatusColor(invoice.status)}>
-                          {invoice.status}
-                        </Badge>
+                        <div className="flex items-center gap-2">
+                          <Badge className={getStatusColor(invoice.status)}>
+                            {invoice.status}
+                          </Badge>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => navigate(`/invoice-details/${invoice.id}`)}
+                            className="h-6 w-6 p-0"
+                          >
+                            <FileText className="h-3 w-3" />
+                          </Button>
+                        </div>
                       </div>
                       <div className="flex items-center gap-2 text-xs text-muted-foreground">
                         <span className="flex items-center gap-1">
