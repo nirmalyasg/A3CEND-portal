@@ -185,6 +185,7 @@ import {
 } from "lucide-react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { AssessmentsList } from "@/pages/assessments-page";
+import { CourseCards } from "@/pages/courses-page";
 import CoacheesTab from "@/components/coaching/coachees-tab";
 import { cn } from "@/lib/utils";
 import { CoachingSession } from "@shared/schema";
@@ -378,6 +379,27 @@ export const createCoachNavSections = (
       ],
     },
     {
+      id: "learning",
+      label: "Learning",
+      icon: BookOpen,
+      items: [
+        {
+          to: "/coach-dashboard?tab=assessments",
+          onClick: () => setTabFn("assessments"),
+          label: "Assessments",
+          icon: Award,
+          active: activeTab === "assessments",
+        },
+        {
+          to: "/coach-dashboard?tab=content",
+          onClick: () => setTabFn("content"),
+          label: "Content",
+          icon: BookOpen,
+          active: activeTab === "content",
+        },
+      ],
+    },
+    {
       id: "coaching",
       label: "Coaching",
       icon: Headphones,
@@ -408,20 +430,7 @@ export const createCoachNavSections = (
         },
       ],
     },
-    {
-      id: "assessments",
-      label: "Assessments",
-      icon: Award,
-      items: [
-        {
-          to: "/coach-dashboard?tab=assessments",
-          onClick: () => setTabFn("assessments"),
-          label: "Assessments",
-          icon: Award,
-          active: activeTab === "assessments",
-        },
-      ],
-    },
+
     {
       id: "notes",
       label: "Notes & Actions",
@@ -457,6 +466,24 @@ export const createCoachNavSections = (
     //   ],
     // },
   ];
+};
+
+const ContentTab = ({
+  coachProfile,
+}: {
+  coachProfile: CoachProfile | null;
+}) => {
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-2xl font-bold">Content & Courses</h2>
+        <p className="text-muted-foreground">
+          Manage and view available courses for your learners
+        </p>
+      </div>
+      <CourseCards />
+    </div>
+  );
 };
 
 const AssessmentsTab = ({
@@ -6244,6 +6271,10 @@ export default function CoachDashboard() {
 
         {activeTab === "assessments" && (
           <AssessmentsTab coachProfile={coachProfile} />
+        )}
+
+        {activeTab === "content" && (
+          <ContentTab coachProfile={coachProfile} />
         )}
 
         {activeTab === "notes" && (
