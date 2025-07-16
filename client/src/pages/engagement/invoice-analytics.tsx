@@ -220,7 +220,7 @@ export default function InvoiceAnalytics() {
     }
   };
 
-  const uniqueClients = [...new Set(invoices.map(inv => inv.recipientName))];
+  const uniqueClients = [...new Set(invoices.map(inv => inv.recipientName).filter(name => name && name.trim() !== ''))];
 
   if (invoicesLoading) {
     return (
@@ -372,7 +372,7 @@ export default function InvoiceAnalytics() {
             <SelectContent>
               <SelectItem value="all">All Clients</SelectItem>
               {uniqueClients.map(client => (
-                <SelectItem key={client} value={client}>{client}</SelectItem>
+                <SelectItem key={client} value={client || 'unknown'}>{client || 'Unknown Client'}</SelectItem>
               ))}
             </SelectContent>
           </Select>
