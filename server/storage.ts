@@ -303,11 +303,11 @@ export interface IStorage {
     })[]
   >;
   getAssessmentsAssignedByUserId(assignedByUserId: number): Promise<
-  (AssessmentAssignment & {
-    assessment?: Assessment;
-    assignedToUser?: User;
-    assignedByUser?: User;
-  })[]
+    (AssessmentAssignment & {
+      assessment?: Assessment;
+      assignedToUser?: User;
+      assignedByUser?: User;
+    })[]
   >;
   getAssessmentAssignmentsByAdminId(adminId: number): Promise<
     (AssessmentAssignment & {
@@ -316,7 +316,10 @@ export interface IStorage {
       assignedByUser?: User;
     })[]
   >;
-  getAssessmentAssignmentByAssessmentIdAndUserId(assessmentId: number,userId:Number): Promise<
+  getAssessmentAssignmentByAssessmentIdAndUserId(
+    assessmentId: number,
+    userId: Number,
+  ): Promise<
     (AssessmentAssignment & {
       assessment?: Assessment;
       assignedToUser?: User;
@@ -584,68 +587,83 @@ export interface IStorage {
 
   // Enhanced Engagement Management
   createClientCompany(company: InsertClientCompany): Promise<ClientCompany>;
-  updateClientCompany(id: number, data: Partial<ClientCompany>): Promise<ClientCompany>;
+  updateClientCompany(
+    id: number,
+    data: Partial<ClientCompany>,
+  ): Promise<ClientCompany>;
   getClientCompany(id: number): Promise<ClientCompany | undefined>;
   getAllClientCompanies(): Promise<ClientCompany[]>;
   deleteClientCompany(id: number): Promise<boolean>;
-  
+
   createEngagement(engagement: InsertEngagement): Promise<Engagement>;
   updateEngagement(id: number, data: Partial<Engagement>): Promise<Engagement>;
   getEngagement(id: number): Promise<Engagement | undefined>;
   getEngagementsByCoach(coachId: number): Promise<Engagement[]>;
   getEngagementsByClientCompany(clientCompanyId: number): Promise<Engagement[]>;
   deleteEngagement(id: number): Promise<boolean>;
-  
-  createEngagementCoachee(coachee: InsertEngagementCoachee): Promise<EngagementCoachee>;
-  updateEngagementCoachee(id: number, data: Partial<EngagementCoachee>): Promise<EngagementCoachee>;
+
+  createEngagementCoachee(
+    coachee: InsertEngagementCoachee,
+  ): Promise<EngagementCoachee>;
+  updateEngagementCoachee(
+    id: number,
+    data: Partial<EngagementCoachee>,
+  ): Promise<EngagementCoachee>;
   getEngagementCoachee(id: number): Promise<EngagementCoachee | undefined>;
   getEngagementCoachees(engagementId: number): Promise<EngagementCoachee[]>;
   deleteEngagementCoachee(id: number): Promise<boolean>;
-  
-  createEngagementInvoice(invoice: InsertEngagementInvoice): Promise<EngagementInvoice>;
-  updateEngagementInvoice(id: number, data: Partial<EngagementInvoice>): Promise<EngagementInvoice>;
+
+  createEngagementInvoice(
+    invoice: InsertEngagementInvoice,
+  ): Promise<EngagementInvoice>;
+  updateEngagementInvoice(
+    id: number,
+    data: Partial<EngagementInvoice>,
+  ): Promise<EngagementInvoice>;
   getEngagementInvoice(id: number): Promise<EngagementInvoice | undefined>;
   getEngagementInvoices(engagementId: number): Promise<EngagementInvoice[]>;
   deleteEngagementInvoice(id: number): Promise<boolean>;
-  
+
   // Enhanced Session Management with Engagement Linkages
   createCoachingSessionWithEngagement(
     session: Omit<CoachingSession, "id" | "createdAt" | "updatedAt"> & {
       engagementId?: number;
       coacheeId?: number;
-    }
+    },
   ): Promise<CoachingSession>;
-  
+
   updateCoachingSessionWithEngagement(
     id: number,
     data: Partial<CoachingSession> & {
       engagementId?: number;
       coacheeId?: number;
-    }
+    },
   ): Promise<CoachingSession>;
-  
-  getCoachingSessionsByEngagement(engagementId: number): Promise<CoachingSession[]>;
+
+  getCoachingSessionsByEngagement(
+    engagementId: number,
+  ): Promise<CoachingSession[]>;
   getCoachingSessionsByCoachee(coacheeId: number): Promise<CoachingSession[]>;
-  
+
   // Enhanced Session Notes with Engagement Linkages
   createSessionNoteWithEngagement(
     note: InsertSessionNote & {
       engagementId?: number;
       coacheeId?: number;
-    }
+    },
   ): Promise<SessionNote>;
-  
+
   updateSessionNoteWithEngagement(
     id: number,
     data: Partial<SessionNote> & {
       engagementId?: number;
       coacheeId?: number;
-    }
+    },
   ): Promise<SessionNote>;
-  
+
   getSessionNotesByEngagement(engagementId: number): Promise<SessionNote[]>;
   getSessionNotesByCoachee(coacheeId: number): Promise<SessionNote[]>;
-  
+
   // Engagement Analytics and Reporting
   getEngagementAnalytics(engagementId: number): Promise<{
     totalSessions: number;
@@ -657,7 +675,7 @@ export interface IStorage {
     sessionsByMonth: { month: string; count: number }[];
     revenueByMonth: { month: string; revenue: number }[];
   }>;
-  
+
   getCoacheeAnalytics(coacheeId: number): Promise<{
     totalSessions: number;
     totalBillableHours: number;
@@ -703,14 +721,14 @@ export interface IStorage {
   getCoachLearnerAssignment(
     id: number,
   ): Promise<CoachLearnerAssignment | undefined>;
- 
+
   getAssignedCoachesForLearner(
     learnerId: number,
   ): Promise<(CoachLearnerAssignment & { coach?: Coach })[]>;
   getAssignedCoachForLearner(
     learnerId: number,
-    coachId: number
-  ): Promise<(CoachLearnerAssignment & { coach?: Coach })>;
+    coachId: number,
+  ): Promise<CoachLearnerAssignment & { coach?: Coach }>;
   getAssignedLearnersForCoach(
     coachId: number,
   ): Promise<(CoachLearnerAssignment & { learner?: User })[]>;
@@ -722,11 +740,14 @@ export interface IStorage {
 
   // Document Management
   createUserDocument(document: Omit<UserDocument, "id">): Promise<UserDocument>;
-  updateUserDocument(document: Omit<Partial<UserDocument>, "id">): Promise<UserDocument>;
-  
+  updateUserDocument(
+    document: Omit<Partial<UserDocument>, "id">,
+  ): Promise<UserDocument>;
+
   getUserDocument(id: number): Promise<UserDocument | undefined>;
   getUserDocuments(userId: number): Promise<UserDocument[]>;
-  
+  getUserDocumentsAssignedByUser(assignedByuserId: number): Promise<UserDocument[]>;
+
   deleteUserDocument(id: number): Promise<void>;
 
   // User Skills Management
@@ -753,10 +774,15 @@ export interface IStorage {
   ): Promise<void>;
 
   // Engagement Management
-  createClientCompany(company: Omit<ClientCompany, "id">): Promise<ClientCompany>;
+  createClientCompany(
+    company: Omit<ClientCompany, "id">,
+  ): Promise<ClientCompany>;
   getClientCompany(id: number): Promise<ClientCompany | undefined>;
   getAllClientCompanies(): Promise<ClientCompany[]>;
-  updateClientCompany(id: number, data: Partial<ClientCompany>): Promise<ClientCompany>;
+  updateClientCompany(
+    id: number,
+    data: Partial<ClientCompany>,
+  ): Promise<ClientCompany>;
   deleteClientCompany(id: number): Promise<void>;
 
   createEngagement(engagement: Omit<Engagement, "id">): Promise<Engagement>;
@@ -766,15 +792,25 @@ export interface IStorage {
   updateEngagement(id: number, data: Partial<Engagement>): Promise<Engagement>;
   deleteEngagement(id: number): Promise<void>;
 
-  createEngagementCoachee(coachee: Omit<EngagementCoachee, "id">): Promise<EngagementCoachee>;
+  createEngagementCoachee(
+    coachee: Omit<EngagementCoachee, "id">,
+  ): Promise<EngagementCoachee>;
   getEngagementCoachees(engagementId: number): Promise<EngagementCoachee[]>;
-  updateEngagementCoachee(id: number, data: Partial<EngagementCoachee>): Promise<EngagementCoachee>;
+  updateEngagementCoachee(
+    id: number,
+    data: Partial<EngagementCoachee>,
+  ): Promise<EngagementCoachee>;
   deleteEngagementCoachee(id: number): Promise<void>;
 
-  createEngagementInvoice(invoice: Omit<EngagementInvoice, "id">): Promise<EngagementInvoice>;
+  createEngagementInvoice(
+    invoice: Omit<EngagementInvoice, "id">,
+  ): Promise<EngagementInvoice>;
   getEngagementInvoices(engagementId: number): Promise<EngagementInvoice[]>;
   getAllEngagementInvoices(): Promise<EngagementInvoice[]>;
-  updateEngagementInvoice(id: number, data: Partial<EngagementInvoice>): Promise<EngagementInvoice>;
+  updateEngagementInvoice(
+    id: number,
+    data: Partial<EngagementInvoice>,
+  ): Promise<EngagementInvoice>;
   deleteEngagementInvoice(id: number): Promise<void>;
 
   // Additional engagement methods for detailed views
@@ -3054,7 +3090,7 @@ export class DatabaseStorage implements IStorage {
 
     // Use a detailed query similar to getUserCoachingSessions to fetch coaching sessions with learner info
     // const results = await db.execute(sql`
-    //   SELECT 
+    //   SELECT
     //     u.id,
     //     u.display_name AS user_display_name,
     //     u.email AS user_email,
@@ -3160,7 +3196,10 @@ GROUP BY u.id
     }));
   }
 
-  async getCoachingSessionsByLearnerId(userId: number,coachId:number): Promise<CoachingSession[]> {
+  async getCoachingSessionsByLearnerId(
+    userId: number,
+    coachId: number,
+  ): Promise<CoachingSession[]> {
     // Use a similar query as getAllCoachingSessions but filter by userId
     const results = await db.execute(sql`
       SELECT 
@@ -3453,16 +3492,15 @@ GROUP BY u.id
   async assignAssessmentToUser(
     assignment: Omit<AssessmentAssignment, "id">,
   ): Promise<AssessmentAssignment> {
-    
     const [created] = await db
-    .insert(assessmentAssignments)
-    .values({
-      ...assignment,
-      status: 'pending',
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    })
-    .returning();
+      .insert(assessmentAssignments)
+      .values({
+        ...assignment,
+        status: "pending",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .returning();
     // .onConflictDoUpdate({
     //   target: [assessmentAssignments.assessmentId, assessmentAssignments.assignedToUserId],
     //   set: {
@@ -3568,7 +3606,6 @@ GROUP BY u.id
       throw error;
     }
   }
- 
 
   async getAssessmentAssignmentsByAdminId(adminId: number): Promise<
     (AssessmentAssignment & {
@@ -3602,14 +3639,17 @@ GROUP BY u.id
     }
   }
 
-  async getUserAssessmentsAssignedByUserId(assignedByUserId: number,userId:number): Promise<
+  async getUserAssessmentsAssignedByUserId(
+    assignedByUserId: number,
+    userId: number,
+  ): Promise<
     (AssessmentAssignment & {
       assessment?: Assessment;
       assignedToUser?: User;
       assignedByUser?: User;
       report?: {
         id: number;
-      }
+      };
     })[]
   > {
     try {
@@ -3618,16 +3658,20 @@ GROUP BY u.id
       );
 
       return db.query.assessmentAssignments.findMany({
-        where: and(eq(assessmentAssignments.assignedByUserId, assignedByUserId),eq(assessmentAssignments.assignedToUserId, userId)),
+        where: and(
+          eq(assessmentAssignments.assignedByUserId, assignedByUserId),
+          eq(assessmentAssignments.assignedToUserId, userId),
+        ),
         with: {
           assessment: true,
           assignedToUser: true,
           assignedByUser: true,
-        report: {
-          columns: {
-            id: true,
+          report: {
+            columns: {
+              id: true,
+            },
           },
-        },        },
+        },
         orderBy: desc(assessmentAssignments.createdAt),
       });
     } catch (error) {
@@ -3646,7 +3690,7 @@ GROUP BY u.id
       assignedByUser?: User;
       report?: {
         id: number;
-      }
+      };
     })[]
   > {
     try {
@@ -3660,11 +3704,12 @@ GROUP BY u.id
           assessment: true,
           assignedToUser: true,
           assignedByUser: true,
-        report: {
-          columns: {
-            id: true,
+          report: {
+            columns: {
+              id: true,
+            },
           },
-        },        },
+        },
         orderBy: desc(assessmentAssignments.createdAt),
       });
     } catch (error) {
@@ -3702,7 +3747,10 @@ GROUP BY u.id
     }
   }
 
-  async getAssessmentAssignmentByAssessmentIdAndUserId(assessmentId: number,userId:number): Promise<
+  async getAssessmentAssignmentByAssessmentIdAndUserId(
+    assessmentId: number,
+    userId: number,
+  ): Promise<
     (AssessmentAssignment & {
       assessment?: Assessment;
       assignedToUser?: User;
@@ -3711,9 +3759,10 @@ GROUP BY u.id
   > {
     try {
       return db.query.assessmentAssignments.findMany({
-        where: and(eq(assessmentAssignments.assessmentId, assessmentId),
-                   eq(assessmentAssignments.userId, userId)
-                  ),
+        where: and(
+          eq(assessmentAssignments.assessmentId, assessmentId),
+          eq(assessmentAssignments.userId, userId),
+        ),
         with: {
           assessment: true,
           assignedToUser: true,
@@ -3731,7 +3780,7 @@ GROUP BY u.id
   }
   async getAssignedAssessmentToUser(
     assessmentId: number,
-    assignedToUserId: number
+    assignedToUserId: number,
   ): Promise<AssessmentAssignment | null> {
     try {
       return await db.query.assessmentAssignments.findFirst({
@@ -3744,12 +3793,11 @@ GROUP BY u.id
     } catch (error) {
       console.error(
         `Error getting assignment for assessment ${assessmentId}:`,
-        error
+        error,
       );
       throw error;
     }
   }
-
 
   async getAllAssessmentAssignmentsWithDetails(): Promise<
     (AssessmentAssignment & {
@@ -4483,7 +4531,7 @@ GROUP BY u.id
   // 360 Assessment Reports
   async generateAssessmentReport(
     assessmentAssignmentId: number,
-    share: boolean = false
+    share: boolean = false,
   ): Promise<AssessmentReport> {
     try {
       // Get all responses for this assessment
@@ -4945,7 +4993,7 @@ GROUP BY u.id
           .set({
             reportData,
             updatedAt: new Date(),
-            is_shared: share
+            is_shared: share,
           })
           .where(eq(assessmentReports.id, existingReport.id))
           .returning();
@@ -4961,8 +5009,8 @@ GROUP BY u.id
             generatedAt: new Date(),
             createdAt: new Date(),
             updatedAt: new Date(),
-          is_shared: share
-})
+            is_shared: share,
+          })
           .returning();
 
         return created;
@@ -6439,7 +6487,10 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async updateAssessmentReport(id:number, data: Partial<AssessmentReport>): Promise<AssessmentReport>{
+  async updateAssessmentReport(
+    id: number,
+    data: Partial<AssessmentReport>,
+  ): Promise<AssessmentReport> {
     const [updated] = await db
       .update(assessmentReports)
       .set({ ...data, updatedAt: new Date() })
@@ -8279,6 +8330,28 @@ Format your response as a structured JSON with the following fields:
       .where(eq(userDocuments.userId, userId))
       .orderBy(desc(userDocuments.createdAt));
   }
+  async getUserDocumentsAssignedByUser(
+    assignedByUserId: number,
+  ): Promise<UserDocument[]> {
+    const docs = await db
+      .select({
+        document: userDocuments,
+        assignment: assessmentAssignments,
+      })
+      .from(userDocuments)
+      .leftJoin(
+        assessmentAssignments,
+        eq(userDocuments.assessmentAssignmentId, assessmentAssignments.id),
+      )
+      .where(
+        and(
+          eq(assessmentAssignments.assignedByUserId, assignedByUserId),
+          eq(userDocuments.isShared, true),
+        ),
+      );
+
+    return docs.map((doc) => doc.document);
+  }
 
   async deleteUserDocument(id: number): Promise<void> {
     await db.delete(userDocuments).where(eq(userDocuments.id, id));
@@ -8424,29 +8497,30 @@ Format your response as a structured JSON with the following fields:
       throw error;
     }
   }
-  async getAssignedHrmsProfileForCoach(coachId: number): Promise<HrmsProfile[]>{
-    try{
-      
-    const assignedLearners = await db
-      .select({
-        learnerAssignmentId: coachLearnerAssignments.id,
-        assignedAt: coachLearnerAssignments.assignedAt,
-        status: coachLearnerAssignments.status,
-        profile: hrmsProfiles
-      })
-      .from(coachLearnerAssignments)
-      .innerJoin(
-        hrmsProfiles,
-        eq(coachLearnerAssignments.learnerId, hrmsProfiles.userId)
-      )
-      .where(eq(coachLearnerAssignments.coachId, coachId));
+  async getAssignedHrmsProfileForCoach(
+    coachId: number,
+  ): Promise<HrmsProfile[]> {
+    try {
+      const assignedLearners = await db
+        .select({
+          learnerAssignmentId: coachLearnerAssignments.id,
+          assignedAt: coachLearnerAssignments.assignedAt,
+          status: coachLearnerAssignments.status,
+          profile: hrmsProfiles,
+        })
+        .from(coachLearnerAssignments)
+        .innerJoin(
+          hrmsProfiles,
+          eq(coachLearnerAssignments.learnerId, hrmsProfiles.userId),
+        )
+        .where(eq(coachLearnerAssignments.coachId, coachId));
 
-    return assignedLearners.map((row) => row.profile);
-    }catch (error) {
+      return assignedLearners.map((row) => row.profile);
+    } catch (error) {
       console.error("Error in getAssignedHrmsProfileForCoach:", error);
       throw error;
     }
-  };
+  }
   async getAssignedLearningPaths(userId: number): Promise<LearningPath[]> {
     try {
       console.log("Getting assigned learning paths for user:", userId);
@@ -9390,7 +9464,7 @@ Format your response as a structured JSON with the following fields:
   }
   async getAssignedCoachForLearner(
     learnerId: number,
-    coachId: number
+    coachId: number,
   ): Promise<(CoachLearnerAssignment & { coach?: Coach }) | undefined> {
     try {
       const assignments = await db
@@ -9404,8 +9478,8 @@ Format your response as a structured JSON with the following fields:
           and(
             eq(coachLearnerAssignments.learnerId, learnerId),
             eq(coachLearnerAssignments.coachId, coachId),
-            eq(coachLearnerAssignments.status, "active")
-          )
+            eq(coachLearnerAssignments.status, "active"),
+          ),
         )
         .limit(1);
 
@@ -9421,7 +9495,6 @@ Format your response as a structured JSON with the following fields:
       throw error;
     }
   }
-
 
   async getAssignedLearnersForCoach(
     coachId: number,
@@ -9514,7 +9587,9 @@ Format your response as a structured JSON with the following fields:
   // ===================================
 
   // Client Company Methods
-  async createClientCompany(company: Omit<ClientCompany, "id">): Promise<ClientCompany> {
+  async createClientCompany(
+    company: Omit<ClientCompany, "id">,
+  ): Promise<ClientCompany> {
     try {
       const [created] = await db
         .insert(clientCompanies)
@@ -9555,7 +9630,10 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async updateClientCompany(id: number, data: Partial<ClientCompany>): Promise<ClientCompany> {
+  async updateClientCompany(
+    id: number,
+    data: Partial<ClientCompany>,
+  ): Promise<ClientCompany> {
     try {
       const [updated] = await db
         .update(clientCompanies)
@@ -9574,9 +9652,7 @@ Format your response as a structured JSON with the following fields:
 
   async deleteClientCompany(id: number): Promise<void> {
     try {
-      await db
-        .delete(clientCompanies)
-        .where(eq(clientCompanies.id, id));
+      await db.delete(clientCompanies).where(eq(clientCompanies.id, id));
     } catch (error) {
       console.error("Error deleting client company:", error);
       throw error;
@@ -9584,7 +9660,9 @@ Format your response as a structured JSON with the following fields:
   }
 
   // Engagement Methods
-  async createEngagement(engagement: Omit<Engagement, "id">): Promise<Engagement> {
+  async createEngagement(
+    engagement: Omit<Engagement, "id">,
+  ): Promise<Engagement> {
     try {
       const [created] = await db
         .insert(engagements)
@@ -9638,7 +9716,10 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async updateEngagement(id: number, data: Partial<Engagement>): Promise<Engagement> {
+  async updateEngagement(
+    id: number,
+    data: Partial<Engagement>,
+  ): Promise<Engagement> {
     try {
       const [updated] = await db
         .update(engagements)
@@ -9657,9 +9738,7 @@ Format your response as a structured JSON with the following fields:
 
   async deleteEngagement(id: number): Promise<void> {
     try {
-      await db
-        .delete(engagements)
-        .where(eq(engagements.id, id));
+      await db.delete(engagements).where(eq(engagements.id, id));
     } catch (error) {
       console.error("Error deleting engagement:", error);
       throw error;
@@ -9667,7 +9746,10 @@ Format your response as a structured JSON with the following fields:
   }
 
   // Enhanced Engagement Methods with Client Type Support
-  async getEngagementsByClientType(coachId: number, clientType: "company" | "individual"): Promise<Engagement[]> {
+  async getEngagementsByClientType(
+    coachId: number,
+    clientType: "company" | "individual",
+  ): Promise<Engagement[]> {
     try {
       return await db
         .select()
@@ -9675,8 +9757,8 @@ Format your response as a structured JSON with the following fields:
         .where(
           and(
             eq(engagements.coachId, coachId),
-            eq(engagements.clientType, clientType)
-          )
+            eq(engagements.clientType, clientType),
+          ),
         )
         .orderBy(desc(engagements.createdAt));
     } catch (error) {
@@ -9691,9 +9773,12 @@ Format your response as a structured JSON with the following fields:
         .select()
         .from(engagements)
         .where(eq(engagements.id, id))
-        .leftJoin(clientCompanies, eq(engagements.clientCompanyId, clientCompanies.id))
+        .leftJoin(
+          clientCompanies,
+          eq(engagements.clientCompanyId, clientCompanies.id),
+        )
         .leftJoin(users, eq(engagements.clientUserId, users.id));
-      
+
       return engagement[0];
     } catch (error) {
       console.error("Error getting engagement with client details:", error);
@@ -9708,18 +9793,21 @@ Format your response as a structured JSON with the following fields:
         .select({
           id: users.id,
           name: users.displayName,
-          type: sql<string>`'individual'`.as('type'),
+          type: sql<string>`'individual'`.as("type"),
           contactEmail: users.email,
           contactName: users.displayName,
         })
         .from(users)
-        .innerJoin(coachLearnerAssignments, eq(users.id, coachLearnerAssignments.learnerId))
+        .innerJoin(
+          coachLearnerAssignments,
+          eq(users.id, coachLearnerAssignments.learnerId),
+        )
         .where(
           and(
-            eq(users.userType, 'learner'),
+            eq(users.userType, "learner"),
             eq(coachLearnerAssignments.coachId, coachId),
-            eq(coachLearnerAssignments.status, 'active')
-          )
+            eq(coachLearnerAssignments.status, "active"),
+          ),
         );
 
       // Get companies that have engagements with this coach
@@ -9727,17 +9815,20 @@ Format your response as a structured JSON with the following fields:
         .select({
           id: clientCompanies.id,
           name: clientCompanies.name,
-          type: sql<string>`'company'`.as('type'),
-          contactEmail: sql<string>`''`.as('contactEmail'), // Default empty string
-          contactName: sql<string>`''`.as('contactName'), // Default empty string
+          type: sql<string>`'company'`.as("type"),
+          contactEmail: sql<string>`''`.as("contactEmail"), // Default empty string
+          contactName: sql<string>`''`.as("contactName"), // Default empty string
         })
         .from(clientCompanies)
-        .innerJoin(engagements, eq(clientCompanies.id, engagements.clientCompanyId))
+        .innerJoin(
+          engagements,
+          eq(clientCompanies.id, engagements.clientCompanyId),
+        )
         .where(
           and(
-            eq(clientCompanies.status, 'active'),
-            eq(engagements.coachId, coachId)
-          )
+            eq(clientCompanies.status, "active"),
+            eq(engagements.coachId, coachId),
+          ),
         )
         .groupBy(clientCompanies.id, clientCompanies.name); // Avoid duplicates
 
@@ -9751,10 +9842,11 @@ Format your response as a structured JSON with the following fields:
   // Invoice Generation Methods
   async generateInvoiceForEngagement(
     engagementId: number,
-    period: { start?: Date; end?: Date } = {}
+    period: { start?: Date; end?: Date } = {},
   ): Promise<EngagementInvoice> {
     try {
-      const engagement = await this.getEngagementWithClientDetails(engagementId);
+      const engagement =
+        await this.getEngagementWithClientDetails(engagementId);
       if (!engagement) {
         throw new Error("Engagement not found");
       }
@@ -9766,14 +9858,18 @@ Format your response as a structured JSON with the following fields:
         .where(
           and(
             eq(coachingSessions.engagementId, engagementId),
-            period.start ? sql`${coachingSessions.scheduledAt} >= ${period.start}` : undefined,
-            period.end ? sql`${coachingSessions.scheduledAt} <= ${period.end}` : undefined
-          )
+            period.start
+              ? sql`${coachingSessions.scheduledAt} >= ${period.start}`
+              : undefined,
+            period.end
+              ? sql`${coachingSessions.scheduledAt} <= ${period.end}`
+              : undefined,
+          ),
         );
 
       // Calculate invoice amount and line items
-      const lineItems = sessions.map(session => ({
-        description: `Coaching Session - ${session.topic || 'General Session'}`,
+      const lineItems = sessions.map((session) => ({
+        description: `Coaching Session - ${session.topic || "General Session"}`,
         quantity: 1,
         rate: engagement.engagements.rateStructure?.sessionRate || 100,
         amount: engagement.engagements.rateStructure?.sessionRate || 100,
@@ -9784,14 +9880,21 @@ Format your response as a structured JSON with the following fields:
       // Determine recipient based on client type
       let recipientEmail = "";
       let recipientName = "";
-      let recipientType: "company_contact" | "individual_client" = "individual_client";
+      let recipientType: "company_contact" | "individual_client" =
+        "individual_client";
 
-      if (engagement.engagements.clientType === "company" && engagement.client_companies) {
+      if (
+        engagement.engagements.clientType === "company" &&
+        engagement.client_companies
+      ) {
         const contactInfo = engagement.client_companies.contactInfo;
         recipientEmail = contactInfo?.primaryContact?.email || "";
         recipientName = contactInfo?.primaryContact?.name || "";
         recipientType = "company_contact";
-      } else if (engagement.engagements.clientType === "individual" && engagement.users) {
+      } else if (
+        engagement.engagements.clientType === "individual" &&
+        engagement.users
+      ) {
         recipientEmail = engagement.users.email;
         recipientName = engagement.users.displayName;
         recipientType = "individual_client";
@@ -9829,7 +9932,9 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getEngagementInvoices(engagementId: number): Promise<EngagementInvoice[]> {
+  async getEngagementInvoices(
+    engagementId: number,
+  ): Promise<EngagementInvoice[]> {
     try {
       return await db
         .select()
@@ -9842,7 +9947,10 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async updateInvoiceStatus(invoiceId: number, status: string): Promise<EngagementInvoice> {
+  async updateInvoiceStatus(
+    invoiceId: number,
+    status: string,
+  ): Promise<EngagementInvoice> {
     try {
       const [updated] = await db
         .update(engagementInvoices)
@@ -9861,7 +9969,9 @@ Format your response as a structured JSON with the following fields:
   }
 
   // Engagement Coachee Methods
-  async createEngagementCoachee(coachee: Omit<EngagementCoachee, "id">): Promise<EngagementCoachee> {
+  async createEngagementCoachee(
+    coachee: Omit<EngagementCoachee, "id">,
+  ): Promise<EngagementCoachee> {
     try {
       const [created] = await db
         .insert(engagementCoachees)
@@ -9877,7 +9987,9 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getEngagementCoachees(engagementId: number): Promise<EngagementCoachee[]> {
+  async getEngagementCoachees(
+    engagementId: number,
+  ): Promise<EngagementCoachee[]> {
     try {
       return await db
         .select()
@@ -9890,7 +10002,10 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async updateEngagementCoachee(id: number, data: Partial<EngagementCoachee>): Promise<EngagementCoachee> {
+  async updateEngagementCoachee(
+    id: number,
+    data: Partial<EngagementCoachee>,
+  ): Promise<EngagementCoachee> {
     try {
       const [updated] = await db
         .update(engagementCoachees)
@@ -9909,9 +10024,7 @@ Format your response as a structured JSON with the following fields:
 
   async deleteEngagementCoachee(id: number): Promise<void> {
     try {
-      await db
-        .delete(engagementCoachees)
-        .where(eq(engagementCoachees.id, id));
+      await db.delete(engagementCoachees).where(eq(engagementCoachees.id, id));
     } catch (error) {
       console.error("Error deleting engagement coachee:", error);
       throw error;
@@ -9919,7 +10032,9 @@ Format your response as a structured JSON with the following fields:
   }
 
   // Engagement Invoice Methods
-  async createEngagementInvoice(invoice: Omit<EngagementInvoice, "id">): Promise<EngagementInvoice> {
+  async createEngagementInvoice(
+    invoice: Omit<EngagementInvoice, "id">,
+  ): Promise<EngagementInvoice> {
     try {
       const [created] = await db
         .insert(engagementInvoices)
@@ -9935,7 +10050,9 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getEngagementInvoices(engagementId: number): Promise<EngagementInvoice[]> {
+  async getEngagementInvoices(
+    engagementId: number,
+  ): Promise<EngagementInvoice[]> {
     try {
       return await db
         .select()
@@ -9960,7 +10077,10 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async updateEngagementInvoice(id: number, data: Partial<EngagementInvoice>): Promise<EngagementInvoice> {
+  async updateEngagementInvoice(
+    id: number,
+    data: Partial<EngagementInvoice>,
+  ): Promise<EngagementInvoice> {
     try {
       const [updated] = await db
         .update(engagementInvoices)
@@ -9979,9 +10099,7 @@ Format your response as a structured JSON with the following fields:
 
   async deleteEngagementInvoice(id: number): Promise<void> {
     try {
-      await db
-        .delete(engagementInvoices)
-        .where(eq(engagementInvoices.id, id));
+      await db.delete(engagementInvoices).where(eq(engagementInvoices.id, id));
     } catch (error) {
       console.error("Error deleting engagement invoice:", error);
       throw error;
@@ -10002,7 +10120,9 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getEngagementSessions(engagementId: number): Promise<CoachingSession[]> {
+  async getEngagementSessions(
+    engagementId: number,
+  ): Promise<CoachingSession[]> {
     try {
       // Get sessions for coachees in this engagement
       const sessionsResult = await db
@@ -10021,12 +10141,15 @@ Format your response as a structured JSON with the following fields:
           learnerEmail: users.email,
         })
         .from(coachingSessions)
-        .innerJoin(engagementCoachees, eq(coachingSessions.learnerId, engagementCoachees.userId))
+        .innerJoin(
+          engagementCoachees,
+          eq(coachingSessions.learnerId, engagementCoachees.userId),
+        )
         .innerJoin(users, eq(coachingSessions.learnerId, users.id))
         .where(eq(engagementCoachees.engagementId, engagementId))
         .orderBy(desc(coachingSessions.scheduledDate));
 
-      return sessionsResult.map(session => ({
+      return sessionsResult.map((session) => ({
         ...session,
         engagementId: engagementId,
       }));
@@ -10036,7 +10159,9 @@ Format your response as a structured JSON with the following fields:
     }
   }
   // Enhanced Engagement Management Implementation
-  async createClientCompany(company: InsertClientCompany): Promise<ClientCompany> {
+  async createClientCompany(
+    company: InsertClientCompany,
+  ): Promise<ClientCompany> {
     try {
       const [created] = await db
         .insert(clientCompanies)
@@ -10053,7 +10178,10 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async updateClientCompany(id: number, data: Partial<ClientCompany>): Promise<ClientCompany> {
+  async updateClientCompany(
+    id: number,
+    data: Partial<ClientCompany>,
+  ): Promise<ClientCompany> {
     try {
       const [updated] = await db
         .update(clientCompanies)
@@ -10121,7 +10249,10 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async updateEngagement(id: number, data: Partial<Engagement>): Promise<Engagement> {
+  async updateEngagement(
+    id: number,
+    data: Partial<Engagement>,
+  ): Promise<Engagement> {
     try {
       const [updated] = await db
         .update(engagements)
@@ -10161,7 +10292,9 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getEngagementsByClientCompany(clientCompanyId: number): Promise<Engagement[]> {
+  async getEngagementsByClientCompany(
+    clientCompanyId: number,
+  ): Promise<Engagement[]> {
     try {
       return await db
         .select()
@@ -10176,9 +10309,7 @@ Format your response as a structured JSON with the following fields:
 
   async deleteEngagement(id: number): Promise<boolean> {
     try {
-      const result = await db
-        .delete(engagements)
-        .where(eq(engagements.id, id));
+      const result = await db.delete(engagements).where(eq(engagements.id, id));
       return result.rowCount > 0;
     } catch (error) {
       console.error("Error deleting engagement:", error);
@@ -10186,7 +10317,9 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async createEngagementCoachee(coachee: InsertEngagementCoachee): Promise<EngagementCoachee> {
+  async createEngagementCoachee(
+    coachee: InsertEngagementCoachee,
+  ): Promise<EngagementCoachee> {
     try {
       const [created] = await db
         .insert(engagementCoachees)
@@ -10203,7 +10336,10 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async updateEngagementCoachee(id: number, data: Partial<EngagementCoachee>): Promise<EngagementCoachee> {
+  async updateEngagementCoachee(
+    id: number,
+    data: Partial<EngagementCoachee>,
+  ): Promise<EngagementCoachee> {
     try {
       const [updated] = await db
         .update(engagementCoachees)
@@ -10217,7 +10353,9 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getEngagementCoachee(id: number): Promise<EngagementCoachee | undefined> {
+  async getEngagementCoachee(
+    id: number,
+  ): Promise<EngagementCoachee | undefined> {
     try {
       const [coachee] = await db
         .select()
@@ -10250,7 +10388,7 @@ Format your response as a structured JSON with the following fields:
             email: users.email,
             username: users.username,
             profileImage: users.profileImage,
-          }
+          },
         })
         .from(engagementCoachees)
         .leftJoin(users, eq(engagementCoachees.userId, users.id))
@@ -10274,15 +10412,20 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getEngagementCoacheeByUserId(engagementId: number, userId: number): Promise<EngagementCoachee | undefined> {
+  async getEngagementCoacheeByUserId(
+    engagementId: number,
+    userId: number,
+  ): Promise<EngagementCoachee | undefined> {
     try {
       const [coachee] = await db
         .select()
         .from(engagementCoachees)
-        .where(and(
-          eq(engagementCoachees.engagementId, engagementId),
-          eq(engagementCoachees.userId, userId)
-        ));
+        .where(
+          and(
+            eq(engagementCoachees.engagementId, engagementId),
+            eq(engagementCoachees.userId, userId),
+          ),
+        );
       return coachee;
     } catch (error) {
       console.error("Error getting engagement coachee by user ID:", error);
@@ -10290,7 +10433,9 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async createEngagementInvoice(invoice: InsertEngagementInvoice): Promise<EngagementInvoice> {
+  async createEngagementInvoice(
+    invoice: InsertEngagementInvoice,
+  ): Promise<EngagementInvoice> {
     try {
       const [created] = await db
         .insert(engagementInvoices)
@@ -10307,7 +10452,10 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async updateEngagementInvoice(id: number, data: Partial<EngagementInvoice>): Promise<EngagementInvoice> {
+  async updateEngagementInvoice(
+    id: number,
+    data: Partial<EngagementInvoice>,
+  ): Promise<EngagementInvoice> {
     try {
       const [updated] = await db
         .update(engagementInvoices)
@@ -10321,7 +10469,9 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getEngagementInvoice(id: number): Promise<EngagementInvoice | undefined> {
+  async getEngagementInvoice(
+    id: number,
+  ): Promise<EngagementInvoice | undefined> {
     try {
       const [invoice] = await db
         .select()
@@ -10334,7 +10484,9 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getEngagementInvoices(engagementId: number): Promise<EngagementInvoice[]> {
+  async getEngagementInvoices(
+    engagementId: number,
+  ): Promise<EngagementInvoice[]> {
     try {
       return await db
         .select()
@@ -10364,7 +10516,7 @@ Format your response as a structured JSON with the following fields:
     session: Omit<CoachingSession, "id" | "createdAt" | "updatedAt"> & {
       engagementId?: number;
       coacheeId?: number;
-    }
+    },
   ): Promise<CoachingSession> {
     try {
       const [created] = await db
@@ -10387,7 +10539,7 @@ Format your response as a structured JSON with the following fields:
     data: Partial<CoachingSession> & {
       engagementId?: number;
       coacheeId?: number;
-    }
+    },
   ): Promise<CoachingSession> {
     try {
       const [updated] = await db
@@ -10410,7 +10562,7 @@ Format your response as a structured JSON with the following fields:
         .from(engagementCoachees)
         .where(eq(engagementCoachees.engagementId, engagementId));
 
-      const userIds = mappedUserIds.map(row => row.userId);
+      const userIds = mappedUserIds.map((row) => row.userId);
 
       // Get sessions directly linked to engagement
       const directSessions = await db
@@ -10420,39 +10572,49 @@ Format your response as a structured JSON with the following fields:
         .orderBy(desc(coachingSessions.scheduledAt));
 
       // Get sessions for mapped users (if any)
-      const mappedUserSessions = userIds.length > 0 
-        ? await db
-            .select()
-            .from(coachingSessions)
-            .where(inArray(coachingSessions.coacheeId, userIds))
-            .orderBy(desc(coachingSessions.scheduledAt))
-        : [];
+      const mappedUserSessions =
+        userIds.length > 0
+          ? await db
+              .select()
+              .from(coachingSessions)
+              .where(inArray(coachingSessions.coacheeId, userIds))
+              .orderBy(desc(coachingSessions.scheduledAt))
+          : [];
 
       // Combine and deduplicate sessions
       const allSessions = [...directSessions, ...mappedUserSessions];
-      const uniqueSessions = allSessions.filter((session, index, self) => 
-        self.findIndex(s => s.id === session.id) === index
+      const uniqueSessions = allSessions.filter(
+        (session, index, self) =>
+          self.findIndex((s) => s.id === session.id) === index,
       );
 
       // Get user details for each session
       const sessionsWithUsers = await Promise.all(
         uniqueSessions.map(async (session) => {
-          const coachee = session.userId 
-            ? await db.select().from(users).where(eq(users.id, session.userId)).limit(1)
+          const coachee = session.userId
+            ? await db
+                .select()
+                .from(users)
+                .where(eq(users.id, session.userId))
+                .limit(1)
             : [];
-          
+
           return {
             ...session,
             coachee: coachee[0] || null,
-            learnerName: coachee[0]?.displayName || coachee[0]?.username || 'Unknown User',
-            scheduledDate: session.scheduledAt ? session.scheduledAt.toISOString() : null,
-            title: session.topic || 'Untitled Session'
+            learnerName:
+              coachee[0]?.displayName || coachee[0]?.username || "Unknown User",
+            scheduledDate: session.scheduledAt
+              ? session.scheduledAt.toISOString()
+              : null,
+            title: session.topic || "Untitled Session",
           };
-        })
+        }),
       );
 
-      return sessionsWithUsers.sort((a, b) => 
-        new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime()
+      return sessionsWithUsers.sort(
+        (a, b) =>
+          new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime(),
       );
     } catch (error) {
       console.error("Error getting coaching sessions by engagement:", error);
@@ -10460,7 +10622,9 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getCoachingSessionsByCoachee(coacheeId: number): Promise<CoachingSession[]> {
+  async getCoachingSessionsByCoachee(
+    coacheeId: number,
+  ): Promise<CoachingSession[]> {
     try {
       return await db
         .select()
@@ -10478,7 +10642,7 @@ Format your response as a structured JSON with the following fields:
     note: InsertSessionNote & {
       engagementId?: number;
       coacheeId?: number;
-    }
+    },
   ): Promise<SessionNote> {
     try {
       const [created] = await db
@@ -10501,7 +10665,7 @@ Format your response as a structured JSON with the following fields:
     data: Partial<SessionNote> & {
       engagementId?: number;
       coacheeId?: number;
-    }
+    },
   ): Promise<SessionNote> {
     try {
       const [updated] = await db
@@ -10516,7 +10680,9 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getSessionNotesByEngagement(engagementId: number): Promise<SessionNote[]> {
+  async getSessionNotesByEngagement(
+    engagementId: number,
+  ): Promise<SessionNote[]> {
     try {
       return await db
         .select()
@@ -10573,8 +10739,8 @@ Format your response as a structured JSON with the following fields:
         .where(
           and(
             eq(engagementCoachees.engagementId, engagementId),
-            eq(engagementCoachees.status, "active")
-          )
+            eq(engagementCoachees.status, "active"),
+          ),
         );
 
       // Get completed action items
@@ -10587,8 +10753,8 @@ Format your response as a structured JSON with the following fields:
           and(
             eq(sessionNotes.engagementId, engagementId),
             eq(sessionNotes.isAction, true),
-            eq(sessionNotes.actionCompleted, true)
-          )
+            eq(sessionNotes.actionCompleted, true),
+          ),
         );
 
       // Get average session rating from feedback
@@ -10597,7 +10763,10 @@ Format your response as a structured JSON with the following fields:
           average: sql<number>`AVG(${sessionFeedback.overallRating})`,
         })
         .from(sessionFeedback)
-        .innerJoin(coachingSessions, eq(sessionFeedback.sessionId, coachingSessions.id))
+        .innerJoin(
+          coachingSessions,
+          eq(sessionFeedback.sessionId, coachingSessions.id),
+        )
         .where(eq(coachingSessions.engagementId, engagementId));
 
       // Get sessions by month
@@ -10667,8 +10836,8 @@ Format your response as a structured JSON with the following fields:
           and(
             eq(sessionNotes.coacheeId, coacheeId),
             eq(sessionNotes.isAction, true),
-            eq(sessionNotes.actionCompleted, true)
-          )
+            eq(sessionNotes.actionCompleted, true),
+          ),
         );
 
       // Get average session rating from feedback
@@ -10677,7 +10846,10 @@ Format your response as a structured JSON with the following fields:
           average: sql<number>`AVG(${sessionFeedback.overallRating})`,
         })
         .from(sessionFeedback)
-        .innerJoin(coachingSessions, eq(sessionFeedback.sessionId, coachingSessions.id))
+        .innerJoin(
+          coachingSessions,
+          eq(sessionFeedback.sessionId, coachingSessions.id),
+        )
         .where(eq(coachingSessions.coacheeId, coacheeId));
 
       // Get recent sessions
@@ -10732,12 +10904,12 @@ Format your response as a structured JSON with the following fields:
         .from(coaches)
         .innerJoin(users, eq(coaches.userId, users.id))
         .orderBy(desc(coaches.createdAt));
-      
-      return allCoaches.map(row => ({
+
+      return allCoaches.map((row) => ({
         ...row.coaches,
         name: row.users.displayName || row.users.username,
         email: row.users.email,
-        user: row.users
+        user: row.users,
       }));
     } catch (error) {
       console.error("Error getting all coaches:", error);

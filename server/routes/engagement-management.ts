@@ -91,7 +91,10 @@ router.get("/client-engagements/:clientCompanyId", requireAuth, async (req, res)
 // Engagement Management
 router.post("/engagements", requireAuth, async (req, res) => {
   try {
+    console.log("Received engagement data:", JSON.stringify(req.body, null, 2));
+    
     const engagementData = insertEngagementSchema.parse(req.body);
+    console.log("Parsed engagement data:", JSON.stringify(engagementData, null, 2));
     
     // Get the current coach's ID from the database
     const currentCoach = await storage.getCoachByUserId(req.user.id);
@@ -113,10 +116,16 @@ router.post("/engagements", requireAuth, async (req, res) => {
       coachId: currentCoach.id
     };
     
+    console.log("Final engagement data to create:", JSON.stringify(engagementWithCoachId, null, 2));
+    
     const engagement = await storage.createEngagement(engagementWithCoachId);
     res.json({ success: true, data: engagement });
   } catch (error) {
     console.error("Error creating engagement:", error);
+    if (error instanceof z.ZodError) {
+      console.error("Validation errors:", error.errors);
+      return res.status(400).json({ success: false, error: "Validation failed", details: error.errors });
+    }
     res.status(500).json({ success: false, error: "Failed to create engagement" });
   }
 });

@@ -414,6 +414,14 @@ router.get("/", async (req, res) => {
         message: "Authentication required",
       });
     }
+    if(req.user?.userType === "coach"){
+       const documents = await storage.getUserDocumentsAssignedByUser(req.user.id);
+      res.json({
+        success: true,
+        data: documents,
+      });
+      return
+    }
     const documents = await storage.getUserDocuments(req.user.id);
     res.json({
       success: true,

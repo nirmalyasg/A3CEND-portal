@@ -1708,12 +1708,7 @@ export default function AssessmentAnalysisPage() {
                           .sort((a, b) => b.id - a.id)
                           .map((doc) => (
                             <div
-                              onClick={() => {
-                                console.log(
-                                  "doc.metadata?.uploadDate",
-                                  doc.metadata?.uploadDate,
-                                );
-                              }}
+                            
                               key={doc.id}
                               className="flex items-center justify-between border rounded-lg p-3"
                             >
@@ -2107,5 +2102,175 @@ export default function AssessmentAnalysisPage() {
         </DialogContent>
       </Dialog>
     </DashboardLayout>
+  );
+}
+
+export function AssessmentReportLibrary({
+  documents,
+  user,
+  setActiveTab,
+  openInsightsDialog,
+  handleAnalyzeDocument,
+  handleShareFile,
+  deleteDocumentMutation,
+  shareFileMutation,
+}: {
+  documents: any[];
+  user: any;
+  setActiveTab: (tab: string) => void;
+  openInsightsDialog: (id: number) => void;
+  handleAnalyzeDocument: (id: number) => void;
+  handleShareFile: (id: number) => void;
+  deleteDocumentMutation: any;
+  shareFileMutation: any;
+}) {
+  const isCoach = user?.userType === "coach";
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center">
+          <LibraryIcon className="h-5 w-5 mr-2" />
+          Assessment Report Library
+        </CardTitle>
+        <CardDescription>
+          All your uploaded assessment reports
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {Array.isArray(documents) &&
+        documents.filter((d) => d.documentType === "assessment").length === 0 ? (
+          <div className="text-center py-8">
+            <LibraryIcon className="h-12 w-12 mx-auto text-muted-foreground opacity-25 mb-4" />
+            <h3 className="font-medium text-lg mb-2">No Reports Found</h3>
+            <p className="text-muted-foreground mb-4">
+              You haven't uploaded any assessment reports yet.
+            </p>
+            {!isCoach && (
+              <Button onClick={() => setActiveTab("upload")}>
+                Upload an Assessment
+              </Button>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {documents
+              .filter((d) => d.documentType === "assessment")
+              .sort((a, b) => b.id - a.id)
+              .map((doc) => (
+                <div
+                  key={doc.id}
+                  className="flex items-center justify-between border rounded-lg p-3"
+                >
+                  <div className="flex items-center">
+                    <FileText className="h-5 w-5 mr-3 text-muted-foreground" />
+                    <div>
+                      <div className="font-medium">{doc.title}</div>
+                      <div className="text-sm text-muted-foreground">
+                        {new Date(doc?.createdAt || "").toLocaleDateString()}
+                        {doc.metadata?.fileSize
+                          ? ` · ${(doc.metadata.fileSize / 1024 / 1024).toFixed(
+                              2
+                            )} MB`
+                          : ""}
+                      </div>
+                    </div>
+                    {doc.metadata?.assessmentInsights && (
+                      <Badge className="ml-3" variant="secondary">
+                        <CheckCircle className="h-3 w-3 mr-1" />
+                        Analyzed
+                      </Badge>
+                    )}
+                  </div>
+
+                  <div className="flex space-x-1">
+                    {/* View Analysis */}
+                    {doc.metadata?.assessmentInsights && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => openInsightsDialog(doc.id)}
+                      >
+                        <Maximize2 className="h-4 w-4 mr-1" />
+                        View Full Analysis
+                      </Button>
+                    )}
+
+                    {/* Analyze with AI (not for coaches) */}
+                    {!isCoach && !doc.metadata?.assessmentInsights && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleAnalyzeDocument(doc.id)}
+                      >
+                        Analyze with AI
+                      </Button>
+                    )}
+
+                    {/* Download (always allowed) */}
+                    <a
+                      href={doc.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <Button variant="ghost" size="sm">
+                        <Download className="h-4 w-4" />
+                      </Button>
+                    </a>
+
+                    {/* Delete (not for coaches) */}
+                    {!isCoach && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                        onClick={() => {
+                          if (
+                            window.confirm(
+                              "Are you sure you want to delete this document? This action cannot be undone."
+                            )
+                          ) {
+                            deleteDocumentMutation.mutate(doc.id);
+                          }
+                        }}
+                        disabled={deleteDocumentMutation.isPending}
+                      >
+                        {deleteDocumentMutation.isPending ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Trash2 className="h-4 w-4" />
+                        )}
+                      </Button>
+                    )}
+
+                    {/* Share (not for coaches) */}
+                    {!isCoach && (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={shareFileMutation.isPending}
+                            onClick={() => handleShareFile(doc.id)}
+                          >
+                            {shareFileMutation.isPending ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Share />
+                            )}
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>Share report</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    )}
+                  </div>
+                </div>
+              ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
