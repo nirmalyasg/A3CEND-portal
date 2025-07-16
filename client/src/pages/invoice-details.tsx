@@ -155,6 +155,15 @@ export default function InvoiceDetailsPage() {
   console.log('Invoice ID:', id);
   console.log('Is loading:', isLoading);
   console.log('Error:', error);
+  
+  // Log specific fields to debug
+  if (invoice) {
+    console.log('Invoice Number:', invoice.invoiceNumber);
+    console.log('Business Name:', invoice.businessName);
+    console.log('Total Amount:', invoice.totalAmount);
+    console.log('Status:', invoice.status);
+    console.log('Issue Date:', invoice.issueDate);
+  }
 
   const handleDownloadPDF = async () => {
     try {

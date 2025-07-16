@@ -10482,6 +10482,10 @@ Format your response as a structured JSON with the following fields:
         .select()
         .from(engagementInvoices)
         .where(eq(engagementInvoices.id, id));
+      
+      // Debug logging to check what we're getting from the database
+      console.log('Raw invoice data from database:', invoice);
+      
       return invoice;
     } catch (error) {
       console.error("Error getting engagement invoice:", error);
