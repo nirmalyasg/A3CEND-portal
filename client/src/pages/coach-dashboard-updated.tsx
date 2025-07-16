@@ -5755,6 +5755,9 @@ export default function CoachDashboard() {
     if (tab === "engagements" || tab === "clients" || tab === "invoices") {
       return "engagements";
     }
+    if (tab === "coachees" || tab === "sessions" || tab === "availability") {
+      return "coaching";
+    }
     return tab;
   };
 
