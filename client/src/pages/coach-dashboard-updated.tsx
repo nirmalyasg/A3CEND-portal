@@ -473,6 +473,35 @@ const ContentTab = ({
 }: {
   coachProfile: CoachProfile | null;
 }) => {
+  const { user } = useAuth();
+  
+  // For coaches, fetch all courses so they can assign to coachees
+  const { data: coursesData, isLoading: loadingCourses } = useQuery<{
+    success: boolean;
+    data: any[];
+  }>({
+    queryKey: ["/api/courses"],
+    enabled: !!user && user.userType === "coach",
+  });
+
+  const courses = coursesData?.data || [];
+
+  if (loadingCourses) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <h2 className="text-2xl font-bold">Content & Courses</h2>
+          <p className="text-muted-foreground">
+            Manage and view available courses for your learners
+          </p>
+        </div>
+        <div className="flex justify-center py-8">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -481,7 +510,43 @@ const ContentTab = ({
           Manage and view available courses for your learners
         </p>
       </div>
-      <CourseCards />
+      
+      {courses.length === 0 ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>No Courses Available</CardTitle>
+            <CardDescription>
+              There are no courses available at the moment.
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {courses.map((course) => (
+            <Card key={course.id} className="hover:shadow-lg transition-shadow">
+              <CardHeader>
+                <CardTitle className="text-lg">{course.title}</CardTitle>
+                <CardDescription className="line-clamp-2">
+                  {course.description}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center justify-between text-sm text-muted-foreground mb-4">
+                  <span>{course.durationMinutes} minutes</span>
+                  <Badge variant="secondary">{course.difficulty}</Badge>
+                </div>
+                <div className="space-y-2">
+                  <Button asChild className="w-full">
+                    <Link to={`/courses/${course.id}`}>
+                      View Details
+                    </Link>
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
     </div>
   );
 };

@@ -98,6 +98,13 @@ The system follows a modern full-stack JavaScript architecture with:
 
 ## Changelog
 
+- July 16, 2025. Successfully reorganized coach dashboard navigation with new Learning menu structure
+  - Added new "Learning" menu section with Assessments and Content as sub-items
+  - Consolidated existing navigation items into logical groupings for cleaner organization
+  - Removed duplicate Assessments section since it's now properly organized under Learning menu
+  - Implemented Content tab functionality that displays all available courses for coaches (not just enrolled courses)
+  - Fixed navigation state management to properly handle the new Learning section and tab transitions
+  - Updated coach navigation structure: Dashboard, Profile, Engagements, Learning (Assessments/Content), Coaching (Coachees/Sessions/Availability), Notes & Actions
 - July 16, 2025. Successfully consolidated coaching navigation into unified menu structure
   - Combined separate "Availability", "My Coachees", and "Sessions" top menu items into single "Coaching" menu
   - Implemented sidebar navigation with three sub-items: My Coachees, Sessions, and Availability
