@@ -247,16 +247,76 @@ export default function EngagementSetupFlow({ coachId, onSuccess, onCancel }: En
 
       // Step 4: Create invoice (if requested)
       if (flowData.invoiceSettings.createInvoice) {
+        const clientName = flowData.clientType === 'existing' 
+          ? flowData.selectedClient?.name 
+          : flowData.newClient?.name || '';
+        
+        const clientEmail = flowData.clientType === 'existing' 
+          ? flowData.selectedClient?.email 
+          : flowData.newClient?.email || '';
+
         await apiRequest(`/api/engagement/engagements/${engagementId}/invoices`, {
           method: 'POST',
           body: {
             invoiceNumber: flowData.invoiceSettings.invoiceNumber,
-            description: flowData.invoiceSettings.description,
-            amount: parseFloat(flowData.invoiceSettings.amount),
+            description: flowData.invoiceSettings.description || 'Professional development services',
+            amount: Math.round(parseFloat(flowData.invoiceSettings.amount) * 100), // Convert to cents
             currency: flowData.invoiceSettings.currency,
             status: 'draft',
             issueDate: flowData.invoiceSettings.issueDate,
-            dueDate: flowData.invoiceSettings.dueDate
+            dueDate: flowData.invoiceSettings.dueDate,
+            
+            // Enhanced invoice fields
+            engagementTitle: flowData.engagement.title,
+            engagementType: flowData.engagement.type,
+            recipientName: clientName,
+            recipientEmail: clientEmail,
+            recipientType: flowData.clientType === 'existing' ? 'company_contact' : 'individual_client',
+            
+            // Default business details
+            businessName: clientName,
+            businessEmail: clientEmail,
+            businessAddress: {
+              street: '',
+              city: '',
+              state: '',
+              zipCode: '',
+              country: 'India'
+            },
+            
+            // Service provider details
+            providerName: 'A3cend Learning Management',
+            providerEmail: 'invoices@a3cend.com',
+            providerAddress: {
+              street: '123 Business Street',
+              city: 'Mumbai',
+              state: 'Maharashtra',
+              zipCode: '400001',
+              country: 'India'
+            },
+            
+            // Payment and tax defaults
+            paymentAccountName: 'A3cend Learning Management',
+            paymentAccountNumber: '1234567890',
+            paymentBankName: 'State Bank of India',
+            taxRate: 18,
+            gstNumber: '27ABCDE1234F1Z5',
+            
+            // Line items
+            lineItems: [{
+              description: flowData.invoiceSettings.description || 'Professional Development Services',
+              quantity: 1,
+              rate: parseFloat(flowData.invoiceSettings.amount),
+              amount: parseFloat(flowData.invoiceSettings.amount),
+              taxable: true
+            }],
+            
+            subtotalAmount: Math.round(parseFloat(flowData.invoiceSettings.amount) * 100),
+            taxAmount: Math.round(parseFloat(flowData.invoiceSettings.amount) * 18), // 18% GST
+            totalAmount: Math.round(parseFloat(flowData.invoiceSettings.amount) * 118), // Including 18% GST
+            
+            serviceDescription: 'Professional coaching and development services',
+            termsAndConditions: 'Payment is due within 30 days of invoice date. Late payments may incur additional charges.'
           }
         });
       }

@@ -2172,7 +2172,7 @@ export function AssessmentReportLibrary({
                             </Button>
                           </TooltipTrigger>
                           <TooltipContent>
-                            <p>Share report</p>
+                            <p>Click to share report with coach</p>
                           </TooltipContent>
                         </Tooltip>
                       )}

@@ -66,6 +66,7 @@ import { format, parseISO } from 'date-fns';
 import { apiRequest } from '@/lib/queryClient';
 import SimpleEngagementForm from '@/components/engagement/simple-engagement-form';
 import InvoiceManagement from '@/components/engagement/invoice-management';
+import EnhancedInvoiceManagement from '@/components/engagement/enhanced-invoice-management';
 import EngagementSetupFlow from '@/components/engagement/EngagementSetupFlow';
 
 // Types
@@ -616,6 +617,16 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
     return company?.name || "Unknown Company";
   };
 
+  const getCompanyEmail = (companyId: number) => {
+    const company = companies?.find(c => c.id === companyId);
+    return company?.email || "contact@company.com";
+  };
+
+  const getCompanyType = (companyId: number) => {
+    const company = companies?.find(c => c.id === companyId);
+    return company?.type || "company";
+  };
+
   // Edit mutations
   const addClientMutation = useMutation({
     mutationFn: async (data: Partial<ClientCompany>) => {
@@ -1107,9 +1118,13 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
             </DialogDescription>
           </DialogHeader>
           {selectedEngagementForInvoice ? (
-            <InvoiceManagement
+            <EnhancedInvoiceManagement
               engagementId={selectedEngagementForInvoice.id}
               engagementTitle={selectedEngagementForInvoice.title}
+              engagementType={selectedEngagementForInvoice.type}
+              clientName={getCompanyName(selectedEngagementForInvoice.clientCompanyId)}
+              clientEmail={getCompanyEmail(selectedEngagementForInvoice.clientCompanyId)}
+              clientType={getCompanyType(selectedEngagementForInvoice.clientCompanyId)}
             />
           ) : (
             <div className="space-y-4">

@@ -460,6 +460,8 @@ export default function AssessmentAssignmentPage() {
     completionPercentage,
   });
 
+  console.log({reportResponse})
+
   return (
     <DashboardLayout initialActiveSection="assessments">
       <div className="p-6">

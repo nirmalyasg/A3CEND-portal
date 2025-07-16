@@ -667,6 +667,7 @@ export function SimpleAssessmentReport({
     allResponses: { relationship: string; rating: number; comments?: string }[];
   };
 
+  console.log({report})
   return (
     <div className="space-y-8">
       {/* Top action bar with prominent download button */}
@@ -703,7 +704,7 @@ export function SimpleAssessmentReport({
               </>
             )}
           </Button>
-          {reportId && report?.isShared&& (
+          {reportId && !assessmentReport?.isShared&& (
             <Button
               onClick={() => {
                 updateAssessmentReportIsSharedMutation.mutate({ id: reportId });

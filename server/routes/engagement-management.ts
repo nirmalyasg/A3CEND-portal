@@ -16,6 +16,8 @@ import {
 import { eq, and, desc, sql } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import bcrypt from "bcrypt";
+import { generateInvoicePDFAsync } from "../utils/invoice-pdf";
+import { MailService } from '@sendgrid/mail';
 
 const router = Router();
 
@@ -743,6 +745,106 @@ router.delete("/invoices/:id", requireAuth, async (req, res) => {
   } catch (error) {
     console.error("Error deleting invoice:", error);
     res.status(500).json({ success: false, error: "Failed to delete invoice" });
+  }
+});
+
+// PDF Generation and Email Sending Routes
+router.get("/invoices/:id/pdf", requireAuth, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const invoice = await storage.getEngagementInvoice(id);
+    
+    if (!invoice) {
+      return res.status(404).json({ success: false, error: "Invoice not found" });
+    }
+
+    const pdfBuffer = await generateInvoicePDFAsync(invoice);
+    
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="invoice-${invoice.invoiceNumber}.pdf"`);
+    res.send(pdfBuffer);
+  } catch (error) {
+    console.error("Error generating invoice PDF:", error);
+    res.status(500).json({ success: false, error: "Failed to generate invoice PDF" });
+  }
+});
+
+router.post("/invoices/:id/send", requireAuth, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const invoice = await storage.getEngagementInvoice(id);
+    
+    if (!invoice) {
+      return res.status(404).json({ success: false, error: "Invoice not found" });
+    }
+
+    // Generate PDF
+    const pdfBuffer = await generateInvoicePDFAsync(invoice);
+    
+    // Setup SendGrid
+    const mailService = new MailService();
+    mailService.setApiKey(process.env.SENDGRID_API_KEY!);
+    
+    const msg = {
+      to: invoice.recipientEmail,
+      from: invoice.providerEmail,
+      subject: `Invoice ${invoice.invoiceNumber} from ${invoice.providerName}`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <h2 style="color: #2563eb;">Invoice ${invoice.invoiceNumber}</h2>
+          <p>Dear ${invoice.recipientName},</p>
+          <p>Please find attached your invoice for the ${invoice.engagementTitle} engagement.</p>
+          
+          <div style="background-color: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0;">
+            <h3 style="margin-top: 0; color: #333;">Invoice Details:</h3>
+            <p><strong>Invoice Number:</strong> ${invoice.invoiceNumber}</p>
+            <p><strong>Issue Date:</strong> ${new Date(invoice.issueDate).toLocaleDateString()}</p>
+            <p><strong>Due Date:</strong> ${new Date(invoice.dueDate).toLocaleDateString()}</p>
+            <p><strong>Amount:</strong> ${new Intl.NumberFormat('en-US', {
+              style: 'currency',
+              currency: invoice.currency,
+            }).format((invoice.totalAmount || invoice.amount) / 100)}</p>
+          </div>
+          
+          ${invoice.paymentInstructions ? `
+            <div style="background-color: #e3f2fd; padding: 15px; border-radius: 8px; margin: 20px 0;">
+              <h4 style="margin-top: 0; color: #1976d2;">Payment Instructions:</h4>
+              <p>${invoice.paymentInstructions}</p>
+            </div>
+          ` : ''}
+          
+          <p>If you have any questions about this invoice, please don't hesitate to contact us.</p>
+          <p>Thank you for your business!</p>
+          
+          <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #e0e0e0;">
+            <p style="margin: 0; color: #666;">Best regards,<br>
+            ${invoice.providerName}<br>
+            ${invoice.providerEmail}</p>
+          </div>
+        </div>
+      `,
+      attachments: [
+        {
+          content: pdfBuffer.toString('base64'),
+          filename: `invoice-${invoice.invoiceNumber}.pdf`,
+          type: 'application/pdf',
+          disposition: 'attachment'
+        }
+      ]
+    };
+
+    await mailService.send(msg);
+    
+    // Update invoice status to 'sent'
+    await storage.updateEngagementInvoice(id, { 
+      status: 'sent',
+      updatedAt: new Date()
+    });
+
+    res.json({ success: true, message: "Invoice sent successfully" });
+  } catch (error) {
+    console.error("Error sending invoice:", error);
+    res.status(500).json({ success: false, error: "Failed to send invoice" });
   }
 });
 

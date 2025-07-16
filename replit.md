@@ -98,6 +98,15 @@ The system follows a modern full-stack JavaScript architecture with:
 
 ## Changelog
 
+- July 16, 2025. Comprehensive invoice management system with professional PDF generation and email delivery
+  - Updated database schema with extensive business details including addresses, tax information, and payment details
+  - Created professional PDF invoice generator using pdfkit with complete business formatting
+  - Implemented SendGrid email integration for automated invoice delivery with PDF attachments
+  - Added enhanced frontend invoice management with detailed business information input
+  - Integrated line item management with automatic tax calculations and totals
+  - Added comprehensive invoice form with client details, service provider information, and payment terms
+  - Enhanced engagement setup flow to create invoices with all required business details
+  - Updated coach engagement management to use enhanced invoice management component
 - July 15, 2025. Enhanced engagement system with proper client filtering and invitation functionality
   - Fixed client filtering to show only coach's aligned learners and companies with existing engagements
   - Added client invitation functionality for individual clients with automatic user creation
