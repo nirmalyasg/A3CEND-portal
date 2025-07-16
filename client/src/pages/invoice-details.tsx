@@ -124,6 +124,16 @@ export default function InvoiceDetailsPage() {
   const { user } = useAuth();
   const { toast } = useToast();
 
+  // Helper function to safely format dates
+  const formatDate = (dateString: string | null | undefined, formatString: string = 'MMM dd, yyyy') => {
+    if (!dateString) return 'Not specified';
+    try {
+      return format(parseISO(dateString), formatString);
+    } catch {
+      return 'Invalid date';
+    }
+  };
+
   const { data: invoice, isLoading, error } = useQuery<EnhancedInvoice>({
     queryKey: ['/api/engagement/invoices', id],
     queryFn: () => apiRequest(`/api/engagement/invoices/${id}`),
@@ -248,7 +258,9 @@ export default function InvoiceDetailsPage() {
               </Button>
               <div>
                 <h1 className="text-2xl font-bold text-gray-900">Invoice #{invoice.invoiceNumber}</h1>
-                <p className="text-gray-600">Issued on {format(parseISO(invoice.issueDate), 'MMMM dd, yyyy')}</p>
+                <p className="text-gray-600">
+                  Issued on {formatDate(invoice.issueDate, 'MMMM dd, yyyy')}
+                </p>
               </div>
             </div>
             <div className="flex items-center space-x-2">
@@ -290,17 +302,17 @@ export default function InvoiceDetailsPage() {
                   </div>
                   <div>
                     <p className="text-sm text-gray-600">Issue Date</p>
-                    <p className="font-medium">{format(parseISO(invoice.issueDate), 'MMM dd, yyyy')}</p>
+                    <p className="font-medium">{formatDate(invoice.issueDate)}</p>
                   </div>
                   <div>
                     <p className="text-sm text-gray-600">Due Date</p>
-                    <p className="font-medium">{format(parseISO(invoice.dueDate), 'MMM dd, yyyy')}</p>
+                    <p className="font-medium">{formatDate(invoice.dueDate)}</p>
                   </div>
                   {invoice.paidDate && (
                     <>
                       <div>
                         <p className="text-sm text-gray-600">Paid Date</p>
-                        <p className="font-medium text-green-600">{format(parseISO(invoice.paidDate), 'MMM dd, yyyy')}</p>
+                        <p className="font-medium text-green-600">{formatDate(invoice.paidDate)}</p>
                       </div>
                     </>
                   )}
@@ -309,7 +321,7 @@ export default function InvoiceDetailsPage() {
                       <div>
                         <p className="text-sm text-gray-600">Service Period</p>
                         <p className="font-medium">
-                          {format(parseISO(invoice.periodStart), 'MMM dd, yyyy')} - {format(parseISO(invoice.periodEnd), 'MMM dd, yyyy')}
+                          {formatDate(invoice.periodStart)} - {formatDate(invoice.periodEnd)}
                         </p>
                       </div>
                     </>
