@@ -69,6 +69,7 @@ import {
   SelectLabel,
 } from "@/components/ui/select";
 import { SessionWithGoals } from "@/pages/coaching/notes-and-actions";
+import { NoteTemplateSelector } from "@/components/NoteTemplateSelector";
 
 interface CourseContent {
   id: number;
@@ -141,10 +142,51 @@ export default function ActionItemPanel({
 }: ActionItemPanelProps) {
   const [open, setOpen] = useState(isAction);
   const [selectedTab, setSelectedTab] = useState<string>("action_item");
+  const [isTemplatesSelectorOpen, setIsTemplatesSelectorOpen] = useState(false);
 
   const onClose = (e: boolean) => {
     setOpen(e);
     setIsAction(e);
+  };
+
+  const handleTemplateSelect = (template: any, filledData: any) => {
+    // Convert template structure to note content
+    let noteContent = '';
+    
+    if (template.templateType === 'structured' && template.content.sections) {
+      // Format structured template data
+      noteContent = template.content.sections
+        .map((section: any) => {
+          const value = filledData[section.id] || '';
+          return `**${section.title}**\n${value}\n`;
+        })
+        .join('\n');
+    } else if (template.templateType === 'checklist' && template.content.checklistItems) {
+      // Format checklist template data
+      noteContent = `**${template.title}**\n\n`;
+      noteContent += template.content.checklistItems
+        .map((item: any) => {
+          const checked = filledData[item.id] || item.checked;
+          return `${checked ? '☑' : '☐'} ${item.text}`;
+        })
+        .join('\n');
+    } else if (template.templateType === 'freeform') {
+      // Format freeform template data
+      noteContent = filledData.freeformContent || '';
+    }
+    
+    // Set the note content
+    setNoteContent(noteContent);
+    
+    // If it's an action plan, set it as an action item
+    if (template.category === 'action_plan') {
+      setSelectedTab('action_item');
+    } else {
+      setSelectedTab('note');
+    }
+    
+    // Close the template selector
+    setIsTemplatesSelectorOpen(false);
   };
   return (
     <Dialog open={isAction} onOpenChange={setIsAction}>
@@ -315,6 +357,19 @@ export default function ActionItemPanel({
             <TabsContent value="note" className="flex-1 overflow-hidden">
               <ScrollArea className="h-[50vh]">
                 <div className="mt-4 mx-2">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-sm font-medium">Content</span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setIsTemplatesSelectorOpen(true)}
+                      className="flex items-center gap-2"
+                    >
+                      <ClipboardList className="h-4 w-4" />
+                      Use Template
+                    </Button>
+                  </div>
                   <Textarea
                     placeholder={
                       isAction
@@ -361,6 +416,13 @@ export default function ActionItemPanel({
           </Tabs>
         </>
       </DialogContent>
+      
+      <NoteTemplateSelector
+        isOpen={isTemplatesSelectorOpen}
+        setIsOpen={setIsTemplatesSelectorOpen}
+        onSelectTemplate={handleTemplateSelect}
+        onCancel={() => setIsTemplatesSelectorOpen(false)}
+      />
     </Dialog>
   );
 }
