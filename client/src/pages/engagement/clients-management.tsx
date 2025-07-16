@@ -111,14 +111,32 @@ export default function ClientsManagement() {
 
   const { data: engagements = [] } = useQuery({
     queryKey: ['/api/engagement/engagements'],
+    queryFn: async () => {
+      const response = await fetch('/api/engagement/engagements', {
+        credentials: 'include'
+      });
+      const result = await response.json();
+      return result.data || [];
+    },
   });
 
   const { data: invoices = [] } = useQuery({
     queryKey: ['/api/engagement/invoices/all'],
+    queryFn: async () => {
+      const response = await fetch('/api/engagement/invoices/all', {
+        credentials: 'include'
+      });
+      const result = await response.json();
+      return result.data || [];
+    },
   });
 
   // Calculate client analytics
   const enhancedCompanies = useMemo(() => {
+    if (!Array.isArray(clientCompanies) || !Array.isArray(engagements) || !Array.isArray(invoices)) {
+      return [];
+    }
+    
     return clientCompanies.map(company => {
       const companyEngagements = engagements.filter(e => e.clientCompanyId === company.id);
       const companyInvoices = invoices.filter(i => i.clientCompanyId === company.id);
@@ -135,6 +153,10 @@ export default function ClientsManagement() {
   }, [clientCompanies, engagements, invoices]);
 
   const enhancedIndividuals = useMemo(() => {
+    if (!Array.isArray(individualClients) || !Array.isArray(engagements) || !Array.isArray(invoices)) {
+      return [];
+    }
+    
     return individualClients.map(client => {
       const clientEngagements = engagements.filter(e => e.clientType === 'individual' && e.recipientName === client.name);
       const clientInvoices = invoices.filter(i => i.recipientType === 'individual_client' && i.recipientName === client.name);
