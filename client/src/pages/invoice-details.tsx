@@ -125,13 +125,14 @@ export default function InvoiceDetailsPage() {
   const { toast } = useToast();
 
   const { data: invoice, isLoading, error } = useQuery<EnhancedInvoice>({
-    queryKey: ['/api/engagement-invoices', id],
+    queryKey: ['/api/engagement/invoices', id],
+    queryFn: () => apiRequest(`/api/engagement/invoices/${id}`),
     enabled: !!id,
   });
 
   const handleDownloadPDF = async () => {
     try {
-      const response = await fetch(`/api/engagement-invoices/${id}/pdf`);
+      const response = await fetch(`/api/engagement/invoices/${id}/pdf`);
       if (!response.ok) {
         throw new Error('Failed to generate PDF');
       }
@@ -161,7 +162,7 @@ export default function InvoiceDetailsPage() {
 
   const handleSendEmail = async () => {
     try {
-      const response = await apiRequest(`/api/engagement-invoices/${id}/send-email`, {
+      const response = await apiRequest(`/api/engagement/invoices/${id}/send-email`, {
         method: 'POST',
       });
       

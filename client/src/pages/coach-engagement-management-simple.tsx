@@ -986,7 +986,12 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
                       <div>
                         <CardTitle className="flex items-center gap-2">
                           <FileText className="h-5 w-5" />
-                          {invoice.invoiceNumber}
+                          <button
+                            onClick={() => navigate(`/invoice-details/${invoice.id}`)}
+                            className="text-blue-600 hover:text-blue-800 hover:underline"
+                          >
+                            {invoice.invoiceNumber}
+                          </button>
                         </CardTitle>
                         <CardDescription>
                           {invoice.description}
@@ -996,6 +1001,9 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
                         <Badge className={getStatusColor(invoice.status)}>
                           {invoice.status}
                         </Badge>
+                        <Button variant="ghost" size="sm" onClick={() => navigate(`/invoice-details/${invoice.id}`)}>
+                          <Eye className="h-4 w-4" />
+                        </Button>
                         <Button variant="ghost" size="sm" onClick={() => handleEditInvoice(invoice)}>
                           <Edit className="h-4 w-4" />
                         </Button>
