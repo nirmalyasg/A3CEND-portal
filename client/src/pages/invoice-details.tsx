@@ -151,10 +151,12 @@ export default function InvoiceDetailsPage() {
   });
 
   // Debug logging
+  console.log('=== INVOICE DEBUG ===');
   console.log('Invoice data:', invoice);
   console.log('Invoice ID:', id);
   console.log('Is loading:', isLoading);
   console.log('Error:', error);
+  console.log('Invoice object keys:', invoice ? Object.keys(invoice) : 'No invoice');
   
   // Log specific fields to debug
   if (invoice) {
@@ -163,7 +165,10 @@ export default function InvoiceDetailsPage() {
     console.log('Total Amount:', invoice.totalAmount);
     console.log('Status:', invoice.status);
     console.log('Issue Date:', invoice.issueDate);
+    console.log('Invoice object type:', typeof invoice);
+    console.log('Invoice stringified:', JSON.stringify(invoice, null, 2));
   }
+  console.log('=== END DEBUG ===');
 
   const handleDownloadPDF = async () => {
     try {
