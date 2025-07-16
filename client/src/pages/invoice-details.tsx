@@ -193,7 +193,9 @@ export default function InvoiceDetailsPage() {
     }
   };
 
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status: string | null | undefined) => {
+    if (!status) return 'bg-gray-100 text-gray-800';
+    
     switch (status) {
       case 'draft': return 'bg-gray-100 text-gray-800';
       case 'sent': return 'bg-blue-100 text-blue-800';
@@ -265,7 +267,7 @@ export default function InvoiceDetailsPage() {
             </div>
             <div className="flex items-center space-x-2">
               <Badge className={getStatusColor(invoice.status)}>
-                {invoice.status.toUpperCase()}
+                {invoice.status ? invoice.status.toUpperCase() : 'UNKNOWN'}
               </Badge>
               <Button onClick={handleDownloadPDF} variant="outline" size="sm">
                 <Download className="h-4 w-4 mr-2" />
