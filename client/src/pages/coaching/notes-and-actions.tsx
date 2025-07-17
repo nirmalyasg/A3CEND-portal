@@ -381,17 +381,21 @@ export const NotesAndActions = ({ learnerId }: { learnerId?: number }) => {
     success: boolean;
     data: SessionWithGoals[];
   }>({
-    queryKey: [`/api/direct-notes`, learnerId ?? ""], // Use our new direct endpoint that doesn't require auth
+    queryKey: [`/api/direct-notes`, learnerId ?? "", Date.now()], // Use timestamp to force fresh request
     queryFn: () =>
       apiRequest(
         learnerId
-          ? `/api/direct-notes?learnerId=${learnerId}`
-          : `/api/direct-notes`,
+          ? `/api/direct-notes?learnerId=${learnerId}&t=${Date.now()}`
+          : `/api/direct-notes?t=${Date.now()}`,
       ),
     enabled: !!userId, // Only fetch when user is authenticated
+    staleTime: 0, // Always refetch
+    cacheTime: 0, // Don't cache
   });
 
-  // console.log("All notes data:", allNotesData);
+  console.log("All notes data:", allNotesData);
+  console.log("Loading all notes:", loadingAllNotes);
+  console.log("User ID:", userId);
 
   // Mutation for toggling action item completed state
   const toggleActionCompleteMutation = useMutation({
