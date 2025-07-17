@@ -240,6 +240,22 @@ export default function ImprovedNotesInterface({ userType }: ImprovedNotesInterf
     return filtered;
   };
 
+  // Group items by learner (coach only)
+  const groupItemsByLearner = (items: SessionNote[]) => {
+    if (!isCoach) return { 'All Notes': items };
+    
+    const grouped = items.reduce((acc, item) => {
+      const learnerName = item.learner?.displayName || 'No Learner Assigned';
+      if (!acc[learnerName]) {
+        acc[learnerName] = [];
+      }
+      acc[learnerName].push(item);
+      return acc;
+    }, {} as Record<string, SessionNote[]>);
+    
+    return grouped;
+  };
+
   const filteredNotes = filterAndSortItems(notes);
   const filteredActions = filterAndSortItems(actions);
 
@@ -374,7 +390,7 @@ export default function ImprovedNotesInterface({ userType }: ImprovedNotesInterf
           )}
         </div>
         <div className="flex items-center gap-2 ml-4">
-          {isAction && !isCoach && (
+          {isAction && (
             <Button
               size="sm"
               variant="outline"
@@ -402,7 +418,7 @@ export default function ImprovedNotesInterface({ userType }: ImprovedNotesInterf
               )}
             </Button>
           )}
-          {isCoach && (
+          {(isCoach || note.authorId === user?.id) && (
             <Button
               size="sm"
               variant="outline"
@@ -522,7 +538,7 @@ export default function ImprovedNotesInterface({ userType }: ImprovedNotesInterf
             )}
             
             <div className="flex gap-2 pt-4">
-              {isCoach && (
+              {(isCoach || note.authorId === user?.id) && (
                 <Button
                   onClick={() => {
                     setSelectedNote(note);
@@ -637,27 +653,27 @@ export default function ImprovedNotesInterface({ userType }: ImprovedNotesInterf
           </TabsList>
           
           {/* Tab-specific actions */}
-          {isCoach && (
-            <div className="flex gap-2">
-              {activeTab === 'notes' ? (
-                <>
-                  <Button onClick={handleCreateNote} size="sm">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Create Note
-                  </Button>
+          <div className="flex gap-2">
+            {activeTab === 'notes' ? (
+              <>
+                <Button onClick={handleCreateNote} size="sm">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Create Note
+                </Button>
+                {isCoach && (
                   <Button onClick={() => setShowTemplateSelector(true)} variant="outline" size="sm">
                     <FileText className="h-4 w-4 mr-2" />
                     Use Template
                   </Button>
-                </>
-              ) : (
-                <Button onClick={handleCreateAction} size="sm">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Create Action
-                </Button>
-              )}
-            </div>
-          )}
+                )}
+              </>
+            ) : (
+              <Button onClick={handleCreateAction} size="sm">
+                <Plus className="h-4 w-4 mr-2" />
+                Create Action
+              </Button>
+            )}
+          </div>
         </div>
 
         <TabsContent value="notes" className="mt-6">
@@ -671,10 +687,33 @@ export default function ImprovedNotesInterface({ userType }: ImprovedNotesInterf
                 </p>
               </div>
             ) : (
-              <div className="space-y-3">
-                {filteredNotes.map((note) => (
-                  <NoteListItem key={note.id} note={note} />
-                ))}
+              <div className="space-y-6">
+                {isCoach && selectedLearner === 'all' ? (
+                  // Group by learner for coaches when no specific learner is selected
+                  Object.entries(groupItemsByLearner(filteredNotes)).map(([learnerName, learnerNotes]) => (
+                    <div key={learnerName} className="space-y-3">
+                      <div className="flex items-center gap-2 px-2 py-1 bg-gray-100 rounded-lg">
+                        <Users className="h-4 w-4 text-gray-600" />
+                        <h3 className="font-medium text-gray-800">{learnerName}</h3>
+                        <Badge variant="secondary" className="ml-auto">
+                          {learnerNotes.length} notes
+                        </Badge>
+                      </div>
+                      <div className="space-y-3 ml-4">
+                        {learnerNotes.map((note) => (
+                          <NoteListItem key={note.id} note={note} />
+                        ))}
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  // Simple list for learners or when specific learner is selected
+                  <div className="space-y-3">
+                    {filteredNotes.map((note) => (
+                      <NoteListItem key={note.id} note={note} />
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </ScrollArea>
@@ -706,10 +745,33 @@ export default function ImprovedNotesInterface({ userType }: ImprovedNotesInterf
                   </p>
                 </div>
               ) : (
-                <div className="space-y-3">
-                  {filteredActions.map((action) => (
-                    <NoteListItem key={action.id} note={action} isAction />
-                  ))}
+                <div className="space-y-6">
+                  {isCoach && selectedLearner === 'all' ? (
+                    // Group by learner for coaches when no specific learner is selected
+                    Object.entries(groupItemsByLearner(filteredActions)).map(([learnerName, learnerActions]) => (
+                      <div key={learnerName} className="space-y-3">
+                        <div className="flex items-center gap-2 px-2 py-1 bg-gray-100 rounded-lg">
+                          <Users className="h-4 w-4 text-gray-600" />
+                          <h3 className="font-medium text-gray-800">{learnerName}</h3>
+                          <Badge variant="secondary" className="ml-auto">
+                            {learnerActions.length} actions
+                          </Badge>
+                        </div>
+                        <div className="space-y-3 ml-4">
+                          {learnerActions.map((action) => (
+                            <NoteListItem key={action.id} note={action} isAction />
+                          ))}
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    // Simple list for learners or when specific learner is selected
+                    <div className="space-y-3">
+                      {filteredActions.map((action) => (
+                        <NoteListItem key={action.id} note={action} isAction />
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </ScrollArea>
@@ -724,24 +786,24 @@ export default function ImprovedNotesInterface({ userType }: ImprovedNotesInterf
         onOpenChange={setShowNoteDialog} 
       />
 
-      {isCoach && (
-        <>
-          <NotePanel
-            open={showNotePanel}
-            onOpenChange={setShowNotePanel}
-            note={selectedNote}
-            onSave={() => {
-              setShowNotePanel(false);
-              refetch();
-            }}
-          />
+      {/* Note Panel - available to all users */}
+      <NotePanel
+        open={showNotePanel}
+        onOpenChange={setShowNotePanel}
+        note={selectedNote}
+        onSave={() => {
+          setShowNotePanel(false);
+          refetch();
+        }}
+      />
 
-          <NoteTemplateSelector
-            open={showTemplateSelector}
-            onOpenChange={setShowTemplateSelector}
-            onSelect={handleTemplateSelect}
-          />
-        </>
+      {/* Template Selector - coach only */}
+      {isCoach && (
+        <NoteTemplateSelector
+          open={showTemplateSelector}
+          onOpenChange={setShowTemplateSelector}
+          onSelect={handleTemplateSelect}
+        />
       )}
     </div>
   );
