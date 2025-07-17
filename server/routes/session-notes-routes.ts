@@ -1155,6 +1155,7 @@ export function registerSessionNotesRoutes(app: Express) {
           sn.goal_id as "goalId",
           sn.session_id as "sessionId",
           sn.author_id as "authorId",
+          sn.learner_id as "learnerId",
           sn.content,
           sn.note_type as "noteType",
           sn.progress_stage as "progressStage",
@@ -1173,6 +1174,10 @@ export function registerSessionNotesRoutes(app: Express) {
           u.id as "author_id",
           u.display_name as "author_displayName",
           u.profile_image as "author_profileImage",
+          learner.id as "learner_id",
+          learner.display_name as "learner_displayName",
+          learner.email as "learner_email",
+          learner.profile_image as "learner_profileImage",
           g.id as "developmentGoalId",
           g.title as "goalTitle",
           g.description as "goalDescription",
@@ -1180,6 +1185,7 @@ export function registerSessionNotesRoutes(app: Express) {
           cs.scheduled_at as "sessionScheduledAt"
         FROM session_notes sn
         LEFT JOIN users u ON sn.author_id = u.id
+        LEFT JOIN users learner ON sn.learner_id = learner.id
         LEFT JOIN development_goals g ON sn.goal_id = g.id
         LEFT JOIN coaching_sessions cs ON sn.session_id = cs.id
         LEFT JOIN coaches c ON cs.coach_id = c.id
@@ -1202,6 +1208,7 @@ export function registerSessionNotesRoutes(app: Express) {
           goalId: row.goalId,
           sessionId: row.sessionId,
           authorId: row.authorId,
+          learnerId: row.learnerId,
           content: row.content,
           noteType: row.noteType || "note",
           progressStage: row.progressStage || 1,
@@ -1222,6 +1229,12 @@ export function registerSessionNotesRoutes(app: Express) {
             displayName: row.author_displayName,
             profileImage: row.author_profileImage,
           },
+          learner: row.learner_id ? {
+            id: row.learner_id,
+            displayName: row.learner_displayName,
+            email: row.learner_email,
+            profileImage: row.learner_profileImage,
+          } : null,
           goal: row.goalId
             ? {
                 id: row.developmentGoalId,
