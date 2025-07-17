@@ -1982,7 +1982,7 @@ export default function CoachingSessionsPage({
 
   if (loadingSessions) {
     return (
-      <DashboardLayout initialActiveSection={activeSection}>
+      <ModernDashboardLayout initialActiveSection={activeSection}>
         <div className="container py-6">
           <h1 className="text-3xl font-bold tracking-tight mb-6">
             Coaching Sessions
@@ -1992,7 +1992,7 @@ export default function CoachingSessionsPage({
             <SkeletonCard />
           </div>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
   const getDateStr = (date: Date): string => {
@@ -2351,7 +2351,7 @@ export default function CoachingSessionsPage({
     }
   };
   return (
-    <DashboardLayout initialActiveSection={activeSection}>
+    <ModernDashboardLayout initialActiveSection={activeSection}>
       <div className="container py-6">
         <div className="flex justify-between items-center mb-6">
           <div>
@@ -2718,6 +2718,6 @@ export default function CoachingSessionsPage({
           </TabsContent>
         </Tabs> */}
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

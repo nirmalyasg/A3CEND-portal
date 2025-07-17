@@ -106,6 +106,9 @@ The system follows a modern full-stack JavaScript architecture with:
   - Fixed sidebar positioning issue - moved secondary sidebar from right to left side as requested
   - Maintained existing color theme and all functionality throughout the modernization
   - Improved screen space utilization with professional dual-sidebar navigation system
+  - Fixed admin navigation activation issues by enhancing route detection and section handling
+  - Updated core admin pages to use ModernDashboardLayout: courses-page.tsx, assessments-page.tsx, learning-paths-page.tsx, coaching-sessions.tsx, employee-management.tsx, employee-cohorts.tsx, course-create.tsx, course-enrollments-list.tsx, webinar-enrollments-list.tsx
+  - All admin pages now consistently use the modern dual-sidebar layout system
 - July 17, 2025. Fixed React rendering issue and implemented functional invoice creation
   - Fixed address object rendering error by adding proper address formatting function
   - Implemented functional "Create Invoice" button in invoices-only component
