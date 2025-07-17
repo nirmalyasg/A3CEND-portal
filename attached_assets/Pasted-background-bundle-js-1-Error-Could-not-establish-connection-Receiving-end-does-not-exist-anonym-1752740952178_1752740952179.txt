@@ -1,0 +1,697 @@
+background.bundle.js:1 Error: Could not establish connection. Receiving end does not exist.
+(anonymous) @ background.bundle.js:1
+Promise.catch
+(anonymous) @ background.bundle.js:1
+chunk-RPCDYKBN.js?v=147490b0:21551 Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+queryClient.ts:50 Fetching /api/user
+index.bundle.js:1 Page params from reachout package: 👇
+index.bundle.js:1 {pageContext: 'corporateWebsite', entityType: 'company', entityTypeMode: 'single', apiContext: 'match', details: {…}}
+queryClient.ts:69 Successfully fetched JSON from /api/user
+coaches:1 Denying load of chrome-extension://fchhipkldmfpfiocdoehmnnkcclmhbpg/src/scripts/inject.js. Resources must be listed in the web_accessible_resources manifest key in order to be loaded by pages outside the extension.
+content.js-CqjAQaaa.js:95  GET chrome-extension://invalid/ net::ERR_FAILED
+(anonymous) @ content.js-CqjAQaaa.js:95
+(anonymous) @ content.js-CqjAQaaa.js:95
+dashboard-layout.tsx:370 navSections for user: learner (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:433 navSections (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:370 navSections for user: learner (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:433 navSections (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:433 navSections (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+queryClient.ts:50 Fetching /api/coach-learner-assignments/my-coaches
+dashboard-layout.tsx:433 navSections (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+index.html:61 Refused to execute inline event handler because it violates the following Content Security Policy directive: "script-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+
+index.html:61 Refused to execute inline event handler because it violates the following Content Security Policy directive: "script-src 'self' 'wasm-unsafe-eval' 'inline-speculation-rules'". Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+
+main.bundle.js:1 Amplitude Logger [Warn]: `options.defaultTracking` is set to undefined. This implicitly configures your Amplitude instance to track Page Views, Sessions, File Downloads, and Form Interactions. You can suppress this warning by explicitly setting a value to `options.defaultTracking`. The value must either be a boolean, to enable and disable all default events, or an object, for advanced configuration. For example:
+
+amplitude.init(<YOUR_API_KEY>, {
+  defaultTracking: true,
+});
+
+Visit https://www.docs.developers.amplitude.com/data/sdks/browser-2/#tracking-default-events for more details.
+t.warn @ main.bundle.js:1
+(anonymous) @ main.bundle.js:1
+(anonymous) @ main.bundle.js:1
+O @ main.bundle.js:1
+(anonymous) @ main.bundle.js:1
+E @ main.bundle.js:1
+invoke @ polyfills.bundle.js:1
+onInvoke @ main.bundle.js:1
+invoke @ polyfills.bundle.js:1
+run @ polyfills.bundle.js:1
+(anonymous) @ polyfills.bundle.js:1
+invokeTask @ polyfills.bundle.js:1
+onInvokeTask @ main.bundle.js:1
+invokeTask @ polyfills.bundle.js:1
+runTask @ polyfills.bundle.js:1
+x @ polyfills.bundle.js:1
+Promise.then
+j @ polyfills.bundle.js:1
+U @ polyfills.bundle.js:1
+scheduleTask @ polyfills.bundle.js:1
+scheduleTask @ polyfills.bundle.js:1
+scheduleMicroTask @ polyfills.bundle.js:1
+o @ polyfills.bundle.js:1
+I @ polyfills.bundle.js:1
+(anonymous) @ polyfills.bundle.js:1
+(anonymous) @ polyfills.bundle.js:1
+Promise.then
+(anonymous) @ polyfills.bundle.js:1
+Z @ polyfills.bundle.js:1
+u.then @ polyfills.bundle.js:1
+I @ polyfills.bundle.js:1
+(anonymous) @ polyfills.bundle.js:1
+(anonymous) @ polyfills.bundle.js:1
+c @ main.bundle.js:1
+x @ main.bundle.js:1
+(anonymous) @ main.bundle.js:1
+Z @ polyfills.bundle.js:1
+(anonymous) @ main.bundle.js:1
+getFromChromeStorage @ main.bundle.js:1
+(anonymous) @ main.bundle.js:1
+c @ main.bundle.js:1
+x @ main.bundle.js:1
+(anonymous) @ main.bundle.js:1
+Z @ polyfills.bundle.js:1
+(anonymous) @ main.bundle.js:1
+getFromChromeStorage @ main.bundle.js:1
+(anonymous) @ main.bundle.js:1
+c @ main.bundle.js:1
+x @ main.bundle.js:1
+(anonymous) @ main.bundle.js:1
+Z @ polyfills.bundle.js:1
+(anonymous) @ main.bundle.js:1
+checkIfUrlInUserBlockList @ main.bundle.js:1
+(anonymous) @ main.bundle.js:1
+c @ main.bundle.js:1
+x @ main.bundle.js:1
+(anonymous) @ main.bundle.js:1
+Z @ polyfills.bundle.js:1
+(anonymous) @ main.bundle.js:1
+isUrlInUserBlockList @ main.bundle.js:1
+(anonymous) @ main.bundle.js:1
+c @ main.bundle.js:1
+x @ main.bundle.js:1
+invoke @ polyfills.bundle.js:1
+run @ polyfills.bundle.js:1
+(anonymous) @ polyfills.bundle.js:1
+invokeTask @ polyfills.bundle.js:1
+runTask @ polyfills.bundle.js:1
+x @ polyfills.bundle.js:1
+Promise.then
+j @ polyfills.bundle.js:1
+U @ polyfills.bundle.js:1
+scheduleTask @ polyfills.bundle.js:1
+scheduleTask @ polyfills.bundle.js:1
+scheduleMicroTask @ polyfills.bundle.js:1
+o @ polyfills.bundle.js:1
+I @ polyfills.bundle.js:1
+(anonymous) @ polyfills.bundle.js:1
+(anonymous) @ polyfills.bundle.js:1
+Promise.then
+(anonymous) @ polyfills.bundle.js:1
+Z @ polyfills.bundle.js:1
+u.then @ polyfills.bundle.js:1
+I @ polyfills.bundle.js:1
+(anonymous) @ polyfills.bundle.js:1
+(anonymous) @ polyfills.bundle.js:1
+c @ main.bundle.js:1
+x @ main.bundle.js:1
+(anonymous) @ main.bundle.js:1
+Z @ polyfills.bundle.js:1
+(anonymous) @ main.bundle.js:1
+getFromChromeStorage @ main.bundle.js:1
+(anonymous) @ main.bundle.js:1
+c @ main.bundle.js:1
+x @ main.bundle.js:1
+(anonymous) @ main.bundle.js:1
+Z @ polyfills.bundle.js:1
+(anonymous) @ main.bundle.js:1
+getDataFromChromeStorage @ main.bundle.js:1
+(anonymous) @ main.bundle.js:1
+c @ main.bundle.js:1
+x @ main.bundle.js:1
+(anonymous) @ main.bundle.js:1
+Z @ polyfills.bundle.js:1
+(anonymous) @ main.bundle.js:1
+getUnsupportedPagesConfig @ main.bundle.js:1
+(anonymous) @ main.bundle.js:1
+c @ main.bundle.js:1
+x @ main.bundle.js:1
+(anonymous) @ main.bundle.js:1
+Z @ polyfills.bundle.js:1
+(anonymous) @ main.bundle.js:1
+getUnsupportedPages @ main.bundle.js:1
+(anonymous) @ main.bundle.js:1
+c @ main.bundle.js:1
+x @ main.bundle.js:1
+(anonymous) @ main.bundle.js:1
+Z @ polyfills.bundle.js:1
+(anonymous) @ main.bundle.js:1
+isUnsupportedPage @ main.bundle.js:1
+(anonymous) @ main.bundle.js:1
+c @ main.bundle.js:1
+x @ main.bundle.js:1
+invoke @ polyfills.bundle.js:1
+run @ polyfills.bundle.js:1
+(anonymous) @ polyfills.bundle.js:1
+invokeTask @ polyfills.bundle.js:1
+runTask @ polyfills.bundle.js:1
+x @ polyfills.bundle.js:1
+Promise.then
+j @ polyfills.bundle.js:1
+U @ polyfills.bundle.js:1
+scheduleTask @ polyfills.bundle.js:1
+scheduleTask @ polyfills.bundle.js:1
+scheduleMicroTask @ polyfills.bundle.js:1
+o @ polyfills.bundle.js:1
+I @ polyfills.bundle.js:1
+(anonymous) @ polyfills.bundle.js:1
+(anonymous) @ polyfills.bundle.js:1
+Promise.then
+(anonymous) @ polyfills.bundle.js:1
+Z @ polyfills.bundle.js:1
+u.then @ polyfills.bundle.js:1
+(anonymous) @ main.bundle.js:1
+c @ main.bundle.js:1
+x @ main.bundle.js:1
+(anonymous) @ main.bundle.js:1
+Z @ polyfills.bundle.js:1
+(anonymous) @ main.bundle.js:1
+getCurrentTab @ main.bundle.js:1
+getTabUrl @ main.bundle.js:1
+(anonymous) @ main.bundle.js:1
+c @ main.bundle.js:1
+x @ main.bundle.js:1
+invoke @ polyfills.bundle.js:1
+run @ polyfills.bundle.js:1
+(anonymous) @ polyfills.bundle.js:1
+invokeTask @ polyfills.bundle.js:1
+runTask @ polyfills.bundle.js:1
+x @ polyfills.bundle.js:1
+Promise.then
+j @ polyfills.bundle.js:1
+U @ polyfills.bundle.js:1
+scheduleTask @ polyfills.bundle.js:1
+scheduleTask @ polyfills.bundle.js:1
+scheduleMicroTask @ polyfills.bundle.js:1
+o @ polyfills.bundle.js:1
+then @ polyfills.bundle.js:1
+c @ main.bundle.js:1
+x @ main.bundle.js:1
+(anonymous) @ main.bundle.js:1
+Z @ polyfills.bundle.js:1
+(anonymous) @ main.bundle.js:1
+isRoAllowed @ main.bundle.js:1
+5467 @ main.bundle.js:1
+a @ runtime.bundle.js:1
+(anonymous) @ main.bundle.js:1
+n @ runtime.bundle.js:1
+(anonymous) @ main.bundle.js:1
+queryClient.ts:69 Successfully fetched JSON from /api/coach-learner-assignments/my-coaches
+dashboard-layout.tsx:370 navSections for user: learner (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:370 navSections for user: learner (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+queryClient.ts:50 Fetching /api/session
+queryClient.ts:50 Fetching /api/coach-learner-assignments/my-coaches
+dashboard-layout.tsx:370 navSections for user: learner (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:370 navSections for user: learner (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:370 navSections for user: learner (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:370 navSections for user: learner (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+queryClient.ts:82 Non-JSON response from /api/session (text/html; charset=utf-8): <!DOCTYPE html>
+<html lang="en">
+  <head>
+    <style data-vite-theme="" data-inject-first="">:root {
+      --background: 215 98% 79%;
+--foreground: 221 100% 12%;
+--muted: 214 94% 67%;
+--muted-foregrou...
+(anonymous) @ queryClient.ts:82
+await in (anonymous)
+fetchFn @ @tanstack_react-query.js?v=147490b0:840
+run @ @tanstack_react-query.js?v=147490b0:494
+start @ @tanstack_react-query.js?v=147490b0:536
+fetch @ @tanstack_react-query.js?v=147490b0:926
+executeFetch_fn @ @tanstack_react-query.js?v=147490b0:2211
+onSubscribe @ @tanstack_react-query.js?v=147490b0:1898
+subscribe @ @tanstack_react-query.js?v=147490b0:24
+(anonymous) @ @tanstack_react-query.js?v=147490b0:3022
+subscribeToStore @ chunk-RPCDYKBN.js?v=147490b0:11984
+commitHookEffectListMount @ chunk-RPCDYKBN.js?v=147490b0:16915
+commitPassiveMountOnFiber @ chunk-RPCDYKBN.js?v=147490b0:18156
+commitPassiveMountEffects_complete @ chunk-RPCDYKBN.js?v=147490b0:18129
+commitPassiveMountEffects_begin @ chunk-RPCDYKBN.js?v=147490b0:18119
+commitPassiveMountEffects @ chunk-RPCDYKBN.js?v=147490b0:18109
+flushPassiveEffectsImpl @ chunk-RPCDYKBN.js?v=147490b0:19490
+flushPassiveEffects @ chunk-RPCDYKBN.js?v=147490b0:19447
+commitRootImpl @ chunk-RPCDYKBN.js?v=147490b0:19416
+commitRoot @ chunk-RPCDYKBN.js?v=147490b0:19277
+performSyncWorkOnRoot @ chunk-RPCDYKBN.js?v=147490b0:18895
+flushSyncCallbacks @ chunk-RPCDYKBN.js?v=147490b0:9119
+(anonymous) @ chunk-RPCDYKBN.js?v=147490b0:18627
+setTimeout
+scheduleFn @ @tanstack_react-query.js?v=147490b0:555
+flush @ @tanstack_react-query.js?v=147490b0:569
+batch @ @tanstack_react-query.js?v=147490b0:587
+dispatch_fn @ @tanstack_react-query.js?v=147490b0:996
+setData @ @tanstack_react-query.js?v=147490b0:696
+onSuccess @ @tanstack_react-query.js?v=147490b0:897
+resolve @ @tanstack_react-query.js?v=147490b0:456
+Promise.then
+run @ @tanstack_react-query.js?v=147490b0:498
+start @ @tanstack_react-query.js?v=147490b0:536
+fetch @ @tanstack_react-query.js?v=147490b0:926
+executeFetch_fn @ @tanstack_react-query.js?v=147490b0:2211
+onSubscribe @ @tanstack_react-query.js?v=147490b0:1898
+subscribe @ @tanstack_react-query.js?v=147490b0:24
+(anonymous) @ @tanstack_react-query.js?v=147490b0:3022
+subscribeToStore @ chunk-RPCDYKBN.js?v=147490b0:11984
+commitHookEffectListMount @ chunk-RPCDYKBN.js?v=147490b0:16915
+commitPassiveMountOnFiber @ chunk-RPCDYKBN.js?v=147490b0:18156
+commitPassiveMountEffects_complete @ chunk-RPCDYKBN.js?v=147490b0:18129
+commitPassiveMountEffects_begin @ chunk-RPCDYKBN.js?v=147490b0:18119
+commitPassiveMountEffects @ chunk-RPCDYKBN.js?v=147490b0:18109
+flushPassiveEffectsImpl @ chunk-RPCDYKBN.js?v=147490b0:19490
+flushPassiveEffects @ chunk-RPCDYKBN.js?v=147490b0:19447
+commitRootImpl @ chunk-RPCDYKBN.js?v=147490b0:19416
+commitRoot @ chunk-RPCDYKBN.js?v=147490b0:19277
+performSyncWorkOnRoot @ chunk-RPCDYKBN.js?v=147490b0:18895
+flushSyncCallbacks @ chunk-RPCDYKBN.js?v=147490b0:9119
+(anonymous) @ chunk-RPCDYKBN.js?v=147490b0:18627
+setTimeout
+scheduleFn @ @tanstack_react-query.js?v=147490b0:555
+flush @ @tanstack_react-query.js?v=147490b0:569
+batch @ @tanstack_react-query.js?v=147490b0:587
+dispatch_fn @ @tanstack_react-query.js?v=147490b0:996
+setData @ @tanstack_react-query.js?v=147490b0:696
+onSuccess @ @tanstack_react-query.js?v=147490b0:897
+resolve @ @tanstack_react-query.js?v=147490b0:456
+Promise.then
+run @ @tanstack_react-query.js?v=147490b0:498
+start @ @tanstack_react-query.js?v=147490b0:536
+fetch @ @tanstack_react-query.js?v=147490b0:926
+executeFetch_fn @ @tanstack_react-query.js?v=147490b0:2211
+onSubscribe @ @tanstack_react-query.js?v=147490b0:1898
+subscribe @ @tanstack_react-query.js?v=147490b0:24
+(anonymous) @ @tanstack_react-query.js?v=147490b0:3022
+subscribeToStore @ chunk-RPCDYKBN.js?v=147490b0:11984
+commitHookEffectListMount @ chunk-RPCDYKBN.js?v=147490b0:16915
+commitPassiveMountOnFiber @ chunk-RPCDYKBN.js?v=147490b0:18156
+commitPassiveMountEffects_complete @ chunk-RPCDYKBN.js?v=147490b0:18129
+commitPassiveMountEffects_begin @ chunk-RPCDYKBN.js?v=147490b0:18119
+commitPassiveMountEffects @ chunk-RPCDYKBN.js?v=147490b0:18109
+flushPassiveEffectsImpl @ chunk-RPCDYKBN.js?v=147490b0:19490
+flushPassiveEffects @ chunk-RPCDYKBN.js?v=147490b0:19447
+performSyncWorkOnRoot @ chunk-RPCDYKBN.js?v=147490b0:18868
+flushSyncCallbacks @ chunk-RPCDYKBN.js?v=147490b0:9119
+commitRootImpl @ chunk-RPCDYKBN.js?v=147490b0:19432
+commitRoot @ chunk-RPCDYKBN.js?v=147490b0:19277
+finishConcurrentRender @ chunk-RPCDYKBN.js?v=147490b0:18805
+performConcurrentWorkOnRoot @ chunk-RPCDYKBN.js?v=147490b0:18718
+workLoop @ chunk-RPCDYKBN.js?v=147490b0:197
+flushWork @ chunk-RPCDYKBN.js?v=147490b0:176
+performWorkUntilDeadline @ chunk-RPCDYKBN.js?v=147490b0:384
+queryClient.ts:88 Error in query function for /api/session: Error: Failed to fetch data from /api/session
+    at provideDefaultResponse (queryClient.ts:138:9)
+    at queryClient.ts:85:16
+(anonymous) @ queryClient.ts:88
+await in (anonymous)
+fetchFn @ @tanstack_react-query.js?v=147490b0:840
+run @ @tanstack_react-query.js?v=147490b0:494
+start @ @tanstack_react-query.js?v=147490b0:536
+fetch @ @tanstack_react-query.js?v=147490b0:926
+executeFetch_fn @ @tanstack_react-query.js?v=147490b0:2211
+onSubscribe @ @tanstack_react-query.js?v=147490b0:1898
+subscribe @ @tanstack_react-query.js?v=147490b0:24
+(anonymous) @ @tanstack_react-query.js?v=147490b0:3022
+subscribeToStore @ chunk-RPCDYKBN.js?v=147490b0:11984
+commitHookEffectListMount @ chunk-RPCDYKBN.js?v=147490b0:16915
+commitPassiveMountOnFiber @ chunk-RPCDYKBN.js?v=147490b0:18156
+commitPassiveMountEffects_complete @ chunk-RPCDYKBN.js?v=147490b0:18129
+commitPassiveMountEffects_begin @ chunk-RPCDYKBN.js?v=147490b0:18119
+commitPassiveMountEffects @ chunk-RPCDYKBN.js?v=147490b0:18109
+flushPassiveEffectsImpl @ chunk-RPCDYKBN.js?v=147490b0:19490
+flushPassiveEffects @ chunk-RPCDYKBN.js?v=147490b0:19447
+commitRootImpl @ chunk-RPCDYKBN.js?v=147490b0:19416
+commitRoot @ chunk-RPCDYKBN.js?v=147490b0:19277
+performSyncWorkOnRoot @ chunk-RPCDYKBN.js?v=147490b0:18895
+flushSyncCallbacks @ chunk-RPCDYKBN.js?v=147490b0:9119
+(anonymous) @ chunk-RPCDYKBN.js?v=147490b0:18627
+setTimeout
+scheduleFn @ @tanstack_react-query.js?v=147490b0:555
+flush @ @tanstack_react-query.js?v=147490b0:569
+batch @ @tanstack_react-query.js?v=147490b0:587
+dispatch_fn @ @tanstack_react-query.js?v=147490b0:996
+setData @ @tanstack_react-query.js?v=147490b0:696
+onSuccess @ @tanstack_react-query.js?v=147490b0:897
+resolve @ @tanstack_react-query.js?v=147490b0:456
+Promise.then
+run @ @tanstack_react-query.js?v=147490b0:498
+start @ @tanstack_react-query.js?v=147490b0:536
+fetch @ @tanstack_react-query.js?v=147490b0:926
+executeFetch_fn @ @tanstack_react-query.js?v=147490b0:2211
+onSubscribe @ @tanstack_react-query.js?v=147490b0:1898
+subscribe @ @tanstack_react-query.js?v=147490b0:24
+(anonymous) @ @tanstack_react-query.js?v=147490b0:3022
+subscribeToStore @ chunk-RPCDYKBN.js?v=147490b0:11984
+commitHookEffectListMount @ chunk-RPCDYKBN.js?v=147490b0:16915
+commitPassiveMountOnFiber @ chunk-RPCDYKBN.js?v=147490b0:18156
+commitPassiveMountEffects_complete @ chunk-RPCDYKBN.js?v=147490b0:18129
+commitPassiveMountEffects_begin @ chunk-RPCDYKBN.js?v=147490b0:18119
+commitPassiveMountEffects @ chunk-RPCDYKBN.js?v=147490b0:18109
+flushPassiveEffectsImpl @ chunk-RPCDYKBN.js?v=147490b0:19490
+flushPassiveEffects @ chunk-RPCDYKBN.js?v=147490b0:19447
+commitRootImpl @ chunk-RPCDYKBN.js?v=147490b0:19416
+commitRoot @ chunk-RPCDYKBN.js?v=147490b0:19277
+performSyncWorkOnRoot @ chunk-RPCDYKBN.js?v=147490b0:18895
+flushSyncCallbacks @ chunk-RPCDYKBN.js?v=147490b0:9119
+(anonymous) @ chunk-RPCDYKBN.js?v=147490b0:18627
+setTimeout
+scheduleFn @ @tanstack_react-query.js?v=147490b0:555
+flush @ @tanstack_react-query.js?v=147490b0:569
+batch @ @tanstack_react-query.js?v=147490b0:587
+dispatch_fn @ @tanstack_react-query.js?v=147490b0:996
+setData @ @tanstack_react-query.js?v=147490b0:696
+onSuccess @ @tanstack_react-query.js?v=147490b0:897
+resolve @ @tanstack_react-query.js?v=147490b0:456
+Promise.then
+run @ @tanstack_react-query.js?v=147490b0:498
+start @ @tanstack_react-query.js?v=147490b0:536
+fetch @ @tanstack_react-query.js?v=147490b0:926
+executeFetch_fn @ @tanstack_react-query.js?v=147490b0:2211
+onSubscribe @ @tanstack_react-query.js?v=147490b0:1898
+subscribe @ @tanstack_react-query.js?v=147490b0:24
+(anonymous) @ @tanstack_react-query.js?v=147490b0:3022
+subscribeToStore @ chunk-RPCDYKBN.js?v=147490b0:11984
+commitHookEffectListMount @ chunk-RPCDYKBN.js?v=147490b0:16915
+commitPassiveMountOnFiber @ chunk-RPCDYKBN.js?v=147490b0:18156
+commitPassiveMountEffects_complete @ chunk-RPCDYKBN.js?v=147490b0:18129
+commitPassiveMountEffects_begin @ chunk-RPCDYKBN.js?v=147490b0:18119
+commitPassiveMountEffects @ chunk-RPCDYKBN.js?v=147490b0:18109
+flushPassiveEffectsImpl @ chunk-RPCDYKBN.js?v=147490b0:19490
+flushPassiveEffects @ chunk-RPCDYKBN.js?v=147490b0:19447
+performSyncWorkOnRoot @ chunk-RPCDYKBN.js?v=147490b0:18868
+flushSyncCallbacks @ chunk-RPCDYKBN.js?v=147490b0:9119
+commitRootImpl @ chunk-RPCDYKBN.js?v=147490b0:19432
+commitRoot @ chunk-RPCDYKBN.js?v=147490b0:19277
+finishConcurrentRender @ chunk-RPCDYKBN.js?v=147490b0:18805
+performConcurrentWorkOnRoot @ chunk-RPCDYKBN.js?v=147490b0:18718
+workLoop @ chunk-RPCDYKBN.js?v=147490b0:197
+flushWork @ chunk-RPCDYKBN.js?v=147490b0:176
+performWorkUntilDeadline @ chunk-RPCDYKBN.js?v=147490b0:384
+queryClient.ts:69 Successfully fetched JSON from /api/coach-learner-assignments/my-coaches
+main.6c732657622b38a2.js:1 Before - https://login.zoominfo.com/chrome-extension-login
+main.6c732657622b38a2.js:1 Posted a message to RO :: loadingFinished
+main.6c732657622b38a2.js:1 Resetting Amplitude user...
+972.15088e188bcb9a4b.js:1 Datadog Browser SDK: service value doesn't meet tag requirements and will be sanitized. More details: https://docs.datadoghq.com/getting_started/tagging/#defining-tags
+ze @ 972.15088e188bcb9a4b.js:1
+Uo @ 972.15088e188bcb9a4b.js:1
+Po @ 972.15088e188bcb9a4b.js:1
+Go @ 972.15088e188bcb9a4b.js:1
+Jo @ 972.15088e188bcb9a4b.js:1
+init @ 972.15088e188bcb9a4b.js:1
+(anonymous) @ 972.15088e188bcb9a4b.js:1
+ge @ 972.15088e188bcb9a4b.js:1
+(anonymous) @ 972.15088e188bcb9a4b.js:1
+(anonymous) @ main.6c732657622b38a2.js:1
+invoke @ main.6c732657622b38a2.js:1
+onInvoke @ main.6c732657622b38a2.js:1
+invoke @ main.6c732657622b38a2.js:1
+run @ main.6c732657622b38a2.js:1
+(anonymous) @ main.6c732657622b38a2.js:1
+invokeTask @ main.6c732657622b38a2.js:1
+onInvokeTask @ main.6c732657622b38a2.js:1
+invokeTask @ main.6c732657622b38a2.js:1
+runTask @ main.6c732657622b38a2.js:1
+Se @ main.6c732657622b38a2.js:1
+Promise.then
+_e @ main.6c732657622b38a2.js:1
+De @ main.6c732657622b38a2.js:1
+scheduleTask @ main.6c732657622b38a2.js:1
+onScheduleTask @ main.6c732657622b38a2.js:1
+scheduleTask @ main.6c732657622b38a2.js:1
+scheduleTask @ main.6c732657622b38a2.js:1
+scheduleMicroTask @ main.6c732657622b38a2.js:1
+se @ main.6c732657622b38a2.js:1
+Ot @ main.6c732657622b38a2.js:1
+(anonymous) @ main.6c732657622b38a2.js:1
+(anonymous) @ main.6c732657622b38a2.js:1
+f @ runtime.aa1ad24edece9660.js:1
+(anonymous) @ 972.15088e188bcb9a4b.js:1
+dashboard-layout.tsx:370 navSections for user: learner (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:370 navSections for user: learner (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:370 navSections for user: learner (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:433 navSections (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:370 navSections for user: learner (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:433 navSections (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:433 navSections (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:433 navSections (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:370 navSections for user: learner (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:370 navSections for user: learner (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:370 navSections for user: learner (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:370 navSections for user: learner (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:370 navSections for user: learner (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:433 navSections (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:370 navSections for user: learner (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:433 navSections (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+queryClient.ts:50 Fetching /api/session
+queryClient.ts:50 Fetching /api/coach-learner-assignments/my-coaches
+dashboard-layout.tsx:433 navSections (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:433 navSections (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:370 navSections for user: learner (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:370 navSections for user: learner (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:370 navSections for user: learner (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:370 navSections for user: learner (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+queryClient.ts:82 Non-JSON response from /api/session (text/html; charset=utf-8): <!DOCTYPE html>
+<html lang="en">
+  <head>
+    <style data-vite-theme="" data-inject-first="">:root {
+      --background: 215 98% 79%;
+--foreground: 221 100% 12%;
+--muted: 214 94% 67%;
+--muted-foregrou...
+(anonymous) @ queryClient.ts:82
+await in (anonymous)
+fetchFn @ @tanstack_react-query.js?v=147490b0:840
+run @ @tanstack_react-query.js?v=147490b0:494
+start @ @tanstack_react-query.js?v=147490b0:536
+fetch @ @tanstack_react-query.js?v=147490b0:926
+executeFetch_fn @ @tanstack_react-query.js?v=147490b0:2211
+onSubscribe @ @tanstack_react-query.js?v=147490b0:1898
+subscribe @ @tanstack_react-query.js?v=147490b0:24
+(anonymous) @ @tanstack_react-query.js?v=147490b0:3022
+subscribeToStore @ chunk-RPCDYKBN.js?v=147490b0:11984
+commitHookEffectListMount @ chunk-RPCDYKBN.js?v=147490b0:16915
+commitPassiveMountOnFiber @ chunk-RPCDYKBN.js?v=147490b0:18156
+commitPassiveMountEffects_complete @ chunk-RPCDYKBN.js?v=147490b0:18129
+commitPassiveMountEffects_begin @ chunk-RPCDYKBN.js?v=147490b0:18119
+commitPassiveMountEffects @ chunk-RPCDYKBN.js?v=147490b0:18109
+flushPassiveEffectsImpl @ chunk-RPCDYKBN.js?v=147490b0:19490
+flushPassiveEffects @ chunk-RPCDYKBN.js?v=147490b0:19447
+performSyncWorkOnRoot @ chunk-RPCDYKBN.js?v=147490b0:18868
+flushSyncCallbacks @ chunk-RPCDYKBN.js?v=147490b0:9119
+commitRootImpl @ chunk-RPCDYKBN.js?v=147490b0:19432
+commitRoot @ chunk-RPCDYKBN.js?v=147490b0:19277
+finishConcurrentRender @ chunk-RPCDYKBN.js?v=147490b0:18805
+performConcurrentWorkOnRoot @ chunk-RPCDYKBN.js?v=147490b0:18718
+workLoop @ chunk-RPCDYKBN.js?v=147490b0:197
+flushWork @ chunk-RPCDYKBN.js?v=147490b0:176
+performWorkUntilDeadline @ chunk-RPCDYKBN.js?v=147490b0:384
+queryClient.ts:88 Error in query function for /api/session: Error: Failed to fetch data from /api/session
+    at provideDefaultResponse (queryClient.ts:138:9)
+    at queryClient.ts:85:16
+(anonymous) @ queryClient.ts:88
+await in (anonymous)
+fetchFn @ @tanstack_react-query.js?v=147490b0:840
+run @ @tanstack_react-query.js?v=147490b0:494
+start @ @tanstack_react-query.js?v=147490b0:536
+fetch @ @tanstack_react-query.js?v=147490b0:926
+executeFetch_fn @ @tanstack_react-query.js?v=147490b0:2211
+onSubscribe @ @tanstack_react-query.js?v=147490b0:1898
+subscribe @ @tanstack_react-query.js?v=147490b0:24
+(anonymous) @ @tanstack_react-query.js?v=147490b0:3022
+subscribeToStore @ chunk-RPCDYKBN.js?v=147490b0:11984
+commitHookEffectListMount @ chunk-RPCDYKBN.js?v=147490b0:16915
+commitPassiveMountOnFiber @ chunk-RPCDYKBN.js?v=147490b0:18156
+commitPassiveMountEffects_complete @ chunk-RPCDYKBN.js?v=147490b0:18129
+commitPassiveMountEffects_begin @ chunk-RPCDYKBN.js?v=147490b0:18119
+commitPassiveMountEffects @ chunk-RPCDYKBN.js?v=147490b0:18109
+flushPassiveEffectsImpl @ chunk-RPCDYKBN.js?v=147490b0:19490
+flushPassiveEffects @ chunk-RPCDYKBN.js?v=147490b0:19447
+performSyncWorkOnRoot @ chunk-RPCDYKBN.js?v=147490b0:18868
+flushSyncCallbacks @ chunk-RPCDYKBN.js?v=147490b0:9119
+commitRootImpl @ chunk-RPCDYKBN.js?v=147490b0:19432
+commitRoot @ chunk-RPCDYKBN.js?v=147490b0:19277
+finishConcurrentRender @ chunk-RPCDYKBN.js?v=147490b0:18805
+performConcurrentWorkOnRoot @ chunk-RPCDYKBN.js?v=147490b0:18718
+workLoop @ chunk-RPCDYKBN.js?v=147490b0:197
+flushWork @ chunk-RPCDYKBN.js?v=147490b0:176
+performWorkUntilDeadline @ chunk-RPCDYKBN.js?v=147490b0:384
+queryClient.ts:69 Successfully fetched JSON from /api/coach-learner-assignments/my-coaches
+queryClient.ts:50 Fetching /api/coaching-sessions
+queryClient.ts:69 Successfully fetched JSON from /api/coaching-sessions
+VM1963:2  GET https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=CD47E63C77U9UGLCV4V0&lib=ttq net::ERR_CONNECTION_TIMED_OUT
+a.load @ VM1963:2
+(anonymous) @ VM1963:2
+(anonymous) @ VM1963:2
+(anonymous) @ gtm.js?id=GTM-PHWTRTJ:930
+NO @ gtm.js?id=GTM-PHWTRTJ:932
+MO @ gtm.js?id=GTM-PHWTRTJ:929
+(anonymous) @ gtm.js?id=GTM-PHWTRTJ:409
+k.invoke @ gtm.js?id=GTM-PHWTRTJ:315
+Ua @ gtm.js?id=GTM-PHWTRTJ:279
+Ta @ gtm.js?id=GTM-PHWTRTJ:278
+(anonymous) @ gtm.js?id=GTM-PHWTRTJ:339
+k.invoke @ gtm.js?id=GTM-PHWTRTJ:315
+Ua @ gtm.js?id=GTM-PHWTRTJ:279
+k.ho @ gtm.js?id=GTM-PHWTRTJ:281
+$e @ gtm.js?id=GTM-PHWTRTJ:350
+(anonymous) @ gtm.js?id=GTM-PHWTRTJ:840
+Zf @ gtm.js?id=GTM-PHWTRTJ:371
+e @ gtm.js?id=GTM-PHWTRTJ:788
+(anonymous) @ gtm.js?id=GTM-PHWTRTJ:285
+(anonymous) @ gtm.js?id=GTM-PHWTRTJ:789
+(anonymous) @ gtm.js?id=GTM-PHWTRTJ:789
+WC @ gtm.js?id=GTM-PHWTRTJ:789
+$C @ gtm.js?id=GTM-PHWTRTJ:794
+UD @ gtm.js?id=GTM-PHWTRTJ:813
+XD.b.push @ gtm.js?id=GTM-PHWTRTJ:818
+yn.dispatchEvents @ otBannerSdk.js:7
+yn.updateGtmMacros @ otBannerSdk.js:7
+hr.Init @ otBannerSdk.js:7
+(anonymous) @ otBannerSdk.js:7
+(anonymous) @ otBannerSdk.js:7
+n @ otBannerSdk.js:7
+invoke @ main.6c732657622b38a2.js:1
+run @ main.6c732657622b38a2.js:1
+(anonymous) @ main.6c732657622b38a2.js:1
+invokeTask @ main.6c732657622b38a2.js:1
+runTask @ main.6c732657622b38a2.js:1
+Se @ main.6c732657622b38a2.js:1
+Promise.then
+_e @ main.6c732657622b38a2.js:1
+De @ main.6c732657622b38a2.js:1
+scheduleTask @ main.6c732657622b38a2.js:1
+scheduleTask @ main.6c732657622b38a2.js:1
+scheduleMicroTask @ main.6c732657622b38a2.js:1
+se @ main.6c732657622b38a2.js:1
+Ot @ main.6c732657622b38a2.js:1
+(anonymous) @ main.6c732657622b38a2.js:1
+(anonymous) @ main.6c732657622b38a2.js:1
+Promise.then
+(anonymous) @ main.6c732657622b38a2.js:1
+Qt @ main.6c732657622b38a2.js:1
+Ge.vt.then @ main.6c732657622b38a2.js:1
+Ot @ main.6c732657622b38a2.js:1
+(anonymous) @ main.6c732657622b38a2.js:1
+(anonymous) @ main.6c732657622b38a2.js:1
+(anonymous) @ otBannerSdk.js:7
+Qt @ main.6c732657622b38a2.js:1
+i @ otBannerSdk.js:7
+n @ otBannerSdk.js:7
+invoke @ main.6c732657622b38a2.js:1
+run @ main.6c732657622b38a2.js:1
+(anonymous) @ main.6c732657622b38a2.js:1
+invokeTask @ main.6c732657622b38a2.js:1
+runTask @ main.6c732657622b38a2.js:1
+Se @ main.6c732657622b38a2.js:1
+Promise.then
+_e @ main.6c732657622b38a2.js:1
+De @ main.6c732657622b38a2.js:1
+scheduleTask @ main.6c732657622b38a2.js:1
+scheduleTask @ main.6c732657622b38a2.js:1
+scheduleMicroTask @ main.6c732657622b38a2.js:1
+se @ main.6c732657622b38a2.js:1
+Ot @ main.6c732657622b38a2.js:1
+(anonymous) @ main.6c732657622b38a2.js:1
+(anonymous) @ main.6c732657622b38a2.js:1
+Promise.then
+(anonymous) @ main.6c732657622b38a2.js:1
+Qt @ main.6c732657622b38a2.js:1
+Ge.vt.then @ main.6c732657622b38a2.js:1
+Ot @ main.6c732657622b38a2.js:1
+(anonymous) @ main.6c732657622b38a2.js:1
+(anonymous) @ main.6c732657622b38a2.js:1
+(anonymous) @ otBannerSdk.js:7
+Qt @ main.6c732657622b38a2.js:1
+i @ otBannerSdk.js:7
+(anonymous) @ otBannerSdk.js:7
+Qt @ main.6c732657622b38a2.js:1
+d @ otBannerSdk.js:7
+Rt.otFetch @ otBannerSdk.js:7
+Rt.getLangJson @ otBannerSdk.js:7
+(anonymous) @ otBannerSdk.js:7
+(anonymous) @ otBannerSdk.js:7
+(anonymous) @ otBannerSdk.js:7
+Qt @ main.6c732657622b38a2.js:1
+d @ otBannerSdk.js:7
+(anonymous) @ otBannerSdk.js:7
+(anonymous) @ otBannerSdk.js:7
+(anonymous) @ otBannerSdk.js:7
+queryClient.ts:50 Fetching /api/session
+queryClient.ts:50 Fetching /api/coach-learner-assignments/my-coaches
+queryClient.ts:82 Non-JSON response from /api/session (text/html; charset=utf-8): <!DOCTYPE html>
+<html lang="en">
+  <head>
+    <style data-vite-theme="" data-inject-first="">:root {
+      --background: 215 98% 79%;
+--foreground: 221 100% 12%;
+--muted: 214 94% 67%;
+--muted-foregrou...
+(anonymous) @ queryClient.ts:82
+await in (anonymous)
+fetchFn @ @tanstack_react-query.js?v=147490b0:840
+run @ @tanstack_react-query.js?v=147490b0:494
+start @ @tanstack_react-query.js?v=147490b0:536
+fetch @ @tanstack_react-query.js?v=147490b0:926
+executeFetch_fn @ @tanstack_react-query.js?v=147490b0:2211
+onSubscribe @ @tanstack_react-query.js?v=147490b0:1898
+subscribe @ @tanstack_react-query.js?v=147490b0:24
+(anonymous) @ @tanstack_react-query.js?v=147490b0:3022
+subscribeToStore @ chunk-RPCDYKBN.js?v=147490b0:11984
+commitHookEffectListMount @ chunk-RPCDYKBN.js?v=147490b0:16915
+commitPassiveMountOnFiber @ chunk-RPCDYKBN.js?v=147490b0:18156
+commitPassiveMountEffects_complete @ chunk-RPCDYKBN.js?v=147490b0:18129
+commitPassiveMountEffects_begin @ chunk-RPCDYKBN.js?v=147490b0:18119
+commitPassiveMountEffects @ chunk-RPCDYKBN.js?v=147490b0:18109
+flushPassiveEffectsImpl @ chunk-RPCDYKBN.js?v=147490b0:19490
+flushPassiveEffects @ chunk-RPCDYKBN.js?v=147490b0:19447
+commitRootImpl @ chunk-RPCDYKBN.js?v=147490b0:19416
+commitRoot @ chunk-RPCDYKBN.js?v=147490b0:19277
+performSyncWorkOnRoot @ chunk-RPCDYKBN.js?v=147490b0:18895
+flushSyncCallbacks @ chunk-RPCDYKBN.js?v=147490b0:9119
+(anonymous) @ chunk-RPCDYKBN.js?v=147490b0:18627
+queryClient.ts:88 Error in query function for /api/session: Error: Failed to fetch data from /api/session
+    at provideDefaultResponse (queryClient.ts:138:9)
+    at queryClient.ts:85:16
+(anonymous) @ queryClient.ts:88
+await in (anonymous)
+fetchFn @ @tanstack_react-query.js?v=147490b0:840
+run @ @tanstack_react-query.js?v=147490b0:494
+start @ @tanstack_react-query.js?v=147490b0:536
+fetch @ @tanstack_react-query.js?v=147490b0:926
+executeFetch_fn @ @tanstack_react-query.js?v=147490b0:2211
+onSubscribe @ @tanstack_react-query.js?v=147490b0:1898
+subscribe @ @tanstack_react-query.js?v=147490b0:24
+(anonymous) @ @tanstack_react-query.js?v=147490b0:3022
+subscribeToStore @ chunk-RPCDYKBN.js?v=147490b0:11984
+commitHookEffectListMount @ chunk-RPCDYKBN.js?v=147490b0:16915
+commitPassiveMountOnFiber @ chunk-RPCDYKBN.js?v=147490b0:18156
+commitPassiveMountEffects_complete @ chunk-RPCDYKBN.js?v=147490b0:18129
+commitPassiveMountEffects_begin @ chunk-RPCDYKBN.js?v=147490b0:18119
+commitPassiveMountEffects @ chunk-RPCDYKBN.js?v=147490b0:18109
+flushPassiveEffectsImpl @ chunk-RPCDYKBN.js?v=147490b0:19490
+flushPassiveEffects @ chunk-RPCDYKBN.js?v=147490b0:19447
+commitRootImpl @ chunk-RPCDYKBN.js?v=147490b0:19416
+commitRoot @ chunk-RPCDYKBN.js?v=147490b0:19277
+performSyncWorkOnRoot @ chunk-RPCDYKBN.js?v=147490b0:18895
+flushSyncCallbacks @ chunk-RPCDYKBN.js?v=147490b0:9119
+(anonymous) @ chunk-RPCDYKBN.js?v=147490b0:18627
+queryClient.ts:69 Successfully fetched JSON from /api/coach-learner-assignments/my-coaches
+dashboard-layout.tsx:370 navSections for user: learner (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:370 navSections for user: learner (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:370 navSections for user: learner (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:433 navSections (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:370 navSections for user: learner (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:433 navSections (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:433 navSections (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+dashboard-layout.tsx:433 navSections (6) [{…}, {…}, {…}, {…}, {…}, {…}]
