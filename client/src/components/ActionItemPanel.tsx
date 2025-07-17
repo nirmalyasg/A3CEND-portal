@@ -142,7 +142,7 @@ export default function ActionItemPanel({
   setIsPrivate,
 }: ActionItemPanelProps) {
   const [open, setOpen] = useState(isAction);
-  const [selectedTab, setSelectedTab] = useState<string>("action_item");
+
   const [isTemplatesSelectorOpen, setIsTemplatesSelectorOpen] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState<any>(null);
   const [templateData, setTemplateData] = useState<any>(null);
@@ -185,12 +185,7 @@ export default function ActionItemPanel({
     // Set the note content
     setNoteContent(noteContent);
     
-    // If it's an action plan, set it as an action item
-    if (template.category === 'action_plan') {
-      setSelectedTab('action_item');
-    } else {
-      setSelectedTab('note');
-    }
+    // Action items are the default for this component
     
     // Close the template selector
     setIsTemplatesSelectorOpen(false);
@@ -204,25 +199,12 @@ export default function ActionItemPanel({
         </Button> */}
       </DialogTrigger>
       <DialogContent
-        className={cn(
-          "max-w-3xl max-h-[80vh]",
-          selectedTab === "action_item" && "pb-0",
-        )}
+        className="max-w-3xl max-h-[80vh]"
       >
         <>
           
-          <Tabs
-            defaultValue="action_item"
-            value={selectedTab}
-            onValueChange={setSelectedTab}
-            className="flex-1 flex flex-col mt-4"
-          >
-            <TabsList className="grid grid-cols-2">
-              <TabsTrigger value="action_item">Action Item</TabsTrigger>
-              <TabsTrigger value="note">Note</TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="action_item" className="flex-1 overflow-hidden">
+          <div className="flex-1 flex flex-col mt-4">
+            <div className="flex-1 overflow-hidden">
               <div>
                 <ScrollArea className="h-[50vh]">
                     {showIsPrivate && (
@@ -352,82 +334,73 @@ export default function ActionItemPanel({
                   <div className="sticky bottom-0 py-2 bg-white flex items-center justify-end">
                     <Button
                       className="flex justify-end"
-                      onClick={() => setSelectedTab("note")}
+                      onClick={() => {
+                        // Scroll to the content section
+                        const contentSection = document.querySelector('[data-content-section]');
+                        if (contentSection) {
+                          contentSection.scrollIntoView({ behavior: 'smooth' });
+                        }
+                      }}
                     >
                       Next
                     </Button>
                   </div>
                 )}
               </div>
-            </TabsContent>
+            </div>
+            
+            {/* Action Item Content */}
+            <div className="mt-4 mx-2" data-content-section>
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm font-medium">Action Item Details</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsTemplatesSelectorOpen(true)}
+                  className="flex items-center gap-2"
+                >
+                  <ClipboardList className="h-4 w-4" />
+                  Use Template
+                </Button>
+              </div>
+              <Textarea
+                placeholder="Describe the action to be taken..."
+                value={noteContent}
+                onChange={(e) => setNoteContent(e.target.value)}
+                className="mb-3 min-h-[150px] text-sm resize-none focus:ring-1 focus:ring-primary focus:border-primary"
+              />
 
-            <TabsContent value="note" className="flex-1 overflow-hidden">
-              <ScrollArea className="h-[50vh]">
-                <div className="mt-4 mx-2">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm font-medium">Content</span>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setIsTemplatesSelectorOpen(true)}
-                      className="flex items-center gap-2"
-                    >
-                      <ClipboardList className="h-4 w-4" />
-                      Use Template
-                    </Button>
-                  </div>
-                  <Textarea
-                    placeholder={
-                      isAction
-                        ? "Describe the action to be taken..."
-                        : "Add session notes here..."
-                    }
-                    value={noteContent}
-                    onChange={(e) => setNoteContent(e.target.value)}
-                    className="mb-3 min-h-[150px] text-sm resize-none focus:ring-1 focus:ring-primary focus:border-primary"
-                  />
-
-                  <div className="flex justify-between items-center">
-                    <div className="text-xs text-muted-foreground">
-                      {isAction
-                        ? "Create an action item to track follow-ups"
-                        : "Take notes during your coaching session"}
-                    </div>
-                    <Button
-                      onClick={() => {
-                        // Pass template metadata if available
-                        if (selectedTemplate) {
-                          handleSaveNote(selectedTemplate.id, templateData);
-                        } else {
-                          handleSaveNote();
-                        }
-                      }}
-                      disabled={
-                        createNoteMutation?.isPending || !noteContent.trim()
-                      }
-                      size="default"
-                      className="flex items-center gap-1.5"
-                    >
-                      {createNoteMutation?.isPending ||
-                      updateNoteMutation?.isPending ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : isAction ? (
-                        <FileText className="h-4 w-4" />
-                      ) : (
-                        <Save className="h-4 w-4" />
-                      )}
-                      {editNote
-                        ? "Update Note"
-                        : isAction
-                          ? "Save Action Item"
-                          : "Save Note"}
-                    </Button>
-                  </div>
+              <div className="flex justify-between items-center">
+                <div className="text-xs text-muted-foreground">
+                  Create an action item to track follow-ups
                 </div>
-              </ScrollArea>
-            </TabsContent>
-          </Tabs>
+                <Button
+                  onClick={() => {
+                    // Pass template metadata if available
+                    if (selectedTemplate) {
+                      handleSaveNote(selectedTemplate.id, templateData);
+                    } else {
+                      handleSaveNote();
+                    }
+                  }}
+                  disabled={
+                    createNoteMutation?.isPending || !noteContent.trim()
+                  }
+                  size="default"
+                  className="flex items-center gap-1.5"
+                >
+                  {createNoteMutation?.isPending ||
+                  updateNoteMutation?.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <FileText className="h-4 w-4" />
+                  )}
+                  {editNote ? "Update Action Item" : "Save Action Item"}
+                </Button>
+              </div>
+            </div>
+          </div>
         </>
       </DialogContent>
       

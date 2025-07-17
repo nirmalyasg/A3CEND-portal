@@ -21,7 +21,7 @@ import {
   Star,
   Target
 } from "lucide-react";
-import ActionItemPanel from "@/components/ActionItemPanel";
+import NotePanel from "@/components/NotePanel";
 import { NoteTemplateSelector } from "@/components/NoteTemplateSelector";
 import { format } from "date-fns";
 
@@ -325,32 +325,12 @@ export default function NotesPage() {
       </Card>
 
       {/* Note Panel */}
-      {showNotePanel && (
-        <ActionItemPanel
-          isAction={false}
-          setIsAction={setShowNotePanel}
-          onSelectResource={() => {}}
-          selectedResource={null}
-          actionDueDate={undefined}
-          setActionDueDate={() => {}}
-          learnerId={user?.id || 0}
-          setSelectedGoal={() => {}}
-          selectedGoal={selectedNote?.goal?.id}
-          handleSaveNote={() => {
-            setShowNotePanel(false);
-            refetch();
-          }}
-          createNoteMutation={{} as any}
-          editNote={selectedNote}
-          noteContent={selectedNote?.content || ''}
-          setNoteContent={() => {}}
-          showIsPrivate={true}
-          isPrivate={selectedNote?.isPrivate || false}
-          setIsPrivate={() => {}}
-          progressStage="none"
-          setProgressStage={() => {}}
-        />
-      )}
+      <NotePanel
+        isOpen={showNotePanel}
+        onClose={() => setShowNotePanel(false)}
+        selectedNote={selectedNote}
+        onRefresh={refetch}
+      />
 
       {/* Template Selector */}
       <NoteTemplateSelector
