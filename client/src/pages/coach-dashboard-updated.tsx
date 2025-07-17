@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef, useMemo } from "react";
+import React, { useEffect, useState, useRef, useMemo, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Collapsible,
@@ -5846,7 +5846,7 @@ export default function CoachDashboard() {
   }, [coachProfile]);
 
   // Function to handle tab changes and update URL
-  const handleTabChange = (tab: string) => {
+  const handleTabChange = useCallback((tab: string) => {
     // Update the active tab state
     setActiveTab(tab);
 
@@ -5856,7 +5856,7 @@ export default function CoachDashboard() {
     // newSearchParams.set("calendar", 'connected');
     setSearchParams({ tab });
     // navigate({ search: newSearchParams.toString() });
-  };
+  }, [setSearchParams]);
 
   // Create the coach navigation sections with activeTab and our tab change handler
   const section = searchParams.get("section");
@@ -5882,7 +5882,7 @@ export default function CoachDashboard() {
   const coachNavSections = useMemo(() => {
     let sections = createCoachNavSections(activeTab, handleTabChange);
 
-    console.log({ section });
+    console.log({ section, activeTab });
     if (activeTab === "coachees" && learner) {
       const coacheesMenu = sections.find((s) => s.id === "coachees");
 
@@ -5949,7 +5949,7 @@ export default function CoachDashboard() {
     return (
       <DashboardLayout
         navSections={coachNavSections}
-        initialActiveSection={activeTab}
+        initialActiveSection={getInitialActiveSection(activeTab)}
       >
         <div className="flex items-center justify-center min-h-screen">
           <div className="text-center">
