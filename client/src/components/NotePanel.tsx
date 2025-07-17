@@ -83,6 +83,7 @@ interface NoteFormData {
   goalId?: number;
   templateId?: number;
   templateData?: any;
+  coacheeId?: number;
 }
 
 interface NotePanelProps {
@@ -107,6 +108,7 @@ const NotePanel: React.FC<NotePanelProps> = ({
   const [selectedResource, setSelectedResource] = useState<SelectedResource | null>(null);
   const [sessionId, setSessionId] = useState<number | null>(null);
   const [goalId, setGoalId] = useState<number | null>(null);
+  const [coacheeId, setCoacheeId] = useState<number | null>(null);
   const [isTemplatesSelectorOpen, setIsTemplatesSelectorOpen] = useState(false);
 
   // Load existing note data when editing
@@ -117,6 +119,7 @@ const NotePanel: React.FC<NotePanelProps> = ({
       setIsPrivate(selectedNote.isPrivate || false);
       setSessionId(selectedNote.sessionId || null);
       setGoalId(selectedNote.goalId || null);
+      setCoacheeId(selectedNote.coacheeId || null);
     } else {
       // Reset form for new note
       setNoteContent("");
@@ -125,6 +128,7 @@ const NotePanel: React.FC<NotePanelProps> = ({
       setSelectedResource(null);
       setSessionId(null);
       setGoalId(null);
+      setCoacheeId(null);
     }
   }, [selectedNote, isOpen]);
 
@@ -138,6 +142,17 @@ const NotePanel: React.FC<NotePanelProps> = ({
   });
 
   const sessions = sessionsData?.data || [];
+
+  const { data: coacheesData } = useQuery({
+    queryKey: ['/api/coach-learner-assignments/my-learners'],
+    queryFn: async () => {
+      const response = await fetch('/api/coach-learner-assignments/my-learners');
+      if (!response.ok) throw new Error('Failed to fetch coachees');
+      return response.json();
+    },
+  });
+
+  const coachees = coacheesData?.data || [];
 
   const createNoteMutation = useMutation({
     mutationFn: async (noteData: NoteFormData) => {
@@ -217,6 +232,7 @@ const NotePanel: React.FC<NotePanelProps> = ({
       isPrivate,
       sessionId: sessionId || undefined,
       goalId: goalId || undefined,
+      coacheeId: coacheeId || undefined,
     };
 
     if (selectedNote?.id) {
@@ -290,6 +306,24 @@ const NotePanel: React.FC<NotePanelProps> = ({
                     <SelectItem value="goal">Goal</SelectItem>
                     <SelectItem value="progress">Progress</SelectItem>
                     <SelectItem value="review">Review</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Coachee Selection */}
+              <div className="space-y-2">
+                <Label htmlFor="coachee">Assign to Coachee (Optional)</Label>
+                <Select value={coacheeId?.toString() || "no-coachee"} onValueChange={(value) => setCoacheeId(value === "no-coachee" ? null : parseInt(value))}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select coachee" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="no-coachee">No coachee</SelectItem>
+                    {coachees.map((coachee: any) => (
+                      <SelectItem key={coachee.id} value={coachee.id.toString()}>
+                        {coachee.displayName || coachee.email}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>

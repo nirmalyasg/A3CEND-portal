@@ -53,6 +53,7 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Spinner } from "@/components/ui/spinner";
@@ -61,14 +62,6 @@ import { cn } from "@/lib/utils";
 import { SelectedResource, SessionNoteType } from "@/pages/coaching-session";
 import { UseMutationResult } from "@tanstack/react-query";
 import { Textarea } from "./ui/textarea";
-import {
-  Select,
-  SelectTrigger,
-  SelectContent,
-  SelectItem,
-  SelectValue,
-  SelectLabel,
-} from "@/components/ui/select";
 import { SessionWithGoals } from "@/pages/coaching/notes-and-actions";
 import { NoteTemplateSelector } from "@/components/NoteTemplateSelector";
 
@@ -142,10 +135,22 @@ export default function ActionItemPanel({
   setIsPrivate,
 }: ActionItemPanelProps) {
   const [open, setOpen] = useState(isAction);
+  const [selectedCoacheeId, setSelectedCoacheeId] = useState<number | null>(learnerId);
 
   const [isTemplatesSelectorOpen, setIsTemplatesSelectorOpen] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState<any>(null);
   const [templateData, setTemplateData] = useState<any>(null);
+
+  const { data: coacheesData } = useQuery({
+    queryKey: ['/api/coach-learner-assignments/my-learners'],
+    queryFn: async () => {
+      const response = await fetch('/api/coach-learner-assignments/my-learners');
+      if (!response.ok) throw new Error('Failed to fetch coachees');
+      return response.json();
+    },
+  });
+
+  const coachees = coacheesData?.data || [];
 
   const onClose = (e: boolean) => {
     setOpen(e);
@@ -207,6 +212,29 @@ export default function ActionItemPanel({
             <div className="flex-1 overflow-hidden">
               <div>
                 <ScrollArea className="h-[50vh]">
+                    {/* Coachee Selection */}
+                    <div className="my-4">
+                      <label className="text-xs text-muted-foreground mb-1 block">
+                        Assign to Coachee (Optional)
+                      </label>
+                      <Select 
+                        value={selectedCoacheeId?.toString() || "no-coachee"} 
+                        onValueChange={(value) => setSelectedCoacheeId(value === "no-coachee" ? null : parseInt(value))}
+                      >
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Select coachee" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="no-coachee">No coachee</SelectItem>
+                          {coachees.map((coachee: any) => (
+                            <SelectItem key={coachee.id} value={coachee.id.toString()}>
+                              {coachee.displayName || coachee.email}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
                     {showIsPrivate && (
                       <div className="my-4">
                         <label className="flex items-center text-xs">
