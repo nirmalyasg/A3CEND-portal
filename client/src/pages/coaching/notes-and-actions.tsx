@@ -381,13 +381,7 @@ export const NotesAndActions = ({ learnerId }: { learnerId?: number }) => {
     success: boolean;
     data: SessionWithGoals[];
   }>({
-    queryKey: [`/api/direct-notes`, learnerId ?? "", Date.now()], // Use timestamp to force fresh request
-    queryFn: () =>
-      apiRequest(
-        learnerId
-          ? `/api/direct-notes?learnerId=${learnerId}&t=${Date.now()}`
-          : `/api/direct-notes?t=${Date.now()}`,
-      ),
+    queryKey: [`/api/direct-notes`], // Use default query function from queryClient
     enabled: !!userId, // Only fetch when user is authenticated
     staleTime: 0, // Always refetch
     cacheTime: 0, // Don't cache
