@@ -161,8 +161,8 @@ const PrimaryNavigation = ({
               className={cn(
                 "w-full flex items-center gap-3 px-3 py-3 rounded-lg transition-colors text-left",
                 activeSection === section.id
-                  ? "bg-white/20 text-white shadow-md border border-white/20"
-                  : "text-white/80 hover:bg-white/10 hover:text-white"
+                  ? "bg-gradient-to-r from-[#fa6793] to-[#e55a87] text-white shadow-lg border border-[#fa6793]/30"
+                  : "text-white hover:bg-white/10 hover:text-white"
               )}
             >
               <section.icon className="h-5 w-5 flex-shrink-0" />
@@ -171,13 +171,26 @@ const PrimaryNavigation = ({
                   <div className="flex items-center justify-between">
                     <span className="font-medium">{section.label}</span>
                     {section.badge && (
-                      <Badge variant="secondary" className="text-xs">
+                      <Badge 
+                        variant="secondary" 
+                        className={cn(
+                          "text-xs",
+                          activeSection === section.id
+                            ? "bg-white/20 text-white border-white/30"
+                            : "bg-white/10 text-white/90 border-white/20"
+                        )}
+                      >
                         {section.badge}
                       </Badge>
                     )}
                   </div>
                   {section.description && (
-                    <p className="text-xs text-slate-400 mt-1">{section.description}</p>
+                    <p className={cn(
+                      "text-xs mt-1",
+                      activeSection === section.id
+                        ? "text-white/90"
+                        : "text-white/60"
+                    )}>{section.description}</p>
                   )}
                 </div>
               )}
@@ -200,7 +213,7 @@ const PrimaryNavigation = ({
               <p className="text-sm font-medium text-white truncate">
                 {user?.firstName} {user?.lastName}
               </p>
-              <p className="text-xs text-slate-400 truncate">
+              <p className="text-xs text-white/60 truncate">
                 {user?.email}
               </p>
             </div>
@@ -210,7 +223,7 @@ const PrimaryNavigation = ({
           variant="ghost"
           size="sm"
           onClick={handleLogout}
-          className="w-full text-white/80 hover:bg-white/10 hover:text-white justify-start"
+          className="w-full text-white hover:bg-white/10 hover:text-white justify-start"
         >
           <LogOut className="h-4 w-4 mr-2" />
           {!isCollapsed && "Logout"}
@@ -253,8 +266,8 @@ const SecondaryNavigation = ({
       {/* Section header */}
       <div className="p-6 border-b border-gray-200">
         <div className="flex items-center gap-3">
-          <div className="p-2 bg-[#04aac4]/10 rounded-lg">
-            <currentSection.icon className="h-6 w-6 text-[#04aac4]" />
+          <div className="p-2 bg-[#fa6793]/10 rounded-lg">
+            <currentSection.icon className="h-6 w-6 text-[#fa6793]" />
           </div>
           <div>
             <h2 className="text-lg font-semibold text-slate-900">
@@ -281,7 +294,7 @@ const SecondaryNavigation = ({
                   className={cn(
                     "flex-1 flex items-center gap-3 px-3 py-3 rounded-lg transition-colors",
                     isActiveItem(item)
-                      ? "bg-[#04aac4]/10 text-[#04aac4] border border-[#04aac4]/20"
+                      ? "bg-[#fa6793]/10 text-[#fa6793] border border-[#fa6793]/20"
                       : "text-slate-700 hover:bg-slate-50"
                   )}
                 >
@@ -329,7 +342,7 @@ const SecondaryNavigation = ({
                       className={cn(
                         "flex items-center gap-3 px-3 py-2 rounded-lg transition-colors text-sm",
                         isActiveItem(subItem)
-                          ? "bg-[#04aac4]/10 text-[#04aac4] border border-[#04aac4]/20"
+                          ? "bg-[#fa6793]/10 text-[#fa6793] border border-[#fa6793]/20"
                           : "text-slate-600 hover:bg-slate-50"
                       )}
                     >
@@ -394,7 +407,7 @@ const MobileNavigation = ({
                 className={cn(
                   "w-full flex items-center gap-3 px-3 py-3 rounded-lg transition-colors text-left",
                   activeSection === section.id
-                    ? "bg-[#04aac4]/10 text-[#04aac4] border border-[#04aac4]/20"
+                    ? "bg-[#fa6793]/10 text-[#fa6793] border border-[#fa6793]/20"
                     : "text-slate-700 hover:bg-slate-50"
                 )}
               >
@@ -428,7 +441,7 @@ const MobileNavigation = ({
                       className={cn(
                         "flex items-center gap-3 px-3 py-2 rounded-lg transition-colors text-sm",
                         isActiveItem(item)
-                          ? "bg-[#04aac4]/10 text-[#04aac4] border border-[#04aac4]/20"
+                          ? "bg-[#fa6793]/10 text-[#fa6793] border border-[#fa6793]/20"
                           : "text-slate-600 hover:bg-slate-50"
                       )}
                     >
