@@ -355,22 +355,22 @@ export const createCoachNavSections = (
       icon: Building,
       items: [
         {
-          to: "/coach-dashboard?tab=engagements",
-          onClick: () => setTabFn("engagements"),
+          to: "/coach/engagements",
+          onClick: () => {},
           label: "Engagements",
           icon: Building,
           active: activeTab === "engagements",
         },
         {
-          to: "/coach-dashboard?tab=clients",
-          onClick: () => setTabFn("clients"),
+          to: "/coach/clients",
+          onClick: () => {},
           label: "Clients",
           icon: Users,
           active: activeTab === "clients",
         },
         {
-          to: "/coach-dashboard?tab=invoices",
-          onClick: () => setTabFn("invoices"),
+          to: "/coach/invoices",
+          onClick: () => {},
           label: "Invoices",
           icon: FileText,
           active: activeTab === "invoices",
@@ -6415,11 +6415,6 @@ export default function CoachDashboard() {
           />
         )}
 
-        {(activeTab === "engagements" || activeTab === "clients" || activeTab === "invoices") && (
-          <CoachEngagementManagement 
-            initialTab={activeTab}
-          />
-        )}
 
       </div>
 

@@ -626,7 +626,36 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
-
+      <Route
+        path="/coach/engagements"
+        element={
+          <ProtectedRoute>
+            <CoachProtectedRoute>
+              <CoachEngagementsPage />
+            </CoachProtectedRoute>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/coach/clients"
+        element={
+          <ProtectedRoute>
+            <CoachProtectedRoute>
+              <CoachClientsPage />
+            </CoachProtectedRoute>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/coach/invoices"
+        element={
+          <ProtectedRoute>
+            <CoachProtectedRoute>
+              <CoachInvoicesPage />
+            </CoachProtectedRoute>
+          </ProtectedRoute>
+        }
+      />
       <Route
         path="/view/coach/:id"
         element={
