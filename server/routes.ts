@@ -1088,6 +1088,7 @@ export function registerRoutes(app: Express): Server {
     try {
       // Get the authenticated user
       if (!req.user || !req.user.id) {
+        console.log("No authenticated user found:", req.user);
         return res.status(401).json({
           success: false,
           message: "Authentication required",

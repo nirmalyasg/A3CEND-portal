@@ -1,0 +1,32 @@
+background.bundle.js:1 Error: Could not establish connection. Receiving end does not exist.
+(anonymous) @ background.bundle.js:1
+chunk-RPCDYKBN.js?v=147490b0:21551 Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+queryClient.ts:50 Fetching /api/user
+background.bundle.js:1 Error: Could not establish connection. Receiving end does not exist.
+(anonymous) @ background.bundle.js:1
+queryClient.ts:69 Successfully fetched JSON from /api/user
+dashboard-layout.tsx:370 navSections for user: learner Array(6)
+dashboard-layout.tsx:433 navSections Array(6)
+dashboard-layout.tsx:370 navSections for user: learner Array(6)
+dashboard-layout.tsx:433 navSections Array(6)
+dashboard-layout.tsx:433 navSections Array(6)
+dashboard-layout.tsx:433 navSections Array(6)
+notes:1 Denying load of chrome-extension://fchhipkldmfpfiocdoehmnnkcclmhbpg/src/scripts/inject.js. Resources must be listed in the web_accessible_resources manifest key in order to be loaded by pages outside the extension.
+chrome-extension://invalid/:1  Failed to load resource: net::ERR_FAILED
+chrome-extension://fofjcndophjadilglgimelemjkjblgpf/index.html:61 Refused to execute inline event handler because it violates the following Content Security Policy directive: "script-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+
+chrome-extension://fofjcndophjadilglgimelemjkjblgpf/index.html:61 Refused to execute inline event handler because it violates the following Content Security Policy directive: "script-src 'self' 'wasm-unsafe-eval' 'inline-speculation-rules'". Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+
+main.bundle.js:1 Amplitude Logger [Warn]: `options.defaultTracking` is set to undefined. This implicitly configures your Amplitude instance to track Page Views, Sessions, File Downloads, and Form Interactions. You can suppress this warning by explicitly setting a value to `options.defaultTracking`. The value must either be a boolean, to enable and disable all default events, or an object, for advanced configuration. For example:
+
+amplitude.init(<YOUR_API_KEY>, {
+  defaultTracking: true,
+});
+
+Visit https://www.docs.developers.amplitude.com/data/sdks/browser-2/#tracking-default-events for more details.
+t.warn @ main.bundle.js:1
+main.6c732657622b38a2.js:1 Before - https://login.zoominfo.com/chrome-extension-login
+main.6c732657622b38a2.js:1 Posted a message to RO :: loadingFinished
+main.6c732657622b38a2.js:1 Resetting Amplitude user...
+972.15088e188bcb9a4b.js:1 Datadog Browser SDK: service value doesn't meet tag requirements and will be sanitized. More details: https://docs.datadoghq.com/getting_started/tagging/#defining-tags
+ze @ 972.15088e188bcb9a4b.js:1
