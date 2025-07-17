@@ -640,6 +640,11 @@ export default function DashboardLayout({
   if (effectiveActiveSection === 'assessments' || effectiveActiveSection === 'content') {
     effectiveActiveSection = 'learning';
   }
+  
+  // Map notes-related tabs to "notes" section for navigation
+  if (effectiveActiveSection === 'notes' || effectiveActiveSection === 'actions') {
+    effectiveActiveSection = 'notes';
+  }
   // Get current active section
   // If effectiveActiveSection is 'dashboard', always use the default dashboard section
   // This guarantees the dashboard menu is always available
@@ -750,14 +755,9 @@ export default function DashboardLayout({
                         if (section.items[0].onClick) {
                           section.items[0].onClick();
                         } else {
-                          // Navigate with the updated query parameter
+                          // Navigate to the first item's URL
                           const baseUrl = section.items[0].to;
-                          // Append the query string if it's not already there
-                          const hasQuery = baseUrl.includes("?");
-                          const targetUrl = hasQuery
-                            ? `${baseUrl}&${newSearchParams.toString()}`
-                            : `${baseUrl}?${newSearchParams.toString()}`;
-                          navigate(targetUrl);
+                          navigate(baseUrl);
                         }
                       }
                     }}
