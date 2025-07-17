@@ -118,6 +118,8 @@ export default function ImprovedNotesInterface({ userType }: ImprovedNotesInterf
   const allNotes = notesData?.data || [];
   const isCoach = userType === 'coach';
 
+
+
   // Toggle action completion
   const toggleActionCompleteMutation = useMutation({
     mutationFn: async ({ id, completed }: { id: number; completed: boolean }) => {
@@ -458,6 +460,18 @@ export default function ImprovedNotesInterface({ userType }: ImprovedNotesInterf
     </div>
   );
 
+  // Helper function to get template name
+  const getTemplateName = (templateId: number): string => {
+    const templates = {
+      1: "Feedback Session Template",
+      2: "Goal Setting Template", 
+      3: "Progress Review Template",
+      4: "Action Planning Template",
+      5: "Project Review Template"
+    };
+    return templates[templateId as keyof typeof templates] || "Custom Template";
+  };
+
   const NoteDialog = ({ note, open, onOpenChange }: { note: SessionNote | null; open: boolean; onOpenChange: (open: boolean) => void }) => (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
@@ -499,8 +513,30 @@ export default function ImprovedNotesInterface({ userType }: ImprovedNotesInterf
               </div>
             </div>
             
-            <div className="prose max-w-none">
-              <pre className="whitespace-pre-wrap text-sm font-sans">{note.content}</pre>
+            {/* Template Information */}
+            {note.templateId && (
+              <div className="p-4 bg-gradient-to-r from-purple-50 to-indigo-50 rounded-lg border border-purple-200">
+                <div className="flex items-center gap-2 mb-3">
+                  <FileText className="h-5 w-5 text-purple-600" />
+                  <span className="font-medium text-purple-800">Template Used</span>
+                </div>
+                <div className="text-sm text-purple-700">
+                  {getTemplateName(note.templateId)}
+                </div>
+              </div>
+            )}
+
+            {/* Content Section */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-2">
+                <FileText className="h-4 w-4 text-gray-600" />
+                <span className="font-medium text-gray-800">Content</span>
+              </div>
+              <div className="bg-gray-50 rounded-lg p-4">
+                <div className="prose max-w-none">
+                  <pre className="whitespace-pre-wrap text-sm font-sans text-gray-700">{note.content}</pre>
+                </div>
+              </div>
             </div>
             
             {note.resourceLink && (
@@ -803,21 +839,31 @@ export default function ImprovedNotesInterface({ userType }: ImprovedNotesInterf
 
       {/* Note Panel - available to all users */}
       <NotePanel
-        open={showNotePanel}
-        onOpenChange={setShowNotePanel}
-        note={selectedNote}
-        onSave={() => {
+        isOpen={showNotePanel}
+        onClose={() => {
           setShowNotePanel(false);
+          setSelectedNote(null);
+        }}
+        selectedNote={selectedNote}
+        onRefresh={() => {
           refetch();
+          queryClient.invalidateQueries({ queryKey: ['/api/direct-notes'] });
         }}
       />
 
       {/* Template Selector - coach only */}
       {isCoach && (
         <NoteTemplateSelector
-          open={showTemplateSelector}
-          onOpenChange={setShowTemplateSelector}
-          onSelect={handleTemplateSelect}
+          isOpen={showTemplateSelector}
+          setIsOpen={setShowTemplateSelector}
+          onSelectTemplate={(template, filledData) => {
+            // Handle template selection
+            setShowTemplateSelector(false);
+            setShowNotePanel(true);
+          }}
+          onCancel={() => {
+            setShowTemplateSelector(false);
+          }}
         />
       )}
     </div>
