@@ -355,22 +355,22 @@ export const createCoachNavSections = (
       icon: Building,
       items: [
         {
-          to: "/coach/engagements",
-          onClick: () => {},
+          to: "/coach-dashboard?tab=engagements",
+          onClick: () => setTabFn("engagements"),
           label: "Engagements",
           icon: Building,
           active: activeTab === "engagements",
         },
         {
-          to: "/coach/clients",
-          onClick: () => {},
+          to: "/coach-dashboard?tab=clients",
+          onClick: () => setTabFn("clients"),
           label: "Clients",
           icon: Users,
           active: activeTab === "clients",
         },
         {
-          to: "/coach/invoices",
-          onClick: () => {},
+          to: "/coach-dashboard?tab=invoices",
+          onClick: () => setTabFn("invoices"),
           label: "Invoices",
           icon: FileText,
           active: activeTab === "invoices",

@@ -98,6 +98,12 @@ The system follows a modern full-stack JavaScript architecture with:
 
 ## Changelog
 
+- July 17, 2025. Fixed navigation issues by reverting to unified dashboard tab system
+  - Reverted engagement sections (engagements, clients, invoices) back to dashboard tabs instead of separate pages
+  - Updated navigation to use /coach-dashboard?tab=engagements pattern for consistency
+  - Fixed top menu navigation to properly switch between dashboard sections
+  - Ensured all sections work within single dashboard interface with proper tab switching
+  - Maintained unified navigation pattern across all coach dashboard sections
 - July 17, 2025. Enhanced coach dashboard coachees page with improved organization and user experience
   - Redesigned coachees tab with better spacing and visual hierarchy using clean cards and proper margins
   - Added comprehensive quick stats overview cards showing session counts with color-coded metrics

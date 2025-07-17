@@ -760,14 +760,7 @@ export default function DashboardLayout({
                       // Update both state and URL with the section ID
                       setActiveSection(section.id);
 
-                      // Special handling for engagement section - these are separate pages
-                      if (section.id === "engagements") {
-                        // Navigate to engagements page
-                        navigate("/coach/engagements");
-                        return;
-                      }
-
-                      // For other sections, navigate to coach dashboard with appropriate tab
+                      // For all sections, navigate to coach dashboard with appropriate tab
                       if (section.items && section.items.length > 0) {
                         const firstItem = section.items[0];
                         
