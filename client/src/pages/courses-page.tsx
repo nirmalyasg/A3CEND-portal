@@ -191,13 +191,13 @@ export const CourseCards = ({ learnerId }: { learnerId?: number }) => {
   return (
     <>
       {" "}
-      <div className="p-6">
-        <div className="flex justify-between items-center mb-6">
+      <div className="space-y-8">
+        <div className="flex justify-between items-center">
           <div>
             <h1 className="text-2xl font-bold">
-              {isAdmin || isCoach ? "All Courses": learnerId?"Enrolled courses": "My Enrolled Courses"}
+              {isAdmin || isCoach ? "All Courses": learnerId?"Assigned Courses": "My Enrolled Courses"}
             </h1>
-            <p className="text-muted-foreground">
+            <p className="text-muted-foreground mt-1">
               {isAdmin || isCoach
                 ? "View and manage all available courses in the system":learnerId?"View enrolled courses for this learner"
                 : "Access your enrolled courses and track your progress"}
@@ -212,13 +212,13 @@ export const CourseCards = ({ learnerId }: { learnerId?: number }) => {
         </div>
 
         {isLoading ? (
-          <div className="flex justify-center">
+          <div className="flex justify-center py-12">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
         ) : courses.length === 0 ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>
+          <Card className="py-12">
+            <CardHeader className="text-center">
+              <CardTitle className="text-lg">
                 {isAdmin || isCoach
                   ? "No Courses Available" 
                   : "No Enrolled Courses"}
@@ -231,16 +231,16 @@ export const CourseCards = ({ learnerId }: { learnerId?: number }) => {
             </CardHeader>
           </Card>
         ) : (
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
             {courses.map((course) => (
               <Card
                 key={course.id}
-                className="cursor-pointer hover:shadow-lg transition-all relative pb-10 overflow-hidden"
+                className="cursor-pointer hover:shadow-lg transition-all relative pb-12 overflow-hidden"
                 onClick={() => navigate(`/courses/${course.id}?tab=coachees`)}
               >
                 {isAdmin && (
                   <div
-                    className="absolute bottom-3 right-3 flex gap-2 z-10"
+                    className="absolute bottom-4 right-4 flex gap-2 z-10"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <Button
@@ -267,7 +267,7 @@ export const CourseCards = ({ learnerId }: { learnerId?: number }) => {
                   </div>
                 )}
 
-                <div className={`bg-[#00a2b8] p-4 mb-2`}>
+                <div className={`bg-[#00a2b8] p-6 mb-4`}>
                   <h3
                     className="text-lg font-semibold text-white truncate"
                     title={course.title}
@@ -277,20 +277,20 @@ export const CourseCards = ({ learnerId }: { learnerId?: number }) => {
                   {course.category && (
                     <Badge
                       variant="outline"
-                      className="whitespace-nowrap max-w-[140px] truncate mt-2 bg-white text-[#00a2b8] border-white"
+                      className="whitespace-nowrap max-w-[140px] truncate mt-3 bg-white text-[#00a2b8] border-white"
                     >
                       {course.category}
                     </Badge>
                   )}
                 </div>
 
-                <CardHeader className="pt-2">
-                  <CardDescription className="line-clamp-2 break-words max-w-full overflow-hidden">
+                <CardHeader className="pt-0 pb-4">
+                  <CardDescription className="line-clamp-3 break-words max-w-full overflow-hidden text-sm leading-relaxed">
                     {course.description}
                   </CardDescription>
                 </CardHeader>
 
-                <CardFooter className="border-t pt-4 flex justify-between items-center">
+                <CardFooter className="border-t pt-4 flex justify-between items-center absolute bottom-0 left-0 right-0 bg-white">
                   <span className="text-sm flex items-center whitespace-nowrap">
                     <Clock className="h-4 w-4 mr-1 opacity-70 shrink-0" />
                     {course.estimatedDuration} minutes

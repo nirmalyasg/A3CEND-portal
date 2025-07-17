@@ -410,29 +410,29 @@ const CoacheeDetailedView = ({
       </div>
 
       {/* Desktop Layout */}
-      <div className="hidden lg:grid grid-cols-1 lg:grid-cols-4 gap-8">
-        {/* Left Sidebar Navigation */}
+      <div className="hidden lg:grid grid-cols-1 lg:grid-cols-5 gap-10">
+        {/* Left Sidebar Navigation - Wider with better spacing */}
         <div className="lg:col-span-1">
           <Card className="sticky top-6">
-            <CardHeader>
-              <CardTitle className="text-lg">Coachee Information</CardTitle>
+            <CardHeader className="pb-4">
+              <CardTitle className="text-lg font-semibold">Coachee Information</CardTitle>
             </CardHeader>
-            <CardContent className="p-4">
-              <div className="space-y-2">
+            <CardContent className="p-6">
+              <div className="space-y-3">
                 {navigationSections.map((section) => {
                   const IconComponent = section.icon;
                   return (
                     <Button
                       key={section.id}
                       variant={activeTab === section.id ? "default" : "ghost"}
-                      className="w-full justify-start h-auto p-4 text-left"
+                      className="w-full justify-start h-auto p-5 text-left hover:bg-muted/50 transition-colors"
                       onClick={() => setActiveTab(section.id)}
                     >
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-4">
                         <IconComponent className="h-5 w-5 shrink-0" />
-                        <div>
-                          <div className="font-medium">{section.label}</div>
-                          <div className="text-xs text-muted-foreground mt-1">
+                        <div className="flex-1">
+                          <div className="font-medium text-sm">{section.label}</div>
+                          <div className="text-xs text-muted-foreground mt-1 line-clamp-2">
                             {section.description}
                           </div>
                         </div>
@@ -445,27 +445,27 @@ const CoacheeDetailedView = ({
           </Card>
         </div>
 
-        {/* Main Content Area */}
-        <div className="lg:col-span-3">
-          <Card className="min-h-[600px]">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
+        {/* Main Content Area - More spacious */}
+        <div className="lg:col-span-4">
+          <Card className="min-h-[700px]">
+            <CardHeader className="pb-6">
+              <CardTitle className="flex items-center gap-3 text-xl">
                 {(() => {
                   const section = navigationSections.find(s => s.id === activeTab);
                   if (!section) return null;
                   const IconComponent = section.icon;
                   return (
                     <>
-                      <IconComponent className="h-5 w-5" />
+                      <IconComponent className="h-6 w-6" />
                       {section.label}
                     </>
                   );
                 })()}
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-8">
+            <CardContent className="p-10">
               {activeTab === "overview" && (
-                <div className="space-y-6">
+                <div className="space-y-8">
                   <CoacheeDetails
                     coachId={coachId}
                     selectedLearnerId={selectedLearnerId}
@@ -474,7 +474,7 @@ const CoacheeDetailedView = ({
               )}
 
               {activeTab === "sessions" && (
-                <div className="space-y-6">
+                <div className="space-y-8">
                   <CoacheeSessionsList
                     coachId={coachId}
                     sessions={filteredSessions}
@@ -487,25 +487,25 @@ const CoacheeDetailedView = ({
               )}
 
               {activeTab === "notes" && (
-                <div className="space-y-6">
+                <div className="space-y-8">
                   <NotesAndActions learnerId={selectedLearnerId} />
                 </div>
               )}
 
               {activeTab === "courses" && (
-                <div className="space-y-6">
+                <div className="space-y-8">
                   <CourseCards learnerId={selectedLearnerId} />
                 </div>
               )}
 
               {activeTab === "assessments" && (
-                <div className="space-y-6">
+                <div className="space-y-8">
                   <AssessmentsAssignedToCoachees learnerId={selectedLearnerId} />
                 </div>
               )}
 
               {activeTab === "reports" && (
-                <div className="space-y-6">
+                <div className="space-y-8">
                   <AssessmentReports learnerId={selectedLearnerId} />
                 </div>
               )}
