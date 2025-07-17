@@ -1135,15 +1135,20 @@ export function registerSessionNotesRoutes(app: Express) {
 
   // Get all notes for a coach (direct endpoint for new Notes and Actions pages)
   app.get("/api/direct-notes", async (req: Request, res: Response) => {
+    console.log("=== SESSION-NOTES-ROUTES DIRECT NOTES ENDPOINT CALLED ===");
     try {
       // @ts-ignore - User is added by authentication middleware
       if (!req.user) {
+        console.log("No user found in request");
         return res
           .status(401)
           .json({ success: false, message: "Unauthorized" });
       }
+      
+      console.log(`User found: ${req.user.id} (${req.user.username}), userType: ${req.user.userType}`);
 
-      // Get all notes for sessions where this user is the coach
+      // Get all notes for sessions where this user is either the coach or the learner
+      console.log('Executing query to find notes for user:', req.user.id);
       const result = await db.execute(sql`
         SELECT 
           sn.id,
@@ -1178,9 +1183,14 @@ export function registerSessionNotesRoutes(app: Express) {
         LEFT JOIN development_goals g ON sn.goal_id = g.id
         LEFT JOIN coaching_sessions cs ON sn.session_id = cs.id
         LEFT JOIN coaches c ON cs.coach_id = c.id
-        WHERE c.user_id = ${req.user.id}
+        WHERE (c.user_id = ${req.user.id} OR cs.user_id = ${req.user.id})
         ORDER BY sn.created_at DESC
       `);
+
+      console.log(`Query result for user ${req.user.id}:`, result.rows.length, 'rows found');
+      if (result.rows.length > 0) {
+        console.log('First few rows:', result.rows.slice(0, 3));
+      }
 
       // Format notes with proper structure
       const notes = result.rows.map((row) => {
