@@ -85,6 +85,7 @@ interface NoteFormData {
   templateId?: number;
   templateData?: any;
   coacheeId?: number;
+  resourceLink?: string;
 }
 
 interface NotePanelProps {
@@ -121,6 +122,18 @@ const NotePanel: React.FC<NotePanelProps> = ({
       setSessionId(selectedNote.sessionId || null);
       setGoalId(selectedNote.goalId || null);
       setCoacheeId(selectedNote.coacheeId || null);
+      // Handle resource link for existing notes
+      if (selectedNote.resourceLink) {
+        setSelectedResource({
+          id: 0, // We don't have the original resource ID
+          title: "Linked Resource",
+          url: selectedNote.resourceLink,
+          courseName: "Unknown Course",
+          contentType: "unknown"
+        });
+      } else {
+        setSelectedResource(null);
+      }
     } else {
       // Reset form for new note
       setNoteContent("");
@@ -236,6 +249,7 @@ const NotePanel: React.FC<NotePanelProps> = ({
       sessionId: sessionId || undefined,
       goalId: goalId || undefined,
       coacheeId: coacheeId || undefined,
+      resourceLink: selectedResource?.url || undefined,
     };
 
     if (selectedNote?.id) {

@@ -134,7 +134,7 @@ router.post("/notes", requireCoach, async (req, res) => {
     }
 
     // Validate request body
-    const { content, noteType, isPrivate, sessionId, goalId, coacheeId } = req.body;
+    const { content, noteType, isPrivate, sessionId, goalId, coacheeId, resourceLink } = req.body;
 
     if (!content || !content.trim()) {
       return res.status(400).json({
@@ -153,6 +153,7 @@ router.post("/notes", requireCoach, async (req, res) => {
         session_id,
         goal_id,
         learner_id,
+        resource_link,
         timestamp,
         created_at,
         updated_at
@@ -164,6 +165,7 @@ router.post("/notes", requireCoach, async (req, res) => {
         ${sessionId || null},
         ${goalId || null},
         ${coacheeId || null},
+        ${resourceLink || null},
         ${new Date().toISOString()},
         ${new Date().toISOString()},
         ${new Date().toISOString()}
@@ -183,6 +185,7 @@ router.post("/notes", requireCoach, async (req, res) => {
         sessionId: createdNote.session_id,
         goalId: createdNote.goal_id,
         coacheeId: createdNote.learner_id,
+        resourceLink: createdNote.resource_link,
         timestamp: createdNote.timestamp,
         createdAt: createdNote.created_at,
         author: {
@@ -216,7 +219,7 @@ router.put("/notes/:id", requireCoach, async (req, res) => {
     }
 
     // Validate request body
-    const { content, noteType, isPrivate, sessionId, goalId, coacheeId } = req.body;
+    const { content, noteType, isPrivate, sessionId, goalId, coacheeId, resourceLink } = req.body;
 
     if (!content || !content.trim()) {
       return res.status(400).json({
@@ -255,6 +258,7 @@ router.put("/notes/:id", requireCoach, async (req, res) => {
         session_id = ${sessionId || null},
         goal_id = ${goalId || null},
         learner_id = ${coacheeId || null},
+        resource_link = ${resourceLink || null},
         updated_at = ${new Date().toISOString()}
       WHERE id = ${parseInt(id, 10)}
       RETURNING *
@@ -272,6 +276,7 @@ router.put("/notes/:id", requireCoach, async (req, res) => {
         sessionId: updatedNote.session_id,
         goalId: updatedNote.goal_id,
         coacheeId: updatedNote.learner_id,
+        resourceLink: updatedNote.resource_link,
         timestamp: updatedNote.timestamp,
         createdAt: updatedNote.created_at,
         updatedAt: updatedNote.updated_at,
