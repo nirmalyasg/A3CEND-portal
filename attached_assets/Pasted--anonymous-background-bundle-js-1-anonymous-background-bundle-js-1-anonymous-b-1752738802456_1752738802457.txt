@@ -1,0 +1,831 @@
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+ Fetching /api/user
+ Page params from reachout package: 👇
+ Object
+chrome-extension://fofjcndophjadilglgimelemjkjblgpf/index.html:61 Refused to execute inline event handler because it violates the following Content Security Policy directive: "script-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+
+chrome-extension://fofjcndophjadilglgimelemjkjblgpf/index.html:61 Refused to execute inline event handler because it violates the following Content Security Policy directive: "script-src 'self' 'wasm-unsafe-eval' 'inline-speculation-rules'". Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+
+ Amplitude Logger [Warn]: `options.defaultTracking` is set to undefined. This implicitly configures your Amplitude instance to track Page Views, Sessions, File Downloads, and Form Interactions. You can suppress this warning by explicitly setting a value to `options.defaultTracking`. The value must either be a boolean, to enable and disable all default events, or an object, for advanced configuration. For example:
+
+amplitude.init(<YOUR_API_KEY>, {
+  defaultTracking: true,
+});
+
+Visit https://www.docs.developers.amplitude.com/data/sdks/browser-2/#tracking-default-events for more details.
+t.warn @ main.bundle.js:1
+ Successfully fetched JSON from /api/user
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ Fetching /api/assessments-360/user/assignments
+ Fetching /api/assessment-assignments
+ Fetching /api/learning-paths/components/21
+ navSections Array(6)
+ navSections Array(6)
+my-assessments:1 Denying load of chrome-extension://fchhipkldmfpfiocdoehmnnkcclmhbpg/src/scripts/inject.js. Resources must be listed in the web_accessible_resources manifest key in order to be loaded by pages outside the extension.
+chrome-extension://invalid/:1  Failed to load resource: net::ERR_FAILED
+ Non-JSON response from /api/assessment-assignments (text/html; charset=utf-8): <!DOCTYPE html>
+<html lang="en">
+  <head>
+    <style data-vite-theme="" data-inject-first="">:root {
+      --background: 215 98% 79%;
+--foreground: 221 100% 12%;
+--muted: 214 94% 67%;
+--muted-foregrou...
+(anonymous) @ queryClient.ts:56
+ Error in query function for /api/assessment-assignments: 
+(anonymous) @ queryClient.ts:60
+ Successfully fetched JSON from /api/learning-paths/components/21
+ Successfully fetched JSON from /api/assessments-360/user/assignments
+ Before - https://login.zoominfo.com/chrome-extension-login
+ Posted a message to RO :: loadingFinished
+ Resetting Amplitude user...
+ Datadog Browser SDK: service value doesn't meet tag requirements and will be sanitized. More details: https://docs.datadoghq.com/getting_started/tagging/#defining-tags
+ze @ 972.15088e188bcb9a4b.js:1
+analytics.tiktok.com/i18n/pixel/events.js?sdkid=CD47E63C77U9UGLCV4V0&lib=ttq:1  Failed to load resource: net::ERR_CONNECTION_TIMED_OUT
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ navSections Array(6)
+ navSections for user: learner Array(6)
+ navSections Array(6)
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ navSections Array(6)
+ first effect
+ navSections Array(6)
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ Warning: Maximum update depth exceeded. This can happen when a component calls setState inside useEffect, but useEffect either doesn't have a dependency array, or one of the dependencies changes on every render.
+    at NotesAndActions (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/pages/coaching/notes-and-actions.tsx:276:35)
+    at main
+    at div
+    at div
+    at DashboardLayout (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/components/layout/dashboard-layout.tsx:358:3)
+    at NotesAndActionsPage
+    at LearnerProtectedRoute (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/lib/learner-protected-route.tsx:22:41)
+    at ProtectedRoute (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/lib/protected-route.tsx:22:34)
+    at RenderedRoute (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/react-router-dom.js?v=147490b0:5374:26)
+    at Routes (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/react-router-dom.js?v=147490b0:6104:3)
+    at AppRoutes (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/App.tsx?v=gyByeUKv936OXR18cs2LG:332:103)
+    at Suspense
+    at AuthProvider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/hooks/use-auth.tsx:27:32)
+    at ErrorBoundary (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/App.tsx?v=gyByeUKv936OXR18cs2LG:2521:5)
+    at Router (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/react-router-dom.js?v=147490b0:6047:13)
+    at BrowserRouter (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/react-router-dom.js?v=147490b0:8214:3)
+    at QueryClientProvider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=147490b0:2805:3)
+    at ThemeProvider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/components/theme-provider.tsx:25:3)
+    at Provider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-LSQNWB54.js?v=147490b0:38:15)
+    at TooltipProvider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-tooltip.js?v=147490b0:63:5)
+    at App
+printWarning @ chunk-RPCDYKBN.js?v=147490b0:521
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ Warning: Maximum update depth exceeded. This can happen when a component calls setState inside useEffect, but useEffect either doesn't have a dependency array, or one of the dependencies changes on every render.
+    at NotesAndActions (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/pages/coaching/notes-and-actions.tsx:276:35)
+    at main
+    at div
+    at div
+    at DashboardLayout (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/components/layout/dashboard-layout.tsx:358:3)
+    at NotesAndActionsPage
+    at LearnerProtectedRoute (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/lib/learner-protected-route.tsx:22:41)
+    at ProtectedRoute (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/lib/protected-route.tsx:22:34)
+    at RenderedRoute (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/react-router-dom.js?v=147490b0:5374:26)
+    at Routes (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/react-router-dom.js?v=147490b0:6104:3)
+    at AppRoutes (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/App.tsx?v=gyByeUKv936OXR18cs2LG:332:103)
+    at Suspense
+    at AuthProvider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/hooks/use-auth.tsx:27:32)
+    at ErrorBoundary (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/App.tsx?v=gyByeUKv936OXR18cs2LG:2521:5)
+    at Router (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/react-router-dom.js?v=147490b0:6047:13)
+    at BrowserRouter (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/react-router-dom.js?v=147490b0:8214:3)
+    at QueryClientProvider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=147490b0:2805:3)
+    at ThemeProvider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/components/theme-provider.tsx:25:3)
+    at Provider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-LSQNWB54.js?v=147490b0:38:15)
+    at TooltipProvider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-tooltip.js?v=147490b0:63:5)
+    at App
+printWarning @ chunk-RPCDYKBN.js?v=147490b0:521
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ Warning: Maximum update depth exceeded. This can happen when a component calls setState inside useEffect, but useEffect either doesn't have a dependency array, or one of the dependencies changes on every render.
+    at NotesAndActions (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/pages/coaching/notes-and-actions.tsx:276:35)
+    at main
+    at div
+    at div
+    at DashboardLayout (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/components/layout/dashboard-layout.tsx:358:3)
+    at NotesAndActionsPage
+    at LearnerProtectedRoute (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/lib/learner-protected-route.tsx:22:41)
+    at ProtectedRoute (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/lib/protected-route.tsx:22:34)
+    at RenderedRoute (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/react-router-dom.js?v=147490b0:5374:26)
+    at Routes (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/react-router-dom.js?v=147490b0:6104:3)
+    at AppRoutes (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/App.tsx?v=gyByeUKv936OXR18cs2LG:332:103)
+    at Suspense
+    at AuthProvider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/hooks/use-auth.tsx:27:32)
+    at ErrorBoundary (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/App.tsx?v=gyByeUKv936OXR18cs2LG:2521:5)
+    at Router (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/react-router-dom.js?v=147490b0:6047:13)
+    at BrowserRouter (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/react-router-dom.js?v=147490b0:8214:3)
+    at QueryClientProvider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=147490b0:2805:3)
+    at ThemeProvider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/components/theme-provider.tsx:25:3)
+    at Provider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-LSQNWB54.js?v=147490b0:38:15)
+    at TooltipProvider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-tooltip.js?v=147490b0:63:5)
+    at App
+printWarning @ chunk-RPCDYKBN.js?v=147490b0:521
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+ All notes data: undefined
+ All notes data: undefined
+ first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:395 All notes data: undefined
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: Object
+notes-and-actions.tsx:395 All notes data: Object
+notes-and-actions.tsx:453 first effect
+notes-and-actions.tsx:395 All notes data: Object
+notes-and-actions.tsx:395 All notes data: Object

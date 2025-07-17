@@ -383,16 +383,16 @@ export const NotesAndActions = ({ learnerId }: { learnerId?: number }) => {
     success: boolean;
     data: SessionWithGoals[];
   }>({
-    queryKey: [`/api/direct-notes`, learnerId ?? ""], // Use our new direct endpoint that doesn't require auth
+    queryKey: [`/api/direct-notes`, learnerId ?? "", Date.now()], // Use our new direct endpoint that doesn't require auth
     queryFn: () =>
       apiRequest(
         learnerId
-          ? `/api/direct-notes?learnerId=${learnerId}`
-          : `/api/direct-notes`,
+          ? `/api/direct-notes?learnerId=${learnerId}&t=${Date.now()}`
+          : `/api/direct-notes?t=${Date.now()}`,
       ),
   });
 
-  console.log("All notes data:", allNotesData);
+  // console.log("All notes data:", allNotesData);
 
   // Mutation for toggling action item completed state
   const toggleActionCompleteMutation = useMutation({
@@ -450,7 +450,7 @@ export const NotesAndActions = ({ learnerId }: { learnerId?: number }) => {
   const allNotes: SessionWithGoals[] = allNotesData?.data || [];
 
   useEffect(() => {
-    console.log("first effect");
+    // console.log("first effect");
     // Filter action items and sort with pending items first, then by due date
     const filteredActionItems = allNotes.filter(
       (note) => note.noteType === "action_item" || note.isAction,
@@ -540,45 +540,17 @@ export const NotesAndActions = ({ learnerId }: { learnerId?: number }) => {
     return actions;
   };
   useEffect(() => {
-    if (!pendingActions?.length) return;
-    setPendingActions(sortByDueDate(pendingActions));
-    // if (sortOrder === "asc") {
-    //   const sortedActions = [...pendingActions].sort((a, b) => {
-    //     if (a?.actionDueDate && b?.actionDueDate) {
-    //       console.log({ a, b });
-    //       return (
-    //         new Date(a.actionDueDate).getTime() -
-    //         new Date(b.actionDueDate).getTime()
-    //       );
-    //     }
-    //     //   // If only one has a due date, prioritize it
-    //     if (a.actionDueDate && !b.actionDueDate) return -1; // a comes first
-    //     if (!a.actionDueDate && b.actionDueDate) return 1; // b comes first
-    //   });
-    //   setPendingActions(sortedActions);
-    // }
-    // if (sortOrder === "desc") {
-    //   const sortedActions = [...pendingActions].sort((a, b) => {
-    //     if (a?.actionDueDate && b?.actionDueDate) {
-    //       return (
-    //         new Date(b?.actionDueDate).getTime() -
-    //         new Date(a?.actionDueDate).getTime()
-    //       );
-    //     }
-    //     //   // If only one has a due date, prioritize it
-    //     if (a.actionDueDate && !b.actionDueDate) return -1; // a comes first
-    //     if (!a.actionDueDate && b.actionDueDate) return 1; // b comes first
-    //   });
-    //   setPendingActions(sortedActions);
-    // }
-    // if (sortOrder === "default") {
-    //   const sortedActions = [...pendingActions].sort(
-    //     (a, b) =>
-    //       new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
-    //   );
-    //   setPendingActions(sortedActions);
-    // }
-  }, [sortOrder]);
+    if (!allNotesData?.length) return;
+    
+    // Filter and sort actions without causing infinite loop
+    const actions = allNotesData.filter(note => note.isAction || note.noteType === "action_item");
+    const sortedActions = sortByDueDate(actions);
+    
+    // Only update if the sorted actions are different from current state
+    if (JSON.stringify(sortedActions) !== JSON.stringify(pendingActions)) {
+      setPendingActions(sortedActions);
+    }
+  }, [allNotesData, sortOrder]);
   // Filter upcoming sessions
   const upcomingSessions = sessions
     .filter(
