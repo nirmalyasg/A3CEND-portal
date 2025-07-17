@@ -55,7 +55,7 @@ import { format } from "date-fns";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { Spinner } from "@/components/ui/spinner";
 import CourseBrowser from "./CourseBrowser";
 import { cn } from "@/lib/utils";

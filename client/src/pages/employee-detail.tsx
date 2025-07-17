@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/card";
 import { Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 
 interface EmployeeProfile {
@@ -43,17 +43,17 @@ export default function EmployeeDetail({ params }: { params: { id: string } }) {
 
   if (isLoading) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="flex h-screen items-center justify-center">
           <Loader2 className="h-8 w-8 animate-spin" />
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   if (error || !employee) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="container mx-auto py-6">
           <Card>
             <CardHeader>
@@ -64,12 +64,12 @@ export default function EmployeeDetail({ params }: { params: { id: string } }) {
             </CardHeader>
           </Card>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="container mx-auto py-6">
         <Breadcrumb className="mb-6">
           <BreadcrumbList>
@@ -173,6 +173,6 @@ export default function EmployeeDetail({ params }: { params: { id: string } }) {
           </Card>
         </div>
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

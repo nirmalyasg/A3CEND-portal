@@ -4,7 +4,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -103,7 +103,7 @@ export default function EditCoachCohortPage({ params }: { params: { id: string }
   }
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="p-6 space-y-6">
         <Breadcrumb>
           <BreadcrumbList>
@@ -191,6 +191,6 @@ export default function EditCoachCohortPage({ params }: { params: { id: string }
           </CardContent>
         </Card>
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

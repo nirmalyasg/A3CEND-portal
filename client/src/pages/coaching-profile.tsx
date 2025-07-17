@@ -3,7 +3,7 @@ import { Coach, CoachLearnerAssignment } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -802,17 +802,17 @@ export default function CoachingProfilePage({
 
   if (isLoading || loadingCoachCheck) {
     return (
-      <DashboardLayout initialActiveSection="coaching">
+      <ModernDashboardLayout initialActiveSection="coaching">
         <div className="p-6 flex justify-center items-center min-h-[calc(100vh-120px)]">
           <Loader2 className="h-8 w-8 animate-spin" />
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   if (isError || !coach) {
     return (
-      <DashboardLayout initialActiveSection="coaching">
+      <ModernDashboardLayout initialActiveSection="coaching">
         <div className="p-6">
           <Button
             variant="ghost"
@@ -838,12 +838,12 @@ export default function CoachingProfilePage({
             </CardContent>
           </Card>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   return (
-    <DashboardLayout initialActiveSection="coaching">
+    <ModernDashboardLayout initialActiveSection="coaching">
       <div className="container py-6">
         {/* Back button with improved spacing */}
         <Button
@@ -2211,6 +2211,6 @@ export default function CoachingProfilePage({
           </Form>
         </DialogContent>
       </Dialog>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

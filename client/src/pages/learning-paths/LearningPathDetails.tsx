@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, useNavigate } from "react-router-dom";
 import { useMemo, useEffect, useState } from "react";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { LearningPath } from "@shared/schema";
@@ -307,7 +307,7 @@ export default function LearningPathDetails() {
 
   if (isLoading) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="w-full py-8 px-4">
           <div className="animate-pulse space-y-4">
             <div className="h-8 w-1/3 bg-muted rounded"></div>
@@ -319,13 +319,13 @@ export default function LearningPathDetails() {
             </div>
           </div>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   if (!path) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="w-full py-8 px-4">
           <div className="text-center">
             <h1 className="text-2xl font-bold">Learning Path Not Found</h1>
@@ -336,13 +336,13 @@ export default function LearningPathDetails() {
             </Button>
           </div>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="p-6">
         {/* Breadcrumb Navigation */}
         <nav className="flex mb-6 text-sm" aria-label="Breadcrumb">
@@ -678,6 +678,6 @@ export default function LearningPathDetails() {
           )}
         </div>
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

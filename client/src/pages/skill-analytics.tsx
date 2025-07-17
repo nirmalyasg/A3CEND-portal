@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Loader2, Users, AlertTriangle, CheckCircle2, BookOpen, Target, ArrowRight } from "lucide-react";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { Progress } from "@/components/ui/progress";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -81,18 +81,18 @@ export default function SkillAnalyticsPage() {
 
   if (loadingCoverage || loadingGapAnalysis) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="flex justify-center items-center min-h-[50vh]">
           <Loader2 className="h-8 w-8 animate-spin" />
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   // Render admin view
   if (user?.isAdmin && coverage) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="container mx-auto py-6 space-y-6">
           <div>
             <h1 className="text-3xl font-bold">Organization Skill Coverage</h1>
@@ -182,14 +182,14 @@ export default function SkillAnalyticsPage() {
             </CardContent>
           </Card>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   // If there's an error, display it
   if (error || (response && !response.success)) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="container mx-auto py-6">
           <Card>
             <CardContent className="py-8">
@@ -206,7 +206,7 @@ export default function SkillAnalyticsPage() {
             </CardContent>
           </Card>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
@@ -214,7 +214,7 @@ export default function SkillAnalyticsPage() {
 
   // Render user view
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="container mx-auto py-6 space-y-6">
         <div>
           <h1 className="text-3xl font-bold">Your Skill Analysis</h1>
@@ -294,6 +294,6 @@ export default function SkillAnalyticsPage() {
           </Card>
         )}
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

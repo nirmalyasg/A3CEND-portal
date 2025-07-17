@@ -2,7 +2,7 @@ import React, { useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useQuery } from "@tanstack/react-query";
 import { LearnerWelcomeDashboard } from "@/components/onboarding";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { useNavigate } from "react-router-dom";
 import AvatarSimulatorDashboard from "./avatar-simulator/dashboard/page";
 import { isFeatureLive } from "@/lib/utils";
@@ -36,11 +36,11 @@ export default function LearnerHomePage() {
   });
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="container p-4 mx-auto">
         <LearnerWelcomeDashboard />
         {isFeatureLive() && <AvatarSimulatorDashboard />}
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

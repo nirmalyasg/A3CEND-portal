@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { EmployeeCohort, HrmsProfile } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,21 +28,21 @@ export default function EmployeeCohortDetailsPage({ params }: { params: { id: st
 
   if (cohortLoading || employeesLoading) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="flex items-center justify-center h-96">
           <Loader2 className="h-8 w-8 animate-spin" />
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   if (!cohortData) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="text-center py-8">
           Cohort not found
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
@@ -52,7 +52,7 @@ export default function EmployeeCohortDetailsPage({ params }: { params: { id: st
   ) || [];
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="flex flex-col gap-6 p-6">
         <Breadcrumb>
           <BreadcrumbList>
@@ -128,6 +128,6 @@ export default function EmployeeCohortDetailsPage({ params }: { params: { id: st
           </CardContent>
         </Card>
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

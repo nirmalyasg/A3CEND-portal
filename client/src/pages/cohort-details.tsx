@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useRoute, useLocation } from "wouter";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { Coach, CoachCohort } from "@shared/schema";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -38,17 +38,17 @@ export default function CohortDetailsPage() {
 
   if (loadingCohort) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="flex justify-center items-center min-h-screen">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   if (!cohortData?.cohort) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="p-6">
           <Breadcrumb>
             <BreadcrumbList>
@@ -72,14 +72,14 @@ export default function CohortDetailsPage() {
             </Button>
           </div>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   const { cohort, coaches = [] } = cohortData;
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="p-6 space-y-6">
         <Breadcrumb>
           <BreadcrumbList>
@@ -164,6 +164,6 @@ export default function CohortDetailsPage() {
           </CardContent>
         </Card>
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

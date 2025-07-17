@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Webinar, insertWebinarSchema, type Skill } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
@@ -561,7 +561,7 @@ export default function WebinarsPage() {
   };
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="p-6">
         <div className="flex justify-between items-center mb-6">
           <div>
@@ -1096,7 +1096,7 @@ export default function WebinarsPage() {
           </DialogContent>
         </Dialog>
       )}
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }
 

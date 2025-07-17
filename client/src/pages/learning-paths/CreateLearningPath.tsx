@@ -13,7 +13,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { ComponentSequenceBuilder } from "@/components/learning-paths/ComponentSequenceBuilder";
 import { useState } from "react";
 
@@ -134,7 +134,7 @@ export function CreateLearningPath() {
   }
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="container mx-auto py-8">
         <div className="flex justify-between items-center mb-6">
           <div>
@@ -273,6 +273,6 @@ export function CreateLearningPath() {
           </form>
         </Form>
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

@@ -7,7 +7,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { LearningPathForm } from "@/components/learning-paths/LearningPathForm";
 import { useToast } from "@/hooks/use-toast";
 import * as z from 'zod';
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
@@ -126,7 +126,7 @@ export default function EditLearningPathPage() {
 
   if (isLoading) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="container py-6">
           <div className="animate-pulse space-y-4">
             <div className="h-8 w-1/3 bg-muted rounded"></div>
@@ -134,23 +134,23 @@ export default function EditLearningPathPage() {
             <div className="h-32 bg-muted rounded"></div>
           </div>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   if (!pathData) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="container py-6">
           <h1 className="text-2xl font-bold mb-6">Learning Path Not Found</h1>
           <p>The requested learning path could not be found.</p>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="container py-6">
         <div className="flex items-center mb-6">
           <Button 
@@ -170,6 +170,6 @@ export default function EditLearningPathPage() {
           isEditing={true}
         />
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

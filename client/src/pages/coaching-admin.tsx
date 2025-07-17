@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import {
   Coach,
@@ -390,7 +390,7 @@ export default function CoachingAdmin() {
 
   if (!user?.isAdmin) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="container mx-auto py-6">
           <Card>
             <CardHeader>
@@ -401,22 +401,22 @@ export default function CoachingAdmin() {
             </CardHeader>
           </Card>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   if (loadingCoaches || loadingCohorts) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="flex justify-center items-center min-h-screen">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="p-6">
         <div className="flex justify-between items-center mb-6">
           <div>
@@ -1664,6 +1664,6 @@ export default function CoachingAdmin() {
           </>
         )}
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

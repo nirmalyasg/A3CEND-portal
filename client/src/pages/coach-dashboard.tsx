@@ -65,7 +65,7 @@ import {
   User,
   Users,BrainCircuit,BookCheck
 } from 'lucide-react';
-import DashboardLayout from '@/components/layout/dashboard-layout';
+import ModernDashboardLayout from '@/components/layout/modern-dashboard-layout';
 import CoacheesTab from '@/components/coaching/coachees-tab';
 import { cn } from '@/lib/utils';
 import { CoachingSession } from '@shared/schema';
@@ -1038,7 +1038,7 @@ export default function CoachDashboard() {
   // Show loading state
   if (isLoading || profileLoading) {
     return (
-      <DashboardLayout 
+      <ModernDashboardLayout 
         navSections={coachNavSections}
         initialActiveSection={activeTab}
       >
@@ -1048,7 +1048,7 @@ export default function CoachDashboard() {
             <p className="mt-4 text-lg">Loading coach dashboard...</p>
           </div>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
@@ -2485,7 +2485,7 @@ export default function CoachDashboard() {
   };
 
   return (
-    <DashboardLayout 
+    <ModernDashboardLayout 
       navSections={coachNavSections}
       initialActiveSection={activeTab}
       hideTopMenu={true}
@@ -2563,6 +2563,6 @@ export default function CoachDashboard() {
           {renderActiveTabContent()}
         </div>
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

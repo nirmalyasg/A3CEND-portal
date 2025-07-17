@@ -188,7 +188,7 @@ import {
   Building,
   Headphones,
 } from "lucide-react";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { AssessmentsList } from "@/pages/assessments-page";
 import { CourseCards } from "@/pages/courses-page";
 import CoacheesTab from "@/components/coaching/coachees-tab";
@@ -5946,7 +5946,7 @@ export default function CoachDashboard() {
   // Show loading state
   if (isLoading || profileLoading) {
     return (
-      <DashboardLayout
+      <ModernDashboardLayout
         navSections={coachNavSections}
         initialActiveSection={getInitialActiveSection(activeTab)}
       >
@@ -5956,7 +5956,7 @@ export default function CoachDashboard() {
             <p className="mt-4 text-lg">Loading coach dashboard...</p>
           </div>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
@@ -6327,7 +6327,7 @@ export default function CoachDashboard() {
   };
 
   return (
-    <DashboardLayout
+    <ModernDashboardLayout
       navSections={coachNavSections}
       initialActiveSection={getInitialActiveSection(activeTab)}
     >
@@ -6666,6 +6666,6 @@ export default function CoachDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }
