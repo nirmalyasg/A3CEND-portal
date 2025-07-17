@@ -535,6 +535,13 @@ export default function DashboardLayout({
       setActiveSection("dashboard");
       return;
     }
+  }, [location.search, location.pathname, user?.userType, initialActiveSection]);
+
+  // Update active section when initialActiveSection prop changes
+  useEffect(() => {
+    if (initialActiveSection && initialActiveSection !== activeSection) {
+      setActiveSection(initialActiveSection);
+    }
 
     // Check if we're navigating to any dashboard menu item
     const dashboardLinks = ["/user-profile", "/dashboard"];
