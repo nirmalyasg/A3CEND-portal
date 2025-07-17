@@ -397,6 +397,11 @@ export default function DashboardLayout({
         return "learning";
       }
       
+      // For notes and actions tabs, return "notes" section
+      if (tab === 'notes' || tab === 'actions') {
+        return "notes";
+      }
+      
       // For other tabs, return "dashboard"
       return "dashboard";
     }
@@ -456,6 +461,10 @@ export default function DashboardLayout({
       if (tabParam === 'assessments' || tabParam === 'content') {
         return "learning";
       }
+      // For notes and actions tabs, map to "notes" section
+      if (tabParam === 'notes' || tabParam === 'actions') {
+        return "notes";
+      }
       return tabParam;
     }
 
@@ -498,6 +507,10 @@ export default function DashboardLayout({
       // For learning tabs, map to "learning" section
       else if (tabParam === 'assessments' || tabParam === 'content') {
         setActiveSection("learning");
+      }
+      // For notes and actions tabs, map to "notes" section
+      else if (tabParam === 'notes' || tabParam === 'actions') {
+        setActiveSection("notes");
       } else {
         setActiveSection(tabParam);
       }
