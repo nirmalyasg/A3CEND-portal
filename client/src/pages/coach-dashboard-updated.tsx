@@ -355,25 +355,25 @@ export const createCoachNavSections = (
       icon: Building,
       items: [
         {
-          to: "/coach-dashboard?tab=engagements",
-          onClick: () => setTabFn("engagements"),
+          to: "/coach/engagements",
+          onClick: () => {},
           label: "Engagements",
           icon: Building,
-          active: activeTab === "engagements",
+          active: false,
         },
         {
-          to: "/coach-dashboard?tab=clients",
-          onClick: () => setTabFn("clients"),
+          to: "/coach/clients",
+          onClick: () => {},
           label: "Clients",
           icon: Users,
-          active: activeTab === "clients",
+          active: false,
         },
         {
-          to: "/coach-dashboard?tab=invoices",
-          onClick: () => setTabFn("invoices"),
+          to: "/coach/invoices",
+          onClick: () => {},
           label: "Invoices",
           icon: FileText,
-          active: activeTab === "invoices",
+          active: false,
         },
       ],
     },
@@ -6415,9 +6415,7 @@ export default function CoachDashboard() {
           />
         )}
 
-        {(activeTab === "engagements" || activeTab === "clients" || activeTab === "invoices") && (
-          <CoachEngagementManagement initialTab={activeTab} />
-        )}
+
       </div>
 
       {/* Add New Availability Slot Dialog */}

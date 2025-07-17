@@ -101,6 +101,9 @@ import CoachDashboard from "@/pages/coach-dashboard-updated";
 import ClientDetailsPage from "@/pages/client-details";
 import EngagementDetailsPage from "@/pages/engagement-details";
 import InvoiceDetailsPage from "@/pages/invoice-details";
+import CoachEngagementsPage from "@/pages/coach-engagements-page";
+import CoachClientsPage from "@/pages/coach-clients-page";
+import CoachInvoicesPage from "@/pages/coach-invoices-page";
 import EngagementLayout from "@/pages/engagement/engagement-layout";
 // import CoachEngagementManagement from "@/pages/coach-engagement-management";
 import { DebugFocusAreas } from "@/components/development-plans/debug-focus-areas";
@@ -619,6 +622,36 @@ function AppRoutes() {
           <ProtectedRoute>
             <CoachProtectedRoute>
               <EngagementSetupFlow />
+            </CoachProtectedRoute>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/coach/engagements"
+        element={
+          <ProtectedRoute>
+            <CoachProtectedRoute>
+              <CoachEngagementsPage />
+            </CoachProtectedRoute>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/coach/clients"
+        element={
+          <ProtectedRoute>
+            <CoachProtectedRoute>
+              <CoachClientsPage />
+            </CoachProtectedRoute>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/coach/invoices"
+        element={
+          <ProtectedRoute>
+            <CoachProtectedRoute>
+              <CoachInvoicesPage />
             </CoachProtectedRoute>
           </ProtectedRoute>
         }
