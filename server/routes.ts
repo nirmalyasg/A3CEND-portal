@@ -917,7 +917,7 @@ export function registerRoutes(app: Express): Server {
   // Register test focus areas endpoint for debugging
   app.use("/api/test-focus-areas", testFocusAreasRouter);
 
-  // Direct endpoint for accessing notes - only shows notes from sessions the user is part of
+  // Direct endpoint for accessing notes - simplified query
   app.get("/api/direct-notes", async (req, res) => {
     console.log("=== DIRECT NOTES ENDPOINT CALLED ===");
     try {
@@ -936,14 +936,8 @@ export function registerRoutes(app: Express): Server {
       const userId = req.user.id;
       console.log(`Fetching notes for authenticated user: ${userId}, userType: ${req.user.userType}, learnerId: ${learnerId}`);
 
-      // Use Drizzle ORM query to get notes from sessions where the user is either:
-      // 1. The author of the note
-      // 2. The user in the coaching session
-      // 3. The coach in the coaching session
-      const isCoach = req.user.userType === "coach";
-
-      // Use regular query string for better debugging
-      const queryForUser = `
+      // Simple query to get all notes for the user
+      const query = `
         SELECT 
           n.id, 
           n.session_id, 
@@ -959,74 +953,18 @@ export function registerRoutes(app: Express): Server {
           n.resource_link,
           u.display_name AS author_name,
           cs.topic AS session_topic,
-          cs.scheduled_at AS session_scheduled_at,
-          cs.user_id AS session_user_id,
-          cs.coach_id AS session_coach_id,
-          g.id as "developmentGoalId",
-          g.title as "goalTitle",
-          g.description as "goalDescription",
-          g.status as "goalStatus",
-          g.priority as "goalPriority",
-          g.progress as "goalProgress"
+          cs.scheduled_at AS session_scheduled_at
         FROM session_notes n
-        JOIN users u ON n.author_id = u.id
+        LEFT JOIN users u ON n.author_id = u.id
         LEFT JOIN coaching_sessions cs ON n.session_id = cs.id
-        LEFT JOIN development_goals g ON n.goal_id = g.id
-        WHERE (
-          n.author_id = ${userId} OR 
-          cs.user_id = ${userId} OR 
-          cs.coach_id IN (SELECT id FROM coaches WHERE user_id = ${userId})
-        )
-        ORDER BY n.timestamp
-      `;
-      
-      const queryForLearner = `
-        SELECT 
-          n.id, 
-          n.session_id, 
-          n.author_id, 
-          n.learner_id,
-          n.content, 
-          n.timestamp, 
-          n.is_private, 
-          n.created_at,
-          n.note_type,
-          n.action_completed,
-          n.action_due_date,
-          n.resource_link,
-          u.display_name AS author_name,
-          cs.topic AS session_topic,
-          cs.scheduled_at AS session_scheduled_at,
-          cs.user_id AS session_user_id,
-          cs.coach_id AS session_coach_id,
-          g.id as "developmentGoalId",
-          g.title as "goalTitle",
-          g.description as "goalDescription",
-          g.status as "goalStatus",
-          g.priority as "goalPriority",
-          g.progress as "goalProgress"
-        FROM session_notes n
-        JOIN users u ON n.author_id = u.id
-        LEFT JOIN coaching_sessions cs ON n.session_id = cs.id
-        LEFT JOIN development_goals g ON n.goal_id = g.id
-        WHERE (
-          n.author_id = ${learnerId}
-          OR (n.author_id = ${userId} AND n.learner_id = ${learnerId})
-          OR (
-            cs.user_id = ${learnerId}
-            AND cs.coach_id IN (
-              SELECT id FROM coaches WHERE user_id = ${userId}
-            )
-            AND (n.author_id = ${learnerId} OR n.author_id = ${userId})
-          )
-        )
-        ORDER BY n.timestamp
+        WHERE n.learner_id = $1 OR cs.user_id = $1 OR n.author_id = $1
+        ORDER BY n.created_at DESC
       `;
 
-      const queryToExecute = isCoach && learnerId ? queryForLearner : queryForUser;
-      console.log('Executing query:', queryToExecute);
+      console.log('Executing query:', query);
+      console.log('Parameters:', [userId]);
 
-      const result = await db.execute(queryToExecute);
+      const result = await db.execute(sql.raw(query, [userId]));
 
       console.log(`Query result for user ${userId}:`, result.rows.length, 'rows found');
       if (result.rows.length > 0) {

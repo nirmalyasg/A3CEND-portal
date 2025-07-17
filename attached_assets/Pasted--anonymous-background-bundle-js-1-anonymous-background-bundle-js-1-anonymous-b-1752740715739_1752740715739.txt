@@ -1,0 +1,225 @@
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+ Fetching /api/user
+ Page params from reachout package: 👇
+ Object
+chrome-extension://fofjcndophjadilglgimelemjkjblgpf/index.html:61 Refused to execute inline event handler because it violates the following Content Security Policy directive: "script-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+
+chrome-extension://fofjcndophjadilglgimelemjkjblgpf/index.html:61 Refused to execute inline event handler because it violates the following Content Security Policy directive: "script-src 'self' 'wasm-unsafe-eval' 'inline-speculation-rules'". Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+
+ Amplitude Logger [Warn]: Storage provider r is not enabled. Falling back to MemoryStorage.
+t.warn @ main.bundle.js:1
+ Amplitude Logger [Warn]: `options.defaultTracking` is set to undefined. This implicitly configures your Amplitude instance to track Page Views, Sessions, File Downloads, and Form Interactions. You can suppress this warning by explicitly setting a value to `options.defaultTracking`. The value must either be a boolean, to enable and disable all default events, or an object, for advanced configuration. For example:
+
+amplitude.init(<YOUR_API_KEY>, {
+  defaultTracking: true,
+});
+
+Visit https://www.docs.developers.amplitude.com/data/sdks/browser-2/#tracking-default-events for more details.
+t.warn @ main.bundle.js:1
+notes:1 Denying load of chrome-extension://fchhipkldmfpfiocdoehmnnkcclmhbpg/src/scripts/inject.js. Resources must be listed in the web_accessible_resources manifest key in order to be loaded by pages outside the extension.
+chrome-extension://invalid/:1  Failed to load resource: net::ERR_FAILED
+ Successfully fetched JSON from /api/user
+ navSections for user: learner Array(6)
+ navSections Array(6)
+ navSections for user: learner Array(6)
+ navSections Array(6)
+ navSections Array(6)
+ navSections Array(6)
+ Before - https://login.zoominfo.com/chrome-extension-login
+ Posted a message to RO :: loadingFinished
+ Resetting Amplitude user...
+ Datadog Browser SDK: service value doesn't meet tag requirements and will be sanitized. More details: https://docs.datadoghq.com/getting_started/tagging/#defining-tags
+ze @ 972.15088e188bcb9a4b.js:1
+ Attempting to logout...
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ LearnerWelcomeDashboard rendering
+ Learning paths loaded: Array(0)
+ Coaching sessions loaded: Array(0)
+ LearnerWelcomeDashboard rendering
+ Learning paths loaded: Array(0)
+ Coaching sessions loaded: Array(0)
+ Fetching /api/profiles
+ Fetching /api/assessments/user
+ Fetching /api/development-plans
+ Fetching /api/learning-paths/assigned
+ Fetching /api/coaching-sessions/user
+ Fetching /api/learning-paths-assigned
+ Fetching /api/courses/enrolled
+ Fetching /api/assessments/user
+ Fetching /api/coaching-sessions/user
+ Fetching /api/webinars/enrolled
+ Logout response: Object
+ Logout successful, clearing query cache
+ Fetching /api/user
+ Successfully fetched JSON from /api/assessments/user
+ Successfully fetched JSON from /api/development-plans
+ Non-JSON response from /api/profiles (text/html; charset=utf-8): <!DOCTYPE html>
+<html lang="en">
+  <head>
+    <style data-vite-theme="" data-inject-first="">:root {
+      --background: 215 98% 79%;
+--foreground: 221 100% 12%;
+--muted: 214 94% 67%;
+--muted-foregrou...
+(anonymous) @ queryClient.ts:56
+ Returning fallback empty profiles array for /api/profiles
+provideDefaultResponse @ queryClient.ts:82
+api/learning-paths/assigned:1  Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+ Error in query function for /api/learning-paths/assigned: 
+(anonymous) @ queryClient.ts:60
+ Returning fallback empty assigned learning paths array for /api/learning-paths/assigned
+provideDefaultResponse @ queryClient.ts:78
+api/coaching-sessions/user:1  Failed to load resource: the server responded with a status of 401 (Unauthorized)
+api/learning-paths-assigned:1  Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ Error in query function for /api/coaching-sessions/user: 
+(anonymous) @ queryClient.ts:60
+ Returning fallback empty coaching sessions array for /api/coaching-sessions/user
+provideDefaultResponse @ queryClient.ts:86
+ Error in query function for /api/learning-paths-assigned: 
+(anonymous) @ queryClient.ts:60
+api/courses/enrolled:1  Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ Error in query function for /api/courses/enrolled: 
+(anonymous) @ queryClient.ts:60
+api/webinars/enrolled:1  Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ Error in query function for /api/webinars/enrolled: 
+(anonymous) @ queryClient.ts:60
+api/coaching-sessions/user:1  Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ Error in query function for /api/coaching-sessions/user: 
+(anonymous) @ queryClient.ts:60
+ Returning fallback empty coaching sessions array for /api/coaching-sessions/user
+provideDefaultResponse @ queryClient.ts:86
+api/assessments/user:1  Failed to load resource: the server responded with a status of 401 (Unauthorized)
+api/user:1  Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ Error in query function for /api/assessments/user: 
+(anonymous) @ queryClient.ts:60
+index.bundle.js:1 Uncaught 
+index.bundle.js:1 Uncaught 
+ Fetching /api/user
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ LearnerWelcomeDashboard rendering
+ Learning paths loaded: Array(0)
+learner-welcome-dashboard.tsx:175 Coaching sessions loaded: Array(0)
+learner-welcome-dashboard.tsx:128 LearnerWelcomeDashboard rendering
+learner-welcome-dashboard.tsx:147 Learning paths loaded: Array(0)
+learner-welcome-dashboard.tsx:175 Coaching sessions loaded: Array(0)
+queryClient.ts:50 Fetching /api/profiles
+queryClient.ts:50 Fetching /api/assessments/user
+queryClient.ts:50 Fetching /api/development-plans
+queryClient.ts:50 Fetching /api/learning-paths/assigned
+queryClient.ts:50 Fetching /api/coaching-sessions/user
+queryClient.ts:50 Fetching /api/learning-paths-assigned
+queryClient.ts:50 Fetching /api/courses/enrolled
+queryClient.ts:50 Fetching /api/assessments/user
+queryClient.ts:50 Fetching /api/coaching-sessions/user
+queryClient.ts:50 Fetching /api/webinars/enrolled
+queryClient.ts:69 Successfully fetched JSON from /api/user
+dashboard-layout.tsx:370 navSections for user: learner Array(6)
+dashboard-layout.tsx:370 navSections for user: learner Array(6)
+learner-welcome-dashboard.tsx:128 LearnerWelcomeDashboard rendering
+learner-welcome-dashboard.tsx:147 Learning paths loaded: Array(0)
+learner-welcome-dashboard.tsx:175 Coaching sessions loaded: Array(0)
+learner-welcome-dashboard.tsx:128 LearnerWelcomeDashboard rendering
+learner-welcome-dashboard.tsx:147 Learning paths loaded: Array(0)
+learner-welcome-dashboard.tsx:175 Coaching sessions loaded: Array(0)
+dashboard-layout.tsx:370 navSections for user: learner Array(6)
+dashboard-layout.tsx:370 navSections for user: learner Array(6)
+queryClient.ts:82 Non-JSON response from /api/profiles (text/html; charset=utf-8): <!DOCTYPE html>
+<html lang="en">
+  <head>
+    <style data-vite-theme="" data-inject-first="">:root {
+      --background: 215 98% 79%;
+--foreground: 221 100% 12%;
+--muted: 214 94% 67%;
+--muted-foregrou...
+(anonymous) @ queryClient.ts:82
+queryClient.ts:121 Returning fallback empty profiles array for /api/profiles
+provideDefaultResponse @ queryClient.ts:121
+dashboard-layout.tsx:370 navSections for user: learner Array(6)
+dashboard-layout.tsx:370 navSections for user: learner Array(6)
+learner-welcome-dashboard.tsx:128 LearnerWelcomeDashboard rendering
+learner-welcome-dashboard.tsx:147 Learning paths loaded: Array(0)
+learner-welcome-dashboard.tsx:175 Coaching sessions loaded: Array(0)
+learner-welcome-dashboard.tsx:128 LearnerWelcomeDashboard rendering
+learner-welcome-dashboard.tsx:147 Learning paths loaded: Array(0)
+learner-welcome-dashboard.tsx:175 Coaching sessions loaded: Array(0)
+api/coaching-sessions/user:1  Failed to load resource: the server responded with a status of 400 (Bad Request)
+queryClient.ts:88 Error in query function for /api/coaching-sessions/user: Error: 400: {"success":false,"message":"Invalid session ID"}
+    at throwIfResNotOk (queryClient.ts:6:11)
+    at async queryClient.ts:63:7
+(anonymous) @ queryClient.ts:88
+queryClient.ts:127 Returning fallback empty coaching sessions array for /api/coaching-sessions/user
+provideDefaultResponse @ queryClient.ts:127
+queryClient.ts:69 Successfully fetched JSON from /api/development-plans
+queryClient.ts:69 Successfully fetched JSON from /api/assessments/user
+api/learning-paths/assigned:1  Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+queryClient.ts:88 Error in query function for /api/learning-paths/assigned: Error: 500: {"message":"Failed to fetch learning path details","error":"invalid input syntax for type integer: \"NaN\""}
+    at throwIfResNotOk (queryClient.ts:6:11)
+    at async queryClient.ts:63:7
+(anonymous) @ queryClient.ts:88
+queryClient.ts:115 Returning fallback empty assigned learning paths array for /api/learning-paths/assigned
+provideDefaultResponse @ queryClient.ts:115
+queryClient.ts:69 Successfully fetched JSON from /api/learning-paths-assigned
+learner-welcome-dashboard.tsx:128 LearnerWelcomeDashboard rendering
+learner-welcome-dashboard.tsx:147 Learning paths loaded: Array(2)
+learner-welcome-dashboard.tsx:175 Coaching sessions loaded: Array(0)
+learner-welcome-dashboard.tsx:128 LearnerWelcomeDashboard rendering
+learner-welcome-dashboard.tsx:147 Learning paths loaded: Array(2)
+learner-welcome-dashboard.tsx:175 Coaching sessions loaded: Array(0)
+queryClient.ts:69 Successfully fetched JSON from /api/webinars/enrolled
+learner-welcome-dashboard.tsx:128 LearnerWelcomeDashboard rendering
+learner-welcome-dashboard.tsx:147 Learning paths loaded: Array(2)
+learner-welcome-dashboard.tsx:175 Coaching sessions loaded: Array(0)
+learner-welcome-dashboard.tsx:128 LearnerWelcomeDashboard rendering
+learner-welcome-dashboard.tsx:147 Learning paths loaded: Array(2)
+learner-welcome-dashboard.tsx:175 Coaching sessions loaded: Array(0)
+queryClient.ts:69 Successfully fetched JSON from /api/courses/enrolled
+api/coaching-sessions/user:1  Failed to load resource: the server responded with a status of 400 (Bad Request)
+queryClient.ts:88 Error in query function for /api/coaching-sessions/user: Error: 400: {"success":false,"message":"Invalid session ID"}
+    at throwIfResNotOk (queryClient.ts:6:11)
+    at async queryClient.ts:63:7
+(anonymous) @ queryClient.ts:88
+queryClient.ts:127 Returning fallback empty coaching sessions array for /api/coaching-sessions/user
+provideDefaultResponse @ queryClient.ts:127
+learner-welcome-dashboard.tsx:128 LearnerWelcomeDashboard rendering
+learner-welcome-dashboard.tsx:147 Learning paths loaded: Array(2)
+learner-welcome-dashboard.tsx:175 Coaching sessions loaded: Array(0)
+learner-welcome-dashboard.tsx:128 LearnerWelcomeDashboard rendering
+learner-welcome-dashboard.tsx:147 Learning paths loaded: Array(2)
+learner-welcome-dashboard.tsx:175 Coaching sessions loaded: Array(0)
+queryClient.ts:69 Successfully fetched JSON from /api/assessments/user
+learner-welcome-dashboard.tsx:128 LearnerWelcomeDashboard rendering
+learner-welcome-dashboard.tsx:147 Learning paths loaded: Array(2)
+learner-welcome-dashboard.tsx:175 Coaching sessions loaded: Array(0)
+learner-welcome-dashboard.tsx:128 LearnerWelcomeDashboard rendering
+learner-welcome-dashboard.tsx:147 Learning paths loaded: Array(2)
+learner-welcome-dashboard.tsx:175 Coaching sessions loaded: Array(0)
+learner-welcome-dashboard.tsx:128 LearnerWelcomeDashboard rendering
+learner-welcome-dashboard.tsx:147 Learning paths loaded: Array(2)
+learner-welcome-dashboard.tsx:175 Coaching sessions loaded: Array(0)
+learner-welcome-dashboard.tsx:128 LearnerWelcomeDashboard rendering
+learner-welcome-dashboard.tsx:147 Learning paths loaded: Array(2)
+learner-welcome-dashboard.tsx:175 Coaching sessions loaded: Array(0)
+dashboard-layout.tsx:370 navSections for user: learner Array(6)
+dashboard-layout.tsx:370 navSections for user: learner Array(6)
+dashboard-layout.tsx:370 navSections for user: learner Array(6)
+dashboard-layout.tsx:433 navSections Array(6)
+dashboard-layout.tsx:370 navSections for user: learner Array(6)
+dashboard-layout.tsx:433 navSections Array(6)
+dashboard-layout.tsx:433 navSections Array(6)
+dashboard-layout.tsx:433 navSections Array(6)
