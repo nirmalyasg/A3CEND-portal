@@ -69,7 +69,9 @@ import {
   DialogFooter,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import CoachEngagementManagement from "./coach-engagement-management-simple";
+import EngagementsOnly from "@/components/engagement/engagements-only";
+import ClientsOnly from "@/components/engagement/clients-only";
+import InvoicesOnly from "@/components/engagement/invoices-only";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -6426,7 +6428,7 @@ export default function CoachDashboard() {
               </div>
             </div>
             
-            <CoachEngagementManagement initialTab="engagements" />
+            <EngagementsOnly />
           </div>
         )}
 
@@ -6441,7 +6443,7 @@ export default function CoachDashboard() {
               </div>
             </div>
             
-            <CoachEngagementManagement initialTab="clients" />
+            <ClientsOnly />
           </div>
         )}
 
@@ -6456,7 +6458,7 @@ export default function CoachDashboard() {
               </div>
             </div>
             
-            <CoachEngagementManagement initialTab="invoices" />
+            <InvoicesOnly />
           </div>
         )}
 
