@@ -153,6 +153,8 @@ const NotePanel: React.FC<NotePanelProps> = ({
   });
 
   const coachees = coacheesData?.data || [];
+  
+
 
   const createNoteMutation = useMutation({
     mutationFn: async (noteData: NoteFormData) => {
@@ -320,8 +322,8 @@ const NotePanel: React.FC<NotePanelProps> = ({
                   <SelectContent>
                     <SelectItem value="no-coachee">No coachee</SelectItem>
                     {coachees.map((coachee: any) => (
-                      <SelectItem key={coachee.id} value={coachee.id.toString()}>
-                        {coachee.displayName || coachee.email}
+                      <SelectItem key={coachee.id} value={coachee.learnerId.toString()}>
+                        {coachee.learner?.displayName || coachee.learner?.email || `Learner ${coachee.learnerId}`}
                       </SelectItem>
                     ))}
                   </SelectContent>

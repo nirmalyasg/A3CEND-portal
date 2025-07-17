@@ -151,6 +151,8 @@ export default function ActionItemPanel({
   });
 
   const coachees = coacheesData?.data || [];
+  
+
 
   const onClose = (e: boolean) => {
     setOpen(e);
@@ -207,15 +209,18 @@ export default function ActionItemPanel({
         className="max-w-3xl max-h-[80vh]"
       >
         <>
+          <DialogHeader>
+            <DialogTitle className="text-lg font-semibold">Create Action Item</DialogTitle>
+          </DialogHeader>
           
-          <div className="flex-1 flex flex-col mt-4">
+          <div className="flex-1 flex flex-col mt-6">
             <div className="flex-1 overflow-hidden">
               <div>
                 <ScrollArea className="h-[50vh]">
                     {/* Coachee Selection */}
                     <div className="my-4">
-                      <label className="text-xs text-muted-foreground mb-1 block">
-                        Assign to Coachee (Optional)
+                      <label className="text-sm font-medium text-gray-700">
+                        Assign to Coachee <span className="text-gray-400">(Optional)</span>
                       </label>
                       <Select 
                         value={selectedCoacheeId?.toString() || "no-coachee"} 
@@ -227,8 +232,8 @@ export default function ActionItemPanel({
                         <SelectContent>
                           <SelectItem value="no-coachee">No coachee</SelectItem>
                           {coachees.map((coachee: any) => (
-                            <SelectItem key={coachee.id} value={coachee.id.toString()}>
-                              {coachee.displayName || coachee.email}
+                            <SelectItem key={coachee.id} value={coachee.learnerId.toString()}>
+                              {coachee.learner?.displayName || coachee.learner?.email || `Learner ${coachee.learnerId}`}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -237,16 +242,17 @@ export default function ActionItemPanel({
 
                     {showIsPrivate && (
                       <div className="my-4">
-                        <label className="flex items-center text-xs">
+                        <label className="flex items-center text-sm">
                           <input
                             type="checkbox"
                             checked={isPrivate}
                             onChange={(e) =>
                               setIsPrivate && setIsPrivate(e.target.checked)
                             }
-                            className="mr-1.5 h-3.5 w-3.5"
+                            className="mr-2 h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
                           />
-                          Private
+                          <span className="text-gray-700">Private</span>
+                          <span className="text-gray-400 ml-1">(only visible to you)</span>
                         </label>
                       </div>
                     )}
@@ -254,8 +260,8 @@ export default function ActionItemPanel({
 
                     <div className="flex flex-wrap items-center gap-2 mr-4">
                       <div className="flex flex-col">
-                        <label className="text-xs text-muted-foreground mb-1">
-                          Due date
+                        <label className="text-sm font-medium text-gray-700">
+                          Due Date
                         </label>
                         <input
                           type="date"
@@ -265,14 +271,13 @@ export default function ActionItemPanel({
                               : ""
                           }
                           onChange={(e) => {
-                            console.log(e.target.value);
                             const date = e.target.value
                               ? new Date(e.target.value)
                               : undefined;
                             setActionDueDate(date);
                           }}
-                          className="w-32 px-2 py-1 border rounded text-xs"
-                          placeholder="Due date"
+                          className="w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                          placeholder="Select due date"
                         />
                       </div>
                       {/* Start and End date fields removed - we now only use Due Date */}
@@ -280,8 +285,8 @@ export default function ActionItemPanel({
 
                     <div className="flex gap-2 items-center w-full max-w-lg">
                       <div className="flex flex-col">
-                        <label className="text-xs text-muted-foreground mb-1">
-                          Course Resource
+                        <label className="text-sm font-medium text-gray-700">
+                          Course Resource <span className="text-gray-400">(Optional)</span>
                         </label>
                         <div className="flex items-center gap-2">
                           <CourseBrowser
