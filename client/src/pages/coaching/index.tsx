@@ -90,11 +90,15 @@ function SessionsList() {
   }
 
   return (
-    <div>
-      <div className="flex justify-between items-center mb-4">
-        <h2 className="text-xl font-semibold">My Coaching Sessions</h2>
+    <div className="space-y-6">
+      <div className="flex justify-between items-center mb-6">
+        <div>
+          <h2 className="text-2xl font-semibold text-gray-800">My Coaching Sessions</h2>
+          <p className="text-gray-600 mt-1">Track your upcoming and completed sessions</p>
+        </div>
         <Button
           variant="outline"
+          className="border-[#04aac4] text-[#04aac4] hover:bg-[#04aac4]/10 hover:border-[#04aac4] transition-all duration-200"
           onClick={() => navigate("/coaching/sessions")}
         >
           View All Sessions
@@ -120,44 +124,43 @@ function SessionsList() {
           )}
         </DialogContent>
       </Dialog>
-      <Tabs defaultValue="upcoming" className="mt-4">
-        <TabsList className="inline-flex p-1 bg-blue-50 rounded-lg">
+      <Tabs defaultValue="upcoming" className="mt-6">
+        <TabsList className="inline-flex p-1 bg-gradient-to-r from-blue-50 to-cyan-50 rounded-lg shadow-sm">
           <TabsTrigger
             value="upcoming"
-            className="rounded-md px-4 py-2 data-[state=active]:bg-white data-[state=active]:text-[#04aac4] text-gray-600 transition-all"
+            className="rounded-md px-5 py-3 data-[state=active]:bg-white data-[state=active]:text-[#04aac4] data-[state=active]:shadow-md text-gray-600 transition-all font-medium"
           >
-            Upcoming
+            Upcoming ({upcomingSessions?.length || 0})
           </TabsTrigger>
           <TabsTrigger
             value="past"
-            className="rounded-md px-4 py-2 data-[state=active]:bg-white data-[state=active]:text-[#04aac4] text-gray-600 transition-all"
+            className="rounded-md px-5 py-3 data-[state=active]:bg-white data-[state=active]:text-[#04aac4] data-[state=active]:shadow-md text-gray-600 transition-all font-medium"
           >
-            Past
+            Past ({pastSessions?.length || 0})
           </TabsTrigger>
           <TabsTrigger
             value="cancelled"
-            className="rounded-md px-4 py-2 data-[state=active]:bg-white data-[state=active]:text-[#04aac4] text-gray-600 transition-all"
+            className="rounded-md px-5 py-3 data-[state=active]:bg-white data-[state=active]:text-[#04aac4] data-[state=active]:shadow-md text-gray-600 transition-all font-medium"
           >
-            Cancelled
+            Cancelled ({cancelledSessions?.length || 0})
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="upcoming" className="mt-4">
+        <TabsContent value="upcoming" className="mt-6">
           {upcomingSessions?.length === 0 ? (
-            <div className="text-center py-10">
-              <p className="text-muted-foreground">
-                You don't have any upcoming coaching sessions.
-              </p>
-              {/* <Button
-                className="mt-4 bg-[#fa6793] hover:bg-[#fa6793]/90 text-white"
-              onClick={() => navigate("/coaching/sessions/schedule")}
-              >
-                <Calendar className="mr-2 h-4 w-4" />
-                Schedule a Session
-              </Button> */}
+            <div className="text-center py-16">
+              <div className="max-w-md mx-auto">
+                <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Calendar className="h-8 w-8 text-gray-400" />
+                </div>
+                <h3 className="text-lg font-medium text-gray-900 mb-2">No Upcoming Sessions</h3>
+                <p className="text-gray-500 mb-6">
+                  You don't have any upcoming coaching sessions scheduled.
+                </p>
+              </div>
             </div>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
               {upcomingSessions.map((session) => (
                 <SessionCard
                   key={session.id}
@@ -169,15 +172,21 @@ function SessionsList() {
           )}
         </TabsContent>
 
-        <TabsContent value="past" className="mt-4">
+        <TabsContent value="past" className="mt-6">
           {pastSessions?.length === 0 ? (
-            <div className="text-center py-10">
-              <p className="text-muted-foreground">
-                You don't have any past coaching sessions.
-              </p>
+            <div className="text-center py-16">
+              <div className="max-w-md mx-auto">
+                <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Clock className="h-8 w-8 text-gray-400" />
+                </div>
+                <h3 className="text-lg font-medium text-gray-900 mb-2">No Past Sessions</h3>
+                <p className="text-gray-500">
+                  You don't have any completed coaching sessions yet.
+                </p>
+              </div>
             </div>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
               {pastSessions.map((session) => (
                 <SessionCard key={session.id} session={session} />
               ))}
@@ -185,15 +194,21 @@ function SessionsList() {
           )}
         </TabsContent>
 
-        <TabsContent value="cancelled" className="mt-4">
+        <TabsContent value="cancelled" className="mt-6">
           {cancelledSessions?.length === 0 ? (
-            <div className="text-center py-10">
-              <p className="text-muted-foreground">
-                You don't have any cancelled coaching sessions.
-              </p>
+            <div className="text-center py-16">
+              <div className="max-w-md mx-auto">
+                <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <AlertTriangle className="h-8 w-8 text-gray-400" />
+                </div>
+                <h3 className="text-lg font-medium text-gray-900 mb-2">No Cancelled Sessions</h3>
+                <p className="text-gray-500">
+                  You don't have any cancelled coaching sessions.
+                </p>
+              </div>
             </div>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
               {cancelledSessions.map((session) => (
                 <SessionCard key={session.id} session={session} />
               ))}
@@ -401,37 +416,59 @@ export default function CoachingPage() {
           </div>
         </div>
 
-        <Tabs defaultValue="coaches" className="space-y-4">
-          <TabsList className="inline-flex p-1 bg-blue-50 rounded-lg">
+        <Tabs defaultValue="coaches" className="space-y-6">
+          <TabsList className="inline-flex p-1 bg-gradient-to-r from-blue-50 to-cyan-50 rounded-lg shadow-sm">
             <TabsTrigger
               value="coaches"
-              className="rounded-md px-4 py-2 data-[state=active]:bg-white data-[state=active]:text-[#04aac4] text-gray-600 transition-all"
+              className="rounded-md px-6 py-3 data-[state=active]:bg-white data-[state=active]:text-[#04aac4] data-[state=active]:shadow-md text-gray-600 transition-all font-medium"
             >
               {hasAssignedCoach ? "My Coach" : "Available Coaches"}
             </TabsTrigger>
             <TabsTrigger
               value="sessions"
-              className="rounded-md px-4 py-2 data-[state=active]:bg-white data-[state=active]:text-[#04aac4] text-gray-600 transition-all"
+              className="rounded-md px-6 py-3 data-[state=active]:bg-white data-[state=active]:text-[#04aac4] data-[state=active]:shadow-md text-gray-600 transition-all font-medium"
             >
               My Sessions
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="coaches" className="space-y-4">
+          <TabsContent value="coaches" className="space-y-6">
             {/* Show assigned coach if the user has one, otherwise show no coaches available message */}
             {hasAssignedCoach ? (
-              <MyCoach userId={user?.id || 0} />
+              <div className="space-y-4">
+                <div className="flex items-center gap-2 mb-6">
+                  <div className="w-1 h-6 bg-[#04aac4] rounded-full"></div>
+                  <h2 className="text-xl font-semibold text-gray-800">Your Assigned Coach</h2>
+                </div>
+                <MyCoach userId={user?.id || 0} />
+              </div>
             ) : (
-              <div className="text-center py-8">
-                <p className="text-muted-foreground">
-                  You don't have any assigned coaches yet.
-                </p>
+              <div className="text-center py-16">
+                <div className="max-w-md mx-auto">
+                  <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <Calendar className="h-8 w-8 text-gray-400" />
+                  </div>
+                  <h3 className="text-lg font-medium text-gray-900 mb-2">No Coach Assigned Yet</h3>
+                  <p className="text-gray-500 mb-4">
+                    You don't have any assigned coaches yet. Contact your administrator to get matched with a coach.
+                  </p>
+                  <Button 
+                    variant="outline" 
+                    className="border-[#04aac4] text-[#04aac4] hover:bg-[#04aac4] hover:text-white"
+                    onClick={() => navigate("/help")}
+                  >
+                    Get Help
+                  </Button>
+                </div>
               </div>
             )}
           </TabsContent>
 
-          <TabsContent value="sessions">
-            {/* Load and display sessions */}
+          <TabsContent value="sessions" className="space-y-6">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="w-1 h-6 bg-[#04aac4] rounded-full"></div>
+              <h2 className="text-xl font-semibold text-gray-800">Your Coaching Sessions</h2>
+            </div>
             <SessionsList />
           </TabsContent>
         </Tabs>

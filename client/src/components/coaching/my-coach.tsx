@@ -403,100 +403,155 @@ export default function MyCoach({ userId }: MyCoachProps) {
 
   const navigate = useNavigate();
   return (
-    <div className="grid gap-8">
+    <div className="grid gap-6 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-2 2xl:grid-cols-3">
       {assignedCoaches.map(({ coach }) => (
         <Card
           key={coach.id}
-          className="flex flex-col hover:shadow-lg transition-shadow border border-blue-100 overflow-hidden max-w-3xl mx-auto"
+          className="group hover:shadow-xl transition-all duration-300 border border-gray-200 hover:border-[#04aac4]/30 overflow-hidden bg-gradient-to-br from-white to-gray-50/30 h-fit"
         >
-          <div className="flex flex-col items-center p-6 border-b border-blue-50">
-            <Avatar className="h-28 w-28 mb-4 border-3 border-[#04aac4]">
-              <AvatarImage
-                src={coach.profileImage || undefined}
-                alt={coach.name}
-              />
-
-              <AvatarFallback className="bg-[#04aac4] text-white text-xl">
-                {(coach.name || "Coach")
-                  .split(" ")
-                  .map((n) => n[0])
-                  .join("")}
-              </AvatarFallback>
-            </Avatar>
-            <div className="text-center w-full">
-              <h3 className="text-2xl font-semibold text-gray-800">
-                Coach {coach.name || coach.userId}
-              </h3>
-              <div className="flex gap-2 flex-wrap mt-2 mb-2 justify-center">
-                {coach.expertiseAreas?.map((area, index) => (
-                  <span
-                    key={index}
-                    className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-[#04aac4]/10 text-[#04aac4] font-medium"
-                  >
-                    {area}
-                  </span>
-                ))}
+          {/* Header Section */}
+          <div className="bg-gradient-to-r from-[#04aac4]/5 to-cyan-50/50 p-6 border-b border-gray-100">
+            <div className="flex flex-col items-center text-center space-y-4">
+              <div className="relative">
+                <Avatar className="h-24 w-24 ring-4 ring-[#04aac4]/20 shadow-lg">
+                  <AvatarImage
+                    src={coach.profileImage || undefined}
+                    alt={coach.name}
+                    className="object-cover"
+                  />
+                  <AvatarFallback className="bg-gradient-to-br from-[#04aac4] to-cyan-600 text-white text-xl font-semibold">
+                    {(coach.name || "Coach")
+                      .split(" ")
+                      .map((n) => n[0])
+                      .join("")}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-green-500 rounded-full border-3 border-white flex items-center justify-center">
+                  <div className="w-2 h-2 bg-white rounded-full"></div>
+                </div>
               </div>
-              <p className="text-gray-600 text-sm mt-2 line-clamp-3">
-                {coach.bio}
-              </p>
+              
+              <div className="space-y-2">
+                <h3 className="text-2xl font-bold text-gray-800">
+                  {coach.name || `Coach ${coach.userId}`}
+                </h3>
+                <p className="text-[#04aac4] font-medium">Professional Coach</p>
+                
+                {coach.expertiseAreas && coach.expertiseAreas.length > 0 && (
+                  <div className="flex flex-wrap gap-2 justify-center mt-3">
+                    {coach.expertiseAreas.slice(0, 3).map((area, index) => (
+                      <span
+                        key={index}
+                        className="inline-flex items-center px-3 py-1 rounded-full text-sm bg-[#04aac4]/10 text-[#04aac4] font-medium border border-[#04aac4]/20"
+                      >
+                        {area}
+                      </span>
+                    ))}
+                    {coach.expertiseAreas.length > 3 && (
+                      <span className="inline-flex items-center px-3 py-1 rounded-full text-sm bg-gray-100 text-gray-600 font-medium border border-gray-200">
+                        +{coach.expertiseAreas.length - 3} more
+                      </span>
+                    )}
+                  </div>
+                )}
+                
+                {coach.bio && (
+                  <p className="text-gray-600 text-sm leading-relaxed max-w-md line-clamp-2">
+                    {coach.bio}
+                  </p>
+                )}
+              </div>
             </div>
           </div>
 
-          <div className="px-6 py-3 bg-gray-50/50">
-            <div className="grid grid-cols-1 gap-2">
-              {coach.languages && coach.languages.length > 0 && (
-                <p className="text-sm">
-                  <span className="font-medium text-[#04aac4]">Languages:</span>{" "}
-                  {coach.languages?.join(", ")}
-                </p>
-              )}
+          {/* Details Section */}
+          <div className="p-6 bg-white space-y-4">
+            {/* Professional Details */}
+            <div className="space-y-3">
+              <h4 className="font-semibold text-gray-800 text-base border-b border-gray-200 pb-2">
+                Professional Details
+              </h4>
+              
+              <div className="grid grid-cols-1 gap-3 text-sm">
+                {coach.languages && coach.languages.length > 0 && (
+                  <div className="flex items-center gap-2">
+                    <div className="w-2 h-2 bg-[#04aac4] rounded-full flex-shrink-0"></div>
+                    <span className="font-medium text-gray-700">Languages:</span>
+                    <span className="text-gray-600">{coach.languages.join(", ")}</span>
+                  </div>
+                )}
 
-              {coach.certifications && (
-                <p className="text-sm">
-                  <span className="font-medium text-[#04aac4]">
-                    Certifications:
-                  </span>{" "}
-                  {Array.isArray(coach.certifications)
-                    ? coach.certifications
-                        .map((cert) => {
-                          // Handle both string and object formats
-                          if (typeof cert === "string") {
-                            return cert;
-                          } else if (
-                            cert &&
-                            typeof cert === "object" &&
-                            "name" in cert
-                          ) {
-                            return cert.name || "Unknown Certification";
-                          }
-                          return "";
-                        })
-                        .filter(Boolean)
-                        .join(", ")
-                    : "ICF Certified Coach"}
-                </p>
-              )}
+                {coach.certifications && (
+                  <div className="flex items-center gap-2">
+                    <div className="w-2 h-2 bg-[#04aac4] rounded-full flex-shrink-0"></div>
+                    <span className="font-medium text-gray-700">Certifications:</span>
+                    <span className="text-gray-600">
+                      {Array.isArray(coach.certifications)
+                        ? coach.certifications
+                            .map((cert) => {
+                              if (typeof cert === "string") return cert;
+                              if (cert && typeof cert === "object" && "name" in cert) {
+                                return cert.name || "Unknown Certification";
+                              }
+                              return "";
+                            })
+                            .filter(Boolean)
+                            .join(", ")
+                        : "ICF Certified Coach"}
+                    </span>
+                  </div>
+                )}
 
-              <p className="text-sm">
-                <span className="font-medium text-[#04aac4]">Experience:</span>{" "}
-                {coach.briefProfile || "Professional Coach"}
-              </p>
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 bg-[#04aac4] rounded-full flex-shrink-0"></div>
+                  <span className="font-medium text-gray-700">Experience:</span>
+                  <span className="text-gray-600">{coach.briefProfile || "Professional Coach"}</span>
+                </div>
+              </div>
             </div>
-          </div>
 
-          <div className="p-5">
-            <Button
-              variant="outline"
-              className="w-full border-[#04aac4] text-[#04aac4] hover:bg-[#04aac4]/10 hover:text-[#036a79]"
-              onClick={(e) => {
-                e.stopPropagation();
-                navigate(`/coaching/profile/${coach.id}`);
-              }}
-            >
-              <Eye className="mr-2 h-4 w-4" />
-              View Profile
-            </Button>
+            {/* Action Buttons */}
+            <div className="space-y-3 pt-2">
+              <div className="grid grid-cols-1 gap-3">
+                <Button
+                  className="w-full justify-center h-11 bg-gradient-to-r from-[#04aac4] to-cyan-600 hover:from-[#036a79] hover:to-cyan-700 text-white transition-all duration-200 shadow-md"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedCoach(coach);
+                    setIsScheduleDialogOpen(true);
+                  }}
+                >
+                  <CalendarDays className="mr-2 h-5 w-5" />
+                  Schedule Session
+                </Button>
+                
+                <div className="grid grid-cols-2 gap-3">
+                  <Button
+                    variant="outline"
+                    className="justify-center h-10 border-[#04aac4]/30 text-[#04aac4] hover:bg-[#04aac4]/10 hover:border-[#04aac4] transition-all duration-200"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigate(`/coaching/profile/${coach.id}`);
+                    }}
+                  >
+                    <Eye className="mr-2 h-4 w-4" />
+                    Profile
+                  </Button>
+                  
+                  <Button
+                    variant="outline"
+                    className="justify-center h-10 border-gray-300 text-gray-700 hover:bg-gray-50 transition-all duration-200"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigate(`/coaching/sessions`);
+                    }}
+                  >
+                    <Clock className="mr-2 h-4 w-4" />
+                    Sessions
+                  </Button>
+                </div>
+              </div>
+            </div>
           </div>
         </Card>
       ))}
@@ -506,10 +561,12 @@ export default function MyCoach({ userId }: MyCoachProps) {
         open={isScheduleDialogOpen}
         onOpenChange={setIsScheduleDialogOpen}
       >
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Schedule Coaching Session</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-2xl font-semibold text-gray-800">
+              Schedule Coaching Session
+            </DialogTitle>
+            <DialogDescription className="text-gray-600">
               {selectedCoach &&
                 `Schedule a coaching session with ${selectedCoach.name}.`}
             </DialogDescription>
