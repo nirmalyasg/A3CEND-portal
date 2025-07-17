@@ -99,7 +99,13 @@ const noteTypeLabels = {
   'action_item': 'Action Item'
 };
 
+import ImprovedNotesInterface from "./improved-notes-interface";
+
 export default function ModernNotesAndActions() {
+  return <ImprovedNotesInterface userType="learner" />;
+}
+
+function ModernNotesAndActionsOld() {
   const { user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
