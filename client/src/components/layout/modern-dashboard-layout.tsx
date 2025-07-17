@@ -684,6 +684,11 @@ export default function ModernDashboardLayout({
       return tabParam;
     }
 
+    // Handle specific coaching routes first (before general admin routes)
+    if (pathname.startsWith('/coaching/')) {
+      return "coaching";
+    }
+
     // Handle admin-specific routes
     if (user?.isAdmin) {
       if (pathname.startsWith('/admin/dashboard') || pathname === '/admin/dashboard') {
@@ -695,9 +700,6 @@ export default function ModernDashboardLayout({
       if (pathname.startsWith('/assessments') || pathname.startsWith('/development-plan')) {
         return "development";
       }
-      if (pathname.startsWith('/coaching')) {
-        return "coaching";
-      }
       if (pathname.startsWith('/admin/employees') || pathname.startsWith('/employee-cohorts')) {
         return "management";
       }
@@ -707,6 +709,23 @@ export default function ModernDashboardLayout({
       if (pathname.startsWith('/admin/engagement-management')) {
         return "engagement-management";
       }
+    }
+
+    // Handle other route patterns
+    if (pathname.startsWith('/my-assessments') || pathname.startsWith('/assessment-analysis')) {
+      return "assessments";
+    }
+    if (pathname.startsWith('/learning-paths') || pathname.startsWith('/courses') || pathname.startsWith('/webinars')) {
+      return "learning";
+    }
+    if (pathname.startsWith('/user-profile') || pathname.startsWith('/development-plan')) {
+      return "dashboard";
+    }
+    if (pathname.startsWith('/avatar/')) {
+      return "avatar";
+    }
+    if (pathname.startsWith('/notes')) {
+      return "notes";
     }
 
     for (const section of navSections) {

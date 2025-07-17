@@ -127,7 +127,10 @@ The system follows a modern full-stack JavaScript architecture with:
   - Fixed top menu navigation to properly switch between dashboard sections
   - Ensured all sections work within single dashboard interface with proper tab switching
   - Maintained unified navigation pattern across all coach dashboard sections
-- July 17, 2025. Enhanced /coaching/coaches page with improved layout and user experience
+- July 17, 2025. Fixed sidebar navigation issue and enhanced coaching page layout
+  - Fixed navigation bug where /coaching/profile/id route incorrectly activated dashboard menu instead of coaching menu
+  - Updated route detection logic to properly handle all coaching-related routes (/coaching/*)
+  - Enhanced /coaching/coaches page with improved layout and user experience
   - Redesigned coach cards in a neat grid layout with responsive design for different screen sizes
   - Improved coach card visual design with compact, organized information display
   - Enhanced card headers with centered avatar, status indicators, and expertise areas
