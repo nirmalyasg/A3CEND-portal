@@ -31,7 +31,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, CheckCircle2, XCircle, AlertCircle, ExternalLink, Mail } from "lucide-react";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { useAuth } from "@/hooks/use-auth";
 
 export default function TeamsConfigPage() {
@@ -47,7 +47,7 @@ export default function TeamsConfigPage() {
 
   if (!user?.isAdmin) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="container mx-auto py-6">
           <Alert>
             <AlertTitle>Unauthorized</AlertTitle>
@@ -56,7 +56,7 @@ export default function TeamsConfigPage() {
             </AlertDescription>
           </Alert>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
@@ -94,7 +94,7 @@ export default function TeamsConfigPage() {
   };
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="container mx-auto py-6">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
           <div>
@@ -346,6 +346,6 @@ export default function TeamsConfigPage() {
           </CardFooter>
         </Card>
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

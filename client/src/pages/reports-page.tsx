@@ -6,7 +6,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/componen
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { CalendarIcon, ChevronDownIcon, ChevronUpIcon, FileTextIcon, InfoIcon } from "lucide-react";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { formatDistanceToNow } from "date-fns";
 
 // Define interfaces
@@ -298,7 +298,7 @@ const ReportsPage: React.FC = () => {
   };
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="container mx-auto p-4 max-w-4xl">
         <h1 className="text-2xl font-bold mb-6">Assessment Reports</h1>
         <div className="mb-6">
@@ -308,7 +308,7 @@ const ReportsPage: React.FC = () => {
         </div>
         {renderReports()}
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 };
 

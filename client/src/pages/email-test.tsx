@@ -4,7 +4,7 @@ import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useToast } from "@/hooks/use-toast";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { useAuth } from "@/hooks/use-auth";
 
 import {
@@ -257,7 +257,7 @@ export default function EmailTestPage() {
   // Check if user is admin
   if (!user?.isAdmin) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="container mx-auto py-6">
           <Alert>
             <AlertTitle>Unauthorized</AlertTitle>
@@ -266,12 +266,12 @@ export default function EmailTestPage() {
             </AlertDescription>
           </Alert>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="container mx-auto py-6">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
           <div>
@@ -759,6 +759,6 @@ export default function EmailTestPage() {
           </CardContent>
         </Card>
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

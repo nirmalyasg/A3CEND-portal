@@ -28,7 +28,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 
 const COMPETENCY_AREAS = ['Technical', 'People', 'Leadership'] as const;
 
@@ -213,16 +213,16 @@ function SkillManagementPage() {
 
   if (loadingSkills) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="flex h-full items-center justify-center">
           <Loader2 className="h-8 w-8 animate-spin" />
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="container mx-auto py-6 space-y-6">
         <div className="flex justify-between items-center">
           <div className="space-y-1">
@@ -480,7 +480,7 @@ function SkillManagementPage() {
           </div>
         </ScrollArea>
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }
 

@@ -24,7 +24,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 import { useLocation } from "wouter";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 
 interface Role {
@@ -222,24 +222,24 @@ export default function RoleManagementPage() {
 
   if (loadingDepartments || loadingSkills) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="flex h-full items-center justify-center">
           <Loader2 className="h-8 w-8 animate-spin" />
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   if (departmentsError || skillsError) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="container mx-auto py-6">
           <div className="text-center text-red-500">
             <h2 className="text-2xl font-bold">Error Loading Data</h2>
             <p>{departmentsError?.message || skillsError?.message}</p>
           </div>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
@@ -271,7 +271,7 @@ export default function RoleManagementPage() {
     : departments?.filter(dept => dept.id === parseInt(selectedDepartment));
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="container mx-auto py-6 space-y-8">
         <div>
           <h1 className="text-3xl font-bold">Role Management</h1>
@@ -477,6 +477,6 @@ export default function RoleManagementPage() {
           ))}
         </ScrollArea>
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useState } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 
 interface DetailedSkill {
   id: number;
@@ -61,11 +61,11 @@ export default function SkillFrameworkPage() {
 
   if (loadingFramework) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="flex h-full items-center justify-center">
           <Loader2 className="h-8 w-8 animate-spin" />
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
@@ -99,7 +99,7 @@ export default function SkillFrameworkPage() {
   ) || [];
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="container mx-auto py-6 space-y-6">
         <h1 className="text-3xl font-bold">Skill Framework</h1>
         <p className="text-muted-foreground">
@@ -243,6 +243,6 @@ export default function SkillFrameworkPage() {
           </Card>
         )}
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

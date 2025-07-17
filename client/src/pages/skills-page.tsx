@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Skill } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
@@ -219,37 +219,37 @@ export default function SkillsPage() {
 
   if (loadingProfile || loadingSkills || loadingResumeStatus) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="flex justify-center items-center min-h-screen">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   if (profileError || skillsError || resumeError) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="container mx-auto p-6">
           <div className="text-center text-red-500">
             <h2 className="text-2xl font-bold">Error Loading Data</h2>
             <p>{profileError?.message || skillsError?.message || resumeError?.message}</p>
           </div>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   if (!profile) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="container mx-auto p-6">
           <div className="text-center">
             <h2 className="text-2xl font-bold text-red-500">Profile Not Found</h2>
             <p className="text-muted-foreground">Unable to load your profile information</p>
           </div>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
@@ -258,7 +258,7 @@ export default function SkillsPage() {
   const extractedSkills = profile.extractedSkills || [];
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="container mx-auto p-6 space-y-8">
         <div className="space-y-2">
           <h1 className="text-3xl font-bold">My Skills Dashboard</h1>
@@ -506,6 +506,6 @@ export default function SkillsPage() {
           </CardContent>
         </Card>
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }
