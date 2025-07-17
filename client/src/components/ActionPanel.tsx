@@ -74,6 +74,7 @@ const ActionPanel: React.FC<ActionPanelProps> = ({
   
   const [actionContent, setActionContent] = useState("");
   const [selectedCoacheeId, setSelectedCoacheeId] = useState<number | null>(null);
+  const [selectedPlanId, setSelectedPlanId] = useState<number | null>(null);
   const [selectedGoalId, setSelectedGoalId] = useState<number | null>(null);
   const [actionDueDate, setActionDueDate] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
@@ -104,6 +105,7 @@ const ActionPanel: React.FC<ActionPanelProps> = ({
       // Reset form for new action
       setActionContent("");
       setSelectedCoacheeId(null);
+      setSelectedPlanId(null);
       setSelectedGoalId(null);
       setActionDueDate("");
       setIsPrivate(false);
@@ -142,9 +144,6 @@ const ActionPanel: React.FC<ActionPanelProps> = ({
           if (response.ok) {
             const plans = await response.json();
             setDevelopmentPlans(plans);
-            // Extract all goals from all plans
-            const allGoals = plans.flatMap((plan: DevelopmentPlan) => plan.goals || []);
-            setAvailableGoals(allGoals);
           }
         } catch (error) {
           console.error("Error fetching development plans:", error);
@@ -155,9 +154,23 @@ const ActionPanel: React.FC<ActionPanelProps> = ({
     } else {
       setDevelopmentPlans([]);
       setAvailableGoals([]);
+      setSelectedPlanId(null);
       setSelectedGoalId(null);
     }
   }, [selectedCoacheeId]);
+
+  // Update available goals when plan is selected
+  useEffect(() => {
+    if (selectedPlanId) {
+      const selectedPlan = developmentPlans.find(plan => plan.id === selectedPlanId);
+      if (selectedPlan) {
+        setAvailableGoals(selectedPlan.goals || []);
+      }
+    } else {
+      setAvailableGoals([]);
+      setSelectedGoalId(null);
+    }
+  }, [selectedPlanId, developmentPlans]);
 
   const createActionMutation = useMutation({
     mutationFn: async (actionData: ActionFormData) => {
@@ -341,14 +354,41 @@ const ActionPanel: React.FC<ActionPanelProps> = ({
                 </Select>
               </div>
 
+              {/* Development Plan Selection */}
+              {selectedCoacheeId && (
+                <div className="space-y-2">
+                  <Label htmlFor="plan">Select Development Plan *</Label>
+                  <Select 
+                    value={selectedPlanId?.toString() || ""} 
+                    onValueChange={(value) => setSelectedPlanId(parseInt(value))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a development plan" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {developmentPlans.map((plan) => (
+                        <SelectItem key={plan.id} value={plan.id.toString()}>
+                          <div className="flex flex-col">
+                            <span className="font-medium">{plan.title}</span>
+                            {plan.description && (
+                              <span className="text-xs text-muted-foreground">{plan.description}</span>
+                            )}
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
               {/* Development Goal Selection */}
-              <div className="space-y-2">
-                <Label htmlFor="goal">Select Development Goal *</Label>
-                <Select 
-                  value={selectedGoalId?.toString() || ""} 
-                  onValueChange={(value) => setSelectedGoalId(parseInt(value))}
-                  disabled={!selectedCoacheeId}
-                >
+              {selectedPlanId && (
+                <div className="space-y-2">
+                  <Label htmlFor="goal">Select Development Goal *</Label>
+                  <Select 
+                    value={selectedGoalId?.toString() || ""} 
+                    onValueChange={(value) => setSelectedGoalId(parseInt(value))}
+                  >
                   <SelectTrigger>
                     <SelectValue placeholder="Select a development goal" />
                   </SelectTrigger>
@@ -373,7 +413,8 @@ const ActionPanel: React.FC<ActionPanelProps> = ({
                     </div>
                   </div>
                 )}
-              </div>
+                </div>
+              )}
 
               {/* Due Date */}
               <div className="space-y-2">
