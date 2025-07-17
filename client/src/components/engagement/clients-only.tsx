@@ -39,13 +39,21 @@ import { apiRequest } from '@/lib/queryClient';
 import SimpleEngagementForm from '@/components/engagement/simple-engagement-form';
 
 // Types
+interface Address {
+  street?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+  zipCode?: string;
+}
+
 interface ClientCompany {
   id: number;
   name: string;
   email: string;
   phone?: string;
   website?: string;
-  address?: string;
+  address?: string | Address;
   type: 'company' | 'individual';
 }
 
@@ -72,6 +80,24 @@ export default function ClientsOnly() {
 
   const getTypeBadge = (type: string) => {
     return type === 'company' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800';
+  };
+
+  const formatAddress = (address: string | Address | undefined) => {
+    if (!address) return '';
+    
+    if (typeof address === 'string') {
+      return address;
+    }
+    
+    // If it's an object, format it as a readable string
+    const parts = [];
+    if (address.street) parts.push(address.street);
+    if (address.city) parts.push(address.city);
+    if (address.state) parts.push(address.state);
+    if (address.zipCode) parts.push(address.zipCode);
+    if (address.country) parts.push(address.country);
+    
+    return parts.join(', ');
   };
 
   const handleViewClientDetails = (client: ClientCompany) => {
@@ -195,7 +221,7 @@ export default function ClientsOnly() {
                   {company.address && (
                     <div className="flex items-center gap-1 text-sm text-muted-foreground">
                       <MapPin className="h-4 w-4" />
-                      {company.address}
+                      {formatAddress(company.address)}
                     </div>
                   )}
                 </div>
