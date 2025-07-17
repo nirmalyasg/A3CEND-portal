@@ -372,13 +372,12 @@ const NotePanel: React.FC<NotePanelProps> = ({
         </div>
 
         {/* Template Selector Dialog */}
-        {isTemplatesSelectorOpen && (
-          <NoteTemplateSelector
-            isOpen={isTemplatesSelectorOpen}
-            onClose={() => setIsTemplatesSelectorOpen(false)}
-            onTemplateSelect={handleTemplateSelect}
-          />
-        )}
+        <NoteTemplateSelector
+          isOpen={isTemplatesSelectorOpen}
+          setIsOpen={setIsTemplatesSelectorOpen}
+          onSelectTemplate={handleTemplateSelect}
+          onCancel={() => setIsTemplatesSelectorOpen(false)}
+        />
       </DialogContent>
     </Dialog>
   );
