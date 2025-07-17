@@ -255,7 +255,7 @@ export default function InvoiceAnalytics() {
             </p>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={() => window.location.href = '/coach/engagement-setup'}>
+            <Button variant="outline" onClick={() => window.location.href = '/coach-dashboard?tab=engagements'}>
               <FileText className="h-4 w-4 mr-2" />
               Create Invoice
             </Button>

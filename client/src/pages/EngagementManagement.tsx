@@ -340,7 +340,7 @@ export default function EngagementManagement() {
             Try our guided setup flow to create your first engagement step by step
           </p>
           <Button 
-            onClick={() => window.location.href = '/coach/engagement-setup'}
+            onClick={() => window.location.href = '/coach-dashboard?tab=engagements'}
             className="bg-blue-600 hover:bg-blue-700"
           >
             <Plus className="h-4 w-4 mr-2" />
