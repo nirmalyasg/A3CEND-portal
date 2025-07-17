@@ -149,7 +149,15 @@ const PrimaryNavigation = ({
           {navSections.map((section) => (
             <button
               key={section.id}
-              onClick={() => onSectionChange(section.id)}
+              onClick={() => {
+                onSectionChange(section.id);
+                // Navigate to the section's default route if it exists
+                if (section.to) {
+                  navigate(section.to);
+                } else if (section.items?.[0]?.to) {
+                  navigate(section.items[0].to);
+                }
+              }}
               className={cn(
                 "w-full flex items-center gap-3 px-3 py-3 rounded-lg transition-colors text-left",
                 activeSection === section.id
@@ -674,6 +682,31 @@ export default function ModernDashboardLayout({
         return "notes";
       }
       return tabParam;
+    }
+
+    // Handle admin-specific routes
+    if (user?.isAdmin) {
+      if (pathname.startsWith('/admin/dashboard') || pathname === '/admin/dashboard') {
+        return "dashboard";
+      }
+      if (pathname.startsWith('/courses') || pathname.startsWith('/webinars') || pathname.startsWith('/learning-paths')) {
+        return "learning";
+      }
+      if (pathname.startsWith('/assessments') || pathname.startsWith('/development-plan')) {
+        return "development";
+      }
+      if (pathname.startsWith('/coaching')) {
+        return "coaching";
+      }
+      if (pathname.startsWith('/admin/employees') || pathname.startsWith('/employee-cohorts')) {
+        return "management";
+      }
+      if (pathname.startsWith('/admin/reports') || pathname.startsWith('/reports')) {
+        return "reports";
+      }
+      if (pathname.startsWith('/admin/engagement-management')) {
+        return "engagement-management";
+      }
     }
 
     for (const section of navSections) {
