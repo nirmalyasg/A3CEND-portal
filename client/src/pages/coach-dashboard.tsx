@@ -1022,6 +1022,10 @@ export default function CoachDashboard() {
   const coachNavSections = useMemo(() => createCoachNavSections(activeTab, setActiveTab), [activeTab]);
   console.log("coach nav section", coachNavSections, "activeTab:", activeTab)
   
+  // Debug the notes section specifically
+  const notesSection = coachNavSections.find(section => section.id === 'notes');
+  console.log("Notes section:", notesSection);
+  
   // When a top menu item is clicked, select that section and update all UI components accordingly
   const handleTopMenuClick = (tab: string) => {
     console.log(`Top menu clicked: ${tab}`);
@@ -2040,6 +2044,10 @@ export default function CoachDashboard() {
   const ActionsTab = () => {
     // Filter session notes to only show action items
     const actionItems = sessionNotes?.filter(note => note.noteType === 'action_item' || note.isAction) || [];
+    
+    console.log('ActionsTab - Total sessionNotes:', sessionNotes?.length || 0);
+    console.log('ActionsTab - Filtered actionItems:', actionItems.length);
+    console.log('ActionsTab - Action items:', actionItems);
     
     return (
       <div className="space-y-6">
