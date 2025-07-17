@@ -98,13 +98,6 @@ The system follows a modern full-stack JavaScript architecture with:
 
 ## Changelog
 
-- July 17, 2025. Enhanced coach dashboard coachees page with improved spacing and visual hierarchy
-  - Updated Notes and Actions component with better card spacing and larger avatars for improved readability
-  - Enhanced CourseCards component with increased spacing between cards and better visual organization
-  - Improved CoacheeSessionsList component with cleaner layout and better visual hierarchy
-  - Increased overall spacing throughout components to eliminate cramped layouts
-  - Added hover effects and transitions for better user experience
-  - Fixed technical JSX syntax errors and icon component imports
 - July 17, 2025. Enhanced coach dashboard coachees page with improved organization and user experience
   - Redesigned coachees tab with better spacing and visual hierarchy using clean cards and proper margins
   - Added comprehensive quick stats overview cards showing session counts with color-coded metrics

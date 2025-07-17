@@ -20,7 +20,6 @@ import {
   AccordionTrigger,
   AccordionContent,
 } from "@/components/ui/accordion"
-import { Calendar } from "lucide-react"
 interface ApiResponse<T> {
   success: boolean;
   data: T;
@@ -169,109 +168,112 @@ export default function CoacheeSessionsList({
   const headerContent = getHeaderContent();
 
   return (
-    <div className={`space-y-6 ${fullWidth ? "w-full" : ""}`}>
-      <div>
-        <h3 className="text-lg font-semibold">{headerContent.title}</h3>
-        <p className="text-muted-foreground text-sm">{headerContent.description}</p>
-      </div>
-      
-      {isLoading ? (
-        // Loading skeleton
-        <div className="space-y-6">
-          {Array(3)
-            .fill(0)
-            .map((_, i) => (
-              <Card key={i}>
-                <CardContent className="p-6">
-                  <div className="space-y-4">
-                    <Skeleton className="h-5 w-[250px]" />
-                    <Skeleton className="h-4 w-[200px]" />
-                    <Skeleton className="h-4 w-[150px]" />
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-        </div>
-      ) : filteredSessions.length > 0 ? (
-        // Display sessions
-        <div className="space-y-6">
-          {filteredSessions.map((session) => (
-            <Card key={session.id} className="hover:shadow-md transition-shadow">
-              <CardContent className="p-6">
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <div className="font-medium text-lg mb-2">{session.topic}</div>
-                    <div className="text-sm text-muted-foreground mb-4">
-                      {formatSessionDate(session.scheduledAt)} • {session.duration} minutes
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <div className="flex items-center gap-2">
-                        <Avatar className="h-8 w-8">
-                          <AvatarImage
-                            src={session.learner?.profileImage}
-                            alt={
-                              session.learner?.name ||
-                              session.learnerName ||
-                              "Coachee"
-                            }
-                          />
-                          <AvatarFallback>
-                            {(
-                              session.learner?.name ||
-                              session.learnerName ||
-                              "C"
-                            ).substring(0, 1)}
-                          </AvatarFallback>
-                        </Avatar>
-                        <span className="text-sm font-medium">
-                          {session.learner?.name ||
-                            session.learnerName ||
-                            `User ${session.userId}`}
-                        </span>
-                      </div>
-                      {getStatusBadge(session.status)}
-                    </div>
-                  </div>
-
-                  <Link to={`/coaching/sessions/${session.id}`}>
-                    <Button variant="outline" size="sm">
-                      View Details
-                    </Button>
-                  </Link>
+    <Card className={`h-full ${fullWidth ? "w-full" : ""}`}>
+      <CardHeader>
+        <CardTitle>{headerContent.title}</CardTitle>
+        <CardDescription>{headerContent.description}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        {isLoading ? (
+          // Loading skeleton
+          <div className="space-y-4">
+            {Array(3)
+              .fill(0)
+              .map((_, i) => (
+                <div key={i} className="space-y-2">
+                  <Skeleton className="h-4 w-[250px]" />
+                  <Skeleton className="h-4 w-[200px]" />
+                  <Skeleton className="h-4 w-[150px]" />
+                  <Skeleton className="h-1 w-full" />
                 </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      ) : (
-        // No sessions
-        <Card>
-          <CardContent className="p-12 text-center">
-            <Calendar className="h-12 w-12 mx-auto mb-4 text-muted-foreground opacity-50" />
-            <h3 className="text-lg font-medium mb-2">No sessions found</h3>
-            <p className="text-muted-foreground mb-6">
-              {selectedLearnerId ? (
-                <>
-                  No upcoming sessions with{" "}
-                  {assignments?.find((a) => a.learnerId === selectedLearnerId)
-                    ?.learner?.displayName || "this coachee"}
-                  .
-                </>
-              ) : (
-                "No upcoming sessions with your assigned coachees."
-              )}
-            </p>
+              ))}
+          </div>
+        ) : filteredSessions.length > 0 ? (
+          // Display sessions
+
+      <Accordion type="single" collapsible className="w-full">
+        <AccordionItem value="sessions">
+          <AccordionTrigger className="text-lg font-semibold">
+            Coaching Sessions
+          </AccordionTrigger>
+          <AccordionContent>
+            <div className="space-y-4 mt-4">
+              {filteredSessions.map((session) => (
+                <div
+                  key={session.id}
+                  className="p-3 rounded-md border hover:border-primary/20 transition-colors"
+                >
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <div className="font-medium">{session.topic}</div>
+                      <div className="text-sm text-muted-foreground">
+                        {formatSessionDate(session.scheduledAt)} • {session.duration} minutes
+                      </div>
+
+                      <div className="flex items-center mt-2 space-x-2">
+                        <div className="flex items-center space-x-2">
+                          <Avatar className="h-6 w-6">
+                            <AvatarImage
+                              src={session.learner?.profileImage}
+                              alt={
+                                session.learner?.name ||
+                                session.learnerName ||
+                                "Coachee"
+                              }
+                            />
+                            <AvatarFallback>
+                              {(
+                                session.learner?.name ||
+                                session.learnerName ||
+                                "C"
+                              ).substring(0, 1)}
+                            </AvatarFallback>
+                          </Avatar>
+                          <span className="text-sm">
+                            {session.learner?.name ||
+                              session.learnerName ||
+                              `User ${session.userId}`}
+                          </span>
+                        </div>
+                        {getStatusBadge(session.status)}
+                      </div>
+                    </div>
+
+                    <Link to={`/coaching/sessions/${session.id}`}>
+                      <Button variant="outline" size="sm">
+                        View Details
+                      </Button>
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
+        ) : (
+          // No sessions
+          <div className="text-center py-8 text-muted-foreground">
+            {selectedLearnerId ? (
+              <p>
+                No upcoming sessions with{" "}
+                {assignments?.find((a) => a.learnerId === selectedLearnerId)
+                  ?.learner?.displayName || "this coachee"}
+                .
+              </p>
+            ) : (
+              <p>No upcoming sessions with your assigned coachees.</p>
+            )}
             {user.userType!=='coach' && (
               <Link to="/coaching/sessions/new">
-                <Button variant="outline" size="sm">
+                <Button variant="outline" size="sm" className="mt-4">
                   Schedule a Session
                 </Button>
               </Link>
             )}
-          </CardContent>
-        </Card>
-      )}
-    </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }

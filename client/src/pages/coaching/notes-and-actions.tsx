@@ -506,7 +506,7 @@ export const NotesAndActions = ({ learnerId }: { learnerId?: number }) => {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Main content area */}
           <div className="md:col-span-2">
             <Tabs
@@ -514,7 +514,7 @@ export const NotesAndActions = ({ learnerId }: { learnerId?: number }) => {
               value={activeTab}
               onValueChange={setActiveTab}
             >
-              <TabsList className="grid grid-cols-3 mb-8">
+              <TabsList className="grid grid-cols-3 mb-6">
                 <TabsTrigger value="all-notes">Notes</TabsTrigger>
                 <TabsTrigger value="action-items">Action Items</TabsTrigger>
                 <TabsTrigger value="upcoming">Upcoming Sessions</TabsTrigger>
@@ -556,7 +556,7 @@ export const NotesAndActions = ({ learnerId }: { learnerId?: number }) => {
                     </CardContent>
                   </Card>
                 ) : (
-                  <div className="space-y-6">
+                  <div className="space-y-4">
                     {allNotes
                       .slice()
                       .filter(
@@ -571,18 +571,18 @@ export const NotesAndActions = ({ learnerId }: { learnerId?: number }) => {
                       .map((note) => (
                         <Card
                           key={note.id}
-                          className={`hover:shadow-md transition-shadow ${
+                          className={
                             note.noteType === "action_item" || note.isAction
                               ? note.actionCompleted
                                 ? "border-l-4 border-l-green-500"
                                 : "border-l-4 border-l-blue-500"
                               : "border-l-4 border-l-gray-200"
-                          }`}
+                          }
                         >
-                          <CardHeader className="pb-4">
+                          <CardHeader className="pb-2">
                             <div className="flex justify-between items-start">
                               <div className="flex items-center">
-                                <Avatar className="h-10 w-10 mr-3">
+                                <Avatar className="h-8 w-8 mr-2">
                                   <AvatarImage
                                     src={note.author?.profileImage || undefined}
                                   />
@@ -593,7 +593,7 @@ export const NotesAndActions = ({ learnerId }: { learnerId?: number }) => {
                                   </AvatarFallback>
                                 </Avatar>
                                 <div>
-                                  <div className="font-medium text-sm">
+                                  <div className="font-medium">
                                     {note.author?.displayName || "User"}
                                   </div>
                                   <div className="text-xs text-muted-foreground">
@@ -631,13 +631,13 @@ export const NotesAndActions = ({ learnerId }: { learnerId?: number }) => {
                               </div>
                             </div>
                           </CardHeader>
-                          <CardContent className="pt-0">
-                            <p className="whitespace-pre-wrap text-sm leading-relaxed">
+                          <CardContent>
+                            <p className="whitespace-pre-wrap">
                               {note.content}
                             </p>
 
                             {note.actionDueDate && (
-                              <div className="mt-4 text-sm flex items-center text-muted-foreground">
+                              <div className="mt-3 text-sm flex items-center text-muted-foreground">
                                 <Calendar className="h-4 w-4 mr-1.5" />
                                 Due:{" "}
                                 {format(
@@ -647,7 +647,7 @@ export const NotesAndActions = ({ learnerId }: { learnerId?: number }) => {
                               </div>
                             )}
                           </CardContent>
-                          <CardFooter className="pt-0 pb-4">
+                          <CardFooter className="pt-0 pb-3">
                             <div className="text-xs text-muted-foreground flex items-center">
                               <Link
                                 to={`/coaching/sessions/${note.sessionId}`}
