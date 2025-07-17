@@ -297,12 +297,12 @@ const NotePanel: React.FC<NotePanelProps> = ({
               {/* Session Selection */}
               <div className="space-y-2">
                 <Label htmlFor="session">Session (Optional)</Label>
-                <Select value={sessionId?.toString() || ""} onValueChange={(value) => setSessionId(value ? parseInt(value) : null)}>
+                <Select value={sessionId?.toString() || "no-session"} onValueChange={(value) => setSessionId(value === "no-session" ? null : parseInt(value))}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select session" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">No session</SelectItem>
+                    <SelectItem value="no-session">No session</SelectItem>
                     {sessions.map((session: any) => (
                       <SelectItem key={session.id} value={session.id.toString()}>
                         {session.topic || `Session ${session.id}`} - {format(new Date(session.scheduledAt), 'PPP')}
