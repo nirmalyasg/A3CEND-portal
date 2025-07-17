@@ -13,17 +13,6 @@ export default function CoachEngagementsPage() {
   };
 
   const navSections = createCoachNavSections("engagements", handleTabChange);
-  
-  // Update navigation to highlight engagements section
-  if (navSections) {
-    const engagementSection = navSections.find(section => section.id === "engagements");
-    if (engagementSection) {
-      engagementSection.items = engagementSection.items.map(item => ({
-        ...item,
-        active: item.to === "/coach/engagements"
-      }));
-    }
-  }
 
   return (
     <DashboardLayout navSections={navSections}>

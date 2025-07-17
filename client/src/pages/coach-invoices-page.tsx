@@ -13,17 +13,6 @@ export default function CoachInvoicesPage() {
   };
 
   const navSections = createCoachNavSections("invoices", handleTabChange);
-  
-  // Update navigation to highlight invoices section
-  if (navSections) {
-    const engagementSection = navSections.find(section => section.id === "engagements");
-    if (engagementSection) {
-      engagementSection.items = engagementSection.items.map(item => ({
-        ...item,
-        active: item.to === "/coach/invoices"
-      }));
-    }
-  }
 
   return (
     <DashboardLayout navSections={navSections}>

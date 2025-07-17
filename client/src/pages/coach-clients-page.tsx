@@ -13,17 +13,6 @@ export default function CoachClientsPage() {
   };
 
   const navSections = createCoachNavSections("clients", handleTabChange);
-  
-  // Update navigation to highlight clients section
-  if (navSections) {
-    const engagementSection = navSections.find(section => section.id === "engagements");
-    if (engagementSection) {
-      engagementSection.items = engagementSection.items.map(item => ({
-        ...item,
-        active: item.to === "/coach/clients"
-      }));
-    }
-  }
 
   return (
     <DashboardLayout navSections={navSections}>
