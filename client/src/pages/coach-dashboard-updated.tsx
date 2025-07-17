@@ -5534,6 +5534,14 @@ export default function CoachDashboard() {
   // State for tabs and forms
   // Default to "coachees" instead of "dashboard" since coach dashboard displays the coachees view
   const [activeTab, setActiveTab] = useState(tabFromUrl || "dashboard");
+
+  // Keep activeTab synchronized with URL changes
+  useEffect(() => {
+    const newTab = searchParams.get("tab");
+    if (newTab && newTab !== activeTab) {
+      setActiveTab(newTab);
+    }
+  }, [searchParams, activeTab]);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   const [startTime, setStartTime] = useState("09:00");
   const [endTime, setEndTime] = useState("17:00");
