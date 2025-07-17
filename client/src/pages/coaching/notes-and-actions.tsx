@@ -202,14 +202,9 @@ export const AddActionNoteButton = ({ learnerId }: { learnerId?: number }) => {
       }
 
       toast({ title: successMessage });
-      // Clear all form fields
-      // setNoteContent("");
-      // setIsAction(false);
-      // setIsPrivate(false);
-      // setProgressStage("none");
-      // setActionDueDate(undefined);
-      // setSelectedResource(null);
+      // Invalidate both direct notes and coach notes queries to ensure all views are updated
       queryClient.invalidateQueries({ queryKey: ["/api/direct-notes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/coach/notes"] });
       clearState();
     },
     onError: (error: Error) => {
@@ -417,6 +412,7 @@ export const NotesAndActions = ({ learnerId }: { learnerId?: number }) => {
     onSuccess: () => {
       // Refetch notes data after successful update
       queryClient.invalidateQueries({ queryKey: ["/api/direct-notes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/coach/notes"] });
       toast({
         title: "Action item updated",
         description: "The status has been updated successfully",

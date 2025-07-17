@@ -54,11 +54,7 @@ export default function ActionsPage() {
 
   const { data: notesData, isLoading, refetch } = useQuery({
     queryKey: ['/api/direct-notes'],
-    queryFn: async () => {
-      const response = await fetch('/api/direct-notes');
-      if (!response.ok) throw new Error('Failed to fetch notes');
-      return response.json();
-    },
+    // Use the default query function from queryClient.ts which includes proper error handling
   });
 
   const allNotes = notesData?.data || [];
