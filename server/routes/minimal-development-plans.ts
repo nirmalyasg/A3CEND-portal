@@ -88,10 +88,19 @@ router.get('/', isAuthenticated, async (req: Request, res: Response) => {
   res.setHeader('Expires', '0');
   
   try {
-    const userId = req.user?.id;
-    if (!userId) {
+    const currentUserId = req.user?.id;
+    if (!currentUserId) {
       console.log('[DEV PLAN API] No user ID available, returning empty plans array');
       return res.status(200).json([]);
+    }
+
+    // Check if a specific userId is requested via query parameter
+    const requestedUserId = req.query.userId ? parseInt(req.query.userId as string) : currentUserId;
+    
+    // If requesting another user's plans, verify the current user is a coach
+    if (requestedUserId !== currentUserId && req.user?.userType !== 'coach') {
+      console.log('[DEV PLAN API] Non-coach user attempted to access another user\'s plans');
+      return res.status(403).json({ success: false, message: 'Access denied' });
     }
 
     // Get plans with explicit column selection
@@ -110,7 +119,7 @@ router.get('/', isAuthenticated, async (req: Request, res: Response) => {
       updatedAt: developmentPlans.updatedAt
     })
     .from(developmentPlans)
-    .where(eq(developmentPlans.userId, userId));
+    .where(eq(developmentPlans.userId, requestedUserId));
     
     // Get goals for each plan with explicit column selection
     const plansWithGoals = await Promise.all(

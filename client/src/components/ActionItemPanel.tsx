@@ -151,6 +151,26 @@ export default function ActionItemPanel({
   });
 
   const coachees = coacheesData?.data || [];
+
+  // Query to fetch development plan for selected coachee
+  const { data: coacheeDevelopmentPlan } = useQuery({
+    queryKey: [`/api/minimal-development-plans`, selectedCoacheeId],
+    queryFn: async () => {
+      if (!selectedCoacheeId) return null;
+      // Find the selected coachee's learner ID from the coachees array
+      const selectedCoachee = coachees.find(c => c.id === selectedCoacheeId);
+      if (!selectedCoachee) return null;
+      
+      const response = await fetch(`/api/minimal-development-plans?userId=${selectedCoachee.learnerId}`);
+      if (!response.ok) return null;
+      return response.json();
+    },
+    enabled: !!selectedCoacheeId && coachees.length > 0,
+  });
+
+  const availableGoals = coacheeDevelopmentPlan?.flatMap((plan: any) => 
+    plan.goals?.map((goal: any) => ({ ...goal, planTitle: plan.title }))
+  ) || [];
   
 
 
@@ -224,7 +244,15 @@ export default function ActionItemPanel({
                       </label>
                       <Select 
                         value={selectedCoacheeId?.toString() || "no-coachee"} 
-                        onValueChange={(value) => setSelectedCoacheeId(value === "no-coachee" ? null : parseInt(value))}
+                        onValueChange={(value) => {
+                          const newCoacheeId = value === "no-coachee" ? null : parseInt(value);
+                          setSelectedCoacheeId(newCoacheeId);
+                          // Also update the learnerId if the parent component supports it
+                          if (newCoacheeId && setSelectedGoal) {
+                            // This will trigger development plan loading
+                            setSelectedGoal(null);
+                          }
+                        }}
                       >
                         <SelectTrigger className="w-full">
                           <SelectValue placeholder="Select coachee" />
@@ -272,9 +300,9 @@ export default function ActionItemPanel({
                           }
                           onChange={(e) => {
                             const date = e.target.value
-                              ? new Date(e.target.value)
+                              ? new Date(e.target.value + 'T00:00:00')
                               : undefined;
-                            setActionDueDate(date);
+                            setActionDueDate?.(date);
                           }}
                           className="w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                           placeholder="Select due date"
@@ -358,9 +386,10 @@ export default function ActionItemPanel({
                   </div>
 
                   <ActionGoal
-                    learnerId={learnerId}
+                    learnerId={selectedCoacheeId ? coachees.find(c => c.id === selectedCoacheeId)?.learnerId : learnerId}
                     setSelectedGoal={setSelectedGoal}
                     selectedGoal={selectedGoal}
+                    availableGoals={availableGoals}
                   />
                 </ScrollArea>
                 {selectedGoal && (
@@ -486,12 +515,14 @@ interface ActionGoalProps {
   learnerId: number;
   setSelectedGoal: React.Dispatch<React.SetStateAction<number | null>>;
   selectedGoal: number | null;
+  availableGoals?: any[];
 }
 
 function ActionGoal({
   learnerId,
   setSelectedGoal,
   selectedGoal,
+  availableGoals = [],
 }: ActionGoalProps) {
   const [selectedGoals, setSelectedGoals] = useState<DevelopmentGoal[]>([]);
   const [selectedPlanId, setSelectedPlanId] = useState<number | null>(null);
@@ -515,7 +546,7 @@ function ActionGoal({
     return response.json();
   };
 
-  // Fetch development plans
+  // Fetch development plans only if availableGoals is not provided
   const {
     data: plans,
     isLoading,
@@ -525,13 +556,19 @@ function ActionGoal({
     queryKey: ["/api/development-plans/session"],
     queryFn: fetchPlans,
     retry: 1,
+    enabled: availableGoals.length === 0, // Only fetch if no goals are provided
   });
+
+  // Use availableGoals if provided, otherwise use fetched plans
+  const goalOptions = availableGoals.length > 0 ? availableGoals : selectedGoals;
+
   const handlePlanSelect = (value: string) => {
     const planId = parseInt(value);
     setSelectedPlanId(planId);
     const plan = plans?.find((p) => p.id === planId);
     setSelectedGoals(plan?.goals ?? []);
   };
+  
   useEffect(() => {
     if (!selectedGoal) return;
     const matchingPlan = plans?.find((p) =>
@@ -645,166 +682,18 @@ function ActionGoal({
             ) : (
               <div className="mb-6">
                 <div className="flex flex-col gap-4">
-                  <div className="ml-2">
-                    <Select
-                      value={
-                        selectedPlanId ? selectedPlanId.toString() : undefined
-                      }
-                      onValueChange={handlePlanSelect}
-                    >
-                      <label className="text-muted-foreground text-sm">
-                        Select a Development Plan
-                      </label>
-                      <SelectTrigger className="w-[300px] mt-1">
-                        <SelectValue placeholder="Select a Development Plan" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {plans?.map((plan) => (
-                          <SelectItem key={plan.id} value={plan.id.toString()}>
-                            {plan.title}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {selectedPlanId ? (
+                  {availableGoals.length > 0 ? (
+                    // Show goals directly if available from coachee selection
                     <Card>
                       <CardContent className="pt-4">
-                        {selectedGoals.length === 0 ? (
-                          <p className="text-muted-foreground">
-                            No goals added to this plan yet.
-                          </p>
-                        ) : (
-                          <div>
-                            <div className="flex justify-between items-center mb-4">
-                              <h3 className="text-lg font-semibold">
-                                Select a Goal
-                                {/* ({selectedGoals.length}) */}
-                              </h3>
-                            </div>
-                            <div className="space-y-4">
-                              {selectedGoals.map((goal) => (
-                                <Card
-                                  onClick={() => {
-                                    setSelectedGoal(goal.id);
-                                  }}
-                                  key={goal.id}
-                                  className={`border-l-4 hover:border-primary cursor-pointer ${selectedGoal === goal.id ? "border-primary border-l-[#3b82f6] border-2 border-l-4" : ""}`}
-                                  style={{
-                                    borderLeftColor:
-                                      goal.status === "completed"
-                                        ? "#10b981"
-                                        : "#3b82f6",
-                                  }}
-                                >
-                                  <CardContent className="p-4">
-                                    <div className="flex justify-between items-start">
-                                      <div>
-                                        <div className="flex items-center gap-2">
-                                          {goal.status === "completed" && (
-                                            <CheckCircle2 className="h-4 w-4 text-green-500" />
-                                          )}
-                                          <h4 className="font-medium">
-                                            {goal.title}
-                                          </h4>
-                                        </div>
-                                        {goal.description && (
-                                          <p className="text-sm text-muted-foreground mt-1">
-                                            {goal.description}
-                                          </p>
-                                        )}
-                                      </div>
-                                      <div className="flex space-x-2 items-center">
-                                        {selectedGoal === goal.id && (
-                                          <Check className="h-6 w-6 text-primary" />
-                                        )}
-                                      </div>
-                                    </div>
-                                    <div className="flex gap-4 mt-2 text-xs text-muted-foreground">
-                                      {goal.startDate && (
-                                        <div className="flex items-center">
-                                          <Calendar className="mr-1 h-3 w-3" />
-                                          Start:{" "}
-                                          {format(
-                                            new Date(goal.startDate),
-                                            "MMM d, yyyy",
-                                          )}
-                                        </div>
-                                      )}
-                                      {goal.targetCompletionDate && (
-                                        <div className="flex items-center">
-                                          <Clock className="mr-1 h-3 w-3" />
-                                          Target:{" "}
-                                          {format(
-                                            new Date(goal.targetCompletionDate),
-                                            "MMM d, yyyy",
-                                          )}
-                                        </div>
-                                      )}
-                                      {goal.progress !== null && (
-                                        <div className="flex items-center">
-                                          Progress: {goal.progress}%
-                                        </div>
-                                      )}
-                                    </div>
-                                  </CardContent>
-                                </Card>
-                              ))}
-                            </div>
+                        <div>
+                          <div className="flex justify-between items-center mb-4">
+                            <h3 className="text-lg font-semibold">
+                              Select a Goal
+                            </h3>
                           </div>
-                        )}
-                      </CardContent>
-                    </Card>
-                  ) : null}
-                  {/* <>
-                  {plans?.map((plan) => (
-                    <Card key={plan.id} className="overflow-hidden">
-                      <CardHeader className="bg-slate-50">
-                        <div className="flex justify-between items-start">
-                          <div>
-                            <CardTitle>{plan.title}</CardTitle>
-                            <CardDescription>
-                              {plan.description}
-                            </CardDescription>
-                          </div>
-                          <div className="flex space-x-2">
-                          </div>
-                        </div>
-                        <div className="flex gap-4 mt-2 text-sm text-muted-foreground">
-                          {plan.startDate && (
-                            <div className="flex items-center">
-                              <Calendar className="mr-1 h-4 w-4" />
-                              Start:{" "}
-                              {format(new Date(plan.startDate), "MMM d, yyyy")}
-                            </div>
-                          )}
-                          {plan.targetCompletionDate && (
-                            <div className="flex items-center">
-                              <Clock className="mr-1 h-4 w-4" />
-                              Target:{" "}
-                              {format(
-                                new Date(plan.targetCompletionDate),
-                                "MMM d, yyyy",
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      </CardHeader>
-                      <CardContent className="pt-4">
-                        <div className="flex justify-between items-center mb-4">
-                          <h3 className="text-lg font-semibold">
-                            Goals ({plan.goals.length})
-                          </h3>
-                        </div>
-
-                        {plan.goals.length === 0 ? (
-                          <p className="text-muted-foreground">
-                            No goals added to this plan yet.
-                          </p>
-                        ) : (
                           <div className="space-y-4">
-                            {plan.goals.map((goal) => (
+                            {goalOptions.map((goal) => (
                               <Card
                                 onClick={() => {
                                   setSelectedGoal(goal.id);
@@ -836,11 +725,9 @@ function ActionGoal({
                                       )}
                                     </div>
                                     <div className="flex space-x-2 items-center">
-                                       
                                       {selectedGoal === goal.id && (
                                         <Check className="h-6 w-6 text-primary" />
                                       )}
-                                     
                                     </div>
                                   </div>
                                   <div className="flex gap-4 mt-2 text-xs text-muted-foreground">
@@ -874,22 +761,126 @@ function ActionGoal({
                               </Card>
                             ))}
                           </div>
-                        )}
-                      </CardContent>
-                      <CardFooter className="bg-slate-50 border-t">
-                        <div className="text-xs text-muted-foreground">
-                          Created:{" "}
-                          {plan.createdAt
-                            ? format(new Date(plan.createdAt), "MMM d, yyyy")
-                            : "N/A"}
-                          {plan.updatedAt &&
-                            plan.createdAt !== plan.updatedAt &&
-                            ` • Updated: ${format(new Date(plan.updatedAt), "MMM d, yyyy")}`}
                         </div>
-                      </CardFooter>
+                      </CardContent>
                     </Card>
-                  ))}
-                  </> */}
+                  ) : (
+                    // Show plan selection if no coachee selected
+                    <>
+                      <div className="ml-2">
+                        <Select
+                          value={
+                            selectedPlanId ? selectedPlanId.toString() : undefined
+                          }
+                          onValueChange={handlePlanSelect}
+                        >
+                          <label className="text-muted-foreground text-sm">
+                            Select a Development Plan
+                          </label>
+                          <SelectTrigger className="w-[300px] mt-1">
+                            <SelectValue placeholder="Select a Development Plan" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {plans?.map((plan) => (
+                              <SelectItem key={plan.id} value={plan.id.toString()}>
+                                {plan.title}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      {selectedPlanId && (
+                        <Card>
+                          <CardContent className="pt-4">
+                            {selectedGoals.length === 0 ? (
+                              <p className="text-muted-foreground">
+                                No goals added to this plan yet.
+                              </p>
+                            ) : (
+                              <div>
+                                <div className="flex justify-between items-center mb-4">
+                                  <h3 className="text-lg font-semibold">
+                                    Select a Goal
+                                  </h3>
+                                </div>
+                                <div className="space-y-4">
+                                  {selectedGoals.map((goal) => (
+                                    <Card
+                                      onClick={() => {
+                                        setSelectedGoal(goal.id);
+                                      }}
+                                      key={goal.id}
+                                      className={`border-l-4 hover:border-primary cursor-pointer ${selectedGoal === goal.id ? "border-primary border-l-[#3b82f6] border-2 border-l-4" : ""}`}
+                                      style={{
+                                        borderLeftColor:
+                                          goal.status === "completed"
+                                            ? "#10b981"
+                                            : "#3b82f6",
+                                      }}
+                                    >
+                                      <CardContent className="p-4">
+                                        <div className="flex justify-between items-start">
+                                          <div>
+                                            <div className="flex items-center gap-2">
+                                              {goal.status === "completed" && (
+                                                <CheckCircle2 className="h-4 w-4 text-green-500" />
+                                              )}
+                                              <h4 className="font-medium">
+                                                {goal.title}
+                                              </h4>
+                                            </div>
+                                            {goal.description && (
+                                              <p className="text-sm text-muted-foreground mt-1">
+                                                {goal.description}
+                                              </p>
+                                            )}
+                                          </div>
+                                          <div className="flex space-x-2 items-center">
+                                            {selectedGoal === goal.id && (
+                                              <Check className="h-6 w-6 text-primary" />
+                                            )}
+                                          </div>
+                                        </div>
+                                        <div className="flex gap-4 mt-2 text-xs text-muted-foreground">
+                                          {goal.startDate && (
+                                            <div className="flex items-center">
+                                              <Calendar className="mr-1 h-3 w-3" />
+                                              Start:{" "}
+                                              {format(
+                                                new Date(goal.startDate),
+                                                "MMM d, yyyy",
+                                              )}
+                                            </div>
+                                          )}
+                                          {goal.targetCompletionDate && (
+                                            <div className="flex items-center">
+                                              <Clock className="mr-1 h-3 w-3" />
+                                              Target:{" "}
+                                              {format(
+                                                new Date(goal.targetCompletionDate),
+                                                "MMM d, yyyy",
+                                              )}
+                                            </div>
+                                          )}
+                                          {goal.progress !== null && (
+                                            <div className="flex items-center">
+                                              Progress: {goal.progress}%
+                                            </div>
+                                          )}
+                                        </div>
+                                      </CardContent>
+                                    </Card>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </CardContent>
+                        </Card>
+                      )}
+                    </>
+                  )}
+
                 </div>
               </div>
             )}
