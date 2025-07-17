@@ -904,16 +904,18 @@ export const NotesAndActions = ({ learnerId }: { learnerId?: number }) => {
                                                 ? "Not Started"
                                                 : "Completed"}
                                           </Badge> */}
-                                            <Badge
-                                              className={getPriorityColor(
-                                                action?.goal?.priority,
-                                              )}
-                                            >
-                                              {action?.goal?.priority
-                                                .charAt(0)
-                                                .toUpperCase() +
-                                                action?.goal?.priority.slice(1)}
-                                            </Badge>
+                                            {action?.goal?.priority && (
+                                              <Badge
+                                                className={getPriorityColor(
+                                                  action?.goal?.priority,
+                                                )}
+                                              >
+                                                {action?.goal?.priority
+                                                  .charAt(0)
+                                                  .toUpperCase() +
+                                                  action?.goal?.priority.slice(1)}
+                                              </Badge>
+                                            )}
                                           </div>
                                         </div>
                                         <div className="flex gap-4 mt-2 text-xs text-muted-foreground">
