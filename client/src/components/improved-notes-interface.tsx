@@ -245,7 +245,18 @@ export default function ImprovedNotesInterface({ userType }: ImprovedNotesInterf
     if (!isCoach) return { 'All Notes': items };
     
     const grouped = items.reduce((acc, item) => {
-      const learnerName = item.learner?.displayName || 'No Learner Assigned';
+      let learnerName = 'No Learner Assigned';
+      
+      // If there's a learner assigned to the note, use that
+      if (item.learner?.displayName) {
+        learnerName = item.learner.displayName;
+      }
+      // If the note was created by a learner (not a coach), use the author as the learner
+      else if (item.author?.displayName && item.authorId !== user?.id) {
+        learnerName = item.author.displayName;
+      }
+      // If it's a note created by the coach without a specific learner, keep it as "No Learner Assigned"
+      
       if (!acc[learnerName]) {
         acc[learnerName] = [];
       }
@@ -601,14 +612,14 @@ export default function ImprovedNotesInterface({ userType }: ImprovedNotesInterf
         <div className="flex gap-2">
           {isCoach && uniqueLearners.length > 0 && (
             <Select value={selectedLearner} onValueChange={setSelectedLearner}>
-              <SelectTrigger className="w-40">
+              <SelectTrigger className="w-48">
                 <SelectValue placeholder="All Learners" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Learners</SelectItem>
+                <SelectItem value="all">📊 All Learners</SelectItem>
                 {uniqueLearners.map((learner: any) => (
                   <SelectItem key={learner.id} value={learner.id.toString()}>
-                    {learner.displayName}
+                    👤 {learner.displayName}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -677,46 +688,48 @@ export default function ImprovedNotesInterface({ userType }: ImprovedNotesInterf
         </div>
 
         <TabsContent value="notes" className="mt-6">
-          <ScrollArea className="h-[600px]">
-            {filteredNotes.length === 0 ? (
-              <div className="text-center py-12">
-                <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-lg font-medium mb-2">No notes found</h3>
-                <p className="text-muted-foreground">
-                  {searchTerm ? 'Try adjusting your search terms.' : 'Your notes will appear here once created.'}
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-6">
-                {isCoach && selectedLearner === 'all' ? (
-                  // Group by learner for coaches when no specific learner is selected
-                  Object.entries(groupItemsByLearner(filteredNotes)).map(([learnerName, learnerNotes]) => (
-                    <div key={learnerName} className="space-y-3">
-                      <div className="flex items-center gap-2 px-2 py-1 bg-gray-100 rounded-lg">
-                        <Users className="h-4 w-4 text-gray-600" />
-                        <h3 className="font-medium text-gray-800">{learnerName}</h3>
-                        <Badge variant="secondary" className="ml-auto">
-                          {learnerNotes.length} notes
-                        </Badge>
+          {filteredNotes.length === 0 ? (
+            <div className="text-center py-12">
+              <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <h3 className="text-lg font-medium mb-2">No notes found</h3>
+              <p className="text-muted-foreground">
+                {searchTerm ? 'Try adjusting your search terms.' : 'Your notes will appear here once created.'}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {isCoach && selectedLearner === 'all' ? (
+                // Group by learner for coaches when no specific learner is selected
+                Object.entries(groupItemsByLearner(filteredNotes)).map(([learnerName, learnerNotes]) => (
+                  <Card key={learnerName} className="p-4">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center gap-2">
+                        <Users className="h-5 w-5 text-blue-600" />
+                        <h3 className="font-semibold text-lg">{learnerName}</h3>
                       </div>
-                      <div className="space-y-3 ml-4">
-                        {learnerNotes.map((note) => (
-                          <NoteListItem key={note.id} note={note} />
-                        ))}
-                      </div>
+                      <Badge variant="secondary">
+                        {learnerNotes.length} notes
+                      </Badge>
                     </div>
-                  ))
-                ) : (
-                  // Simple list for learners or when specific learner is selected
+                    <div className="space-y-3 max-h-96 overflow-y-auto">
+                      {learnerNotes.map((note) => (
+                        <NoteListItem key={note.id} note={note} />
+                      ))}
+                    </div>
+                  </Card>
+                ))
+              ) : (
+                // Simple list for learners or when specific learner is selected
+                <ScrollArea className="h-[600px]">
                   <div className="space-y-3">
                     {filteredNotes.map((note) => (
                       <NoteListItem key={note.id} note={note} />
                     ))}
                   </div>
-                )}
-              </div>
-            )}
-          </ScrollArea>
+                </ScrollArea>
+              )}
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value="actions" className="mt-6">
@@ -735,46 +748,48 @@ export default function ImprovedNotesInterface({ userType }: ImprovedNotesInterf
               </Select>
             </div>
             
-            <ScrollArea className="h-[600px]">
-              {filteredActions.length === 0 ? (
-                <div className="text-center py-12">
-                  <Activity className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <h3 className="text-lg font-medium mb-2">No actions found</h3>
-                  <p className="text-muted-foreground">
-                    {searchTerm ? 'Try adjusting your search terms.' : 'Your action items will appear here once created.'}
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-6">
-                  {isCoach && selectedLearner === 'all' ? (
-                    // Group by learner for coaches when no specific learner is selected
-                    Object.entries(groupItemsByLearner(filteredActions)).map(([learnerName, learnerActions]) => (
-                      <div key={learnerName} className="space-y-3">
-                        <div className="flex items-center gap-2 px-2 py-1 bg-gray-100 rounded-lg">
-                          <Users className="h-4 w-4 text-gray-600" />
-                          <h3 className="font-medium text-gray-800">{learnerName}</h3>
-                          <Badge variant="secondary" className="ml-auto">
-                            {learnerActions.length} actions
-                          </Badge>
+            {filteredActions.length === 0 ? (
+              <div className="text-center py-12">
+                <Activity className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                <h3 className="text-lg font-medium mb-2">No actions found</h3>
+                <p className="text-muted-foreground">
+                  {searchTerm ? 'Try adjusting your search terms.' : 'Your action items will appear here once created.'}
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {isCoach && selectedLearner === 'all' ? (
+                  // Group by learner for coaches when no specific learner is selected
+                  Object.entries(groupItemsByLearner(filteredActions)).map(([learnerName, learnerActions]) => (
+                    <Card key={learnerName} className="p-4">
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-2">
+                          <Users className="h-5 w-5 text-green-600" />
+                          <h3 className="font-semibold text-lg">{learnerName}</h3>
                         </div>
-                        <div className="space-y-3 ml-4">
-                          {learnerActions.map((action) => (
-                            <NoteListItem key={action.id} note={action} isAction />
-                          ))}
-                        </div>
+                        <Badge variant="secondary">
+                          {learnerActions.length} actions
+                        </Badge>
                       </div>
-                    ))
-                  ) : (
-                    // Simple list for learners or when specific learner is selected
+                      <div className="space-y-3 max-h-96 overflow-y-auto">
+                        {learnerActions.map((action) => (
+                          <NoteListItem key={action.id} note={action} isAction />
+                        ))}
+                      </div>
+                    </Card>
+                  ))
+                ) : (
+                  // Simple list for learners or when specific learner is selected
+                  <ScrollArea className="h-[600px]">
                     <div className="space-y-3">
                       {filteredActions.map((action) => (
                         <NoteListItem key={action.id} note={action} isAction />
                       ))}
                     </div>
-                  )}
-                </div>
-              )}
-            </ScrollArea>
+                  </ScrollArea>
+                )}
+              </div>
+            )}
           </div>
         </TabsContent>
       </Tabs>
