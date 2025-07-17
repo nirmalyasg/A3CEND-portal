@@ -932,74 +932,93 @@ export function registerRoutes(app: Express): Server {
       const userId = req.user.id;
       console.log(`Fetching notes for authenticated user: ${userId}`);
 
-      // Use raw SQL query to get notes from sessions where the user is either:
+      // Use Drizzle ORM query to get notes from sessions where the user is either:
       // 1. The author of the note
       // 2. The user in the coaching session
       // 3. The coach in the coaching session
       const isCoach = req.user.userType === "coach";
-      // This ensures:
-      // Get learner's direct notes
-      // Get coach's notes directly about the learner
-      // Get session-based notes only if they were authored by the learner or the coach
-      const learnerOrUserFilter = `
-         (
-          n.author_id = ${learnerId}
-          OR (n.author_id = ${userId} AND n.learner_id = ${learnerId})
-          OR (
-            cs.user_id = ${learnerId}
-            AND cs.coach_id IN (
-              SELECT id FROM coaches WHERE user_id = ${userId}
+
+      // Use Drizzle ORM query for better type safety and proper parameterization
+      const result = isCoach && learnerId ? 
+        await db.execute(sql`
+          SELECT 
+            n.id, 
+            n.session_id, 
+            n.author_id, 
+            n.learner_id,
+            n.content, 
+            n.timestamp, 
+            n.is_private, 
+            n.created_at,
+            n.note_type,
+            n.action_completed,
+            n.action_due_date,
+            n.resource_link,
+            u.display_name AS author_name,
+            cs.topic AS session_topic,
+            cs.scheduled_at AS session_scheduled_at,
+            cs.user_id AS session_user_id,
+            cs.coach_id AS session_coach_id,
+            g.id as "developmentGoalId",
+            g.title as "goalTitle",
+            g.description as "goalDescription",
+            g.status as "goalStatus",
+            g.priority as "goalPriority",
+            g.progress as "goalProgress"
+          FROM session_notes n
+          JOIN users u ON n.author_id = u.id
+          LEFT JOIN coaching_sessions cs ON n.session_id = cs.id
+          LEFT JOIN development_goals g ON n.goal_id = g.id
+          WHERE (
+            n.author_id = ${learnerId}
+            OR (n.author_id = ${userId} AND n.learner_id = ${learnerId})
+            OR (
+              cs.user_id = ${learnerId}
+              AND cs.coach_id IN (
+                SELECT id FROM coaches WHERE user_id = ${userId}
+              )
+              AND (n.author_id = ${learnerId} OR n.author_id = ${userId})
             )
-            AND (n.author_id = ${learnerId} OR n.author_id = ${userId})
           )
-        )
-
-      `;
-
-      const userOnlyFilter = `
-        (
-          n.author_id = ${userId} OR 
-          cs.user_id = ${userId} OR 
-          cs.coach_id IN (SELECT id FROM coaches WHERE user_id = ${userId})
-        )
-      `;
-
-      const filter =
-        isCoach && learnerId ? learnerOrUserFilter : userOnlyFilter;
-
-      const result = await db.execute(`
-        SELECT 
-          n.id, 
-          n.session_id, 
-          n.author_id, 
-          n.learner_id,
-          n.content, 
-          n.timestamp, 
-          n.is_private, 
-          n.created_at,
-          n.note_type,
-          n.action_completed,
-          n.action_due_date,
-          n.resource_link,
-          u.display_name AS author_name,
-          cs.topic AS session_topic,
-          cs.scheduled_at AS session_scheduled_at,
-          cs.user_id AS session_user_id,
-          cs.coach_id AS session_coach_id,
-          g.id as "developmentGoalId",
-          g.title as "goalTitle",
-          g.description as "goalDescription",
-          g.status as "goalStatus",
-          g.priority as "goalPriority",
-          g.progress as "goalProgress"
-        FROM session_notes n
-        JOIN users u ON n.author_id = u.id
-        LEFT JOIN coaching_sessions cs ON n.session_id = cs.id
-        LEFT JOIN development_goals g ON n.goal_id = g.id
-        WHERE 
-          ${filter}
-        ORDER BY n.timestamp
-      `);
+          ORDER BY n.timestamp
+        `)
+        :
+        await db.execute(sql`
+          SELECT 
+            n.id, 
+            n.session_id, 
+            n.author_id, 
+            n.learner_id,
+            n.content, 
+            n.timestamp, 
+            n.is_private, 
+            n.created_at,
+            n.note_type,
+            n.action_completed,
+            n.action_due_date,
+            n.resource_link,
+            u.display_name AS author_name,
+            cs.topic AS session_topic,
+            cs.scheduled_at AS session_scheduled_at,
+            cs.user_id AS session_user_id,
+            cs.coach_id AS session_coach_id,
+            g.id as "developmentGoalId",
+            g.title as "goalTitle",
+            g.description as "goalDescription",
+            g.status as "goalStatus",
+            g.priority as "goalPriority",
+            g.progress as "goalProgress"
+          FROM session_notes n
+          JOIN users u ON n.author_id = u.id
+          LEFT JOIN coaching_sessions cs ON n.session_id = cs.id
+          LEFT JOIN development_goals g ON n.goal_id = g.id
+          WHERE (
+            n.author_id = ${userId} OR 
+            cs.user_id = ${userId} OR 
+            cs.coach_id IN (SELECT id FROM coaches WHERE user_id = ${userId})
+          )
+          ORDER BY n.timestamp
+        `);
 
       // Format data for frontend
       const notes = result.rows.map((note: any) => ({
