@@ -72,8 +72,6 @@ import {
 import EngagementsOnly from "@/components/engagement/engagements-only";
 import ClientsOnly from "@/components/engagement/clients-only";
 import InvoicesOnly from "@/components/engagement/invoices-only";
-import NotesOnly from "@/components/coaching/notes-only";
-import ActionsOnly from "@/components/coaching/actions-only";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -436,7 +434,7 @@ export const createCoachNavSections = (
 
     {
       id: "notes",
-      label: "Notes",
+      label: "Notes & Actions",
       icon: ClipboardListIcon,
       items: [
         {
@@ -449,13 +447,6 @@ export const createCoachNavSections = (
           icon: ClipboardListIcon,
           active: activeTab === "notes",
         },
-      ],
-    },
-    {
-      id: "actions",
-      label: "Actions", 
-      icon: CheckCircle,
-      items: [
         {
           to: "/coach-dashboard?tab=actions",
           onClick: (e) => {
@@ -6377,11 +6368,11 @@ export default function CoachDashboard() {
         )}
 
         {activeTab === "notes" && (
-          <NotesOnly />
+          <NotesPage />
         )}
 
         {activeTab === "actions" && (
-          <ActionsOnly />
+          <ActionsPage />
         )}
         {activeTab === "avatar" && (
           <>
