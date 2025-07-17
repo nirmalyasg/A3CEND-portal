@@ -41,6 +41,7 @@ import {
 } from "lucide-react";
 import { queryClient } from "@/lib/queryClient";
 import NotePanel from "@/components/NotePanel";
+import ActionPanel from "@/components/ActionPanel";
 import { NoteTemplateSelector } from "@/components/NoteTemplateSelector";
 
 interface SessionNote {
@@ -106,8 +107,10 @@ export default function ImprovedNotesInterface({ userType }: ImprovedNotesInterf
   const [filterStatus, setFilterStatus] = useState<'all' | 'completed' | 'pending'>('all');
   const [activeTab, setActiveTab] = useState('notes');
   const [showNotePanel, setShowNotePanel] = useState(false);
+  const [showActionPanel, setShowActionPanel] = useState(false);
   const [showTemplateSelector, setShowTemplateSelector] = useState(false);
   const [selectedNote, setSelectedNote] = useState<SessionNote | null>(null);
+  const [selectedAction, setSelectedAction] = useState<SessionNote | null>(null);
   const [selectedNoteForView, setSelectedNoteForView] = useState<SessionNote | null>(null);
   const [showNoteDialog, setShowNoteDialog] = useState(false);
 
@@ -282,23 +285,18 @@ export default function ImprovedNotesInterface({ userType }: ImprovedNotesInterf
   };
 
   const handleCreateAction = () => {
-    setSelectedNote({
-      id: 0,
-      content: '',
-      noteType: 'action_item',
-      isAction: true,
-      isPrivate: false,
-      createdAt: new Date().toISOString(),
-      authorId: user?.id || 0,
-      timestamp: new Date().toISOString(),
-      actionCompleted: false
-    } as SessionNote);
-    setShowNotePanel(true);
+    setSelectedAction(null);
+    setShowActionPanel(true);
   };
 
   const handleEditNote = (note: SessionNote) => {
     setSelectedNote(note);
     setShowNotePanel(true);
+  };
+
+  const handleEditAction = (action: SessionNote) => {
+    setSelectedAction(action);
+    setShowActionPanel(true);
   };
 
   const handleViewNote = (note: SessionNote) => {
@@ -437,7 +435,11 @@ export default function ImprovedNotesInterface({ userType }: ImprovedNotesInterf
               variant="outline"
               onClick={(e) => {
                 e.stopPropagation();
-                handleEditNote(note);
+                if (isAction) {
+                  handleEditAction(note);
+                } else {
+                  handleEditNote(note);
+                }
               }}
             >
               <Edit className="h-3 w-3 mr-1" />
@@ -850,6 +852,20 @@ export default function ImprovedNotesInterface({ userType }: ImprovedNotesInterf
           setSelectedNote(null);
         }}
         selectedNote={selectedNote}
+        onRefresh={() => {
+          refetch();
+          queryClient.invalidateQueries({ queryKey: ['/api/direct-notes'] });
+        }}
+      />
+
+      {/* Action Panel - available to all users */}
+      <ActionPanel
+        isOpen={showActionPanel}
+        onClose={() => {
+          setShowActionPanel(false);
+          setSelectedAction(null);
+        }}
+        selectedAction={selectedAction}
         onRefresh={() => {
           refetch();
           queryClient.invalidateQueries({ queryKey: ['/api/direct-notes'] });

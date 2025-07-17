@@ -777,9 +777,9 @@ export default function AssessmentAssignmentPage() {
                           onClick={() => handleGenerateReport(true)}
                           disabled={generateReportMutation.isPending}
                         >
-                          {generateReportMutation.isPending && (
+                          {/* {generateReportMutation.isPending && (
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          )}
+                          )} */}
                           <BarChart className="mr-2 h-4 w-4" />
                           Generate Report and Share
                         </Button>
@@ -787,9 +787,9 @@ export default function AssessmentAssignmentPage() {
                           onClick={handleGenerateReport}
                           disabled={generateReportMutation.isPending}
                         >
-                          {generateReportMutation.isPending && (
+                          {/* {generateReportMutation.isPending && (
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          )}
+                          )} */}
                           <BarChart className="mr-2 h-4 w-4" />
                           Generate Report
                         </Button>
