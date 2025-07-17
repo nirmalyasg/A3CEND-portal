@@ -69,6 +69,7 @@ import {
   DialogFooter,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import CoachEngagementManagement from "./coach-engagement-management-simple";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -194,7 +195,6 @@ import { CoachingSession } from "@shared/schema";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { SessionResults } from "./avatar-simulator/results/page";
 import { SessionAnalysisResults } from "./avatar-simulator/session-results/page";
-import CoachEngagementManagement from "./coach-engagement-management-simple";
 
 // Define types for the API responses
 interface ApiResponse<T> {
@@ -6415,6 +6415,50 @@ export default function CoachDashboard() {
           />
         )}
 
+        {activeTab === "engagements" && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-3xl font-bold">Engagements</h1>
+                <p className="text-muted-foreground">
+                  Manage your coaching engagements and track progress
+                </p>
+              </div>
+            </div>
+            
+            <CoachEngagementManagement initialTab="engagements" />
+          </div>
+        )}
+
+        {activeTab === "clients" && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-3xl font-bold">Clients</h1>
+                <p className="text-muted-foreground">
+                  Manage your client companies and individual clients
+                </p>
+              </div>
+            </div>
+            
+            <CoachEngagementManagement initialTab="clients" />
+          </div>
+        )}
+
+        {activeTab === "invoices" && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-3xl font-bold">Invoices</h1>
+                <p className="text-muted-foreground">
+                  Manage your invoices and track payment status
+                </p>
+              </div>
+            </div>
+            
+            <CoachEngagementManagement initialTab="invoices" />
+          </div>
+        )}
 
       </div>
 
