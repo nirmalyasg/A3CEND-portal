@@ -930,7 +930,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       const userId = req.user.id;
-      console.log(`Fetching notes for authenticated user: ${userId}`);
+      console.log(`Fetching notes for authenticated user: ${userId}, userType: ${req.user.userType}, learnerId: ${learnerId}`);
 
       // Use Drizzle ORM query to get notes from sessions where the user is either:
       // 1. The author of the note
@@ -938,87 +938,96 @@ export function registerRoutes(app: Express): Server {
       // 3. The coach in the coaching session
       const isCoach = req.user.userType === "coach";
 
-      // Use Drizzle ORM query for better type safety and proper parameterization
-      const result = isCoach && learnerId ? 
-        await db.execute(sql`
-          SELECT 
-            n.id, 
-            n.session_id, 
-            n.author_id, 
-            n.learner_id,
-            n.content, 
-            n.timestamp, 
-            n.is_private, 
-            n.created_at,
-            n.note_type,
-            n.action_completed,
-            n.action_due_date,
-            n.resource_link,
-            u.display_name AS author_name,
-            cs.topic AS session_topic,
-            cs.scheduled_at AS session_scheduled_at,
-            cs.user_id AS session_user_id,
-            cs.coach_id AS session_coach_id,
-            g.id as "developmentGoalId",
-            g.title as "goalTitle",
-            g.description as "goalDescription",
-            g.status as "goalStatus",
-            g.priority as "goalPriority",
-            g.progress as "goalProgress"
-          FROM session_notes n
-          JOIN users u ON n.author_id = u.id
-          LEFT JOIN coaching_sessions cs ON n.session_id = cs.id
-          LEFT JOIN development_goals g ON n.goal_id = g.id
-          WHERE (
-            n.author_id = ${learnerId}
-            OR (n.author_id = ${userId} AND n.learner_id = ${learnerId})
-            OR (
-              cs.user_id = ${learnerId}
-              AND cs.coach_id IN (
-                SELECT id FROM coaches WHERE user_id = ${userId}
-              )
-              AND (n.author_id = ${learnerId} OR n.author_id = ${userId})
+      // Use regular query string for better debugging
+      const queryForUser = `
+        SELECT 
+          n.id, 
+          n.session_id, 
+          n.author_id, 
+          n.learner_id,
+          n.content, 
+          n.timestamp, 
+          n.is_private, 
+          n.created_at,
+          n.note_type,
+          n.action_completed,
+          n.action_due_date,
+          n.resource_link,
+          u.display_name AS author_name,
+          cs.topic AS session_topic,
+          cs.scheduled_at AS session_scheduled_at,
+          cs.user_id AS session_user_id,
+          cs.coach_id AS session_coach_id,
+          g.id as "developmentGoalId",
+          g.title as "goalTitle",
+          g.description as "goalDescription",
+          g.status as "goalStatus",
+          g.priority as "goalPriority",
+          g.progress as "goalProgress"
+        FROM session_notes n
+        JOIN users u ON n.author_id = u.id
+        LEFT JOIN coaching_sessions cs ON n.session_id = cs.id
+        LEFT JOIN development_goals g ON n.goal_id = g.id
+        WHERE (
+          n.author_id = ${userId} OR 
+          cs.user_id = ${userId} OR 
+          cs.coach_id IN (SELECT id FROM coaches WHERE user_id = ${userId})
+        )
+        ORDER BY n.timestamp
+      `;
+      
+      const queryForLearner = `
+        SELECT 
+          n.id, 
+          n.session_id, 
+          n.author_id, 
+          n.learner_id,
+          n.content, 
+          n.timestamp, 
+          n.is_private, 
+          n.created_at,
+          n.note_type,
+          n.action_completed,
+          n.action_due_date,
+          n.resource_link,
+          u.display_name AS author_name,
+          cs.topic AS session_topic,
+          cs.scheduled_at AS session_scheduled_at,
+          cs.user_id AS session_user_id,
+          cs.coach_id AS session_coach_id,
+          g.id as "developmentGoalId",
+          g.title as "goalTitle",
+          g.description as "goalDescription",
+          g.status as "goalStatus",
+          g.priority as "goalPriority",
+          g.progress as "goalProgress"
+        FROM session_notes n
+        JOIN users u ON n.author_id = u.id
+        LEFT JOIN coaching_sessions cs ON n.session_id = cs.id
+        LEFT JOIN development_goals g ON n.goal_id = g.id
+        WHERE (
+          n.author_id = ${learnerId}
+          OR (n.author_id = ${userId} AND n.learner_id = ${learnerId})
+          OR (
+            cs.user_id = ${learnerId}
+            AND cs.coach_id IN (
+              SELECT id FROM coaches WHERE user_id = ${userId}
             )
+            AND (n.author_id = ${learnerId} OR n.author_id = ${userId})
           )
-          ORDER BY n.timestamp
-        `)
-        :
-        await db.execute(sql`
-          SELECT 
-            n.id, 
-            n.session_id, 
-            n.author_id, 
-            n.learner_id,
-            n.content, 
-            n.timestamp, 
-            n.is_private, 
-            n.created_at,
-            n.note_type,
-            n.action_completed,
-            n.action_due_date,
-            n.resource_link,
-            u.display_name AS author_name,
-            cs.topic AS session_topic,
-            cs.scheduled_at AS session_scheduled_at,
-            cs.user_id AS session_user_id,
-            cs.coach_id AS session_coach_id,
-            g.id as "developmentGoalId",
-            g.title as "goalTitle",
-            g.description as "goalDescription",
-            g.status as "goalStatus",
-            g.priority as "goalPriority",
-            g.progress as "goalProgress"
-          FROM session_notes n
-          JOIN users u ON n.author_id = u.id
-          LEFT JOIN coaching_sessions cs ON n.session_id = cs.id
-          LEFT JOIN development_goals g ON n.goal_id = g.id
-          WHERE (
-            n.author_id = ${userId} OR 
-            cs.user_id = ${userId} OR 
-            cs.coach_id IN (SELECT id FROM coaches WHERE user_id = ${userId})
-          )
-          ORDER BY n.timestamp
-        `);
+        )
+        ORDER BY n.timestamp
+      `;
+
+      const queryToExecute = isCoach && learnerId ? queryForLearner : queryForUser;
+      console.log('Executing query:', queryToExecute);
+
+      const result = await db.execute(queryToExecute);
+
+      console.log(`Query result for user ${userId}:`, result.rows.length, 'rows found');
+      if (result.rows.length > 0) {
+        console.log('First row:', result.rows[0]);
+      }
 
       // Format data for frontend
       const notes = result.rows.map((note: any) => ({
