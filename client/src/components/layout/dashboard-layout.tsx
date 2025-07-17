@@ -449,10 +449,11 @@ export default function DashboardLayout({
                 pathname === subItem.to ||
                 (subItem.to !== "/" && pathname.startsWith(subItem.to)),
             );
-
+          console.log({matchesItem,isChildOfItem,hasMatchingSubItem})
           return matchesItem || isChildOfItem || hasMatchingSubItem;
         })
       ) {
+        console.log({section})
         return section.id;
       }
     }
