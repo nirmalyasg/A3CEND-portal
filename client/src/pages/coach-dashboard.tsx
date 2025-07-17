@@ -63,7 +63,7 @@ import {
   Globe,
   Loader2,
   User,
-  Users,BrainCircuit,BookCheck
+  Users,BrainCircuit,BookCheck,Target
 } from 'lucide-react';
 import ModernDashboardLayout from '@/components/layout/modern-dashboard-layout';
 import CoacheesTab from '@/components/coaching/coachees-tab';
@@ -250,6 +250,13 @@ const createCoachNavSections = (activeTab: string, setTabFn: (tab: string) => vo
           label: "Session Notes", 
           icon: ClipboardListIcon,
           active: activeTab === 'notes'
+        },
+        { 
+          to: "#", 
+          onClick: () => setTabFn('actions'), 
+          label: "Action Items", 
+          icon: Target,
+          active: activeTab === 'actions'
         },
       ]
     },
@@ -2078,6 +2085,109 @@ export default function CoachDashboard() {
     );
   };
 
+  // Actions tab component
+  const ActionsTab = () => {
+    // Filter session notes to only show action items
+    const actionItems = sessionNotes?.filter(note => note.noteType === 'action_item' || note.isAction) || [];
+    
+    return (
+      <div className="space-y-6">
+        <div className="flex justify-between items-center">
+          <h2 className="text-2xl font-semibold">Action Items</h2>
+          <Badge variant="outline" className="text-sm">
+            {actionItems.length} {actionItems.length === 1 ? 'item' : 'items'}
+          </Badge>
+        </div>
+        
+        {notesLoading ? (
+          <div className="animate-pulse space-y-4">
+            {[1, 2, 3].map(i => (
+              <div key={i} className="h-16 bg-muted rounded"></div>
+            ))}
+          </div>
+        ) : actionItems.length > 0 ? (
+          <div className="space-y-4">
+            {actionItems.map((note) => (
+              <Card key={note.id} className="overflow-hidden border-l-4 border-[#fa6793]">
+                <CardHeader className="p-4">
+                  <div className="flex justify-between items-start">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Badge className="bg-[#fa6793] hover:bg-[#fa6793]/90">
+                          Action Item
+                        </Badge>
+                        {note.session && (
+                          <Badge variant="outline" className="font-normal">
+                            {note.session.topic || `Session ${note.sessionId}`}
+                          </Badge>
+                        )}
+                        {note.actionCompleted && (
+                          <Badge variant="secondary" className="bg-green-100 text-green-800">
+                            ✓ Completed
+                          </Badge>
+                        )}
+                      </div>
+                      <CardTitle className="text-base font-medium mb-2">
+                        {note.content}
+                      </CardTitle>
+                      <CardDescription className="flex items-center gap-4 text-xs">
+                        {note.session && note.session.scheduledAt && (
+                          <span>Session: {formatDate(note.session.scheduledAt)}</span>
+                        )}
+                        {note.actionDueDate && (
+                          <span className="text-destructive font-medium">
+                            Due: {new Date(note.actionDueDate).toLocaleDateString()}
+                          </span>
+                        )}
+                        {note.author && (
+                          <span>By: {note.author.displayName}</span>
+                        )}
+                      </CardDescription>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Checkbox 
+                        id={`action-${note.id}`} 
+                        checked={note.actionCompleted || false}
+                        onCheckedChange={(checked) => 
+                          toggleActionCompleteMutation.mutate({ 
+                            id: note.id, 
+                            completed: checked === true 
+                          })
+                        }
+                        disabled={toggleActionCompleteMutation.isPending}
+                      />
+                      <label 
+                        htmlFor={`action-${note.id}`} 
+                        className="text-sm font-medium cursor-pointer"
+                      >
+                        {note.actionCompleted ? 'Completed' : 'Mark Complete'}
+                      </label>
+                    </div>
+                  </div>
+                </CardHeader>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <Card>
+            <CardContent className="p-8">
+              <div className="text-center">
+                <Target className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                <h3 className="text-lg font-medium mb-2">No Action Items</h3>
+                <p className="text-muted-foreground mb-4">
+                  No action items have been created yet. Action items are created during coaching sessions.
+                </p>
+                <Button variant="outline" asChild>
+                  <Link to="/coaching/sessions">Go to Sessions</Link>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    );
+  };
+
   // Availability tab component
   const AvailabilityTab = () => {
     return (
@@ -2488,6 +2598,8 @@ export default function CoachDashboard() {
         return <SessionsTab />;
       case 'notes':
         return <NotesTab />;
+      case 'actions':
+        return <ActionsTab />;
       case 'availability':
         return <AvailabilityTab />;
       case 'learners':
@@ -2638,6 +2750,7 @@ export default function CoachDashboard() {
               {activeTab === 'learners' && 'My Coachees'}
               {activeTab === 'sessions' && 'Coaching Sessions'}
               {activeTab === 'notes' && 'Session Notes & Actions'}
+              {activeTab === 'actions' && 'Action Items'}
               {activeTab === 'availability' && 'Manage Availability'}
               {activeTab === 'avatar' && 'Results'}
             </h1>
