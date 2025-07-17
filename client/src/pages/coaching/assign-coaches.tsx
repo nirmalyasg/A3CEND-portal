@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -57,17 +57,17 @@ export default function AssignCoachesPage({ params }: { params: { id: string } }
 
   if (loadingCohort || loadingCoaches) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="flex justify-center items-center min-h-[50vh]">
           <Loader2 className="h-8 w-8 animate-spin" />
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   if (!cohort) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="p-6">
           <Card>
             <CardHeader>
@@ -76,7 +76,7 @@ export default function AssignCoachesPage({ params }: { params: { id: string } }
             </CardHeader>
           </Card>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
@@ -89,7 +89,7 @@ export default function AssignCoachesPage({ params }: { params: { id: string } }
   };
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="p-6 space-y-6">
         <Breadcrumb>
           <BreadcrumbList>
@@ -177,6 +177,6 @@ export default function AssignCoachesPage({ params }: { params: { id: string } }
           </CardContent>
         </Card>
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

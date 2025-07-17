@@ -6,7 +6,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import img from "/images/scenarios/default-scenario.png";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 // Updated image fetching logic using direct naming
@@ -106,7 +106,7 @@ export default function PracticePage() {
 
   const currentSkill = skills.find((skill) => skill.id === skillFilter);
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       {isLoading ? (
         <div className="flex justify-center items-center h-screen">
           <LoadingSpinner />
@@ -204,6 +204,6 @@ export default function PracticePage() {
           </div>
         </div>
       )}
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { Badge } from "@/components/ui/badge"
 import { Loader2 } from "lucide-react"
-import DashboardLayout from '@/components/layout/dashboard-layout';
+import ModernDashboardLayout from '@/components/layout/modern-dashboard-layout';
 
 export default function TablesPage() {
   const [tables, setTables] = useState([]);
@@ -74,7 +74,7 @@ export default function TablesPage() {
   };
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
   <div className="container mx-auto p-6">
     <h1 className="text-2xl font-bold mb-6">Database Tables Management</h1>
 
@@ -140,6 +140,6 @@ export default function TablesPage() {
       </>
     )}
   </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
       );
 }

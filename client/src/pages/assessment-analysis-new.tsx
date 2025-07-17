@@ -1,7 +1,7 @@
 import { useState, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { 
   Loader2, ThumbsUp, Award, Lightbulb, Target, 
@@ -655,7 +655,7 @@ export default function AssessmentAnalysisPage() {
   };
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="container py-6 max-w-7xl mx-auto">
         <div className="flex flex-col items-start gap-4 md:flex-row md:justify-between md:gap-8">
           <div className="flex-1">
@@ -1307,6 +1307,6 @@ export default function AssessmentAnalysisPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

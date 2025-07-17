@@ -1,7 +1,7 @@
 import { useState, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { 
   Loader2, ThumbsUp, Award, Lightbulb, Target,
@@ -481,19 +481,19 @@ export default function AssessmentAnalysisPage() {
   // Show loading state while documents are loading
   if (isLoadingDocuments) {
     return (
-      <DashboardLayout initialActiveSection="development">
+      <ModernDashboardLayout initialActiveSection="development">
         <div className="flex justify-center items-center h-96">
           <div className="flex flex-col items-center">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
             <p className="mt-4 text-muted-foreground">Loading documents...</p>
           </div>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   return (
-    <DashboardLayout initialActiveSection="development">
+    <ModernDashboardLayout initialActiveSection="development">
       <div className="flex flex-col gap-6 p-4 md:p-8">
         <div className="flex flex-col gap-2">
           <h1 className="text-3xl font-bold tracking-tight">Assessment Analysis</h1>
@@ -1036,6 +1036,6 @@ export default function AssessmentAnalysisPage() {
           </div>
         </div>
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

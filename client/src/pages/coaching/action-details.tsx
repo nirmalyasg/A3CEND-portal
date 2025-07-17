@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, Link, useNavigate, useLocation } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import {
   Card,
   CardContent,
@@ -574,7 +574,7 @@ export default function ActionDetailsPage() {
   // If no action is found, show not found message
   if (!loadingAllNotes && !action) {
     return (
-      <DashboardLayout
+      <ModernDashboardLayout
         initialActiveSection={"notes_actions"}
         navSections={coachNavSections}
       >
@@ -598,12 +598,12 @@ export default function ActionDetailsPage() {
             </CardContent>
           </Card>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   return (
-    <DashboardLayout
+    <ModernDashboardLayout
       initialActiveSection={"notes_actions"}
       navSections={coachNavSections}
     >
@@ -1077,7 +1077,7 @@ export default function ActionDetailsPage() {
           </div>
         ) : null}
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }
 const ActionNoteButton = ({ note }: { note: SessionWithGoals }) => {

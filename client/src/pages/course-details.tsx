@@ -264,17 +264,17 @@ const navSactions =
   // Loading states
   if (isLoadingCourse) {
     return (
-      <DashboardLayout navSections={navSactions}>
+      <ModernDashboardLayout navSections={navSactions}>
         <div className="flex justify-center items-center min-h-[50vh]">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   if (!course) {
     return (
-      <DashboardLayout navSections={navSactions}>
+      <ModernDashboardLayout navSections={navSactions}>
         <div className="p-6">
           <Button
             variant="ghost"
@@ -288,7 +288,7 @@ const navSactions =
             <p className="text-muted-foreground">Course not found</p>
           </div>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
@@ -296,7 +296,7 @@ const navSactions =
   const courseSkills =
     skills?.filter((skill) => course.skillIds?.includes(skill.id)) || [];
   return (
-    <DashboardLayout courseId={courseId} navSections={navSactions}>
+    <ModernDashboardLayout courseId={courseId} navSections={navSactions}>
       <div className="p-6">
         {/* Breadcrumb Navigation */}
         {!isCoach && (
@@ -501,7 +501,7 @@ const navSactions =
           )}
         </div>
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 };
 

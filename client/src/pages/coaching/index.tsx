@@ -1,5 +1,5 @@
 import { useState } from "react";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { useQuery } from "@tanstack/react-query";
 import { Coach, CoachingSession, Skill } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
@@ -379,16 +379,16 @@ export default function CoachingPage() {
 
   if (isLoading) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="flex justify-center items-center min-h-screen">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="p-6">
         <div className="flex justify-between items-center mb-6">
           <div>
@@ -436,6 +436,6 @@ export default function CoachingPage() {
           </TabsContent>
         </Tabs>
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

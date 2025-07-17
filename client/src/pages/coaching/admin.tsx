@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import {
   Card,
   CardContent,
@@ -17,7 +17,7 @@ export default function CoachAdminPage() {
 
   if (!user?.isAdmin) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="container mx-auto py-6">
           <Card>
             <CardHeader>
@@ -28,12 +28,12 @@ export default function CoachAdminPage() {
             </CardHeader>
           </Card>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="container mx-auto py-6">
         <h1 className="text-3xl font-bold mb-6">Coach Administration</h1>
 
@@ -79,6 +79,6 @@ export default function CoachAdminPage() {
           </Card>
         </div>
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

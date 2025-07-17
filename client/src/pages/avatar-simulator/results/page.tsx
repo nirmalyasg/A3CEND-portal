@@ -9,14 +9,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useNavigate, Link } from "react-router-dom";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
 export default function ResultsPage() {
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="container mx-auto p-8">
         <div className="flex items-center gap-4 mb-6">
           <Link
@@ -29,7 +29,7 @@ export default function ResultsPage() {
         </div>
         <SessionResults />
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }
 
