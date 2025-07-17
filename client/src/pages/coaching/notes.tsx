@@ -24,6 +24,7 @@ import {
 import NotePanel from "@/components/NotePanel";
 import { NoteTemplateSelector } from "@/components/NoteTemplateSelector";
 import { format } from "date-fns";
+import CoachModernNotesAndActions from "@/components/coach-modern-notes-and-actions";
 
 interface SessionNote {
   id: number;
@@ -65,6 +66,10 @@ const noteTypeLabels = {
 };
 
 export default function NotesPage() {
+  return <CoachModernNotesAndActions />;
+}
+
+function NotesPageOld() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("all");

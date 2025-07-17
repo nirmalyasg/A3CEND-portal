@@ -201,4 +201,159 @@ router.post("/notes", requireCoach, async (req, res) => {
   }
 });
 
+// PUT endpoint for updating coach notes
+router.put("/notes/:id", requireCoach, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user!.id;
+    const coach = await storage.getCoachByUserId(userId);
+
+    if (!coach) {
+      return res.status(404).json({
+        success: false,
+        message: "Coach profile not found",
+      });
+    }
+
+    // Validate request body
+    const { content, noteType, isPrivate, sessionId, goalId, coacheeId } = req.body;
+
+    if (!content || !content.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Note content is required",
+      });
+    }
+
+    // Check if note exists and user has permission to update it
+    const existingNoteResult = await db.execute(sql`
+      SELECT id, author_id FROM session_notes WHERE id = ${parseInt(id, 10)} LIMIT 1
+    `);
+
+    if (existingNoteResult.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Note not found",
+      });
+    }
+
+    const existingNote = existingNoteResult.rows[0];
+    if (existingNote.author_id !== userId) {
+      return res.status(403).json({
+        success: false,
+        message: "You don't have permission to update this note",
+      });
+    }
+
+    // Update the note in the database
+    const result = await db.execute(sql`
+      UPDATE session_notes 
+      SET 
+        content = ${content},
+        note_type = ${noteType || 'note'},
+        is_private = ${isPrivate || false},
+        session_id = ${sessionId || null},
+        goal_id = ${goalId || null},
+        learner_id = ${coacheeId || null},
+        updated_at = ${new Date().toISOString()}
+      WHERE id = ${parseInt(id, 10)}
+      RETURNING *
+    `);
+
+    const updatedNote = result.rows[0];
+
+    return res.json({
+      success: true,
+      data: {
+        id: updatedNote.id,
+        content: updatedNote.content,
+        noteType: updatedNote.note_type,
+        isPrivate: updatedNote.is_private,
+        sessionId: updatedNote.session_id,
+        goalId: updatedNote.goal_id,
+        coacheeId: updatedNote.learner_id,
+        timestamp: updatedNote.timestamp,
+        createdAt: updatedNote.created_at,
+        updatedAt: updatedNote.updated_at,
+        author: {
+          id: userId,
+          displayName: req.user!.displayName || req.user!.email,
+        },
+      },
+    });
+  } catch (error) {
+    console.error("[Coach Notes] Error updating note:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error while updating note",
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+});
+
+// PATCH endpoint for toggling action completion
+router.patch("/notes/:id/toggle-complete", requireCoach, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { completed } = req.body;
+    const userId = req.user!.id;
+
+    if (completed === undefined) {
+      return res.status(400).json({
+        success: false,
+        message: "Missing required field: completed",
+      });
+    }
+
+    // Check if note exists and user has permission to update it
+    const existingNoteResult = await db.execute(sql`
+      SELECT id, author_id FROM session_notes WHERE id = ${parseInt(id, 10)} LIMIT 1
+    `);
+
+    if (existingNoteResult.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Note not found",
+      });
+    }
+
+    const existingNote = existingNoteResult.rows[0];
+    if (existingNote.author_id !== userId) {
+      return res.status(403).json({
+        success: false,
+        message: "You don't have permission to update this note",
+      });
+    }
+
+    // Update the action completion status
+    const result = await db.execute(sql`
+      UPDATE session_notes 
+      SET 
+        action_completed = ${completed},
+        updated_at = ${new Date().toISOString()}
+      WHERE id = ${parseInt(id, 10)}
+      RETURNING *
+    `);
+
+    const updatedNote = result.rows[0];
+
+    return res.json({
+      success: true,
+      message: `Action item ${completed ? 'marked as completed' : 'marked as incomplete'}`,
+      data: {
+        id: updatedNote.id,
+        actionCompleted: updatedNote.action_completed,
+        updatedAt: updatedNote.updated_at,
+      },
+    });
+  } catch (error) {
+    console.error("[Coach Notes] Error toggling action completion:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error while updating action status",
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+});
+
 export default router;

@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import ActionItemPanel from "@/components/ActionItemPanel";
 import { format } from "date-fns";
+import CoachModernNotesAndActions from "@/components/coach-modern-notes-and-actions";
 
 interface ActionItem {
   id: number;
@@ -45,6 +46,10 @@ interface ActionItem {
 }
 
 export default function ActionsPage() {
+  return <CoachModernNotesAndActions />;
+}
+
+function ActionsPageOld() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("all");
