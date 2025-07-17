@@ -105,6 +105,7 @@ import {
   EngagementCoachee,
   engagementInvoices,
   EngagementInvoice,
+  coachLearnerReports,
 } from "@shared/schema";
 import { db } from "./db";
 import { and, eq, gt, not, or, inArray, sql, desc, isNull } from "drizzle-orm";
@@ -8380,6 +8381,16 @@ Format your response as a structured JSON with the following fields:
         reportId,
         documentId,
       })
+      .onConflictDoUpdate({
+        target: [
+          coachLearnerReports.coachId,
+          coachLearnerReports.learnerId,
+          coachLearnerReports.documentId,
+        ],
+        set: {
+          updatedAt: new Date(),
+        },
+      })
       .returning();
 
     return created;
@@ -8430,7 +8441,7 @@ Format your response as a structured JSON with the following fields:
 
     return result;
   };
-  getCoachLearnerReportDetails = async (reportId: number) => {
+  getCoachLearnerReportDetails = async (id: number) => {
     const result = await db
       .select({
         report: coachLearnerReports,
@@ -8450,10 +8461,43 @@ Format your response as a structured JSON with the following fields:
         userDocuments,
         eq(coachLearnerReports.documentId, userDocuments.id),
       )
-      .where(eq(coachLearnerReports.id, reportId));
+      .where(eq(coachLearnerReports.id, id));
+
+    return result[0] || null;
+  };
+  getCoachLearnerReportByCoachAndLearnerId = async (
+    coachId: number,
+    learnerId: number,
+  ) => {
+    const result = await db
+      .select({
+        report: coachLearnerReports,
+        coach: coaches,
+        learner: users,
+        assessment: assessmentReports,
+        document: userDocuments,
+      })
+      .from(coachLearnerReports)
+      .leftJoin(coaches, eq(coachLearnerReports.coachId, coaches.id))
+      .leftJoin(users, eq(coachLearnerReports.learnerId, users.id))
+      .leftJoin(
+        assessmentReports,
+        eq(coachLearnerReports.reportId, assessmentReports.id),
+      )
+      .leftJoin(
+        userDocuments,
+        eq(coachLearnerReports.documentId, userDocuments.id),
+      )
+      .where(
+        and(
+          eq(coachLearnerReports.learnerId, learnerId),
+          eq(coachLearnerReports.coachId, coachId),
+        ),
+      );
 
     return result || null;
   };
+
   // Learning Path Component Progress
   async getLearningPathComponentProgress(
     pathId: number,
@@ -9503,8 +9547,12 @@ Format your response as a structured JSON with the following fields:
   ): Promise<CoachLearnerAssignment[]> {
     try {
       const assignments = await db
-        .select()
+        .select({
+          ...coachLearnerAssignments,
+          coach: coaches,
+        })
         .from(coachLearnerAssignments)
+        .leftJoin(coaches, eq(coachLearnerAssignments.coachId, coaches.id))
         .where(eq(coachLearnerAssignments.learnerId, learnerId))
         .orderBy(desc(coachLearnerAssignments.assignedAt));
       return assignments;

@@ -3,6 +3,15 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import {
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+} from "@/components/ui/select";
+
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import {
   Card,
   CardContent,
   CardHeader,
@@ -54,6 +63,7 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useSearchParams } from "react-router-dom";
@@ -1216,7 +1226,7 @@ export default function AssessmentAnalysisPage() {
                     )}
 
                     <div className="flex items-center  gap-2">
-                      <div className="flex items-start gap-3">
+                      {/* <div className="flex items-start gap-3">
                         <Checkbox
                           value={share}
                           id="share"
@@ -1224,7 +1234,7 @@ export default function AssessmentAnalysisPage() {
                           onCheckedChange={(checked) => setShare(checked)}
                         />
                         <Label htmlFor="share">Share with Coach</Label>
-                      </div>
+                      </div> */}
                       <Button
                         onClick={handleProcessFile}
                         disabled={!file || isProcessing}
@@ -2048,9 +2058,7 @@ export function AssessmentReportLibrary({
             <LibraryIcon className="h-5 w-5 mr-2" />
             Assessment Report Library
           </CardTitle>
-          <CardDescription>
-            All uploaded assessment reports
-          </CardDescription>
+          <CardDescription>All uploaded assessment reports</CardDescription>
         </CardHeader>
         <CardContent>
           {Array.isArray(documents) &&
@@ -2158,21 +2166,25 @@ export function AssessmentReportLibrary({
                       {!isCoach && (
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              disabled={shareFileMutation?.isPending}
-                              onClick={() => handleShareFile?.(doc.id)}
-                            >
-                              {shareFileMutation?.isPending ? (
+                            <>
+                              {/* <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setShareDialog(true)}
+                              >
+                                {shareFileMutation?.isPending ? (
                                 <Loader2 className="h-4 w-4 animate-spin" />
                               ) : (
-                                <Share />
                               )}
-                            </Button>
+                                <Share />
+                                  open={shareDialog}
+                                  setOpen={setShareDialog}
+                              </Button> */}
+                              <ShareReportDialog documentId={doc.id} />
+                            </>
                           </TooltipTrigger>
                           <TooltipContent>
-                            <p>Click to share report with coach</p>
+                            <p>Share report with coach</p>
                           </TooltipContent>
                         </Tooltip>
                       )}
@@ -2364,5 +2376,128 @@ export function AssessmentReportLibrary({
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+export function ShareReportDialog({ documentId }) {
+  const { user } = useAuth();
+  const userId = user?.id;
+  const { toast } = useToast();
+
+  const [open, setOpen] = useState(false);
+  const [selectedCoachId, setSelectedCoachId] = useState<number | null>(null);
+
+  // Fetch coach-learner assignments for this learner
+  const { data: assignmentsResponse, isLoading: loadingAssignments } =
+    useQuery<{ success: boolean; data: CoachLearnerAssignment[] }>({
+      queryKey: ["/api/coach-learner-assignments/my-coaches"],
+      enabled: !!userId && open,
+    });
+
+  // Get the assignments data
+  const assignments = assignmentsResponse?.success
+    ? assignmentsResponse?.data
+    : [];
+  const coaches =
+    (assignments?.length &&
+      assignments?.map((assignment) => assignment.coach)) ||
+    [];
+
+  const shareFile = async () => {
+    const response = await fetch(`/api/documents/share`, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+
+      body: JSON.stringify({
+        learnerId: userId,
+        coachId: selectedCoachId,
+        documentId,
+      }),
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error?.message || "Failed to share file");
+    }
+
+    return response.json();
+  };
+  const shareFileMutation = useMutation({
+    mutationFn: () => shareFile(),
+    onSuccess: () => {
+      toast({
+        title: "File Shared",
+        description: "File has been shared with your coach",
+      });
+      setOpen(false);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to share file",
+        description: error?.message || "Failed to share file with your coach",
+      });
+    },
+  });
+  const onSubmit = async (coachId: number) => {
+    console.log("Coach ID selected:", coachId);
+    await shareFileMutation.mutate();
+    // Handle the submission logic here
+  };
+  
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="ghost" size="sm">
+          <Share />
+        </Button>
+      </DialogTrigger>
+      <DialogContent>{loadingAssignments?<div className="flex justify-center py-8">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>:<>        <DialogHeader>
+          <DialogTitle>Share with Coach</DialogTitle>
+          <DialogDescription>Select a coach to share.</DialogDescription>
+        </DialogHeader>
+        {coaches?.length ? (
+          <div className="space-y-4">
+            <Label htmlFor="coach-select">Coach</Label>
+            <Select
+              onValueChange={(value) => setSelectedCoachId(Number(value))}
+            >
+              <SelectTrigger id="coach-select">
+                <SelectValue placeholder="Select a coach" />
+              </SelectTrigger>
+              <SelectContent>
+                {coaches?.map((coach) => (
+                  <SelectItem key={coach.id} value={coach.id.toString()}>
+                    {coach.email}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        ) : null}
+
+        <DialogFooter className="mt-4">
+          <Button
+            type="submit"
+            onClick={() => {
+              if (selectedCoachId !== null) {
+                onSubmit(selectedCoachId);
+              }
+            }}
+            disabled={selectedCoachId === null || shareFileMutation.isPending}
+          >
+            {shareFileMutation.isPending ? (
+              <LoadingSpinner className="" />
+            ) : null}
+            Share
+          </Button>
+        </DialogFooter>
+      </>}
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -416,14 +416,15 @@ router.get("/", async (req, res) => {
     }
     if (req.user?.userType === "coach") {
       const learnerId = req.query?.learnerId;
-      const documents = await storage.getUserDocumentsAssignedByUser(
-        req.user.id,
+      const coach = await storage.getCoachByUserId(req.user.id);
+      const documents = await storage.getCoachLearnerReportByCoachAndLearnerId(
+        coach.id,
         learnerId,
       );
       console.log("documents", JSON.stringify(documents, null, 2));
       res.json({
         success: true,
-        data: documents,
+        data: documents ? documents.map((doc) => doc?.document) : [],
       });
       return;
     }
@@ -1656,3 +1657,51 @@ router.post("/:id/update-insights", async (req, res) => {
 });
 
 export const documentsRouter = router;
+
+//share a doc
+router.post("/share", async (req, res) => {
+  try {
+    const { coachId, learnerId, reportId = null, documentId = null } = req.body;
+
+    const report = await storage.createCoachLearnerReport({
+      coachId,
+      learnerId,
+      reportId,
+      documentId,
+    });
+
+    const doc = await storage.getCoachLearnerReportDetails(report.id);
+    console.log("getCoachLearnerReportDetails", JSON.stringify(doc, null, 2));
+    if (!doc) {
+      return res.status(404).json({
+        success: false,
+        message: "Report not found",
+      });
+    }
+    const coach = doc?.coach;
+    const reportLink = doc?.document?.url;
+    const response = await sendReportSharedEmailToCoach(
+      req.user?.displayName,
+      coach?.name,
+      coach?.email,
+      reportLink,
+    );
+    console.log("Email sent to coach:", response);
+    if (!response) {
+      return res.status(500).json({
+        success: false,
+        message: "Failed to share report",
+      });
+    }
+    res.json({
+      success: true,
+      message: "Report shared successfully",
+    });
+  } catch (e) {
+    console.error("Error sharing Report:", e);
+    res.status(500).json({
+      success: false,
+      message: e instanceof Error ? e.message : "Failed to share report",
+    });
+  }
+});

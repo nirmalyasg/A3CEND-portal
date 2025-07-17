@@ -1198,7 +1198,11 @@ export const coachLearnerReports = pgTable("coach_learner_reports", {
   }),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
-});
+},(table) => {
+                                            return {
+                                              uniqueCoachLearnerDoc: uniqueIndex('unique_coach_learner_document').on(table.coachId, table.learnerId, table.documentId)
+                                            };
+                                          });
 // Client Companies for engagement management
 export const clientCompanies = pgTable("client_companies", {
   id: serial("id").primaryKey(),

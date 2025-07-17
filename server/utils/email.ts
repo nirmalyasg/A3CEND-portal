@@ -842,12 +842,12 @@ export const sendInviteAcceptedEmailToCoach = async ({
     console.error("failed to send invited accepted email to coach", e);
   }
 };
-export const sendReportSharedEmailToCoach = async ({
+export const sendReportSharedEmailToCoach = async (
   learnerName,
   coachName,
   coachEmail,
   reportLink,
-}) => {
+) => {
   try {
      const emailSubject = `${learnerName||"Learner"} has shared assessment report.`;
     const textContent = `${learnerName||"Learner"} has shared his assessment report.`;

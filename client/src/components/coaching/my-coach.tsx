@@ -1,17 +1,51 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Coach, CoachLearnerAssignment } from "@shared/schema";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardFooter,
+} from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Loader2, Calendar, Eye, CalendarDays, Clock, CalendarIcon } from "lucide-react";
+import {
+  Loader2,
+  Calendar,
+  Eye,
+  CalendarDays,
+  Clock,
+  CalendarIcon,
+} from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
@@ -33,7 +67,7 @@ interface AvailabilitySlot {
   date: string;
   startTime: string;
   endTime: string;
-  status: 'available' | 'booked' | 'tentative';
+  status: "available" | "booked" | "tentative";
   sessionId?: number;
 }
 
@@ -46,31 +80,37 @@ export default function MyCoach({ userId }: MyCoachProps) {
   const { user } = useAuth();
   const [isScheduleDialogOpen, setIsScheduleDialogOpen] = useState(false);
   const [selectedCoach, setSelectedCoach] = useState<Coach | null>(null);
-  
+
   // Fetch coach-learner assignments for this learner
-  const { data: assignmentsResponse, isLoading: loadingAssignments } = useQuery<{ success: boolean, data: CoachLearnerAssignment[] }>({
-    queryKey: ["/api/coach-learner-assignments/my-coaches"],
-    enabled: !!userId
-  });
-  
+  const { data: assignmentsResponse, isLoading: loadingAssignments } =
+    useQuery<{ success: boolean; data: CoachLearnerAssignment[] }>({
+      queryKey: ["/api/coach-learner-assignments/my-coaches"],
+      enabled: !!userId,
+    });
+
   // Get the assignments data
-  const assignments = assignmentsResponse?.success ? assignmentsResponse.data : [];
-  
-  // Get detailed info for the assigned coach(es)
-  const { data: coaches, isLoading: loadingCoaches } = useQuery<Coach[]>({
-    queryKey: ["/api/coaches"],
-    enabled: assignments && assignments.length > 0
-  });
-  
+  const assignments = assignmentsResponse?.success
+    ? assignmentsResponse.data
+    : [];
+  const coaches =
+    assignments.length && assignments?.map((assignment) => assignment.coach);
+  // // Get detailed info for the assigned coach(es)
+  // const { data: coaches, isLoading: loadingCoaches } = useQuery<Coach[]>({
+  //   queryKey: ["/api/coaches"],
+  //   enabled: assignments && assignments.length > 0
+  // });
+
   // Form validation schema
   const FormSchema = z.object({
     timeSlot: z.string().min(1, "Please select an available time slot"),
     duration: z.number().int().min(30, "Duration must be at least 30 minutes"),
-    topic: z.string().min(1, "Please provide a topic for this coaching session"),
+    topic: z
+      .string()
+      .min(1, "Please provide a topic for this coaching session"),
     notes: z.string().optional().default(""),
     meetingType: z.enum(["jitsi", "teams"], {
-      required_error: "Please select a meeting type"
-    })
+      required_error: "Please select a meeting type",
+    }),
   });
 
   // Create form for scheduling session
@@ -81,62 +121,70 @@ export default function MyCoach({ userId }: MyCoachProps) {
       duration: 30,
       topic: "",
       notes: "",
-      meetingType: "jitsi" // Default to In-App Meeting for convenience
+      meetingType: "jitsi", // Default to In-App Meeting for convenience
     },
     mode: "onTouched", // Enable validation on field touch
-    shouldFocusError: true // Automatically focus on the first error field
+    shouldFocusError: true, // Automatically focus on the first error field
   });
-  
+
   // Get coach's availability slots
-  const { data: availabilityResponse, isLoading: loadingAvailability } = useQuery<{ success: boolean, data: { availabilitySlots: AvailabilitySlot[] } }>({
-    queryKey: ["/api/coaches", selectedCoach?.id, "availability"],
-    queryFn: async () => {
-      if (!selectedCoach?.id) return { success: false, data: { availabilitySlots: [] } };
-      const response = await fetch(`/api/coaches/${selectedCoach.id}/availability`);
-      if (!response.ok) {
-        throw new Error('Failed to fetch coach availability');
-      }
-      return response.json();
-    },
-    enabled: !!selectedCoach?.id && isScheduleDialogOpen
-  });
-  
+  const { data: availabilityResponse, isLoading: loadingAvailability } =
+    useQuery<{
+      success: boolean;
+      data: { availabilitySlots: AvailabilitySlot[] };
+    }>({
+      queryKey: ["/api/coaches", selectedCoach?.id, "availability"],
+      queryFn: async () => {
+        if (!selectedCoach?.id)
+          return { success: false, data: { availabilitySlots: [] } };
+        const response = await fetch(
+          `/api/coaches/${selectedCoach.id}/availability`,
+        );
+        if (!response.ok) {
+          throw new Error("Failed to fetch coach availability");
+        }
+        return response.json();
+      },
+      enabled: !!selectedCoach?.id && isScheduleDialogOpen,
+    });
+
   // Extract availability slots from the response
-  const availabilityData = availabilityResponse?.success 
-    ? availabilityResponse.data.availabilitySlots 
+  const availabilityData = availabilityResponse?.success
+    ? availabilityResponse.data.availabilitySlots
     : [];
 
   // Filter availability to show only current and future dates
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  
-  const availableSlots = availabilityData?.filter(slot => {
-    const slotDate = new Date(slot.date);
-    return slotDate >= today && slot.status === 'available';
-  }) || [];
-  
+
+  const availableSlots =
+    availabilityData?.filter((slot) => {
+      const slotDate = new Date(slot.date);
+      return slotDate >= today && slot.status === "available";
+    }) || [];
+
   // Create session mutation
   const createSessionMutation = useMutation({
     mutationFn: async (sessionData: any) => {
       console.log("[Create Session] Sending request with data:", sessionData);
-      
+
       try {
         // Make the API request
         const response = await apiRequest("/api/coaching-sessions", {
           method: "POST",
           body: JSON.stringify(sessionData),
           headers: {
-            'Content-Type': 'application/json'
-          }
+            "Content-Type": "application/json",
+          },
         });
-        
+
         console.log("[Create Session] Received response:", response);
-        
+
         // Check if the response indicates an error
         if (!response.success) {
           throw new Error(response.message || "Failed to schedule session");
         }
-        
+
         return response;
       } catch (error: any) {
         console.error("[Create Session] API request error:", error);
@@ -158,124 +206,138 @@ export default function MyCoach({ userId }: MyCoachProps) {
       console.error("[Create Session] Error scheduling session:", error);
       toast({
         title: "Scheduling Error",
-        description: error.message || "There was a problem scheduling your session. Please try again.",
-        variant: "destructive"
+        description:
+          error.message ||
+          "There was a problem scheduling your session. Please try again.",
+        variant: "destructive",
       });
-    }
+    },
   });
-  
+
   const onScheduleSubmit = (values: ScheduleSessionFormValues) => {
     console.log("[Schedule Session] Form submitted with values:", values);
     console.log("[Schedule Session] Selected coach:", selectedCoach);
     console.log("[Schedule Session] User:", user);
-    
+
     // Check if form values are valid - this should be caught by the form schema,
     // but we do an extra check here to provide better error messages
     if (!values.timeSlot || !values.topic || !values.meetingType) {
-      console.error("[Schedule Session] Missing required form values:", { 
-        hasTimeSlot: !!values.timeSlot, 
+      console.error("[Schedule Session] Missing required form values:", {
+        hasTimeSlot: !!values.timeSlot,
         hasTopic: !!values.topic,
-        hasMeetingType: !!values.meetingType
+        hasMeetingType: !!values.meetingType,
       });
-      
+
       let errorMessage = "Please fill in all required fields. ";
       if (!values.timeSlot) errorMessage += "Time slot is required. ";
       if (!values.topic) errorMessage += "Topic is required. ";
       if (!values.meetingType) errorMessage += "Meeting type is required. ";
-      
+
       toast({
         title: "Incomplete Form",
         description: errorMessage,
-        variant: "destructive"
+        variant: "destructive",
       });
       return;
     }
-    
+
     // Additional validation for required data not handled by the form schema
     if (!selectedCoach || !user?.id) {
-      console.error("[Schedule Session] Missing required data:", { 
-        hasCoach: !!selectedCoach, 
-        hasUserId: !!user?.id 
+      console.error("[Schedule Session] Missing required data:", {
+        hasCoach: !!selectedCoach,
+        hasUserId: !!user?.id,
       });
-      
+
       let errorMessage = "Missing required information. ";
       if (!selectedCoach) errorMessage += "Coach data is missing. ";
       if (!user?.id) errorMessage += "User data is missing. ";
-      
+
       toast({
         title: "Error",
         description: errorMessage,
-        variant: "destructive"
+        variant: "destructive",
       });
       return;
     }
-    
+
     // Validate coach ID and user ID are valid numbers
     const coachId = Number(selectedCoach.id);
     const userId = Number(user.id);
-    
+
     if (isNaN(coachId) || isNaN(userId)) {
       console.error("[Schedule Session] Invalid IDs:", { coachId, userId });
       toast({
         title: "Error",
         description: "Invalid coach or user information. Please try again.",
-        variant: "destructive"
+        variant: "destructive",
       });
       return;
     }
-    
+
     try {
       // Split the timeSlot value which should be in format "YYYY-MM-DD:HH:MM-HH:MM"
       const [date, timeRange] = values.timeSlot.split(":");
       if (!date || !timeRange) {
-        console.error("[Schedule Session] Invalid time slot format:", values.timeSlot);
+        console.error(
+          "[Schedule Session] Invalid time slot format:",
+          values.timeSlot,
+        );
         toast({
           title: "Invalid Format",
-          description: "The selected time slot has an invalid format. Please select again.",
-          variant: "destructive"
+          description:
+            "The selected time slot has an invalid format. Please select again.",
+          variant: "destructive",
         });
         return;
       }
-      
+
       const [startTime, endTime] = timeRange.split("-");
       if (!startTime || !endTime) {
-        console.error("[Schedule Session] Invalid time range format:", timeRange);
+        console.error(
+          "[Schedule Session] Invalid time range format:",
+          timeRange,
+        );
         toast({
           title: "Invalid Format",
-          description: "The selected time range has an invalid format. Please select again.",
-          variant: "destructive"
+          description:
+            "The selected time range has an invalid format. Please select again.",
+          variant: "destructive",
         });
         return;
       }
-      
+
       // Validate coachId and userId are numbers
       const coachId = Number(selectedCoach.id);
       const userId = Number(user.id);
-      
+
       if (isNaN(coachId) || isNaN(userId)) {
-        console.error("[Schedule Session] Invalid ID values:", { coachId, userId });
+        console.error("[Schedule Session] Invalid ID values:", {
+          coachId,
+          userId,
+        });
         toast({
           title: "Error",
-          description: "Invalid coach or user information. Please refresh the page and try again.",
-          variant: "destructive"
+          description:
+            "Invalid coach or user information. Please refresh the page and try again.",
+          variant: "destructive",
         });
         return;
       }
-      
+
       // Format the date properly for the server while maintaining IST timezone
       // The server expects a Date object that can be parsed from an ISO string
       try {
         // Create a date object assuming input is in IST timezone
-        // Since the date and time are already in IST format (from coach's availability), 
+        // Since the date and time are already in IST format (from coach's availability),
         // we don't need to do any timezone conversion
         const scheduledDate = new Date(`${date}T${startTime}`);
         console.log("[Schedule Session] Parsed IST date:", scheduledDate);
-        
+
         // Use the date directly in ISO format without timezone conversion
         // This preserves the IST time without any automatic browser timezone adjustments
         const isoDate = scheduledDate.toISOString();
         console.log("[Schedule Session] ISO date (raw):", isoDate);
-        
+
         // Create the session data with properly validated types
         const sessionData = {
           coachId,
@@ -285,31 +347,33 @@ export default function MyCoach({ userId }: MyCoachProps) {
           topic: values.topic?.trim() || "Coaching Session",
           notes: values.notes?.trim() || "",
           meetingType: values.meetingType,
-          status: "scheduled"
+          status: "scheduled",
         };
-        
+
         console.log("[Schedule Session] Submitting session data:", sessionData);
         createSessionMutation.mutate(sessionData);
       } catch (dateError) {
         console.error("[Schedule Session] Error parsing date:", dateError);
         toast({
           title: "Date Error",
-          description: "There was a problem with the selected date. Please try again with a different time slot.",
-          variant: "destructive"
+          description:
+            "There was a problem with the selected date. Please try again with a different time slot.",
+          variant: "destructive",
         });
       }
     } catch (error) {
       console.error("[Schedule Session] Error processing form data:", error);
       toast({
         title: "Error",
-        description: "There was a problem processing your request. Please try again.",
-        variant: "destructive"
+        description:
+          "There was a problem processing your request. Please try again.",
+        variant: "destructive",
       });
     }
   };
-  
-  const isLoading = loadingAssignments || loadingCoaches;
-  
+
+  const isLoading = loadingAssignments;
+
   if (isLoading) {
     return (
       <div className="flex justify-center py-8">
@@ -317,7 +381,7 @@ export default function MyCoach({ userId }: MyCoachProps) {
       </div>
     );
   }
-  
+
   // No assigned coaches
   if (!assignments || assignments.length === 0) {
     return (
@@ -328,17 +392,17 @@ export default function MyCoach({ userId }: MyCoachProps) {
       </div>
     );
   }
-  
+
   // Filter and match coaches with assignments
   const assignedCoaches = assignments
-    .map(assignment => {
-      const coach = coaches?.find(c => c.id === assignment.coachId);
+    .map((assignment) => {
+      const coach = coaches?.find((c) => c.id === assignment.coachId);
       return coach ? { assignment, coach } : null;
     })
-    .filter(Boolean) as { assignment: CoachLearnerAssignment, coach: Coach }[];
-  
+    .filter(Boolean) as { assignment: CoachLearnerAssignment; coach: Coach }[];
+
   const navigate = useNavigate();
-   return (
+  return (
     <div className="grid gap-8">
       {assignedCoaches.map(({ coach }) => (
         <Card
@@ -347,26 +411,38 @@ export default function MyCoach({ userId }: MyCoachProps) {
         >
           <div className="flex flex-col items-center p-6 border-b border-blue-50">
             <Avatar className="h-28 w-28 mb-4 border-3 border-[#04aac4]">
-              <AvatarImage src={coach.profileImage || undefined} alt={coach.name} />
-               
-              <AvatarFallback className="bg-[#04aac4] text-white text-xl">{(coach.name || "Coach").split(' ').map(n => n[0]).join('')}</AvatarFallback>
+              <AvatarImage
+                src={coach.profileImage || undefined}
+                alt={coach.name}
+              />
+
+              <AvatarFallback className="bg-[#04aac4] text-white text-xl">
+                {(coach.name || "Coach")
+                  .split(" ")
+                  .map((n) => n[0])
+                  .join("")}
+              </AvatarFallback>
             </Avatar>
             <div className="text-center w-full">
-              <h3 className="text-2xl font-semibold text-gray-800">Coach {coach.name || coach.userId}</h3>
+              <h3 className="text-2xl font-semibold text-gray-800">
+                Coach {coach.name || coach.userId}
+              </h3>
               <div className="flex gap-2 flex-wrap mt-2 mb-2 justify-center">
                 {coach.expertiseAreas?.map((area, index) => (
-                  <span 
-                    key={index} 
+                  <span
+                    key={index}
                     className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-[#04aac4]/10 text-[#04aac4] font-medium"
                   >
                     {area}
                   </span>
                 ))}
               </div>
-              <p className="text-gray-600 text-sm mt-2 line-clamp-3">{coach.bio}</p>
+              <p className="text-gray-600 text-sm mt-2 line-clamp-3">
+                {coach.bio}
+              </p>
             </div>
           </div>
-          
+
           <div className="px-6 py-3 bg-gray-50/50">
             <div className="grid grid-cols-1 gap-2">
               {coach.languages && coach.languages.length > 0 && (
@@ -375,32 +451,40 @@ export default function MyCoach({ userId }: MyCoachProps) {
                   {coach.languages?.join(", ")}
                 </p>
               )}
-              
+
               {coach.certifications && (
                 <p className="text-sm">
-                  <span className="font-medium text-[#04aac4]">Certifications:</span>{" "}
-                  {Array.isArray(coach.certifications) 
-                    ? coach.certifications.map(cert => {
-                        // Handle both string and object formats
-                        if (typeof cert === 'string') {
-                          return cert;
-                        } else if (cert && typeof cert === 'object' && 'name' in cert) {
-                          return cert.name || 'Unknown Certification';
-                        }
-                        return '';
-                      }).filter(Boolean).join(", ") 
-                    : "ICF Certified Coach"
-                  }
+                  <span className="font-medium text-[#04aac4]">
+                    Certifications:
+                  </span>{" "}
+                  {Array.isArray(coach.certifications)
+                    ? coach.certifications
+                        .map((cert) => {
+                          // Handle both string and object formats
+                          if (typeof cert === "string") {
+                            return cert;
+                          } else if (
+                            cert &&
+                            typeof cert === "object" &&
+                            "name" in cert
+                          ) {
+                            return cert.name || "Unknown Certification";
+                          }
+                          return "";
+                        })
+                        .filter(Boolean)
+                        .join(", ")
+                    : "ICF Certified Coach"}
                 </p>
               )}
-              
+
               <p className="text-sm">
                 <span className="font-medium text-[#04aac4]">Experience:</span>{" "}
                 {coach.briefProfile || "Professional Coach"}
               </p>
             </div>
           </div>
-          
+
           <div className="p-5">
             <Button
               variant="outline"
@@ -418,28 +502,37 @@ export default function MyCoach({ userId }: MyCoachProps) {
       ))}
 
       {/* Schedule Session Dialog */}
-      <Dialog open={isScheduleDialogOpen} onOpenChange={setIsScheduleDialogOpen}>
+      <Dialog
+        open={isScheduleDialogOpen}
+        onOpenChange={setIsScheduleDialogOpen}
+      >
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Schedule Coaching Session</DialogTitle>
             <DialogDescription>
-              {selectedCoach && `Schedule a coaching session with ${selectedCoach.name}.`}
+              {selectedCoach &&
+                `Schedule a coaching session with ${selectedCoach.name}.`}
             </DialogDescription>
           </DialogHeader>
 
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onScheduleSubmit)} className="space-y-4">
+            <form
+              onSubmit={form.handleSubmit(onScheduleSubmit)}
+              className="space-y-4"
+            >
               <FormField
                 control={form.control}
                 name="timeSlot"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Available Slots</FormLabel>
-                    <Select 
+                    <Select
                       onValueChange={(value) => {
                         console.log("[Timeslot Selected]", value);
                         field.onChange(value);
-                        form.setValue("timeSlot", value, { shouldValidate: true });
+                        form.setValue("timeSlot", value, {
+                          shouldValidate: true,
+                        });
                       }}
                       value={field.value}
                     >
@@ -462,13 +555,14 @@ export default function MyCoach({ userId }: MyCoachProps) {
                             // Format date for display (e.g., "Mon, Jan 1")
                             const dateObj = new Date(slot.date);
                             const formattedDate = format(dateObj, "EEE, MMM d");
-                            
+
                             // Format slot value for form submission
                             const slotValue = `${slot.date}:${slot.startTime}-${slot.endTime}`;
-                            
+
                             return (
                               <SelectItem key={slotValue} value={slotValue}>
-                                {formattedDate} - {slot.startTime} to {slot.endTime}
+                                {formattedDate} - {slot.startTime} to{" "}
+                                {slot.endTime}
                               </SelectItem>
                             );
                           })
@@ -486,12 +580,14 @@ export default function MyCoach({ userId }: MyCoachProps) {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Duration (minutes)</FormLabel>
-                    <Select 
+                    <Select
                       onValueChange={(value) => {
                         console.log("[Duration Selected]", value);
                         const numValue = parseInt(value);
                         field.onChange(numValue);
-                        form.setValue("duration", numValue, { shouldValidate: true });
+                        form.setValue("duration", numValue, {
+                          shouldValidate: true,
+                        });
                       }}
                       value={field.value.toString()}
                     >
@@ -504,7 +600,9 @@ export default function MyCoach({ userId }: MyCoachProps) {
                         <SelectItem value="30">30 minutes</SelectItem>
                         <SelectItem value="45">45 minutes</SelectItem>
                         <SelectItem value="60">60 minutes (1 hour)</SelectItem>
-                        <SelectItem value="90">90 minutes (1.5 hours)</SelectItem>
+                        <SelectItem value="90">
+                          90 minutes (1.5 hours)
+                        </SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -533,10 +631,10 @@ export default function MyCoach({ userId }: MyCoachProps) {
                   <FormItem>
                     <FormLabel>Notes</FormLabel>
                     <FormControl>
-                      <Textarea 
-                        placeholder="Add any notes or questions for the coach" 
+                      <Textarea
+                        placeholder="Add any notes or questions for the coach"
                         className="min-h-[100px]"
-                        {...field} 
+                        {...field}
                       />
                     </FormControl>
                     <FormMessage />
@@ -550,13 +648,15 @@ export default function MyCoach({ userId }: MyCoachProps) {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Meeting Type</FormLabel>
-                    <Select 
+                    <Select
                       onValueChange={(value) => {
                         console.log("[Meeting Type Selected]", value);
                         // Ensure the value is one of the allowed meeting types
                         const validValue = value as "jitsi" | "teams";
                         field.onChange(validValue);
-                        form.setValue("meetingType", validValue, { shouldValidate: true });
+                        form.setValue("meetingType", validValue, {
+                          shouldValidate: true,
+                        });
                       }}
                       value={field.value}
                     >
@@ -576,14 +676,14 @@ export default function MyCoach({ userId }: MyCoachProps) {
               />
 
               <DialogFooter>
-                <Button 
-                  type="button" 
-                  variant="outline" 
+                <Button
+                  type="button"
+                  variant="outline"
                   onClick={() => setIsScheduleDialogOpen(false)}
                 >
                   Cancel
                 </Button>
-                <Button 
+                <Button
                   type="submit"
                   disabled={createSessionMutation.isPending}
                 >

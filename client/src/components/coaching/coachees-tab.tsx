@@ -242,7 +242,7 @@ const AssessmentReports = ({ learnerId }: { learnerId: number }) => {
   const documents = documentsResponse?.success ? documentsResponse.data : [];
   return (
     <>
-      <AssessmentReportLibrary documents={documents} />
+      {/* <AssessmentReportLibrary documents={documents} /> */}
     </>
   );
 };
