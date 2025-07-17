@@ -1,0 +1,792 @@
+import { ReactNode, useState, useEffect } from "react";
+import { useAuth } from "../../hooks/use-auth";
+import { isFeatureLive } from "@/lib/utils";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import Logo from "@/components/ui/logo";
+import {
+  Home,
+  BookOpen,
+  BookText,
+  GraduationCap,
+  Award,
+  Video,
+  Users,
+  Settings,
+  Network,
+  Loader2,
+  BarChart2,
+  Users2,
+  Headphones,
+  Briefcase,
+  Brain,
+  Target,
+  Calendar,
+  FileText,
+  LogOut,
+  Menu,
+  User,
+  Clock,
+  BookCheck,
+  ChartNoAxesCombined,
+  UserRound,
+  UserPen,
+  BrainCircuit,
+  Building,
+  ChevronDown,
+  ChevronRight,
+  Search,
+  Bell,
+  X,
+} from "lucide-react";
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from "../../components/ui/avatar";
+import { Button } from "../../components/ui/button";
+import { ScrollArea } from "../../components/ui/scroll-area";
+import { Sheet, SheetContent, SheetTrigger } from "../../components/ui/sheet";
+import { Input } from "../../components/ui/input";
+import { Badge } from "../../components/ui/badge";
+import { cn } from "@/lib/utils";
+
+// Import the shared admin navigation
+import {
+  getAdminNavigationSections,
+  createDashboardSection,
+} from "./admin-navigation";
+
+// Navigation section and item interfaces
+interface NavItem {
+  to: string;
+  label: string;
+  icon: any;
+  adminOnly?: boolean;
+  coach?: boolean;
+  items?: NavItem[];
+  onClick?: () => void;
+  badge?: string;
+  description?: string;
+}
+
+interface NavSection {
+  id: string;
+  label: string;
+  icon: any;
+  adminOnly?: boolean;
+  coach?: boolean;
+  items: NavItem[];
+  description?: string;
+  badge?: string;
+}
+
+interface DashboardLayoutProps {
+  children: ReactNode;
+  courseId?: string;
+  aiEnabled?: boolean;
+  onToggleAI?: () => void;
+  isToggling?: boolean;
+  navSections?: NavSection[];
+  initialActiveSection?: string;
+  activeItem?: string;
+  hideTopMenu?: boolean;
+}
+
+// Primary navigation component for the left sidebar
+const PrimaryNavigation = ({
+  navSections,
+  activeSection,
+  onSectionChange,
+  isCollapsed,
+  onToggleCollapse,
+}: {
+  navSections: NavSection[];
+  activeSection: string;
+  onSectionChange: (sectionId: string) => void;
+  isCollapsed: boolean;
+  onToggleCollapse: () => void;
+}) => {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/auth');
+  };
+
+  return (
+    <div className={cn(
+      "bg-slate-900 text-white transition-all duration-300 flex flex-col h-full",
+      isCollapsed ? "w-16" : "w-72"
+    )}>
+      {/* Logo and collapse button */}
+      <div className="p-4 border-b border-slate-800">
+        <div className="flex items-center justify-between">
+          {!isCollapsed && (
+            <div className="flex items-center gap-3">
+              <img 
+                src="https://lh3.googleusercontent.com/pw/AP1GczP-ahdR0Q9C85hXU9Lb8V3MB5jE68GCdyaBZJweYfO8BtEHXmz_19914AXHUxU-4Ey3atLxwP9DpB3ZCVpBbAWzIuzK5Q2BHs4Cm8eCE-i2e4cBbTd5=w2400" 
+                alt="A3CEND" 
+                className="h-8" 
+              />
+              <span className="text-xl font-bold text-white">A3CEND</span>
+            </div>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onToggleCollapse}
+            className="text-white hover:bg-slate-800"
+          >
+            <Menu className="h-5 w-5" />
+          </Button>
+        </div>
+      </div>
+
+      {/* Navigation sections */}
+      <ScrollArea className="flex-1 px-2 py-4">
+        <div className="space-y-2">
+          {navSections.map((section) => (
+            <button
+              key={section.id}
+              onClick={() => onSectionChange(section.id)}
+              className={cn(
+                "w-full flex items-center gap-3 px-3 py-3 rounded-lg transition-colors text-left",
+                activeSection === section.id
+                  ? "bg-blue-600 text-white"
+                  : "text-slate-300 hover:bg-slate-800 hover:text-white"
+              )}
+            >
+              <section.icon className="h-5 w-5 flex-shrink-0" />
+              {!isCollapsed && (
+                <div className="flex-1">
+                  <div className="flex items-center justify-between">
+                    <span className="font-medium">{section.label}</span>
+                    {section.badge && (
+                      <Badge variant="secondary" className="text-xs">
+                        {section.badge}
+                      </Badge>
+                    )}
+                  </div>
+                  {section.description && (
+                    <p className="text-xs text-slate-400 mt-1">{section.description}</p>
+                  )}
+                </div>
+              )}
+            </button>
+          ))}
+        </div>
+      </ScrollArea>
+
+      {/* User profile and logout */}
+      <div className="p-4 border-t border-slate-800">
+        {!isCollapsed && (
+          <div className="flex items-center gap-3 mb-4">
+            <Avatar className="h-10 w-10">
+              <AvatarImage src={user?.profilePicture} />
+              <AvatarFallback>
+                {user?.firstName?.[0]}{user?.lastName?.[0]}
+              </AvatarFallback>
+            </Avatar>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-white truncate">
+                {user?.firstName} {user?.lastName}
+              </p>
+              <p className="text-xs text-slate-400 truncate">
+                {user?.email}
+              </p>
+            </div>
+          </div>
+        )}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={handleLogout}
+          className="w-full text-slate-300 hover:bg-slate-800 hover:text-white justify-start"
+        >
+          <LogOut className="h-4 w-4 mr-2" />
+          {!isCollapsed && "Logout"}
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+// Secondary navigation component for the right sidebar
+const SecondaryNavigation = ({
+  currentSection,
+  isCollapsed,
+}: {
+  currentSection: NavSection | null;
+  isCollapsed: boolean;
+}) => {
+  const location = useLocation();
+  const [expandedItems, setExpandedItems] = useState<string[]>([]);
+
+  const toggleExpanded = (itemId: string) => {
+    setExpandedItems(prev => 
+      prev.includes(itemId) 
+        ? prev.filter(id => id !== itemId)
+        : [...prev, itemId]
+    );
+  };
+
+  const isActiveItem = (item: NavItem) => {
+    return location.pathname === item.to || 
+           (item.to !== "/" && location.pathname.startsWith(item.to));
+  };
+
+  if (!currentSection || isCollapsed) {
+    return null;
+  }
+
+  return (
+    <div className="w-80 bg-white border-l border-slate-200 flex flex-col h-full">
+      {/* Section header */}
+      <div className="p-6 border-b border-slate-200">
+        <div className="flex items-center gap-3">
+          <div className="p-2 bg-blue-50 rounded-lg">
+            <currentSection.icon className="h-6 w-6 text-blue-600" />
+          </div>
+          <div>
+            <h2 className="text-lg font-semibold text-slate-900">
+              {currentSection.label}
+            </h2>
+            {currentSection.description && (
+              <p className="text-sm text-slate-600 mt-1">
+                {currentSection.description}
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Navigation items */}
+      <ScrollArea className="flex-1 p-6">
+        <div className="space-y-2">
+          {currentSection.items.map((item) => (
+            <div key={item.to}>
+              <div className="flex items-center">
+                <Link
+                  to={item.to}
+                  onClick={item.onClick}
+                  className={cn(
+                    "flex-1 flex items-center gap-3 px-3 py-3 rounded-lg transition-colors",
+                    isActiveItem(item)
+                      ? "bg-blue-50 text-blue-700 border border-blue-200"
+                      : "text-slate-700 hover:bg-slate-50"
+                  )}
+                >
+                  <item.icon className="h-5 w-5 flex-shrink-0" />
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium">{item.label}</span>
+                      {item.badge && (
+                        <Badge variant="secondary" className="text-xs">
+                          {item.badge}
+                        </Badge>
+                      )}
+                    </div>
+                    {item.description && (
+                      <p className="text-xs text-slate-500 mt-1">
+                        {item.description}
+                      </p>
+                    )}
+                  </div>
+                </Link>
+                {item.items && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => toggleExpanded(item.to)}
+                    className="ml-2 p-1 h-8 w-8"
+                  >
+                    {expandedItems.includes(item.to) ? (
+                      <ChevronDown className="h-4 w-4" />
+                    ) : (
+                      <ChevronRight className="h-4 w-4" />
+                    )}
+                  </Button>
+                )}
+              </div>
+              
+              {/* Nested items */}
+              {item.items && expandedItems.includes(item.to) && (
+                <div className="ml-6 mt-2 space-y-1">
+                  {item.items.map((subItem) => (
+                    <Link
+                      key={subItem.to}
+                      to={subItem.to}
+                      onClick={subItem.onClick}
+                      className={cn(
+                        "flex items-center gap-3 px-3 py-2 rounded-lg transition-colors text-sm",
+                        isActiveItem(subItem)
+                          ? "bg-blue-50 text-blue-700 border border-blue-200"
+                          : "text-slate-600 hover:bg-slate-50"
+                      )}
+                    >
+                      <subItem.icon className="h-4 w-4 flex-shrink-0" />
+                      <span>{subItem.label}</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </ScrollArea>
+    </div>
+  );
+};
+
+// Mobile navigation component
+const MobileNavigation = ({
+  navSections,
+  activeSection,
+  onSectionChange,
+  onClose,
+}: {
+  navSections: NavSection[];
+  activeSection: string;
+  onSectionChange: (sectionId: string) => void;
+  onClose: () => void;
+}) => {
+  const location = useLocation();
+  const currentSection = navSections.find(s => s.id === activeSection);
+
+  const isActiveItem = (item: NavItem) => {
+    return location.pathname === item.to || 
+           (item.to !== "/" && location.pathname.startsWith(item.to));
+  };
+
+  return (
+    <div className="h-full bg-white">
+      {/* Header */}
+      <div className="p-4 border-b border-slate-200 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <img 
+            src="https://lh3.googleusercontent.com/pw/AP1GczP-ahdR0Q9C85hXU9Lb8V3MB5jE68GCdyaBZJweYfO8BtEHXmz_19914AXHUxU-4Ey3atLxwP9DpB3ZCVpBbAWzIuzK5Q2BHs4Cm8eCE-i2e4cBbTd5=w2400" 
+            alt="A3CEND" 
+            className="h-8" 
+          />
+          <span className="text-xl font-bold text-slate-900">A3CEND</span>
+        </div>
+        <Button variant="ghost" size="sm" onClick={onClose}>
+          <X className="h-5 w-5" />
+        </Button>
+      </div>
+
+      {/* Navigation */}
+      <ScrollArea className="flex-1 p-4">
+        <div className="space-y-6">
+          {navSections.map((section) => (
+            <div key={section.id} className="space-y-3">
+              <button
+                onClick={() => onSectionChange(section.id)}
+                className={cn(
+                  "w-full flex items-center gap-3 px-3 py-3 rounded-lg transition-colors text-left",
+                  activeSection === section.id
+                    ? "bg-blue-50 text-blue-700 border border-blue-200"
+                    : "text-slate-700 hover:bg-slate-50"
+                )}
+              >
+                <section.icon className="h-5 w-5 flex-shrink-0" />
+                <div className="flex-1">
+                  <div className="flex items-center justify-between">
+                    <span className="font-medium">{section.label}</span>
+                    {section.badge && (
+                      <Badge variant="secondary" className="text-xs">
+                        {section.badge}
+                      </Badge>
+                    )}
+                  </div>
+                  {section.description && (
+                    <p className="text-xs text-slate-500 mt-1">{section.description}</p>
+                  )}
+                </div>
+              </button>
+              
+              {/* Show items for active section */}
+              {activeSection === section.id && (
+                <div className="ml-6 space-y-1">
+                  {section.items.map((item) => (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      onClick={() => {
+                        item.onClick?.();
+                        onClose();
+                      }}
+                      className={cn(
+                        "flex items-center gap-3 px-3 py-2 rounded-lg transition-colors text-sm",
+                        isActiveItem(item)
+                          ? "bg-blue-50 text-blue-700 border border-blue-200"
+                          : "text-slate-600 hover:bg-slate-50"
+                      )}
+                    >
+                      <item.icon className="h-4 w-4 flex-shrink-0" />
+                      <span>{item.label}</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </ScrollArea>
+    </div>
+  );
+};
+
+// Enhanced navigation configuration with descriptions and badges
+const getEnhancedNavigationConfig = (user: any) => {
+  const getDashboardItems = () => {
+    if (user?.userType === "coach") {
+      return [
+        { 
+          to: "/coach-dashboard", 
+          label: "Coach Dashboard", 
+          icon: Home,
+          description: "Overview of your coaching activities"
+        }
+      ];
+    }
+
+    const baseItems = [
+      { 
+        to: "/", 
+        label: "My Dashboard", 
+        icon: Home,
+        description: "Your personalized homepage"
+      },
+      { 
+        to: "/user-profile", 
+        label: "My Profile", 
+        icon: User,
+        description: "Manage your profile information"
+      },
+    ];
+
+    if (!user?.isAdmin) {
+      baseItems.push({
+        to: "/development-plan",
+        label: "Development Plan",
+        icon: Target,
+        description: "Track your growth objectives"
+      });
+    }
+
+    return baseItems;
+  };
+
+  const sections: NavSection[] = [
+    {
+      id: "dashboard",
+      label: "Dashboard",
+      icon: Home,
+      description: "Your personal workspace",
+      items: getDashboardItems()
+    },
+    {
+      id: "learning",
+      label: "Learning",
+      icon: BookOpen,
+      description: "Explore courses and content",
+      items: [
+        { 
+          to: "/learning-paths", 
+          label: "Learning Paths", 
+          icon: BookText,
+          description: "Structured learning journeys"
+        },
+        { 
+          to: "/courses", 
+          label: "Courses", 
+          icon: BookOpen,
+          description: "Browse available courses"
+        },
+        { 
+          to: "/webinars", 
+          label: "Webinars & Events", 
+          icon: Video,
+          description: "Live and recorded sessions"
+        },
+      ],
+    },
+    {
+      id: "assessments",
+      label: "Assessments",
+      icon: Award,
+      description: "Evaluate your skills",
+      items: [
+        { 
+          to: "/my-assessments", 
+          label: "My Assessments", 
+          icon: Award,
+          description: "View your assessment history"
+        },
+        {
+          to: "/assessment-analysis",
+          label: "Assessment Analysis",
+          icon: BarChart2,
+          description: "Detailed performance insights"
+        },
+      ],
+    },
+    {
+      id: "coaching",
+      label: "Coaching",
+      icon: Headphones,
+      description: "Connect with mentors",
+      items: user?.userType === "coach" ? [
+        { 
+          to: "/coach-dashboard?tab=coachees", 
+          label: "My Coachees", 
+          icon: Users,
+          description: "Manage your coaching relationships"
+        },
+        { 
+          to: "/coach-dashboard?tab=sessions", 
+          label: "Sessions", 
+          icon: Calendar,
+          description: "Schedule and track sessions"
+        },
+        { 
+          to: "/coach-dashboard?tab=availability", 
+          label: "Availability", 
+          icon: Clock,
+          description: "Set your available times"
+        },
+      ] : [
+        { 
+          to: "/coaching/coaches", 
+          label: "Find Coaches", 
+          icon: Users,
+          description: "Browse available coaches"
+        },
+        { 
+          to: "/coaching/sessions", 
+          label: "My Sessions", 
+          icon: Calendar,
+          description: "View your coaching sessions"
+        },
+      ],
+    },
+    {
+      id: "notes",
+      label: "Notes & Actions",
+      icon: FileText,
+      description: "Track your progress",
+      items: user?.userType === "coach" ? [
+        { 
+          to: "/coach-dashboard?tab=notes", 
+          label: "Session Notes", 
+          icon: FileText,
+          description: "Document coaching sessions"
+        },
+        { 
+          to: "/coach-dashboard?tab=actions", 
+          label: "Action Items", 
+          icon: Target,
+          description: "Track follow-up actions"
+        },
+      ] : [
+        { 
+          to: "/notes", 
+          label: "My Notes", 
+          icon: FileText,
+          description: "Personal notes and reminders"
+        },
+      ],
+    },
+  ];
+
+  // Add avatar section if feature is enabled
+  if (isFeatureLive(user.username, user.userType, true)) {
+    sections.push({
+      id: "avatar",
+      label: "AI Practice",
+      icon: BrainCircuit,
+      description: "Practice with AI coaching",
+      badge: "Beta",
+      items: [
+        { 
+          to: "/avatar/practice", 
+          label: "AI Practice", 
+          icon: BrainCircuit,
+          description: "Practice sessions with AI"
+        },
+        { 
+          to: "/avatar/results", 
+          label: "Results", 
+          icon: BookCheck,
+          description: "View your practice results"
+        },
+      ],
+    });
+  }
+
+  return sections;
+};
+
+export default function ModernDashboardLayout({
+  children,
+  courseId,
+  aiEnabled,
+  onToggleAI,
+  isToggling,
+  navSections: customNavSections,
+  initialActiveSection,
+  activeItem,
+  hideTopMenu,
+}: DashboardLayoutProps) {
+  const { user } = useAuth();
+  const location = useLocation();
+  const [isPrimaryCollapsed, setIsPrimaryCollapsed] = useState(false);
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+
+  // Get navigation configuration
+  const navSections = user?.isAdmin 
+    ? getAdminNavigationSections().map(section => ({
+        ...section,
+        description: getEnhancedNavigationConfig(user).find(s => s.id === section.id)?.description
+      }))
+    : (customNavSections || getEnhancedNavigationConfig(user));
+
+  // Determine active section
+  const getActiveSectionFromPath = (pathname: string): string => {
+    if (pathname === "/" || pathname === "") return "dashboard";
+    
+    const searchParams = new URLSearchParams(location.search);
+    const tabParam = searchParams.get("tab");
+    
+    if (tabParam) {
+      if (tabParam === 'clients' || tabParam === 'engagements' || tabParam === 'invoices') {
+        return "engagements";
+      }
+      if (tabParam === 'coachees' || tabParam === 'sessions' || tabParam === 'availability') {
+        return "coaching";
+      }
+      if (tabParam === 'assessments' || tabParam === 'content') {
+        return "learning";
+      }
+      if (tabParam === 'notes' || tabParam === 'actions') {
+        return "notes";
+      }
+      return tabParam;
+    }
+
+    for (const section of navSections) {
+      if (section.items?.some(item => 
+        pathname === item.to || 
+        (item.to !== "/" && pathname.startsWith(item.to))
+      )) {
+        return section.id;
+      }
+    }
+
+    return "dashboard";
+  };
+
+  const [activeSection, setActiveSection] = useState(() => {
+    return initialActiveSection || getActiveSectionFromPath(location.pathname);
+  });
+
+  useEffect(() => {
+    const newActiveSection = getActiveSectionFromPath(location.pathname);
+    setActiveSection(newActiveSection);
+  }, [location, user, navSections]);
+
+  const currentSection = navSections.find(s => s.id === activeSection);
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex">
+      {/* Mobile Navigation */}
+      <Sheet open={isMobileNavOpen} onOpenChange={setIsMobileNavOpen}>
+        <SheetTrigger asChild className="lg:hidden fixed top-4 left-4 z-50">
+          <Button variant="outline" size="sm" className="bg-white">
+            <Menu className="h-5 w-5" />
+          </Button>
+        </SheetTrigger>
+        <SheetContent side="left" className="w-[300px] p-0">
+          <MobileNavigation 
+            navSections={navSections}
+            activeSection={activeSection}
+            onSectionChange={setActiveSection}
+            onClose={() => setIsMobileNavOpen(false)}
+          />
+        </SheetContent>
+      </Sheet>
+
+      {/* Primary Navigation (Left Sidebar) */}
+      <div className="hidden lg:flex">
+        <PrimaryNavigation
+          navSections={navSections}
+          activeSection={activeSection}
+          onSectionChange={setActiveSection}
+          isCollapsed={isPrimaryCollapsed}
+          onToggleCollapse={() => setIsPrimaryCollapsed(!isPrimaryCollapsed)}
+        />
+      </div>
+
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Top Header */}
+        <header className="bg-white border-b border-slate-200 px-6 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="lg:hidden">
+                <img 
+                  src="https://lh3.googleusercontent.com/pw/AP1GczP-ahdR0Q9C85hXU9Lb8V3MB5jE68GCdyaBZJweYfO8BtEHXmz_19914AXHUxU-4Ey3atLxwP9DpB3ZCVpBbAWzIuzK5Q2BHs4Cm8eCE-i2e4cBbTd5=w2400" 
+                  alt="A3CEND" 
+                  className="h-8" 
+                />
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold text-slate-900">
+                  {currentSection?.label || "Dashboard"}
+                </h1>
+                {currentSection?.description && (
+                  <p className="text-sm text-slate-600 mt-1">
+                    {currentSection.description}
+                  </p>
+                )}
+              </div>
+            </div>
+            
+            <div className="flex items-center gap-4">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Input
+                  placeholder="Search..."
+                  className="pl-10 w-80 bg-slate-50 border-slate-200"
+                />
+              </div>
+              <Button variant="ghost" size="sm" className="text-slate-600">
+                <Bell className="h-5 w-5" />
+              </Button>
+            </div>
+          </div>
+        </header>
+
+        {/* Content Area */}
+        <div className="flex-1 flex">
+          {/* Main Content */}
+          <main className="flex-1 p-6 overflow-auto">
+            <div className="max-w-7xl mx-auto">
+              {children}
+            </div>
+          </main>
+
+          {/* Secondary Navigation (Right Sidebar) */}
+          <div className="hidden xl:flex">
+            <SecondaryNavigation
+              currentSection={currentSection}
+              isCollapsed={isPrimaryCollapsed}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

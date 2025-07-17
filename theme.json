@@ -1,8 +1,8 @@
 {
-  "variant": "vibrant",
-  "primary": "hsl(210 100% 50%)",
-  "secondary": "hsl(216 65% 25%)",
-  "accent": "hsl(340 85% 65%)",
+  "variant": "professional",
+  "primary": "hsl(217 91% 60%)",
+  "secondary": "hsl(215 25% 27%)",
+  "accent": "hsl(262 83% 58%)",
   "appearance": "light",
-  "radius": 0.6
+  "radius": 0.5
 }

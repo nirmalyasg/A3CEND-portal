@@ -123,6 +123,7 @@ import ChrysleysAssessmentStatus from "@/pages/chryselys-assessment-status";
 import Admin360AssessmentStatus from "@/pages/admin-360-assessment-status";
 import { SessionFeedback } from "@/pages/Feedback";
 import DevelopmentPlanDetailsPage from "@/pages/development-plan-page-details";
+import ModernDashboardTest from "@/pages/modern-dashboard-test";
 import AdminPage from "@/pages/avatar-simulator/admin/page";
 import PracticePage from "@/pages/avatar-simulator/practice/page";
 import AvatarSelectPage from "@/pages/avatar-simulator/practice/avatar-select/page";
@@ -662,6 +663,15 @@ function AppRoutes() {
           <>
             <ViewCoachProfilePage />
           </>
+        }
+      />
+      {/* Modern Dashboard Test Route */}
+      <Route
+        path="/modern-dashboard"
+        element={
+          <ProtectedRoute>
+            <ModernDashboardTest />
+          </ProtectedRoute>
         }
       />
 
