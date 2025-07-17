@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { apiRequest } from '@/lib/queryClient';
+import EnhancedInvoiceManagement from '@/components/engagement/enhanced-invoice-management';
 
 // Types
 interface EngagementInvoice {
@@ -47,6 +48,24 @@ interface EngagementInvoice {
   engagementId: number;
 }
 
+interface Engagement {
+  id: number;
+  title: string;
+  description: string;
+  clientCompanyId: number;
+  type: string;
+  status: string;
+  startDate: string;
+  endDate: string;
+}
+
+interface ClientCompany {
+  id: number;
+  name: string;
+  email: string;
+  type: 'company' | 'individual';
+}
+
 export default function InvoicesOnly() {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -54,6 +73,8 @@ export default function InvoicesOnly() {
   const queryClient = useQueryClient();
   const [editingInvoice, setEditingInvoice] = useState<EngagementInvoice | null>(null);
   const [editInvoiceOpen, setEditInvoiceOpen] = useState(false);
+  const [showCreateInvoiceDialog, setShowCreateInvoiceDialog] = useState(false);
+  const [selectedEngagement, setSelectedEngagement] = useState<Engagement | null>(null);
 
   // Queries
   const { data: invoicesResponse, isLoading: invoicesLoading } = useQuery<{ success: boolean; data: EngagementInvoice[] }>({
@@ -62,7 +83,34 @@ export default function InvoicesOnly() {
     enabled: !!user,
   });
 
+  const { data: engagementsResponse, isLoading: engagementsLoading } = useQuery<{ success: boolean; data: Engagement[] }>({
+    queryKey: ['/api/engagement/engagements'],
+    enabled: !!user,
+  });
+
+  const { data: companiesResponse, isLoading: companiesLoading } = useQuery<{ success: boolean; data: ClientCompany[] }>({
+    queryKey: ['/api/engagement/client-companies'],
+    enabled: !!user,
+  });
+
   const invoices = invoicesResponse?.data || [];
+  const engagements = engagementsResponse?.data || [];
+  const companies = companiesResponse?.data || [];
+
+  const getCompanyName = (companyId: number) => {
+    const company = companies?.find(c => c.id === companyId);
+    return company?.name || "Unknown Company";
+  };
+
+  const getCompanyEmail = (companyId: number) => {
+    const company = companies?.find(c => c.id === companyId);
+    return company?.email || "contact@company.com";
+  };
+
+  const getCompanyType = (companyId: number) => {
+    const company = companies?.find(c => c.id === companyId);
+    return company?.type || "company";
+  };
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -111,7 +159,7 @@ export default function InvoicesOnly() {
             Manage Clients
           </Button>
         </div>
-        <Button>
+        <Button onClick={() => setShowCreateInvoiceDialog(true)}>
           <Plus className="h-4 w-4 mr-2" />
           Create Invoice
         </Button>
@@ -173,6 +221,75 @@ export default function InvoicesOnly() {
           ))}
         </div>
       )}
+
+      {/* Create Invoice Dialog */}
+      <Dialog open={showCreateInvoiceDialog} onOpenChange={(open) => {
+        setShowCreateInvoiceDialog(open);
+        if (!open) {
+          setSelectedEngagement(null);
+        }
+      }}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Create New Invoice</DialogTitle>
+            <DialogDescription>
+              {selectedEngagement ? 
+                `Create invoice for: ${selectedEngagement.title}` : 
+                "Select an engagement to create an invoice for"
+              }
+            </DialogDescription>
+          </DialogHeader>
+          
+          {!selectedEngagement ? (
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold">Select an Engagement</h3>
+              {engagementsLoading ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-8 w-8 animate-spin" />
+                </div>
+              ) : (
+                <div className="grid gap-3 max-h-96 overflow-y-auto">
+                  {engagements.map((engagement) => (
+                    <Card 
+                      key={engagement.id} 
+                      className="cursor-pointer hover:shadow-md transition-shadow"
+                      onClick={() => setSelectedEngagement(engagement)}
+                    >
+                      <CardHeader className="pb-3">
+                        <CardTitle className="text-base">{engagement.title}</CardTitle>
+                        <CardDescription className="text-sm">
+                          {getCompanyName(engagement.clientCompanyId)} • {engagement.type}
+                        </CardDescription>
+                      </CardHeader>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="flex items-center gap-2">
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => setSelectedEngagement(null)}
+                >
+                  ← Back to Engagements
+                </Button>
+              </div>
+              
+              <EnhancedInvoiceManagement
+                engagementId={selectedEngagement.id}
+                engagementTitle={selectedEngagement.title}
+                engagementType={selectedEngagement.type}
+                clientName={getCompanyName(selectedEngagement.clientCompanyId)}
+                clientEmail={getCompanyEmail(selectedEngagement.clientCompanyId)}
+                clientType={getCompanyType(selectedEngagement.clientCompanyId)}
+              />
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

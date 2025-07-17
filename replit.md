@@ -98,6 +98,12 @@ The system follows a modern full-stack JavaScript architecture with:
 
 ## Changelog
 
+- July 17, 2025. Fixed React rendering issue and implemented functional invoice creation
+  - Fixed address object rendering error by adding proper address formatting function
+  - Implemented functional "Create Invoice" button in invoices-only component
+  - Added engagement selection dialog for invoice creation workflow
+  - Created seamless integration between standalone invoice management and engagement-based invoice creation
+  - Users can now create invoices directly from the invoices tab by selecting an engagement
 - July 17, 2025. Fixed navigation issues by reverting to unified dashboard tab system
   - Reverted engagement sections (engagements, clients, invoices) back to dashboard tabs instead of separate pages
   - Updated navigation to use /coach-dashboard?tab=engagements pattern for consistency
