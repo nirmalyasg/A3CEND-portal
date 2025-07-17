@@ -151,6 +151,8 @@ The system follows a modern full-stack JavaScript architecture with:
   - Cards now display in responsive grid: 1 column on mobile, 2-3 columns on larger screens
   - Fixed text visibility issues by improving contrast and using pink (#fa6793) for active menu highlights
   - Enhanced badge styling and description text visibility throughout the sidebar navigation
+  - Moved user profile and logout functionality to top-right header for better accessibility
+  - Added user avatar with A3CEND brand colors and improved user information display
 - July 17, 2025. Enhanced coach dashboard coachees page with improved organization and user experience
   - Redesigned coachees tab with better spacing and visual hierarchy using clean cards and proper margins
   - Added comprehensive quick stats overview cards showing session counts with color-coded metrics

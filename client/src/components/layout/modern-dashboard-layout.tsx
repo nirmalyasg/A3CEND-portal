@@ -199,36 +199,8 @@ const PrimaryNavigation = ({
         </div>
       </ScrollArea>
 
-      {/* User profile and logout */}
-      <div className="p-4 border-t border-[#036a79]/30">
-        {!isCollapsed && (
-          <div className="flex items-center gap-3 mb-4">
-            <Avatar className="h-10 w-10">
-              <AvatarImage src={user?.profilePicture} />
-              <AvatarFallback>
-                {user?.firstName?.[0]}{user?.lastName?.[0]}
-              </AvatarFallback>
-            </Avatar>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-white truncate">
-                {user?.firstName} {user?.lastName}
-              </p>
-              <p className="text-xs text-white/60 truncate">
-                {user?.email}
-              </p>
-            </div>
-          </div>
-        )}
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={handleLogout}
-          className="w-full text-white hover:bg-white/10 hover:text-white justify-start"
-        >
-          <LogOut className="h-4 w-4 mr-2" />
-          {!isCollapsed && "Logout"}
-        </Button>
-      </div>
+      {/* Spacer to push content up */}
+      <div className="flex-1" />
     </div>
   );
 };
@@ -661,8 +633,9 @@ export default function ModernDashboardLayout({
   activeItem,
   hideTopMenu,
 }: DashboardLayoutProps) {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const [isPrimaryCollapsed, setIsPrimaryCollapsed] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
@@ -840,6 +813,37 @@ export default function ModernDashboardLayout({
               <Button variant="ghost" size="sm" className="text-slate-600">
                 <Bell className="h-5 w-5" />
               </Button>
+              
+              {/* User Profile and Logout */}
+              <div className="flex items-center gap-3 ml-4 pl-4 border-l border-slate-200">
+                <div className="flex items-center gap-2">
+                  <Avatar className="h-8 w-8">
+                    <AvatarImage src={user?.profilePicture} />
+                    <AvatarFallback className="bg-[#fa6793] text-white text-sm">
+                      {user?.firstName?.[0]}{user?.lastName?.[0]}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="text-sm">
+                    <p className="font-medium text-gray-900">
+                      {user?.firstName} {user?.lastName}
+                    </p>
+                    <p className="text-xs text-gray-500">
+                      {user?.email}
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    logout();
+                    navigate('/auth');
+                  }}
+                  className="text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                >
+                  <LogOut className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
           </div>
         </header>
