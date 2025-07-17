@@ -472,16 +472,18 @@ export default function ImprovedNotesInterface({ userType }: ImprovedNotesInterf
     return templates[templateId as keyof typeof templates] || "Custom Template";
   };
 
-  const NoteDialog = ({ note, open, onOpenChange }: { note: SessionNote | null; open: boolean; onOpenChange: (open: boolean) => void }) => (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5" />
-            {note ? getNoteTitle(note) : 'Note'}
-          </DialogTitle>
-        </DialogHeader>
-        {note && (
+  const NoteDialog = ({ note, open, onOpenChange }: { note: SessionNote | null; open: boolean; onOpenChange: (open: boolean) => void }) => {
+    console.log('NoteDialog render:', { note, open, content: note?.content });
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <FileText className="h-5 w-5" />
+              {note ? getNoteTitle(note) : 'Note'}
+            </DialogTitle>
+          </DialogHeader>
+          {note && (
           <div className="space-y-4">
             <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
               <Avatar className="h-10 w-10">
@@ -532,9 +534,11 @@ export default function ImprovedNotesInterface({ userType }: ImprovedNotesInterf
                 <FileText className="h-4 w-4 text-gray-600" />
                 <span className="font-medium text-gray-800">Content</span>
               </div>
-              <div className="bg-gray-50 rounded-lg p-4">
+              <div className="bg-white border border-gray-200 rounded-lg p-4">
                 <div className="prose max-w-none">
-                  <pre className="whitespace-pre-wrap text-sm font-sans text-gray-700">{note.content}</pre>
+                  <div className="whitespace-pre-wrap text-sm font-sans text-gray-800 leading-relaxed">
+                    {note.content || 'No content available'}
+                  </div>
                 </div>
               </div>
             </div>
@@ -610,7 +614,8 @@ export default function ImprovedNotesInterface({ userType }: ImprovedNotesInterf
         )}
       </DialogContent>
     </Dialog>
-  );
+    );
+  };
 
   if (isLoading) {
     return (
