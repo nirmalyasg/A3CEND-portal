@@ -919,10 +919,14 @@ export function registerRoutes(app: Express): Server {
 
   // Direct endpoint for accessing notes - only shows notes from sessions the user is part of
   app.get("/api/direct-notes", async (req, res) => {
+    console.log("=== DIRECT NOTES ENDPOINT CALLED ===");
     try {
       const learnerId = req.query?.learnerId;
+      console.log("Query parameters:", req.query);
+      
       // Get the authenticated user
       if (!req.user || !req.user.id) {
+        console.log("Authentication failed - no user found");
         return res.status(401).json({
           success: false,
           message: "Authentication required",
