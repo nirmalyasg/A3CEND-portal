@@ -252,15 +252,30 @@ const getNavigationConfig = (user: any) => {
     ],
   };
 
-  const getNotesAndActionsSection = (user: any): NavSection => ({
-    id: "notes",
-    label: "Notes & Actions",
-    icon: FileText,
-    items: [
-      { to: "/coach-dashboard?tab=notes", label: "Session Notes", icon: FileText },
-      { to: "/coach-dashboard?tab=actions", label: "Action Items", icon: Target },
-    ],
-  });
+  const getNotesAndActionsSection = (user: any): NavSection => {
+    // For coaches, use the coach dashboard routes
+    if (user?.userType === "coach") {
+      return {
+        id: "notes",
+        label: "Notes & Actions",
+        icon: FileText,
+        items: [
+          { to: "/coach-dashboard?tab=notes", label: "Session Notes", icon: FileText },
+          { to: "/coach-dashboard?tab=actions", label: "Action Items", icon: Target },
+        ],
+      };
+    }
+    
+    // For learners, use the original notes route
+    return {
+      id: "notes",
+      label: "Notes & Actions",
+      icon: FileText,
+      items: [
+        { to: "/notes", label: "My Notes", icon: FileText },
+      ],
+    };
+  };
 
   const sessionsSection: NavSection = {
     id: "sessions",
