@@ -405,7 +405,7 @@ export default function ClientsManagement() {
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => window.location.href = `/coach/engagement-setup?clientId=${company.id}&clientType=company`}
+                              onClick={() => window.location.href = `/coach-dashboard?tab=engagements`}
                             >
                               <Plus className="h-4 w-4" />
                             </Button>

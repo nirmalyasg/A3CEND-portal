@@ -627,7 +627,7 @@ export default function InvoiceAnalytics() {
             }
           </p>
           <Button 
-            onClick={() => window.location.href = '/coach/engagement-setup'}
+            onClick={() => window.location.href = '/coach-dashboard?tab=engagements'}
             className="bg-blue-600 hover:bg-blue-700"
           >
             <FileText className="h-4 w-4 mr-2" />

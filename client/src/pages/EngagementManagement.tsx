@@ -376,7 +376,7 @@ export default function EngagementManagement() {
             <div className="flex gap-2">
               <Button 
                 variant="outline"
-                onClick={() => window.location.href = '/coach/engagement-setup'}
+                onClick={() => window.location.href = '/coach-dashboard?tab=engagements'}
               >
                 <Plus className="h-4 w-4 mr-2" />
                 Quick Setup Flow
