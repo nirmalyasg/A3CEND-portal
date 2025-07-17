@@ -1183,7 +1183,7 @@ export function registerSessionNotesRoutes(app: Express) {
         LEFT JOIN development_goals g ON sn.goal_id = g.id
         LEFT JOIN coaching_sessions cs ON sn.session_id = cs.id
         LEFT JOIN coaches c ON cs.coach_id = c.id
-        WHERE (c.user_id = ${req.user.id} OR cs.user_id = ${req.user.id})
+        WHERE (c.user_id = ${req.user.id} OR cs.user_id = ${req.user.id} OR sn.learner_id = ${req.user.id} OR sn.author_id = ${req.user.id})
         ORDER BY sn.created_at DESC
       `);
 
