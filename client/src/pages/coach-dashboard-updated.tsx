@@ -5862,6 +5862,12 @@ export default function CoachDashboard() {
     if (tab === "coachees" || tab === "sessions" || tab === "availability") {
       return "coaching";
     }
+    if (tab === "notes" || tab === "actions") {
+      return "notes";
+    }
+    if (tab === "assessments" || tab === "content") {
+      return "learning";
+    }
     return tab;
   };
 
