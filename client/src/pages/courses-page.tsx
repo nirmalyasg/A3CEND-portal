@@ -60,7 +60,7 @@ export const CourseCards = ({ learnerId }: { learnerId?: number }) => {
   console.log({learnerId})
   // For admin and coaches, fetch all courses, otherwise fetch only enrolled courses
   const endpoint =
-    isAdmin ? "/api/courses" : "/api/courses/enrolled";
+    isAdmin || isCoach ? "/api/courses" : "/api/courses/enrolled";
 
   const { data: coursesResponse, isLoading } = useQuery<{
     success: boolean;
@@ -195,10 +195,10 @@ export const CourseCards = ({ learnerId }: { learnerId?: number }) => {
         <div className="flex justify-between items-center mb-6">
           <div>
             <h1 className="text-2xl font-bold">
-              {isAdmin  ? "All Courses": learnerId?"Enrolled courses": "My Enrolled Courses"}
+              {isAdmin || isCoach ? "All Courses": learnerId?"Enrolled courses": "My Enrolled Courses"}
             </h1>
             <p className="text-muted-foreground">
-              {isAdmin 
+              {isAdmin || isCoach
                 ? "View and manage all available courses in the system":learnerId?"View enrolled courses for this learner"
                 : "Access your enrolled courses and track your progress"}
             </p>
@@ -219,12 +219,12 @@ export const CourseCards = ({ learnerId }: { learnerId?: number }) => {
           <Card>
             <CardHeader>
               <CardTitle>
-                {isAdmin 
+                {isAdmin || isCoach
                   ? "No Courses Available" 
                   : "No Enrolled Courses"}
               </CardTitle>
               <CardDescription>
-                {isAdmin 
+                {isAdmin || isCoach
                   ? "There are no courses in the system yet. Click 'Create Course' to add one.":learnerId
                   ?"Learner has no enrolled courses yet.": "You don't have any courses enrolled yet."}
               </CardDescription>
