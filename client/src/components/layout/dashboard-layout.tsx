@@ -760,20 +760,23 @@ export default function DashboardLayout({
                       // Update both state and URL with the section ID
                       setActiveSection(section.id);
 
-                      // Update URL query parameter
-                      const newSearchParams = new URLSearchParams(
-                        location.search,
-                      );
-                      newSearchParams.set("tab", section.id);
+                      // Special handling for engagement section - these are separate pages
+                      if (section.id === "engagements") {
+                        // Navigate to engagements page
+                        navigate("/coach/engagements");
+                        return;
+                      }
 
-                      // If the first item has an onClick handler, use that instead of navigating
+                      // For other sections, navigate to coach dashboard with appropriate tab
                       if (section.items && section.items.length > 0) {
-                        if (section.items[0].onClick) {
-                          section.items[0].onClick();
+                        const firstItem = section.items[0];
+                        
+                        // If the first item has an onClick handler, use that
+                        if (firstItem.onClick) {
+                          firstItem.onClick();
                         } else {
                           // Navigate to the first item's URL
-                          const baseUrl = section.items[0].to;
-                          navigate(baseUrl);
+                          navigate(firstItem.to);
                         }
                       }
                     }}
