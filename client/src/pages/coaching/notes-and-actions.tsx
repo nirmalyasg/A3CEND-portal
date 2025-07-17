@@ -388,6 +388,7 @@ export const NotesAndActions = ({ learnerId }: { learnerId?: number }) => {
           ? `/api/direct-notes?learnerId=${learnerId}`
           : `/api/direct-notes`,
       ),
+    enabled: !!userId, // Only fetch when user is authenticated
   });
 
   // console.log("All notes data:", allNotesData);
