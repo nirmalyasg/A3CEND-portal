@@ -67,6 +67,7 @@ interface NavItem {
   onClick?: () => void;
   badge?: string;
   description?: string;
+  active?: boolean;
 }
 
 interface NavSection {
@@ -225,6 +226,11 @@ const SecondaryNavigation = ({
   };
 
   const isActiveItem = (item: NavItem) => {
+    // Check if the item has an explicit active property (for tab-based navigation)
+    if (item.active !== undefined) {
+      return item.active;
+    }
+    // Fall back to pathname checking for route-based navigation
     return location.pathname === item.to || 
            (item.to !== "/" && location.pathname.startsWith(item.to));
   };

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
@@ -1011,9 +1011,9 @@ export default function CoachDashboard() {
     }
   }, [coachProfile]);
 
-  // Create the coach navigation sections with activeTab and setActiveTab
-  const coachNavSections = createCoachNavSections(activeTab, setActiveTab);
-  console.log("coach nav section", coachNavSections)
+  // Create the coach navigation sections with activeTab and setActiveTab using useMemo for proper re-rendering
+  const coachNavSections = useMemo(() => createCoachNavSections(activeTab, setActiveTab), [activeTab]);
+  console.log("coach nav section", coachNavSections, "activeTab:", activeTab)
   
   // When a top menu item is clicked, select that section and update all UI components accordingly
   const handleTopMenuClick = (tab: string) => {
