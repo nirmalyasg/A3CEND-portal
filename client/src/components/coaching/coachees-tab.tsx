@@ -240,56 +240,56 @@ const CoacheeDetailedView = ({
   ];
 
   return (
-    <div className="space-y-6">
-      {/* Mobile/Tablet: Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 xl:hidden">
-        <Card className="border-primary/20">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-primary/10 rounded-lg">
-                <Calendar className="h-5 w-5 text-primary" />
+    <div className="space-y-8">
+      {/* Stats Overview - More Spacious */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <Card className="border-primary/20 hover:shadow-md transition-shadow">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-4">
+              <div className="p-3 bg-primary/10 rounded-xl">
+                <Calendar className="h-6 w-6 text-primary" />
               </div>
               <div>
-                <p className="text-sm font-medium">Total Sessions</p>
-                <p className="text-2xl font-bold">{filteredSessions.length}</p>
+                <p className="text-sm font-medium text-muted-foreground">Total Sessions</p>
+                <p className="text-3xl font-bold">{filteredSessions.length}</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="border-green-200">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-green-100 rounded-lg">
-                <Target className="h-5 w-5 text-green-600" />
+        <Card className="border-green-200 hover:shadow-md transition-shadow">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-4">
+              <div className="p-3 bg-green-100 rounded-xl">
+                <Target className="h-6 w-6 text-green-600" />
               </div>
               <div>
-                <p className="text-sm font-medium">Completed</p>
-                <p className="text-2xl font-bold text-green-600">{completedSessions}</p>
+                <p className="text-sm font-medium text-muted-foreground">Completed</p>
+                <p className="text-3xl font-bold text-green-600">{completedSessions}</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="border-blue-200">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-blue-100 rounded-lg">
-                <Clock className="h-5 w-5 text-blue-600" />
+        <Card className="border-blue-200 hover:shadow-md transition-shadow">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-4">
+              <div className="p-3 bg-blue-100 rounded-xl">
+                <Clock className="h-6 w-6 text-blue-600" />
               </div>
               <div>
-                <p className="text-sm font-medium">Upcoming</p>
-                <p className="text-2xl font-bold text-blue-600">{upcomingSessions}</p>
+                <p className="text-sm font-medium text-muted-foreground">Upcoming</p>
+                <p className="text-3xl font-bold text-blue-600">{upcomingSessions}</p>
               </div>
             </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* Mobile/Tablet: Tab Navigation */}
-      <div className="xl:hidden">
+      {/* Mobile Tab Navigation */}
+      <div className="lg:hidden">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-3 md:grid-cols-6">
+          <TabsList className="grid w-full grid-cols-3 md:grid-cols-6 mb-6">
             <TabsTrigger value="overview" className="flex items-center gap-2">
               <UserIcon className="h-4 w-4" />
               <span className="hidden sm:inline">Profile</span>
@@ -316,129 +316,29 @@ const CoacheeDetailedView = ({
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="overview" className="mt-4">
-            <CoacheeDetails coachId={coachId} selectedLearnerId={selectedLearnerId} />
+          <TabsContent value="overview">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <UserIcon className="h-5 w-5" />
+                  Profile & Goals
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-6">
+                <CoacheeDetails coachId={coachId} selectedLearnerId={selectedLearnerId} />
+              </CardContent>
+            </Card>
           </TabsContent>
 
-          <TabsContent value="sessions" className="mt-4">
-            <CoacheeSessionsList
-              coachId={coachId}
-              sessions={filteredSessions}
-              assignments={assignments?.filter(a => a.learnerId === selectedLearnerId)}
-              isLoading={assignmentsLoading}
-              error={assignmentsError}
-              selectedLearnerId={selectedLearnerId}
-            />
-          </TabsContent>
-
-          <TabsContent value="notes" className="mt-4">
-            <NotesAndActions learnerId={selectedLearnerId} />
-          </TabsContent>
-
-          <TabsContent value="courses" className="mt-4">
-            <CourseCards learnerId={selectedLearnerId} />
-          </TabsContent>
-
-          <TabsContent value="assessments" className="mt-4">
-            <AssessmentsAssignedToCoachees learnerId={selectedLearnerId} />
-          </TabsContent>
-
-          <TabsContent value="reports" className="mt-4">
-            <AssessmentReports learnerId={selectedLearnerId} />
-          </TabsContent>
-        </Tabs>
-      </div>
-
-      {/* Desktop: Sidebar Layout */}
-      <div className="hidden xl:flex gap-6 h-full">
-        {/* Left Sidebar with Stats and Navigation */}
-        <div className="w-80 space-y-6">
-          {/* Quick Stats Cards */}
-          <div className="space-y-3">
-            <h3 className="text-lg font-semibold">Quick Overview</h3>
-            <div className="space-y-3">
-              <Card className="border-primary/20">
-                <CardContent className="p-4">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-primary/10 rounded-lg">
-                      <Calendar className="h-5 w-5 text-primary" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium">Total Sessions</p>
-                      <p className="text-2xl font-bold">{filteredSessions.length}</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="border-green-200">
-                <CardContent className="p-4">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-green-100 rounded-lg">
-                      <Target className="h-5 w-5 text-green-600" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium">Completed</p>
-                      <p className="text-2xl font-bold text-green-600">{completedSessions}</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="border-blue-200">
-                <CardContent className="p-4">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-blue-100 rounded-lg">
-                      <Clock className="h-5 w-5 text-blue-600" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium">Upcoming</p>
-                      <p className="text-2xl font-bold text-blue-600">{upcomingSessions}</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-
-          {/* Navigation Menu */}
-          <div className="space-y-2">
-            <h3 className="text-lg font-semibold">Coachee Information</h3>
-            <div className="space-y-1">
-              {navigationSections.map((section) => (
-                <Button
-                  key={section.id}
-                  variant={activeTab === section.id ? "default" : "ghost"}
-                  className="w-full justify-start h-auto p-3 text-left"
-                  onClick={() => setActiveTab(section.id)}
-                >
-                  <div className="flex items-start gap-3">
-                    <section.icon className="h-5 w-5 mt-0.5 shrink-0" />
-                    <div>
-                      <div className="font-medium">{section.label}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {section.description}
-                      </div>
-                    </div>
-                  </div>
-                </Button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Main Content Area */}
-        <div className="flex-1 min-w-0">
-          <Card className="h-full">
-            <CardContent className="p-6">
-              {activeTab === "overview" && (
-                <CoacheeDetails
-                  coachId={coachId}
-                  selectedLearnerId={selectedLearnerId}
-                />
-              )}
-
-              {activeTab === "sessions" && (
+          <TabsContent value="sessions">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Calendar className="h-5 w-5" />
+                  Sessions
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-6">
                 <CoacheeSessionsList
                   coachId={coachId}
                   sessions={filteredSessions}
@@ -447,22 +347,167 @@ const CoacheeDetailedView = ({
                   error={assignmentsError}
                   selectedLearnerId={selectedLearnerId}
                 />
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="notes">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <FileText className="h-5 w-5" />
+                  Notes & Actions
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-6">
+                <NotesAndActions learnerId={selectedLearnerId} />
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="courses">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <BookOpen className="h-5 w-5" />
+                  Assigned Courses
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-6">
+                <CourseCards learnerId={selectedLearnerId} />
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="assessments">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <ClipboardList className="h-5 w-5" />
+                  Assessments
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-6">
+                <AssessmentsAssignedToCoachees learnerId={selectedLearnerId} />
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="reports">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <FolderOpen className="h-5 w-5" />
+                  Report Library
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-6">
+                <AssessmentReports learnerId={selectedLearnerId} />
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </div>
+
+      {/* Desktop Layout */}
+      <div className="hidden lg:grid grid-cols-1 lg:grid-cols-4 gap-8">
+        {/* Left Sidebar Navigation */}
+        <div className="lg:col-span-1">
+          <Card className="sticky top-6">
+            <CardHeader>
+              <CardTitle className="text-lg">Coachee Information</CardTitle>
+            </CardHeader>
+            <CardContent className="p-4">
+              <div className="space-y-2">
+                {navigationSections.map((section) => {
+                  const IconComponent = section.icon;
+                  return (
+                    <Button
+                      key={section.id}
+                      variant={activeTab === section.id ? "default" : "ghost"}
+                      className="w-full justify-start h-auto p-4 text-left"
+                      onClick={() => setActiveTab(section.id)}
+                    >
+                      <div className="flex items-center gap-3">
+                        <IconComponent className="h-5 w-5 shrink-0" />
+                        <div>
+                          <div className="font-medium">{section.label}</div>
+                          <div className="text-xs text-muted-foreground mt-1">
+                            {section.description}
+                          </div>
+                        </div>
+                      </div>
+                    </Button>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Main Content Area */}
+        <div className="lg:col-span-3">
+          <Card className="min-h-[600px]">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                {(() => {
+                  const section = navigationSections.find(s => s.id === activeTab);
+                  if (!section) return null;
+                  const IconComponent = section.icon;
+                  return (
+                    <>
+                      <IconComponent className="h-5 w-5" />
+                      {section.label}
+                    </>
+                  );
+                })()}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-8">
+              {activeTab === "overview" && (
+                <div className="space-y-6">
+                  <CoacheeDetails
+                    coachId={coachId}
+                    selectedLearnerId={selectedLearnerId}
+                  />
+                </div>
+              )}
+
+              {activeTab === "sessions" && (
+                <div className="space-y-6">
+                  <CoacheeSessionsList
+                    coachId={coachId}
+                    sessions={filteredSessions}
+                    assignments={assignments?.filter(a => a.learnerId === selectedLearnerId)}
+                    isLoading={assignmentsLoading}
+                    error={assignmentsError}
+                    selectedLearnerId={selectedLearnerId}
+                  />
+                </div>
               )}
 
               {activeTab === "notes" && (
-                <NotesAndActions learnerId={selectedLearnerId} />
+                <div className="space-y-6">
+                  <NotesAndActions learnerId={selectedLearnerId} />
+                </div>
               )}
 
               {activeTab === "courses" && (
-                <CourseCards learnerId={selectedLearnerId} />
+                <div className="space-y-6">
+                  <CourseCards learnerId={selectedLearnerId} />
+                </div>
               )}
 
               {activeTab === "assessments" && (
-                <AssessmentsAssignedToCoachees learnerId={selectedLearnerId} />
+                <div className="space-y-6">
+                  <AssessmentsAssignedToCoachees learnerId={selectedLearnerId} />
+                </div>
               )}
 
               {activeTab === "reports" && (
-                <AssessmentReports learnerId={selectedLearnerId} />
+                <div className="space-y-6">
+                  <AssessmentReports learnerId={selectedLearnerId} />
+                </div>
               )}
             </CardContent>
           </Card>
