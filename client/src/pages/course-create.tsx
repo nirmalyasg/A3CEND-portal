@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -371,7 +371,7 @@ export default function CourseCreatePage(props: any) {
     : [];
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="container p-6 max-w-5xl">
         <div className="flex items-center mb-6">
           <Button
@@ -894,6 +894,6 @@ export default function CourseCreatePage(props: any) {
           </form>
         </Form>
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

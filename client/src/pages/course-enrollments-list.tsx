@@ -3,7 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -106,17 +106,17 @@ export default function CourseEnrollmentsList() {
 
   if (isLoading) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="flex justify-center items-center min-h-[50vh]">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   if (!courseData) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="p-6">
           <Button
             variant="ghost"
@@ -130,12 +130,12 @@ export default function CourseEnrollmentsList() {
             <p className="text-muted-foreground">Course not found</p>
           </div>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="p-6">
         <div className="flex justify-between items-center mb-6">
           <Button
@@ -274,6 +274,6 @@ export default function CourseEnrollmentsList() {
           )}
         </div>
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

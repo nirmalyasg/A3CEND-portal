@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { EmployeeCohort } from "@shared/schema";
 import { Loader2, Plus } from "lucide-react";
 import {
@@ -133,16 +133,16 @@ export default function EmployeeCohortsPage() {
 
   if (cohortsLoading) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="flex h-[calc(100vh-4rem)] items-center justify-center">
           <Loader2 className="h-8 w-8 animate-spin" />
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="container mx-auto py-6 space-y-6">
         <Card>
           <CardHeader>
@@ -248,6 +248,6 @@ export default function EmployeeCohortsPage() {
           </CardContent>
         </Card>
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

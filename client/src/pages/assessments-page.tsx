@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import {
   Assessment,
@@ -136,9 +136,9 @@ function formatDate(dateString: string | null) {
 
 export default function AssessmentsPage() {
   return (
-    <DashboardLayout initialActiveSection="assessments">
+    <ModernDashboardLayout initialActiveSection="assessments">
       <AssessmentsList />
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }
 

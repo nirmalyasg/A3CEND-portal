@@ -1,5 +1,5 @@
 import { useState } from "react";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { LearningPath } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
@@ -92,19 +92,19 @@ export default function LearningPathsPage() {
 
   if (isLoading) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="container mx-auto py-8">
           <div className="flex justify-center items-center min-h-[400px]">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   if (error) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="container mx-auto py-8">
           <div className="text-center">
             <h1 className="text-2xl font-bold text-red-500">Error Loading Learning Paths</h1>
@@ -116,12 +116,12 @@ export default function LearningPathsPage() {
             </Button>
           </div>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="container mx-auto py-8">
         <div className="flex justify-between items-center mb-6">
           <div>
@@ -245,6 +245,6 @@ export default function LearningPathsPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

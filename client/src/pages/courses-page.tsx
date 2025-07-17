@@ -1,5 +1,5 @@
 import { useState } from "react";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Course } from "@shared/schema";
 import {
@@ -39,9 +39,9 @@ import { apiRequest } from "@/lib/queryClient";
 
 export default function CoursesPage() {
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <CourseCards />
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }
 

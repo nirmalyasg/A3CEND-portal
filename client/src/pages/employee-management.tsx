@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import {
   Coach,
   CoachCohort,
@@ -379,16 +379,16 @@ export default function EmployeeManagementPage() {
 
   if (employeesLoading || skillsLoading || cohortsLoading) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="flex h-screen items-center justify-center">
           <Loader2 className="h-8 w-8 animate-spin" />
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="container mx-auto py-6 space-y-6">
         <Card>
           <CardHeader>
@@ -583,6 +583,6 @@ export default function EmployeeManagementPage() {
           </CardContent>
         </Card>
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }
