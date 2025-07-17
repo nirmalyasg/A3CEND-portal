@@ -101,6 +101,8 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AddActionNoteButton } from "@/pages/coaching/notes-and-actions";
 import { Separator } from "@/components/ui/separator";
+import NotesPage from "@/pages/coaching/notes";
+import ActionsPage from "@/pages/coaching/actions";
 
 // Define coach-learner assignment interface for type checking
 interface CoachLearnerAssignment {
@@ -445,6 +447,16 @@ export const createCoachNavSections = (
           label: "Session Notes",
           icon: ClipboardListIcon,
           active: activeTab === "notes",
+        },
+        {
+          to: "/coach-dashboard?tab=actions",
+          onClick: (e) => {
+            if (e) e.preventDefault();
+            setTabFn("actions");
+          },
+          label: "Action Items",
+          icon: CheckCircle,
+          active: activeTab === "actions",
         },
       ],
     },
@@ -6343,11 +6355,11 @@ export default function CoachDashboard() {
         )}
 
         {activeTab === "notes" && (
-          <NotesTab
-            sessionNotes={sessionNotes}
-            toggleActionCompleteMutation={toggleActionCompleteMutation}
-            assignedLearners={assignedLearners}
-          />
+          <NotesPage />
+        )}
+
+        {activeTab === "actions" && (
+          <ActionsPage />
         )}
         {activeTab === "avatar" && (
           <>

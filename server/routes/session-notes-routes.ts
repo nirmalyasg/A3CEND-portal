@@ -1132,4 +1132,114 @@ export function registerSessionNotesRoutes(app: Express) {
       }
     },
   );
+
+  // Get all notes for a coach (direct endpoint for new Notes and Actions pages)
+  app.get("/api/direct-notes", async (req: Request, res: Response) => {
+    try {
+      // @ts-ignore - User is added by authentication middleware
+      if (!req.user) {
+        return res
+          .status(401)
+          .json({ success: false, message: "Unauthorized" });
+      }
+
+      // Get all notes for sessions where this user is the coach
+      const result = await db.execute(sql`
+        SELECT 
+          sn.id,
+          sn.goal_id as "goalId",
+          sn.session_id as "sessionId",
+          sn.author_id as "authorId",
+          sn.content,
+          sn.note_type as "noteType",
+          sn.progress_stage as "progressStage",
+          sn.timestamp,
+          sn.is_private as "isPrivate",
+          CASE WHEN sn.note_type = 'action_item' THEN true ELSE false END as "isAction",
+          sn.action_due_date as "actionDueDate",
+          sn.resource_link as "resourceLink",
+          sn.action_assignee as "actionAssignee",
+          sn.action_completed as "actionCompleted",
+          sn.session_structure as "sessionStructure",
+          sn.created_at as "createdAt",
+          sn.updated_at as "updatedAt",
+          sn.template_id as "templateId",
+          sn.template_data as "templateData",
+          u.id as "author_id",
+          u.display_name as "author_displayName",
+          u.profile_image as "author_profileImage",
+          g.id as "developmentGoalId",
+          g.title as "goalTitle",
+          g.description as "goalDescription",
+          cs.topic as "sessionTopic",
+          cs.scheduled_at as "sessionScheduledAt"
+        FROM session_notes sn
+        LEFT JOIN users u ON sn.author_id = u.id
+        LEFT JOIN development_goals g ON sn.goal_id = g.id
+        LEFT JOIN coaching_sessions cs ON sn.session_id = cs.id
+        LEFT JOIN coaches c ON cs.coach_id = c.id
+        WHERE c.user_id = ${req.user.id}
+        ORDER BY sn.created_at DESC
+      `);
+
+      // Format notes with proper structure
+      const notes = result.rows.map((row) => {
+        // Determine if it's an action based on noteType
+        const isAction = row.noteType === "action_item" || row.isAction;
+
+        return {
+          id: row.id,
+          goalId: row.goalId,
+          sessionId: row.sessionId,
+          authorId: row.authorId,
+          content: row.content,
+          noteType: row.noteType || "note",
+          progressStage: row.progressStage || 1,
+          timestamp: row.timestamp,
+          isPrivate: row.isPrivate,
+          isAction: isAction,
+          actionDueDate: row.actionDueDate,
+          resourceLink: row.resourceLink,
+          actionAssignee: row.actionAssignee,
+          actionCompleted: row.actionCompleted || false,
+          sessionStructure: row.sessionStructure,
+          createdAt: row.createdAt,
+          updatedAt: row.updatedAt,
+          templateId: row.templateId,
+          templateData: row.templateData,
+          author: {
+            id: row.author_id,
+            displayName: row.author_displayName,
+            profileImage: row.author_profileImage,
+          },
+          goal: row.goalId
+            ? {
+                id: row.developmentGoalId,
+                title: row.goalTitle,
+                description: row.goalDescription,
+              }
+            : null,
+          session: row.sessionId
+            ? {
+                id: row.sessionId,
+                topic: row.sessionTopic,
+                scheduledAt: row.sessionScheduledAt,
+              }
+            : null,
+        };
+      });
+
+      return res.json({
+        success: true,
+        data: notes,
+      });
+    } catch (error) {
+      console.error("Error fetching direct notes:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch notes",
+        error: (error as Error).message,
+      });
+    }
+  });
 }

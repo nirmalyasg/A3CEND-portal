@@ -98,6 +98,13 @@ The system follows a modern full-stack JavaScript architecture with:
 
 ## Changelog
 
+- July 17, 2025. Successfully restructured notes and actions into separate dedicated pages
+  - Created separate NotesPage and ActionsPage components replacing combined tabbed interface
+  - Updated coach navigation to include "Notes & Actions" section with separate "Session Notes" and "Action Items" sub-items
+  - Added /api/direct-notes endpoint for fetching all coach notes and actions in a single request
+  - Enhanced template functionality with proper tab state management and automatic switching
+  - Improved note template selector with proper state reset when dialog closes
+  - Separated action items and session notes into distinct user experiences for better usability
 - July 16, 2025. Successfully reorganized coach dashboard navigation with new Learning menu structure
   - Added new "Learning" menu section with Assessments and Content as sub-items
   - Consolidated existing navigation items into logical groupings for cleaner organization
