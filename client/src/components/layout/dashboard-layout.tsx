@@ -256,7 +256,10 @@ const getNavigationConfig = (user: any) => {
     id: "notes",
     label: "Notes & Actions",
     icon: FileText,
-    items: [{ to: "/notes", label: "My Notes", icon: FileText }],
+    items: [
+      { to: "/coach-dashboard?tab=notes", label: "Session Notes", icon: FileText },
+      { to: "/coach-dashboard?tab=actions", label: "Action Items", icon: Target },
+    ],
   });
 
   const sessionsSection: NavSection = {
