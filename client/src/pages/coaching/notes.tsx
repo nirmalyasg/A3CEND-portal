@@ -75,14 +75,16 @@ export default function NotesPage() {
 
   const { data: notesData, isLoading, refetch } = useQuery({
     queryKey: ['/api/direct-notes'],
-    queryFn: async () => {
-      const response = await fetch('/api/direct-notes');
-      if (!response.ok) throw new Error('Failed to fetch notes');
-      return response.json();
-    },
+    // Use the default query function from queryClient.ts which includes proper error handling
   });
 
   const allNotes = notesData?.data || [];
+  
+  // Debug logging
+  console.log('All notes data:', notesData);
+  console.log('Loading all notes:', isLoading);
+  console.log('User ID:', user?.id);
+  
   const sessionNotes = allNotes.filter((note: any) => 
     note.noteType !== 'action_item' && !note.isAction
   );

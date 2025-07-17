@@ -133,6 +133,12 @@ function provideDefaultResponse(endpoint: string): any {
     console.warn(`Returning fallback empty focus areas array for ${endpoint}`);
     return { success: true, data: [] };
   }
+  
+  // Direct notes (session notes)
+  if (endpoint.includes('/api/direct-notes')) {
+    console.warn(`Returning fallback empty direct notes array for ${endpoint}`);
+    return { success: true, data: [] };
+  }
 
   // If no specific fallback is defined, throw the error
   throw new Error(`Failed to fetch data from ${endpoint}`);
