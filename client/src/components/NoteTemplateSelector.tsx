@@ -66,6 +66,7 @@ export const NoteTemplateSelector: React.FC<NoteTemplateSelectorProps> = ({
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedTemplate, setSelectedTemplate] = useState<NoteTemplate | null>(null);
   const [filledData, setFilledData] = useState<any>({});
+  const [activeTab, setActiveTab] = useState('templates');
 
   const { data: templatesData, isLoading } = useQuery({
     queryKey: ['/api/note-templates'],
@@ -109,6 +110,7 @@ export const NoteTemplateSelector: React.FC<NoteTemplateSelectorProps> = ({
   const handleTemplateSelect = (template: NoteTemplate) => {
     setSelectedTemplate(template);
     setFilledData({});
+    setActiveTab('fill'); // Automatically switch to fill tab when template is selected
   };
 
   const handleFieldChange = (fieldId: string, value: any) => {
@@ -131,6 +133,7 @@ export const NoteTemplateSelector: React.FC<NoteTemplateSelectorProps> = ({
       setIsOpen(false);
       setSelectedTemplate(null);
       setFilledData({});
+      setActiveTab('templates'); // Reset to templates tab
     } catch (error) {
       console.error('Error tracking template usage:', error);
       // Still use the template even if tracking fails
@@ -138,6 +141,7 @@ export const NoteTemplateSelector: React.FC<NoteTemplateSelectorProps> = ({
       setIsOpen(false);
       setSelectedTemplate(null);
       setFilledData({});
+      setActiveTab('templates'); // Reset to templates tab
     }
   };
 
@@ -224,8 +228,20 @@ export const NoteTemplateSelector: React.FC<NoteTemplateSelectorProps> = ({
     return null;
   };
 
+  // Reset state when dialog closes
+  const handleDialogClose = (open: boolean) => {
+    if (!open) {
+      setSelectedTemplate(null);
+      setFilledData({});
+      setActiveTab('templates');
+      setSearchTerm('');
+      setSelectedCategory('all');
+    }
+    setIsOpen(open);
+  };
+
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog open={isOpen} onOpenChange={handleDialogClose}>
       <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
@@ -235,7 +251,7 @@ export const NoteTemplateSelector: React.FC<NoteTemplateSelectorProps> = ({
         </DialogHeader>
         
         <div className="flex-1 overflow-hidden">
-          <Tabs defaultValue="templates" className="h-full">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="h-full">
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="templates">Browse Templates</TabsTrigger>
               <TabsTrigger value="fill" disabled={!selectedTemplate}>
@@ -373,6 +389,7 @@ export const NoteTemplateSelector: React.FC<NoteTemplateSelectorProps> = ({
                       onClick={() => {
                         setSelectedTemplate(null);
                         setFilledData({});
+                        setActiveTab('templates');
                       }}
                     >
                       Back
