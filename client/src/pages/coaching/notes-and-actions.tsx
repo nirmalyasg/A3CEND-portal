@@ -142,9 +142,9 @@ export interface SessionWithGoals extends SessionNote {
 
 export default function NotesAndActionsPage() {
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <ModernNotesAndActions />
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }
 

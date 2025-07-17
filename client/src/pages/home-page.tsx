@@ -1,4 +1,4 @@
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
@@ -292,11 +292,11 @@ export default function HomePage() {
 
   if (isLoading) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="p-6">
           <LoadingSkeleton />
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
@@ -305,7 +305,7 @@ export default function HomePage() {
     const adminNavSections = getAdminNavigationSections();
     
     return (
-      <DashboardLayout navSections={adminNavSections} initialActiveSection="learning">
+      <ModernDashboardLayout navSections={adminNavSections} initialActiveSection="learning">
         <div className="p-6 space-y-6">
           {/* Header */}
           <div>
@@ -404,13 +404,13 @@ export default function HomePage() {
             </Card>
           </div>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   // Regular user view
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="p-6 space-y-6">
         {/* Welcome Card */}
         <Card className="bg-gradient-to-br from-primary/20 via-primary/5 to-background border-0 shadow-md overflow-hidden relative">
@@ -976,6 +976,6 @@ export default function HomePage() {
           </Card>
         </div>
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

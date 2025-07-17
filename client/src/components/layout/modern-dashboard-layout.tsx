@@ -729,6 +729,16 @@ export default function ModernDashboardLayout({
         />
       </div>
 
+      {/* Secondary Navigation (Left Sidebar - Always visible when section has items) */}
+      {currentSection?.items && currentSection.items.length > 0 && (
+        <div className="hidden lg:flex">
+          <SecondaryNavigation
+            currentSection={currentSection}
+            isCollapsed={isPrimaryCollapsed}
+          />
+        </div>
+      )}
+
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Header */}
@@ -770,21 +780,13 @@ export default function ModernDashboardLayout({
         </header>
 
         {/* Content Area */}
-        <div className="flex-1 flex">
+        <div className="flex-1">
           {/* Main Content */}
-          <main className="flex-1 p-6 overflow-auto">
+          <main className="h-full p-6 overflow-auto">
             <div className="max-w-7xl mx-auto">
               {children}
             </div>
           </main>
-
-          {/* Secondary Navigation (Right Sidebar) */}
-          <div className="hidden xl:flex">
-            <SecondaryNavigation
-              currentSection={currentSection}
-              isCollapsed={isPrimaryCollapsed}
-            />
-          </div>
         </div>
       </div>
     </div>

@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import {
   BarChart4,
   Book,
@@ -239,7 +239,7 @@ export default function AdminDashboard() {
   // Add a loading indicator while metrics are loading
   if (isLoadingMetrics) {
     return (
-      <DashboardLayout navSections={[]} initialActiveSection="learning">
+      <ModernDashboardLayout navSections={[]} initialActiveSection="learning">
         <div className="space-y-6 p-6">
           <div className="flex justify-between items-center">
             <h1 className="text-2xl font-bold tracking-tight">
@@ -279,7 +279,7 @@ export default function AdminDashboard() {
             Loading dashboard metrics...
           </p>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
@@ -429,7 +429,7 @@ export default function AdminDashboard() {
   ];
 
   return (
-    <DashboardLayout
+    <ModernDashboardLayout
       navSections={adminNavSections}
       initialActiveSection="learning"
     >
@@ -807,6 +807,6 @@ export default function AdminDashboard() {
       </div>
 
       {user?.userType === "admin" && <AvatarSimulatorDashboard />}
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }
