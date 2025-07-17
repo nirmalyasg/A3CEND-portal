@@ -1287,67 +1287,143 @@ export default function CoachDashboard() {
   // Create summary cards for dashboard view
   const DashboardSummary = () => {
     return (
-      <div className="grid gap-6 md:grid-cols-3">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-lg font-medium flex items-center gap-2">
-              <CalendarIcon className="h-5 w-5 text-primary" />
-              Upcoming Sessions
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold">{upcomingSessions?.length || 0}</div>
-            <p className="text-sm text-muted-foreground mt-1">Scheduled coaching sessions</p>
-          </CardContent>
-          <CardFooter>
-            <Button variant="outline" size="sm" className="w-full" asChild>
-              <Link to="/coaching/sessions">View All Sessions</Link>
-            </Button>
-          </CardFooter>
-        </Card>
-        
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-lg font-medium flex items-center gap-2">
-              <ClipboardListIcon className="h-5 w-5 text-primary" />
-              Action Items
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold">
-              {sessionNotes?.filter(note => (note.noteType === 'action_item' || note.isAction) && !note.actionCompleted).length || 0}
+      <div className="space-y-8">
+        {/* Welcome Section */}
+        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-6">
+          <div className="flex items-center gap-4">
+            <Avatar className="h-16 w-16">
+              <AvatarImage src={coachProfile?.profileImage} />
+              <AvatarFallback className="bg-[#fa6793] text-white text-xl">
+                {coachProfile?.name?.split(' ').map(n => n[0]).join('') || 'C'}
+              </AvatarFallback>
+            </Avatar>
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">
+                Welcome, {coachProfile?.name || user?.firstName}
+              </h1>
+              <p className="text-gray-600 mt-1">
+                Here's an overview of your coaching activities
+              </p>
             </div>
-            <p className="text-sm text-muted-foreground mt-1">Pending action items</p>
-          </CardContent>
-          <CardFooter>
-            <Button variant="outline" size="sm" className="w-full" asChild>
-              <Link to="/coaching/notes-and-actions">View Actions</Link>
-            </Button>
-          </CardFooter>
-        </Card>
-        
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-lg font-medium flex items-center gap-2">
-              <CalendarDays className="h-5 w-5 text-primary" />
-              Availability
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold">
-              {coachProfile?.availability?.availabilitySlots?.filter(slot => 
-                new Date(`${slot.date}T${slot.endTime}`) > new Date() && 
-                slot.status === 'available'
-              ).length || 0}
-            </div>
-            <p className="text-sm text-muted-foreground mt-1">Available time slots</p>
-          </CardContent>
-          <CardFooter>
-            <Button variant="outline" size="sm" className="w-full" onClick={() => setActiveTab('availability')}>
-              Manage Availability
-            </Button>
-          </CardFooter>
-        </Card>
+          </div>
+        </div>
+
+        {/* Stats Cards */}
+        <div className="grid gap-6 md:grid-cols-3">
+          <Card className="hover:shadow-md transition-shadow border-l-4 border-l-blue-500">
+            <CardContent className="p-6">
+              <div className="flex items-center gap-4">
+                <div className="p-3 bg-blue-100 rounded-lg">
+                  <CalendarIcon className="h-6 w-6 text-blue-600" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-gray-600">Upcoming Sessions</p>
+                  <p className="text-2xl font-bold text-gray-900">{upcomingSessions?.length || 0}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          
+          <Card className="hover:shadow-md transition-shadow border-l-4 border-l-orange-500">
+            <CardContent className="p-6">
+              <div className="flex items-center gap-4">
+                <div className="p-3 bg-orange-100 rounded-lg">
+                  <ClipboardListIcon className="h-6 w-6 text-orange-600" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-gray-600">Action Items</p>
+                  <p className="text-2xl font-bold text-gray-900">
+                    {sessionNotes?.filter(note => (note.noteType === 'action_item' || note.isAction) && !note.actionCompleted).length || 0}
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          
+          <Card className="hover:shadow-md transition-shadow border-l-4 border-l-green-500">
+            <CardContent className="p-6">
+              <div className="flex items-center gap-4">
+                <div className="p-3 bg-green-100 rounded-lg">
+                  <CalendarDays className="h-6 w-6 text-green-600" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-gray-600">Available Slots</p>
+                  <p className="text-2xl font-bold text-gray-900">
+                    {coachProfile?.availability?.availabilitySlots?.filter(slot => 
+                      new Date(`${slot.date}T${slot.endTime}`) > new Date() && 
+                      slot.status === 'available'
+                    ).length || 0}
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Quick Actions */}
+        <div className="bg-white rounded-lg border p-6">
+          <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+            <Target className="h-5 w-5 text-[#fa6793]" />
+            Quick Actions
+          </h3>
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <Card className="hover:shadow-md transition-shadow cursor-pointer" onClick={() => setActiveTab('coachees')}>
+              <CardContent className="p-4">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-teal-100 rounded-lg">
+                    <UserPlus className="h-5 w-5 text-teal-600" />
+                  </div>
+                  <div>
+                    <p className="font-medium text-gray-900">Invite Learner</p>
+                    <p className="text-sm text-gray-600">Invite to your coaching sessions</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="hover:shadow-md transition-shadow cursor-pointer" onClick={() => setActiveTab('availability')}>
+              <CardContent className="p-4">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-purple-100 rounded-lg">
+                    <Calendar className="h-5 w-5 text-purple-600" />
+                  </div>
+                  <div>
+                    <p className="font-medium text-gray-900">Manage Availability</p>
+                    <p className="text-sm text-gray-600">Update your coaching slots</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="hover:shadow-md transition-shadow cursor-pointer" onClick={() => setActiveTab('sessions')}>
+              <CardContent className="p-4">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-blue-100 rounded-lg">
+                    <Video className="h-5 w-5 text-blue-600" />
+                  </div>
+                  <div>
+                    <p className="font-medium text-gray-900">View Sessions</p>
+                    <p className="text-sm text-gray-600">Manage upcoming sessions</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="hover:shadow-md transition-shadow cursor-pointer" onClick={() => setActiveTab('notes')}>
+              <CardContent className="p-4">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-green-100 rounded-lg">
+                    <FileText className="h-5 w-5 text-green-600" />
+                  </div>
+                  <div>
+                    <p className="font-medium text-gray-900">Notes & Actions</p>
+                    <p className="text-sm text-gray-600">Review session notes</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
       </div>
     );
   };
@@ -2420,15 +2496,12 @@ export default function CoachDashboard() {
         // Dashboard is the default view
         return (
           <div className="space-y-8">
-            <section>
-              <h2 className="text-2xl font-semibold mb-4">Overview</h2>
-              <DashboardSummary />
-            </section>
+            <DashboardSummary />
             
             <section>
-              <div className="flex justify-between items-center mb-4">
-                <h2 className="text-2xl font-semibold">Upcoming Sessions</h2>
-                <Button variant="outline" size="sm" onClick={() => setActiveTab('sessions')}>
+              <div className="flex justify-between items-center mb-6">
+                <h2 className="text-xl font-semibold text-gray-900">Upcoming Sessions</h2>
+                <Button variant="outline" size="sm" onClick={() => setActiveTab('sessions')} className="text-[#04aac4] border-[#04aac4] hover:bg-[#04aac4] hover:text-white">
                   View All
                 </Button>
               </div>
@@ -2436,42 +2509,54 @@ export default function CoachDashboard() {
               {sessionsLoading ? (
                 <div className="animate-pulse space-y-4">
                   {[1, 2].map(i => (
-                    <div key={i} className="h-16 bg-muted rounded"></div>
+                    <div key={i} className="h-20 bg-gray-200 rounded-lg"></div>
                   ))}
                 </div>
               ) : upcomingSessions && upcomingSessions.length > 0 ? (
                 <div className="space-y-4">
                   {upcomingSessions.slice(0, 3).map((session) => (
-                    <Card key={session.id} className="overflow-hidden">
-                      <div className="border-l-4 border-primary">
-                        <CardHeader className="p-4">
-                          <div className="flex justify-between">
-                            <CardTitle className="text-lg">{session.topic}</CardTitle>
-                            <Badge>{session.status}</Badge>
+                    <Card key={session.id} className="hover:shadow-md transition-shadow border-l-4 border-l-[#04aac4]">
+                      <CardContent className="p-6">
+                        <div className="flex justify-between items-start">
+                          <div className="flex-1">
+                            <div className="flex items-center justify-between mb-2">
+                              <h3 className="font-semibold text-gray-900 text-lg">{session.topic}</h3>
+                              <Badge className="bg-[#04aac4] text-white">{session.status}</Badge>
+                            </div>
+                            <div className="flex items-center gap-4 text-sm text-gray-600 mb-4">
+                              <div className="flex items-center gap-1">
+                                <Clock className="h-4 w-4" />
+                                {formatDate(session.scheduledAt)}
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <HourglassIcon className="h-4 w-4" />
+                                {session.duration} minutes
+                              </div>
+                            </div>
+                            <div className="flex gap-2">
+                              <Button variant="outline" size="sm" asChild>
+                                <Link to={`/coaching/sessions/${session.id}`}>View Details</Link>
+                              </Button>
+                              <Button size="sm" className="bg-[#fa6793] hover:bg-[#e85885] text-white" asChild>
+                                <Link to={`/coaching/sessions/${session.id}`}>Join Session</Link>
+                              </Button>
+                            </div>
                           </div>
-                          <CardDescription className="flex items-center gap-1 mt-1">
-                            <Clock className="h-3 w-3" />
-                            {formatDate(session.scheduledAt)} ({session.duration} minutes)
-                          </CardDescription>
-                        </CardHeader>
-                        <CardFooter className="p-4 pt-0 flex justify-end gap-2">
-                          <Button variant="outline" size="sm" asChild>
-                            <Link to={`/coaching/sessions/${session.id}`}>View Details</Link>
-                          </Button>
-                          <Button size="sm" asChild>
-                            <Link to={`/coaching/sessions/${session.id}`}>Join Session</Link>
-                          </Button>
-                        </CardFooter>
-                      </div>
+                        </div>
+                      </CardContent>
                     </Card>
                   ))}
                 </div>
               ) : (
-                <Card>
-                  <CardContent className="p-6">
+                <Card className="border-2 border-dashed border-gray-200">
+                  <CardContent className="p-8">
                     <div className="text-center">
-                      <p className="text-muted-foreground mb-4">No upcoming sessions scheduled</p>
-                      <Button variant="outline" asChild>
+                      <div className="mx-auto w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
+                        <CalendarIcon className="h-8 w-8 text-gray-400" />
+                      </div>
+                      <h3 className="text-lg font-medium text-gray-900 mb-2">No upcoming sessions</h3>
+                      <p className="text-gray-600 mb-4">You don't have any coaching sessions scheduled yet.</p>
+                      <Button variant="outline" asChild className="text-[#04aac4] border-[#04aac4] hover:bg-[#04aac4] hover:text-white">
                         <Link to="/coaching">Schedule a Session</Link>
                       </Button>
                     </div>
@@ -2546,17 +2631,18 @@ export default function CoachDashboard() {
       </div>
 
       <div className="container py-6 px-4 max-w-6xl">
-        <div className="flex justify-between items-center mb-6">
-          <h1 className="text-3xl font-bold">
-            {activeTab === 'dashboard' && 'Coach Dashboard'}
-            {activeTab === 'profile' && 'My Profile'}
-            {activeTab === 'learners' && 'My Coachees'}
-            {activeTab === 'sessions' && 'Coaching Sessions'}
-            {activeTab === 'notes' && 'Session Notes & Actions'}
-            {activeTab === 'availability' && 'Manage Availability'}
-            {activeTab === 'avatar' && 'Results'}
-          </h1>
-        </div>
+        {activeTab !== 'dashboard' && (
+          <div className="flex justify-between items-center mb-6">
+            <h1 className="text-3xl font-bold">
+              {activeTab === 'profile' && 'My Profile'}
+              {activeTab === 'learners' && 'My Coachees'}
+              {activeTab === 'sessions' && 'Coaching Sessions'}
+              {activeTab === 'notes' && 'Session Notes & Actions'}
+              {activeTab === 'availability' && 'Manage Availability'}
+              {activeTab === 'avatar' && 'Results'}
+            </h1>
+          </div>
+        )}
         
         {/* Main content area */}
         <div>
