@@ -120,4 +120,85 @@ router.get("/notes", requireCoach, async (req, res) => {
   }
 });
 
+// POST endpoint for creating coach notes
+router.post("/notes", requireCoach, async (req, res) => {
+  try {
+    const userId = req.user!.id;
+    const coach = await storage.getCoachByUserId(userId);
+
+    if (!coach) {
+      return res.status(404).json({
+        success: false,
+        message: "Coach profile not found",
+      });
+    }
+
+    // Validate request body
+    const { content, noteType, isPrivate, sessionId, goalId, coacheeId } = req.body;
+
+    if (!content || !content.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Note content is required",
+      });
+    }
+
+    // Insert the note into the database
+    const result = await db.execute(sql`
+      INSERT INTO session_notes (
+        author_id,
+        content,
+        note_type,
+        is_private,
+        session_id,
+        goal_id,
+        learner_id,
+        timestamp,
+        created_at,
+        updated_at
+      ) VALUES (
+        ${userId},
+        ${content},
+        ${noteType || 'note'},
+        ${isPrivate || false},
+        ${sessionId || null},
+        ${goalId || null},
+        ${coacheeId || null},
+        ${new Date().toISOString()},
+        ${new Date().toISOString()},
+        ${new Date().toISOString()}
+      )
+      RETURNING *
+    `);
+
+    const createdNote = result.rows[0];
+
+    return res.status(201).json({
+      success: true,
+      data: {
+        id: createdNote.id,
+        content: createdNote.content,
+        noteType: createdNote.note_type,
+        isPrivate: createdNote.is_private,
+        sessionId: createdNote.session_id,
+        goalId: createdNote.goal_id,
+        coacheeId: createdNote.learner_id,
+        timestamp: createdNote.timestamp,
+        createdAt: createdNote.created_at,
+        author: {
+          id: userId,
+          displayName: req.user!.displayName || req.user!.email,
+        },
+      },
+    });
+  } catch (error) {
+    console.error("[Coach Notes] Error creating note:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error while creating note",
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+});
+
 export default router;

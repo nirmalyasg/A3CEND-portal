@@ -29,6 +29,7 @@ import {
   Check,
   Save,
   ClipboardList,
+  X,
 } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
@@ -247,16 +248,19 @@ const NotePanel: React.FC<NotePanelProps> = ({
   const handleTemplateSelect = (template: any, templateData: any) => {
     let noteContent = '';
     
-    if (template.templateType === 'structured' && templateData.sections) {
+    if (template.templateType === 'structured' && template.content.sections) {
       // Format structured template data
-      noteContent = templateData.sections
-        .map((section: any) => `${section.title}:\n${section.value || ''}\n`)
+      noteContent = template.content.sections
+        .map((section: any) => {
+          const value = templateData[section.id] || '';
+          return `${section.title}:\n${value}\n`;
+        })
         .join('\n');
-    } else if (template.templateType === 'checklist' && templateData.checklistItems) {
+    } else if (template.templateType === 'checklist' && template.content.checklistItems) {
       // Format checklist template data
-      noteContent = templateData.checklistItems
+      noteContent = template.content.checklistItems
         .map((item: any) => {
-          const checked = item.checked;
+          const checked = templateData[item.id] !== undefined ? templateData[item.id] : item.checked;
           return `${checked ? '☑' : '☐'} ${item.text}`;
         })
         .join('\n');
@@ -355,6 +359,25 @@ const NotePanel: React.FC<NotePanelProps> = ({
                   onSelectResource={(resource) => setSelectedResource(resource)}
                   selectedResource={selectedResource}
                 />
+                {selectedResource && (
+                  <div className="mt-2 p-3 bg-muted rounded-lg">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="font-medium text-sm">{selectedResource.title}</p>
+                        <p className="text-xs text-muted-foreground">
+                          From: {selectedResource.courseName}
+                        </p>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setSelectedResource(null)}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Template Button */}
