@@ -98,6 +98,17 @@ The system follows a modern full-stack JavaScript architecture with:
 
 ## Changelog
 
+- July 18, 2025. Successfully implemented coaching company coachee management capabilities
+  - Added coachee management tab to coaching company dashboard navigation
+  - Created comprehensive CoacheesManagement component with full CRUD operations
+  - Implemented backend API routes for coaching company coachee management (`/api/coaching-company/`)
+  - Added storage methods for coaching company coachee operations: `getCoachingCompanyCoachees`, `getCoachingCompanyEngagements`, `getAllUsers`, `getEngagementCoacheeById`
+  - Coaching companies can now add coachees to their engagements, assign roles, and manage coachee assignments
+  - Enhanced coaching company middleware to inherit admin capabilities for coachee management
+  - Added comprehensive coachee table with user details, engagement information, status tracking, and action buttons
+  - Implemented proper authentication middleware to ensure coaching companies can only manage their own coachees
+  - Added search functionality and filtering for coachee management interface
+  - Coaching companies now have full admin-level capabilities for managing coaches, coachees, and engagements
 - July 18, 2025. Successfully completed coaching company user type functionality with coach mapping
   - Fixed API endpoint query path in frontend to properly call `/api/coaching-companies/{id}/coaches`
   - Enhanced database query to join coaches table with company_coaches for complete coach information

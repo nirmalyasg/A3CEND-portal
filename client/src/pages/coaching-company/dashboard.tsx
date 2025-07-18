@@ -39,6 +39,7 @@ import CoachEngagementManagement from "@/pages/coach-engagement-management-simpl
 import EngagementsOnly from "@/components/engagement/engagements-only";
 import ClientsOnly from "@/components/engagement/clients-only";
 import InvoicesOnly from "@/components/engagement/invoices-only";
+import CoacheesManagement from "@/components/coaching-company/coachees-management";
 
 const inviteSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -121,6 +122,23 @@ export default function CoachingCompanyDashboard() {
           label: "Invitations",
           icon: Mail,
           active: activeTab === "invitations",
+        },
+      ],
+    },
+    {
+      id: "coachees",
+      label: "Coachees",
+      icon: UserPlus,
+      items: [
+        {
+          to: "/coaching-company/dashboard?tab=coachees",
+          onClick: (e: any) => {
+            e?.preventDefault();
+            handleTabChange("coachees");
+          },
+          label: "My Coachees",
+          icon: UserPlus,
+          active: activeTab === "coachees",
         },
       ],
     },
@@ -599,6 +617,8 @@ export default function CoachingCompanyDashboard() {
     </div>
   );
 
+  const renderCoacheesTab = () => <CoacheesManagement />;
+
   const renderEngagementsTab = () => <EngagementsOnly />;
 
   const renderClientsTab = () => <ClientsOnly />;
@@ -612,6 +632,8 @@ export default function CoachingCompanyDashboard() {
         return renderCoachesTab();
       case 'invitations':
         return renderInvitationsTab();
+      case 'coachees':
+        return renderCoacheesTab();
       case 'engagements':
         return renderEngagementsTab();
       case 'clients':
@@ -632,6 +654,7 @@ export default function CoachingCompanyDashboard() {
         {activeTab === 'overview' && renderOverviewTab()}
         {activeTab === 'coaches' && renderCoachesTab()}
         {activeTab === 'invitations' && renderInvitationsTab()}
+        {activeTab === 'coachees' && renderCoacheesTab()}
         {activeTab === 'engagements' && renderEngagementsTab()}
         {activeTab === 'clients' && renderClientsTab()}
         {activeTab === 'invoices' && renderInvoicesTab()}

@@ -27,6 +27,7 @@ import { requireAdmin } from "./middleware/auth"
 import googleMSCalendarRouter from './routes/calendar-auth'
 import migrateCoachAvailabilityRouter from "./routes/migrate-coach-availability";
 import { registerNoteTemplateRoutes } from "./routes/note-templates";
+import coachingCompanyManagementRouter from "./routes/coaching-company-management";
 const app = express();
 
 // Basic middleware
@@ -118,6 +119,9 @@ app.use("/api/test", calendarTestRouter);
 // Add assessment-360 debug routes
 app.use("/api/debug-360", assessment360DebugRouter);
 app.use("/api/avatar", avatarSimulator);
+
+// Add coaching company management routes
+app.use("/api/coaching-company", coachingCompanyManagementRouter);
 
 // Debug middleware to log session and auth state
 app.use((req, res, next) => {

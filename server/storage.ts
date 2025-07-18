@@ -270,6 +270,10 @@ export interface IStorage {
   getAllCoachingCompanies(): Promise<CoachingCompany[]>;
   updateCoachingCompany(id: number, data: Partial<CoachingCompany>): Promise<CoachingCompany>;
   deleteCoachingCompany(id: number): Promise<void>;
+  getCoachingCompanyCoachees(userId: number): Promise<any[]>;
+  getCoachingCompanyEngagements(userId: number): Promise<any[]>;
+  getAllUsers(): Promise<any[]>;
+  getEngagementCoacheeById(id: number): Promise<any | undefined>;
 
   // Company-Coach Relationships
   createCompanyCoach(relationship: Omit<CompanyCoach, "id">): Promise<CompanyCoach>;
@@ -3373,6 +3377,181 @@ GROUP BY u.id
 
   async deleteCoachingCompany(id: number): Promise<void> {
     await db.delete(coachingCompanies).where(eq(coachingCompanies.id, id));
+  }
+
+  async getCoachingCompanyCoachees(userId: number): Promise<any[]> {
+    // Get coaching company by userId
+    const company = await this.getCoachingCompanyByUserId(userId);
+    if (!company) {
+      return [];
+    }
+
+    // Get all engagements for coaches associated with this company
+    const result = await db
+      .select({
+        id: engagementCoachees.id,
+        engagementId: engagementCoachees.engagementId,
+        userId: engagementCoachees.userId,
+        role: engagementCoachees.role,
+        status: engagementCoachees.status,
+        joinedAt: engagementCoachees.joinedAt,
+        completedAt: engagementCoachees.completedAt,
+        notes: engagementCoachees.notes,
+        createdAt: engagementCoachees.createdAt,
+        updatedAt: engagementCoachees.updatedAt,
+        // User details
+        userDisplayName: users.displayName,
+        userEmail: users.email,
+        userUsername: users.username,
+        userProfileImage: users.profileImage,
+        // Engagement details
+        engagementTitle: engagements.title,
+        engagementType: engagements.type,
+        engagementStatus: engagements.status,
+      })
+      .from(engagementCoachees)
+      .innerJoin(users, eq(engagementCoachees.userId, users.id))
+      .innerJoin(engagements, eq(engagementCoachees.engagementId, engagements.id))
+      .innerJoin(coaches, eq(engagements.coachId, coaches.id))
+      .innerJoin(companyCoaches, eq(coaches.id, companyCoaches.coachId))
+      .where(eq(companyCoaches.companyId, company.id));
+
+    return result.map(row => ({
+      id: row.id,
+      engagementId: row.engagementId,
+      userId: row.userId,
+      role: row.role,
+      status: row.status,
+      joinedAt: row.joinedAt,
+      completedAt: row.completedAt,
+      notes: row.notes,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+      user: {
+        displayName: row.userDisplayName,
+        email: row.userEmail,
+        username: row.userUsername,
+        profileImage: row.userProfileImage,
+      },
+      engagement: {
+        title: row.engagementTitle,
+        type: row.engagementType,
+        status: row.engagementStatus,
+      },
+    }));
+  }
+
+  async getCoachingCompanyEngagements(userId: number): Promise<any[]> {
+    // Get coaching company by userId
+    const company = await this.getCoachingCompanyByUserId(userId);
+    if (!company) {
+      return [];
+    }
+
+    // Get all engagements for coaches associated with this company
+    const result = await db
+      .select({
+        id: engagements.id,
+        title: engagements.title,
+        description: engagements.description,
+        type: engagements.type,
+        status: engagements.status,
+        startDate: engagements.startDate,
+        endDate: engagements.endDate,
+        coachId: engagements.coachId,
+        // Coach details
+        coachName: coaches.name,
+        coachEmail: coaches.email,
+      })
+      .from(engagements)
+      .innerJoin(coaches, eq(engagements.coachId, coaches.id))
+      .innerJoin(companyCoaches, eq(coaches.id, companyCoaches.coachId))
+      .where(eq(companyCoaches.companyId, company.id));
+
+    return result.map(row => ({
+      id: row.id,
+      title: row.title,
+      description: row.description,
+      type: row.type,
+      status: row.status,
+      startDate: row.startDate,
+      endDate: row.endDate,
+      coachId: row.coachId,
+      coach: {
+        name: row.coachName,
+        email: row.coachEmail,
+      },
+    }));
+  }
+
+  async getAllUsers(): Promise<any[]> {
+    const result = await db
+      .select({
+        id: users.id,
+        username: users.username,
+        email: users.email,
+        displayName: users.displayName,
+        userType: users.userType,
+        profileImage: users.profileImage,
+        isActive: users.isActive,
+      })
+      .from(users)
+      .where(eq(users.isActive, true));
+
+    return result;
+  }
+
+  async getEngagementCoacheeById(id: number): Promise<any | undefined> {
+    const [coachee] = await db
+      .select({
+        id: engagementCoachees.id,
+        engagementId: engagementCoachees.engagementId,
+        userId: engagementCoachees.userId,
+        role: engagementCoachees.role,
+        status: engagementCoachees.status,
+        joinedAt: engagementCoachees.joinedAt,
+        completedAt: engagementCoachees.completedAt,
+        notes: engagementCoachees.notes,
+        createdAt: engagementCoachees.createdAt,
+        updatedAt: engagementCoachees.updatedAt,
+        // User details
+        userDisplayName: users.displayName,
+        userEmail: users.email,
+        userUsername: users.username,
+        // Engagement details
+        engagementTitle: engagements.title,
+        engagementType: engagements.type,
+      })
+      .from(engagementCoachees)
+      .innerJoin(users, eq(engagementCoachees.userId, users.id))
+      .innerJoin(engagements, eq(engagementCoachees.engagementId, engagements.id))
+      .where(eq(engagementCoachees.id, id));
+
+    if (!coachee) {
+      return undefined;
+    }
+
+    return {
+      id: coachee.id,
+      engagementId: coachee.engagementId,
+      userId: coachee.userId,
+      role: coachee.role,
+      status: coachee.status,
+      joinedAt: coachee.joinedAt,
+      completedAt: coachee.completedAt,
+      notes: coachee.notes,
+      createdAt: coachee.createdAt,
+      updatedAt: coachee.updatedAt,
+      user: {
+        displayName: coachee.userDisplayName,
+        email: coachee.userEmail,
+        username: coachee.userUsername,
+      },
+      engagement: {
+        title: coachee.engagementTitle,
+        type: coachee.engagementType,
+      },
+    };
   }
 
   // Company-Coach Relationships
