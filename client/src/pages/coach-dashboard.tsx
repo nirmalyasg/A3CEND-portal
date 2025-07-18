@@ -1930,7 +1930,7 @@ export default function CoachDashboard() {
     );
   };
 
-  // Notes tab component
+  // Notes tab component - Shows only notes content
   const NotesTab = () => {
     // Filter session notes to exclude action items
     const sessionNotesOnly = sessionNotes?.filter(note => note.noteType !== 'action_item' && !note.isAction) || [];
@@ -1951,88 +1951,41 @@ export default function CoachDashboard() {
             ))}
           </div>
         ) : sessionNotesOnly.length > 0 ? (
-          <Tabs defaultValue="all" className="w-full">
-            <TabsList className="grid grid-cols-2 mb-4">
-              <TabsTrigger value="all">All Notes</TabsTrigger>
-              <TabsTrigger value="key_points">Key Points</TabsTrigger>
-            </TabsList>
-            
-            <TabsContent value="all" className="space-y-4">
-              {sessionNotesOnly.map((note) => (
-                <Card key={note.id} className="overflow-hidden">
-                  <CardHeader className="p-4">
-                    <div className="flex justify-between items-start">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-2">
-                          {note.session && (
-                            <Badge variant="outline" className="font-normal">
-                              {note.session.topic || `Session ${note.sessionId}`}
-                            </Badge>
-                          )}
-                          {note.noteType === 'key_point' ? (
-                            <Badge variant="secondary">Key Point</Badge>
-                          ) : (
-                            <Badge variant="outline">Note</Badge>
-                          )}
-                        </div>
-                        <CardTitle className="text-base font-medium mb-2">
-                          {note.content.length > 150 ? note.content.substring(0, 150) + '...' : note.content}
-                        </CardTitle>
-                        <CardDescription className="flex items-center gap-4 text-xs">
-                          {note.session && note.session.scheduledAt && (
-                            <span>Session: {formatDate(note.session.scheduledAt)}</span>
-                          )}
-                          {note.author && (
-                            <span>By: {note.author.displayName}</span>
-                          )}
-                        </CardDescription>
-                      </div>
-                    </div>
-                  </CardHeader>
-                </Card>
-              ))}
-            </TabsContent>
-            
-            <TabsContent value="key_points" className="space-y-4">
-              {sessionNotesOnly.filter(note => note.noteType === 'key_point').length > 0 ? (
-                sessionNotesOnly
-                  .filter(note => note.noteType === 'key_point')
-                  .map((note) => (
-                    <Card key={note.id} className="overflow-hidden border-l-4 border-[#04aac4]">
-                      <CardHeader className="p-4">
-                        <div className="flex items-center gap-2 mb-2">
-                          {note.session && (
-                            <Badge variant="outline" className="font-normal">
-                              {note.session.topic || `Session ${note.sessionId}`}
-                            </Badge>
-                          )}
-                          <Badge variant="secondary" className="bg-[#04aac4] text-white">
-                            Key Point
+          <div className="space-y-4">
+            {sessionNotesOnly.map((note) => (
+              <Card key={note.id} className="overflow-hidden">
+                <CardHeader className="p-4">
+                  <div className="flex justify-between items-start">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-2">
+                        {note.session && (
+                          <Badge variant="outline" className="font-normal">
+                            {note.session.topic || `Session ${note.sessionId}`}
                           </Badge>
-                        </div>
-                        <CardTitle className="text-base font-medium mb-2">{note.content}</CardTitle>
-                        <CardDescription className="flex items-center gap-4 text-xs">
-                          {note.session && note.session.scheduledAt && (
-                            <span>Session: {formatDate(note.session.scheduledAt)}</span>
-                          )}
-                          {note.author && (
-                            <span>By: {note.author.displayName}</span>
-                          )}
-                        </CardDescription>
-                      </CardHeader>
-                    </Card>
-                  ))
-              ) : (
-                <Card>
-                  <CardContent className="p-6">
-                    <div className="text-center">
-                      <p className="text-muted-foreground">No key points found</p>
+                        )}
+                        {note.noteType === 'key_point' ? (
+                          <Badge variant="secondary">Key Point</Badge>
+                        ) : (
+                          <Badge variant="outline">Note</Badge>
+                        )}
+                      </div>
+                      <CardTitle className="text-base font-medium mb-2">
+                        {note.content.length > 150 ? note.content.substring(0, 150) + '...' : note.content}
+                      </CardTitle>
+                      <CardDescription className="flex items-center gap-4 text-xs">
+                        {note.session && note.session.scheduledAt && (
+                          <span>Session: {formatDate(note.session.scheduledAt)}</span>
+                        )}
+                        {note.author && (
+                          <span>By: {note.author.displayName}</span>
+                        )}
+                      </CardDescription>
                     </div>
-                  </CardContent>
-                </Card>
-              )}
-            </TabsContent>
-          </Tabs>
+                  </div>
+                </CardHeader>
+              </Card>
+            ))}
+          </div>
         ) : (
           <Card>
             <CardContent className="p-6">
