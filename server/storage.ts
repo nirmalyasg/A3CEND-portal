@@ -3381,11 +3381,33 @@ GROUP BY u.id
     return created;
   }
 
-  async getCompanyCoaches(companyId: number): Promise<CompanyCoach[]> {
-    return db
-      .select()
+  async getCompanyCoaches(companyId: number): Promise<any[]> {
+    const result = await db
+      .select({
+        id: companyCoaches.id,
+        companyId: companyCoaches.companyId,
+        coachId: companyCoaches.coachId,
+        invitedById: companyCoaches.invitedById,
+        status: companyCoaches.status,
+        invitedAt: companyCoaches.invitedAt,
+        respondedAt: companyCoaches.respondedAt,
+        createdAt: companyCoaches.createdAt,
+        // Coach details
+        coachName: coaches.name,
+        coachEmail: coaches.email,
+        coachBio: coaches.bio,
+        coachLocation: coaches.location,
+        coachExpertiseAreas: coaches.expertiseAreas,
+        coachLanguages: coaches.languages,
+        coachIsActive: coaches.isActive,
+        coachProfileImage: coaches.profileImage,
+        coachUserId: coaches.userId,
+      })
       .from(companyCoaches)
+      .leftJoin(coaches, eq(companyCoaches.coachId, coaches.id))
       .where(eq(companyCoaches.companyId, companyId));
+    
+    return result;
   }
 
   async getCoachCompanies(coachId: number): Promise<CompanyCoach[]> {

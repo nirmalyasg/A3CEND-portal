@@ -167,10 +167,16 @@ export default function CoachingCompanyDashboard() {
     queryKey: ['/api/coaching-companies/profile/me'],
   });
 
-  const { data: coaches, isLoading: coachesLoading } = useQuery({
+  const { data: coaches, isLoading: coachesLoading, error: coachesError } = useQuery({
     queryKey: ['/api/coaching-companies', company?.data?.id, 'coaches'],
     enabled: !!company?.data?.id,
   });
+
+  // Debug logging
+  console.log('Coaches query data:', coaches);
+  console.log('Coaches loading:', coachesLoading);
+  console.log('Coaches error:', coachesError);
+  console.log('Company data:', company?.data);
 
   const { data: invites, isLoading: invitesLoading } = useQuery({
     queryKey: ['/api/coaching-companies', company?.data?.id, 'invites'],
@@ -500,14 +506,22 @@ export default function CoachingCompanyDashboard() {
                         <Users className="h-5 w-5 text-blue-600" />
                       </div>
                       <div>
-                        <h4 className="font-semibold">{coach.name}</h4>
-                        <p className="text-sm text-gray-600">{coach.email}</p>
+                        <h4 className="font-semibold">{coach.coachName || coach.name}</h4>
+                        <p className="text-sm text-gray-600">{coach.coachEmail || coach.email}</p>
+                        {coach.coachLocation && (
+                          <p className="text-xs text-gray-500">{coach.coachLocation}</p>
+                        )}
                       </div>
                     </div>
                     <Badge className={getStatusColor(coach.status)}>
                       {coach.status}
                     </Badge>
                   </div>
+                  {coach.coachBio && (
+                    <div className="mt-4 p-3 bg-gray-50 rounded-lg">
+                      <p className="text-sm text-gray-700">{coach.coachBio}</p>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             ))
