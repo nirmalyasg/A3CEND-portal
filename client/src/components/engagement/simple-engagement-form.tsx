@@ -75,14 +75,14 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
   const { data: coachingCompany } = useQuery({
     queryKey: ['/api/coaching-companies/profile/me'],
     queryFn: () => apiRequest('/api/coaching-companies/profile/me'),
-    enabled: currentUser?.userType === 'coaching_company',
+    enabled: !!currentUser, // Always try to fetch if user is authenticated
   });
 
   // Fetch coaches for coaching companies
   const { data: companyCoaches } = useQuery({
-    queryKey: ['/api/coaching-companies', coachingCompany?.id, 'coaches'],
-    queryFn: () => apiRequest(`/api/coaching-companies/${coachingCompany?.id}/coaches`),
-    enabled: !!coachingCompany?.id,
+    queryKey: ['/api/coaching-companies', coachingCompany?.data?.id, 'coaches'],
+    queryFn: () => apiRequest(`/api/coaching-companies/${coachingCompany?.data?.id}/coaches`),
+    enabled: !!coachingCompany?.data?.id,
   });
 
   // Update isCoachingCompany state when user data is loaded
@@ -92,8 +92,8 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
     console.log('useEffect - All user keys:', currentUser ? Object.keys(currentUser) : 'No user');
     console.log('useEffect - coachingCompany data:', coachingCompany);
     
-    // If we have coaching company data, then this is a coaching company user
-    if (coachingCompany) {
+    // If we have coaching company data with success=true, then this is a coaching company user
+    if (coachingCompany?.data) {
       console.log('Setting isCoachingCompany to true - coaching company data found');
       setIsCoachingCompany(true);
     } else if (currentUser?.userType === 'coaching_company') {
@@ -110,6 +110,7 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
   console.log('Current render - currentUser:', currentUser);
   console.log('Current render - coachingCompany:', coachingCompany);
   console.log('Current render - companyCoaches:', companyCoaches);
+  console.log('Current render - coachingCompany?.data:', coachingCompany?.data);
 
   const form = useForm<EngagementFormData>({
     resolver: zodResolver(engagementFormSchema),
