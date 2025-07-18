@@ -98,6 +98,14 @@ The system follows a modern full-stack JavaScript architecture with:
 
 ## Changelog
 
+- July 18, 2025. Successfully fixed navigation bug and removed tabbed interface from Notes and Actions pages
+  - Identified issue where CoachModernNotesAndActions component was not properly handling conditional rendering props
+  - Modified ImprovedNotesInterface component to accept showOnlyNotes and showOnlyActions props for conditional content display
+  - Updated CoachModernNotesAndActions component to pass through props to ImprovedNotesInterface
+  - Fixed NotesPage and ActionsPage components to pass correct props (showOnlyNotes=true and showOnlyActions=true respectively)
+  - Removed internal tabbed interface so /coach-dashboard?tab=notes shows only notes content and /coach-dashboard?tab=actions shows only actions content
+  - Applied same fix to both coach dashboard tabs (NotesTab/ActionsTab) and separate coaching pages for consistency
+  - Navigation now works correctly but experiences minor initial redirection before settling on correct page
 - July 17, 2025. Successfully completed comprehensive UI/UX modernization with dual-sidebar navigation layout
   - Implemented modern dual-sidebar layout with both sidebars positioned on the left side
   - Primary sidebar remains collapsible while secondary sidebar stays visible when primary collapses
