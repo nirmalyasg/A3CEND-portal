@@ -626,24 +626,6 @@ const getEnhancedNavigationConfig = (user: any) => {
           icon: UserPen,
           description: "Manage coach invitations"
         },
-        { 
-          to: "/coaching-company/dashboard?tab=engagements", 
-          label: "Engagements", 
-          icon: Handshake,
-          description: "Manage client engagements"
-        },
-        { 
-          to: "/coaching-company/dashboard?tab=clients", 
-          label: "Clients", 
-          icon: Users,
-          description: "Manage client relationships"
-        },
-        { 
-          to: "/coaching-company/dashboard?tab=invoices", 
-          label: "Invoices", 
-          icon: Receipt,
-          description: "Manage billing and invoices"
-        },
       ] : [
         { 
           to: "/coaching/coaches", 
@@ -687,6 +669,36 @@ const getEnhancedNavigationConfig = (user: any) => {
       ],
     },
   ];
+
+  // Add engagement management section for coaching companies
+  if (user?.userType === "coaching_company") {
+    sections.push({
+      id: "engagements",
+      label: "Engagements",
+      icon: Handshake,
+      description: "Manage client relationships",
+      items: [
+        { 
+          to: "/coaching-company/dashboard?tab=engagements", 
+          label: "Engagements", 
+          icon: Handshake,
+          description: "Manage client engagements"
+        },
+        { 
+          to: "/coaching-company/dashboard?tab=clients", 
+          label: "Clients", 
+          icon: Users,
+          description: "Manage client relationships"
+        },
+        { 
+          to: "/coaching-company/dashboard?tab=invoices", 
+          label: "Invoices", 
+          icon: Receipt,
+          description: "Manage billing and invoices"
+        },
+      ],
+    });
+  }
 
   // Add avatar section if feature is enabled
   if (isFeatureLive(user.username, user.userType, true)) {

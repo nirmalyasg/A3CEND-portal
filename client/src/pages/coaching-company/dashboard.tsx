@@ -46,10 +46,11 @@ export default function CoachingCompanyDashboard() {
 
   // Update active tab based on URL changes
   useEffect(() => {
-    const urlParams = new URLSearchParams(location.split('?')[1] || '');
+    const locationStr = location || '';
+    const urlParams = new URLSearchParams(locationStr.split('?')[1] || '');
     const tabFromUrl = urlParams.get('tab') || 'overview';
     setActiveTab(tabFromUrl);
-    console.log('Dashboard location:', location);
+    console.log('Dashboard location:', locationStr);
     console.log('Active tab:', tabFromUrl);
   }, [location]);
 
