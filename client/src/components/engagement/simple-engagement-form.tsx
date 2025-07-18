@@ -327,7 +327,7 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
               />
 
               {/* Coach Selection for Coaching Companies */}
-              {(isCoachingCompany || true) && (
+              {isCoachingCompany && (
                 <FormField
                   control={form.control}
                   name="coachId"

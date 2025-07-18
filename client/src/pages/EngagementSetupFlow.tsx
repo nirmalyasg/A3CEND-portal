@@ -171,6 +171,7 @@ export default function EngagementSetupFlow() {
     invoiceFrequency: 'monthly',
     startDate: '',
     endDate: '',
+    coachId: null as number | null,
     rateStructure: {
       hourlyRate: 0,
       sessionRate: 0,
@@ -206,6 +207,29 @@ export default function EngagementSetupFlow() {
     queryKey: ['/api/engagement/engagements', flowState.engagementId, 'coachees'],
     enabled: !!flowState.engagementId && flowState.step >= 3
   });
+
+  // User type detection and coach fetching
+  const { data: currentUser } = useQuery({
+    queryKey: ['/api/user'],
+  });
+
+  const { data: coachingCompanyData } = useQuery({
+    queryKey: ['/api/coaching-companies/profile/me'],
+    enabled: currentUser?.userType === 'coaching_company'
+  });
+
+  const { data: coachesResponse } = useQuery({
+    queryKey: ['/api/coaching-companies', coachingCompanyData?.id, 'coaches'],
+    enabled: !!coachingCompanyData?.id && currentUser?.userType === 'coaching_company'
+  });
+
+  const availableCoaches = coachesResponse?.data || [];
+  const isCoachingCompany = currentUser?.userType === 'coaching_company';
+
+  // Debug logging
+  console.log('EngagementSetupFlow - User type:', currentUser?.userType);
+  console.log('EngagementSetupFlow - isCoachingCompany:', isCoachingCompany);
+  console.log('EngagementSetupFlow - Available coaches:', availableCoaches);
 
   // Mutations
   const createClientMutation = useMutation({
@@ -291,7 +315,8 @@ export default function EngagementSetupFlow() {
       ...engagementData,
       clientCompanyId: flowState.clientType === 'company' ? flowState.clientId : null,
       clientUserId: flowState.clientType === 'individual' ? flowState.clientId : null,
-      clientType: flowState.clientType
+      clientType: flowState.clientType,
+      coachId: engagementData.coachId
     };
     createEngagementMutation.mutate(payload);
   };
@@ -519,6 +544,33 @@ export default function EngagementSetupFlow() {
             />
           </div>
         </div>
+
+        {/* Coach Selection for Coaching Companies */}
+        {isCoachingCompany && (
+          <div>
+            <Label htmlFor="assignedCoach">Assign Coach *</Label>
+            <Select 
+              value={engagementData.coachId?.toString() || ''} 
+              onValueChange={(value) => setEngagementData({...engagementData, coachId: parseInt(value) || null})}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select a coach for this engagement" />
+              </SelectTrigger>
+              <SelectContent>
+                {availableCoaches.map((coach: any) => (
+                  <SelectItem key={coach.coachId} value={coach.coachId.toString()}>
+                    {coach.coachName} - {coach.coachEmail}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {availableCoaches.length === 0 && (
+              <p className="text-sm text-muted-foreground mt-1">
+                No coaches available. Please add coaches to your company first.
+              </p>
+            )}
+          </div>
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div>
@@ -870,7 +922,8 @@ export default function EngagementSetupFlow() {
       case 1:
         return flowState.clientId !== null;
       case 2:
-        return engagementData.title && engagementData.startDate && engagementData.contractDetails.totalSessions > 0;
+        return engagementData.title && engagementData.startDate && engagementData.contractDetails.totalSessions > 0 && 
+               (!isCoachingCompany || engagementData.coachId !== null);
       case 3:
         return true; // Can skip coachee setup initially
       case 4:
