@@ -13,7 +13,13 @@ import { apiRequest } from "@/lib/queryClient";
 import { insertCoachingCompanySchema } from "@shared/schema";
 import { Building, Users, Mail, Phone, MapPin } from "lucide-react";
 
-const registerSchema = insertCoachingCompanySchema.extend({
+const registerSchema = z.object({
+  companyName: z.string().min(1, "Company name is required"),
+  email: z.string().email("Valid email is required"),
+  phoneNumber: z.string().optional(),
+  address: z.string().optional(),
+  description: z.string().optional(),
+  website: z.string().url("Must be a valid URL").optional().or(z.literal("")),
   password: z.string().min(8, "Password must be at least 8 characters"),
   confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
@@ -33,7 +39,7 @@ export default function CoachingCompanyRegister() {
     defaultValues: {
       companyName: "",
       email: "",
-      phone: "",
+      phoneNumber: "",
       address: "",
       description: "",
       website: "",
@@ -67,10 +73,16 @@ export default function CoachingCompanyRegister() {
           userId: userResponse.data.id,
           companyName: data.companyName,
           email: data.email,
-          phone: data.phone,
-          address: data.address,
+          phoneNumber: data.phoneNumber,
+          address: data.address ? {
+            street: data.address,
+            city: "",
+            state: "",
+            zipCode: "",
+            country: "",
+          } : undefined,
           description: data.description,
-          website: data.website,
+          website: data.website || undefined,
         },
       });
 
@@ -149,7 +161,7 @@ export default function CoachingCompanyRegister() {
 
                 <FormField
                   control={form.control}
-                  name="phone"
+                  name="phoneNumber"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel className="flex items-center gap-2">
