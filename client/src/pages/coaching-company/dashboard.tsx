@@ -67,8 +67,13 @@ export default function CoachingCompanyDashboard() {
   useEffect(() => {
     const urlParams = new URLSearchParams(location?.split('?')[1] || '');
     const currentTab = urlParams.get('tab');
+    console.log('URL params:', urlParams.toString());
+    console.log('Current tab from URL:', currentTab);
     if (currentTab) {
+      console.log('Setting activeTab to:', currentTab);
       setActiveTab(currentTab);
+    } else {
+      setActiveTab('overview');
     }
   }, [location]);
 
@@ -630,22 +635,28 @@ export default function CoachingCompanyDashboard() {
   const renderInvoicesTab = () => <InvoicesOnly />;
 
   const renderTabContent = () => {
-    console.log('Rendering tab content for:', activeTab);
+    console.log('renderTabContent called with activeTab:', activeTab);
     switch (activeTab) {
       case 'coaches':
+        console.log('Rendering coaches tab');
         return renderCoachesTab();
       case 'invitations':
+        console.log('Rendering invitations tab');
         return renderInvitationsTab();
       case 'coachees':
-        console.log('Rendering coachees tab');
+        console.log('Rendering coachees tab - calling renderCoacheesTab');
         return renderCoacheesTab();
       case 'engagements':
+        console.log('Rendering engagements tab');
         return renderEngagementsTab();
       case 'clients':
+        console.log('Rendering clients tab');
         return renderClientsTab();
       case 'invoices':
+        console.log('Rendering invoices tab');
         return renderInvoicesTab();
       default:
+        console.log('Rendering default overview tab');
         return renderOverviewTab();
     }
   };
