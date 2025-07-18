@@ -245,14 +245,14 @@ const createCoachNavSections = (activeTab: string, setTabFn: (tab: string) => vo
       icon: ClipboardListIcon,
       items: [
         { 
-          to: "#", 
+          to: "/coach-dashboard?tab=notes", 
           onClick: () => setTabFn('notes'), 
           label: "Session Notes", 
           icon: ClipboardListIcon,
           active: activeTab === 'notes'
         },
         { 
-          to: "#", 
+          to: "/coach-dashboard?tab=actions", 
           onClick: () => setTabFn('actions'), 
           label: "Action Items", 
           icon: Target,
@@ -815,6 +815,15 @@ export default function CoachDashboard() {
   
   // State for tabs and forms
   const [activeTab, setActiveTab] = useState(tabFromUrl || "dashboard");
+  
+  // Update active tab when URL changes
+  useEffect(() => {
+    const urlParams = new URLSearchParams(location.search);
+    const currentTab = urlParams.get('tab');
+    if (currentTab && currentTab !== activeTab) {
+      setActiveTab(currentTab);
+    }
+  }, [location.search, activeTab]);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   const [startTime, setStartTime] = useState("09:00");
   const [endTime, setEndTime] = useState("17:00");
@@ -2689,7 +2698,14 @@ export default function CoachDashboard() {
             className={`px-4 py-2 font-medium text-sm transition-colors relative ${activeTab === 'notes' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
             onClick={() => handleTopMenuClick('notes')}
           >
-            Notes & Actions
+            Notes
+          </Link>
+          <Link 
+            to="/coach-dashboard?tab=actions" 
+            className={`px-4 py-2 font-medium text-sm transition-colors relative ${activeTab === 'actions' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
+            onClick={() => handleTopMenuClick('actions')}
+          >
+            Actions
           </Link>
           <Link 
             to="/coach-dashboard?tab=avatar" 
@@ -2708,7 +2724,7 @@ export default function CoachDashboard() {
               {activeTab === 'profile' && 'My Profile'}
               {activeTab === 'learners' && 'My Coachees'}
               {activeTab === 'sessions' && 'Coaching Sessions'}
-              {activeTab === 'notes' && 'Session Notes & Actions'}
+              {activeTab === 'notes' && 'Session Notes'}
               {activeTab === 'actions' && 'Action Items'}
               {activeTab === 'availability' && 'Manage Availability'}
               {activeTab === 'avatar' && 'Results'}
