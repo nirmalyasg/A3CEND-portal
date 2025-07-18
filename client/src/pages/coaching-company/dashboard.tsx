@@ -33,39 +33,12 @@ import {
 import { useLocation } from "wouter";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { useAuth } from "@/hooks/use-auth";
-// Placeholder components for engagement management
-const EngagementManagement = () => (
-  <div className="space-y-4">
-    <h2 className="text-2xl font-bold">Engagement Management</h2>
-    <Card>
-      <CardContent className="p-6">
-        <p className="text-gray-600">Engagement management functionality coming soon...</p>
-      </CardContent>
-    </Card>
-  </div>
-);
 
-const ClientManagement = () => (
-  <div className="space-y-4">
-    <h2 className="text-2xl font-bold">Client Management</h2>
-    <Card>
-      <CardContent className="p-6">
-        <p className="text-gray-600">Client management functionality coming soon...</p>
-      </CardContent>
-    </Card>
-  </div>
-);
-
-const InvoiceManagement = () => (
-  <div className="space-y-4">
-    <h2 className="text-2xl font-bold">Invoice Management</h2>
-    <Card>
-      <CardContent className="p-6">
-        <p className="text-gray-600">Invoice management functionality coming soon...</p>
-      </CardContent>
-    </Card>
-  </div>
-);
+// Import the actual engagement management components
+import CoachEngagementManagement from "@/pages/coach-engagement-management-simple";
+import EngagementsOnly from "@/components/engagement/engagements-only";
+import ClientsOnly from "@/components/engagement/clients-only";
+import InvoicesOnly from "@/components/engagement/invoices-only";
 
 const inviteSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -612,11 +585,11 @@ export default function CoachingCompanyDashboard() {
     </div>
   );
 
-  const renderEngagementsTab = () => <EngagementManagement />;
+  const renderEngagementsTab = () => <EngagementsOnly />;
 
-  const renderClientsTab = () => <ClientManagement />;
+  const renderClientsTab = () => <ClientsOnly />;
 
-  const renderInvoicesTab = () => <InvoiceManagement />;
+  const renderInvoicesTab = () => <InvoicesOnly />;
 
   const renderTabContent = () => {
     console.log('Rendering tab content for:', activeTab);
