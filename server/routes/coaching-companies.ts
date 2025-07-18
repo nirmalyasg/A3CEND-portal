@@ -249,4 +249,28 @@ router.post("/invite/:token/accept", requireAuth, async (req, res) => {
   }
 });
 
+// Reject coach invitation
+router.post("/invite/:token/reject", async (req, res) => {
+  try {
+    const { token } = req.params;
+    
+    const invite = await storage.getCompanyCoachInviteByToken(token);
+    if (!invite) {
+      return res.status(404).json({ success: false, message: "Invalid or expired invitation" });
+    }
+    
+    if (invite.status !== 'pending') {
+      return res.status(400).json({ success: false, message: "Invitation has already been processed" });
+    }
+    
+    // Update invite status to rejected
+    await storage.updateCompanyCoachInviteStatus(invite.id, 'rejected');
+    
+    res.json({ success: true, message: "Invitation rejected successfully" });
+  } catch (error) {
+    console.error("Error rejecting coach invitation:", error);
+    res.status(500).json({ success: false, message: "Failed to reject invitation" });
+  }
+});
+
 export default router;

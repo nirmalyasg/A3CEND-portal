@@ -230,6 +230,27 @@ const SecondaryNavigation = ({
     if (item.active !== undefined) {
       return item.active;
     }
+    
+    // Handle query parameter based navigation
+    if (item.to.includes('?')) {
+      const [itemPath, itemQuery] = item.to.split('?');
+      const [currentPath, currentQuery] = location.pathname.split('?');
+      
+      // Check if paths match and query parameters match
+      if (itemPath === currentPath || itemPath === location.pathname) {
+        const itemParams = new URLSearchParams(itemQuery);
+        const currentParams = new URLSearchParams(currentQuery || location.search);
+        
+        // Check if all item query parameters match current query parameters
+        for (const [key, value] of itemParams) {
+          if (currentParams.get(key) !== value) {
+            return false;
+          }
+        }
+        return true;
+      }
+    }
+    
     // Fall back to pathname checking for route-based navigation
     return location.pathname === item.to || 
            (item.to !== "/" && location.pathname.startsWith(item.to));
@@ -354,6 +375,32 @@ const MobileNavigation = ({
   const currentSection = navSections.find(s => s.id === activeSection);
 
   const isActiveItem = (item: NavItem) => {
+    // Check if the item has an explicit active property (for tab-based navigation)
+    if (item.active !== undefined) {
+      return item.active;
+    }
+    
+    // Handle query parameter based navigation
+    if (item.to.includes('?')) {
+      const [itemPath, itemQuery] = item.to.split('?');
+      const [currentPath, currentQuery] = location.pathname.split('?');
+      
+      // Check if paths match and query parameters match
+      if (itemPath === currentPath || itemPath === location.pathname) {
+        const itemParams = new URLSearchParams(itemQuery);
+        const currentParams = new URLSearchParams(currentQuery || location.search);
+        
+        // Check if all item query parameters match current query parameters
+        for (const [key, value] of itemParams) {
+          if (currentParams.get(key) !== value) {
+            return false;
+          }
+        }
+        return true;
+      }
+    }
+    
+    // Fall back to pathname checking for route-based navigation
     return location.pathname === item.to || 
            (item.to !== "/" && location.pathname.startsWith(item.to));
   };

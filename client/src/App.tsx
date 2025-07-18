@@ -140,7 +140,7 @@ import { LearnerProtectedRoute } from "./lib/learner-protected-route";
 import { CoachProtectedRoute } from "./lib/coach-protected-route";
 import CoachingCompanyRegister from "@/pages/coaching-company/register";
 import CoachingCompanyDashboard from "@/pages/coaching-company/dashboard";
-import CoachInviteAcceptance from "@/pages/invite/coach";
+import CoachInvitationAccept from "@/pages/coach-invitation-accept";
 function AppRoutes() {
   // Removed debug log
 
@@ -184,7 +184,7 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
-      <Route path="/invite/coach/:token" element={<CoachInviteAcceptance />} />
+      <Route path="/invite/coach/:token" element={<CoachInvitationAccept />} />
       <Route
         path="/courses"
         element={
