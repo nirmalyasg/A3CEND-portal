@@ -52,12 +52,13 @@ const clientInviteFormSchema = z.object({
 type ClientInviteFormData = z.infer<typeof clientInviteFormSchema>;
 
 interface SimpleEngagementFormProps {
-  coachId: number;
+  coachId?: number;
   onSuccess?: () => void;
   onCancel?: () => void;
+  onComplete?: () => void; // For compatibility with clients-only component
 }
 
-export default function SimpleEngagementForm({ coachId, onSuccess, onCancel }: SimpleEngagementFormProps) {
+export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onComplete }: SimpleEngagementFormProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [showCompanyForm, setShowCompanyForm] = useState(false);
@@ -86,10 +87,22 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel }: S
 
   // Update isCoachingCompany state when user data is loaded
   React.useEffect(() => {
+    console.log('useEffect - currentUser:', currentUser);
+    console.log('useEffect - currentUser?.userType:', currentUser?.userType);
     if (currentUser?.userType === 'coaching_company') {
+      console.log('Setting isCoachingCompany to true');
       setIsCoachingCompany(true);
+    } else {
+      console.log('Not a coaching company, setting to false');
+      setIsCoachingCompany(false);
     }
   }, [currentUser]);
+
+  // Debug logging
+  console.log('Current render - isCoachingCompany:', isCoachingCompany);
+  console.log('Current render - currentUser:', currentUser);
+  console.log('Current render - coachingCompany:', coachingCompany);
+  console.log('Current render - companyCoaches:', companyCoaches);
 
   const form = useForm<EngagementFormData>({
     resolver: zodResolver(engagementFormSchema),
@@ -121,10 +134,11 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel }: S
     queryFn: () => apiRequest('/api/engagement/client-companies'),
   });
 
-  // Fetch existing individual clients
+  // Fetch existing individual clients (only for individual coaches)
   const { data: existingClients, isLoading: clientsLoading, error: clientsError } = useQuery({
     queryKey: ['/api/engagement/coaches', coachId, 'existing-clients'],
     queryFn: () => apiRequest(`/api/engagement/coaches/${coachId}/existing-clients`),
+    enabled: !!coachId && !isCoachingCompany,
   });
 
   // Create engagement mutation
@@ -141,6 +155,7 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel }: S
       toast({ title: "Success", description: "Engagement created successfully" });
       form.reset();
       onSuccess?.();
+      onComplete?.();
     },
     onError: (error: any) => {
       toast({ title: "Error", description: error.message, variant: "destructive" });
@@ -194,6 +209,11 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel }: S
   // Invite client mutation
   const inviteClientMutation = useMutation({
     mutationFn: (data: ClientInviteFormData) => {
+      // For coaching companies, we might need a different endpoint or disable individual client invitations
+      // For now, only allow for individual coaches
+      if (!coachId) {
+        throw new Error("Individual client invitations are not supported for coaching companies");
+      }
       return apiRequest(`/api/engagement/coaches/${coachId}/invite-client`, {
         method: 'POST',
         body: data,
