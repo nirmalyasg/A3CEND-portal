@@ -159,7 +159,10 @@ export default function ClientsOnly() {
             Manage Invoices
           </Button>
         </div>
-        <Button onClick={() => setShowAddClientDialog(true)}>
+        <Button onClick={() => {
+          console.log('Opening Add Client Dialog');
+          setShowAddClientDialog(true);
+        }}>
           <Plus className="h-4 w-4 mr-2" />
           Add Client
         </Button>
@@ -240,8 +243,10 @@ export default function ClientsOnly() {
               Add a new client company or individual to your engagement list
             </DialogDescription>
           </DialogHeader>
+          {console.log('Rendering SimpleEngagementForm in dialog')}
           <SimpleEngagementForm 
             onComplete={() => {
+              console.log('SimpleEngagementForm onComplete called');
               setShowAddClientDialog(false);
               queryClient.invalidateQueries({ queryKey: ['/api/engagement/client-companies'] });
             }}

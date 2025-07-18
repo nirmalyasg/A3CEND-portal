@@ -1,0 +1,123 @@
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+ Fetching /api/user
+background.bundle.js:1 Error: Could not establish connection. Receiving end does not exist.
+(anonymous) @ background.bundle.js:1
+chrome-extension://fofjcndophjadilglgimelemjkjblgpf/index.html:61 Refused to execute inline event handler because it violates the following Content Security Policy directive: "script-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+
+chrome-extension://fofjcndophjadilglgimelemjkjblgpf/index.html:61 Refused to execute inline event handler because it violates the following Content Security Policy directive: "script-src 'self' 'wasm-unsafe-eval' 'inline-speculation-rules'". Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+
+queryClient.ts:69 Successfully fetched JSON from /api/user
+main.bundle.js:1 Amplitude Logger [Warn]: Storage provider r is not enabled. Falling back to MemoryStorage.
+t.warn @ main.bundle.js:1
+main.bundle.js:1 Amplitude Logger [Warn]: `options.defaultTracking` is set to undefined. This implicitly configures your Amplitude instance to track Page Views, Sessions, File Downloads, and Form Interactions. You can suppress this warning by explicitly setting a value to `options.defaultTracking`. The value must either be a boolean, to enable and disable all default events, or an object, for advanced configuration. For example:
+
+amplitude.init(<YOUR_API_KEY>, {
+  defaultTracking: true,
+});
+
+Visit https://www.docs.developers.amplitude.com/data/sdks/browser-2/#tracking-default-events for more details.
+t.warn @ main.bundle.js:1
+dashboard:1 Denying load of chrome-extension://fchhipkldmfpfiocdoehmnnkcclmhbpg/src/scripts/inject.js. Resources must be listed in the web_accessible_resources manifest key in order to be loaded by pages outside the extension.
+chrome-extension://invalid/:1  Failed to load resource: net::ERR_FAILED
+dashboard.tsx:62 window.location.search: ?tab=engagements
+dashboard.tsx:63 tabFromUrl: engagements
+dashboard.tsx:205 Coaches query data: undefined
+dashboard.tsx:206 Coaches loading: false
+dashboard.tsx:207 Coaches error: null
+dashboard.tsx:208 Company data: undefined
+dashboard.tsx:62 window.location.search: ?tab=engagements
+dashboard.tsx:63 tabFromUrl: engagements
+dashboard.tsx:205 Coaches query data: undefined
+dashboard.tsx:206 Coaches loading: false
+dashboard.tsx:207 Coaches error: null
+dashboard.tsx:208 Company data: undefined
+dashboard.tsx:73 useEffect running - URL params: tab=engagements
+dashboard.tsx:74 useEffect running - Current tab from URL: engagements
+dashboard.tsx:75 useEffect running - Full window.location.href: https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/coaching-company/dashboard?tab=engagements
+dashboard.tsx:77 useEffect - Setting activeTab to: engagements
+queryClient.ts:50 Fetching /api/coaching-companies/profile/me
+dashboard.tsx:73 useEffect running - URL params: tab=engagements
+dashboard.tsx:74 useEffect running - Current tab from URL: engagements
+dashboard.tsx:75 useEffect running - Full window.location.href: https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/coaching-company/dashboard?tab=engagements
+dashboard.tsx:77 useEffect - Setting activeTab to: engagements
+queryClient.ts:69 Successfully fetched JSON from /api/coaching-companies/profile/me
+dashboard.tsx:62 window.location.search: ?tab=engagements
+dashboard.tsx:63 tabFromUrl: engagements
+dashboard.tsx:205 Coaches query data: undefined
+dashboard.tsx:206 Coaches loading: true
+dashboard.tsx:207 Coaches error: null
+dashboard.tsx:208 Company data: Object
+dashboard.tsx:643 renderTabContent called with activeTab: engagements
+dashboard.tsx:655 Rendering engagements tab
+dashboard.tsx:62 window.location.search: ?tab=engagements
+dashboard.tsx:63 tabFromUrl: engagements
+dashboard.tsx:205 Coaches query data: undefined
+dashboard.tsx:206 Coaches loading: true
+dashboard.tsx:207 Coaches error: null
+dashboard.tsx:208 Company data: Object
+dashboard.tsx:643 renderTabContent called with activeTab: engagements
+dashboard.tsx:655 Rendering engagements tab
+queryClient.ts:50 Fetching /api/engagement/client-companies
+queryClient.ts:50 Fetching /api/engagement/engagements
+queryClient.ts:50 Fetching /api/coaching-companies/1/coaches
+queryClient.ts:50 Fetching /api/coaching-companies
+dashboard.tsx:62 window.location.search: ?tab=engagements
+dashboard.tsx:63 tabFromUrl: engagements
+dashboard.tsx:205 Coaches query data: undefined
+dashboard.tsx:206 Coaches loading: true
+dashboard.tsx:207 Coaches error: null
+dashboard.tsx:208 Company data: Object
+dashboard.tsx:643 renderTabContent called with activeTab: engagements
+dashboard.tsx:655 Rendering engagements tab
+dashboard.tsx:62 window.location.search: ?tab=engagements
+dashboard.tsx:63 tabFromUrl: engagements
+dashboard.tsx:205 Coaches query data: undefined
+dashboard.tsx:206 Coaches loading: true
+dashboard.tsx:207 Coaches error: null
+dashboard.tsx:208 Company data: Object
+dashboard.tsx:643 renderTabContent called with activeTab: engagements
+dashboard.tsx:655 Rendering engagements tab
+main.6c732657622b38a2.js:1 Before - https://login.zoominfo.com/chrome-extension-login
+queryClient.ts:69 Successfully fetched JSON from /api/engagement/client-companies
+queryClient.ts:69 Successfully fetched JSON from /api/engagement/engagements
+queryClient.ts:69 Successfully fetched JSON from /api/coaching-companies
+queryClient.ts:69 Successfully fetched JSON from /api/coaching-companies/1/coaches
+main.6c732657622b38a2.js:1 Posted a message to RO :: loadingFinished
+dashboard.tsx:62 window.location.search: ?tab=engagements
+dashboard.tsx:63 tabFromUrl: engagements
+dashboard.tsx:205 Coaches query data: Object
+dashboard.tsx:206 Coaches loading: false
+dashboard.tsx:207 Coaches error: null
+dashboard.tsx:208 Company data: Object
+dashboard.tsx:643 renderTabContent called with activeTab: engagements
+dashboard.tsx:655 Rendering engagements tab
+dashboard.tsx:62 window.location.search: ?tab=engagements
+dashboard.tsx:63 tabFromUrl: engagements
+dashboard.tsx:205 Coaches query data: Object
+dashboard.tsx:206 Coaches loading: false
+dashboard.tsx:207 Coaches error: null
+dashboard.tsx:208 Company data: Object
+dashboard.tsx:643 renderTabContent called with activeTab: engagements
+dashboard.tsx:655 Rendering engagements tab
+main.6c732657622b38a2.js:1 Resetting Amplitude user...
+934.7081b4cbdd11033a.js:1 Amplitude Logger [Warn]: Storage provider e is not enabled. Falling back to MemoryStorage.
+t.warn @ 934.7081b4cbdd11033a.js:1
+972.15088e188bcb9a4b.js:1 Datadog Browser SDK: service value doesn't meet tag requirements and will be sanitized. More details: https://docs.datadoghq.com/getting_started/tagging/#defining-tags
+ze @ 972.15088e188bcb9a4b.js:1
+queryClient.ts:50 Fetching /api/engagement/client-companies
+queryClient.ts:69 Successfully fetched JSON from /api/engagement/client-companies
+index.bundle.js:1 Uncaught TypeError: Cannot read properties of undefined (reading 'toLowerCase')
+    at eg.handleKeydown (index.bundle.js:1:744857)
+events.js:1  Failed to load resource: net::ERR_CONNECTION_TIMED_OUT
+background.bundle.js:1 Error: Could not establish connection. Receiving end does not exist.
+(anonymous) @ background.bundle.js:1
+Promise.catch
+(anonymous) @ background.bundle.js:1
