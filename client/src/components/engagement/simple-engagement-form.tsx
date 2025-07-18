@@ -23,6 +23,7 @@ const engagementFormSchema = z.object({
   clientType: z.enum(["company", "individual"]),
   clientCompanyId: z.number().optional(),
   clientUserId: z.number().optional(),
+  coachId: z.number().optional(),
   type: z.enum(["individual", "group", "corporate_training", "consulting"]).default("individual"),
   startDate: z.string(),
   endDate: z.string().optional(),
@@ -62,6 +63,33 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel }: S
   const [showCompanyForm, setShowCompanyForm] = useState(false);
   const [showClientInviteForm, setShowClientInviteForm] = useState(false);
   const [selectedClientType, setSelectedClientType] = useState<"company" | "individual">("company");
+  const [isCoachingCompany, setIsCoachingCompany] = useState(false);
+
+  // Check if the current user is a coaching company
+  const { data: currentUser } = useQuery({
+    queryKey: ['/api/user'],
+    queryFn: () => apiRequest('/api/user'),
+  });
+
+  const { data: coachingCompany } = useQuery({
+    queryKey: ['/api/coaching-companies/profile/me'],
+    queryFn: () => apiRequest('/api/coaching-companies/profile/me'),
+    enabled: currentUser?.userType === 'coaching_company',
+  });
+
+  // Fetch coaches for coaching companies
+  const { data: companyCoaches } = useQuery({
+    queryKey: ['/api/coaching-companies', coachingCompany?.id, 'coaches'],
+    queryFn: () => apiRequest(`/api/coaching-companies/${coachingCompany?.id}/coaches`),
+    enabled: !!coachingCompany?.id,
+  });
+
+  // Update isCoachingCompany state when user data is loaded
+  React.useEffect(() => {
+    if (currentUser?.userType === 'coaching_company') {
+      setIsCoachingCompany(true);
+    }
+  }, [currentUser]);
 
   const form = useForm<EngagementFormData>({
     resolver: zodResolver(engagementFormSchema),
@@ -146,7 +174,19 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel }: S
       return;
     }
 
-    createEngagementMutation.mutate(data);
+    // For coaching companies, validate coach selection
+    if (isCoachingCompany && !data.coachId) {
+      toast({ title: "Error", description: "Please select a coach for this engagement", variant: "destructive" });
+      return;
+    }
+
+    // Prepare data for submission - for coaching companies, include coachId; for individual coaches, use coachId prop
+    const submissionData = {
+      ...data,
+      coachId: isCoachingCompany ? data.coachId : coachId,
+    };
+
+    createEngagementMutation.mutate(submissionData);
   };
 
   const handleCompanySubmit = (data: CompanyFormData) => {
@@ -259,6 +299,34 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel }: S
                   </FormItem>
                 )}
               />
+
+              {/* Coach Selection for Coaching Companies */}
+              {isCoachingCompany && (
+                <FormField
+                  control={form.control}
+                  name="coachId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Assign Coach</FormLabel>
+                      <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value?.toString() || ""}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select a coach for this engagement" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {companyCoaches?.data?.map((coach: any) => (
+                            <SelectItem key={coach.id} value={coach.id.toString()}>
+                              {coach.name} - {coach.email}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
             </div>
 
             {/* Client Selection */}

@@ -150,10 +150,38 @@ router.post("/engagements", requireAuth, async (req, res) => {
     const engagementData = insertEngagementSchema.parse(req.body);
     console.log("Parsed engagement data:", JSON.stringify(engagementData, null, 2));
     
-    // Get the current coach's ID from the database
-    const currentCoach = await storage.getCoachByUserId(req.user.id);
-    if (!currentCoach) {
-      return res.status(404).json({ success: false, error: "Coach not found" });
+    // Handle coach ID assignment based on user type
+    let coachId;
+    
+    // Check if this is a coaching company user
+    const coachingCompany = await storage.getCoachingCompanyByUserId(req.user.id);
+    
+    if (coachingCompany) {
+      // For coaching companies, coach ID should be provided in the request
+      if (!engagementData.coachId) {
+        return res.status(400).json({ success: false, error: "Coaching companies must specify a coach ID for the engagement" });
+      }
+      
+      // Verify the coach belongs to this coaching company
+      const coach = await storage.getCoachById(engagementData.coachId);
+      if (!coach) {
+        return res.status(404).json({ success: false, error: "Specified coach not found" });
+      }
+      
+      // Check if this coach is mapped to the coaching company
+      const isCoachMapped = await storage.getCoachingCompanyCoachMapping(coachingCompany.id, engagementData.coachId);
+      if (!isCoachMapped) {
+        return res.status(403).json({ success: false, error: "Coach is not mapped to this coaching company" });
+      }
+      
+      coachId = engagementData.coachId;
+    } else {
+      // For individual coaches, get the coach ID from the database
+      const currentCoach = await storage.getCoachByUserId(req.user.id);
+      if (!currentCoach) {
+        return res.status(404).json({ success: false, error: "Coach not found" });
+      }
+      coachId = currentCoach.id;
     }
     
     // Validate client type consistency
@@ -164,10 +192,10 @@ router.post("/engagements", requireAuth, async (req, res) => {
       return res.status(400).json({ success: false, error: "Individual engagements require a client user ID" });
     }
     
-    // Set the coach ID from the current authenticated coach
+    // Set the coach ID 
     const engagementWithCoachId = {
       ...engagementData,
-      coachId: currentCoach.id
+      coachId: coachId
     };
     
     console.log("Final engagement data to create:", JSON.stringify(engagementWithCoachId, null, 2));

@@ -257,6 +257,7 @@ export interface IStorage {
   // Coaching
   createCoach(coach: Omit<Coach, "id">): Promise<Coach>;
   getCoach(id: number): Promise<Coach | undefined>;
+  getCoachById(id: number): Promise<Coach | undefined>;
   getCoachByUserId(userId: number): Promise<Coach | undefined>;
   getAllCoaches(): Promise<Coach[]>;
   updateCoach(id: number, data: Partial<Coach>): Promise<Coach>;
@@ -274,6 +275,7 @@ export interface IStorage {
   getCoachingCompanyEngagements(userId: number): Promise<any[]>;
   getAllUsers(): Promise<any[]>;
   getEngagementCoacheeById(id: number): Promise<any | undefined>;
+  getCoachingCompanyCoachMapping(companyId: number, coachId: number): Promise<CompanyCoach | undefined>;
 
   // Company-Coach Relationships
   createCompanyCoach(relationship: Omit<CompanyCoach, "id">): Promise<CompanyCoach>;
@@ -1986,6 +1988,11 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
+  async getCoachById(id: number): Promise<Coach | undefined> {
+    // This is an alias for getCoach method for consistency with other entities
+    return this.getCoach(id);
+  }
+
   async getCoachByUserId(userId: number): Promise<Coach | undefined> {
     try {
       console.log(`[Storage] Getting coach by user ID: ${userId}`);
@@ -3482,6 +3489,21 @@ GROUP BY u.id
         email: row.coachEmail,
       },
     }));
+  }
+
+  async getCoachingCompanyCoachMapping(companyId: number, coachId: number): Promise<CompanyCoach | undefined> {
+    const result = await db
+      .select()
+      .from(companyCoaches)
+      .where(
+        and(
+          eq(companyCoaches.companyId, companyId),
+          eq(companyCoaches.coachId, coachId)
+        )
+      )
+      .limit(1);
+
+    return result[0];
   }
 
   async getAllUsers(): Promise<any[]> {
