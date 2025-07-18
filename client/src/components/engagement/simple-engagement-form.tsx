@@ -333,7 +333,7 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
                   name="coachId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Assign Coach</FormLabel>
+                      <FormLabel>Assign Coach *</FormLabel>
                       <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value?.toString() || ""}>
                         <FormControl>
                           <SelectTrigger>
@@ -342,8 +342,8 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
                         </FormControl>
                         <SelectContent>
                           {companyCoaches?.data?.map((coach: any) => (
-                            <SelectItem key={coach.id} value={coach.id.toString()}>
-                              {coach.name} - {coach.email}
+                            <SelectItem key={coach.coachId} value={coach.coachId.toString()}>
+                              {coach.coachName} - {coach.coachEmail}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -353,6 +353,14 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
                   )}
                 />
               )}
+              
+              {/* Debug info */}
+              <div className="bg-gray-100 p-2 rounded text-xs">
+                <p>Debug: isCoachingCompany = {isCoachingCompany.toString()}</p>
+                <p>Debug: userType = {currentUser?.userType}</p>
+                <p>Debug: coachingCompany = {coachingCompany ? 'exists' : 'null'}</p>
+                <p>Debug: companyCoaches = {companyCoaches ? 'exists' : 'null'}</p>
+              </div>
             </div>
 
             {/* Client Selection */}
