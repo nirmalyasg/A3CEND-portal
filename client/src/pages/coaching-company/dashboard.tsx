@@ -617,7 +617,10 @@ export default function CoachingCompanyDashboard() {
     </div>
   );
 
-  const renderCoacheesTab = () => <CoacheesManagement />;
+  const renderCoacheesTab = () => {
+    console.log('renderCoacheesTab called');
+    return <CoacheesManagement />;
+  };
 
   const renderEngagementsTab = () => <EngagementsOnly />;
 

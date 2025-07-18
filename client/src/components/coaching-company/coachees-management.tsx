@@ -38,6 +38,7 @@ const addCoacheeSchema = z.object({
 type AddCoacheeFormData = z.infer<typeof addCoacheeSchema>;
 
 export default function CoacheesManagement() {
+  console.log('CoacheesManagement component is rendering');
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
