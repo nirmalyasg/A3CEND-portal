@@ -100,6 +100,8 @@ export default function CoachingCompanyDashboard() {
 
   // Handle tab change function
   const handleTabChange = useCallback((tab: string) => {
+    console.log('Changing tab to:', tab);
+    setActiveTab(tab);
     navigate(`/coaching-company/dashboard?tab=${tab}`);
   }, [navigate]);
 
@@ -112,7 +114,10 @@ export default function CoachingCompanyDashboard() {
       items: [
         {
           to: "/coaching-company/dashboard",
-          onClick: () => handleTabChange("overview"),
+          onClick: (e: any) => {
+            e?.preventDefault();
+            handleTabChange("overview");
+          },
           label: "Overview",
           icon: Home,
           active: activeTab === "overview",
@@ -126,14 +131,20 @@ export default function CoachingCompanyDashboard() {
       items: [
         {
           to: "/coaching-company/dashboard?tab=coaches",
-          onClick: () => handleTabChange("coaches"),
+          onClick: (e: any) => {
+            e?.preventDefault();
+            handleTabChange("coaches");
+          },
           label: "My Coaches",
           icon: Users,
           active: activeTab === "coaches",
         },
         {
           to: "/coaching-company/dashboard?tab=invitations",
-          onClick: () => handleTabChange("invitations"),
+          onClick: (e: any) => {
+            e?.preventDefault();
+            handleTabChange("invitations");
+          },
           label: "Invitations",
           icon: Mail,
           active: activeTab === "invitations",
@@ -147,21 +158,30 @@ export default function CoachingCompanyDashboard() {
       items: [
         {
           to: "/coaching-company/dashboard?tab=engagements",
-          onClick: () => handleTabChange("engagements"),
+          onClick: (e: any) => {
+            e?.preventDefault();
+            handleTabChange("engagements");
+          },
           label: "Engagements",
           icon: Briefcase,
           active: activeTab === "engagements",
         },
         {
           to: "/coaching-company/dashboard?tab=clients",
-          onClick: () => handleTabChange("clients"),
+          onClick: (e: any) => {
+            e?.preventDefault();
+            handleTabChange("clients");
+          },
           label: "Clients",
           icon: Users,
           active: activeTab === "clients",
         },
         {
           to: "/coaching-company/dashboard?tab=invoices",
-          onClick: () => handleTabChange("invoices"),
+          onClick: (e: any) => {
+            e?.preventDefault();
+            handleTabChange("invoices");
+          },
           label: "Invoices",
           icon: Settings,
           active: activeTab === "invoices",

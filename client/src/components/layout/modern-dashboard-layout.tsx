@@ -773,8 +773,11 @@ export default function ModernDashboardLayout({
       if (tabParam === 'notes' || tabParam === 'actions') {
         return "notes";
       }
-      if (tabParam === 'coaches' || tabParam === 'invitations' || tabParam === 'overview') {
-        return "coaching";
+      if (tabParam === 'coaches' || tabParam === 'invitations') {
+        return "coaches";
+      }
+      if (tabParam === 'overview') {
+        return "overview";
       }
       return tabParam;
     }
