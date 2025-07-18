@@ -52,9 +52,13 @@ export default function CoachingCompanyRegister() {
     setIsSubmitting(true);
     try {
       // First create the user account
+      // Generate username from company name
+      const username = data.companyName.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20) + Date.now().toString().slice(-4);
+      
       const userResponse = await apiRequest("/api/register", {
         method: "POST",
         body: {
+          username: username,
           email: data.email,
           password: data.password,
           displayName: data.companyName,
