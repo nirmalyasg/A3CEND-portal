@@ -60,6 +60,7 @@ interface FlowData {
     type: string;
     startDate: string;
     endDate: string;
+    coachId?: number;
   };
   
   // Step 3: Participants
@@ -120,6 +121,29 @@ export default function EngagementSetupFlow({ coachId, onSuccess, onCancel }: En
   });
 
   const companies = companiesResponse?.data || [];
+
+  // User type detection and coach fetching
+  const { data: currentUser } = useQuery({
+    queryKey: ['/api/user'],
+  });
+
+  const { data: coachingCompanyData } = useQuery({
+    queryKey: ['/api/coaching-companies/profile/me'],
+    enabled: currentUser?.userType === 'coaching_company'
+  });
+
+  const { data: coachesResponse } = useQuery({
+    queryKey: ['/api/coaching-companies', coachingCompanyData?.id, 'coaches'],
+    enabled: !!coachingCompanyData?.id && currentUser?.userType === 'coaching_company'
+  });
+
+  const availableCoaches = coachesResponse?.data || [];
+  const isCoachingCompany = currentUser?.userType === 'coaching_company';
+
+  // Debug logging
+  console.log('EngagementSetupFlow - User type:', currentUser?.userType);
+  console.log('EngagementSetupFlow - isCoachingCompany:', isCoachingCompany);
+  console.log('EngagementSetupFlow - Available coaches:', availableCoaches);
 
   const steps = [
     { id: 1, title: 'Client Setup', icon: Building2 },
@@ -185,7 +209,7 @@ export default function EngagementSetupFlow({ coachId, onSuccess, onCancel }: En
 
       // Step 2: Create engagement
       const engagementData: any = {
-        coachId,
+        coachId: isCoachingCompany ? flowData.engagement.coachId : coachId,
         clientType: 'company',
         clientCompanyId: clientId,
         title: flowData.engagement.title,
@@ -351,7 +375,8 @@ export default function EngagementSetupFlow({ coachId, onSuccess, onCancel }: En
           ? !!flowData.selectedClient 
           : !!(flowData.newClient?.name && flowData.newClient?.industry);
       case 2:
-        return !!(flowData.engagement.title && flowData.engagement.type);
+        return !!(flowData.engagement.title && flowData.engagement.type) && 
+               (!isCoachingCompany || flowData.engagement.coachId);
       case 3:
         return true; // Optional step
       case 4:
@@ -530,6 +555,33 @@ export default function EngagementSetupFlow({ coachId, onSuccess, onCancel }: En
                   rows={4}
                 />
               </div>
+
+              {/* Coach Selection for Coaching Companies */}
+              {isCoachingCompany && (
+                <div>
+                  <Label htmlFor="assignedCoach">Assign Coach *</Label>
+                  <Select 
+                    value={flowData.engagement.coachId?.toString() || ''} 
+                    onValueChange={(value) => updateFlowData('engagement', { coachId: parseInt(value) || null })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a coach for this engagement" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availableCoaches.map((coach: any) => (
+                        <SelectItem key={coach.coachId} value={coach.coachId.toString()}>
+                          {coach.coachName} - {coach.coachEmail}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {availableCoaches.length === 0 && (
+                    <p className="text-sm text-muted-foreground mt-1">
+                      No coaches available. Please add coaches to your company first.
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         );
