@@ -87,13 +87,14 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
 
   // Update isCoachingCompany state when user data is loaded
   React.useEffect(() => {
-    console.log('useEffect - currentUser:', currentUser);
+    console.log('useEffect - currentUser:', JSON.stringify(currentUser, null, 2));
     console.log('useEffect - currentUser?.userType:', currentUser?.userType);
+    console.log('useEffect - All user keys:', currentUser ? Object.keys(currentUser) : 'No user');
     if (currentUser?.userType === 'coaching_company') {
       console.log('Setting isCoachingCompany to true');
       setIsCoachingCompany(true);
     } else {
-      console.log('Not a coaching company, setting to false');
+      console.log('Not a coaching company, setting to false. UserType was:', currentUser?.userType);
       setIsCoachingCompany(false);
     }
   }, [currentUser]);
