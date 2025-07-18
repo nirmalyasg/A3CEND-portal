@@ -56,8 +56,11 @@ export default function CoachingCompanyDashboard() {
   const queryClient = useQueryClient();
 
   // Get the tab from URL query parameters
-  const searchParams = new URLSearchParams(location?.split('?')[1] || '');
+  const searchParams = new URLSearchParams(window.location.search);
   const tabFromUrl = searchParams.get('tab');
+  
+  console.log('window.location.search:', window.location.search);
+  console.log('tabFromUrl:', tabFromUrl);
   
   // State for tabs and forms
   const [activeTab, setActiveTab] = useState(tabFromUrl || 'overview');
@@ -65,17 +68,19 @@ export default function CoachingCompanyDashboard() {
   
   // Update active tab when URL changes
   useEffect(() => {
-    const urlParams = new URLSearchParams(location?.split('?')[1] || '');
+    const urlParams = new URLSearchParams(window.location.search);
     const currentTab = urlParams.get('tab');
-    console.log('URL params:', urlParams.toString());
-    console.log('Current tab from URL:', currentTab);
+    console.log('useEffect running - URL params:', urlParams.toString());
+    console.log('useEffect running - Current tab from URL:', currentTab);
+    console.log('useEffect running - Full window.location.href:', window.location.href);
     if (currentTab) {
-      console.log('Setting activeTab to:', currentTab);
+      console.log('useEffect - Setting activeTab to:', currentTab);
       setActiveTab(currentTab);
     } else {
+      console.log('useEffect - No tab in URL, setting to overview');
       setActiveTab('overview');
     }
-  }, [location]);
+  }, []);
 
   // Handle tab change function
   const handleTabChange = useCallback((tab: string) => {
