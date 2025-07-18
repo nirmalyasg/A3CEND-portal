@@ -75,9 +75,10 @@ export default function CoachingCompanyDashboard() {
   // Handle tab change function
   const handleTabChange = useCallback((tab: string) => {
     console.log('Changing tab to:', tab);
+    console.log('Current location:', location);
     setActiveTab(tab);
     navigate(`/coaching-company/dashboard?tab=${tab}`);
-  }, [navigate]);
+  }, [navigate, location]);
 
   // Create coaching company navigation sections
   const coachingCompanyNavSections = useMemo(() => [
@@ -636,6 +637,7 @@ export default function CoachingCompanyDashboard() {
       case 'invitations':
         return renderInvitationsTab();
       case 'coachees':
+        console.log('Rendering coachees tab');
         return renderCoacheesTab();
       case 'engagements':
         return renderEngagementsTab();
@@ -648,19 +650,30 @@ export default function CoachingCompanyDashboard() {
     }
   };
 
+  // Map activeTab to section for ModernDashboardLayout
+  const getActiveSection = () => {
+    switch (activeTab) {
+      case 'coaches':
+      case 'invitations':
+        return 'coaches';
+      case 'coachees':
+        return 'coachees';
+      case 'engagements':
+      case 'clients':
+      case 'invoices':
+        return 'engagements';
+      default:
+        return 'overview';
+    }
+  };
+
   return (
     <ModernDashboardLayout
       navSections={coachingCompanyNavSections}
-      initialActiveSection={activeTab}
+      initialActiveSection={getActiveSection()}
     >
       <div className="container mx-auto p-4 md:p-6">
-        {activeTab === 'overview' && renderOverviewTab()}
-        {activeTab === 'coaches' && renderCoachesTab()}
-        {activeTab === 'invitations' && renderInvitationsTab()}
-        {activeTab === 'coachees' && renderCoacheesTab()}
-        {activeTab === 'engagements' && renderEngagementsTab()}
-        {activeTab === 'clients' && renderClientsTab()}
-        {activeTab === 'invoices' && renderInvoicesTab()}
+        {renderTabContent()}
       </div>
 
       {/* Invite Coach Dialog */}
