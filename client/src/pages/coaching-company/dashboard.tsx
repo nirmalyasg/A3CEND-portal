@@ -74,10 +74,12 @@ const inviteSchema = z.object({
 type InviteFormData = z.infer<typeof inviteSchema>;
 
 export default function CoachingCompanyDashboard() {
+  // All hooks at the top to maintain order
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState('overview');
   const { toast } = useToast();
   const [location] = useLocation();
-  const [activeTab, setActiveTab] = useState('overview');
+  const { user, logout } = useAuth();
 
   // Update active tab based on URL changes
   useEffect(() => {
@@ -524,8 +526,6 @@ export default function CoachingCompanyDashboard() {
         return renderOverviewTab();
     }
   };
-
-  const { user, logout } = useAuth();
 
   return (
     <div className="min-h-screen bg-gray-50">
