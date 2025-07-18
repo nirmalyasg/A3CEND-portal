@@ -168,7 +168,7 @@ export default function CoachingCompanyDashboard() {
   });
 
   const { data: coaches, isLoading: coachesLoading, error: coachesError } = useQuery({
-    queryKey: ['/api/coaching-companies', company?.data?.id, 'coaches'],
+    queryKey: [`/api/coaching-companies/${company?.data?.id}/coaches`],
     enabled: !!company?.data?.id,
   });
 

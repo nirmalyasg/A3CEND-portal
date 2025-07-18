@@ -98,6 +98,13 @@ The system follows a modern full-stack JavaScript architecture with:
 
 ## Changelog
 
+- July 18, 2025. Successfully completed coaching company user type functionality with coach mapping
+  - Fixed API endpoint query path in frontend to properly call `/api/coaching-companies/{id}/coaches`
+  - Enhanced database query to join coaches table with company_coaches for complete coach information
+  - Successfully displaying mapped coach "Nirmalya Pharmscroll" in coaching company dashboard
+  - Verified coach-to-company mapping works correctly with status "accepted"
+  - Coach information now displays: name, email, bio, location, expertise areas, and languages
+  - API response confirmed working with authentication and proper data structure
 - July 18, 2025. Successfully implemented coaching company user type functionality
   - Fixed registration form validation issues by adding username generation for coaching companies
   - Updated form schema to properly handle field mapping between frontend and backend
