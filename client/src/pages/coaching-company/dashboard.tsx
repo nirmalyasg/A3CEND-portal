@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -25,11 +25,13 @@ import {
   Clock,
   XCircle,
   AlertCircle,
-  Plus
+  Plus,
+  Home,
+  Settings,
+  Briefcase
 } from "lucide-react";
 import { useLocation } from "wouter";
-import { Link } from "wouter";
-import Logo from "@/components/ui/logo";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { useAuth } from "@/hooks/use-auth";
 // Placeholder components for engagement management
 const EngagementManagement = () => (
@@ -74,22 +76,99 @@ const inviteSchema = z.object({
 type InviteFormData = z.infer<typeof inviteSchema>;
 
 export default function CoachingCompanyDashboard() {
-  // All hooks at the top to maintain order
-  const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
+  const { user, isLoading } = useAuth();
   const { toast } = useToast();
-  const [location] = useLocation();
-  const { user, logout } = useAuth();
+  const [location, navigate] = useLocation();
+  const queryClient = useQueryClient();
 
-  // Parse tab from URL parameters and manage state
-  const [activeTab, setActiveTab] = useState('overview');
+  // Get the tab from URL query parameters
+  const searchParams = new URLSearchParams(location?.split('?')[1] || '');
+  const tabFromUrl = searchParams.get('tab');
   
+  // State for tabs and forms
+  const [activeTab, setActiveTab] = useState(tabFromUrl || 'overview');
+  const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
+  
+  // Update active tab when URL changes
   useEffect(() => {
-    const searchParams = new URLSearchParams(location?.split('?')[1] || '');
-    const tabFromUrl = searchParams.get('tab') || 'overview';
-    setActiveTab(tabFromUrl);
-    console.log('Active tab from URL:', tabFromUrl);
-    console.log('Current location:', location);
+    const urlParams = new URLSearchParams(location?.split('?')[1] || '');
+    const currentTab = urlParams.get('tab');
+    if (currentTab) {
+      setActiveTab(currentTab);
+    }
   }, [location]);
+
+  // Handle tab change function
+  const handleTabChange = useCallback((tab: string) => {
+    navigate(`/coaching-company/dashboard?tab=${tab}`);
+  }, [navigate]);
+
+  // Create coaching company navigation sections
+  const coachingCompanyNavSections = useMemo(() => [
+    {
+      id: "overview",
+      label: "Dashboard",
+      icon: Home,
+      items: [
+        {
+          to: "/coaching-company/dashboard",
+          onClick: () => handleTabChange("overview"),
+          label: "Overview",
+          icon: Home,
+          active: activeTab === "overview",
+        },
+      ],
+    },
+    {
+      id: "coaches",
+      label: "Coaches",
+      icon: Users,
+      items: [
+        {
+          to: "/coaching-company/dashboard?tab=coaches",
+          onClick: () => handleTabChange("coaches"),
+          label: "My Coaches",
+          icon: Users,
+          active: activeTab === "coaches",
+        },
+        {
+          to: "/coaching-company/dashboard?tab=invitations",
+          onClick: () => handleTabChange("invitations"),
+          label: "Invitations",
+          icon: Mail,
+          active: activeTab === "invitations",
+        },
+      ],
+    },
+    {
+      id: "engagements",
+      label: "Engagements",
+      icon: Briefcase,
+      items: [
+        {
+          to: "/coaching-company/dashboard?tab=engagements",
+          onClick: () => handleTabChange("engagements"),
+          label: "Engagements",
+          icon: Briefcase,
+          active: activeTab === "engagements",
+        },
+        {
+          to: "/coaching-company/dashboard?tab=clients",
+          onClick: () => handleTabChange("clients"),
+          label: "Clients",
+          icon: Users,
+          active: activeTab === "clients",
+        },
+        {
+          to: "/coaching-company/dashboard?tab=invoices",
+          onClick: () => handleTabChange("invoices"),
+          label: "Invoices",
+          icon: Settings,
+          active: activeTab === "invoices",
+        },
+      ],
+    },
+  ], [activeTab, handleTabChange]);
 
   const { data: company, isLoading: companyLoading } = useQuery({
     queryKey: ['/api/coaching-companies/profile/me'],
@@ -175,20 +254,30 @@ export default function CoachingCompanyDashboard() {
 
   if (companyLoading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-      </div>
+      <ModernDashboardLayout
+        navSections={coachingCompanyNavSections}
+        initialActiveSection={activeTab}
+      >
+        <div className="flex items-center justify-center h-64">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+        </div>
+      </ModernDashboardLayout>
     );
   }
 
   if (!company?.data) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="text-center">
-          <h3 className="text-lg font-semibold text-gray-900">Company profile not found</h3>
-          <p className="text-gray-600">Please contact support if this error persists.</p>
+      <ModernDashboardLayout
+        navSections={coachingCompanyNavSections}
+        initialActiveSection={activeTab}
+      >
+        <div className="flex items-center justify-center h-64">
+          <div className="text-center">
+            <h3 className="text-lg font-semibold text-gray-900">Company profile not found</h3>
+            <p className="text-gray-600">Please contact support if this error persists.</p>
+          </div>
         </div>
-      </div>
+      </ModernDashboardLayout>
     );
   }
 
@@ -528,106 +617,83 @@ export default function CoachingCompanyDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white shadow-sm border-b">
-        <div className="mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center">
-              <Logo className="h-8 w-8 mr-3" />
-              <h1 className="text-xl font-semibold text-gray-900">A3CEND</h1>
-            </div>
-            <div className="flex items-center space-x-4">
-              <span className="text-sm text-gray-700">
-                {user?.displayName || user?.username}
-              </span>
-              <Button
-                variant="outline"
-                onClick={logout}
-                className="text-sm"
-              >
-                <XCircle className="h-4 w-4 mr-2" />
-                Logout
-              </Button>
-            </div>
-          </div>
-        </div>
-      </header>
+    <ModernDashboardLayout
+      navSections={coachingCompanyNavSections}
+      initialActiveSection={activeTab}
+    >
+      <div className="container mx-auto p-4 md:p-6">
+        {activeTab === 'overview' && renderOverviewTab()}
+        {activeTab === 'coaches' && renderCoachesTab()}
+        {activeTab === 'invitations' && renderInvitationsTab()}
+        {activeTab === 'engagements' && renderEngagementsTab()}
+        {activeTab === 'clients' && renderClientsTab()}
+        {activeTab === 'invoices' && renderInvoicesTab()}
+      </div>
 
-      {/* Navigation */}
-      <nav className="bg-white border-b">
-        <div className="mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex space-x-8">
-            <Link href="/coaching-company/dashboard">
-              <span className={`py-4 px-2 border-b-2 font-medium text-sm cursor-pointer ${
-                activeTab === 'overview' 
-                  ? 'border-blue-500 text-blue-600' 
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}>
-                Dashboard
-              </span>
-            </Link>
-            <Link href="/coaching-company/dashboard?tab=coaches">
-              <span className={`py-4 px-2 border-b-2 font-medium text-sm cursor-pointer ${
-                activeTab === 'coaches' 
-                  ? 'border-blue-500 text-blue-600' 
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}>
-                My Coaches
-              </span>
-            </Link>
-            <Link href="/coaching-company/dashboard?tab=invitations">
-              <span className={`py-4 px-2 border-b-2 font-medium text-sm cursor-pointer ${
-                activeTab === 'invitations' 
-                  ? 'border-blue-500 text-blue-600' 
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}>
-                Invitations
-              </span>
-            </Link>
-            <div className="relative group">
-              <span className={`py-4 px-2 border-b-2 font-medium text-sm cursor-pointer ${
-                ['engagements', 'clients', 'invoices'].includes(activeTab)
-                  ? 'border-blue-500 text-blue-600' 
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}>
-                Engagements
-              </span>
-              <div className="absolute left-0 top-full bg-white border shadow-lg rounded-md opacity-0 group-hover:opacity-100 transition-opacity z-10">
-                <Link href="/coaching-company/dashboard?tab=engagements">
-                  <span className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer">
-                    Engagements
-                  </span>
-                </Link>
-                <Link href="/coaching-company/dashboard?tab=clients">
-                  <span className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer">
-                    Clients
-                  </span>
-                </Link>
-                <Link href="/coaching-company/dashboard?tab=invoices">
-                  <span className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer">
-                    Invoices
-                  </span>
-                </Link>
+      {/* Invite Coach Dialog */}
+      <Dialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Invite New Coach</DialogTitle>
+          </DialogHeader>
+          <Form {...inviteForm}>
+            <form onSubmit={inviteForm.handleSubmit((data) => inviteMutation.mutate(data))} className="space-y-4">
+              <FormField
+                control={inviteForm.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Coach Name</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter coach's full name" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={inviteForm.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Email Address</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter coach's email" type="email" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={inviteForm.control}
+                name="message"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Personal Message (Optional)</FormLabel>
+                    <FormControl>
+                      <Textarea 
+                        placeholder="Add a personal message for the coach..."
+                        className="resize-none"
+                        rows={3}
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <div className="flex justify-end space-x-2">
+                <Button type="button" variant="outline" onClick={() => setInviteDialogOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={inviteMutation.isPending}>
+                  {inviteMutation.isPending ? 'Sending...' : 'Send Invitation'}
+                </Button>
               </div>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      {/* Main Content */}
-      <main className="py-8">
-        <div className="mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="mb-8">
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">
-              {companyData.companyName}
-            </h1>
-            <p className="text-gray-600">Coaching Company Dashboard</p>
-          </div>
-
-          {renderTabContent()}
-        </div>
-      </main>
-    </div>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+    </ModernDashboardLayout>
   );
 }
