@@ -129,10 +129,14 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel }: S
 
   // Create engagement mutation
   const createEngagementMutation = useMutation({
-    mutationFn: (data: EngagementFormData) => apiRequest('/api/engagement/engagements', {
-      method: 'POST',
-      body: { ...data, coachId },
-    }),
+    mutationFn: (data: EngagementFormData) => {
+      // For coaching companies, use the coachId from form data; for individual coaches, use the coachId prop
+      const finalCoachId = isCoachingCompany ? data.coachId : coachId;
+      return apiRequest('/api/engagement/engagements', {
+        method: 'POST',
+        body: { ...data, coachId: finalCoachId },
+      });
+    },
     onSuccess: () => {
       toast({ title: "Success", description: "Engagement created successfully" });
       form.reset();
@@ -180,13 +184,7 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel }: S
       return;
     }
 
-    // Prepare data for submission - for coaching companies, include coachId; for individual coaches, use coachId prop
-    const submissionData = {
-      ...data,
-      coachId: isCoachingCompany ? data.coachId : coachId,
-    };
-
-    createEngagementMutation.mutate(submissionData);
+    createEngagementMutation.mutate(data);
   };
 
   const handleCompanySubmit = (data: CompanyFormData) => {
