@@ -66,7 +66,7 @@ const noteTypeLabels = {
 };
 
 export default function NotesPage() {
-  return <CoachModernNotesAndActions />;
+  return <CoachModernNotesAndActions showOnlyNotes={true} />;
 }
 
 function NotesPageOld() {

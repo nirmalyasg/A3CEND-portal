@@ -46,7 +46,7 @@ interface ActionItem {
 }
 
 export default function ActionsPage() {
-  return <CoachModernNotesAndActions />;
+  return <CoachModernNotesAndActions showOnlyActions={true} />;
 }
 
 function ActionsPageOld() {

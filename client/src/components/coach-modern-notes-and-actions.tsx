@@ -107,8 +107,13 @@ const noteTypeLabels = {
 
 import ImprovedNotesInterface from "./improved-notes-interface";
 
-export default function CoachModernNotesAndActions() {
-  return <ImprovedNotesInterface userType="coach" />;
+interface CoachModernNotesAndActionsProps {
+  showOnlyNotes?: boolean;
+  showOnlyActions?: boolean;
+}
+
+export default function CoachModernNotesAndActions({ showOnlyNotes, showOnlyActions }: CoachModernNotesAndActionsProps) {
+  return <ImprovedNotesInterface userType="coach" showOnlyNotes={showOnlyNotes} showOnlyActions={showOnlyActions} />;
 }
 
 function CoachModernNotesAndActionsOld() {

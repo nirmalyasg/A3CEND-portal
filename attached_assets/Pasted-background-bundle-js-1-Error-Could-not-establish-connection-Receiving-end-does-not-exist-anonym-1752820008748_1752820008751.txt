@@ -1,0 +1,93 @@
+background.bundle.js:1 Error: Could not establish connection. Receiving end does not exist.
+(anonymous) @ background.bundle.js:1
+chunk-RPCDYKBN.js?v=147490b0:21551 Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+queryClient.ts:50 Fetching /api/user
+background.bundle.js:1 Error: Could not establish connection. Receiving end does not exist.
+(anonymous) @ background.bundle.js:1
+coach-dashboard:1 Denying load of chrome-extension://fchhipkldmfpfiocdoehmnnkcclmhbpg/src/scripts/inject.js. Resources must be listed in the web_accessible_resources manifest key in order to be loaded by pages outside the extension.
+chrome-extension://fofjcndophjadilglgimelemjkjblgpf/index.html:61 Refused to execute inline event handler because it violates the following Content Security Policy directive: "script-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+
+chrome-extension://fofjcndophjadilglgimelemjkjblgpf/index.html:61 Refused to execute inline event handler because it violates the following Content Security Policy directive: "script-src 'self' 'wasm-unsafe-eval' 'inline-speculation-rules'". Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+
+chrome-extension://invalid/:1  Failed to load resource: net::ERR_FAILED
+queryClient.ts:69 Successfully fetched JSON from /api/user
+main.bundle.js:1 Amplitude Logger [Warn]: `options.defaultTracking` is set to undefined. This implicitly configures your Amplitude instance to track Page Views, Sessions, File Downloads, and Form Interactions. You can suppress this warning by explicitly setting a value to `options.defaultTracking`. The value must either be a boolean, to enable and disable all default events, or an object, for advanced configuration. For example:
+
+amplitude.init(<YOUR_API_KEY>, {
+  defaultTracking: true,
+});
+
+Visit https://www.docs.developers.amplitude.com/data/sdks/browser-2/#tracking-default-events for more details.
+t.warn @ main.bundle.js:1
+coach-dashboard-updated.tsx:5884 Object
+coach-dashboard-updated.tsx:5884 Object
+queryClient.ts:50 Fetching /api/coach/profile
+queryClient.ts:50 Fetching /api/coach/sessions
+queryClient.ts:50 Fetching /api/coach/notes
+queryClient.ts:50 Fetching /api/coach-learner-assignments/my-learners
+queryClient.ts:69 Successfully fetched JSON from /api/coach-learner-assignments/my-learners
+coach-dashboard-updated.tsx:5639 Assigned learners loaded for coach ID: undefined
+coach-dashboard-updated.tsx:5641 Number of assigned learners: 6
+queryClient.ts:69 Successfully fetched JSON from /api/coach/sessions
+queryClient.ts:69 Successfully fetched JSON from /api/coach/notes
+queryClient.ts:69 Successfully fetched JSON from /api/coach/profile
+improved-notes-interface.tsx:101 ImprovedNotesInterface props: Object
+improved-notes-interface.tsx:101 ImprovedNotesInterface props: Object
+queryClient.ts:50 Fetching /api/direct-notes
+coach-dashboard-updated.tsx:5639 Assigned learners loaded for coach ID: 2
+coach-dashboard-updated.tsx:5641 Number of assigned learners: 6
+improved-notes-interface.tsx:101 ImprovedNotesInterface props: Object
+improved-notes-interface.tsx:101 ImprovedNotesInterface props: Object
+queryClient.ts:69 Successfully fetched JSON from /api/direct-notes
+improved-notes-interface.tsx:101 ImprovedNotesInterface props: Object
+improved-notes-interface.tsx:101 ImprovedNotesInterface props: Object
+improved-notes-interface.tsx:483 NoteDialog render: Object
+improved-notes-interface.tsx:483 NoteDialog render: Object
+main.6c732657622b38a2.js:1 Before - https://login.zoominfo.com/chrome-extension-login
+main.6c732657622b38a2.js:1 Posted a message to RO :: loadingFinished
+main.6c732657622b38a2.js:1 Resetting Amplitude user...
+972.15088e188bcb9a4b.js:1 Datadog Browser SDK: service value doesn't meet tag requirements and will be sanitized. More details: https://docs.datadoghq.com/getting_started/tagging/#defining-tags
+ze @ 972.15088e188bcb9a4b.js:1
+events.js:1  Failed to load resource: net::ERR_CONNECTION_TIMED_OUT
+coach-dashboard-updated.tsx:5884 {section: null, activeTab: 'notes'}
+coach-dashboard-updated.tsx:5884 {section: null, activeTab: 'notes'}
+improved-notes-interface.tsx:101 ImprovedNotesInterface props: {userType: 'coach', showOnlyNotes: undefined, showOnlyActions: undefined}
+improved-notes-interface.tsx:101 ImprovedNotesInterface props: {userType: 'coach', showOnlyNotes: undefined, showOnlyActions: undefined}
+improved-notes-interface.tsx:483 NoteDialog render: {note: null, open: false, content: undefined}
+improved-notes-interface.tsx:483 NoteDialog render: {note: null, open: false, content: undefined}
+queryClient.ts:50 Fetching /api/direct-notes
+improved-notes-interface.tsx:101 ImprovedNotesInterface props: {userType: 'coach', showOnlyNotes: undefined, showOnlyActions: undefined}
+improved-notes-interface.tsx:101 ImprovedNotesInterface props: {userType: 'coach', showOnlyNotes: undefined, showOnlyActions: undefined}
+improved-notes-interface.tsx:483 NoteDialog render: {note: null, open: false, content: undefined}
+improved-notes-interface.tsx:483 NoteDialog render: {note: null, open: false, content: undefined}
+coach-dashboard-updated.tsx:5884 {section: null, activeTab: 'actions'}
+coach-dashboard-updated.tsx:5884 {section: null, activeTab: 'actions'}
+improved-notes-interface.tsx:101 ImprovedNotesInterface props: {userType: 'coach', showOnlyNotes: undefined, showOnlyActions: undefined}
+improved-notes-interface.tsx:101 ImprovedNotesInterface props: {userType: 'coach', showOnlyNotes: undefined, showOnlyActions: undefined}
+improved-notes-interface.tsx:483 NoteDialog render: {note: null, open: false, content: undefined}
+improved-notes-interface.tsx:483 NoteDialog render: {note: null, open: false, content: undefined}
+queryClient.ts:69 Successfully fetched JSON from /api/direct-notes
+coach-dashboard-updated.tsx:5884 {section: null, activeTab: 'actions'}
+coach-dashboard-updated.tsx:5884 {section: null, activeTab: 'actions'}
+improved-notes-interface.tsx:101 ImprovedNotesInterface props: {userType: 'coach', showOnlyNotes: undefined, showOnlyActions: undefined}
+improved-notes-interface.tsx:101 ImprovedNotesInterface props: {userType: 'coach', showOnlyNotes: undefined, showOnlyActions: undefined}
+improved-notes-interface.tsx:483 NoteDialog render: {note: null, open: false, content: undefined}
+improved-notes-interface.tsx:483 NoteDialog render: {note: null, open: false, content: undefined}
+coach-dashboard-updated.tsx:5884 {section: null, activeTab: 'notes'}
+coach-dashboard-updated.tsx:5884 {section: null, activeTab: 'notes'}
+improved-notes-interface.tsx:101 ImprovedNotesInterface props: {userType: 'coach', showOnlyNotes: undefined, showOnlyActions: undefined}
+improved-notes-interface.tsx:101 ImprovedNotesInterface props: {userType: 'coach', showOnlyNotes: undefined, showOnlyActions: undefined}
+improved-notes-interface.tsx:483 NoteDialog render: {note: null, open: false, content: undefined}
+improved-notes-interface.tsx:483 NoteDialog render: {note: null, open: false, content: undefined}
+queryClient.ts:50 Fetching /api/direct-notes
+improved-notes-interface.tsx:101 ImprovedNotesInterface props: {userType: 'coach', showOnlyNotes: undefined, showOnlyActions: undefined}
+improved-notes-interface.tsx:101 ImprovedNotesInterface props: {userType: 'coach', showOnlyNotes: undefined, showOnlyActions: undefined}
+improved-notes-interface.tsx:483 NoteDialog render: {note: null, open: false, content: undefined}
+improved-notes-interface.tsx:483 NoteDialog render: {note: null, open: false, content: undefined}
+index.bundle.js:1 Page params from reachout package: 👇
+index.bundle.js:1 {pageContext: 'corporateWebsite', entityType: 'company', entityTypeMode: 'single', apiContext: 'match', details: {…}}
+queryClient.ts:69 Successfully fetched JSON from /api/direct-notes
+improved-notes-interface.tsx:101 ImprovedNotesInterface props: {userType: 'coach', showOnlyNotes: undefined, showOnlyActions: undefined}
+improved-notes-interface.tsx:101 ImprovedNotesInterface props: {userType: 'coach', showOnlyNotes: undefined, showOnlyActions: undefined}
+improved-notes-interface.tsx:483 NoteDialog render: {note: null, open: false, content: undefined}
+improved-notes-interface.tsx:483 NoteDialog render: {note: null, open: false, content: undefined}

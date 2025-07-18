@@ -1933,13 +1933,11 @@ export default function CoachDashboard() {
 
   // Notes tab component - Shows only notes content
   const NotesTab = () => {
-    console.log('NotesTab: rendering with showOnlyNotes=true');
     return <ImprovedNotesInterface userType="coach" showOnlyNotes={true} />;
   };
 
   // Actions tab component
   const ActionsTab = () => {
-    console.log('ActionsTab: rendering with showOnlyActions=true');
     return <ImprovedNotesInterface userType="coach" showOnlyActions={true} />;
   };
 

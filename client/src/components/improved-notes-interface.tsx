@@ -97,9 +97,6 @@ interface ImprovedNotesInterfaceProps {
 }
 
 export default function ImprovedNotesInterface({ userType, showOnlyNotes, showOnlyActions }: ImprovedNotesInterfaceProps) {
-  // Debug logging
-  console.log('ImprovedNotesInterface props:', { userType, showOnlyNotes, showOnlyActions });
-  
   const { user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
