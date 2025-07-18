@@ -27,8 +27,43 @@ import {
   AlertCircle,
   Plus
 } from "lucide-react";
-import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { useLocation } from "wouter";
+import { Link } from "wouter";
+import Logo from "@/components/ui/logo";
+import { useAuth } from "@/hooks/use-auth";
+// Placeholder components for engagement management
+const EngagementManagement = () => (
+  <div className="space-y-4">
+    <h2 className="text-2xl font-bold">Engagement Management</h2>
+    <Card>
+      <CardContent className="p-6">
+        <p className="text-gray-600">Engagement management functionality coming soon...</p>
+      </CardContent>
+    </Card>
+  </div>
+);
+
+const ClientManagement = () => (
+  <div className="space-y-4">
+    <h2 className="text-2xl font-bold">Client Management</h2>
+    <Card>
+      <CardContent className="p-6">
+        <p className="text-gray-600">Client management functionality coming soon...</p>
+      </CardContent>
+    </Card>
+  </div>
+);
+
+const InvoiceManagement = () => (
+  <div className="space-y-4">
+    <h2 className="text-2xl font-bold">Invoice Management</h2>
+    <Card>
+      <CardContent className="p-6">
+        <p className="text-gray-600">Invoice management functionality coming soon...</p>
+      </CardContent>
+    </Card>
+  </div>
+);
 
 const inviteSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -466,68 +501,11 @@ export default function CoachingCompanyDashboard() {
     </div>
   );
 
-  const renderEngagementsTab = () => (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <h3 className="text-lg font-semibold">Engagements</h3>
-        <Button>
-          <Plus className="h-4 w-4 mr-2" />
-          New Engagement
-        </Button>
-      </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>Engagement Management</CardTitle>
-          <CardDescription>Manage your client engagements and projects</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <p className="text-gray-600">No engagements found. Create your first engagement to get started.</p>
-        </CardContent>
-      </Card>
-    </div>
-  );
+  const renderEngagementsTab = () => <EngagementManagement />;
 
-  const renderClientsTab = () => (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <h3 className="text-lg font-semibold">Clients</h3>
-        <Button>
-          <Plus className="h-4 w-4 mr-2" />
-          Add Client
-        </Button>
-      </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>Client Management</CardTitle>
-          <CardDescription>Manage your client relationships</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <p className="text-gray-600">No clients found. Add your first client to get started.</p>
-        </CardContent>
-      </Card>
-    </div>
-  );
+  const renderClientsTab = () => <ClientManagement />;
 
-  const renderInvoicesTab = () => (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <h3 className="text-lg font-semibold">Invoices</h3>
-        <Button>
-          <Plus className="h-4 w-4 mr-2" />
-          Create Invoice
-        </Button>
-      </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>Invoice Management</CardTitle>
-          <CardDescription>Manage billing and invoices</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <p className="text-gray-600">No invoices found. Create your first invoice to get started.</p>
-        </CardContent>
-      </Card>
-    </div>
-  );
+  const renderInvoicesTab = () => <InvoiceManagement />;
 
   const renderTabContent = () => {
     console.log('Rendering tab content for:', activeTab);
@@ -547,18 +525,109 @@ export default function CoachingCompanyDashboard() {
     }
   };
 
-  return (
-    <ModernDashboardLayout>
-      <div className="container mx-auto px-4 py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
-            {companyData.companyName}
-          </h1>
-          <p className="text-gray-600">Coaching Company Dashboard</p>
-        </div>
+  const { user, logout } = useAuth();
 
-        {renderTabContent()}
-      </div>
-    </ModernDashboardLayout>
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <header className="bg-white shadow-sm border-b">
+        <div className="mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-16">
+            <div className="flex items-center">
+              <Logo className="h-8 w-8 mr-3" />
+              <h1 className="text-xl font-semibold text-gray-900">A3CEND</h1>
+            </div>
+            <div className="flex items-center space-x-4">
+              <span className="text-sm text-gray-700">
+                {user?.displayName || user?.username}
+              </span>
+              <Button
+                variant="outline"
+                onClick={logout}
+                className="text-sm"
+              >
+                <XCircle className="h-4 w-4 mr-2" />
+                Logout
+              </Button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Navigation */}
+      <nav className="bg-white border-b">
+        <div className="mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex space-x-8">
+            <Link href="/coaching-company/dashboard">
+              <span className={`py-4 px-2 border-b-2 font-medium text-sm cursor-pointer ${
+                activeTab === 'overview' 
+                  ? 'border-blue-500 text-blue-600' 
+                  : 'border-transparent text-gray-500 hover:text-gray-700'
+              }`}>
+                Dashboard
+              </span>
+            </Link>
+            <Link href="/coaching-company/dashboard?tab=coaches">
+              <span className={`py-4 px-2 border-b-2 font-medium text-sm cursor-pointer ${
+                activeTab === 'coaches' 
+                  ? 'border-blue-500 text-blue-600' 
+                  : 'border-transparent text-gray-500 hover:text-gray-700'
+              }`}>
+                My Coaches
+              </span>
+            </Link>
+            <Link href="/coaching-company/dashboard?tab=invitations">
+              <span className={`py-4 px-2 border-b-2 font-medium text-sm cursor-pointer ${
+                activeTab === 'invitations' 
+                  ? 'border-blue-500 text-blue-600' 
+                  : 'border-transparent text-gray-500 hover:text-gray-700'
+              }`}>
+                Invitations
+              </span>
+            </Link>
+            <div className="relative group">
+              <span className={`py-4 px-2 border-b-2 font-medium text-sm cursor-pointer ${
+                ['engagements', 'clients', 'invoices'].includes(activeTab)
+                  ? 'border-blue-500 text-blue-600' 
+                  : 'border-transparent text-gray-500 hover:text-gray-700'
+              }`}>
+                Engagements
+              </span>
+              <div className="absolute left-0 top-full bg-white border shadow-lg rounded-md opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                <Link href="/coaching-company/dashboard?tab=engagements">
+                  <span className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer">
+                    Engagements
+                  </span>
+                </Link>
+                <Link href="/coaching-company/dashboard?tab=clients">
+                  <span className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer">
+                    Clients
+                  </span>
+                </Link>
+                <Link href="/coaching-company/dashboard?tab=invoices">
+                  <span className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer">
+                    Invoices
+                  </span>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      {/* Main Content */}
+      <main className="py-8">
+        <div className="mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="mb-8">
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">
+              {companyData.companyName}
+            </h1>
+            <p className="text-gray-600">Coaching Company Dashboard</p>
+          </div>
+
+          {renderTabContent()}
+        </div>
+      </main>
+    </div>
   );
 }
