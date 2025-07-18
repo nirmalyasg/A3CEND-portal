@@ -254,7 +254,12 @@ export default function CoachingCompanyDashboard() {
                 <div className="flex items-start space-x-3">
                   <MapPin className="h-5 w-5 text-gray-500 mt-0.5" />
                   <div>
-                    <p className="font-medium">{companyData.address}</p>
+                    <p className="font-medium">
+                      {typeof companyData.address === 'string' 
+                        ? companyData.address 
+                        : `${companyData.address.street}, ${companyData.address.city}, ${companyData.address.state} ${companyData.address.zipCode}, ${companyData.address.country}`
+                      }
+                    </p>
                     <p className="text-sm text-gray-600">Address</p>
                   </div>
                 </div>
