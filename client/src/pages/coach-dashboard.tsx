@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
@@ -820,7 +820,9 @@ export default function CoachDashboard() {
   useEffect(() => {
     const urlParams = new URLSearchParams(location.search);
     const currentTab = urlParams.get('tab');
+    console.log('URL change effect - currentTab:', currentTab, 'activeTab:', activeTab);
     if (currentTab && currentTab !== activeTab) {
+      console.log('Setting activeTab to:', currentTab);
       setActiveTab(currentTab);
     }
   }, [location.search, activeTab]);
@@ -1027,16 +1029,8 @@ export default function CoachDashboard() {
     }
   }, [coachProfile]);
 
-  // Create the coach navigation sections with activeTab and setActiveTab using useMemo for proper re-rendering
-  const coachNavSections = useMemo(() => createCoachNavSections(activeTab, setActiveTab), [activeTab]);
-  console.log("coach nav section", coachNavSections, "activeTab:", activeTab)
-  
-  // Debug the notes section specifically
-  const notesSection = coachNavSections.find(section => section.id === 'notes');
-  console.log("Notes section:", notesSection);
-  
   // When a top menu item is clicked, select that section and update all UI components accordingly
-  const handleTopMenuClick = (tab: string) => {
+  const handleTopMenuClick = useCallback((tab: string) => {
     console.log(`Top menu clicked: ${tab}`);
     
     // Update the URL query parameter to include the tab
@@ -1049,11 +1043,17 @@ export default function CoachDashboard() {
     // Set the active tab - this will be passed to DashboardLayout via initialActiveSection
     // and will synchronize the top menu with the sidebar navigation
     setActiveTab(tab);
-    
-    // Re-initialize coachNavSections to ensure navigation is updated properly
-    // This is important to ensure that the sidebar and top menu stay synchronized
-    const updatedNavSections = createCoachNavSections(tab, setActiveTab);
-  };
+  }, [location.search, navigate]);
+
+  // Create the coach navigation sections with activeTab and handleTopMenuClick using useMemo for proper re-rendering
+  const coachNavSections = useMemo(() => createCoachNavSections(activeTab, handleTopMenuClick), [activeTab, handleTopMenuClick]);
+  console.log("coach nav section", coachNavSections, "activeTab:", activeTab)
+  
+  // Debug the notes section specifically
+  const notesSection = coachNavSections.find(section => section.id === 'notes');
+  console.log("Notes section:", notesSection);
+  
+
 
   // Show loading state
   if (isLoading || profileLoading) {
@@ -2520,6 +2520,7 @@ export default function CoachDashboard() {
 
   // Render based on active tab
   const renderActiveTabContent = () => {
+    console.log('renderActiveTabContent - activeTab:', activeTab);
     switch (activeTab) {
       case 'profile':
         return (
