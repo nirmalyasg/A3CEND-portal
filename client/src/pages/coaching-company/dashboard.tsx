@@ -76,15 +76,19 @@ type InviteFormData = z.infer<typeof inviteSchema>;
 export default function CoachingCompanyDashboard() {
   // All hooks at the top to maintain order
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState('overview');
   const { toast } = useToast();
   const [location] = useLocation();
   const { user, logout } = useAuth();
 
+  // Parse tab from URL parameters
+  const searchParams = new URLSearchParams(location?.split('?')[1] || '');
+  const activeTab = searchParams.get('tab') || 'overview';
+
   // Log current tab for debugging
   useEffect(() => {
-    console.log('Active tab changed to:', activeTab);
-  }, [activeTab]);
+    console.log('Active tab from URL:', activeTab);
+    console.log('Current location:', location);
+  }, [activeTab, location]);
 
   const { data: company, isLoading: companyLoading } = useQuery({
     queryKey: ['/api/coaching-companies/profile/me'],
@@ -553,33 +557,33 @@ export default function CoachingCompanyDashboard() {
       <nav className="bg-white border-b">
         <div className="mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex space-x-8">
-            <button
-              onClick={() => setActiveTab('overview')}
-              className={`py-4 px-2 border-b-2 font-medium text-sm cursor-pointer ${
+            <Link href="/coaching-company/dashboard">
+              <span className={`py-4 px-2 border-b-2 font-medium text-sm cursor-pointer ${
                 activeTab === 'overview' 
                   ? 'border-blue-500 text-blue-600' 
                   : 'border-transparent text-gray-500 hover:text-gray-700'
               }`}>
-              Dashboard
-            </button>
-            <button
-              onClick={() => setActiveTab('coaches')}
-              className={`py-4 px-2 border-b-2 font-medium text-sm cursor-pointer ${
+                Dashboard
+              </span>
+            </Link>
+            <Link href="/coaching-company/dashboard?tab=coaches">
+              <span className={`py-4 px-2 border-b-2 font-medium text-sm cursor-pointer ${
                 activeTab === 'coaches' 
                   ? 'border-blue-500 text-blue-600' 
                   : 'border-transparent text-gray-500 hover:text-gray-700'
               }`}>
-              My Coaches
-            </button>
-            <button
-              onClick={() => setActiveTab('invitations')}
-              className={`py-4 px-2 border-b-2 font-medium text-sm cursor-pointer ${
+                My Coaches
+              </span>
+            </Link>
+            <Link href="/coaching-company/dashboard?tab=invitations">
+              <span className={`py-4 px-2 border-b-2 font-medium text-sm cursor-pointer ${
                 activeTab === 'invitations' 
                   ? 'border-blue-500 text-blue-600' 
                   : 'border-transparent text-gray-500 hover:text-gray-700'
               }`}>
-              Invitations
-            </button>
+                Invitations
+              </span>
+            </Link>
             <div className="relative group">
               <span className={`py-4 px-2 border-b-2 font-medium text-sm cursor-pointer ${
                 ['engagements', 'clients', 'invoices'].includes(activeTab)
@@ -589,21 +593,21 @@ export default function CoachingCompanyDashboard() {
                 Engagements
               </span>
               <div className="absolute left-0 top-full bg-white border shadow-lg rounded-md opacity-0 group-hover:opacity-100 transition-opacity z-10">
-                <button
-                  onClick={() => setActiveTab('engagements')}
-                  className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer w-full text-left">
-                  Engagements
-                </button>
-                <button
-                  onClick={() => setActiveTab('clients')}
-                  className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer w-full text-left">
-                  Clients
-                </button>
-                <button
-                  onClick={() => setActiveTab('invoices')}
-                  className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer w-full text-left">
-                  Invoices
-                </button>
+                <Link href="/coaching-company/dashboard?tab=engagements">
+                  <span className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer">
+                    Engagements
+                  </span>
+                </Link>
+                <Link href="/coaching-company/dashboard?tab=clients">
+                  <span className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer">
+                    Clients
+                  </span>
+                </Link>
+                <Link href="/coaching-company/dashboard?tab=invoices">
+                  <span className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer">
+                    Invoices
+                  </span>
+                </Link>
               </div>
             </div>
           </div>
