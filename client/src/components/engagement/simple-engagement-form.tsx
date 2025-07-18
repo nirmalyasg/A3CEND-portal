@@ -90,14 +90,20 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
     console.log('useEffect - currentUser:', JSON.stringify(currentUser, null, 2));
     console.log('useEffect - currentUser?.userType:', currentUser?.userType);
     console.log('useEffect - All user keys:', currentUser ? Object.keys(currentUser) : 'No user');
-    if (currentUser?.userType === 'coaching_company') {
-      console.log('Setting isCoachingCompany to true');
+    console.log('useEffect - coachingCompany data:', coachingCompany);
+    
+    // If we have coaching company data, then this is a coaching company user
+    if (coachingCompany) {
+      console.log('Setting isCoachingCompany to true - coaching company data found');
+      setIsCoachingCompany(true);
+    } else if (currentUser?.userType === 'coaching_company') {
+      console.log('Setting isCoachingCompany to true - userType is coaching_company');
       setIsCoachingCompany(true);
     } else {
       console.log('Not a coaching company, setting to false. UserType was:', currentUser?.userType);
       setIsCoachingCompany(false);
     }
-  }, [currentUser]);
+  }, [currentUser, coachingCompany]);
 
   // Debug logging
   console.log('Current render - isCoachingCompany:', isCoachingCompany);

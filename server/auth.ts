@@ -398,7 +398,7 @@ export function setupAuth(app: Express) {
   app.get("/api/user", (req, res) => {
     console.log("[Auth] User request:", { 
       isAuthenticated: req.isAuthenticated(),
-      user: req.user ? { id: req.user.id, username: req.user.username } : null
+      user: req.user ? { id: req.user.id, username: req.user.username, userType: req.user.userType } : null
     });
 
     if (!req.user) {
