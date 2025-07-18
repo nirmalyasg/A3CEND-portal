@@ -80,15 +80,16 @@ export default function CoachingCompanyDashboard() {
   const [location] = useLocation();
   const { user, logout } = useAuth();
 
-  // Parse tab from URL parameters
-  const searchParams = new URLSearchParams(location?.split('?')[1] || '');
-  const activeTab = searchParams.get('tab') || 'overview';
-
-  // Log current tab for debugging
+  // Parse tab from URL parameters and manage state
+  const [activeTab, setActiveTab] = useState('overview');
+  
   useEffect(() => {
-    console.log('Active tab from URL:', activeTab);
+    const searchParams = new URLSearchParams(location?.split('?')[1] || '');
+    const tabFromUrl = searchParams.get('tab') || 'overview';
+    setActiveTab(tabFromUrl);
+    console.log('Active tab from URL:', tabFromUrl);
     console.log('Current location:', location);
-  }, [activeTab, location]);
+  }, [location]);
 
   const { data: company, isLoading: companyLoading } = useQuery({
     queryKey: ['/api/coaching-companies/profile/me'],
