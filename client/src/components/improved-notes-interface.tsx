@@ -92,9 +92,11 @@ interface SessionNote {
 
 interface ImprovedNotesInterfaceProps {
   userType: 'coach' | 'learner';
+  showOnlyNotes?: boolean;
+  showOnlyActions?: boolean;
 }
 
-export default function ImprovedNotesInterface({ userType }: ImprovedNotesInterfaceProps) {
+export default function ImprovedNotesInterface({ userType, showOnlyNotes, showOnlyActions }: ImprovedNotesInterfaceProps) {
   const { user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -689,26 +691,28 @@ export default function ImprovedNotesInterface({ userType }: ImprovedNotesInterf
         </div>
       </div>
 
-      {/* Tabs */}
-      <Tabs value={activeTab} onValueChange={(value) => {
-        setActiveTab(value);
-        setFilterStatus('all'); // Reset filter when switching tabs
-      }} className="w-full">
+      {/* Tabs or Direct Content */}
+      {(showOnlyNotes || showOnlyActions) ? (
+        // Show only specific content without tabs
         <div className="flex justify-between items-center mb-4">
-          <TabsList className="grid w-full max-w-md grid-cols-2">
-            <TabsTrigger value="notes" className="flex items-center gap-2">
-              <FileText className="h-4 w-4" />
-              Notes ({filteredNotes.length})
-            </TabsTrigger>
-            <TabsTrigger value="actions" className="flex items-center gap-2">
-              <Activity className="h-4 w-4" />
-              Actions ({filteredActions.length})
-            </TabsTrigger>
-          </TabsList>
+          <div className="flex items-center gap-2">
+            {showOnlyNotes && (
+              <>
+                <FileText className="h-4 w-4" />
+                <span className="font-medium">Notes ({filteredNotes.length})</span>
+              </>
+            )}
+            {showOnlyActions && (
+              <>
+                <Activity className="h-4 w-4" />
+                <span className="font-medium">Actions ({filteredActions.length})</span>
+              </>
+            )}
+          </div>
           
-          {/* Tab-specific actions */}
+          {/* Content-specific actions */}
           <div className="flex gap-2">
-            {activeTab === 'notes' ? (
+            {showOnlyNotes && (
               <>
                 <Button onClick={handleCreateNote} size="sm">
                   <Plus className="h-4 w-4 mr-2" />
@@ -721,7 +725,8 @@ export default function ImprovedNotesInterface({ userType }: ImprovedNotesInterf
                   </Button>
                 )}
               </>
-            ) : (
+            )}
+            {showOnlyActions && (
               <Button onClick={handleCreateAction} size="sm">
                 <Plus className="h-4 w-4 mr-2" />
                 Create Action
@@ -729,55 +734,103 @@ export default function ImprovedNotesInterface({ userType }: ImprovedNotesInterf
             )}
           </div>
         </div>
-
-        <TabsContent value="notes" className="mt-6">
-          {filteredNotes.length === 0 ? (
-            <div className="text-center py-12">
-              <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-lg font-medium mb-2">No notes found</h3>
-              <p className="text-muted-foreground">
-                {searchTerm ? 'Try adjusting your search terms.' : 'Your notes will appear here once created.'}
-              </p>
+      ) : (
+        // Show tabs when neither showOnlyNotes nor showOnlyActions is true
+        <Tabs value={activeTab} onValueChange={(value) => {
+          setActiveTab(value);
+          setFilterStatus('all'); // Reset filter when switching tabs
+        }} className="w-full">
+          <div className="flex justify-between items-center mb-4">
+            <TabsList className="grid w-full max-w-md grid-cols-2">
+              <TabsTrigger value="notes" className="flex items-center gap-2">
+                <FileText className="h-4 w-4" />
+                Notes ({filteredNotes.length})
+              </TabsTrigger>
+              <TabsTrigger value="actions" className="flex items-center gap-2">
+                <Activity className="h-4 w-4" />
+                Actions ({filteredActions.length})
+              </TabsTrigger>
+            </TabsList>
+            
+            {/* Tab-specific actions */}
+            <div className="flex gap-2">
+              {activeTab === 'notes' ? (
+                <>
+                  <Button onClick={handleCreateNote} size="sm">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Create Note
+                  </Button>
+                  {isCoach && (
+                    <Button onClick={() => setShowTemplateSelector(true)} variant="outline" size="sm">
+                      <FileText className="h-4 w-4 mr-2" />
+                      Use Template
+                    </Button>
+                  )}
+                </>
+              ) : (
+                <Button onClick={handleCreateAction} size="sm">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Create Action
+                </Button>
+              )}
             </div>
-          ) : (
-            <div className="space-y-4">
-              {isCoach && selectedLearner === 'all' ? (
-                // Group by learner for coaches when no specific learner is selected
-                Object.entries(groupItemsByLearner(filteredNotes)).map(([learnerName, learnerNotes]) => (
-                  <Card key={learnerName} className="p-4">
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="flex items-center gap-2">
-                        <Users className="h-5 w-5 text-blue-600" />
-                        <h3 className="font-semibold text-lg">{learnerName}</h3>
+          </div>
+        </Tabs>
+      )}
+
+      {/* Content Area */}
+      <div className="mt-6">
+        {(showOnlyNotes || (!showOnlyNotes && !showOnlyActions && activeTab === 'notes')) && (
+          <div className="space-y-4">
+            {/* Notes Content */}
+            {filteredNotes.length === 0 ? (
+              <div className="text-center py-12">
+                <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                <h3 className="text-lg font-medium mb-2">No notes found</h3>
+                <p className="text-muted-foreground">
+                  {searchTerm ? 'Try adjusting your search terms.' : 'Your notes will appear here once created.'}
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {isCoach && selectedLearner === 'all' ? (
+                  // Group by learner for coaches when no specific learner is selected
+                  Object.entries(groupItemsByLearner(filteredNotes)).map(([learnerName, learnerNotes]) => (
+                    <Card key={learnerName} className="p-4">
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-2">
+                          <Users className="h-5 w-5 text-blue-600" />
+                          <h3 className="font-semibold text-lg">{learnerName}</h3>
+                        </div>
+                        <Badge variant="secondary">
+                          {learnerNotes.length} notes
+                        </Badge>
                       </div>
-                      <Badge variant="secondary">
-                        {learnerNotes.length} notes
-                      </Badge>
-                    </div>
-                    <div className="space-y-3 max-h-96 overflow-y-auto">
-                      {learnerNotes.map((note) => (
+                      <div className="space-y-3 max-h-96 overflow-y-auto">
+                        {learnerNotes.map((note) => (
+                          <NoteListItem key={note.id} note={note} />
+                        ))}
+                      </div>
+                    </Card>
+                  ))
+                ) : (
+                  // Simple list for learners or when specific learner is selected
+                  <ScrollArea className="h-[600px]">
+                    <div className="space-y-3">
+                      {filteredNotes.map((note) => (
                         <NoteListItem key={note.id} note={note} />
                       ))}
                     </div>
-                  </Card>
-                ))
-              ) : (
-                // Simple list for learners or when specific learner is selected
-                <ScrollArea className="h-[600px]">
-                  <div className="space-y-3">
-                    {filteredNotes.map((note) => (
-                      <NoteListItem key={note.id} note={note} />
-                    ))}
-                  </div>
-                </ScrollArea>
-              )}
-            </div>
-          )}
-        </TabsContent>
+                  </ScrollArea>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
-        <TabsContent value="actions" className="mt-6">
+        {(showOnlyActions || (!showOnlyNotes && !showOnlyActions && activeTab === 'actions')) && (
           <div className="space-y-4">
-            {/* Action filter for actions tab */}
+            {/* Action filter for actions */}
             <div className="flex justify-end">
               <Select value={filterStatus} onValueChange={(value: 'all' | 'completed' | 'pending') => setFilterStatus(value)}>
                 <SelectTrigger className="w-32">
@@ -791,6 +844,7 @@ export default function ImprovedNotesInterface({ userType }: ImprovedNotesInterf
               </Select>
             </div>
             
+            {/* Actions Content */}
             {filteredActions.length === 0 ? (
               <div className="text-center py-12">
                 <Activity className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
@@ -807,7 +861,7 @@ export default function ImprovedNotesInterface({ userType }: ImprovedNotesInterf
                     <Card key={learnerName} className="p-4">
                       <div className="flex items-center justify-between mb-4">
                         <div className="flex items-center gap-2">
-                          <Users className="h-5 w-5 text-green-600" />
+                          <Users className="h-5 w-5 text-blue-600" />
                           <h3 className="font-semibold text-lg">{learnerName}</h3>
                         </div>
                         <Badge variant="secondary">
@@ -834,8 +888,8 @@ export default function ImprovedNotesInterface({ userType }: ImprovedNotesInterf
               </div>
             )}
           </div>
-        </TabsContent>
-      </Tabs>
+        )}
+      </div>
 
       {/* Dialogs */}
       <NoteDialog 
