@@ -37,6 +37,8 @@ import {
   Search,
   Bell,
   X,
+  Handshake,
+  Receipt,
 } from "lucide-react";
 import {
   Avatar,
@@ -623,6 +625,24 @@ const getEnhancedNavigationConfig = (user: any) => {
           label: "Invitations", 
           icon: UserPen,
           description: "Manage coach invitations"
+        },
+        { 
+          to: "/coaching-company/dashboard?tab=engagements", 
+          label: "Engagements", 
+          icon: Handshake,
+          description: "Manage client engagements"
+        },
+        { 
+          to: "/coaching-company/dashboard?tab=clients", 
+          label: "Clients", 
+          icon: Users,
+          description: "Manage client relationships"
+        },
+        { 
+          to: "/coaching-company/dashboard?tab=invoices", 
+          label: "Invoices", 
+          icon: Receipt,
+          description: "Manage billing and invoices"
         },
       ] : [
         { 

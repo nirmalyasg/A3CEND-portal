@@ -24,7 +24,8 @@ import {
   CheckCircle,
   Clock,
   XCircle,
-  AlertCircle
+  AlertCircle,
+  Plus
 } from "lucide-react";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { useLocation } from "wouter";
@@ -464,12 +465,82 @@ export default function CoachingCompanyDashboard() {
     </div>
   );
 
+  const renderEngagementsTab = () => (
+    <div className="space-y-4">
+      <div className="flex justify-between items-center">
+        <h3 className="text-lg font-semibold">Engagements</h3>
+        <Button>
+          <Plus className="h-4 w-4 mr-2" />
+          New Engagement
+        </Button>
+      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Engagement Management</CardTitle>
+          <CardDescription>Manage your client engagements and projects</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <p className="text-gray-600">No engagements found. Create your first engagement to get started.</p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+
+  const renderClientsTab = () => (
+    <div className="space-y-4">
+      <div className="flex justify-between items-center">
+        <h3 className="text-lg font-semibold">Clients</h3>
+        <Button>
+          <Plus className="h-4 w-4 mr-2" />
+          Add Client
+        </Button>
+      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Client Management</CardTitle>
+          <CardDescription>Manage your client relationships</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <p className="text-gray-600">No clients found. Add your first client to get started.</p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+
+  const renderInvoicesTab = () => (
+    <div className="space-y-4">
+      <div className="flex justify-between items-center">
+        <h3 className="text-lg font-semibold">Invoices</h3>
+        <Button>
+          <Plus className="h-4 w-4 mr-2" />
+          Create Invoice
+        </Button>
+      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Invoice Management</CardTitle>
+          <CardDescription>Manage billing and invoices</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <p className="text-gray-600">No invoices found. Create your first invoice to get started.</p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+
   const renderTabContent = () => {
+    console.log('Rendering tab content for:', activeTab);
     switch (activeTab) {
       case 'coaches':
         return renderCoachesTab();
       case 'invitations':
         return renderInvitationsTab();
+      case 'engagements':
+        return renderEngagementsTab();
+      case 'clients':
+        return renderClientsTab();
+      case 'invoices':
+        return renderInvoicesTab();
       default:
         return renderOverviewTab();
     }
