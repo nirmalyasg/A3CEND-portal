@@ -234,12 +234,13 @@ const SecondaryNavigation = ({
     // Handle query parameter based navigation
     if (item.to.includes('?')) {
       const [itemPath, itemQuery] = item.to.split('?');
-      const [currentPath, currentQuery] = location.pathname.split('?');
+      const currentUrl = location.pathname + location.search;
+      const [currentPath, currentQuery] = currentUrl.split('?');
       
       // Check if paths match and query parameters match
       if (itemPath === currentPath || itemPath === location.pathname) {
         const itemParams = new URLSearchParams(itemQuery);
-        const currentParams = new URLSearchParams(currentQuery || location.search);
+        const currentParams = new URLSearchParams(currentQuery || '');
         
         // Check if all item query parameters match current query parameters
         for (const [key, value] of itemParams) {
@@ -383,12 +384,13 @@ const MobileNavigation = ({
     // Handle query parameter based navigation
     if (item.to.includes('?')) {
       const [itemPath, itemQuery] = item.to.split('?');
-      const [currentPath, currentQuery] = location.pathname.split('?');
+      const currentUrl = location.pathname + location.search;
+      const [currentPath, currentQuery] = currentUrl.split('?');
       
       // Check if paths match and query parameters match
       if (itemPath === currentPath || itemPath === location.pathname) {
         const itemParams = new URLSearchParams(itemQuery);
-        const currentParams = new URLSearchParams(currentQuery || location.search);
+        const currentParams = new URLSearchParams(currentQuery || '');
         
         // Check if all item query parameters match current query parameters
         for (const [key, value] of itemParams) {

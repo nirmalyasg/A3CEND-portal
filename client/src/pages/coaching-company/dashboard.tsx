@@ -45,6 +45,9 @@ export default function CoachingCompanyDashboard() {
   // Get tab from URL parameters
   const urlParams = new URLSearchParams(location.split('?')[1] || '');
   const activeTab = urlParams.get('tab') || 'overview';
+  
+  console.log('Dashboard location:', location);
+  console.log('Active tab:', activeTab);
 
   const { data: company, isLoading: companyLoading } = useQuery({
     queryKey: ['/api/coaching-companies/profile/me'],
