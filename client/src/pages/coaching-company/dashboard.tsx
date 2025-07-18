@@ -3,7 +3,6 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -27,6 +26,8 @@ import {
   XCircle,
   AlertCircle
 } from "lucide-react";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
+import { useLocation } from "wouter";
 
 const inviteSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -39,6 +40,11 @@ type InviteFormData = z.infer<typeof inviteSchema>;
 export default function CoachingCompanyDashboard() {
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
   const { toast } = useToast();
+  const [location] = useLocation();
+
+  // Get tab from URL parameters
+  const urlParams = new URLSearchParams(location.split('?')[1] || '');
+  const activeTab = urlParams.get('tab') || 'overview';
 
   const { data: company, isLoading: companyLoading } = useQuery({
     queryKey: ['/api/coaching-companies/profile/me'],
@@ -81,8 +87,8 @@ export default function CoachingCompanyDashboard() {
     },
     onError: (error: any) => {
       toast({
-        title: "Failed to send invitation",
-        description: error.message || "An error occurred while sending the invitation.",
+        title: "Error sending invitation",
+        description: error.message || "Failed to send invitation. Please try again.",
         variant: "destructive",
       });
     },
@@ -143,16 +149,9 @@ export default function CoachingCompanyDashboard() {
 
   const companyData = company.data;
 
-  return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">
-          {companyData.companyName}
-        </h1>
-        <p className="text-gray-600">Coaching Company Dashboard</p>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+  const renderOverviewTab = () => (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Company Stats */}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -196,324 +195,292 @@ export default function CoachingCompanyDashboard() {
         </Card>
       </div>
 
-      <Tabs defaultValue="overview" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="coaches">Coaches</TabsTrigger>
-          <TabsTrigger value="invitations">Invitations</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="overview" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Company Information</CardTitle>
-              <CardDescription>
-                Your coaching company details and contact information
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="flex items-center space-x-3">
-                  <Building className="h-5 w-5 text-gray-500" />
-                  <div>
-                    <p className="font-medium">{companyData.companyName}</p>
-                    <p className="text-sm text-gray-600">Company Name</p>
-                  </div>
-                </div>
-                <div className="flex items-center space-x-3">
-                  <Mail className="h-5 w-5 text-gray-500" />
-                  <div>
-                    <p className="font-medium">{companyData.email}</p>
-                    <p className="text-sm text-gray-600">Email</p>
-                  </div>
-                </div>
-                {companyData.phone && (
-                  <div className="flex items-center space-x-3">
-                    <Phone className="h-5 w-5 text-gray-500" />
-                    <div>
-                      <p className="font-medium">{companyData.phone}</p>
-                      <p className="text-sm text-gray-600">Phone</p>
-                    </div>
-                  </div>
-                )}
-                {companyData.website && (
-                  <div className="flex items-center space-x-3">
-                    <Globe className="h-5 w-5 text-gray-500" />
-                    <div>
-                      <p className="font-medium">
-                        <a href={companyData.website} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-800">
-                          {companyData.website}
-                        </a>
-                      </p>
-                      <p className="text-sm text-gray-600">Website</p>
-                    </div>
-                  </div>
-                )}
+      <Card>
+        <CardHeader>
+          <CardTitle>Company Information</CardTitle>
+          <CardDescription>
+            Your coaching company details and contact information
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="flex items-center space-x-3">
+              <Building className="h-5 w-5 text-gray-500" />
+              <div>
+                <p className="font-medium">{companyData.companyName}</p>
+                <p className="text-sm text-gray-600">Company Name</p>
               </div>
-              {companyData.address && (
-                <div className="flex items-start space-x-3">
-                  <MapPin className="h-5 w-5 text-gray-500 mt-0.5" />
-                  <div>
-                    <p className="font-medium">
-                      {typeof companyData.address === 'string' 
-                        ? companyData.address 
-                        : `${companyData.address.street}, ${companyData.address.city}, ${companyData.address.state} ${companyData.address.zipCode}, ${companyData.address.country}`
-                      }
-                    </p>
-                    <p className="text-sm text-gray-600">Address</p>
-                  </div>
-                </div>
-              )}
-              {companyData.description && (
+            </div>
+            <div className="flex items-center space-x-3">
+              <Mail className="h-5 w-5 text-gray-500" />
+              <div>
+                <p className="font-medium">{companyData.email}</p>
+                <p className="text-sm text-gray-600">Email</p>
+              </div>
+            </div>
+            {companyData.phoneNumber && (
+              <div className="flex items-center space-x-3">
+                <Phone className="h-5 w-5 text-gray-500" />
                 <div>
-                  <p className="font-medium mb-2">Description</p>
-                  <p className="text-gray-600">{companyData.description}</p>
+                  <p className="font-medium">{companyData.phoneNumber}</p>
+                  <p className="text-sm text-gray-600">Phone</p>
                 </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="coaches" className="space-y-4">
-          <div className="flex justify-between items-center">
-            <h3 className="text-lg font-semibold">Your Coaches</h3>
-            <Dialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen}>
-              <DialogTrigger asChild>
-                <Button>
-                  <UserPlus className="h-4 w-4 mr-2" />
-                  Invite Coach
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Invite a Coach</DialogTitle>
-                  <DialogDescription>
-                    Send an invitation to a coach to join your company
-                  </DialogDescription>
-                </DialogHeader>
-                <Form {...inviteForm}>
-                  <form onSubmit={inviteForm.handleSubmit(onInviteSubmit)} className="space-y-4">
-                    <FormField
-                      control={inviteForm.control}
-                      name="email"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Email Address</FormLabel>
-                          <FormControl>
-                            <Input type="email" placeholder="coach@example.com" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={inviteForm.control}
-                      name="name"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Coach Name</FormLabel>
-                          <FormControl>
-                            <Input placeholder="Enter the coach's name" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={inviteForm.control}
-                      name="message"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Message (Optional)</FormLabel>
-                          <FormControl>
-                            <Textarea 
-                              placeholder="Add a personal message to the invitation..."
-                              rows={3}
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <div className="flex justify-end space-x-2">
-                      <Button type="button" variant="outline" onClick={() => setInviteDialogOpen(false)}>
-                        Cancel
-                      </Button>
-                      <Button type="submit" disabled={inviteMutation.isPending}>
-                        {inviteMutation.isPending ? "Sending..." : "Send Invitation"}
-                      </Button>
-                    </div>
-                  </form>
-                </Form>
-              </DialogContent>
-            </Dialog>
+              </div>
+            )}
+            {companyData.website && (
+              <div className="flex items-center space-x-3">
+                <Globe className="h-5 w-5 text-gray-500" />
+                <div>
+                  <p className="font-medium">
+                    <a href={companyData.website} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-800">
+                      {companyData.website}
+                    </a>
+                  </p>
+                  <p className="text-sm text-gray-600">Website</p>
+                </div>
+              </div>
+            )}
           </div>
-
-          {coachesLoading ? (
-            <div className="flex items-center justify-center h-32">
-              <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {coaches?.data?.map((coach: any) => (
-                <Card key={coach.id}>
-                  <CardHeader>
-                    <CardTitle className="text-lg">{coach.name}</CardTitle>
-                    <CardDescription>
-                      <Badge className={getStatusColor(coach.status)}>
-                        {coach.status}
-                      </Badge>
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-sm text-gray-600">
-                      Joined: {new Date(coach.createdAt).toLocaleDateString()}
-                    </p>
-                  </CardContent>
-                </Card>
-              ))}
-              {(!coaches?.data || coaches.data.length === 0) && (
-                <Card className="col-span-full">
-                  <CardContent className="text-center py-8">
-                    <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                    <p className="text-gray-600">No coaches yet. Send your first invitation!</p>
-                  </CardContent>
-                </Card>
-              )}
+          {companyData.address && (
+            <div className="flex items-start space-x-3">
+              <MapPin className="h-5 w-5 text-gray-500 mt-0.5" />
+              <div>
+                <p className="font-medium">
+                  {typeof companyData.address === 'string' 
+                    ? companyData.address 
+                    : `${companyData.address.street}, ${companyData.address.city}, ${companyData.address.state} ${companyData.address.zipCode}, ${companyData.address.country}`
+                  }
+                </p>
+                <p className="text-sm text-gray-600">Address</p>
+              </div>
             </div>
           )}
-        </TabsContent>
-
-        <TabsContent value="invitations" className="space-y-4">
-          <div className="flex justify-between items-center">
-            <h3 className="text-lg font-semibold">Coach Invitations</h3>
-            <Dialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen}>
-              <DialogTrigger asChild>
-                <Button>
-                  <UserPlus className="h-4 w-4 mr-2" />
-                  Send New Invitation
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Invite a Coach</DialogTitle>
-                  <DialogDescription>
-                    Send an invitation to a coach to join your company
-                  </DialogDescription>
-                </DialogHeader>
-                <Form {...inviteForm}>
-                  <form onSubmit={inviteForm.handleSubmit(onInviteSubmit)} className="space-y-4">
-                    <FormField
-                      control={inviteForm.control}
-                      name="email"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Email Address</FormLabel>
-                          <FormControl>
-                            <Input type="email" placeholder="coach@example.com" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={inviteForm.control}
-                      name="name"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Coach Name</FormLabel>
-                          <FormControl>
-                            <Input placeholder="Enter the coach's name" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={inviteForm.control}
-                      name="message"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Message (Optional)</FormLabel>
-                          <FormControl>
-                            <Textarea 
-                              placeholder="Add a personal message to the invitation..."
-                              rows={3}
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <div className="flex justify-end space-x-2">
-                      <Button type="button" variant="outline" onClick={() => setInviteDialogOpen(false)}>
-                        Cancel
-                      </Button>
-                      <Button type="submit" disabled={inviteMutation.isPending}>
-                        {inviteMutation.isPending ? "Sending..." : "Send Invitation"}
-                      </Button>
-                    </div>
-                  </form>
-                </Form>
-              </DialogContent>
-            </Dialog>
-          </div>
-
-          {invitesLoading ? (
-            <div className="flex items-center justify-center h-32">
-              <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {invites?.data?.map((invite: any) => (
-                <Card key={invite.id}>
-                  <CardContent className="pt-6">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center space-x-4">
-                        <div className="flex items-center space-x-2">
-                          {getStatusIcon(invite.status)}
-                          <div>
-                            <p className="font-medium">{invite.name}</p>
-                            <p className="text-sm text-gray-600">{invite.email}</p>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <Badge className={getStatusColor(invite.status)}>
-                          {invite.status}
-                        </Badge>
-                        <p className="text-xs text-gray-500 mt-1">
-                          Sent: {new Date(invite.createdAt).toLocaleDateString()}
-                        </p>
-                        {invite.expiresAt && (
-                          <p className="text-xs text-gray-500">
-                            Expires: {new Date(invite.expiresAt).toLocaleDateString()}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                    {invite.message && (
-                      <div className="mt-4 p-3 bg-gray-50 rounded-md">
-                        <p className="text-sm text-gray-700">{invite.message}</p>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              ))}
-              {(!invites?.data || invites.data.length === 0) && (
-                <Card>
-                  <CardContent className="text-center py-8">
-                    <Mail className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                    <p className="text-gray-600">No invitations sent yet.</p>
-                  </CardContent>
-                </Card>
-              )}
+          {companyData.description && (
+            <div>
+              <p className="font-medium mb-2">Description</p>
+              <p className="text-gray-600">{companyData.description}</p>
             </div>
           )}
-        </TabsContent>
-      </Tabs>
+        </CardContent>
+      </Card>
     </div>
+  );
+
+  const renderCoachesTab = () => (
+    <div className="space-y-4">
+      <div className="flex justify-between items-center">
+        <h3 className="text-lg font-semibold">Your Coaches</h3>
+        <Dialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen}>
+          <DialogTrigger asChild>
+            <Button>
+              <UserPlus className="h-4 w-4 mr-2" />
+              Invite Coach
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Invite a Coach</DialogTitle>
+              <DialogDescription>
+                Send an invitation to a coach to join your company
+              </DialogDescription>
+            </DialogHeader>
+            <Form {...inviteForm}>
+              <form onSubmit={inviteForm.handleSubmit(onInviteSubmit)} className="space-y-4">
+                <FormField
+                  control={inviteForm.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Email Address</FormLabel>
+                      <FormControl>
+                        <Input type="email" placeholder="coach@example.com" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={inviteForm.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Coach Name</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Enter the coach's name" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={inviteForm.control}
+                  name="message"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Message (Optional)</FormLabel>
+                      <FormControl>
+                        <Textarea 
+                          placeholder="Add a personal message to the invitation..."
+                          rows={3}
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <div className="flex justify-end space-x-2">
+                  <Button type="button" variant="outline" onClick={() => setInviteDialogOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" disabled={inviteMutation.isPending}>
+                    {inviteMutation.isPending ? "Sending..." : "Send Invitation"}
+                  </Button>
+                </div>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      {coachesLoading ? (
+        <div className="flex items-center justify-center h-32">
+          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {coaches?.data?.length === 0 ? (
+            <Card>
+              <CardContent className="flex flex-col items-center justify-center py-8">
+                <Users className="h-12 w-12 text-gray-400 mb-4" />
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">No coaches yet</h3>
+                <p className="text-gray-600 text-center mb-4">
+                  Start building your coaching team by inviting coaches to join your company.
+                </p>
+                <Button onClick={() => setInviteDialogOpen(true)}>
+                  <UserPlus className="h-4 w-4 mr-2" />
+                  Invite Your First Coach
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            coaches?.data?.map((coach: any) => (
+              <Card key={coach.id}>
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-4">
+                      <div className="h-10 w-10 bg-blue-100 rounded-full flex items-center justify-center">
+                        <Users className="h-5 w-5 text-blue-600" />
+                      </div>
+                      <div>
+                        <h4 className="font-semibold">{coach.name}</h4>
+                        <p className="text-sm text-gray-600">{coach.email}</p>
+                      </div>
+                    </div>
+                    <Badge className={getStatusColor(coach.status)}>
+                      {coach.status}
+                    </Badge>
+                  </div>
+                </CardContent>
+              </Card>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+
+  const renderInvitationsTab = () => (
+    <div className="space-y-4">
+      <div className="flex justify-between items-center">
+        <h3 className="text-lg font-semibold">Coach Invitations</h3>
+        <Button onClick={() => setInviteDialogOpen(true)}>
+          <UserPlus className="h-4 w-4 mr-2" />
+          Send New Invitation
+        </Button>
+      </div>
+
+      {invitesLoading ? (
+        <div className="flex items-center justify-center h-32">
+          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {invites?.data?.length === 0 ? (
+            <Card>
+              <CardContent className="flex flex-col items-center justify-center py-8">
+                <Mail className="h-12 w-12 text-gray-400 mb-4" />
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">No invitations sent</h3>
+                <p className="text-gray-600 text-center mb-4">
+                  Send invitations to coaches to start building your team.
+                </p>
+                <Button onClick={() => setInviteDialogOpen(true)}>
+                  <UserPlus className="h-4 w-4 mr-2" />
+                  Send First Invitation
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            invites?.data?.map((invite: any) => (
+              <Card key={invite.id}>
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-4">
+                      <div className="h-10 w-10 bg-blue-100 rounded-full flex items-center justify-center">
+                        <Mail className="h-5 w-5 text-blue-600" />
+                      </div>
+                      <div>
+                        <h4 className="font-semibold">{invite.name}</h4>
+                        <p className="text-sm text-gray-600">{invite.email}</p>
+                        <p className="text-xs text-gray-500">
+                          Invited on {new Date(invite.createdAt).toLocaleDateString()}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      {getStatusIcon(invite.status)}
+                      <Badge className={getStatusColor(invite.status)}>
+                        {invite.status}
+                      </Badge>
+                    </div>
+                  </div>
+                  {invite.message && (
+                    <div className="mt-4 p-3 bg-gray-50 rounded-lg">
+                      <p className="text-sm text-gray-700">{invite.message}</p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+
+  const renderTabContent = () => {
+    switch (activeTab) {
+      case 'coaches':
+        return renderCoachesTab();
+      case 'invitations':
+        return renderInvitationsTab();
+      default:
+        return renderOverviewTab();
+    }
+  };
+
+  return (
+    <ModernDashboardLayout>
+      <div className="container mx-auto px-4 py-8">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">
+            {companyData.companyName}
+          </h1>
+          <p className="text-gray-600">Coaching Company Dashboard</p>
+        </div>
+
+        {renderTabContent()}
+      </div>
+    </ModernDashboardLayout>
   );
 }
