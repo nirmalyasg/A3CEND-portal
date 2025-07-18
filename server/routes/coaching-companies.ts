@@ -148,7 +148,15 @@ router.post("/:id/invite-coach", requireCoachingCompany, async (req, res) => {
       <p>If you have any questions, please contact us at ${company.email}.</p>
     `;
     
-    await sendEmail(email, `Invitation to Join ${company.companyName}`, emailContent);
+    await sendEmail({
+      to: email,
+      from: {
+        name: "A3cend Learning Platform",
+        email: "noreply@a3cend.com"
+      },
+      subject: `Invitation to Join ${company.companyName}`,
+      html: emailContent
+    });
     
     res.status(201).json({ success: true, data: invite });
   } catch (error) {

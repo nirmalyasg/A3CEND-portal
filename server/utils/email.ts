@@ -905,19 +905,19 @@ export const sendNoRecentSessionReminderEmailsToCoachee = async (email: string, 
   });
 };
 
-export const sendAssessmentCompletedEmailToCoach = async ({
+export const sendAssessmentCompletedEmailToCoach = async (
   learnerName,
   coachName,
   coachEmail,
   assessmentLink,
   assessmentTitle
-}) => {
+) => {
   try {
-     const emailSubject = `${learnerName} has shared assessment report.`;
-    const textContent = `${learnerName} has completed the assessment${assessmentTitle? ` titled ${assessmentTitle}`:''}.`;
+     const emailSubject = `${learnerName||'Learner'} has shared assessment report.`;
+    const textContent = `${learnerName||'Learner'} has completed the assessment${assessmentTitle? ` titled ${assessmentTitle}`:''}.`;
     const htmlBody = `
        <p>Hello${coachName ? ` ${coachName}` : ""},</p>
-       <p><strong>${learnerName}</strong> has completed the assessment${assessmentTitle? ` titled ${assessmentTitle}`:''}.</p>
+       <p><strong>${learnerName||'Learner'}</strong> has completed the assessment${assessmentTitle? ` titled ${assessmentTitle}`:''}.</p>
        
 
        <div style="margin-top: 15px; display: flex; flex-direction: column; align-items: center;">
