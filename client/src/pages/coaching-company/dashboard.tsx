@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -41,13 +41,16 @@ export default function CoachingCompanyDashboard() {
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
   const { toast } = useToast();
   const [location] = useLocation();
+  const [activeTab, setActiveTab] = useState('overview');
 
-  // Get tab from URL parameters
-  const urlParams = new URLSearchParams(location.split('?')[1] || '');
-  const activeTab = urlParams.get('tab') || 'overview';
-  
-  console.log('Dashboard location:', location);
-  console.log('Active tab:', activeTab);
+  // Update active tab based on URL changes
+  useEffect(() => {
+    const urlParams = new URLSearchParams(location.split('?')[1] || '');
+    const tabFromUrl = urlParams.get('tab') || 'overview';
+    setActiveTab(tabFromUrl);
+    console.log('Dashboard location:', location);
+    console.log('Active tab:', tabFromUrl);
+  }, [location]);
 
   const { data: company, isLoading: companyLoading } = useQuery({
     queryKey: ['/api/coaching-companies/profile/me'],
