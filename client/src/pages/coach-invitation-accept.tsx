@@ -280,7 +280,10 @@ export default function CoachInvitationAccept() {
               
               {!user && !isExpired && !isProcessed && (
                 <Button 
-                  onClick={() => navigate(`/auth?redirect=${encodeURIComponent(window.location.pathname)}`)}
+                  onClick={() => {
+                    const currentPath = window.location.pathname;
+                    window.location.href = `/auth?redirect=${encodeURIComponent(currentPath)}`;
+                  }}
                   className="flex-1"
                 >
                   Sign In to Accept
