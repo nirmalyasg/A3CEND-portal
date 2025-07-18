@@ -740,6 +740,13 @@ export default function ModernDashboardLayout({
     const newActiveSection = getActiveSectionFromPath(location.pathname);
     setActiveSection(newActiveSection);
   }, [location, user, navSections]);
+  
+  // Also listen to changes in initialActiveSection prop
+  useEffect(() => {
+    if (initialActiveSection) {
+      setActiveSection(initialActiveSection);
+    }
+  }, [initialActiveSection]);
 
   const currentSection = navSections.find(s => s.id === activeSection);
 
