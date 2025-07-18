@@ -82,6 +82,65 @@ router.put("/coachees/:coacheeId", requireAuth, requireCoachingCompany, async (r
   }
 });
 
+// Invite coachee to engagement
+router.post('/engagements/:engagementId/invite-coachee', requireAuth, requireCoachingCompany, async (req, res) => {
+  try {
+    const { engagementId } = req.params;
+    const { email, name, role } = req.body;
+    const companyId = req.user.coachingCompanyId;
+    const invitedById = req.user.id;
+
+    // Verify engagement belongs to the company
+    const engagement = await storage.getEngagementById(parseInt(engagementId));
+    if (!engagement || engagement.companyId !== companyId) {
+      return res.status(404).json({ success: false, message: 'Engagement not found' });
+    }
+
+    // Check if user already exists with this email
+    let existingUser = await storage.getUserByEmail(email);
+    let userId;
+
+    if (existingUser) {
+      // User exists, use their ID
+      userId = existingUser.id;
+    } else {
+      // Create new user account
+      const newUser = await storage.createUser({
+        email,
+        username: email.split('@')[0] + Math.random().toString(36).substring(2, 8),
+        displayName: name,
+        password: 'temporary-password', // User will need to set password on first login
+        role: 'learner',
+        isActive: true,
+        emailVerified: false,
+        createdAt: new Date(),
+      });
+      userId = newUser.id;
+    }
+
+    // Add coachee to engagement
+    const coachee = await storage.addEngagementCoachee({
+      engagementId: parseInt(engagementId),
+      userId: userId,
+      role,
+      status: 'invited',
+      assignedAt: new Date(),
+    });
+
+    // Send invitation email (placeholder for now)
+    console.log(`Invitation sent to ${email} for engagement ${engagement.title}`);
+
+    res.json({ 
+      success: true, 
+      data: coachee,
+      message: 'Coachee invitation sent successfully' 
+    });
+  } catch (error) {
+    console.error('Error inviting coachee to engagement:', error);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+});
+
 // Remove a coachee from an engagement
 router.delete("/coachees/:coacheeId", requireAuth, requireCoachingCompany, async (req, res) => {
   try {

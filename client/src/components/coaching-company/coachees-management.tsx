@@ -28,14 +28,15 @@ import {
   Building
 } from "lucide-react";
 
-// Schema for adding coachees
-const addCoacheeSchema = z.object({
-  userId: z.string().min(1, "Please select a user"),
+// Schema for inviting coachees
+const inviteCoacheeSchema = z.object({
+  email: z.string().email("Please enter a valid email address"),
+  name: z.string().min(1, "Name is required"),
   role: z.string().min(1, "Please specify a role"),
   engagementId: z.string().min(1, "Please select an engagement"),
 });
 
-type AddCoacheeFormData = z.infer<typeof addCoacheeSchema>;
+type InviteCoacheeFormData = z.infer<typeof inviteCoacheeSchema>;
 
 export default function CoacheesManagement() {
   console.log('CoacheesManagement component is rendering');
@@ -45,18 +46,14 @@ export default function CoacheesManagement() {
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [selectedEngagement, setSelectedEngagement] = useState<number | null>(null);
 
-  const addCoacheeForm = useForm<AddCoacheeFormData>({
-    resolver: zodResolver(addCoacheeSchema),
+  const inviteCoacheeForm = useForm<InviteCoacheeFormData>({
+    resolver: zodResolver(inviteCoacheeSchema),
     defaultValues: {
-      userId: "",
+      email: "",
+      name: "",
       role: "",
       engagementId: "",
     },
-  });
-
-  // Fetch all users that can be coachees
-  const { data: users, isLoading: usersLoading } = useQuery({
-    queryKey: ['/api/coaching-company/users'],
   });
 
   // Fetch engagements for this coaching company
@@ -69,28 +66,28 @@ export default function CoacheesManagement() {
     queryKey: ['/api/coaching-company/coachees'],
   });
 
-  // Add coachee mutation
-  const addCoacheeMutation = useMutation({
-    mutationFn: async (data: AddCoacheeFormData) => {
-      return apiRequest(`/api/coaching-company/engagements/${data.engagementId}/coachees`, {
+  // Invite coachee mutation
+  const inviteCoacheeMutation = useMutation({
+    mutationFn: async (data: InviteCoacheeFormData) => {
+      return apiRequest(`/api/coaching-company/engagements/${data.engagementId}/invite-coachee`, {
         method: 'POST',
         body: {
-          userId: parseInt(data.userId),
+          email: data.email,
+          name: data.name,
           role: data.role,
-          status: 'active',
         },
       });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/coaching-company/coachees'] });
       setShowAddDialog(false);
-      addCoacheeForm.reset();
-      toast({ title: 'Coachee added successfully' });
+      inviteCoacheeForm.reset();
+      toast({ title: 'Coachee invitation sent successfully' });
     },
     onError: (error: any) => {
       toast({ 
-        title: 'Error adding coachee', 
-        description: error.message || 'Failed to add coachee',
+        title: 'Error inviting coachee', 
+        description: error.message || 'Failed to send invitation',
         variant: 'destructive' 
       });
     },
@@ -116,8 +113,8 @@ export default function CoacheesManagement() {
     },
   });
 
-  const handleAddCoachee = (data: AddCoacheeFormData) => {
-    addCoacheeMutation.mutate(data);
+  const handleInviteCoachee = (data: InviteCoacheeFormData) => {
+    inviteCoacheeMutation.mutate(data);
   };
 
   const handleRemoveCoachee = (coacheeId: number) => {
@@ -145,7 +142,7 @@ export default function CoacheesManagement() {
     coachee.engagement?.title?.toLowerCase().includes(searchTerm.toLowerCase())
   ) || [];
 
-  if (coacheesLoading || usersLoading || engagementsLoading) {
+  if (coacheesLoading || engagementsLoading) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
@@ -164,44 +161,46 @@ export default function CoacheesManagement() {
           <DialogTrigger asChild>
             <Button>
               <UserPlus className="h-4 w-4 mr-2" />
-              Add Coachee
+              Invite Coachee
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-[425px]">
             <DialogHeader>
-              <DialogTitle>Add New Coachee</DialogTitle>
+              <DialogTitle>Invite New Coachee</DialogTitle>
               <DialogDescription>
-                Add a user as a coachee to one of your engagements
+                Invite a learner to join one of your engagements as a coachee
               </DialogDescription>
             </DialogHeader>
-            <Form {...addCoacheeForm}>
-              <form onSubmit={addCoacheeForm.handleSubmit(handleAddCoachee)} className="space-y-4">
+            <Form {...inviteCoacheeForm}>
+              <form onSubmit={inviteCoacheeForm.handleSubmit(handleInviteCoachee)} className="space-y-4">
                 <FormField
-                  control={addCoacheeForm.control}
-                  name="userId"
+                  control={inviteCoacheeForm.control}
+                  name="name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Select User</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Choose a user" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {users?.data?.map((user: any) => (
-                            <SelectItem key={user.id} value={user.id.toString()}>
-                              {user.displayName || user.username} ({user.email})
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <FormLabel>Full Name</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Enter learner's full name" {...field} />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
                 <FormField
-                  control={addCoacheeForm.control}
+                  control={inviteCoacheeForm.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Email Address</FormLabel>
+                      <FormControl>
+                        <Input type="email" placeholder="Enter learner's email address" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={inviteCoacheeForm.control}
                   name="engagementId"
                   render={({ field }) => (
                     <FormItem>
@@ -225,7 +224,7 @@ export default function CoacheesManagement() {
                   )}
                 />
                 <FormField
-                  control={addCoacheeForm.control}
+                  control={inviteCoacheeForm.control}
                   name="role"
                   render={({ field }) => (
                     <FormItem>
@@ -250,8 +249,8 @@ export default function CoacheesManagement() {
                   <Button type="button" variant="outline" onClick={() => setShowAddDialog(false)}>
                     Cancel
                   </Button>
-                  <Button type="submit" disabled={addCoacheeMutation.isPending}>
-                    {addCoacheeMutation.isPending ? 'Adding...' : 'Add Coachee'}
+                  <Button type="submit" disabled={inviteCoacheeMutation.isPending}>
+                    {inviteCoacheeMutation.isPending ? 'Sending Invitation...' : 'Invite Coachee'}
                   </Button>
                 </div>
               </form>
