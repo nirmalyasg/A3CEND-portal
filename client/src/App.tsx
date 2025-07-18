@@ -138,6 +138,9 @@ import LearnerInvitedPage from "@/pages/learner-invited-page";
 import ViewCoachProfilePage from "@/pages/view-coach-profile";
 import { LearnerProtectedRoute } from "./lib/learner-protected-route";
 import { CoachProtectedRoute } from "./lib/coach-protected-route";
+import CoachingCompanyRegister from "@/pages/coaching-company/register";
+import CoachingCompanyDashboard from "@/pages/coaching-company/dashboard";
+import CoachInviteAcceptance from "@/pages/invite/coach";
 function AppRoutes() {
   // Removed debug log
 
@@ -171,6 +174,17 @@ function AppRoutes() {
           </>
         }
       />
+      {/* Coaching Company Routes */}
+      <Route path="/coaching-company/register" element={<CoachingCompanyRegister />} />
+      <Route
+        path="/coaching-company/dashboard"
+        element={
+          <ProtectedRoute>
+            <CoachingCompanyDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route path="/invite/coach/:token" element={<CoachInviteAcceptance />} />
       <Route
         path="/courses"
         element={

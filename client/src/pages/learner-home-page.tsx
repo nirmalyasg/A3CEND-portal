@@ -17,11 +17,13 @@ export default function LearnerHomePage() {
       navigate("/admin/dashboard");
     } else if (user?.userType === "coach") {
       navigate("/coach-dashboard");
+    } else if (user?.userType === "coaching_company") {
+      navigate("/coaching-company/dashboard");
     }
   }, [user, navigate]);
 
-  // If user is admin or coach, show loading state while redirecting
-  if (user?.isAdmin || user?.userType === "coach") {
+  // If user is admin, coach, or coaching company, show loading state while redirecting
+  if (user?.isAdmin || user?.userType === "coach" || user?.userType === "coaching_company") {
     return (
       <div className="flex items-center justify-center h-screen">
         Redirecting...

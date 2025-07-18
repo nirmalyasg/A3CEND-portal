@@ -171,7 +171,7 @@ export function setupAuth(app: Express) {
         return res.status(400).json({ message: "Email is required" });
       }
 
-      if (!req.body.userType || !['learner', 'coach', 'admin'].includes(req.body.userType)) {
+      if (!req.body.userType || !['learner', 'coach', 'admin', 'coaching_company'].includes(req.body.userType)) {
         return res.status(400).json({ message: "Valid user type is required" });
       }
 

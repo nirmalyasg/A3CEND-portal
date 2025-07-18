@@ -182,3 +182,98 @@ export async function requireCoachOrLearner(
     });
   }
 }
+
+export async function requireCoachingCompany(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    if (!req.isAuthenticated() || !req.user) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required",
+      });
+    }
+
+    // Check if user is admin (admins can access all)
+    if (req.user.isAdmin) {
+      return next();
+    }
+
+    // Check if user has coaching_company userType
+    if (req.user.userType === "coaching_company") {
+      return next();
+    }
+
+    // Fallback check - see if there's a coaching company record with this userId
+    const company = await storage.getCoachingCompanyByUserId(req.user.id);
+    if (company) {
+      return next();
+    }
+
+    return res.status(403).json({
+      success: false,
+      message: "Access denied. Coaching company permissions required.",
+    });
+  } catch (error) {
+    console.error("[Auth] Error in requireCoachingCompany middleware:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error while verifying coaching company access",
+    });
+  }
+}
+
+export async function requireCoachOrCoachingCompany(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    if (!req.isAuthenticated() || !req.user) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required",
+      });
+    }
+
+    // Check if user is admin (admins can access all)
+    if (req.user.isAdmin) {
+      return next();
+    }
+
+    // Check if user has coach userType
+    if (req.user.userType === "coach") {
+      return next();
+    }
+
+    // Check if user has coaching_company userType
+    if (req.user.userType === "coaching_company") {
+      return next();
+    }
+
+    // Fallback check - see if there's a coach record with this userId
+    const coach = await storage.getCoachByUserId(req.user.id);
+    if (coach) {
+      return next();
+    }
+
+    // Fallback check - see if there's a coaching company record with this userId
+    const company = await storage.getCoachingCompanyByUserId(req.user.id);
+    if (company) {
+      return next();
+    }
+
+    return res.status(403).json({
+      success: false,
+      message: "Access denied. Coach or coaching company permissions required.",
+    });
+  } catch (error) {
+    console.error("[Auth] Error in requireCoachOrCoachingCompany middleware:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error while verifying access",
+    });
+  }
+}

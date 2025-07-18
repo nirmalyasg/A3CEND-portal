@@ -618,6 +618,19 @@ const navigate = useNavigate();
               </Tabs>
             </CardContent>
           </Card>
+          
+          {/* Coaching Company Registration Link */}
+          <div className="mt-6 text-center">
+            <p className="text-white/80 text-sm">
+              Are you a coaching company?{" "}
+              <Link 
+                to="/coaching-company/register" 
+                className="text-[#fa6793] hover:text-[#fa6793]/80 font-medium underline"
+              >
+                Register your company here
+              </Link>
+            </p>
+          </div>
         </div>
       </div>
     </div>

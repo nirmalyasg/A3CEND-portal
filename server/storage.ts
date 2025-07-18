@@ -25,6 +25,12 @@ import {
   Event,
   coaches,
   Coach,
+  coachingCompanies,
+  CoachingCompany,
+  companyCoaches,
+  CompanyCoach,
+  companyCoachInvites,
+  CompanyCoachInvite,
   assessmentTypes,
   AssessmentType,
   studyTopics,
@@ -256,6 +262,29 @@ export interface IStorage {
   updateCoach(id: number, data: Partial<Coach>): Promise<Coach>;
   updateCoachProfileImage(id: number, imageUrl: string): Promise<Coach>;
   deleteCoach(id: number): Promise<void>;
+
+  // Coaching Companies
+  createCoachingCompany(company: Omit<CoachingCompany, "id">): Promise<CoachingCompany>;
+  getCoachingCompany(id: number): Promise<CoachingCompany | undefined>;
+  getCoachingCompanyByUserId(userId: number): Promise<CoachingCompany | undefined>;
+  getAllCoachingCompanies(): Promise<CoachingCompany[]>;
+  updateCoachingCompany(id: number, data: Partial<CoachingCompany>): Promise<CoachingCompany>;
+  deleteCoachingCompany(id: number): Promise<void>;
+
+  // Company-Coach Relationships
+  createCompanyCoach(relationship: Omit<CompanyCoach, "id">): Promise<CompanyCoach>;
+  getCompanyCoaches(companyId: number): Promise<CompanyCoach[]>;
+  getCoachCompanies(coachId: number): Promise<CompanyCoach[]>;
+  updateCompanyCoachStatus(id: number, status: string): Promise<CompanyCoach>;
+  deleteCompanyCoach(id: number): Promise<void>;
+
+  // Company Coach Invitations
+  createCompanyCoachInvite(invite: Omit<CompanyCoachInvite, "id">): Promise<CompanyCoachInvite>;
+  getCompanyCoachInvite(id: number): Promise<CompanyCoachInvite | undefined>;
+  getCompanyCoachInviteByToken(token: string): Promise<CompanyCoachInvite | undefined>;
+  getCompanyCoachInvites(companyId: number): Promise<CompanyCoachInvite[]>;
+  updateCompanyCoachInviteStatus(id: number, status: string): Promise<CompanyCoachInvite>;
+  deleteCompanyCoachInvite(id: number): Promise<void>;
   scheduleCoachingSession(
     session: Omit<CoachingSession, "id">,
   ): Promise<CoachingSession>;
@@ -3305,6 +3334,120 @@ GROUP BY u.id
         profileImage: row.user_profile_image || null,
       },
     }));
+  }
+
+  // Coaching Companies
+  async createCoachingCompany(company: Omit<CoachingCompany, "id">): Promise<CoachingCompany> {
+    const [created] = await db.insert(coachingCompanies).values(company).returning();
+    return created;
+  }
+
+  async getCoachingCompany(id: number): Promise<CoachingCompany | undefined> {
+    const [company] = await db
+      .select()
+      .from(coachingCompanies)
+      .where(eq(coachingCompanies.id, id));
+    return company;
+  }
+
+  async getCoachingCompanyByUserId(userId: number): Promise<CoachingCompany | undefined> {
+    const [company] = await db
+      .select()
+      .from(coachingCompanies)
+      .where(eq(coachingCompanies.userId, userId));
+    return company;
+  }
+
+  async getAllCoachingCompanies(): Promise<CoachingCompany[]> {
+    return db.select().from(coachingCompanies);
+  }
+
+  async updateCoachingCompany(id: number, data: Partial<CoachingCompany>): Promise<CoachingCompany> {
+    const [updated] = await db
+      .update(coachingCompanies)
+      .set(data)
+      .where(eq(coachingCompanies.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteCoachingCompany(id: number): Promise<void> {
+    await db.delete(coachingCompanies).where(eq(coachingCompanies.id, id));
+  }
+
+  // Company-Coach Relationships
+  async createCompanyCoach(relationship: Omit<CompanyCoach, "id">): Promise<CompanyCoach> {
+    const [created] = await db.insert(companyCoaches).values(relationship).returning();
+    return created;
+  }
+
+  async getCompanyCoaches(companyId: number): Promise<CompanyCoach[]> {
+    return db
+      .select()
+      .from(companyCoaches)
+      .where(eq(companyCoaches.companyId, companyId));
+  }
+
+  async getCoachCompanies(coachId: number): Promise<CompanyCoach[]> {
+    return db
+      .select()
+      .from(companyCoaches)
+      .where(eq(companyCoaches.coachId, coachId));
+  }
+
+  async updateCompanyCoachStatus(id: number, status: string): Promise<CompanyCoach> {
+    const [updated] = await db
+      .update(companyCoaches)
+      .set({ status, respondedAt: new Date() })
+      .where(eq(companyCoaches.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteCompanyCoach(id: number): Promise<void> {
+    await db.delete(companyCoaches).where(eq(companyCoaches.id, id));
+  }
+
+  // Company Coach Invitations
+  async createCompanyCoachInvite(invite: Omit<CompanyCoachInvite, "id">): Promise<CompanyCoachInvite> {
+    const [created] = await db.insert(companyCoachInvites).values(invite).returning();
+    return created;
+  }
+
+  async getCompanyCoachInvite(id: number): Promise<CompanyCoachInvite | undefined> {
+    const [invite] = await db
+      .select()
+      .from(companyCoachInvites)
+      .where(eq(companyCoachInvites.id, id));
+    return invite;
+  }
+
+  async getCompanyCoachInviteByToken(token: string): Promise<CompanyCoachInvite | undefined> {
+    const [invite] = await db
+      .select()
+      .from(companyCoachInvites)
+      .where(eq(companyCoachInvites.inviteToken, token));
+    return invite;
+  }
+
+  async getCompanyCoachInvites(companyId: number): Promise<CompanyCoachInvite[]> {
+    return db
+      .select()
+      .from(companyCoachInvites)
+      .where(eq(companyCoachInvites.companyId, companyId));
+  }
+
+  async updateCompanyCoachInviteStatus(id: number, status: string): Promise<CompanyCoachInvite> {
+    const [updated] = await db
+      .update(companyCoachInvites)
+      .set({ status, acceptedAt: status === 'accepted' ? new Date() : null })
+      .where(eq(companyCoachInvites.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteCompanyCoachInvite(id: number): Promise<void> {
+    await db.delete(companyCoachInvites).where(eq(companyCoachInvites.id, id));
   }
 
   // Assessment Types

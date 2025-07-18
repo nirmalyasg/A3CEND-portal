@@ -556,6 +556,25 @@ const getEnhancedNavigationConfig = (user: any) => {
           icon: Clock,
           description: "Set your available times"
         },
+      ] : user?.userType === "coaching_company" ? [
+        { 
+          to: "/coaching-company/dashboard", 
+          label: "Company Dashboard", 
+          icon: Building,
+          description: "Manage your coaching company"
+        },
+        { 
+          to: "/coaching-company/dashboard?tab=coaches", 
+          label: "My Coaches", 
+          icon: Users,
+          description: "View and manage your coaches"
+        },
+        { 
+          to: "/coaching-company/dashboard?tab=invitations", 
+          label: "Invitations", 
+          icon: UserPen,
+          description: "Manage coach invitations"
+        },
       ] : [
         { 
           to: "/coaching/coaches", 

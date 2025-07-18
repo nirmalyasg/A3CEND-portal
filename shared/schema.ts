@@ -81,7 +81,7 @@ export const users = pgTable("users", {
   displayName: text("display_name"),
   bio: text("bio"),
   profileImage: text("profile_image"),
-  userType: text("user_type").default("learner"), // 'learner', 'coach', 'admin'
+  userType: text("user_type").default("learner"), // 'learner', 'coach', 'admin', 'coaching_company'
   preferences: jsonb("preferences").$type<{
     notifications: boolean;
     emailUpdates: boolean;
@@ -643,6 +643,88 @@ export const coaches = pgTable("coaches", {
   currency: text("currency").notNull().default("USD"),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Coaching Companies
+export const coachingCompanies = pgTable("coaching_companies", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  companyName: text("company_name").notNull(),
+  email: text("email").notNull(),
+  description: text("description"),
+  website: text("website"),
+  phoneNumber: text("phone_number"),
+  address: jsonb("address").$type<{
+    street: string;
+    city: string;
+    state: string;
+    zipCode: string;
+    country: string;
+  }>(),
+  businessDetails: jsonb("business_details").$type<{
+    businessRegistrationNumber: string;
+    taxId: string;
+    industry: string;
+    companySize: string;
+    foundedYear: number;
+  }>(),
+  bankingDetails: jsonb("banking_details").$type<{
+    bankName: string;
+    accountNumber: string;
+    routingNumber: string;
+    accountType: string;
+  }>(),
+  profileImage: text("profile_image"),
+  coverImage: text("cover_image"),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// Company-Coach Relationships
+export const companyCoaches = pgTable("company_coaches", {
+  id: serial("id").primaryKey(),
+  companyId: integer("company_id")
+    .notNull()
+    .references(() => coachingCompanies.id, {
+      onDelete: "cascade",
+      onUpdate: "cascade",
+    }),
+  coachId: integer("coach_id")
+    .notNull()
+    .references(() => coaches.id, {
+      onDelete: "cascade",
+      onUpdate: "cascade",
+    }),
+  invitedById: integer("invited_by_id")
+    .notNull()
+    .references(() => users.id),
+  status: text("status").notNull().default("pending"), // 'pending', 'accepted', 'rejected'
+  invitedAt: timestamp("invited_at").defaultNow(),
+  respondedAt: timestamp("responded_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Company Coach Invitations
+export const companyCoachInvites = pgTable("company_coach_invites", {
+  id: serial("id").primaryKey(),
+  companyId: integer("company_id")
+    .notNull()
+    .references(() => coachingCompanies.id, {
+      onDelete: "cascade",
+      onUpdate: "cascade",
+    }),
+  email: text("email").notNull(),
+  name: text("name").notNull(),
+  message: text("message"),
+  invitedById: integer("invited_by_id")
+    .notNull()
+    .references(() => users.id),
+  inviteToken: text("invite_token").notNull().unique(),
+  status: text("status").notNull().default("pending"), // 'pending', 'accepted', 'rejected', 'expired'
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  acceptedAt: timestamp("accepted_at"),
 });
 
 export const coachLeads = pgTable(
@@ -2152,6 +2234,43 @@ export const coachesRelations = relations(coaches, ({ one, many }) => ({
   cohortAssignments: many(cohortCoaches),
   learnerAssignments: many(coachLearnerAssignments),
   engagements: many(engagements),
+  companyAssignments: many(companyCoaches),
+}));
+
+// Coaching Company Relations
+export const coachingCompaniesRelations = relations(coachingCompanies, ({ one, many }) => ({
+  user: one(users, {
+    fields: [coachingCompanies.userId],
+    references: [users.id],
+  }),
+  companyCoaches: many(companyCoaches),
+  coachInvites: many(companyCoachInvites),
+}));
+
+export const companyCoachesRelations = relations(companyCoaches, ({ one }) => ({
+  company: one(coachingCompanies, {
+    fields: [companyCoaches.companyId],
+    references: [coachingCompanies.id],
+  }),
+  coach: one(coaches, {
+    fields: [companyCoaches.coachId],
+    references: [coaches.id],
+  }),
+  invitedBy: one(users, {
+    fields: [companyCoaches.invitedById],
+    references: [users.id],
+  }),
+}));
+
+export const companyCoachInvitesRelations = relations(companyCoachInvites, ({ one }) => ({
+  company: one(coachingCompanies, {
+    fields: [companyCoachInvites.companyId],
+    references: [coachingCompanies.id],
+  }),
+  invitedBy: one(users, {
+    fields: [companyCoachInvites.invitedById],
+    references: [users.id],
+  }),
 }));
 
 // Engagement Relations
@@ -2273,6 +2392,9 @@ export type UserAchievement = typeof userAchievements.$inferSelect;
 export type Analytics = typeof analytics.$inferSelect;
 export type Event = typeof events.$inferSelect;
 export type Coach = typeof coaches.$inferSelect;
+export type CoachingCompany = typeof coachingCompanies.$inferSelect;
+export type CompanyCoach = typeof companyCoaches.$inferSelect;
+export type CompanyCoachInvite = typeof companyCoachInvites.$inferSelect;
 export type AssessmentType = typeof assessmentTypes.$inferSelect;
 export type StudyTopic = typeof studyTopics.$inferSelect;
 export type Enrollment = typeof enrollments.$inferSelect;
@@ -2322,7 +2444,7 @@ export type EngagementInvoice = typeof engagementInvoices.$inferSelect;
 // =====================
 
 export const insertUserSchema = createInsertSchema(users).extend({
-  userType: z.enum(["learner", "coach", "admin"]).default("learner"),
+  userType: z.enum(["learner", "coach", "admin", "coaching_company"]).default("learner"),
   email: z.string().email("Please enter a valid email address"),
   passwordChangeRequired: z.boolean().default(true),
   // Add these fields for learner registration
@@ -2630,6 +2752,56 @@ export const insertCoachSchema = createInsertSchema(coaches).extend({
   currency: z.string().default("USD"),
   isActive: z.boolean().default(true),
 });
+
+export const insertCoachingCompanySchema = createInsertSchema(coachingCompanies).extend({
+  userId: z.number(),
+  companyName: z.string().min(1, "Company name is required"),
+  email: z.string().email("Valid email is required"),
+  description: z.string().optional(),
+  website: z.string().url("Must be a valid URL").optional(),
+  phoneNumber: z.string().optional(),
+  address: z.object({
+    street: z.string().min(1, "Street address is required"),
+    city: z.string().min(1, "City is required"),
+    state: z.string().min(1, "State is required"),
+    zipCode: z.string().min(1, "ZIP code is required"),
+    country: z.string().min(1, "Country is required"),
+  }).optional(),
+  businessDetails: z.object({
+    businessRegistrationNumber: z.string().optional(),
+    taxId: z.string().optional(),
+    industry: z.string().optional(),
+    companySize: z.string().optional(),
+    foundedYear: z.number().optional(),
+  }).optional(),
+  bankingDetails: z.object({
+    bankName: z.string().optional(),
+    accountNumber: z.string().optional(),
+    routingNumber: z.string().optional(),
+    accountType: z.string().optional(),
+  }).optional(),
+  profileImage: z.string().optional(),
+  coverImage: z.string().optional(),
+  isActive: z.boolean().default(true),
+});
+
+export const insertCompanyCoachSchema = createInsertSchema(companyCoaches).extend({
+  companyId: z.number(),
+  coachId: z.number(),
+  invitedById: z.number(),
+  status: z.enum(["pending", "accepted", "rejected"]).default("pending"),
+});
+
+export const insertCompanyCoachInviteSchema = createInsertSchema(companyCoachInvites).extend({
+  companyId: z.number(),
+  email: z.string().email("Valid email is required"),
+  name: z.string().min(1, "Name is required"),
+  message: z.string().optional(),
+  invitedById: z.number(),
+  inviteToken: z.string().min(1, "Invite token is required"),
+  expiresAt: z.coerce.date(),
+});
+
 export const insertAssessmentTypeSchema = createInsertSchema(assessmentTypes);
 export const insertStudyTopicSchema = createInsertSchema(studyTopics);
 export const insertEnrollmentSchema = createInsertSchema(enrollments);
