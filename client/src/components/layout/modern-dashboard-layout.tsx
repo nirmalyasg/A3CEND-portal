@@ -786,7 +786,7 @@ export default function ModernDashboardLayout({
       if (tabParam === 'coachees' || tabParam === 'sessions' || tabParam === 'availability') {
         return "coaching";
       }
-      if (tabParam === 'assessments' || tabParam === 'content') {
+      if (tabParam === 'assessments' || tabParam === 'content' || tabParam === 'learning-paths') {
         return "learning";
       }
       if (tabParam === 'notes' || tabParam === 'actions') {

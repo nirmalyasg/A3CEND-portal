@@ -814,8 +814,7 @@ export default function CoachingCompanyDashboard() {
   return (
     <ModernDashboardLayout
       navSections={coachingCompanyNavSections}
-      activeSection={getActiveSection()}
-      onSectionChange={handleSectionChange}
+      initialActiveSection={getActiveSection()}
     >
       <div className="container mx-auto p-4 md:p-6">
         {renderTabContent()}
