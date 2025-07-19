@@ -811,6 +811,14 @@ export default function ModernDashboardLayout({
       return "overview";
     }
 
+    // Handle coaching company detail pages (should use learning section)
+    if (user?.userType === 'coaching_company') {
+      if (pathname.startsWith('/courses/') || pathname.startsWith('/webinars/') || 
+          pathname.startsWith('/assessments/') || pathname.startsWith('/learning-paths/')) {
+        return "learning";
+      }
+    }
+
     // Handle admin-specific routes
     if (user?.isAdmin) {
       if (pathname.startsWith('/admin/dashboard') || pathname === '/admin/dashboard') {
