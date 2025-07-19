@@ -37,14 +37,11 @@ export default function ContentLibrary() {
   });
   const webinars = webinarsResponse?.data || [];
 
-  // Fetch e-learning courses
-  const { data: elearningResponse, isLoading: elearningLoading, error: elearningError } = useQuery({
-    queryKey: ['/api/elearning-courses'],
-  });
-  const elearningCourses = elearningResponse?.data || [];
+  // Note: E-learning courses are included in the main courses endpoint
+  const elearningCourses: any[] = [];
 
-  const isLoading = coursesLoading || webinarsLoading || elearningLoading;
-  const hasError = coursesError || webinarsError || elearningError;
+  const isLoading = coursesLoading || webinarsLoading;
+  const hasError = coursesError || webinarsError;
 
   // Filter and search content
   const filteredCourses = courses.filter((course: any) => {
@@ -274,18 +271,16 @@ export default function ContentLibrary() {
   if (hasError) {
     console.error('Content Library Errors:', {
       coursesError,
-      webinarsError,
-      elearningError
+      webinarsError
     });
     return (
       <div className="text-center py-8">
         <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
         <h3 className="text-lg font-semibold text-red-600 mb-2">Error Loading Content</h3>
-        <p className="text-gray-600">
+        <div className="text-gray-600">
           {coursesError && <div>Courses: {coursesError.message}</div>}
           {webinarsError && <div>Webinars: {webinarsError.message}</div>}
-          {elearningError && <div>E-learning: {elearningError.message}</div>}
-        </p>
+        </div>
       </div>
     );
   }

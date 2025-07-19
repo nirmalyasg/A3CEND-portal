@@ -1,0 +1,249 @@
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ 
+(anonymous) @ background.bundle.js:1
+ Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+ Fetching /api/user
+ 
+(anonymous) @ background.bundle.js:1
+ Page params from reachout package: 👇
+ Object
+chrome-extension://fofjcndophjadilglgimelemjkjblgpf/index.html:61 Refused to execute inline event handler because it violates the following Content Security Policy directive: "script-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+
+chrome-extension://fofjcndophjadilglgimelemjkjblgpf/index.html:61 Refused to execute inline event handler because it violates the following Content Security Policy directive: "script-src 'self' 'wasm-unsafe-eval' 'inline-speculation-rules'". Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+
+ Amplitude Logger [Warn]: `options.defaultTracking` is set to undefined. This implicitly configures your Amplitude instance to track Page Views, Sessions, File Downloads, and Form Interactions. You can suppress this warning by explicitly setting a value to `options.defaultTracking`. The value must either be a boolean, to enable and disable all default events, or an object, for advanced configuration. For example:
+
+amplitude.init(<YOUR_API_KEY>, {
+  defaultTracking: true,
+});
+
+Visit https://www.docs.developers.amplitude.com/data/sdks/browser-2/#tracking-default-events for more details.
+t.warn @ main.bundle.js:1
+ Successfully fetched JSON from /api/user
+/coaching-company/dashboard?tab=learning-paths:1 Denying load of chrome-extension://fchhipkldmfpfiocdoehmnnkcclmhbpg/src/scripts/inject.js. Resources must be listed in the web_accessible_resources manifest key in order to be loaded by pages outside the extension.
+ window.location.search: ?tab=learning-paths
+ tabFromUrl: learning-paths
+ Creating navigation sections with activeTab: learning-paths
+ Coaches query data: undefined
+ Coaches loading: false
+ Coaches error: null
+ Company data: undefined
+ window.location.search: ?tab=learning-paths
+ tabFromUrl: learning-paths
+ Creating navigation sections with activeTab: learning-paths
+ Coaches query data: undefined
+ Coaches loading: false
+ Coaches error: null
+ Company data: undefined
+ useEffect running - window.location.search: ?tab=learning-paths
+ useEffect running - Current tab from URL: learning-paths
+ useEffect running - Full window.location.href: https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/coaching-company/dashboard?tab=learning-paths
+ useEffect - Setting activeTab to: learning-paths Previous tab was: learning-paths
+ useEffect - Tab unchanged, staying at learning-paths
+ Fetching /api/coaching-companies/profile/me
+ useEffect running - window.location.search: ?tab=learning-paths
+ useEffect running - Current tab from URL: learning-paths
+ useEffect running - Full window.location.href: https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/coaching-company/dashboard?tab=learning-paths
+ useEffect - Setting activeTab to: learning-paths Previous tab was: learning-paths
+ useEffect - Tab unchanged, staying at learning-paths
+chrome-extension://invalid/:1  Failed to load resource: net::ERR_FAILED
+ Before - https://login.zoominfo.com/chrome-extension-login
+ Posted a message to RO :: loadingFinished
+ Successfully fetched JSON from /api/coaching-companies/profile/me
+ window.location.search: ?tab=learning-paths
+ tabFromUrl: learning-paths
+ Coaches query data: undefined
+ Coaches loading: true
+ Coaches error: null
+ Company data: Object
+ renderTabContent called with activeTab: learning-paths
+ Rendering learning paths tab
+ window.location.search: ?tab=learning-paths
+ tabFromUrl: learning-paths
+ Coaches query data: undefined
+ Coaches loading: true
+ Coaches error: null
+ Company data: Object
+ renderTabContent called with activeTab: learning-paths
+ Rendering learning paths tab
+ Resetting Amplitude user...
+ Datadog Browser SDK: service value doesn't meet tag requirements and will be sanitized. More details: https://docs.datadoghq.com/getting_started/tagging/#defining-tags
+ze @ 972.15088e188bcb9a4b.js:1
+ Fetching /api/learning-paths
+ Fetching /api/courses
+ Fetching /api/assessments
+ Fetching /api/webinars
+ Fetching /api/coaching-companies/1/coaches
+ Fetching /api/coaching-companies
+ Successfully fetched JSON from /api/learning-paths
+ Successfully fetched JSON from /api/coaching-companies
+ Successfully fetched JSON from /api/webinars
+ Successfully fetched JSON from /api/assessments
+ Successfully fetched JSON from /api/courses
+ window.location.search: ?tab=learning-paths
+ tabFromUrl: learning-paths
+ Coaches query data: undefined
+ Coaches loading: true
+ Coaches error: null
+dashboard.tsx:294 Company data: Object
+dashboard.tsx:759 renderTabContent called with activeTab: learning-paths
+dashboard.tsx:780 Rendering learning paths tab
+dashboard.tsx:69 window.location.search: ?tab=learning-paths
+dashboard.tsx:70 tabFromUrl: learning-paths
+dashboard.tsx:291 Coaches query data: undefined
+dashboard.tsx:292 Coaches loading: true
+dashboard.tsx:293 Coaches error: null
+dashboard.tsx:294 Company data: Object
+dashboard.tsx:759 renderTabContent called with activeTab: learning-paths
+dashboard.tsx:780 Rendering learning paths tab
+queryClient.ts:69 Successfully fetched JSON from /api/coaching-companies/1/coaches
+dashboard.tsx:69 window.location.search: ?tab=learning-paths
+dashboard.tsx:70 tabFromUrl: learning-paths
+dashboard.tsx:291 Coaches query data: Object
+dashboard.tsx:292 Coaches loading: false
+dashboard.tsx:293 Coaches error: null
+dashboard.tsx:294 Company data: Object
+dashboard.tsx:759 renderTabContent called with activeTab: learning-paths
+dashboard.tsx:780 Rendering learning paths tab
+dashboard.tsx:69 window.location.search: ?tab=learning-paths
+dashboard.tsx:70 tabFromUrl: learning-paths
+dashboard.tsx:291 Coaches query data: Object
+dashboard.tsx:292 Coaches loading: false
+dashboard.tsx:293 Coaches error: null
+dashboard.tsx:294 Company data: Object
+dashboard.tsx:759 renderTabContent called with activeTab: learning-paths
+dashboard.tsx:780 Rendering learning paths tab
+dashboard.tsx:69 window.location.search: 
+dashboard.tsx:70 tabFromUrl: null
+dashboard.tsx:148 Creating navigation sections with activeTab: learning-paths
+dashboard.tsx:291 Coaches query data: Object
+dashboard.tsx:292 Coaches loading: false
+dashboard.tsx:293 Coaches error: null
+dashboard.tsx:294 Company data: Object
+dashboard.tsx:759 renderTabContent called with activeTab: learning-paths
+dashboard.tsx:780 Rendering learning paths tab
+dashboard.tsx:69 window.location.search: 
+dashboard.tsx:70 tabFromUrl: null
+dashboard.tsx:148 Creating navigation sections with activeTab: learning-paths
+dashboard.tsx:291 Coaches query data: Object
+dashboard.tsx:292 Coaches loading: false
+dashboard.tsx:293 Coaches error: null
+dashboard.tsx:294 Company data: Object
+dashboard.tsx:759 renderTabContent called with activeTab: learning-paths
+dashboard.tsx:780 Rendering learning paths tab
+modern-dashboard-layout.tsx:303 Secondary sidebar item clicked: Content Library to: /coaching-company/dashboard?tab=content
+modern-dashboard-layout.tsx:305 Calling item onClick handler
+dashboard.tsx:116 handleTabChange called with tab: content
+dashboard.tsx:117 Current activeTab before change: learning-paths
+dashboard.tsx:118 Current location: /learning-paths/8
+dashboard.tsx:125 Navigation completed for tab: content
+dashboard.tsx:69 window.location.search: ?tab=content
+dashboard.tsx:70 tabFromUrl: content
+dashboard.tsx:148 Creating navigation sections with activeTab: content
+dashboard.tsx:291 Coaches query data: Object
+dashboard.tsx:292 Coaches loading: false
+dashboard.tsx:293 Coaches error: null
+dashboard.tsx:294 Company data: Object
+dashboard.tsx:759 renderTabContent called with activeTab: content
+dashboard.tsx:783 Rendering content tab
+dashboard.tsx:69 window.location.search: ?tab=content
+dashboard.tsx:70 tabFromUrl: content
+dashboard.tsx:148 Creating navigation sections with activeTab: content
+dashboard.tsx:291 Coaches query data: Object
+dashboard.tsx:292 Coaches loading: false
+dashboard.tsx:293 Coaches error: null
+dashboard.tsx:294 Company data: Object
+dashboard.tsx:759 renderTabContent called with activeTab: content
+dashboard.tsx:783 Rendering content tab
+queryClient.ts:50 Fetching /api/courses
+queryClient.ts:50 Fetching /api/webinars
+queryClient.ts:50 Fetching /api/elearning-courses
+dashboard.tsx:80 useEffect running - window.location.search: ?tab=content
+dashboard.tsx:81 useEffect running - Current tab from URL: content
+dashboard.tsx:82 useEffect running - Full window.location.href: https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/coaching-company/dashboard?tab=content
+dashboard.tsx:85 useEffect - Setting activeTab to: content Previous tab was: content
+dashboard.tsx:90 useEffect - Tab unchanged, staying at content
+queryClient.ts:69 Successfully fetched JSON from /api/courses
+queryClient.ts:69 Successfully fetched JSON from /api/webinars
+queryClient.ts:82 Non-JSON response from /api/elearning-courses (text/html; charset=utf-8): <!DOCTYPE html>
+<html lang="en">
+  <head>
+    <style data-vite-theme="" data-inject-first="">:root {
+      --background: 0 0% 100%;
+--foreground: 20 14.3% 4.1%;
+--muted: 60 4.8% 95.9%;
+--muted-foregro...
+(anonymous) @ queryClient.ts:82
+queryClient.ts:88 Error in query function for /api/elearning-courses: Error: Failed to fetch data from /api/elearning-courses
+    at provideDefaultResponse (queryClient.ts:144:9)
+    at queryClient.ts:85:16
+(anonymous) @ queryClient.ts:88
+content-library.tsx:275 Content Library Errors: Object
+ContentLibrary @ content-library.tsx:275
+content-library.tsx:275 Content Library Errors: Object
+ContentLibrary @ content-library.tsx:275
+chunk-RPCDYKBN.js?v=147490b0:521 Warning: validateDOMNesting(...): <div> cannot appear as a descendant of <p>.
+    at div
+    at p
+    at div
+    at ContentLibrary (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/components/coaching-company/content-library.tsx:40:32)
+    at div
+    at div
+    at main
+    at div
+    at div
+    at div
+    at ModernDashboardLayout (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/components/layout/modern-dashboard-layout.tsx:901:3)
+    at CoachingCompanyDashboard (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/pages/coaching-company/dashboard.tsx:70:31)
+    at ProtectedRoute (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/lib/protected-route.tsx:22:34)
+    at RenderedRoute (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/react-router-dom.js?v=147490b0:5374:26)
+    at Routes (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/react-router-dom.js?v=147490b0:6104:3)
+    at AppRoutes (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/App.tsx?v=3FkLlx7h-83k-Lr0C4cGk:380:103)
+    at Suspense
+    at AuthProvider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/hooks/use-auth.tsx:27:32)
+    at ErrorBoundary (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/App.tsx?v=3FkLlx7h-83k-Lr0C4cGk:2673:5)
+    at Router (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/react-router-dom.js?v=147490b0:6047:13)
+    at BrowserRouter (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/react-router-dom.js?v=147490b0:8214:3)
+    at QueryClientProvider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=147490b0:2805:3)
+    at ThemeProvider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/components/theme-provider.tsx:25:3)
+    at Provider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-LSQNWB54.js?v=147490b0:38:15)
+    at TooltipProvider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-tooltip.js?v=147490b0:63:5)
+    at App
+printWarning @ chunk-RPCDYKBN.js?v=147490b0:521
