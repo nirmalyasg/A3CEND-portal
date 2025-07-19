@@ -3811,6 +3811,41 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Get individual user by ID (for coaching companies to view coachee profiles)
+  app.get("/api/users/:id", async (req, res) => {
+    try {
+      const userId = parseInt(req.params.id);
+      
+      // Allow coaching companies to access user data
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required"
+        });
+      }
+
+      const user = await storage.getUserById(userId);
+      if (!user) {
+        return res.status(404).json({ 
+          success: false,
+          message: "User not found" 
+        });
+      }
+
+      res.json({
+        success: true,
+        data: user
+      });
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({
+        success: false,
+        message: "Failed to fetch user",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   app.get("/api/users/:userId/profile", async (req, res) => {
     try {
       const userId = parseInt(req.params.userId);

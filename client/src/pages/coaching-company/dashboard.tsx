@@ -66,7 +66,10 @@ function IndividualCoacheeProfile({ learnerId }: { learnerId: string }) {
     queryKey: [`/api/users/${learnerId}`],
     queryFn: async () => {
       const response = await apiRequest(`/api/users/${learnerId}`);
-      return response.data || response;
+      console.log('Coachee API response:', response);
+      const userData = response.data || response;
+      console.log('Processed coachee data:', userData);
+      return userData;
     },
     enabled: !!learnerId,
   });
@@ -118,7 +121,7 @@ function IndividualCoacheeProfile({ learnerId }: { learnerId: string }) {
               <User className="h-8 w-8 text-primary" />
             </div>
             <div>
-              <CardTitle className="text-2xl">{coachee.displayName || coachee.name || 'Unknown User'}</CardTitle>
+              <CardTitle className="text-2xl">{coachee.display_name || coachee.displayName || coachee.name || 'Unknown User'}</CardTitle>
               <CardDescription className="text-lg">{coachee.email}</CardDescription>
             </div>
           </div>
@@ -150,18 +153,18 @@ function IndividualCoacheeProfile({ learnerId }: { learnerId: string }) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <Label className="text-sm font-medium">User Type</Label>
-              <p className="text-sm text-muted-foreground capitalize">{coachee.userType || 'learner'}</p>
+              <p className="text-sm text-muted-foreground capitalize">{coachee.user_type || coachee.userType || 'learner'}</p>
             </div>
             <div>
               <Label className="text-sm font-medium">Status</Label>
-              <Badge variant={coachee.isActive ? 'default' : 'secondary'}>
-                {coachee.isActive ? 'Active' : 'Inactive'}
+              <Badge variant={(coachee.is_active ?? coachee.isActive) ? 'default' : 'secondary'}>
+                {(coachee.is_active ?? coachee.isActive) ? 'Active' : 'Inactive'}
               </Badge>
             </div>
             <div>
               <Label className="text-sm font-medium">Joined</Label>
               <p className="text-sm text-muted-foreground">
-                {coachee.createdAt ? format(parseISO(coachee.createdAt), 'MMM dd, yyyy') : 'Unknown'}
+                {(coachee.created_at || coachee.createdAt) ? format(parseISO(coachee.created_at || coachee.createdAt), 'MMM dd, yyyy') : 'Unknown'}
               </p>
             </div>
             {coachee.department && (
