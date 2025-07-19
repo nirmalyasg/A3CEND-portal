@@ -134,6 +134,12 @@ export default function CoachingCompanyEngagementWizard({
 
   const companyCoaches: Coach[] = companyCoachesResponse?.data || [];
 
+  // Debug logging for coaches
+  console.log('CoachingCompanyEngagementWizard - coachingCompany:', coachingCompany);
+  console.log('CoachingCompanyEngagementWizard - companyCoachesResponse:', companyCoachesResponse);
+  console.log('CoachingCompanyEngagementWizard - companyCoaches:', companyCoaches);
+  console.log('CoachingCompanyEngagementWizard - coachesLoading:', coachesLoading);
+
   // Fetch existing companies
   const { data: companies, isLoading: companiesLoading } = useQuery({
     queryKey: ['/api/engagement/client-companies'],
