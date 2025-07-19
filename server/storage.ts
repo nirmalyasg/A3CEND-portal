@@ -12049,6 +12049,146 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
+  async updateNoteTemplate(templateId: number, templateData: any): Promise<any> {
+    try {
+      const [updated] = await db
+        .update(noteTemplates)
+        .set({
+          title: templateData.title,
+          description: templateData.description,
+          category: templateData.category,
+          templateType: templateData.templateType,
+          content: templateData.content,
+          updatedAt: new Date(),
+        })
+        .where(eq(noteTemplates.id, templateId))
+        .returning();
+
+      return {
+        id: updated.id,
+        name: updated.title,
+        description: updated.description,
+        sections: updated.content?.sections || [],
+        isActive: updated.isActive,
+        createdAt: updated.createdAt,
+        source: updated.isDefault ? 'system' : 'custom'
+      };
+    } catch (error) {
+      console.error("Error updating note template:", error);
+      throw error;
+    }
+  }
+
+  async getNoteTemplate(templateId: number): Promise<any> {
+    try {
+      const template = await db
+        .select()
+        .from(noteTemplates)
+        .where(eq(noteTemplates.id, templateId))
+        .limit(1);
+
+      if (template.length === 0) {
+        return null;
+      }
+
+      const t = template[0];
+      return {
+        id: t.id,
+        name: t.title,
+        description: t.description,
+        category: t.category,
+        templateType: t.templateType,
+        sections: t.content?.sections || [],
+        isActive: t.isActive,
+        createdAt: t.createdAt,
+        source: t.isDefault ? 'system' : 'custom'
+      };
+    } catch (error) {
+      console.error("Error fetching note template:", error);
+      throw error;
+    }
+  }
+
+  async assignTemplateToEngagement(templateId: number, engagementId: number, assignedBy: number): Promise<any> {
+    try {
+      // Check if already assigned
+      const existing = await db
+        .select()
+        .from(engagementNoteTemplates)
+        .where(
+          and(
+            eq(engagementNoteTemplates.templateId, templateId),
+            eq(engagementNoteTemplates.engagementId, engagementId),
+            eq(engagementNoteTemplates.isActive, true)
+          )
+        )
+        .limit(1);
+
+      if (existing.length > 0) {
+        throw new Error("Template already assigned to this engagement");
+      }
+
+      const [assignment] = await db
+        .insert(engagementNoteTemplates)
+        .values({
+          templateId: templateId,
+          engagementId: engagementId,
+          assignedBy: assignedBy,
+          isActive: true,
+          createdAt: new Date(),
+        })
+        .returning();
+
+      return assignment;
+    } catch (error) {
+      console.error("Error assigning template to engagement:", error);
+      throw error;
+    }
+  }
+
+  async getEngagementTemplates(engagementId: number): Promise<any[]> {
+    try {
+      const templates = await db
+        .select({
+          id: noteTemplates.id,
+          name: noteTemplates.title,
+          description: noteTemplates.description,
+          category: noteTemplates.category,
+          templateType: noteTemplates.templateType,
+          sections: noteTemplates.content,
+          isActive: noteTemplates.isActive,
+          createdAt: noteTemplates.createdAt,
+          assignedAt: engagementNoteTemplates.createdAt,
+          source: noteTemplates.isDefault,
+        })
+        .from(engagementNoteTemplates)
+        .leftJoin(noteTemplates, eq(engagementNoteTemplates.templateId, noteTemplates.id))
+        .where(
+          and(
+            eq(engagementNoteTemplates.engagementId, engagementId),
+            eq(engagementNoteTemplates.isActive, true)
+          )
+        )
+        .orderBy(desc(engagementNoteTemplates.createdAt));
+
+      return templates.map(template => ({
+        id: template.id,
+        name: template.name,
+        description: template.description,
+        category: template.category,
+        templateType: template.templateType,
+        sections: template.sections?.sections || [],
+        isActive: template.isActive,
+        createdAt: template.createdAt,
+        assignedAt: template.assignedAt,
+        source: template.source ? 'system' : 'custom'
+      }));
+    } catch (error) {
+      console.error("Error fetching engagement templates:", error);
+      return [];
+    }
+  }
+
   async getCoachingCompanyAnalytics(companyId: number, filters: any): Promise<any> {
     try {
       // Return mock analytics data for now to avoid SQL issues
@@ -12080,6 +12220,43 @@ Format your response as a structured JSON with the following fields:
         coachPerformance: [],
         participantProgress: []
       };
+    }
+  }
+
+  async updateNoteTemplate(templateId: number, templateData: any): Promise<any> {
+    try {
+      const [template] = await db
+        .update(noteTemplates)
+        .set({
+          title: templateData.title,
+          description: templateData.description,
+          category: templateData.category,
+          templateType: templateData.templateType,
+          content: templateData.content,
+          updatedAt: new Date(),
+        })
+        .where(eq(noteTemplates.id, templateId))
+        .returning();
+
+      return template;
+    } catch (error) {
+      console.error("Error updating note template:", error);
+      throw error;
+    }
+  }
+
+  async getNoteTemplate(templateId: number): Promise<any> {
+    try {
+      const [template] = await db
+        .select()
+        .from(noteTemplates)
+        .where(eq(noteTemplates.id, templateId))
+        .limit(1);
+
+      return template;
+    } catch (error) {
+      console.error("Error fetching note template:", error);
+      throw error;
     }
   }
 }

@@ -1985,7 +1985,10 @@ export const engagementNoteTemplates = pgTable("engagement_note_templates", {
   templateId: integer("template_id")
     .notNull()
     .references(() => noteTemplates.id),
-  assignedAt: timestamp("assigned_at").defaultNow(),
+  assignedBy: integer("assigned_by")
+    .references(() => users.id),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 export const userGoalsRelations = relations(userGoals, ({ one }) => ({

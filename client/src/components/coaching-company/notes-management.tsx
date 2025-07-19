@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -23,7 +24,8 @@ import {
   Trash2,
   Users,
   Calendar,
-  ClipboardType
+  ClipboardType,
+  Eye
 } from "lucide-react";
 
 interface CoachingCompanyNotesManagementProps {
@@ -78,6 +80,10 @@ const CoachingCompanyNotesManagement: React.FC<CoachingCompanyNotesManagementPro
   const [searchTerm, setSearchTerm] = useState("");
   const [noteTypeFilter, setNoteTypeFilter] = useState("all");
   const [showTemplateDialog, setShowTemplateDialog] = useState(false);
+  const [showEditDialog, setShowEditDialog] = useState(false);
+  const [showViewDialog, setShowViewDialog] = useState(false);
+  const [showAssignDialog, setShowAssignDialog] = useState(false);
+  const [selectedTemplate, setSelectedTemplate] = useState<any>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -107,6 +113,12 @@ const CoachingCompanyNotesManagement: React.FC<CoachingCompanyNotesManagementPro
   const { data: templatesResponse, isLoading: templatesLoading } = useQuery({
     queryKey: ['coaching-company-templates'],
     queryFn: () => fetch('/api/coaching-company/note-templates').then(res => res.json())
+  });
+
+  // Query for engagements (for assignment)
+  const { data: engagementsResponse } = useQuery({
+    queryKey: ['coaching-company-engagements'],
+    queryFn: () => fetch('/api/engagement/engagements').then(res => res.json())
   });
 
   // Create template mutation
@@ -157,6 +169,90 @@ const CoachingCompanyNotesManagement: React.FC<CoachingCompanyNotesManagementPro
 
   const onCreateTemplate = (data: any) => {
     createTemplateMutation.mutate(data);
+  };
+
+  // Update template mutation
+  const updateTemplateMutation = useMutation({
+    mutationFn: ({ id, ...templateData }: any) => 
+      fetch(`/api/coaching-company/note-templates/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(templateData)
+      }).then(res => res.json()),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['coaching-company-templates'] });
+      setShowEditDialog(false);
+      setSelectedTemplate(null);
+      toast({
+        title: "Success",
+        description: "Template updated successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to update template",
+        variant: "destructive",
+      });
+    }
+  });
+
+  // Assign template mutation
+  const assignTemplateMutation = useMutation({
+    mutationFn: ({ templateId, engagementId }: any) => 
+      fetch(`/api/coaching-company/templates/${templateId}/assign`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ engagementId })
+      }).then(res => res.json()),
+    onSuccess: () => {
+      setShowAssignDialog(false);
+      setSelectedTemplate(null);
+      toast({
+        title: "Success",
+        description: "Template assigned to engagement successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to assign template to engagement",
+        variant: "destructive",
+      });
+    }
+  });
+
+  // Handle template actions
+  const handleEditTemplate = (template: any) => {
+    setSelectedTemplate(template);
+    templateForm.reset({
+      name: template.name,
+      description: template.description,
+      sections: template.sections
+    });
+    setShowEditDialog(true);
+  };
+
+  const handleViewTemplate = (template: any) => {
+    setSelectedTemplate(template);
+    setShowViewDialog(true);
+  };
+
+  const handleAssignTemplate = (template: any) => {
+    setSelectedTemplate(template);
+    setShowAssignDialog(true);
+  };
+
+  const onUpdateTemplate = (data: any) => {
+    if (selectedTemplate) {
+      updateTemplateMutation.mutate({ id: selectedTemplate.id, ...data });
+    }
+  };
+
+  const onAssignTemplate = (engagementId: number) => {
+    if (selectedTemplate) {
+      assignTemplateMutation.mutate({ templateId: selectedTemplate.id, engagementId });
+    }
   };
 
   const title = engagementId ? `Session Notes for Engagement ${engagementId}` : 
@@ -462,12 +558,16 @@ const CoachingCompanyNotesManagement: React.FC<CoachingCompanyNotesManagementPro
                           </ul>
                         </div>
                         <div className="flex gap-2 mt-4">
-                          <Button variant="outline" size="sm">
+                          <Button variant="outline" size="sm" onClick={() => handleViewTemplate(template)}>
+                            <Eye className="h-4 w-4 mr-1" />
+                            View
+                          </Button>
+                          <Button variant="outline" size="sm" onClick={() => handleEditTemplate(template)}>
                             <Edit className="h-4 w-4 mr-1" />
                             Edit
                           </Button>
-                          <Button variant="outline" size="sm">
-                            <Settings className="h-4 w-4 mr-1" />
+                          <Button variant="outline" size="sm" onClick={() => handleAssignTemplate(template)}>
+                            <Users className="h-4 w-4 mr-1" />
                             Assign to Engagement
                           </Button>
                         </div>
@@ -480,6 +580,192 @@ const CoachingCompanyNotesManagement: React.FC<CoachingCompanyNotesManagementPro
           </Tabs>
         </CardContent>
       </Card>
+
+      {/* Edit Template Dialog */}
+      <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit Template</DialogTitle>
+            <DialogDescription>Update template details and sections</DialogDescription>
+          </DialogHeader>
+          <Form {...templateForm}>
+            <form onSubmit={templateForm.handleSubmit(onUpdateTemplate)} className="space-y-4">
+              <FormField
+                control={templateForm.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Template Name</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder="Enter template name" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={templateForm.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Description</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} placeholder="Enter template description" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-medium">Template Sections</h4>
+                  <Button type="button" variant="outline" size="sm" onClick={addTemplateSection}>
+                    <Plus className="h-4 w-4 mr-1" />
+                    Add Section
+                  </Button>
+                </div>
+                
+                {templateForm.watch("sections").map((section, index) => (
+                  <div key={index} className="border rounded-lg p-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h5 className="font-medium text-sm">Section {index + 1}</h5>
+                      {templateForm.watch("sections").length > 1 && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => removeTemplateSection(index)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      )}
+                    </div>
+                    
+                    <FormField
+                      control={templateForm.control}
+                      name={`sections.${index}.title`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Section Title</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="Enter section title" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={templateForm.control}
+                      name={`sections.${index}.placeholder`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Placeholder Text</FormLabel>
+                          <FormControl>
+                            <Textarea {...field} placeholder="Enter placeholder text" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                ))}
+              </div>
+              
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="outline" onClick={() => setShowEditDialog(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={updateTemplateMutation.isPending}>
+                  {updateTemplateMutation.isPending ? "Updating..." : "Update Template"}
+                </Button>
+              </div>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+
+      {/* View Template Dialog */}
+      <Dialog open={showViewDialog} onOpenChange={setShowViewDialog}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Template Preview</DialogTitle>
+            <DialogDescription>View template structure and sections</DialogDescription>
+          </DialogHeader>
+          {selectedTemplate && (
+            <div className="space-y-4">
+              <div>
+                <h3 className="font-semibold text-lg">{selectedTemplate.name}</h3>
+                <p className="text-muted-foreground">{selectedTemplate.description}</p>
+                <div className="flex gap-2 mt-2">
+                  <Badge variant={selectedTemplate.source === 'system' ? "outline" : "default"}>
+                    {selectedTemplate.source === 'system' ? 'System Template' : 'Custom Template'}
+                  </Badge>
+                  <Badge variant={selectedTemplate.isActive ? "default" : "secondary"}>
+                    {selectedTemplate.isActive ? "Active" : "Inactive"}
+                  </Badge>
+                </div>
+              </div>
+              
+              <div className="space-y-3">
+                <h4 className="font-medium">Template Sections ({selectedTemplate.sections?.length || 0})</h4>
+                {selectedTemplate.sections?.map((section, index) => (
+                  <div key={index} className="border rounded-lg p-3">
+                    <div className="flex items-center justify-between mb-2">
+                      <h5 className="font-medium">{section.title}</h5>
+                      {section.required && (
+                        <Badge variant="outline" className="text-xs">Required</Badge>
+                      )}
+                    </div>
+                    <p className="text-sm text-muted-foreground">{section.placeholder}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Assign Template Dialog */}
+      <Dialog open={showAssignDialog} onOpenChange={setShowAssignDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Assign Template to Engagement</DialogTitle>
+            <DialogDescription>Select an engagement to assign this template to</DialogDescription>
+          </DialogHeader>
+          {selectedTemplate && (
+            <div className="space-y-4">
+              <div className="p-4 border rounded-lg">
+                <h4 className="font-medium">{selectedTemplate.name}</h4>
+                <p className="text-sm text-muted-foreground">{selectedTemplate.description}</p>
+              </div>
+              
+              <div className="space-y-3">
+                <h4 className="font-medium">Select Engagement</h4>
+                {engagementsResponse?.data?.map((engagement: any) => (
+                  <div key={engagement.id} className="flex items-center justify-between p-3 border rounded-lg">
+                    <div>
+                      <h5 className="font-medium">{engagement.title}</h5>
+                      <p className="text-sm text-muted-foreground">{engagement.description}</p>
+                    </div>
+                    <Button 
+                      onClick={() => onAssignTemplate(engagement.id)}
+                      disabled={assignTemplateMutation.isPending}
+                    >
+                      {assignTemplateMutation.isPending ? "Assigning..." : "Assign"}
+                    </Button>
+                  </div>
+                ))}
+                
+                {(!engagementsResponse?.data || engagementsResponse.data.length === 0) && (
+                  <p className="text-center text-muted-foreground py-4">No engagements available</p>
+                )}
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
