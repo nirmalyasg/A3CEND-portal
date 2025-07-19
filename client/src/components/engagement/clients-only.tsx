@@ -66,10 +66,21 @@ export default function ClientsOnly() {
   const [editingClient, setEditingClient] = useState<ClientCompany | null>(null);
   const [editClientOpen, setEditClientOpen] = useState(false);
 
-  // Queries
+  // Get coaching company profile first
+  const { data: coachingCompany } = useQuery({
+    queryKey: ['/api/coaching-companies/profile/me'],
+    queryFn: () => apiRequest('/api/coaching-companies/profile/me'),
+    enabled: !!user && user.userType === 'coaching_company',
+  });
+
+  // Queries - use coaching company specific endpoints for filtered data
   const { data: companiesResponse, isLoading: companiesLoading } = useQuery<{ success: boolean; data: ClientCompany[] }>({
-    queryKey: ['/api/engagement/client-companies'],
-    enabled: !!user,
+    queryKey: ['/api/coaching-companies/clients', coachingCompany?.id],
+    queryFn: () => {
+      if (!coachingCompany?.id) return { success: true, data: [] };
+      return apiRequest(`/api/coaching-companies/${coachingCompany.id}/clients`);
+    },
+    enabled: !!user && !!coachingCompany?.id,
   });
 
   const companies = companiesResponse?.data || [];
@@ -117,7 +128,9 @@ export default function ClientsOnly() {
       });
     },
     onSuccess: () => {
+      // Invalidate both old and new query keys for consistency
       queryClient.invalidateQueries({ queryKey: ['/api/engagement/client-companies'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/coaching-companies/clients', coachingCompany?.id] });
       setEditClientOpen(false);
       setEditingClient(null);
       toast({ title: 'Client company added successfully' });
@@ -135,7 +148,9 @@ export default function ClientsOnly() {
       });
     },
     onSuccess: () => {
+      // Invalidate both old and new query keys for consistency
       queryClient.invalidateQueries({ queryKey: ['/api/engagement/client-companies'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/coaching-companies/clients', coachingCompany?.id] });
       setEditClientOpen(false);
       setEditingClient(null);
       toast({ title: 'Client company updated successfully' });
