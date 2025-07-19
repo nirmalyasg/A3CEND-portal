@@ -501,7 +501,7 @@ export default function WebinarDetailsPage() {
     return (
       <ModernDashboardLayout 
         navSections={navSections}
-        activeSection={isCoachingCompany ? "learning" : undefined}
+        initialActiveSection={isCoachingCompany ? "learning" : undefined}
       >
         <div className="flex justify-center items-center min-h-[50vh]">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
@@ -514,7 +514,7 @@ export default function WebinarDetailsPage() {
     return (
       <ModernDashboardLayout 
         navSections={navSections}
-        activeSection={isCoachingCompany ? "learning" : undefined}
+        initialActiveSection={isCoachingCompany ? "learning" : undefined}
       >
         <div className="p-6">
           <Button
@@ -536,7 +536,7 @@ export default function WebinarDetailsPage() {
   return (
     <ModernDashboardLayout 
       navSections={navSections}
-      activeSection={isCoachingCompany ? "learning" : undefined}
+      initialActiveSection={isCoachingCompany ? "learning" : undefined}
     >
       <div className="p-6">
         {/* Breadcrumb Navigation */}

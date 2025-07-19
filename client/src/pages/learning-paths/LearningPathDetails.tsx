@@ -418,7 +418,7 @@ export default function LearningPathDetails() {
     return (
       <ModernDashboardLayout 
         navSections={navSections}
-        activeSection={isCoachingCompany ? "learning" : undefined}
+        initialActiveSection={isCoachingCompany ? "learning" : undefined}
       >
         <div className="w-full py-8 px-4">
           <div className="animate-pulse space-y-4">
@@ -439,7 +439,7 @@ export default function LearningPathDetails() {
     return (
       <ModernDashboardLayout 
         navSections={navSections}
-        activeSection={isCoachingCompany ? "learning" : undefined}
+        initialActiveSection={isCoachingCompany ? "learning" : undefined}
       >
         <div className="w-full py-8 px-4">
           <div className="text-center">
@@ -459,7 +459,7 @@ export default function LearningPathDetails() {
   return (
     <ModernDashboardLayout 
       navSections={navSections}
-      activeSection={isCoachingCompany ? "learning" : undefined}
+      initialActiveSection={isCoachingCompany ? "learning" : undefined}
     >
       <div className="p-6">
         {/* Breadcrumb Navigation */}

@@ -378,7 +378,7 @@ const navSections =
     return (
       <ModernDashboardLayout 
         navSections={navSections}
-        activeSection={isCoachingCompany ? "learning" : undefined}
+        initialActiveSection={isCoachingCompany ? "learning" : undefined}
       >
         <div className="flex justify-center items-center min-h-[50vh]">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
@@ -391,7 +391,7 @@ const navSections =
     return (
       <ModernDashboardLayout 
         navSections={navSections}
-        activeSection={isCoachingCompany ? "learning" : undefined}
+        initialActiveSection={isCoachingCompany ? "learning" : undefined}
       >
         <div className="p-6">
           <Button
@@ -417,7 +417,7 @@ const navSections =
     <ModernDashboardLayout 
       courseId={courseId} 
       navSections={navSections}
-      activeSection={isCoachingCompany ? "learning" : undefined}
+      initialActiveSection={isCoachingCompany ? "learning" : undefined}
     >
       <div className="p-6">
         {/* Breadcrumb Navigation */}
