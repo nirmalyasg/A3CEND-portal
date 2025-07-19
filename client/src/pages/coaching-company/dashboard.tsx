@@ -828,6 +828,7 @@ export default function CoachingCompanyDashboard() {
       case 'engagements':
       case 'clients':
       case 'invoices':
+      case 'setup':
         return 'engagements';
       case 'learning-paths':
       case 'content':

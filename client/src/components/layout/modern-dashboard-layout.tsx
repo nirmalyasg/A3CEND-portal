@@ -780,7 +780,7 @@ export default function ModernDashboardLayout({
     const tabParam = searchParams.get("tab");
     
     if (tabParam) {
-      if (tabParam === 'clients' || tabParam === 'engagements' || tabParam === 'invoices') {
+      if (tabParam === 'clients' || tabParam === 'engagements' || tabParam === 'invoices' || tabParam === 'setup') {
         return "engagements";
       }
       if (tabParam === 'coachees' || tabParam === 'sessions' || tabParam === 'availability') {

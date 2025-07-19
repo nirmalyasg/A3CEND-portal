@@ -13,6 +13,22 @@ import {
 
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { 
   Loader2, 
   Briefcase, 
@@ -21,7 +37,10 @@ import {
   Edit,
   Calendar,
   Eye,
-  Activity
+  Activity,
+  Trash2,
+  MoreHorizontal,
+  Search
 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { apiRequest } from '@/lib/queryClient';
@@ -56,6 +75,14 @@ export default function EngagementsOnly() {
   const [showInvoiceManagement, setShowInvoiceManagement] = useState(false);
   const [editingEngagement, setEditingEngagement] = useState<Engagement | null>(null);
   const [editEngagementOpen, setEditEngagementOpen] = useState(false);
+  const [filters, setFilters] = useState({
+    client: '',
+    status: '',
+    type: '',
+    dateRange: ''
+  });
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [engagementToDelete, setEngagementToDelete] = useState<Engagement | null>(null);
 
   // Get coaching company profile first
   const { data: coachingCompany } = useQuery({
@@ -78,7 +105,34 @@ export default function EngagementsOnly() {
   });
 
   const companies = companiesResponse?.data || [];
-  const engagements = engagementsResponse?.data || [];
+  const allEngagements = engagementsResponse?.data || [];
+
+  // Filter engagements based on current filters
+  const filteredEngagements = allEngagements.filter(engagement => {
+    if (filters.client && engagement.clientCompanyId.toString() !== filters.client) return false;
+    if (filters.status && engagement.status !== filters.status) return false;
+    if (filters.type && engagement.type !== filters.type) return false;
+    
+    if (filters.dateRange) {
+      const now = new Date();
+      const startDate = new Date(engagement.startDate);
+      const endDate = new Date(engagement.endDate);
+      
+      switch (filters.dateRange) {
+        case 'current':
+          if (startDate.getMonth() !== now.getMonth() || startDate.getFullYear() !== now.getFullYear()) return false;
+          break;
+        case 'upcoming':
+          if (startDate <= now) return false;
+          break;
+        case 'past':
+          if (endDate >= now) return false;
+          break;
+      }
+    }
+    
+    return true;
+  });
 
   const getCompanyName = (companyId: number) => {
     const company = companies?.find(c => c.id === companyId);
@@ -122,41 +176,112 @@ export default function EngagementsOnly() {
     },
   });
 
+  const deleteEngagementMutation = useMutation({
+    mutationFn: async (id: number) => {
+      return apiRequest(`/api/engagement/engagements/${id}`, {
+        method: 'DELETE',
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/engagement/engagements'] });
+      setDeleteDialogOpen(false);
+      setEngagementToDelete(null);
+      toast({ title: 'Engagement deleted successfully' });
+    },
+    onError: (error: any) => {
+      toast({ title: 'Error deleting engagement', description: error.message, variant: 'destructive' });
+    },
+  });
+
+  const handleDeleteEngagement = (engagement: Engagement) => {
+    setEngagementToDelete(engagement);
+    setDeleteDialogOpen(true);
+  };
+
+  const confirmDelete = () => {
+    if (engagementToDelete) {
+      deleteEngagementMutation.mutate(engagementToDelete.id);
+    }
+  };
+
   return (
     <div className="space-y-4">
-      {/* Header Actions */}
+      {/* Header */}
       <div className="flex justify-between items-center">
-        <div className="flex gap-4">
-          <Button onClick={() => navigate('/coach-dashboard?tab=clients')}>
-            <Briefcase className="h-4 w-4 mr-2" />
-            Manage Clients
-          </Button>
-          <Button onClick={() => navigate('/coach-dashboard?tab=invoices')}>
-            <FileText className="h-4 w-4 mr-2" />
-            Manage Invoices
-          </Button>
+        <div>
+          <h2 className="text-2xl font-bold">Engagement Management</h2>
+          <p className="text-muted-foreground">View and manage all your engagements</p>
         </div>
-      </div>
-      
-      {/* Flow Introduction Card */}
-      <Card className="bg-gradient-to-r from-green-50 to-blue-50 border-green-200">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-green-700">
-            <Activity className="h-5 w-5" />
-            New Engagement Flow
-          </CardTitle>
-          <CardDescription className="text-green-600">
-            Set up a complete engagement with guided steps: client selection, engagement details, participant management, and invoice configuration
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button 
-            onClick={() => navigate('/create-engagement')} 
-            className="bg-green-600 hover:bg-green-700"
-          >
+        {isCoachingCompany && (
+          <Button onClick={() => navigate('/coaching-company/dashboard?tab=setup')}>
             <Plus className="h-4 w-4 mr-2" />
             Create New Engagement
           </Button>
+        )}
+      </div>
+      
+      {/* Filters */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Filters</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+              <label className="text-sm font-medium">Client</label>
+              <select 
+                className="w-full mt-1 p-2 border rounded-md"
+                value={filters.client}
+                onChange={(e) => setFilters({...filters, client: e.target.value})}
+              >
+                <option value="">All Clients</option>
+                {companies.map(company => (
+                  <option key={company.id} value={company.id.toString()}>{company.name}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="text-sm font-medium">Status</label>
+              <select 
+                className="w-full mt-1 p-2 border rounded-md"
+                value={filters.status}
+                onChange={(e) => setFilters({...filters, status: e.target.value})}
+              >
+                <option value="">All Statuses</option>
+                <option value="active">Active</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
+                <option value="paused">Paused</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-sm font-medium">Type</label>
+              <select 
+                className="w-full mt-1 p-2 border rounded-md"
+                value={filters.type}
+                onChange={(e) => setFilters({...filters, type: e.target.value})}
+              >
+                <option value="">All Types</option>
+                <option value="individual">Individual</option>
+                <option value="group">Group</option>
+                <option value="corporate_training">Corporate Training</option>
+                <option value="consulting">Consulting</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-sm font-medium">Date Range</label>
+              <select 
+                className="w-full mt-1 p-2 border rounded-md"
+                value={filters.dateRange}
+                onChange={(e) => setFilters({...filters, dateRange: e.target.value})}
+              >
+                <option value="">All Dates</option>
+                <option value="current">Current Month</option>
+                <option value="upcoming">Upcoming</option>
+                <option value="past">Past</option>
+              </select>
+            </div>
+          </div>
         </CardContent>
       </Card>
 
@@ -165,9 +290,34 @@ export default function EngagementsOnly() {
         <div className="flex justify-center py-8">
           <Loader2 className="h-8 w-8 animate-spin" />
         </div>
+      ) : filteredEngagements.length === 0 ? (
+        <Card>
+          <CardContent className="text-center py-8">
+            <Briefcase className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+            <h3 className="text-lg font-semibold mb-2">No engagements found</h3>
+            <p className="text-muted-foreground mb-4">
+              {allEngagements.length === 0 
+                ? "You haven't created any engagements yet." 
+                : "No engagements match your current filters."}
+            </p>
+            {isCoachingCompany && allEngagements.length === 0 && (
+              <Button onClick={() => navigate('/coaching-company/dashboard?tab=setup')}>
+                <Plus className="h-4 w-4 mr-2" />
+                Create Your First Engagement
+              </Button>
+            )}
+          </CardContent>
+        </Card>
       ) : (
-        <div className="grid gap-4">
-          {engagements?.map((engagement) => (
+        <div className="space-y-4">
+          <div className="flex justify-between items-center">
+            <p className="text-sm text-muted-foreground">
+              Showing {filteredEngagements.length} of {allEngagements.length} engagements
+            </p>
+          </div>
+          
+          <div className="grid gap-4">
+            {filteredEngagements.map((engagement) => (
             <Card key={engagement.id}>
               <CardHeader>
                 <div className="flex justify-between items-start">
@@ -184,26 +334,37 @@ export default function EngagementsOnly() {
                     <Badge className={getStatusColor(engagement.status)}>
                       {engagement.status}
                     </Badge>
-                    <Button 
-                      variant="ghost" 
-                      size="sm"
-                      onClick={() => handleViewEngagementDetails(engagement)}
-                    >
-                      <Eye className="h-4 w-4" />
-                    </Button>
-                    <Button variant="ghost" size="sm" onClick={() => handleEditEngagement(engagement)}>
-                      <Edit className="h-4 w-4" />
-                    </Button>
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
-                      onClick={() => {
-                        setSelectedEngagementForInvoice(engagement);
-                        setShowInvoiceManagement(true);
-                      }}
-                    >
-                      <FileText className="h-4 w-4" />
-                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="sm">
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => handleViewEngagementDetails(engagement)}>
+                          <Eye className="h-4 w-4 mr-2" />
+                          View Details
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleEditEngagement(engagement)}>
+                          <Edit className="h-4 w-4 mr-2" />
+                          Edit
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => {
+                          setSelectedEngagementForInvoice(engagement);
+                          setShowInvoiceManagement(true);
+                        }}>
+                          <FileText className="h-4 w-4 mr-2" />
+                          Manage Invoices
+                        </DropdownMenuItem>
+                        <DropdownMenuItem 
+                          onClick={() => handleDeleteEngagement(engagement)}
+                          className="text-red-600"
+                        >
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                 </div>
               </CardHeader>
@@ -223,10 +384,38 @@ export default function EngagementsOnly() {
               </CardContent>
             </Card>
           ))}
+          </div>
         </div>
       )}
 
-
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Engagement</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete "{engagementToDelete?.title}"? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={confirmDelete}
+              className="bg-red-600 hover:bg-red-700"
+              disabled={deleteEngagementMutation.isPending}
+            >
+              {deleteEngagementMutation.isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Deleting...
+                </>
+              ) : (
+                'Delete'
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
