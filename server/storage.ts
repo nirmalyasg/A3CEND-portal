@@ -85,6 +85,8 @@ import {
   ClientCompany,
   engagements,
   Engagement,
+  engagementCoaches,
+  EngagementCoach,
   engagementCoachees,
   EngagementCoachee,
   engagementInvoices,
@@ -97,6 +99,7 @@ import {
   MeetingTranscript,
   InsertClientCompany,
   InsertEngagement,
+  InsertEngagementCoach,
   InsertEngagementCoachee,
   InsertEngagementInvoice,
   InsertSessionNote,
@@ -637,6 +640,13 @@ export interface IStorage {
   getEngagementsByCoach(coachId: number): Promise<Engagement[]>;
   getEngagementsByClientCompany(clientCompanyId: number): Promise<Engagement[]>;
   deleteEngagement(id: number): Promise<boolean>;
+
+  // Engagement Coach Methods
+  createEngagementCoach(coach: InsertEngagementCoach): Promise<EngagementCoach>;
+  updateEngagementCoach(id: number, data: Partial<EngagementCoach>): Promise<EngagementCoach>;
+  getEngagementCoach(id: number): Promise<EngagementCoach | undefined>;
+  getEngagementCoaches(engagementId: number): Promise<EngagementCoach[]>;
+  deleteEngagementCoach(id: number): Promise<boolean>;
 
   createEngagementCoachee(
     coachee: InsertEngagementCoachee,
@@ -11027,6 +11037,79 @@ Format your response as a structured JSON with the following fields:
       return result.rowCount > 0;
     } catch (error) {
       console.error("Error deleting engagement invoice:", error);
+      throw error;
+    }
+  }
+
+  // Engagement Coach Methods
+  async createEngagementCoach(coach: InsertEngagementCoach): Promise<EngagementCoach> {
+    try {
+      const [created] = await db
+        .insert(engagementCoaches)
+        .values({
+          ...coach,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+      return created;
+    } catch (error) {
+      console.error("Error creating engagement coach:", error);
+      throw error;
+    }
+  }
+
+  async updateEngagementCoach(
+    id: number,
+    data: Partial<EngagementCoach>,
+  ): Promise<EngagementCoach> {
+    try {
+      const [updated] = await db
+        .update(engagementCoaches)
+        .set({ ...data, updatedAt: new Date() })
+        .where(eq(engagementCoaches.id, id))
+        .returning();
+      return updated;
+    } catch (error) {
+      console.error("Error updating engagement coach:", error);
+      throw error;
+    }
+  }
+
+  async getEngagementCoach(id: number): Promise<EngagementCoach | undefined> {
+    try {
+      const [coach] = await db
+        .select()
+        .from(engagementCoaches)
+        .where(eq(engagementCoaches.id, id));
+      return coach;
+    } catch (error) {
+      console.error("Error getting engagement coach:", error);
+      throw error;
+    }
+  }
+
+  async getEngagementCoaches(engagementId: number): Promise<EngagementCoach[]> {
+    try {
+      return await db
+        .select()
+        .from(engagementCoaches)
+        .where(eq(engagementCoaches.engagementId, engagementId))
+        .orderBy(desc(engagementCoaches.createdAt));
+    } catch (error) {
+      console.error("Error getting engagement coaches:", error);
+      throw error;
+    }
+  }
+
+  async deleteEngagementCoach(id: number): Promise<boolean> {
+    try {
+      const result = await db
+        .delete(engagementCoaches)
+        .where(eq(engagementCoaches.id, id));
+      return result.rowCount > 0;
+    } catch (error) {
+      console.error("Error deleting engagement coach:", error);
       throw error;
     }
   }

@@ -37,6 +37,7 @@ import {
 } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 import SimpleEngagementForm from '@/components/engagement/simple-engagement-form';
+import CoachingCompanyEngagementWizard from '@/components/engagement/coaching-company-engagement-wizard';
 
 // Types
 interface Address {
@@ -65,6 +66,7 @@ export default function ClientsOnly() {
   const [showAddClientDialog, setShowAddClientDialog] = useState(false);
   const [editingClient, setEditingClient] = useState<ClientCompany | null>(null);
   const [editClientOpen, setEditClientOpen] = useState(false);
+  const [showEngagementWizard, setShowEngagementWizard] = useState(false);
 
   // Get coaching company profile first
   const { data: coachingCompany } = useQuery({
@@ -174,13 +176,22 @@ export default function ClientsOnly() {
             Manage Invoices
           </Button>
         </div>
-        <Button onClick={() => {
-          console.log('Opening Add Client Dialog');
-          setShowAddClientDialog(true);
-        }}>
-          <Plus className="h-4 w-4 mr-2" />
-          Add Client
-        </Button>
+        <div className="flex gap-2">
+          <Button 
+            variant="outline"
+            onClick={() => setShowEngagementWizard(true)}
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            Create Engagement
+          </Button>
+          <Button onClick={() => {
+            console.log('Opening Add Client Dialog');
+            setShowAddClientDialog(true);
+          }}>
+            <Plus className="h-4 w-4 mr-2" />
+            Add Client
+          </Button>
+        </div>
       </div>
 
       {/* Client Companies List */}
@@ -248,6 +259,26 @@ export default function ClientsOnly() {
           ))}
         </div>
       )}
+
+      {/* Engagement Creation Wizard */}
+      <Dialog open={showEngagementWizard} onOpenChange={setShowEngagementWizard}>
+        <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Create New Engagement</DialogTitle>
+            <DialogDescription>
+              Use our guided wizard to create a comprehensive engagement with coach assignments
+            </DialogDescription>
+          </DialogHeader>
+          <CoachingCompanyEngagementWizard 
+            onComplete={() => {
+              setShowEngagementWizard(false);
+              queryClient.invalidateQueries({ queryKey: ['/api/engagement/client-companies'] });
+              queryClient.invalidateQueries({ queryKey: ['/api/coaching-companies/clients', coachingCompany?.id] });
+            }}
+            onCancel={() => setShowEngagementWizard(false)}
+          />
+        </DialogContent>
+      </Dialog>
 
       {/* Add Client Dialog */}
       <Dialog open={showAddClientDialog} onOpenChange={setShowAddClientDialog}>

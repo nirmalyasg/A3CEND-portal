@@ -1392,6 +1392,36 @@ export const engagements = pgTable("engagements", {
   updatedAt: timestamp("updated_at"),
 });
 
+// Engagement Coaches - Multiple coaches can be assigned to an engagement
+export const engagementCoaches = pgTable(
+  "engagement_coaches",
+  {
+    id: serial("id").primaryKey(),
+    engagementId: integer("engagement_id")
+      .notNull()
+      .references(() => engagements.id, { onDelete: "cascade" }),
+    coachId: integer("coach_id")
+      .notNull()
+      .references(() => coaches.id, { onDelete: "cascade" }),
+    role: text("role").default("coach"), // 'lead_coach', 'coach', 'mentor', 'consultant'
+    isLead: boolean("is_lead").default(false),
+    status: text("status").default("active"), // 'active', 'inactive', 'completed'
+    assignedAt: timestamp("assigned_at").defaultNow(),
+    removedAt: timestamp("removed_at"),
+    notes: text("notes"),
+    createdAt: timestamp("created_at").defaultNow(),
+    updatedAt: timestamp("updated_at"),
+  },
+  (table) => {
+    return {
+      uniqueEngagementCoach: uniqueIndex("unique_engagement_coach").on(
+        table.engagementId,
+        table.coachId,
+      ),
+    };
+  },
+);
+
 // Engagement Coachees - Individual learners within an engagement
 export const engagementCoachees = pgTable(
   "engagement_coachees",
@@ -2290,11 +2320,26 @@ export const engagementsRelations = relations(engagements, ({ one, many }) => ({
     fields: [engagements.clientCompanyId],
     references: [clientCompanies.id],
   }),
+  engagementCoaches: many(engagementCoaches),
   coachees: many(engagementCoachees),
   invoices: many(engagementInvoices),
   sessions: many(coachingSessions),
   notes: many(sessionNotes),
 }));
+
+export const engagementCoachesRelations = relations(
+  engagementCoaches,
+  ({ one }) => ({
+    engagement: one(engagements, {
+      fields: [engagementCoaches.engagementId],
+      references: [engagements.id],
+    }),
+    coach: one(coaches, {
+      fields: [engagementCoaches.coachId],
+      references: [coaches.id],
+    }),
+  }),
+);
 
 export const engagementCoacheesRelations = relations(
   engagementCoachees,
@@ -2436,6 +2481,7 @@ export type LearningPathComponentProgress =
 // Engagement Types
 export type ClientCompany = typeof clientCompanies.$inferSelect;
 export type Engagement = typeof engagements.$inferSelect;
+export type EngagementCoach = typeof engagementCoaches.$inferSelect;
 export type EngagementCoachee = typeof engagementCoachees.$inferSelect;
 export type EngagementInvoice = typeof engagementInvoices.$inferSelect;
 
@@ -3152,6 +3198,19 @@ export const insertEngagementSchema = createInsertSchema(engagements).extend({
   notes: z.string().optional(),
 });
 
+export const insertEngagementCoachSchema = createInsertSchema(
+  engagementCoaches,
+).extend({
+  engagementId: z.number(),
+  coachId: z.number(),
+  role: z.enum(["lead_coach", "coach", "mentor", "consultant"]).default("coach"),
+  isLead: z.boolean().default(false),
+  status: z.enum(["active", "inactive", "completed"]).default("active"),
+  assignedAt: z.coerce.date().optional(),
+  removedAt: z.coerce.date().optional(),
+  notes: z.string().optional(),
+});
+
 export const insertEngagementCoacheeSchema = createInsertSchema(
   engagementCoachees,
 ).extend({
@@ -3263,6 +3322,7 @@ export type InsertCoachLearnerAssignment = z.infer<
 // Engagement Insert Types
 export type InsertClientCompany = z.infer<typeof insertClientCompanySchema>;
 export type InsertEngagement = z.infer<typeof insertEngagementSchema>;
+export type InsertEngagementCoach = z.infer<typeof insertEngagementCoachSchema>;
 export type InsertEngagementCoachee = z.infer<
   typeof insertEngagementCoacheeSchema
 >;

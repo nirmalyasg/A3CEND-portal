@@ -6,6 +6,7 @@ import { db } from "../db";
 import { 
   insertClientCompanySchema, 
   insertEngagementSchema, 
+  insertEngagementCoachSchema,
   insertEngagementCoacheeSchema,
   insertEngagementInvoiceSchema,
   insertCoachingSessionSchema,
@@ -147,34 +148,56 @@ router.post("/engagements", requireAuth, async (req, res) => {
   try {
     console.log("Received engagement data:", JSON.stringify(req.body, null, 2));
     
-    const engagementData = insertEngagementSchema.parse(req.body);
+    // Extract coaches array from request body if present
+    const { coaches, ...engagementDataRaw } = req.body;
+    
+    const engagementData = insertEngagementSchema.parse(engagementDataRaw);
     console.log("Parsed engagement data:", JSON.stringify(engagementData, null, 2));
+    console.log("Coaches array:", coaches);
     
     // Handle coach ID assignment based on user type
     let coachId;
+    let isCoachingCompany = false;
     
     // Check if this is a coaching company user
     const coachingCompany = await storage.getCoachingCompanyByUserId(req.user.id);
     
     if (coachingCompany) {
-      // For coaching companies, coach ID should be provided in the request
-      if (!engagementData.coachId) {
-        return res.status(400).json({ success: false, error: "Coaching companies must specify a coach ID for the engagement" });
-      }
+      isCoachingCompany = true;
       
-      // Verify the coach belongs to this coaching company
-      const coach = await storage.getCoachById(engagementData.coachId);
-      if (!coach) {
-        return res.status(404).json({ success: false, error: "Specified coach not found" });
+      // For coaching companies with multiple coaches, we need at least one coach in the coaches array
+      if (coaches && Array.isArray(coaches) && coaches.length > 0) {
+        // Use the first coach as the primary engagement coach (for legacy compatibility)
+        coachId = coaches[0];
+        
+        // Verify all coaches belong to this coaching company
+        for (const cId of coaches) {
+          const coach = await storage.getCoachById(cId);
+          if (!coach) {
+            return res.status(404).json({ success: false, error: `Coach with ID ${cId} not found` });
+          }
+          
+          const isCoachMapped = await storage.getCoachingCompanyCoachMapping(coachingCompany.id, cId);
+          if (!isCoachMapped) {
+            return res.status(403).json({ success: false, error: `Coach ${cId} is not mapped to this coaching company` });
+          }
+        }
+      } else if (engagementData.coachId) {
+        // Fallback to single coach ID for backwards compatibility
+        const coach = await storage.getCoachById(engagementData.coachId);
+        if (!coach) {
+          return res.status(404).json({ success: false, error: "Specified coach not found" });
+        }
+        
+        const isCoachMapped = await storage.getCoachingCompanyCoachMapping(coachingCompany.id, engagementData.coachId);
+        if (!isCoachMapped) {
+          return res.status(403).json({ success: false, error: "Coach is not mapped to this coaching company" });
+        }
+        
+        coachId = engagementData.coachId;
+      } else {
+        return res.status(400).json({ success: false, error: "Coaching companies must specify coach(es) for the engagement" });
       }
-      
-      // Check if this coach is mapped to the coaching company
-      const isCoachMapped = await storage.getCoachingCompanyCoachMapping(coachingCompany.id, engagementData.coachId);
-      if (!isCoachMapped) {
-        return res.status(403).json({ success: false, error: "Coach is not mapped to this coaching company" });
-      }
-      
-      coachId = engagementData.coachId;
     } else {
       // For individual coaches, get the coach ID from the database
       const currentCoach = await storage.getCoachByUserId(req.user.id);
@@ -201,6 +224,29 @@ router.post("/engagements", requireAuth, async (req, res) => {
     console.log("Final engagement data to create:", JSON.stringify(engagementWithCoachId, null, 2));
     
     const engagement = await storage.createEngagement(engagementWithCoachId);
+    
+    // If this is a coaching company with multiple coaches, create engagement coach associations
+    if (isCoachingCompany && coaches && Array.isArray(coaches) && coaches.length > 1) {
+      try {
+        for (let i = 0; i < coaches.length; i++) {
+          const coachAssociation = {
+            engagementId: engagement.id,
+            coachId: coaches[i],
+            isLead: i === 0, // First coach is the lead
+            role: i === 0 ? 'lead_coach' : 'coach',
+            status: 'active',
+            assignedAt: new Date(),
+          };
+          
+          await storage.createEngagementCoach(coachAssociation);
+        }
+      } catch (coachError) {
+        console.error("Error creating coach associations:", coachError);
+        // Note: We don't fail the entire engagement creation if coach associations fail
+        // The engagement is still valid with the primary coach
+      }
+    }
+    
     res.json({ success: true, data: engagement });
   } catch (error) {
     console.error("Error creating engagement:", error);
@@ -974,6 +1020,63 @@ router.get("/coachees/:coacheeId/analytics", requireAuth, async (req, res) => {
   } catch (error) {
     console.error("Error getting coachee analytics:", error);
     res.status(500).json({ success: false, error: "Failed to get coachee analytics" });
+  }
+});
+
+// Engagement Coach Management Routes
+router.post("/engagements/:engagementId/coaches", requireAuth, async (req, res) => {
+  try {
+    const engagementId = parseInt(req.params.engagementId);
+    const coachData = insertEngagementCoachSchema.parse({
+      ...req.body,
+      engagementId
+    });
+    const coach = await storage.createEngagementCoach(coachData);
+    res.json({ success: true, data: coach });
+  } catch (error) {
+    console.error("Error creating engagement coach:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ success: false, error: "Validation failed", details: error.errors });
+    }
+    res.status(500).json({ success: false, error: "Failed to create engagement coach" });
+  }
+});
+
+router.get("/engagements/:engagementId/coaches", requireAuth, async (req, res) => {
+  try {
+    const engagementId = parseInt(req.params.engagementId);
+    const coaches = await storage.getEngagementCoaches(engagementId);
+    res.json({ success: true, data: coaches });
+  } catch (error) {
+    console.error("Error getting engagement coaches:", error);
+    res.status(500).json({ success: false, error: "Failed to get engagement coaches" });
+  }
+});
+
+router.put("/engagements/:engagementId/coaches/:coachId", requireAuth, async (req, res) => {
+  try {
+    const engagementId = parseInt(req.params.engagementId);
+    const coachId = parseInt(req.params.coachId);
+    const updateData = insertEngagementCoachSchema.partial().parse(req.body);
+    const coach = await storage.updateEngagementCoach(coachId, updateData);
+    res.json({ success: true, data: coach });
+  } catch (error) {
+    console.error("Error updating engagement coach:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ success: false, error: "Validation failed", details: error.errors });
+    }
+    res.status(500).json({ success: false, error: "Failed to update engagement coach" });
+  }
+});
+
+router.delete("/engagements/:engagementId/coaches/:coachId", requireAuth, async (req, res) => {
+  try {
+    const coachId = parseInt(req.params.coachId);
+    const deleted = await storage.deleteEngagementCoach(coachId);
+    res.json({ success: true, data: { deleted } });
+  } catch (error) {
+    console.error("Error deleting engagement coach:", error);
+    res.status(500).json({ success: false, error: "Failed to delete engagement coach" });
   }
 });
 
