@@ -29,7 +29,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { AssignWebinarForm } from "@/components/dialogs/assign-webinar-form";
 
 import { Skill, Webinar, insertWebinarSchema } from "@shared/schema";
@@ -383,19 +383,54 @@ export default function WebinarDetailsPage() {
     updateMutation.mutate(data);
   };
 
+  const isCoach = user?.userType === "coach";
+  const isCoachingCompany = user?.userType === "coaching_company";
+
+  // Create simple navigation for coaching companies
+  const createCoachingCompanyBasicNav = () => [{
+    id: "learning",
+    label: "Learning Management",
+    icon: Video,
+    items: [
+      {
+        to: "/coaching-company/dashboard?tab=learning-paths",
+        onClick: () => navigate("/coaching-company/dashboard?tab=learning-paths"),
+        label: "Learning Paths",
+        icon: Video,
+        active: false,
+      },
+      {
+        to: "/coaching-company/dashboard?tab=content-library",
+        onClick: () => navigate("/coaching-company/dashboard?tab=content-library"),
+        label: "Content Library",
+        icon: Video,
+        active: true,
+      },
+      {
+        to: "/coaching-company/dashboard?tab=assessments-library",
+        onClick: () => navigate("/coaching-company/dashboard?tab=assessments-library"),
+        label: "Assessments",
+        icon: Video,
+        active: false,
+      },
+    ],
+  }];
+
+  const navSections = isCoachingCompany ? createCoachingCompanyBasicNav() : undefined;
+
   if (webinarLoading || skillsLoading) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout navSections={navSections}>
         <div className="flex justify-center items-center min-h-[50vh]">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   if (!webinar) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout navSections={navSections}>
         <div className="p-6">
           <Button
             variant="ghost"
@@ -409,12 +444,12 @@ export default function WebinarDetailsPage() {
             <p className="text-muted-foreground">Webinar not found</p>
           </div>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout navSections={navSections}>
       <div className="p-6">
         {/* Breadcrumb Navigation */}
         <nav className="flex mb-6 text-sm" aria-label="Breadcrumb">
@@ -1063,7 +1098,7 @@ export default function WebinarDetailsPage() {
           )}
         </div>
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }
 

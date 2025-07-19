@@ -98,6 +98,13 @@ The system follows a modern full-stack JavaScript architecture with:
 
 ## Changelog
 
+- July 19, 2025. Successfully fixed critical detail page navigation issue for coaching companies
+  - Fixed all detail pages (courses, webinars, assessments, learning paths) to use ModernDashboardLayout instead of DashboardLayout for consistent UI
+  - Added coaching company navigation sections to all detail pages to prevent "URL changes but content doesn't load" issue
+  - Detail pages now have proper navigation sidebars for coaching companies with Learning Management sections
+  - Fixed course-details.tsx, webinar-details.tsx, assessment-details.tsx, and LearningPathDetails.tsx to support coaching company user type
+  - Coaching companies can now properly navigate to and view all content detail pages via direct URLs like /courses/{id}, /webinars/{id}, /assessments/{id}, /learning-paths/{id}
+  - Resolved layout inconsistency where detail pages looked different from main dashboard pages
 - July 19, 2025. Successfully implemented learning paths management for coaching companies with complete navigation functionality
   - Added comprehensive learning paths functionality to coaching company dashboard
   - Created LearningPathsManagement component with ability to create, view, and manage learning paths

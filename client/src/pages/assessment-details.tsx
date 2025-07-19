@@ -8,7 +8,7 @@ import {
 } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -67,6 +67,7 @@ import {
   Send,
   FileUp,
   ExternalLink,
+  BookOpen,
 } from "lucide-react";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import AssignAssessmentForm from "@/components/assessments/AssignAssessmentForm";
@@ -128,6 +129,49 @@ export default function AssessmentDetailsPage() {
   const { toast } = useToast();
   const isAllowed = user?.isAdmin || user?.userType === "coach";
   const isCoach = user?.userType === "coach";
+  const isCoachingCompany = user?.userType === "coaching_company";
+
+  // Create simple navigation for coaching companies
+  const createCoachingCompanyBasicNav = () => [{
+    id: "learning",
+    label: "Learning Management",
+    icon: ClipboardList,
+    items: [
+      {
+        to: "/coaching-company/dashboard?tab=learning-paths",
+        onClick: () => navigate("/coaching-company/dashboard?tab=learning-paths"),
+        label: "Learning Paths",
+        icon: BookOpen,
+        active: false,
+      },
+      {
+        to: "/coaching-company/dashboard?tab=content-library",
+        onClick: () => navigate("/coaching-company/dashboard?tab=content-library"),
+        label: "Content Library",
+        icon: BookOpen,
+        active: false,
+      },
+      {
+        to: "/coaching-company/dashboard?tab=assessments-library",
+        onClick: () => navigate("/coaching-company/dashboard?tab=assessments-library"),
+        label: "Assessments",
+        icon: ClipboardList,
+        active: true,
+      },
+    ],
+  }];
+
+  const handleTabChange = (tab: string) => {
+    navigate(`/coach-dashboard?tab=${tab}`);
+  };
+
+  const navSections =
+    isCoach
+      ? createCoachNavSections("assessments", handleTabChange)
+      : isCoachingCompany
+      ? createCoachingCompanyBasicNav()
+      : undefined;
+
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [csvImportDialogOpen, setCsvImportDialogOpen] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
@@ -436,30 +480,20 @@ export default function AssessmentDetailsPage() {
       });
     },
   });
-  const handleTabChange = (tab: string) => {
-    navigate(`/coach-dashboard?tab=${tab}`);
-  };
-  const navSactions =
-    user?.userType === "coach"
-      ? createCoachNavSections("assessments", handleTabChange)
-      : undefined;
 
   if (isLoading) {
     return (
-      <DashboardLayout navSections={navSactions}>
+      <ModernDashboardLayout navSections={navSections}>
         <div className="flex justify-center items-center min-h-[50vh]">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   if (!assessment) {
     return (
-      <DashboardLayout
-        navSections={navSactions}
-        initialActiveSection="assessments"
-      >
+      <ModernDashboardLayout navSections={navSections}>
         <div className="p-6">
           <Button
             variant="ghost"
@@ -473,7 +507,7 @@ export default function AssessmentDetailsPage() {
             <p className="text-muted-foreground">Assessment not found</p>
           </div>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
@@ -488,10 +522,7 @@ export default function AssessmentDetailsPage() {
     }, [assignmentId, navigate]);
 
     return (
-      <DashboardLayout
-        navSections={navSactions}
-        initialActiveSection="assessments"
-      >
+      <ModernDashboardLayout navSections={navSections}>
         <div className="p-6 flex flex-col items-center justify-center min-h-[60vh]">
           <Card className="w-full max-w-lg p-6">
             <CardHeader className="text-center">
@@ -508,15 +539,12 @@ export default function AssessmentDetailsPage() {
             </CardContent>
           </Card>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   return (
-    <DashboardLayout
-      navSections={navSactions}
-      initialActiveSection="assessments"
-    >
+    <ModernDashboardLayout navSections={navSections}>
       <div className="p-6">
         <div className="flex justify-between items-center mb-6">
           <Button
@@ -1401,6 +1429,6 @@ export default function AssessmentDetailsPage() {
           )}
         </div>
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

@@ -28,6 +28,41 @@ export default function LearningPathDetails() {
   const navigate = useNavigate();
   const pathId = params?.id ? parseInt(params.id) : null;
 
+  const isCoach = user?.userType === "coach";
+  const isCoachingCompany = user?.userType === "coaching_company";
+
+  // Create simple navigation for coaching companies
+  const createCoachingCompanyBasicNav = () => [{
+    id: "learning",
+    label: "Learning Management",
+    icon: BookOpen,
+    items: [
+      {
+        to: "/coaching-company/dashboard?tab=learning-paths",
+        onClick: () => navigate("/coaching-company/dashboard?tab=learning-paths"),
+        label: "Learning Paths",
+        icon: BookOpen,
+        active: true,
+      },
+      {
+        to: "/coaching-company/dashboard?tab=content-library",
+        onClick: () => navigate("/coaching-company/dashboard?tab=content-library"),
+        label: "Content Library",
+        icon: BookOpen,
+        active: false,
+      },
+      {
+        to: "/coaching-company/dashboard?tab=assessments-library",
+        onClick: () => navigate("/coaching-company/dashboard?tab=assessments-library"),
+        label: "Assessments",
+        icon: GraduationCap,
+        active: false,
+      },
+    ],
+  }];
+
+  const navSections = isCoachingCompany ? createCoachingCompanyBasicNav() : undefined;
+
   const { data: pathData, isLoading } = useQuery({
     queryKey: [`/api/learning-paths/${pathId}`],
     enabled: !!pathId && !isNaN(pathId),
@@ -307,7 +342,7 @@ export default function LearningPathDetails() {
 
   if (isLoading) {
     return (
-      <ModernDashboardLayout>
+      <ModernDashboardLayout navSections={navSections}>
         <div className="w-full py-8 px-4">
           <div className="animate-pulse space-y-4">
             <div className="h-8 w-1/3 bg-muted rounded"></div>
@@ -325,7 +360,7 @@ export default function LearningPathDetails() {
 
   if (!path) {
     return (
-      <ModernDashboardLayout>
+      <ModernDashboardLayout navSections={navSections}>
         <div className="w-full py-8 px-4">
           <div className="text-center">
             <h1 className="text-2xl font-bold">Learning Path Not Found</h1>
@@ -342,7 +377,7 @@ export default function LearningPathDetails() {
 
 
   return (
-    <ModernDashboardLayout>
+    <ModernDashboardLayout navSections={navSections}>
       <div className="p-6">
         {/* Breadcrumb Navigation */}
         <nav className="flex mb-6 text-sm" aria-label="Breadcrumb">
