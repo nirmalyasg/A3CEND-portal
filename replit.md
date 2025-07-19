@@ -103,6 +103,9 @@ The system follows a modern full-stack JavaScript architecture with:
   - Added coaching company navigation sections to all detail pages to prevent "URL changes but content doesn't load" issue
   - Detail pages now have proper navigation sidebars for coaching companies with Learning Management sections
   - Fixed course-details.tsx, webinar-details.tsx, assessment-details.tsx, and LearningPathDetails.tsx to support coaching company user type
+  - Resolved routing conflict between wouter and react-router-dom in coaching company components
+  - Updated ContentLibrary, LearningPathsManagement, and AssessmentsLibrary components to use react-router-dom navigation
+  - Fixed "detail pages only opening once" issue caused by navigation library mismatch
   - Coaching companies can now properly navigate to and view all content detail pages via direct URLs like /courses/{id}, /webinars/{id}, /assessments/{id}, /learning-paths/{id}
   - Resolved layout inconsistency where detail pages looked different from main dashboard pages
 - July 19, 2025. Successfully implemented learning paths management for coaching companies with complete navigation functionality
