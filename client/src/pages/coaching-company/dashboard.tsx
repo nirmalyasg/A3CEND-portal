@@ -688,21 +688,14 @@ export default function CoachingCompanyDashboard() {
     }
   };
 
-  // Track the active section state for the layout
-  const [activeSection, setActiveSection] = useState(getActiveSection());
-
-  // Update activeSection when activeTab changes
-  useEffect(() => {
-    const newActiveSection = getActiveSection();
-    console.log('Active tab changed to:', activeTab, '- Setting active section to:', newActiveSection);
-    setActiveSection(newActiveSection);
-  }, [activeTab]);
+  // Calculate active section directly from activeTab
+  const currentActiveSection = getActiveSection();
 
   return (
     <ModernDashboardLayout
       navSections={coachingCompanyNavSections}
-      initialActiveSection={activeSection}
-      key={activeSection} // Force re-render when section changes
+      initialActiveSection={currentActiveSection}
+      key={currentActiveSection} // Force re-render when section changes
     >
       <div className="container mx-auto p-4 md:p-6">
         {renderTabContent()}
