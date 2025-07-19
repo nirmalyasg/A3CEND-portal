@@ -146,11 +146,18 @@ export default function CoachingCompanyDashboard() {
   // Create coaching company navigation sections - update when activeTab changes
   const coachingCompanyNavSections = useMemo(() => {
     console.log('Creating navigation sections with activeTab:', activeTab);
+    
+    // Determine which section should be active based on the current tab
+    const isLearningSection = ['learning-paths', 'content', 'assessments'].includes(activeTab);
+    const isCoachSection = ['coaches', 'invitations', 'coachees'].includes(activeTab);
+    const isEngagementSection = ['engagements', 'clients', 'invoices'].includes(activeTab);
+    
     return [
     {
       id: "overview",
       label: "Company Dashboard", 
       icon: Home,
+      active: activeTab === "overview",
       items: [
         {
           to: "/coaching-company/dashboard?tab=overview",
@@ -168,6 +175,7 @@ export default function CoachingCompanyDashboard() {
       id: "coaches",
       label: "Coach Management",
       icon: Users,
+      active: isCoachSection,
       items: [
         {
           to: "/coaching-company/dashboard?tab=coaches",
@@ -205,6 +213,7 @@ export default function CoachingCompanyDashboard() {
       id: "engagements",
       label: "Business Management",
       icon: Briefcase,
+      active: isEngagementSection,
       items: [
         {
           to: "/coaching-company/dashboard?tab=engagements",
@@ -242,6 +251,7 @@ export default function CoachingCompanyDashboard() {
       id: "learning",
       label: "Learning Management",
       icon: BookOpen,
+      active: isLearningSection,
       items: [
         {
           to: "/coaching-company/dashboard?tab=learning-paths",
