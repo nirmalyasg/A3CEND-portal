@@ -86,16 +86,30 @@ export default function ClientsManagement() {
   const [showInviteDialog, setShowInviteDialog] = useState(false);
   const [selectedClientType, setSelectedClientType] = useState<"company" | "individual">("individual");
 
-  // Queries
-  const { data: clientCompanies = [], isLoading: companiesLoading } = useQuery<ClientCompany[]>({
-    queryKey: ['/api/engagement/client-companies'],
+  // Get coaching company profile first
+  const { data: coachingCompany } = useQuery({
+    queryKey: ['/api/coaching-companies/profile/me'],
     queryFn: async () => {
-      const response = await fetch('/api/engagement/client-companies', {
+      const response = await fetch('/api/coaching-companies/profile/me', {
+        credentials: 'include'
+      });
+      const result = await response.json();
+      return result.data;
+    },
+  });
+
+  // Queries - use coaching company specific endpoints for filtered data
+  const { data: clientCompanies = [], isLoading: companiesLoading } = useQuery<ClientCompany[]>({
+    queryKey: ['/api/coaching-companies/clients', coachingCompany?.id],
+    queryFn: async () => {
+      if (!coachingCompany?.id) return [];
+      const response = await fetch(`/api/coaching-companies/${coachingCompany.id}/clients`, {
         credentials: 'include'
       });
       const result = await response.json();
       return result.data || [];
     },
+    enabled: !!coachingCompany?.id
   });
 
   const { data: individualClients = [], isLoading: individualsLoading } = useQuery<IndividualClient[]>({
@@ -110,25 +124,29 @@ export default function ClientsManagement() {
   });
 
   const { data: engagements = [] } = useQuery({
-    queryKey: ['/api/engagement/engagements'],
+    queryKey: ['/api/coaching-companies/engagements', coachingCompany?.id],
     queryFn: async () => {
-      const response = await fetch('/api/engagement/engagements', {
+      if (!coachingCompany?.id) return [];
+      const response = await fetch(`/api/coaching-companies/${coachingCompany.id}/engagements`, {
         credentials: 'include'
       });
       const result = await response.json();
       return result.data || [];
     },
+    enabled: !!coachingCompany?.id
   });
 
   const { data: invoices = [] } = useQuery({
-    queryKey: ['/api/engagement/invoices/all'],
+    queryKey: ['/api/coaching-companies/invoices', coachingCompany?.id],
     queryFn: async () => {
-      const response = await fetch('/api/engagement/invoices/all', {
+      if (!coachingCompany?.id) return [];
+      const response = await fetch(`/api/coaching-companies/${coachingCompany.id}/invoices`, {
         credentials: 'include'
       });
       const result = await response.json();
       return result.data || [];
     },
+    enabled: !!coachingCompany?.id
   });
 
   // Calculate client analytics

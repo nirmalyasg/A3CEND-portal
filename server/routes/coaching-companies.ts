@@ -281,4 +281,61 @@ router.post("/invite/:token/reject", async (req, res) => {
   }
 });
 
+// Get coaching company clients - only shows clients for engagements with their coaches
+router.get("/:id/clients", requireCoachingCompany, async (req, res) => {
+  try {
+    const companyId = parseInt(req.params.id);
+    
+    // Check if user owns this company
+    const company = await storage.getCoachingCompany(companyId);
+    if (!company || company.userId !== req.user!.id) {
+      return res.status(403).json({ success: false, message: "Access denied" });
+    }
+    
+    const clients = await storage.getClientCompaniesByCoachingCompany(companyId);
+    res.json({ success: true, data: clients });
+  } catch (error) {
+    console.error("Error fetching coaching company clients:", error);
+    res.status(500).json({ success: false, message: "Failed to fetch clients" });
+  }
+});
+
+// Get coaching company invoices - only shows invoices for engagements with their coaches
+router.get("/:id/invoices", requireCoachingCompany, async (req, res) => {
+  try {
+    const companyId = parseInt(req.params.id);
+    
+    // Check if user owns this company
+    const company = await storage.getCoachingCompany(companyId);
+    if (!company || company.userId !== req.user!.id) {
+      return res.status(403).json({ success: false, message: "Access denied" });
+    }
+    
+    const invoices = await storage.getEngagementInvoicesByCoachingCompany(companyId);
+    res.json({ success: true, data: invoices });
+  } catch (error) {
+    console.error("Error fetching coaching company invoices:", error);
+    res.status(500).json({ success: false, message: "Failed to fetch invoices" });
+  }
+});
+
+// Get coaching company engagements - all engagements for their coaches
+router.get("/:id/engagements", requireCoachingCompany, async (req, res) => {
+  try {
+    const companyId = parseInt(req.params.id);
+    
+    // Check if user owns this company
+    const company = await storage.getCoachingCompany(companyId);
+    if (!company || company.userId !== req.user!.id) {
+      return res.status(403).json({ success: false, message: "Access denied" });
+    }
+    
+    const engagements = await storage.getEngagementsByCoachingCompany(companyId);
+    res.json({ success: true, data: engagements });
+  } catch (error) {
+    console.error("Error fetching coaching company engagements:", error);
+    res.status(500).json({ success: false, message: "Failed to fetch engagements" });
+  }
+});
+
 export default router;

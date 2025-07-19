@@ -660,6 +660,11 @@ export interface IStorage {
   getEngagementInvoices(engagementId: number): Promise<EngagementInvoice[]>;
   deleteEngagementInvoice(id: number): Promise<boolean>;
 
+  // Coaching Company specific methods for data visibility
+  getClientCompaniesByCoachingCompany(coachingCompanyId: number): Promise<ClientCompany[]>;
+  getEngagementInvoicesByCoachingCompany(coachingCompanyId: number): Promise<EngagementInvoice[]>;
+  getEngagementsByCoachingCompany(coachingCompanyId: number): Promise<Engagement[]>;
+
   // Enhanced Session Management with Engagement Linkages
   createCoachingSessionWithEngagement(
     session: Omit<CoachingSession, "id" | "createdAt" | "updatedAt"> & {
@@ -11022,6 +11027,117 @@ Format your response as a structured JSON with the following fields:
       return result.rowCount > 0;
     } catch (error) {
       console.error("Error deleting engagement invoice:", error);
+      throw error;
+    }
+  }
+
+  // Coaching Company Data Visibility Methods
+  async getClientCompaniesByCoachingCompany(coachingCompanyId: number): Promise<ClientCompany[]> {
+    try {
+      // Get all coaches that belong to this coaching company
+      const companyCoaches = await db
+        .select({ coachId: companyCoaches.coachId })
+        .from(companyCoaches)
+        .where(eq(companyCoaches.companyId, coachingCompanyId));
+      
+      const coachIds = companyCoaches.map(cc => cc.coachId);
+      
+      if (coachIds.length === 0) {
+        return [];
+      }
+      
+      // Get all engagements for these coaches that involve client companies
+      const clientCompanyIds = await db
+        .select({ clientCompanyId: engagements.clientCompanyId })
+        .from(engagements)
+        .where(
+          and(
+            inArray(engagements.coachId, coachIds),
+            eq(engagements.clientType, 'company'),
+            not(isNull(engagements.clientCompanyId))
+          )
+        );
+      
+      const uniqueClientCompanyIds = [...new Set(clientCompanyIds
+        .map(e => e.clientCompanyId)
+        .filter(id => id !== null))] as number[];
+      
+      if (uniqueClientCompanyIds.length === 0) {
+        return [];
+      }
+      
+      // Get the actual client companies
+      return await db
+        .select()
+        .from(clientCompanies)
+        .where(inArray(clientCompanies.id, uniqueClientCompanyIds))
+        .orderBy(desc(clientCompanies.createdAt));
+    } catch (error) {
+      console.error("Error getting client companies by coaching company:", error);
+      throw error;
+    }
+  }
+
+  async getEngagementInvoicesByCoachingCompany(coachingCompanyId: number): Promise<EngagementInvoice[]> {
+    try {
+      // Get all coaches that belong to this coaching company
+      const companyCoaches = await db
+        .select({ coachId: companyCoaches.coachId })
+        .from(companyCoaches)
+        .where(eq(companyCoaches.companyId, coachingCompanyId));
+      
+      const coachIds = companyCoaches.map(cc => cc.coachId);
+      
+      if (coachIds.length === 0) {
+        return [];
+      }
+      
+      // Get all engagements for these coaches
+      const engagementIds = await db
+        .select({ id: engagements.id })
+        .from(engagements)
+        .where(inArray(engagements.coachId, coachIds));
+      
+      const engagementIdsList = engagementIds.map(e => e.id);
+      
+      if (engagementIdsList.length === 0) {
+        return [];
+      }
+      
+      // Get all invoices for these engagements
+      return await db
+        .select()
+        .from(engagementInvoices)
+        .where(inArray(engagementInvoices.engagementId, engagementIdsList))
+        .orderBy(desc(engagementInvoices.createdAt));
+    } catch (error) {
+      console.error("Error getting engagement invoices by coaching company:", error);
+      throw error;
+    }
+  }
+
+  async getEngagementsByCoachingCompany(coachingCompanyId: number): Promise<Engagement[]> {
+    try {
+      // Get all coaches that belong to this coaching company
+      const companyCoaches = await db
+        .select({ coachId: companyCoaches.coachId })
+        .from(companyCoaches)
+        .where(eq(companyCoaches.companyId, coachingCompanyId));
+      
+      const coachIds = companyCoaches.map(cc => cc.coachId);
+      
+      if (coachIds.length === 0) {
+        return [];
+      }
+      
+      // Get all engagements for these coaches
+      return await db
+        .select()
+        .from(engagements)
+        .where(inArray(engagements.coachId, coachIds))
+        .orderBy(desc(engagements.createdAt));
+    } catch (error) {
+      console.error("Error getting engagements by coaching company:", error);
       throw error;
     }
   }

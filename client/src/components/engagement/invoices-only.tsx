@@ -76,21 +76,39 @@ export default function InvoicesOnly() {
   const [showCreateInvoiceDialog, setShowCreateInvoiceDialog] = useState(false);
   const [selectedEngagement, setSelectedEngagement] = useState<Engagement | null>(null);
 
-  // Queries
+  // Get coaching company profile first
+  const { data: coachingCompany } = useQuery({
+    queryKey: ['/api/coaching-companies/profile/me'],
+    queryFn: () => apiRequest('/api/coaching-companies/profile/me'),
+    enabled: !!user && user.userType === 'coaching_company',
+  });
+
+  // Queries - use coaching company specific endpoints for filtered data
   const { data: invoicesResponse, isLoading: invoicesLoading } = useQuery<{ success: boolean; data: EngagementInvoice[] }>({
-    queryKey: ['/api/engagement/invoices/all'],
-    queryFn: () => apiRequest('/api/engagement/invoices/all'),
-    enabled: !!user,
+    queryKey: ['/api/coaching-companies/invoices', coachingCompany?.id],
+    queryFn: () => {
+      if (!coachingCompany?.id) return { success: true, data: [] };
+      return apiRequest(`/api/coaching-companies/${coachingCompany.id}/invoices`);
+    },
+    enabled: !!user && !!coachingCompany?.id,
   });
 
   const { data: engagementsResponse, isLoading: engagementsLoading } = useQuery<{ success: boolean; data: Engagement[] }>({
-    queryKey: ['/api/engagement/engagements'],
-    enabled: !!user,
+    queryKey: ['/api/coaching-companies/engagements', coachingCompany?.id],
+    queryFn: () => {
+      if (!coachingCompany?.id) return { success: true, data: [] };
+      return apiRequest(`/api/coaching-companies/${coachingCompany.id}/engagements`);
+    },
+    enabled: !!user && !!coachingCompany?.id,
   });
 
   const { data: companiesResponse, isLoading: companiesLoading } = useQuery<{ success: boolean; data: ClientCompany[] }>({
-    queryKey: ['/api/engagement/client-companies'],
-    enabled: !!user,
+    queryKey: ['/api/coaching-companies/clients', coachingCompany?.id],
+    queryFn: () => {
+      if (!coachingCompany?.id) return { success: true, data: [] };
+      return apiRequest(`/api/coaching-companies/${coachingCompany.id}/clients`);
+    },
+    enabled: !!user && !!coachingCompany?.id,
   });
 
   const invoices = invoicesResponse?.data || [];
