@@ -33,6 +33,7 @@ import {
 import { format, parseISO } from 'date-fns';
 import { apiRequest } from '@/lib/queryClient';
 import EngagementSetupFlow from '@/components/engagement/EngagementSetupFlow';
+import CoachingCompanyEngagementWizard from '@/components/engagement/coaching-company-engagement-wizard';
 
 // Types
 interface ClientCompany {
@@ -63,6 +64,15 @@ export default function EngagementsOnly() {
   const [showInvoiceManagement, setShowInvoiceManagement] = useState(false);
   const [editingEngagement, setEditingEngagement] = useState<Engagement | null>(null);
   const [editEngagementOpen, setEditEngagementOpen] = useState(false);
+
+  // Get coaching company profile first
+  const { data: coachingCompany } = useQuery({
+    queryKey: ['/api/coaching-companies/profile/me'],
+    queryFn: () => apiRequest('/api/coaching-companies/profile/me'),
+    enabled: !!user && user.userType === 'coaching_company',
+  });
+
+  const isCoachingCompany = user?.userType === 'coaching_company';
 
   // Queries
   const { data: companiesResponse, isLoading: companiesLoading } = useQuery<{ success: boolean; data: ClientCompany[] }>({
@@ -225,17 +235,35 @@ export default function EngagementsOnly() {
       <Dialog open={showFlowDialog} onOpenChange={setShowFlowDialog}>
         <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Engagement Setup Flow</DialogTitle>
+            <DialogTitle>
+              {isCoachingCompany ? "Create New Engagement" : "Engagement Setup Flow"}
+            </DialogTitle>
             <DialogDescription>
-              Complete engagement setup with client selection, engagement details, participants, and invoice configuration
+              {isCoachingCompany 
+                ? "Use our guided wizard to create a comprehensive engagement with coach assignments"
+                : "Complete engagement setup with client selection, engagement details, participants, and invoice configuration"
+              }
             </DialogDescription>
           </DialogHeader>
-          <EngagementSetupFlow 
-            onComplete={() => {
-              setShowFlowDialog(false);
-              queryClient.invalidateQueries({ queryKey: ['/api/engagement/engagements'] });
-            }}
-          />
+          {isCoachingCompany ? (
+            <CoachingCompanyEngagementWizard 
+              onComplete={() => {
+                setShowFlowDialog(false);
+                queryClient.invalidateQueries({ queryKey: ['/api/engagement/engagements'] });
+                queryClient.invalidateQueries({ queryKey: ['/api/engagement/client-companies'] });
+              }}
+              onCancel={() => setShowFlowDialog(false)}
+            />
+          ) : (
+            <EngagementSetupFlow 
+              coachId={0}
+              onSuccess={() => {
+                setShowFlowDialog(false);
+                queryClient.invalidateQueries({ queryKey: ['/api/engagement/engagements'] });
+              }}
+              onCancel={() => setShowFlowDialog(false)}
+            />
+          )}
         </DialogContent>
       </Dialog>
     </div>
