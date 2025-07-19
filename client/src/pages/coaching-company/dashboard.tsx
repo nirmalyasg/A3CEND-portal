@@ -31,6 +31,7 @@ import {
   Briefcase
 } from "lucide-react";
 import { useLocation } from "wouter";
+import { useEffect as useReactEffect } from "react";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -68,9 +69,9 @@ export default function CoachingCompanyDashboard() {
   
   // Update active tab when URL changes
   useEffect(() => {
-    const urlParams = new URLSearchParams(location.search || window.location.search);
+    const urlParams = new URLSearchParams(window.location.search);
     const currentTab = urlParams.get('tab');
-    console.log('useEffect running - Location search:', location.search);
+    console.log('useEffect running - window.location.search:', window.location.search);
     console.log('useEffect running - Current tab from URL:', currentTab);
     console.log('useEffect running - Full window.location.href:', window.location.href);
     
@@ -82,7 +83,27 @@ export default function CoachingCompanyDashboard() {
     } else {
       console.log('useEffect - Tab unchanged, staying at', activeTab);
     }
-  }, [location.search, location.pathname]); // Remove activeTab from dependencies to avoid loop
+  }, [location.search, location.pathname, activeTab]); // Include activeTab to ensure proper comparison
+
+  // Also listen to window.location changes (for external navigation)
+  useReactEffect(() => {
+    const handleLocationChange = () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const currentTab = urlParams.get('tab');
+      const newTab = currentTab || 'overview';
+      console.log('handleLocationChange - URL changed, new tab:', newTab);
+      if (newTab !== activeTab) {
+        setActiveTab(newTab);
+      }
+    };
+
+    // Listen for popstate events (back/forward button)
+    window.addEventListener('popstate', handleLocationChange);
+    
+    return () => {
+      window.removeEventListener('popstate', handleLocationChange);
+    };
+  }, [activeTab]);
 
   // Handle tab change function
   const handleTabChange = useCallback((tab: string) => {

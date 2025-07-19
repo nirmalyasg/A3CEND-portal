@@ -709,8 +709,8 @@ const getEnhancedNavigationConfig = (user: any) => {
     });
   }
 
-  // Add avatar section if feature is enabled
-  if (isFeatureLive(user.username, user.userType, true)) {
+  // Add avatar section if feature is enabled (but not for coaching companies)
+  if (isFeatureLive(user.username, user.userType, true) && user?.userType !== "coaching_company") {
     sections.push({
       id: "avatar",
       label: "AI Practice",
