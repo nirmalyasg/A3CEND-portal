@@ -8,7 +8,8 @@ import { LearningPath } from "@shared/schema";
 import { 
   ArrowLeft, BookOpen, Users, Award, Clock, Video, GraduationCap, 
   Users2, CheckCircle2, Edit, ExternalLink, Lightbulb, 
-  CheckSquare, Circle, XCircle, AlertCircle, ChevronRight
+  CheckSquare, Circle, XCircle, AlertCircle, ChevronRight,
+  Home, Mail, UserPlus, Briefcase, Settings
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { AssignLearningPathDialog } from "@/components/dialogs/assign-learning-path-dialog";
@@ -32,35 +33,107 @@ export default function LearningPathDetails() {
   const isCoachingCompany = user?.userType === "coaching_company";
 
   // Create simple navigation for coaching companies
-  const createCoachingCompanyNav = () => [{
-    id: "learning",
-    label: "Learning Management",
-    icon: BookOpen,
-    active: true,
-    items: [
-      {
-        to: "/coaching-company/dashboard?tab=learning-paths",
-        onClick: () => navigate("/coaching-company/dashboard?tab=learning-paths"),
-        label: "Learning Paths",
-        icon: BookOpen,
-        active: true,
-      },
-      {
-        to: "/coaching-company/dashboard?tab=content-library",
-        onClick: () => navigate("/coaching-company/dashboard?tab=content-library"),
-        label: "Content Library",
-        icon: BookOpen,
-        active: false,
-      },
-      {
-        to: "/coaching-company/dashboard?tab=assessments-library",
-        onClick: () => navigate("/coaching-company/dashboard?tab=assessments-library"),
-        label: "Assessments",
-        icon: GraduationCap,
-        active: false,
-      },
-    ],
-  }];
+  const createCoachingCompanyNav = () => [
+    {
+      id: "overview",
+      label: "Company Dashboard", 
+      icon: Home,
+      items: [
+        {
+          to: "/coaching-company/dashboard?tab=overview",
+          onClick: () => navigate("/coaching-company/dashboard?tab=overview"),
+          label: "Company Overview",
+          icon: Home,
+          active: false,
+        },
+      ],
+    },
+    {
+      id: "coaches",
+      label: "Coach Management",
+      icon: Users,
+      items: [
+        {
+          to: "/coaching-company/dashboard?tab=coaches",
+          onClick: () => navigate("/coaching-company/dashboard?tab=coaches"),
+          label: "My Coaches",
+          icon: Users,
+          active: false,
+        },
+        {
+          to: "/coaching-company/dashboard?tab=invitations",
+          onClick: () => navigate("/coaching-company/dashboard?tab=invitations"),
+          label: "Invitations",
+          icon: Mail,
+          active: false,
+        },
+        {
+          to: "/coaching-company/dashboard?tab=coachees",
+          onClick: () => navigate("/coaching-company/dashboard?tab=coachees"),
+          label: "My Coachees",
+          icon: UserPlus,
+          active: false,
+        },
+      ],
+    },
+    {
+      id: "engagements",
+      label: "Business Management",
+      icon: Briefcase,
+      items: [
+        {
+          to: "/coaching-company/dashboard?tab=engagements",
+          onClick: () => navigate("/coaching-company/dashboard?tab=engagements"),
+          label: "Engagements",
+          icon: Briefcase,
+          active: false,
+        },
+        {
+          to: "/coaching-company/dashboard?tab=clients",
+          onClick: () => navigate("/coaching-company/dashboard?tab=clients"),
+          label: "Clients",
+          icon: Users,
+          active: false,
+        },
+        {
+          to: "/coaching-company/dashboard?tab=invoices",
+          onClick: () => navigate("/coaching-company/dashboard?tab=invoices"),
+          label: "Invoices",
+          icon: Settings,
+          active: false,
+        },
+      ],
+    },
+    {
+      id: "learning",
+      label: "Learning Management",
+      icon: BookOpen,
+      active: true,
+      items: [
+        {
+          to: "/coaching-company/dashboard?tab=learning-paths",
+          onClick: () => navigate("/coaching-company/dashboard?tab=learning-paths"),
+          label: "Learning Paths",
+          icon: BookOpen,
+          active: true,
+        },
+        {
+          to: "/coaching-company/dashboard?tab=content-library",
+          onClick: () => navigate("/coaching-company/dashboard?tab=content-library"),
+          label: "Content Library",
+          icon: BookOpen,
+          active: false,
+        },
+        {
+          to: "/coaching-company/dashboard?tab=assessments-library",
+          onClick: () => navigate("/coaching-company/dashboard?tab=assessments-library"),
+          label: "Assessments",
+          icon: GraduationCap,
+          active: false,
+        },
+      ],
+    },
+  ];
 
   const navSections = isCoachingCompany ? createCoachingCompanyNav() : undefined;
 
