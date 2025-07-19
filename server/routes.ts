@@ -3824,7 +3824,7 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      const user = await storage.getUserById(userId);
+      const user = await storage.getUser(userId);
       if (!user) {
         return res.status(404).json({ 
           success: false,
