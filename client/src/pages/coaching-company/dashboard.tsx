@@ -582,11 +582,35 @@ export default function CoachingCompanyDashboard() {
                         {coach.coachLocation && (
                           <p className="text-xs text-gray-500">{coach.coachLocation}</p>
                         )}
+                        {coach.coachExpertiseAreas && coach.coachExpertiseAreas.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-1">
+                            {coach.coachExpertiseAreas.map((area: string, index: number) => (
+                              <span key={index} className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-50 text-blue-700">
+                                {area}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </div>
-                    <Badge className={getStatusColor(coach.status)}>
-                      {coach.status}
-                    </Badge>
+                    <div className="flex items-center space-x-2">
+                      <Badge className={getStatusColor(coach.status)}>
+                        {coach.status}
+                      </Badge>
+                      {coach.status === 'accepted' && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            // Navigate to engagement assignment
+                            handleTabChange('engagements');
+                          }}
+                        >
+                          <Briefcase className="h-4 w-4 mr-1" />
+                          Assign to Engagement
+                        </Button>
+                      )}
+                    </div>
                   </div>
                   {coach.coachBio && (
                     <div className="mt-4 p-3 bg-gray-50 rounded-lg">
