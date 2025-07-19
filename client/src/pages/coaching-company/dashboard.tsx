@@ -60,6 +60,7 @@ export default function CoachingCompanyDashboard() {
   const { user, isLoading } = useAuth();
   const { toast } = useToast();
   const [location, navigate] = useLocation();
+  const pathname = location;
   const queryClient = useQueryClient();
 
   // Get the tab from URL query parameters
@@ -150,7 +151,7 @@ export default function CoachingCompanyDashboard() {
     // Determine which section should be active based on the current tab
     const isLearningSection = ['learning-paths', 'content', 'assessments'].includes(activeTab);
     const isCoachSection = ['coaches', 'invitations', 'coachees'].includes(activeTab);
-    const isEngagementSection = ['engagements', 'clients', 'invoices'].includes(activeTab);
+    const isEngagementSection = ['engagements', 'clients', 'invoices'].includes(activeTab) || pathname === '/create-engagement';
     
     return [
     {
@@ -224,6 +225,12 @@ export default function CoachingCompanyDashboard() {
           label: "Engagements",
           icon: Briefcase,
           active: activeTab === "engagements",
+        },
+        {
+          to: "/create-engagement",
+          label: "Set-up",
+          icon: Plus,
+          active: pathname === '/create-engagement',
         },
         {
           to: "/coaching-company/dashboard?tab=clients",
