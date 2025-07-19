@@ -119,13 +119,30 @@ export default function CoachingCompanyDashboard() {
     console.log('Navigation completed for tab:', tab);
   }, [navigate, location, activeTab]);
 
+  // Handle section change in the layout
+  const handleSectionChange = useCallback((sectionId: string) => {
+    console.log('handleSectionChange called with sectionId:', sectionId);
+    // Map section IDs to their first tab
+    const sectionToTabMap: Record<string, string> = {
+      'overview': 'overview',
+      'coaches': 'coaches', 
+      'engagements': 'engagements',
+    };
+    
+    const targetTab = sectionToTabMap[sectionId];
+    if (targetTab) {
+      console.log('Mapping section', sectionId, 'to tab', targetTab);
+      handleTabChange(targetTab);
+    }
+  }, [handleTabChange]);
+
   // Create coaching company navigation sections - update when activeTab changes
   const coachingCompanyNavSections = useMemo(() => {
     console.log('Creating navigation sections with activeTab:', activeTab);
     return [
     {
-      id: "dashboard",
-      label: "Dashboard",
+      id: "overview",
+      label: "Company Dashboard", 
       icon: Home,
       items: [
         {
@@ -134,15 +151,15 @@ export default function CoachingCompanyDashboard() {
             e?.preventDefault();
             handleTabChange("overview");
           },
-          label: "Overview",
+          label: "Company Overview",
           icon: Home,
           active: activeTab === "overview",
         },
       ],
     },
     {
-      id: "coaching",
-      label: "Coaching",
+      id: "coaches",
+      label: "Coach Management",
       icon: Users,
       items: [
         {
@@ -179,7 +196,7 @@ export default function CoachingCompanyDashboard() {
     },
     {
       id: "engagements",
-      label: "Engagements",
+      label: "Business Management",
       icon: Briefcase,
       items: [
         {
@@ -697,18 +714,22 @@ export default function CoachingCompanyDashboard() {
       case 'coaches':
       case 'invitations':
       case 'coachees':
-        return 'coaching';
+        return 'coaches';
       case 'engagements':
       case 'clients':
       case 'invoices':
         return 'engagements';
       default:
-        return 'dashboard';
+        return 'overview';
     }
   };
 
   return (
-    <ModernDashboardLayout>
+    <ModernDashboardLayout
+      navSections={coachingCompanyNavSections}
+      activeSection={getActiveSection()}
+      onSectionChange={handleSectionChange}
+    >
       <div className="container mx-auto p-4 md:p-6">
         {renderTabContent()}
       </div>
