@@ -43,6 +43,7 @@ import CoachEngagementManagement from "@/pages/coach-engagement-management-simpl
 import EngagementsOnly from "@/components/engagement/engagements-only";
 import ClientsOnly from "@/components/engagement/clients-only";
 import InvoicesOnly from "@/components/engagement/invoices-only";
+import CoachingCompanyEngagementWizard from "@/components/engagement/coaching-company-engagement-wizard";
 import CoacheesManagement from "@/components/coaching-company/coachees-management";
 import LearningPathsManagement from "@/components/coaching-company/learning-paths-management";
 import ContentLibrary from "@/components/coaching-company/content-library";
@@ -151,7 +152,7 @@ export default function CoachingCompanyDashboard() {
     // Determine which section should be active based on the current tab
     const isLearningSection = ['learning-paths', 'content', 'assessments'].includes(activeTab);
     const isCoachSection = ['coaches', 'invitations', 'coachees'].includes(activeTab);
-    const isEngagementSection = ['engagements', 'clients', 'invoices'].includes(activeTab) || pathname === '/create-engagement';
+    const isEngagementSection = ['engagements', 'clients', 'invoices', 'setup'].includes(activeTab);
     
     return [
     {
@@ -227,10 +228,14 @@ export default function CoachingCompanyDashboard() {
           active: activeTab === "engagements",
         },
         {
-          to: "/create-engagement",
+          to: "/coaching-company/dashboard?tab=setup",
+          onClick: (e: any) => {
+            e?.preventDefault();
+            handleTabChange("setup");
+          },
           label: "Set-up",
           icon: Plus,
-          active: pathname === '/create-engagement',
+          active: activeTab === "setup",
         },
         {
           to: "/coaching-company/dashboard?tab=clients",
@@ -765,6 +770,8 @@ export default function CoachingCompanyDashboard() {
   const renderClientsTab = () => <ClientsOnly />;
 
   const renderInvoicesTab = () => <InvoicesOnly />;
+  
+  const renderSetupTab = () => <CoachingCompanyEngagementWizard />;
 
   const renderLearningPathsTab = () => <LearningPathsManagement />;
 
@@ -793,6 +800,9 @@ export default function CoachingCompanyDashboard() {
       case 'invoices':
         console.log('Rendering invoices tab');
         return renderInvoicesTab();
+      case 'setup':
+        console.log('Rendering setup tab');
+        return renderSetupTab();
       case 'learning-paths':
         console.log('Rendering learning paths tab');
         return renderLearningPathsTab();

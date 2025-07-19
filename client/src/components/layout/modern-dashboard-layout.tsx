@@ -811,10 +811,7 @@ export default function ModernDashboardLayout({
       return "overview";
     }
     
-    // Handle create engagement page as part of engagements section
-    if (pathname === '/create-engagement') {
-      return "engagements";
-    }
+
 
     // Handle coaching company detail pages (should use learning section)
     if (user?.userType === 'coaching_company') {
