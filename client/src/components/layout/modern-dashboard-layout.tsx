@@ -30,6 +30,7 @@ import {
   ChartNoAxesCombined,
   UserRound,
   UserPen,
+  UserPlus,
   BrainCircuit,
   Building,
   ChevronDown,
