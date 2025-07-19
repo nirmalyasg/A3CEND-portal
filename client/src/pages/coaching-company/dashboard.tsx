@@ -80,18 +80,22 @@ export default function CoachingCompanyDashboard() {
       console.log('useEffect - No tab in URL, setting to overview');
       setActiveTab('overview');
     }
-  }, []);
+  }, [location]); // Add location dependency to listen for URL changes
 
   // Handle tab change function
   const handleTabChange = useCallback((tab: string) => {
-    console.log('Changing tab to:', tab);
+    console.log('handleTabChange called with tab:', tab);
+    console.log('Current activeTab before change:', activeTab);
     console.log('Current location:', location);
     setActiveTab(tab);
     navigate(`/coaching-company/dashboard?tab=${tab}`);
-  }, [navigate, location]);
+    console.log('Navigation completed for tab:', tab);
+  }, [navigate, location, activeTab]);
 
-  // Create coaching company navigation sections
-  const coachingCompanyNavSections = useMemo(() => [
+  // Create coaching company navigation sections - update when activeTab changes
+  const coachingCompanyNavSections = useMemo(() => {
+    console.log('Creating navigation sections with activeTab:', activeTab);
+    return [
     {
       id: "overview",
       label: "Dashboard",
@@ -190,7 +194,8 @@ export default function CoachingCompanyDashboard() {
         },
       ],
     },
-  ], [activeTab, handleTabChange]);
+  ];
+  }, [activeTab, handleTabChange]);
 
   const { data: company, isLoading: companyLoading } = useQuery({
     queryKey: ['/api/coaching-companies/profile/me'],
@@ -683,10 +688,21 @@ export default function CoachingCompanyDashboard() {
     }
   };
 
+  // Track the active section state for the layout
+  const [activeSection, setActiveSection] = useState(getActiveSection());
+
+  // Update activeSection when activeTab changes
+  useEffect(() => {
+    const newActiveSection = getActiveSection();
+    console.log('Active tab changed to:', activeTab, '- Setting active section to:', newActiveSection);
+    setActiveSection(newActiveSection);
+  }, [activeTab]);
+
   return (
     <ModernDashboardLayout
       navSections={coachingCompanyNavSections}
-      initialActiveSection={getActiveSection()}
+      initialActiveSection={activeSection}
+      key={activeSection} // Force re-render when section changes
     >
       <div className="container mx-auto p-4 md:p-6">
         {renderTabContent()}
