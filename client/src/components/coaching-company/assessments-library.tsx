@@ -261,7 +261,14 @@ export default function AssessmentsLibrary() {
                         <span>{assessment.skillIds.length} skills assessed</span>
                       )}
                     </div>
-                    <Button size="sm" variant="outline">
+                    <Button 
+                      size="sm" 
+                      variant="outline"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/assessments/${assessment.id}`);
+                      }}
+                    >
                       <Eye className="h-4 w-4 mr-1" />
                       View Details
                     </Button>
