@@ -24,19 +24,22 @@ export default function ContentLibrary() {
   const [selectedFormat, setSelectedFormat] = useState("all");
 
   // Fetch courses
-  const { data: courses = [], isLoading: coursesLoading, error: coursesError } = useQuery({
+  const { data: coursesResponse, isLoading: coursesLoading, error: coursesError } = useQuery({
     queryKey: ['/api/courses'],
   });
+  const courses = coursesResponse?.data || [];
 
   // Fetch webinars
-  const { data: webinars = [], isLoading: webinarsLoading, error: webinarsError } = useQuery({
+  const { data: webinarsResponse, isLoading: webinarsLoading, error: webinarsError } = useQuery({
     queryKey: ['/api/webinars'],
   });
+  const webinars = webinarsResponse?.data || [];
 
   // Fetch e-learning courses
-  const { data: elearningCourses = [], isLoading: elearningLoading, error: elearningError } = useQuery({
+  const { data: elearningResponse, isLoading: elearningLoading, error: elearningError } = useQuery({
     queryKey: ['/api/elearning-courses'],
   });
+  const elearningCourses = elearningResponse?.data || [];
 
   const isLoading = coursesLoading || webinarsLoading || elearningLoading;
   const hasError = coursesError || webinarsError || elearningError;

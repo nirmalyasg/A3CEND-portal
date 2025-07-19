@@ -54,17 +54,20 @@ export default function LearningPathsManagement() {
   });
 
   // Fetch available components for path creation
-  const { data: courses = [] } = useQuery({
+  const { data: coursesResponse } = useQuery({
     queryKey: ['/api/courses'],
   });
+  const courses = coursesResponse?.data || [];
 
-  const { data: assessments = [] } = useQuery({
+  const { data: assessmentsResponse } = useQuery({
     queryKey: ['/api/assessments'],
   });
+  const assessments = assessmentsResponse?.data || [];
 
-  const { data: webinars = [] } = useQuery({
+  const { data: webinarsResponse } = useQuery({
     queryKey: ['/api/webinars'],
   });
+  const webinars = webinarsResponse?.data || [];
 
   // Create learning path mutation
   const createMutation = useMutation({

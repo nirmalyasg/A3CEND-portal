@@ -23,9 +23,10 @@ export default function AssessmentsLibrary() {
   const [selectedType, setSelectedType] = useState("all");
 
   // Fetch assessments
-  const { data: assessments = [], isLoading, error } = useQuery({
+  const { data: assessmentsResponse, isLoading, error } = useQuery({
     queryKey: ['/api/assessments'],
   });
+  const assessments = assessmentsResponse?.data || [];
 
   // Filter and search assessments
   const filteredAssessments = assessments.filter((assessment: any) => {
