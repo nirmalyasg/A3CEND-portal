@@ -684,9 +684,7 @@ export default function CoachingCompanyDashboard() {
   };
 
   return (
-    <ModernDashboardLayout
-      navSections={coachingCompanyNavSections}
-    >
+    <ModernDashboardLayout>
       <div className="container mx-auto p-4 md:p-6">
         {renderTabContent()}
       </div>

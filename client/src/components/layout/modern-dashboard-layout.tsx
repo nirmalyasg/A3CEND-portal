@@ -611,7 +611,7 @@ const getEnhancedNavigationConfig = (user: any) => {
         },
       ] : user?.userType === "coaching_company" ? [
         { 
-          to: "/coaching-company/dashboard", 
+          to: "/coaching-company/dashboard?tab=overview", 
           label: "Company Dashboard", 
           icon: Building,
           description: "Manage your coaching company"
@@ -627,6 +627,12 @@ const getEnhancedNavigationConfig = (user: any) => {
           label: "Invitations", 
           icon: UserPen,
           description: "Manage coach invitations"
+        },
+        { 
+          to: "/coaching-company/dashboard?tab=coachees", 
+          label: "My Coachees", 
+          icon: UserPlus,
+          description: "Manage learners and cohorts"
         },
       ] : [
         { 
