@@ -882,6 +882,13 @@ export interface IStorage {
   // Additional engagement methods for detailed views
   getEngagementsByClient(clientId: number): Promise<Engagement[]>;
   getEngagementSessions(engagementId: number): Promise<CoachingSession[]>;
+
+  // Coaching company session notes and templates
+  getCoachingCompanySessionNotes(companyId: number): Promise<any[]>;
+  getCoachingCompanySessions(companyId: number): Promise<any[]>;
+  getCoachingCompanyNoteTemplates(companyId: number): Promise<any[]>;
+  createNoteTemplate(templateData: any): Promise<any>;
+  getCoachingCompanyAnalytics(companyId: number, filters: any): Promise<any>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -11946,6 +11953,185 @@ Format your response as a structured JSON with the following fields:
     } catch (error) {
       console.error("Error creating coach-learner invite:", error);
       throw error;
+    }
+  }
+
+  // Coaching company session notes and templates methods
+  async getCoachingCompanySessionNotes(companyId: number): Promise<any[]> {
+    try {
+      const notes = await db
+        .select({
+          id: sessionNotes.id,
+          sessionId: sessionNotes.sessionId,
+          userId: sessionNotes.userId,
+          noteType: sessionNotes.noteType,
+          content: sessionNotes.content,
+          templateId: sessionNotes.templateId,
+          createdAt: sessionNotes.createdAt,
+          updatedAt: sessionNotes.updatedAt,
+          userName: users.displayName,
+          coachName: sql<string>`coach_user.display_name`,
+          learnerName: sql<string>`learner_user.display_name`,
+          sessionDate: coachingSessions.scheduledAt,
+          engagementId: coachingSessions.engagementId,
+        })
+        .from(sessionNotes)
+        .leftJoin(users, eq(sessionNotes.userId, users.id))
+        .leftJoin(coachingSessions, eq(sessionNotes.sessionId, coachingSessions.id))
+        .leftJoin(sql`users coach_user`, eq(coachingSessions.coachId, sql`coach_user.id`))
+        .leftJoin(sql`users learner_user`, eq(coachingSessions.learnerId, sql`learner_user.id`))
+        .where(
+          and(
+            eq(coachingSessions.coachingCompanyId, companyId)
+          )
+        )
+        .orderBy(desc(sessionNotes.createdAt));
+
+      return notes;
+    } catch (error) {
+      console.error("Error fetching coaching company session notes:", error);
+      return [];
+    }
+  }
+
+  async getCoachingCompanySessions(companyId: number): Promise<any[]> {
+    try {
+      const sessions = await db
+        .select({
+          id: coachingSessions.id,
+          coachId: coachingSessions.coachId,
+          learnerId: coachingSessions.learnerId,
+          scheduledAt: coachingSessions.scheduledAt,
+          duration: coachingSessions.duration,
+          status: coachingSessions.status,
+          sessionType: coachingSessions.sessionType,
+          meetingLink: coachingSessions.meetingLink,
+          notes: coachingSessions.notes,
+          engagementId: coachingSessions.engagementId,
+          coachName: sql<string>`coach_user.display_name`,
+          learnerName: sql<string>`learner_user.display_name`,
+        })
+        .from(coachingSessions)
+        .leftJoin(sql`users coach_user`, eq(coachingSessions.coachId, sql`coach_user.id`))
+        .leftJoin(sql`users learner_user`, eq(coachingSessions.learnerId, sql`learner_user.id`))
+        .where(eq(coachingSessions.coachingCompanyId, companyId))
+        .orderBy(desc(coachingSessions.scheduledAt));
+
+      return sessions;
+    } catch (error) {
+      console.error("Error fetching coaching company sessions:", error);
+      return [];
+    }
+  }
+
+  async getCoachingCompanyNoteTemplates(companyId: number): Promise<any[]> {
+    try {
+      const templates = await db
+        .select()
+        .from(noteTemplates)
+        .where(
+          and(
+            eq(noteTemplates.organizationId, companyId),
+            eq(noteTemplates.isActive, true)
+          )
+        )
+        .orderBy(desc(noteTemplates.createdAt));
+
+      return templates.map(template => ({
+        id: template.id,
+        name: template.title,
+        description: template.description,
+        sections: template.content?.sections || [],
+        isActive: template.isActive,
+        createdAt: template.createdAt,
+      }));
+    } catch (error) {
+      console.error("Error fetching coaching company note templates:", error);
+      return [];
+    }
+  }
+
+  async createNoteTemplate(templateData: any): Promise<any> {
+    try {
+      const [created] = await db
+        .insert(noteTemplates)
+        .values({
+          title: templateData.title,
+          description: templateData.description,
+          category: templateData.category,
+          templateType: templateData.templateType,
+          content: templateData.content,
+          organizationId: templateData.organizationId,
+          createdBy: templateData.createdBy,
+          isActive: templateData.isActive,
+          createdAt: new Date(),
+        })
+        .returning();
+
+      return {
+        id: created.id,
+        name: created.title,
+        description: created.description,
+        sections: created.content?.sections || [],
+        isActive: created.isActive,
+        createdAt: created.createdAt,
+      };
+    } catch (error) {
+      console.error("Error creating note template:", error);
+      throw error;
+    }
+  }
+
+  async getCoachingCompanyAnalytics(companyId: number, filters: any): Promise<any> {
+    try {
+      // Get basic metrics
+      const sessionsCount = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(coachingSessions)
+        .where(eq(coachingSessions.coachingCompanyId, companyId));
+
+      const completedSessions = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(coachingSessions)
+        .where(
+          and(
+            eq(coachingSessions.coachingCompanyId, companyId),
+            eq(coachingSessions.status, "completed")
+          )
+        );
+
+      const notesCount = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(sessionNotes)
+        .leftJoin(coachingSessions, eq(sessionNotes.sessionId, coachingSessions.id))
+        .where(eq(coachingSessions.coachingCompanyId, companyId));
+
+      const participantsCount = await db
+        .selectDistinct({ learnerId: coachingSessions.learnerId })
+        .from(coachingSessions)
+        .where(eq(coachingSessions.coachingCompanyId, companyId));
+
+      return {
+        metrics: {
+          totalSessions: sessionsCount[0]?.count || 0,
+          completedSessions: completedSessions[0]?.count || 0,
+          averageRating: 4.2, // Mock data for now
+          totalNotes: notesCount[0]?.count || 0,
+          participantCount: participantsCount.length || 0,
+          progressScore: 75, // Mock data for now
+        },
+        trends: [],
+        coachPerformance: [],
+        participantProgress: []
+      };
+    } catch (error) {
+      console.error("Error fetching coaching company analytics:", error);
+      return {
+        metrics: {},
+        trends: [],
+        coachPerformance: [],
+        participantProgress: []
+      };
     }
   }
 }

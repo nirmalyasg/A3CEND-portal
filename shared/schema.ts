@@ -1976,6 +1976,18 @@ export const userGoals = pgTable("user_goals", {
   updatedAt: timestamp("updated_at"),
 });
 
+// Template assignments to engagements (using existing noteTemplates table)
+export const engagementNoteTemplates = pgTable("engagement_note_templates", {
+  id: serial("id").primaryKey(),
+  engagementId: integer("engagement_id")
+    .notNull()
+    .references(() => engagements.id),
+  templateId: integer("template_id")
+    .notNull()
+    .references(() => noteTemplates.id),
+  assignedAt: timestamp("assigned_at").defaultNow(),
+});
+
 export const userGoalsRelations = relations(userGoals, ({ one }) => ({
   user: one(users, {
     fields: [userGoals.userId],

@@ -51,6 +51,9 @@ import CoacheesManagement from "@/components/coaching-company/coachees-managemen
 import LearningPathsManagement from "@/components/coaching-company/learning-paths-management";
 import ContentLibrary from "@/components/coaching-company/content-library";
 import AssessmentsLibrary from "@/components/coaching-company/assessments-library";
+import CoachingCompanySessionsManagement from "@/components/coaching-company/sessions-management";
+import CoachingCompanyNotesManagement from "@/components/coaching-company/notes-management";
+import CoachingCompanyAnalytics from "@/components/coaching-company/analytics-management";
 
 const inviteSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -1020,77 +1023,24 @@ export default function CoachingCompanyDashboard() {
   const renderAssessmentsTab = () => <AssessmentsLibrary />;
 
   const renderSessionsTab = () => {
-    const title = engagementParam ? `Sessions for Engagement ${engagementParam}` : 
-                  coacheeParam ? `Sessions for Coachee ${coacheeParam}` : 
-                  'Session Management';
-    
-    const description = engagementParam ? `Manage sessions for engagement #${engagementParam}` :
-                       coacheeParam ? `View sessions for coachee #${coacheeParam}` :
-                       'Manage all coaching sessions across your engagements';
-    
-    return (
-      <div className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>{title}</CardTitle>
-            <CardDescription>{description}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground">
-              {engagementParam && `Showing sessions for engagement ID: ${engagementParam}`}
-              {coacheeParam && `Showing sessions for coachee ID: ${coacheeParam}`}
-              {!engagementParam && !coacheeParam && 'Session management functionality will be implemented here.'}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-    );
+    return <CoachingCompanySessionsManagement 
+      engagementId={engagementParam} 
+      coacheeId={coacheeParam} 
+    />;
   };
 
   const renderNotesTab = () => {
-    const title = engagementParam ? `Session Notes for Engagement ${engagementParam}` : 'Session Notes';
-    const description = engagementParam ? `View session notes for engagement #${engagementParam}` :
-                       'View and manage session notes from all coaching sessions';
-    
-    return (
-      <div className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>{title}</CardTitle>
-            <CardDescription>{description}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground">
-              {engagementParam && `Showing session notes for engagement ID: ${engagementParam}`}
-              {!engagementParam && 'Session notes functionality will be implemented here.'}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-    );
+    return <CoachingCompanyNotesManagement 
+      engagementId={engagementParam} 
+      coacheeId={coacheeParam} 
+    />;
   };
 
   const renderAnalyticsTab = () => {
-    const title = engagementParam ? `Analytics for Engagement ${engagementParam}` : 'Analytics & Reports';
-    const description = engagementParam ? `View analytics for engagement #${engagementParam}` :
-                       'View engagement analytics and performance reports';
-    
-    return (
-      <div className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>{title}</CardTitle>
-            <CardDescription>{description}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground">
-              {engagementParam && `Showing analytics for engagement ID: ${engagementParam}`}
-              {!engagementParam && 'Analytics functionality will be implemented here.'}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-    );
+    return <CoachingCompanyAnalytics 
+      engagementId={engagementParam} 
+      coacheeId={coacheeParam} 
+    />;
   };
 
   const renderTabContent = () => {

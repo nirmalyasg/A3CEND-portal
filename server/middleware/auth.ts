@@ -10,6 +10,7 @@ declare global {
       email: string;
       isAdmin: boolean;
       userType?: string;
+      coachingCompanyId?: number;
       [key: string]: any;
     }
   }
@@ -274,6 +275,56 @@ export async function requireCoachOrCoachingCompany(
     return res.status(500).json({
       success: false,
       message: "Internal server error while verifying access",
+    });
+  }
+}
+
+export async function requireCoachingCompanyAuth(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    if (!req.isAuthenticated() || !req.user) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required",
+      });
+    }
+
+    // Check if user is admin (admins can access all)
+    if (req.user.isAdmin) {
+      // For admins, we still need to set a coaching company ID
+      // You could modify this logic based on your admin needs
+      return next();
+    }
+
+    // Check if user has coaching_company userType
+    if (req.user.userType === "coaching_company") {
+      // Get the coaching company record to set the ID
+      const company = await storage.getCoachingCompanyByUserId(req.user.id);
+      if (company) {
+        req.user.coachingCompanyId = company.id;
+        return next();
+      }
+    }
+
+    // Fallback check - see if there's a coaching company record with this userId
+    const company = await storage.getCoachingCompanyByUserId(req.user.id);
+    if (company) {
+      req.user.coachingCompanyId = company.id;
+      return next();
+    }
+
+    return res.status(403).json({
+      success: false,
+      message: "Access denied. Coaching company permissions required.",
+    });
+  } catch (error) {
+    console.error("[Auth] Error in requireCoachingCompanyAuth middleware:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error while verifying coaching company access",
     });
   }
 }
