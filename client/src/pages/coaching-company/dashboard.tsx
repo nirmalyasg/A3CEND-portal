@@ -67,9 +67,14 @@ export default function CoachingCompanyDashboard() {
   // Get the tab from URL query parameters
   const searchParams = new URLSearchParams(window.location.search);
   const tabFromUrl = searchParams.get('tab');
+  const engagementParam = searchParams.get('engagement');
+  const learnerParam = searchParams.get('learner');
+  const coacheeParam = searchParams.get('coachee');
+  const clientParam = searchParams.get('client');
   
   console.log('window.location.search:', window.location.search);
   console.log('tabFromUrl:', tabFromUrl);
+  console.log('URL parameters:', { engagement: engagementParam, learner: learnerParam, coachee: coacheeParam, client: clientParam });
   
   // State for tabs and forms
   const [activeTab, setActiveTab] = useState(tabFromUrl || 'overview');
@@ -791,15 +796,80 @@ export default function CoachingCompanyDashboard() {
   );
 
   const renderCoacheesTab = () => {
-    console.log('renderCoacheesTab called');
+    console.log('renderCoacheesTab called with learner param:', learnerParam);
+    
+    if (learnerParam) {
+      return (
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Coachee Profile</CardTitle>
+              <CardDescription>
+                Viewing profile for learner ID: {learnerParam}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-muted-foreground">
+                Individual coachee profile functionality will be implemented here for learner #{learnerParam}.
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      );
+    }
+    
     return <CoacheesManagement />;
   };
 
   const renderEngagementsTab = () => <EngagementsOnly />;
 
-  const renderClientsTab = () => <ClientsOnly />;
+  const renderClientsTab = () => {
+    if (clientParam) {
+      return (
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Client Details</CardTitle>
+              <CardDescription>
+                Viewing details for client ID: {clientParam}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-muted-foreground">
+                Individual client details functionality will be implemented here for client #{clientParam}.
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      );
+    }
+    
+    return <ClientsOnly />;
+  };
 
-  const renderInvoicesTab = () => <InvoicesOnly />;
+  const renderInvoicesTab = () => {
+    if (engagementParam) {
+      return (
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Invoices for Engagement {engagementParam}</CardTitle>
+              <CardDescription>
+                View invoices for engagement #{engagementParam}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-muted-foreground">
+                Engagement-specific invoice functionality will be implemented here for engagement #{engagementParam}.
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      );
+    }
+    
+    return <InvoicesOnly />;
+  };
   
   const renderSetupTab = () => <CoachingCompanyEngagementWizard />;
 
@@ -809,53 +879,79 @@ export default function CoachingCompanyDashboard() {
 
   const renderAssessmentsTab = () => <AssessmentsLibrary />;
 
-  const renderSessionsTab = () => (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Session Management</CardTitle>
-          <CardDescription>
-            Manage all coaching sessions across your engagements
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <p className="text-muted-foreground">Session management functionality will be implemented here.</p>
-        </CardContent>
-      </Card>
-    </div>
-  );
+  const renderSessionsTab = () => {
+    const title = engagementParam ? `Sessions for Engagement ${engagementParam}` : 
+                  coacheeParam ? `Sessions for Coachee ${coacheeParam}` : 
+                  'Session Management';
+    
+    const description = engagementParam ? `Manage sessions for engagement #${engagementParam}` :
+                       coacheeParam ? `View sessions for coachee #${coacheeParam}` :
+                       'Manage all coaching sessions across your engagements';
+    
+    return (
+      <div className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>{title}</CardTitle>
+            <CardDescription>{description}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <p className="text-muted-foreground">
+              {engagementParam && `Showing sessions for engagement ID: ${engagementParam}`}
+              {coacheeParam && `Showing sessions for coachee ID: ${coacheeParam}`}
+              {!engagementParam && !coacheeParam && 'Session management functionality will be implemented here.'}
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  };
 
-  const renderNotesTab = () => (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Session Notes</CardTitle>
-          <CardDescription>
-            View and manage session notes from all coaching sessions
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <p className="text-muted-foreground">Session notes functionality will be implemented here.</p>
-        </CardContent>
-      </Card>
-    </div>
-  );
+  const renderNotesTab = () => {
+    const title = engagementParam ? `Session Notes for Engagement ${engagementParam}` : 'Session Notes';
+    const description = engagementParam ? `View session notes for engagement #${engagementParam}` :
+                       'View and manage session notes from all coaching sessions';
+    
+    return (
+      <div className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>{title}</CardTitle>
+            <CardDescription>{description}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <p className="text-muted-foreground">
+              {engagementParam && `Showing session notes for engagement ID: ${engagementParam}`}
+              {!engagementParam && 'Session notes functionality will be implemented here.'}
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  };
 
-  const renderAnalyticsTab = () => (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Analytics & Reports</CardTitle>
-          <CardDescription>
-            View engagement analytics and performance reports
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <p className="text-muted-foreground">Analytics functionality will be implemented here.</p>
-        </CardContent>
-      </Card>
-    </div>
-  );
+  const renderAnalyticsTab = () => {
+    const title = engagementParam ? `Analytics for Engagement ${engagementParam}` : 'Analytics & Reports';
+    const description = engagementParam ? `View analytics for engagement #${engagementParam}` :
+                       'View engagement analytics and performance reports';
+    
+    return (
+      <div className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>{title}</CardTitle>
+            <CardDescription>{description}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <p className="text-muted-foreground">
+              {engagementParam && `Showing analytics for engagement ID: ${engagementParam}`}
+              {!engagementParam && 'Analytics functionality will be implemented here.'}
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  };
 
   const renderTabContent = () => {
     console.log('renderTabContent called with activeTab:', activeTab);
