@@ -10,14 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
+
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { 
@@ -32,8 +25,7 @@ import {
 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { apiRequest } from '@/lib/queryClient';
-import EngagementSetupFlow from '@/components/engagement/EngagementSetupFlow';
-import CoachingCompanyEngagementWizard from '@/components/engagement/coaching-company-engagement-wizard';
+
 
 // Types
 interface ClientCompany {
@@ -59,7 +51,7 @@ export default function EngagementsOnly() {
   const { toast } = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [showFlowDialog, setShowFlowDialog] = useState(false);
+
   const [selectedEngagementForInvoice, setSelectedEngagementForInvoice] = useState<Engagement | null>(null);
   const [showInvoiceManagement, setShowInvoiceManagement] = useState(false);
   const [editingEngagement, setEditingEngagement] = useState<Engagement | null>(null);
@@ -158,9 +150,12 @@ export default function EngagementsOnly() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Button onClick={() => setShowFlowDialog(true)} className="bg-green-600 hover:bg-green-700">
+          <Button 
+            onClick={() => navigate('/create-engagement')} 
+            className="bg-green-600 hover:bg-green-700"
+          >
             <Plus className="h-4 w-4 mr-2" />
-            Start Engagement Setup Flow
+            Create New Engagement
           </Button>
         </CardContent>
       </Card>
@@ -231,41 +226,7 @@ export default function EngagementsOnly() {
         </div>
       )}
 
-      {/* Setup Flow Dialog */}
-      <Dialog open={showFlowDialog} onOpenChange={setShowFlowDialog}>
-        <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>
-              {isCoachingCompany ? "Create New Engagement" : "Engagement Setup Flow"}
-            </DialogTitle>
-            <DialogDescription>
-              {isCoachingCompany 
-                ? "Use our guided wizard to create a comprehensive engagement with coach assignments"
-                : "Complete engagement setup with client selection, engagement details, participants, and invoice configuration"
-              }
-            </DialogDescription>
-          </DialogHeader>
-          {isCoachingCompany ? (
-            <CoachingCompanyEngagementWizard 
-              onComplete={() => {
-                setShowFlowDialog(false);
-                queryClient.invalidateQueries({ queryKey: ['/api/engagement/engagements'] });
-                queryClient.invalidateQueries({ queryKey: ['/api/engagement/client-companies'] });
-              }}
-              onCancel={() => setShowFlowDialog(false)}
-            />
-          ) : (
-            <EngagementSetupFlow 
-              coachId={0}
-              onSuccess={() => {
-                setShowFlowDialog(false);
-                queryClient.invalidateQueries({ queryKey: ['/api/engagement/engagements'] });
-              }}
-              onCancel={() => setShowFlowDialog(false)}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
+
     </div>
   );
 }
