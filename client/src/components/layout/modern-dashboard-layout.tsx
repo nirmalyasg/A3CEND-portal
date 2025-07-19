@@ -154,14 +154,18 @@ const PrimaryNavigation = ({
             <button
               key={section.id}
               onClick={() => {
+                console.log('Primary sidebar clicked, section:', section.id);
                 onSectionChange(section.id);
-                // For coaching company dashboard, trigger the first item's onClick handler
-                if (section.items?.[0]?.onClick) {
-                  section.items[0].onClick();
+                // For coaching company dashboard, navigate to the first item automatically
+                if (section.items?.[0]?.to) {
+                  console.log('Navigating to first item:', section.items[0].to);
+                  navigate(section.items[0].to);
+                  // Also trigger onClick if available
+                  if (section.items[0].onClick) {
+                    section.items[0].onClick();
+                  }
                 } else if (section.to) {
                   navigate(section.to);
-                } else if (section.items?.[0]?.to) {
-                  navigate(section.items[0].to);
                 }
               }}
               className={cn(
@@ -295,7 +299,13 @@ const SecondaryNavigation = ({
               <div className="flex items-center">
                 <Link
                   to={item.to}
-                  onClick={item.onClick}
+                  onClick={(e) => {
+                    console.log('Secondary sidebar item clicked:', item.label, 'to:', item.to);
+                    if (item.onClick) {
+                      console.log('Calling item onClick handler');
+                      item.onClick(e);
+                    }
+                  }}
                   className={cn(
                     "flex-1 flex items-center gap-3 px-3 py-3 rounded-lg transition-colors",
                     isActiveItem(item)
