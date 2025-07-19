@@ -11091,25 +11091,78 @@ Format your response as a structured JSON with the following fields:
 
   async getEngagementCoaches(engagementId: number): Promise<any[]> {
     try {
-      const coaches = await db
-        .select({
-          id: engagementCoaches.id,
-          engagementId: engagementCoaches.engagementId,
-          coachId: engagementCoaches.coachId,
-          role: engagementCoaches.role,
-          isLead: engagementCoaches.isLead,
-          assignedAt: engagementCoaches.assignedAt,
-          name: users.displayName,
-          email: users.email,
-          expertiseAreas: coaches.expertiseAreas,
-        })
+      // Check if the engagement has any coaches assigned
+      const engagementCoachesData = await db
+        .select()
         .from(engagementCoaches)
-        .leftJoin(coaches, eq(engagementCoaches.coachId, coaches.id))
-        .leftJoin(users, eq(coaches.userId, users.id))
-        .where(eq(engagementCoaches.engagementId, engagementId))
-        .orderBy(desc(engagementCoaches.assignedAt));
+        .where(eq(engagementCoaches.engagementId, engagementId));
 
-      return coaches;
+      console.log(`Found ${engagementCoachesData.length} engagement coaches for engagement ${engagementId}`);
+      
+      if (engagementCoachesData.length === 0) {
+        return [];
+      }
+
+      // Get coach details for assigned coaches
+      const coachDetails = await Promise.all(
+        engagementCoachesData.map(async (engagementCoach) => {
+          try {
+            const coach = await db
+              .select()
+              .from(coaches)
+              .where(eq(coaches.id, engagementCoach.coachId))
+              .limit(1);
+
+            if (coach.length === 0) {
+              return {
+                id: engagementCoach.id,
+                engagementId: engagementCoach.engagementId,
+                coachId: engagementCoach.coachId,
+                role: engagementCoach.role,
+                isLead: engagementCoach.isLead,
+                assignedAt: engagementCoach.assignedAt,
+                name: `Coach ${engagementCoach.coachId}`,
+                email: 'No email available',
+                expertiseAreas: [],
+              };
+            }
+
+            const coachData = coach[0];
+            const user = await db
+              .select()
+              .from(users)
+              .where(eq(users.id, coachData.userId))
+              .limit(1);
+
+            return {
+              id: engagementCoach.id,
+              engagementId: engagementCoach.engagementId,
+              coachId: engagementCoach.coachId,
+              role: engagementCoach.role,
+              isLead: engagementCoach.isLead,
+              assignedAt: engagementCoach.assignedAt,
+              name: user.length > 0 ? user[0].displayName : coachData.bio || `Coach ${engagementCoach.coachId}`,
+              email: user.length > 0 ? user[0].email : 'No email available',
+              expertiseAreas: coachData.expertiseAreas || [],
+            };
+          } catch (error) {
+            console.error(`Error getting coach details for coach ${engagementCoach.coachId}:`, error);
+            return {
+              id: engagementCoach.id,
+              engagementId: engagementCoach.engagementId,
+              coachId: engagementCoach.coachId,
+              role: engagementCoach.role,
+              isLead: engagementCoach.isLead,
+              assignedAt: engagementCoach.assignedAt,
+              name: `Coach ${engagementCoach.coachId}`,
+              email: 'No email available',
+              expertiseAreas: [],
+            };
+          }
+        })
+      );
+
+      return coachDetails;
     } catch (error) {
       console.error("Error getting engagement coaches:", error);
       // Return empty array to avoid breaking the UI

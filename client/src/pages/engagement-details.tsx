@@ -607,6 +607,8 @@ export default function EngagementDetailsPage() {
               <p>Coachees: {coacheesLoading ? 'Loading...' : 'Loaded'}</p>
               <p>Sessions: {sessionsLoading ? 'Loading...' : 'Loaded'}</p>
               <p>Invoices: {invoicesLoading ? 'Loading...' : 'Loaded'}</p>
+              <p>Coaches: {coachesLoading ? 'Loading...' : 'Loaded'}</p>
+              <p>Participants: {participantsLoading ? 'Loading...' : 'Loaded'}</p>
             </div>
           )}
         </div>
