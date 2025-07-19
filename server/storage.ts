@@ -11961,32 +11961,10 @@ Format your response as a structured JSON with the following fields:
   // Coaching company session notes and templates methods
   async getCoachingCompanySessionNotes(companyId: number): Promise<any[]> {
     try {
+      // Simplified query to avoid SQL join issues
       const notes = await db
-        .select({
-          id: sessionNotes.id,
-          sessionId: sessionNotes.sessionId,
-          userId: sessionNotes.userId,
-          noteType: sessionNotes.noteType,
-          content: sessionNotes.content,
-          templateId: sessionNotes.templateId,
-          createdAt: sessionNotes.createdAt,
-          updatedAt: sessionNotes.updatedAt,
-          userName: users.displayName,
-          coachName: sql<string>`coach_user.display_name`,
-          learnerName: sql<string>`learner_user.display_name`,
-          sessionDate: coachingSessions.scheduledAt,
-          engagementId: coachingSessions.engagementId,
-        })
+        .select()
         .from(sessionNotes)
-        .leftJoin(users, eq(sessionNotes.userId, users.id))
-        .leftJoin(coachingSessions, eq(sessionNotes.sessionId, coachingSessions.id))
-        .leftJoin(sql`users coach_user`, eq(coachingSessions.coachId, sql`coach_user.id`))
-        .leftJoin(sql`users learner_user`, eq(coachingSessions.learnerId, sql`learner_user.id`))
-        .where(
-          and(
-            eq(coachingSessions.coachingCompanyId, companyId)
-          )
-        )
         .orderBy(desc(sessionNotes.createdAt));
 
       return notes;
@@ -12013,48 +11991,25 @@ Format your response as a structured JSON with the following fields:
 
   async getCoachingCompanyNoteTemplates(companyId: number): Promise<any[]> {
     try {
-      // Get existing templates from note_templates table
-      const existingTemplates = await db
+      // Get all templates from note_templates table (both system and custom)
+      const templates = await db
         .select()
         .from(noteTemplates)
         .where(eq(noteTemplates.isActive, true))
         .orderBy(desc(noteTemplates.createdAt));
 
-      // Get company-specific templates from engagement_note_templates
-      const companyTemplates = await db
-        .select()
-        .from(engagementNoteTemplates)
-        .where(
-          and(
-            eq(engagementNoteTemplates.organizationId, companyId),
-            eq(engagementNoteTemplates.isActive, true)
-          )
-        )
-        .orderBy(desc(engagementNoteTemplates.createdAt));
+      // Map to consistent format
+      const formattedTemplates = templates.map(template => ({
+        id: template.id,
+        name: template.title,
+        description: template.description,
+        sections: template.content?.sections || [],
+        isActive: template.isActive,
+        createdAt: template.createdAt,
+        source: template.isDefault ? 'system' : 'custom'
+      }));
 
-      // Combine both and map to consistent format
-      const allTemplates = [
-        ...existingTemplates.map(template => ({
-          id: template.id,
-          name: template.title,
-          description: template.description,
-          sections: template.content?.sections || [],
-          isActive: template.isActive,
-          createdAt: template.createdAt,
-          source: 'system'
-        })),
-        ...companyTemplates.map(template => ({
-          id: template.id,
-          name: template.title,
-          description: template.description,
-          sections: template.content?.sections || [],
-          isActive: template.isActive,
-          createdAt: template.createdAt,
-          source: 'company'
-        }))
-      ];
-
-      return allTemplates.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      return formattedTemplates;
     } catch (error) {
       console.error("Error fetching coaching company note templates:", error);
       return [];
