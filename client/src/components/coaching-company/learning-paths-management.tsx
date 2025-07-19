@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -31,6 +32,7 @@ type FormData = z.infer<typeof insertLearningPathSchema>;
 export default function LearningPathsManagement() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [location, navigate] = useLocation();
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [selectedPath, setSelectedPath] = useState<any>(null);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
@@ -284,7 +286,11 @@ export default function LearningPathsManagement() {
           </div>
         ) : (
           learningPaths.map((path: any) => (
-            <Card key={path.id} className="hover:shadow-md transition-shadow">
+            <Card 
+              key={path.id} 
+              className="hover:shadow-md transition-shadow cursor-pointer" 
+              onClick={() => navigate(`/learning-paths/${path.id}`)}
+            >
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
@@ -318,7 +324,10 @@ export default function LearningPathsManagement() {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => handleViewPath(path)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleViewPath(path);
+                        }}
                       >
                         <Eye className="h-4 w-4" />
                       </Button>

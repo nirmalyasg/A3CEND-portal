@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -19,6 +20,7 @@ import {
 } from "lucide-react";
 
 export default function AssessmentsLibrary() {
+  const [location, navigate] = useLocation();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedType, setSelectedType] = useState("all");
 
@@ -199,7 +201,11 @@ export default function AssessmentsLibrary() {
           </div>
         ) : (
           filteredAssessments.map((assessment: any) => (
-            <Card key={assessment.id} className="hover:shadow-md transition-shadow">
+            <Card 
+              key={assessment.id} 
+              className="hover:shadow-md transition-shadow cursor-pointer" 
+              onClick={() => navigate(`/assessments/${assessment.id}`)}
+            >
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div className="flex items-center space-x-2">

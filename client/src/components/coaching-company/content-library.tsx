@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 
 export default function ContentLibrary() {
+  const [location, navigate] = useLocation();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedFormat, setSelectedFormat] = useState("all");
@@ -194,8 +195,16 @@ export default function ContentLibrary() {
       }
     };
 
+    const handleCardClick = () => {
+      if (type === 'webinar') {
+        navigate(`/webinars/${content.id}`);
+      } else {
+        navigate(`/courses/${content.id}`);
+      }
+    };
+
     return (
-      <Card key={`${type}-${content.id}`} className="hover:shadow-md transition-shadow">
+      <Card key={`${type}-${content.id}`} className="hover:shadow-md transition-shadow cursor-pointer" onClick={handleCardClick}>
         <CardHeader>
           <div className="flex items-start justify-between">
             <div className="flex items-center space-x-2">
@@ -239,7 +248,10 @@ export default function ContentLibrary() {
                   <Badge variant="outline">{content.difficulty}</Badge>
                 )}
               </div>
-              <Button size="sm" variant="outline">
+              <Button size="sm" variant="outline" onClick={(e) => {
+                e.stopPropagation();
+                handleCardClick();
+              }}>
                 <Eye className="h-4 w-4 mr-1" />
                 View Details
               </Button>
