@@ -421,7 +421,7 @@ const CoachingCompanyNotesManagement: React.FC<CoachingCompanyNotesManagementPro
                 </div>
               ) : templates.length === 0 ? (
                 <div className="text-center py-8">
-                  <Template className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                  <ClipboardType className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                   <h3 className="text-lg font-medium text-muted-foreground">No templates found</h3>
                   <p className="text-sm text-muted-foreground">
                     Create your first note template to help coaches structure their session notes
