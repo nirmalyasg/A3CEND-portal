@@ -120,10 +120,12 @@ export default function CoachingCompanyEngagementWizard({
   });
 
   // Get coaching company profile
-  const { data: coachingCompany } = useQuery({
+  const { data: coachingCompanyResponse } = useQuery({
     queryKey: ['/api/coaching-companies/profile/me'],
     queryFn: () => apiRequest('/api/coaching-companies/profile/me'),
   });
+
+  const coachingCompany = coachingCompanyResponse?.data;
 
   // Fetch company coaches
   const { data: companyCoachesResponse, isLoading: coachesLoading } = useQuery({
@@ -470,10 +472,11 @@ export default function CoachingCompanyEngagementWizard({
 
             {/* Debug information */}
             <div className="mt-4 p-4 bg-gray-50 rounded text-xs">
+              <p>Debug: Company Response: {JSON.stringify(coachingCompanyResponse, null, 2)}</p>
               <p>Debug: Company ID: {coachingCompany?.id}</p>
               <p>Debug: Coaches loading: {coachesLoading ? 'true' : 'false'}</p>
+              <p>Debug: Coaches Response: {JSON.stringify(companyCoachesResponse, null, 2)}</p>
               <p>Debug: Coaches count: {companyCoaches.length}</p>
-              <p>Debug: Coaches data: {JSON.stringify(companyCoaches.slice(0, 1), null, 2)}</p>
             </div>
 
             {selectedCoaches.length > 0 && (
