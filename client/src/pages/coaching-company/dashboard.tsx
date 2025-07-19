@@ -79,7 +79,7 @@ export default function CoachingCompanyDashboard() {
       console.log('useEffect - Setting activeTab to:', newTab);
       setActiveTab(newTab);
     }
-  }, [location.search, location.pathname]); // Listen for search and pathname changes
+  }, [location.search, location.pathname, activeTab]); // Listen for search and pathname changes
 
   // Handle tab change function
   const handleTabChange = useCallback((tab: string) => {
@@ -105,7 +105,7 @@ export default function CoachingCompanyDashboard() {
       icon: Home,
       items: [
         {
-          to: "/coaching-company/dashboard",
+          to: "/coaching-company/dashboard?tab=overview",
           onClick: (e: any) => {
             e?.preventDefault();
             handleTabChange("overview");

@@ -154,8 +154,10 @@ const PrimaryNavigation = ({
               key={section.id}
               onClick={() => {
                 onSectionChange(section.id);
-                // Navigate to the section's default route if it exists
-                if (section.to) {
+                // For coaching company dashboard, trigger the first item's onClick handler
+                if (section.items?.[0]?.onClick) {
+                  section.items[0].onClick();
+                } else if (section.to) {
                   navigate(section.to);
                 } else if (section.items?.[0]?.to) {
                   navigate(section.items[0].to);
