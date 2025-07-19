@@ -31,12 +31,15 @@ import {
   Briefcase,
   BookOpen,
   FileText,
-  Award
+  Award,
+  User
 } from "lucide-react";
 import { useLocation } from "wouter";
 import { useEffect as useReactEffect } from "react";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { useAuth } from "@/hooks/use-auth";
+import { Label } from "@/components/ui/label";
+import { format, parseISO } from "date-fns";
 
 // Import the actual engagement management components
 import CoachEngagementManagement from "@/pages/coach-engagement-management-simple";
@@ -56,6 +59,156 @@ const inviteSchema = z.object({
 });
 
 type InviteFormData = z.infer<typeof inviteSchema>;
+
+// Individual Coachee Profile Component
+function IndividualCoacheeProfile({ learnerId }: { learnerId: string }) {
+  const { data: coachee, isLoading: coacheeLoading } = useQuery({
+    queryKey: [`/api/users/${learnerId}`],
+    queryFn: async () => {
+      const response = await apiRequest(`/api/users/${learnerId}`);
+      return response.data || response;
+    },
+    enabled: !!learnerId,
+  });
+
+  const { data: sessions, isLoading: sessionsLoading } = useQuery({
+    queryKey: [`/api/coaching-sessions/user/${learnerId}`],
+    queryFn: async () => {
+      const response = await apiRequest(`/api/coaching-sessions/user/${learnerId}`);
+      const sessionData = response.data || response || [];
+      // Ensure we always return an array
+      return Array.isArray(sessionData) ? sessionData : [];
+    },
+    enabled: !!learnerId,
+  });
+
+  if (coacheeLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
+  if (!coachee) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Coachee Not Found</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-muted-foreground">Could not find coachee with ID: {learnerId}</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  // Ensure sessions is always an array
+  const sessionsArray = Array.isArray(sessions) ? sessions : [];
+  const completedSessions = sessionsArray.filter((s: any) => s.status === 'completed').length || 0;
+  const upcomingSessions = sessionsArray.filter((s: any) => s.status === 'scheduled' && new Date(s.scheduledDate) > new Date()).length || 0;
+
+  return (
+    <div className="space-y-6">
+      {/* Coachee Header */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-4">
+            <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center">
+              <User className="h-8 w-8 text-primary" />
+            </div>
+            <div>
+              <CardTitle className="text-2xl">{coachee.displayName || coachee.name || 'Unknown User'}</CardTitle>
+              <CardDescription className="text-lg">{coachee.email}</CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="text-center p-4 bg-blue-50 rounded-lg">
+              <div className="text-2xl font-bold text-blue-600">{sessionsArray.length}</div>
+              <div className="text-sm text-muted-foreground">Total Sessions</div>
+            </div>
+            <div className="text-center p-4 bg-green-50 rounded-lg">
+              <div className="text-2xl font-bold text-green-600">{completedSessions}</div>
+              <div className="text-sm text-muted-foreground">Completed</div>
+            </div>
+            <div className="text-center p-4 bg-orange-50 rounded-lg">
+              <div className="text-2xl font-bold text-orange-600">{upcomingSessions}</div>
+              <div className="text-sm text-muted-foreground">Upcoming</div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Coachee Details */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Profile Information</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <Label className="text-sm font-medium">User Type</Label>
+              <p className="text-sm text-muted-foreground capitalize">{coachee.userType || 'learner'}</p>
+            </div>
+            <div>
+              <Label className="text-sm font-medium">Status</Label>
+              <Badge variant={coachee.isActive ? 'default' : 'secondary'}>
+                {coachee.isActive ? 'Active' : 'Inactive'}
+              </Badge>
+            </div>
+            <div>
+              <Label className="text-sm font-medium">Joined</Label>
+              <p className="text-sm text-muted-foreground">
+                {coachee.createdAt ? format(parseISO(coachee.createdAt), 'MMM dd, yyyy') : 'Unknown'}
+              </p>
+            </div>
+            {coachee.department && (
+              <div>
+                <Label className="text-sm font-medium">Department</Label>
+                <p className="text-sm text-muted-foreground">{coachee.department}</p>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Recent Sessions */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Recent Sessions</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {sessionsLoading ? (
+            <div className="text-center py-4">
+              <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600 mx-auto"></div>
+              <p className="text-sm text-muted-foreground mt-2">Loading sessions...</p>
+            </div>
+          ) : sessionsArray.length === 0 ? (
+            <p className="text-muted-foreground">No sessions found for this coachee.</p>
+          ) : (
+            <div className="space-y-3">
+              {sessionsArray.slice(0, 5).map((session: any) => (
+                <div key={session.id} className="flex justify-between items-center p-3 border rounded-lg">
+                  <div>
+                    <p className="font-medium">{session.title || 'Coaching Session'}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {session.scheduledDate ? format(parseISO(session.scheduledDate), 'MMM dd, yyyy HH:mm') : 'No date'}
+                    </p>
+                  </div>
+                  <Badge variant={session.status === 'completed' ? 'default' : 'secondary'}>
+                    {session.status}
+                  </Badge>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
 
 export default function CoachingCompanyDashboard() {
   const { user, isLoading } = useAuth();
@@ -799,23 +952,7 @@ export default function CoachingCompanyDashboard() {
     console.log('renderCoacheesTab called with learner param:', learnerParam);
     
     if (learnerParam) {
-      return (
-        <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Coachee Profile</CardTitle>
-              <CardDescription>
-                Viewing profile for learner ID: {learnerParam}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-muted-foreground">
-                Individual coachee profile functionality will be implemented here for learner #{learnerParam}.
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-      );
+      return <IndividualCoacheeProfile learnerId={learnerParam} />;
     }
     
     return <CoacheesManagement />;
