@@ -11185,27 +11185,59 @@ Format your response as a structured JSON with the following fields:
   // Engagement Participants Methods
   async getEngagementParticipants(engagementId: number): Promise<any[]> {
     try {
-      // For now, return participants from engagementCoachees table since that's what we have
-      // In the future, we can create a separate engagementParticipants table
-      const participants = await db
-        .select({
-          id: engagementCoachees.id,
-          engagementId: engagementCoachees.engagementId,
-          userId: engagementCoachees.userId,
-          role: engagementCoachees.role,
-          participantRole: sql`'Participant'`.as('participantRole'),
-          status: engagementCoachees.status,
-          assignedAt: engagementCoachees.assignedAt,
-          name: users.displayName,
-          email: users.email,
-          department: sql`null`.as('department'),
-        })
+      // Get participants from engagementCoachees table (which stores learners/participants)
+      const engagementCoacheesData = await db
+        .select()
         .from(engagementCoachees)
-        .leftJoin(users, eq(engagementCoachees.userId, users.id))
-        .where(eq(engagementCoachees.engagementId, engagementId))
-        .orderBy(desc(engagementCoachees.assignedAt));
+        .where(eq(engagementCoachees.engagementId, engagementId));
 
-      return participants;
+      console.log(`Found ${engagementCoacheesData.length} engagement participants for engagement ${engagementId}`);
+      
+      if (engagementCoacheesData.length === 0) {
+        return [];
+      }
+
+      // Get user details for participants
+      const participantDetails = await Promise.all(
+        engagementCoacheesData.map(async (participant) => {
+          try {
+            const user = await db
+              .select()
+              .from(users)
+              .where(eq(users.id, participant.userId))
+              .limit(1);
+
+            return {
+              id: participant.id,
+              engagementId: participant.engagementId,
+              userId: participant.userId,
+              role: participant.role,
+              participantRole: 'Participant',
+              status: participant.status,
+              assignedAt: participant.joinedAt,
+              name: user.length > 0 ? user[0].displayName : `User ${participant.userId}`,
+              email: user.length > 0 ? user[0].email : 'No email available',
+              department: user.length > 0 ? user[0].department : null,
+            };
+          } catch (error) {
+            console.error(`Error getting user details for participant ${participant.userId}:`, error);
+            return {
+              id: participant.id,
+              engagementId: participant.engagementId,
+              userId: participant.userId,
+              role: participant.role,
+              participantRole: 'Participant',
+              status: participant.status,
+              assignedAt: participant.joinedAt,
+              name: `User ${participant.userId}`,
+              email: 'No email available',
+              department: null,
+            };
+          }
+        })
+      );
+
+      return participantDetails;
     } catch (error) {
       console.error("Error getting engagement participants:", error);
       // Return empty array if table doesn't exist yet or other errors
