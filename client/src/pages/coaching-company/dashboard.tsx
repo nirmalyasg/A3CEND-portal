@@ -75,11 +75,14 @@ export default function CoachingCompanyDashboard() {
     console.log('useEffect running - Full window.location.href:', window.location.href);
     
     const newTab = currentTab || 'overview';
+    console.log('useEffect - Setting activeTab to:', newTab, 'Previous tab was:', activeTab);
     if (newTab !== activeTab) {
-      console.log('useEffect - Setting activeTab to:', newTab);
+      console.log('useEffect - Tab changed, updating state from', activeTab, 'to', newTab);
       setActiveTab(newTab);
+    } else {
+      console.log('useEffect - Tab unchanged, staying at', activeTab);
     }
-  }, [location.search, location.pathname, activeTab]); // Listen for search and pathname changes
+  }, [location.search, location.pathname]); // Remove activeTab from dependencies to avoid loop
 
   // Handle tab change function
   const handleTabChange = useCallback((tab: string) => {
