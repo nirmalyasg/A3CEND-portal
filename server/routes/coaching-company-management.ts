@@ -347,4 +347,28 @@ router.post("/cohorts/:cohortId/engagements/:engagementId", requireAuth, require
   }
 });
 
+// Get coaches assigned to an engagement
+router.get("/engagements/:engagementId/coaches", requireAuth, requireCoachingCompany, async (req, res) => {
+  try {
+    const engagementId = parseInt(req.params.engagementId);
+    const coaches = await storage.getEngagementCoaches(engagementId);
+    res.json({ success: true, data: coaches });
+  } catch (error) {
+    console.error("Error getting engagement coaches:", error);
+    res.status(500).json({ success: false, error: "Failed to get engagement coaches" });
+  }
+});
+
+// Get participants assigned to an engagement
+router.get("/engagements/:engagementId/participants", requireAuth, requireCoachingCompany, async (req, res) => {
+  try {
+    const engagementId = parseInt(req.params.engagementId);
+    const participants = await storage.getEngagementParticipants(engagementId);
+    res.json({ success: true, data: participants });
+  } catch (error) {
+    console.error("Error getting engagement participants:", error);
+    res.status(500).json({ success: false, error: "Failed to get engagement participants" });
+  }
+});
+
 export default router;

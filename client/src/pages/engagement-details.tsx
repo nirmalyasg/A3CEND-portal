@@ -399,6 +399,26 @@ export default function EngagementDetailsPage() {
     enabled: !!user && !!id,
   });
 
+  // Fetch coaches assigned to this engagement
+  const { data: engagementCoaches, isLoading: coachesLoading } = useQuery({
+    queryKey: ['/api/coaching-company/engagements', id, 'coaches'],
+    queryFn: async () => {
+      const response = await apiRequest(`/api/coaching-company/engagements/${id}/coaches`);
+      return response.data || [];
+    },
+    enabled: !!user && !!id,
+  });
+
+  // Fetch participants/learners assigned to this engagement  
+  const { data: engagementParticipants, isLoading: participantsLoading } = useQuery({
+    queryKey: ['/api/coaching-company/engagements', id, 'participants'],
+    queryFn: async () => {
+      const response = await apiRequest(`/api/coaching-company/engagements/${id}/participants`);
+      return response.data || [];
+    },
+    enabled: !!user && !!id,
+  });
+
   const { data: sessions, isLoading: sessionsLoading, error: sessionsError } = useQuery<CoachingSession[]>({
     queryKey: ['/api/engagement/engagements', id, 'sessions'],
     queryFn: async () => {
@@ -574,7 +594,7 @@ export default function EngagementDetailsPage() {
   );
 
   // Show loading state with debugging info
-  if (engagementLoading || clientLoading || coacheesLoading || sessionsLoading || invoicesLoading) {
+  if (engagementLoading || clientLoading || coacheesLoading || sessionsLoading || invoicesLoading || coachesLoading || participantsLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
@@ -744,6 +764,111 @@ export default function EngagementDetailsPage() {
                 <label className="text-sm font-medium text-muted-foreground">Description</label>
                 <p className="text-sm">{engagement.description || 'No description available'}</p>
               </div>
+            </CardContent>
+          </Card>
+
+          {/* Assigned Coaches */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-xl flex items-center gap-2">
+                <Users className="h-5 w-5" />
+                Assigned Coaches ({engagementCoaches?.length || 0})
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {!engagementCoaches || engagementCoaches.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No coaches assigned to this engagement</p>
+              ) : (
+                <div className="grid gap-4">
+                  {engagementCoaches.map((coach) => (
+                    <div key={coach.id} className="border rounded-lg p-4 hover:bg-gray-50 transition-colors">
+                      <div className="flex justify-between items-start">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
+                            <User className="h-5 w-5 text-primary" />
+                          </div>
+                          <div>
+                            <h4 className="font-medium">{coach.name}</h4>
+                            <p className="text-sm text-muted-foreground">{coach.email}</p>
+                            {coach.role && (
+                              <Badge variant="secondary" className="mt-1">
+                                {coach.role}
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-sm font-medium">
+                            {coach.isLead ? 'Lead Coach' : 'Coach'}
+                          </p>
+                          {coach.expertiseAreas && coach.expertiseAreas.length > 0 && (
+                            <div className="flex gap-1 mt-1 justify-end">
+                              {coach.expertiseAreas.slice(0, 2).map((area, idx) => (
+                                <Badge key={idx} variant="outline" className="text-xs">
+                                  {area}
+                                </Badge>
+                              ))}
+                              {coach.expertiseAreas.length > 2 && (
+                                <Badge variant="outline" className="text-xs">
+                                  +{coach.expertiseAreas.length - 2}
+                                </Badge>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Participants/Learners */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-xl flex items-center gap-2">
+                <Users className="h-5 w-5" />
+                Participants ({engagementParticipants?.length || 0})
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {!engagementParticipants || engagementParticipants.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No participants assigned to this engagement</p>
+              ) : (
+                <div className="grid gap-4">
+                  {engagementParticipants.map((participant) => (
+                    <div key={participant.id} className="border rounded-lg p-4 hover:bg-gray-50 transition-colors">
+                      <div className="flex justify-between items-start">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                            <User className="h-5 w-5 text-blue-600" />
+                          </div>
+                          <div>
+                            <h4 className="font-medium">{participant.name}</h4>
+                            <p className="text-sm text-muted-foreground">{participant.email}</p>
+                            {participant.role && (
+                              <Badge variant="secondary" className="mt-1">
+                                {participant.role}
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-sm font-medium">
+                            {participant.participantRole || 'Participant'}
+                          </p>
+                          {participant.department && (
+                            <p className="text-xs text-muted-foreground">
+                              {participant.department}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
 

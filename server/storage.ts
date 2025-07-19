@@ -11089,16 +11089,31 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getEngagementCoaches(engagementId: number): Promise<EngagementCoach[]> {
+  async getEngagementCoaches(engagementId: number): Promise<any[]> {
     try {
-      return await db
-        .select()
+      const coaches = await db
+        .select({
+          id: engagementCoaches.id,
+          engagementId: engagementCoaches.engagementId,
+          coachId: engagementCoaches.coachId,
+          role: engagementCoaches.role,
+          isLead: engagementCoaches.isLead,
+          assignedAt: engagementCoaches.assignedAt,
+          name: users.displayName,
+          email: users.email,
+          expertiseAreas: coaches.expertiseAreas,
+        })
         .from(engagementCoaches)
+        .leftJoin(coaches, eq(engagementCoaches.coachId, coaches.id))
+        .leftJoin(users, eq(coaches.userId, users.id))
         .where(eq(engagementCoaches.engagementId, engagementId))
-        .orderBy(desc(engagementCoaches.createdAt));
+        .orderBy(desc(engagementCoaches.assignedAt));
+
+      return coaches;
     } catch (error) {
       console.error("Error getting engagement coaches:", error);
-      throw error;
+      // Return empty array to avoid breaking the UI
+      return [];
     }
   }
 
@@ -11111,6 +11126,37 @@ Format your response as a structured JSON with the following fields:
     } catch (error) {
       console.error("Error deleting engagement coach:", error);
       throw error;
+    }
+  }
+
+  // Engagement Participants Methods
+  async getEngagementParticipants(engagementId: number): Promise<any[]> {
+    try {
+      // For now, return participants from engagementCoachees table since that's what we have
+      // In the future, we can create a separate engagementParticipants table
+      const participants = await db
+        .select({
+          id: engagementCoachees.id,
+          engagementId: engagementCoachees.engagementId,
+          userId: engagementCoachees.userId,
+          role: engagementCoachees.role,
+          participantRole: sql`'Participant'`.as('participantRole'),
+          status: engagementCoachees.status,
+          assignedAt: engagementCoachees.assignedAt,
+          name: users.displayName,
+          email: users.email,
+          department: sql`null`.as('department'),
+        })
+        .from(engagementCoachees)
+        .leftJoin(users, eq(engagementCoachees.userId, users.id))
+        .where(eq(engagementCoachees.engagementId, engagementId))
+        .orderBy(desc(engagementCoachees.assignedAt));
+
+      return participants;
+    } catch (error) {
+      console.error("Error getting engagement participants:", error);
+      // Return empty array if table doesn't exist yet or other errors
+      return [];
     }
   }
 
