@@ -399,6 +399,10 @@ export default function CoachingCompanyEngagementWizard({
               <div className="flex justify-center py-8">
                 <Loader2 className="h-8 w-8 animate-spin" />
               </div>
+            ) : companyCoaches.length === 0 ? (
+              <div className="text-center py-8">
+                <p className="text-muted-foreground">No coaches available. Please add coaches to your company first.</p>
+              </div>
             ) : (
               <div className="space-y-4">
                 {companyCoaches.map((coach) => (
@@ -463,6 +467,14 @@ export default function CoachingCompanyEngagementWizard({
                 ))}
               </div>
             )}
+
+            {/* Debug information */}
+            <div className="mt-4 p-4 bg-gray-50 rounded text-xs">
+              <p>Debug: Company ID: {coachingCompany?.id}</p>
+              <p>Debug: Coaches loading: {coachesLoading ? 'true' : 'false'}</p>
+              <p>Debug: Coaches count: {companyCoaches.length}</p>
+              <p>Debug: Coaches data: {JSON.stringify(companyCoaches.slice(0, 1), null, 2)}</p>
+            </div>
 
             {selectedCoaches.length > 0 && (
               <div className="bg-blue-50 p-4 rounded-lg">
