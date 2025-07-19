@@ -560,7 +560,10 @@ export default function AssessmentDetailsPage() {
 
   if (isLoading) {
     return (
-      <ModernDashboardLayout navSections={navSections}>
+      <ModernDashboardLayout 
+        navSections={navSections}
+        activeSection={isCoachingCompany ? "learning" : undefined}
+      >
         <div className="flex justify-center items-center min-h-[50vh]">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
@@ -570,7 +573,10 @@ export default function AssessmentDetailsPage() {
 
   if (!assessment) {
     return (
-      <ModernDashboardLayout navSections={navSections}>
+      <ModernDashboardLayout 
+        navSections={navSections}
+        activeSection={isCoachingCompany ? "learning" : undefined}
+      >
         <div className="p-6">
           <Button
             variant="ghost"
@@ -599,7 +605,10 @@ export default function AssessmentDetailsPage() {
     }, [assignmentId, navigate]);
 
     return (
-      <ModernDashboardLayout navSections={navSections}>
+      <ModernDashboardLayout 
+        navSections={navSections}
+        activeSection={isCoachingCompany ? "learning" : undefined}
+      >
         <div className="p-6 flex flex-col items-center justify-center min-h-[60vh]">
           <Card className="w-full max-w-lg p-6">
             <CardHeader className="text-center">
@@ -621,7 +630,10 @@ export default function AssessmentDetailsPage() {
   }
 
   return (
-    <ModernDashboardLayout navSections={navSections}>
+    <ModernDashboardLayout 
+      navSections={navSections}
+      activeSection={isCoachingCompany ? "learning" : undefined}
+    >
       <div className="p-6">
         <div className="flex justify-between items-center mb-6">
           <Button

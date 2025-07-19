@@ -376,7 +376,10 @@ const navSections =
   // Loading states
   if (isLoadingCourse) {
     return (
-      <ModernDashboardLayout navSections={navSections}>
+      <ModernDashboardLayout 
+        navSections={navSections}
+        activeSection={isCoachingCompany ? "learning" : undefined}
+      >
         <div className="flex justify-center items-center min-h-[50vh]">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
@@ -386,7 +389,10 @@ const navSections =
 
   if (!course) {
     return (
-      <ModernDashboardLayout navSections={navSections}>
+      <ModernDashboardLayout 
+        navSections={navSections}
+        activeSection={isCoachingCompany ? "learning" : undefined}
+      >
         <div className="p-6">
           <Button
             variant="ghost"
@@ -408,7 +414,11 @@ const navSections =
   const courseSkills =
     skills?.filter((skill) => course.skillIds?.includes(skill.id)) || [];
   return (
-    <ModernDashboardLayout courseId={courseId} navSections={navSections}>
+    <ModernDashboardLayout 
+      courseId={courseId} 
+      navSections={navSections}
+      activeSection={isCoachingCompany ? "learning" : undefined}
+    >
       <div className="p-6">
         {/* Breadcrumb Navigation */}
         {!isCoach && (

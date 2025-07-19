@@ -416,7 +416,10 @@ export default function LearningPathDetails() {
 
   if (isLoading) {
     return (
-      <ModernDashboardLayout navSections={navSections}>
+      <ModernDashboardLayout 
+        navSections={navSections}
+        activeSection={isCoachingCompany ? "learning" : undefined}
+      >
         <div className="w-full py-8 px-4">
           <div className="animate-pulse space-y-4">
             <div className="h-8 w-1/3 bg-muted rounded"></div>
@@ -434,7 +437,10 @@ export default function LearningPathDetails() {
 
   if (!path) {
     return (
-      <ModernDashboardLayout navSections={navSections}>
+      <ModernDashboardLayout 
+        navSections={navSections}
+        activeSection={isCoachingCompany ? "learning" : undefined}
+      >
         <div className="w-full py-8 px-4">
           <div className="text-center">
             <h1 className="text-2xl font-bold">Learning Path Not Found</h1>
@@ -451,7 +457,10 @@ export default function LearningPathDetails() {
 
 
   return (
-    <ModernDashboardLayout navSections={navSections}>
+    <ModernDashboardLayout 
+      navSections={navSections}
+      activeSection={isCoachingCompany ? "learning" : undefined}
+    >
       <div className="p-6">
         {/* Breadcrumb Navigation */}
         <nav className="flex mb-6 text-sm" aria-label="Breadcrumb">

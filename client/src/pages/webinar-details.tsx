@@ -499,7 +499,10 @@ export default function WebinarDetailsPage() {
 
   if (webinarLoading || skillsLoading) {
     return (
-      <ModernDashboardLayout navSections={navSections}>
+      <ModernDashboardLayout 
+        navSections={navSections}
+        activeSection={isCoachingCompany ? "learning" : undefined}
+      >
         <div className="flex justify-center items-center min-h-[50vh]">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
@@ -509,7 +512,10 @@ export default function WebinarDetailsPage() {
 
   if (!webinar) {
     return (
-      <ModernDashboardLayout navSections={navSections}>
+      <ModernDashboardLayout 
+        navSections={navSections}
+        activeSection={isCoachingCompany ? "learning" : undefined}
+      >
         <div className="p-6">
           <Button
             variant="ghost"
@@ -528,7 +534,10 @@ export default function WebinarDetailsPage() {
   }
 
   return (
-    <ModernDashboardLayout navSections={navSections}>
+    <ModernDashboardLayout 
+      navSections={navSections}
+      activeSection={isCoachingCompany ? "learning" : undefined}
+    >
       <div className="p-6">
         {/* Breadcrumb Navigation */}
         <nav className="flex mb-6 text-sm" aria-label="Breadcrumb">
