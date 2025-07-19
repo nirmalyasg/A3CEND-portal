@@ -58,13 +58,20 @@ const engagementWizardSchema = z.object({
     packageRate: z.number().optional(),
   }).optional(),
   contractDetails: z.object({
-    totalSessions: z.number().optional(),
-    sessionDuration: z.number().optional(),
-    sessionFrequency: z.string().optional(),
-    totalAmount: z.number().optional(),
+    totalSessions: z.number().min(1).default(1),
+    sessionDuration: z.number().min(15).default(60),
+    sessionFrequency: z.enum(["weekly", "biweekly", "monthly", "custom"]).default("weekly"),
+    totalAmount: z.number().min(0).default(0),
     currency: z.string().default("USD"),
-    paymentTerms: z.string().optional(),
+    paymentTerms: z.string().default("Net 30"),
     deliverables: z.array(z.string()).default([]),
+    milestones: z.array(z.object({
+      name: z.string(),
+      description: z.string(),
+      dueDate: z.string(),
+      amount: z.number(),
+      status: z.enum(["pending", "completed", "overdue"]).default("pending"),
+    })).default([]),
   }).optional(),
 });
 
@@ -113,8 +120,14 @@ export default function CoachingCompanyEngagementWizard({
       status: "active",
       coachIds: [],
       contractDetails: {
+        totalSessions: 1,
+        sessionDuration: 60,
+        sessionFrequency: "weekly",
+        totalAmount: 0,
         currency: "USD",
+        paymentTerms: "Net 30",
         deliverables: [],
+        milestones: [],
       },
     },
   });
@@ -470,14 +483,7 @@ export default function CoachingCompanyEngagementWizard({
               </div>
             )}
 
-            {/* Debug information */}
-            <div className="mt-4 p-4 bg-gray-50 rounded text-xs">
-              <p>Debug: Company Response: {JSON.stringify(coachingCompanyResponse, null, 2)}</p>
-              <p>Debug: Company ID: {coachingCompany?.id}</p>
-              <p>Debug: Coaches loading: {coachesLoading ? 'true' : 'false'}</p>
-              <p>Debug: Coaches Response: {JSON.stringify(companyCoachesResponse, null, 2)}</p>
-              <p>Debug: Coaches count: {companyCoaches.length}</p>
-            </div>
+
 
             {selectedCoaches.length > 0 && (
               <div className="bg-blue-50 p-4 rounded-lg">
