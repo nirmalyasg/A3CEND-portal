@@ -792,14 +792,11 @@ export default function ModernDashboardLayout({
       if (tabParam === 'notes' || tabParam === 'actions') {
         return "notes";
       }
-      if (tabParam === 'coaches' || tabParam === 'invitations') {
-        return "coaching";
-      }
-      if (tabParam === 'coachees') {
-        return "coaching";
+      if (tabParam === 'coaches' || tabParam === 'invitations' || tabParam === 'coachees') {
+        return "coaches";
       }
       if (tabParam === 'overview') {
-        return "dashboard";
+        return "overview";
       }
       return tabParam;
     }
@@ -811,7 +808,7 @@ export default function ModernDashboardLayout({
 
     // Handle coaching company dashboard routes
     if (pathname.startsWith('/coaching-company/dashboard')) {
-      return "coaching";
+      return "overview";
     }
 
     // Handle admin-specific routes
