@@ -46,13 +46,19 @@ const engagementWizardSchema = z.object({
   coachIds: z.array(z.number()).min(1, "At least one coach must be selected"),
   leadCoachId: z.number(),
   
-  // Step 4: Participants/Learners
+  // Step 4: Participants/Learners  
   participants: z.array(z.object({
-    userId: z.number(),
+    userId: z.number().optional(), // Optional for new invitees
     name: z.string(),
-    email: z.string(),
+    email: z.string().email("Valid email required"),
     role: z.enum(["participant", "observer", "stakeholder"]).default("participant"),
+    isPlatformUser: z.boolean().default(false), // Track if user exists on platform
+    invitationMessage: z.string().optional(), // Custom message for invitation
   })).default([]),
+  
+  // Step 4b: Invitation settings
+  sendInvitations: z.boolean().default(true),
+  invitationMessage: z.string().optional(),
   
   // Step 5: Timeline and Pricing
   startDate: z.string(),
@@ -118,6 +124,10 @@ export default function CoachingCompanyEngagementWizard({
   const [leadCoach, setLeadCoach] = useState<number | null>(null);
   const [showCompanyForm, setShowCompanyForm] = useState(false);
   const [newParticipantEmail, setNewParticipantEmail] = useState('');
+  const [newParticipantName, setNewParticipantName] = useState('');
+  const [newParticipantRole, setNewParticipantRole] = useState<"participant" | "observer" | "stakeholder">("participant");
+  const [sendInvitations, setSendInvitations] = useState(true);
+  const [invitationMessage, setInvitationMessage] = useState('');
 
   const totalSteps = 6;
 
@@ -129,6 +139,8 @@ export default function CoachingCompanyEngagementWizard({
       status: "active",
       coachIds: [],
       participants: [],
+      sendInvitations: true,
+      invitationMessage: "",
       contractDetails: {
         totalSessions: 1,
         sessionDuration: 60,
@@ -173,9 +185,9 @@ export default function CoachingCompanyEngagementWizard({
 
   // Create engagement mutation
   const createEngagementMutation = useMutation({
-    mutationFn: (data: EngagementWizardData) => {
+    mutationFn: async (data: EngagementWizardData) => {
       // Transform the data to match the API expectations
-      const { coachIds, leadCoachId, ...engagementData } = data;
+      const { coachIds, leadCoachId, participants, sendInvitations, invitationMessage, ...engagementData } = data;
       
       const requestData = {
         ...engagementData,
@@ -183,10 +195,36 @@ export default function CoachingCompanyEngagementWizard({
         coachId: leadCoachId, // Set the lead coach as the primary coach for legacy compatibility
       };
       
-      return apiRequest('/api/engagement/engagements', {
+      // Create the engagement first
+      const engagementResponse = await apiRequest('/api/engagement/engagements', {
         method: 'POST',
         body: requestData,
       });
+      
+      // If engagement created successfully and we need to send invitations
+      if (engagementResponse.success && sendInvitations && participants.length > 0) {
+        const engagementId = engagementResponse.data.id;
+        
+        // Send invitations for non-platform participants
+        const invitationPromises = participants
+          .filter(participant => !participant.isPlatformUser)
+          .map(participant => 
+            apiRequest(`/api/engagement/engagements/${engagementId}/invitations`, {
+              method: 'POST',
+              body: {
+                email: participant.email,
+                name: participant.name,
+                role: participant.role,
+                message: participant.invitationMessage || invitationMessage,
+              },
+            })
+          );
+        
+        // Wait for all invitations to be sent
+        await Promise.all(invitationPromises);
+      }
+      
+      return engagementResponse;
     },
     onSuccess: () => {
       toast({ title: "Success", description: "Engagement created successfully" });
@@ -217,6 +255,62 @@ export default function CoachingCompanyEngagementWizard({
     if (currentStep > 1) {
       setCurrentStep(currentStep - 1);
     }
+  };
+
+  // Add participant function
+  const addParticipant = () => {
+    if (!newParticipantEmail || !newParticipantName) {
+      toast({
+        title: "Missing Information",
+        description: "Please provide both name and email for the participant.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const currentParticipants = form.getValues("participants");
+    
+    // Check if email already exists
+    if (currentParticipants.some(p => p.email === newParticipantEmail)) {
+      toast({
+        title: "Duplicate Participant",
+        description: "A participant with this email already exists.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const newParticipant = {
+      name: newParticipantName,
+      email: newParticipantEmail,
+      role: newParticipantRole,
+      isPlatformUser: false, // Assume new participants are not platform users
+      invitationMessage: invitationMessage,
+    };
+
+    form.setValue("participants", [...currentParticipants, newParticipant]);
+    
+    // Reset form fields
+    setNewParticipantName('');
+    setNewParticipantEmail('');
+    setNewParticipantRole("participant");
+    
+    toast({
+      title: "Participant Added",
+      description: `${newParticipantName} has been added to the engagement.`,
+    });
+  };
+
+  // Remove participant function
+  const removeParticipant = (index: number) => {
+    const currentParticipants = form.getValues("participants");
+    const updatedParticipants = currentParticipants.filter((_, i) => i !== index);
+    form.setValue("participants", updatedParticipants);
+    
+    toast({
+      title: "Participant Removed",
+      description: "Participant has been removed from the engagement.",
+    });
   };
 
   const handleCoachSelection = (coachId: number) => {
@@ -600,59 +694,125 @@ export default function CoachingCompanyEngagementWizard({
         return (
           <div className="space-y-6">
             <div>
-              <h3 className="text-lg font-semibold mb-2">Add Participants/Learners</h3>
+              <h3 className="text-lg font-semibold mb-2">Add Participants & Send Invitations</h3>
               <p className="text-sm text-muted-foreground mb-4">
-                Add the participants who will be involved in this engagement.
+                Add participants who will be involved in this engagement. Participants will receive email invitations to join the platform.
               </p>
             </div>
 
-            <div className="space-y-4">
-              <div className="flex gap-2">
-                <Input
-                  placeholder="Enter email address to add participant"
-                  value={newParticipantEmail}
-                  onChange={(e) => setNewParticipantEmail(e.target.value)}
-                />
-                <Button
-                  type="button"
-                  onClick={handleAddParticipant}
-                  disabled={!newParticipantEmail.trim()}
-                >
-                  <UserPlus className="h-4 w-4 mr-2" />
-                  Add
-                </Button>
+            {/* Add Participant Form */}
+            <div className="bg-gray-50 p-4 rounded-lg space-y-4">
+              <h4 className="font-semibold">Add New Participant</h4>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="participant-name">Name</Label>
+                  <Input
+                    id="participant-name"
+                    placeholder="Participant's full name"
+                    value={newParticipantName}
+                    onChange={(e) => setNewParticipantName(e.target.value)}
+                  />
+                </div>
+                
+                <div>
+                  <Label htmlFor="participant-email">Email</Label>
+                  <Input
+                    id="participant-email"
+                    type="email"
+                    placeholder="participant@company.com"
+                    value={newParticipantEmail}
+                    onChange={(e) => setNewParticipantEmail(e.target.value)}
+                  />
+                </div>
               </div>
 
-              {form.watch('participants')?.length > 0 && (
+              <div>
+                <Label htmlFor="participant-role">Role</Label>
+                <Select value={newParticipantRole} onValueChange={(value: any) => setNewParticipantRole(value)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select role" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="participant">Participant</SelectItem>
+                    <SelectItem value="observer">Observer</SelectItem>
+                    <SelectItem value="stakeholder">Stakeholder</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <Button
+                type="button"
+                onClick={addParticipant}
+                disabled={!newParticipantEmail.trim() || !newParticipantName.trim()}
+              >
+                <UserPlus className="h-4 w-4 mr-2" />
+                Add Participant
+              </Button>
+            </div>
+
+            {/* Invitation Settings */}
+            <div className="bg-blue-50 p-4 rounded-lg space-y-4">
+              <div className="flex items-center justify-between">
+                <h4 className="font-semibold">Invitation Settings</h4>
+                <div className="flex items-center space-x-2">
+                  <input
+                    type="checkbox"
+                    id="send-invitations"
+                    checked={sendInvitations}
+                    onChange={(e) => setSendInvitations(e.target.checked)}
+                    className="rounded"
+                  />
+                  <Label htmlFor="send-invitations">Send invitations automatically</Label>
+                </div>
+              </div>
+              
+              {sendInvitations && (
+                <div>
+                  <Label htmlFor="invitation-message">Custom invitation message (optional)</Label>
+                  <Textarea
+                    id="invitation-message"
+                    placeholder="Add a personal message to the invitation email..."
+                    rows={3}
+                    value={invitationMessage}
+                    onChange={(e) => setInvitationMessage(e.target.value)}
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Participants List */}
+            {form.watch('participants')?.length > 0 && (
+              <div className="space-y-4">
+                <h4 className="font-semibold">Added Participants ({form.watch('participants')?.length})</h4>
                 <div className="space-y-2">
-                  <h4 className="font-semibold">Participants ({form.watch('participants')?.length})</h4>
                   {form.watch('participants')?.map((participant, index) => (
                     <Card key={index}>
-                      <CardContent className="p-3">
+                      <CardContent className="p-4">
                         <div className="flex items-center justify-between">
-                          <div>
-                            <p className="font-medium">{participant.name}</p>
-                            <p className="text-sm text-muted-foreground">{participant.email}</p>
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center">
+                              <User className="h-5 w-5 text-gray-600" />
+                            </div>
+                            <div>
+                              <h5 className="font-semibold">{participant.name}</h5>
+                              <p className="text-sm text-muted-foreground">{participant.email}</p>
+                              <Badge variant="secondary" className="text-xs mt-1">
+                                {participant.role}
+                              </Badge>
+                            </div>
                           </div>
                           <div className="flex items-center gap-2">
-                            <Select
-                              value={participant.role}
-                              onValueChange={(value) => handleParticipantRoleChange(index, value)}
-                            >
-                              <SelectTrigger className="w-32">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="participant">Participant</SelectItem>
-                                <SelectItem value="observer">Observer</SelectItem>
-                                <SelectItem value="stakeholder">Stakeholder</SelectItem>
-                              </SelectContent>
-                            </Select>
+                            {!participant.isPlatformUser && (
+                              <Badge variant="outline" className="text-xs">
+                                Will receive invitation
+                              </Badge>
+                            )}
                             <Button
                               type="button"
-                              variant="ghost"
                               size="sm"
-                              onClick={() => handleRemoveParticipant(index)}
+                              variant="ghost"
+                              onClick={() => removeParticipant(index)}
                             >
                               <X className="h-4 w-4" />
                             </Button>
@@ -662,8 +822,16 @@ export default function CoachingCompanyEngagementWizard({
                     </Card>
                   ))}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
+
+            {form.watch('participants')?.length === 0 && (
+              <div className="text-center py-8 text-muted-foreground">
+                <Users className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <p>No participants added yet</p>
+                <p className="text-sm">Add participants above to get started</p>
+              </div>
+            )}
           </div>
         );
 

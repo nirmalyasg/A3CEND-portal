@@ -9,6 +9,7 @@ import {
   insertEngagementCoachSchema,
   insertEngagementCoacheeSchema,
   insertEngagementInvoiceSchema,
+  insertEngagementInvitationSchema,
   insertCoachingSessionSchema,
   insertSessionNoteSchema,
   coachLearnerInvites,
@@ -1088,6 +1089,191 @@ router.delete("/engagements/:engagementId/coaches/:coachId", requireAuth, async 
   } catch (error) {
     console.error("Error deleting engagement coach:", error);
     res.status(500).json({ success: false, error: "Failed to delete engagement coach" });
+  }
+});
+
+// Engagement Invitation Management Routes
+router.post("/engagements/:engagementId/invitations", requireAuth, async (req, res) => {
+  try {
+    const engagementId = parseInt(req.params.engagementId);
+    const invitationData = insertEngagementInvitationSchema.parse({
+      ...req.body,
+      engagementId,
+      invitedBy: req.user!.id
+    });
+
+    // Create the invitation
+    const invitation = await storage.createEngagementInvitation(invitationData);
+
+    // Get engagement and inviter details for email
+    const engagement = await storage.getEngagement(engagementId);
+    const inviter = await storage.getUser(req.user!.id);
+    
+    if (!engagement || !inviter) {
+      return res.status(404).json({ success: false, error: "Engagement or inviter not found" });
+    }
+
+    // Get coaching company details
+    let companyName = "A3cend Platform";
+    if (req.user!.userType === "coaching_company") {
+      const coachingCompany = await storage.getCoachingCompanyByUserId(req.user!.id);
+      if (coachingCompany) {
+        companyName = coachingCompany.companyName;
+      }
+    }
+
+    // Import and send invitation email
+    const { sendEngagementInvitationEmail } = await import("../services/engagement-invitation-service");
+    const emailSent = await sendEngagementInvitationEmail({
+      invitation,
+      engagement,
+      inviterName: inviter.displayName || inviter.username,
+      companyName
+    });
+
+    if (!emailSent) {
+      console.warn("Failed to send invitation email, but invitation was created");
+    }
+
+    res.json({ 
+      success: true, 
+      data: invitation,
+      emailSent
+    });
+  } catch (error) {
+    console.error("Error creating engagement invitation:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ success: false, error: "Validation failed", details: error.errors });
+    }
+    res.status(500).json({ success: false, error: "Failed to create engagement invitation" });
+  }
+});
+
+router.get("/engagements/:engagementId/invitations", requireAuth, async (req, res) => {
+  try {
+    const engagementId = parseInt(req.params.engagementId);
+    const invitations = await storage.getEngagementInvitations(engagementId);
+    res.json({ success: true, data: invitations });
+  } catch (error) {
+    console.error("Error getting engagement invitations:", error);
+    res.status(500).json({ success: false, error: "Failed to get engagement invitations" });
+  }
+});
+
+router.get("/invitations/:token", async (req, res) => {
+  try {
+    const token = req.params.token;
+    const invitation = await storage.getEngagementInvitationByToken(token);
+    
+    if (!invitation) {
+      return res.status(404).json({ success: false, error: "Invitation not found" });
+    }
+
+    if (invitation.status !== "pending") {
+      return res.status(400).json({ success: false, error: "Invitation has already been processed" });
+    }
+
+    if (new Date() > invitation.expiresAt) {
+      return res.status(400).json({ success: false, error: "Invitation has expired" });
+    }
+
+    // Get engagement details
+    const engagement = await storage.getEngagement(invitation.engagementId);
+    
+    res.json({ 
+      success: true, 
+      data: { 
+        invitation, 
+        engagement 
+      } 
+    });
+  } catch (error) {
+    console.error("Error getting invitation by token:", error);
+    res.status(500).json({ success: false, error: "Failed to get invitation" });
+  }
+});
+
+router.post("/invitations/:token/accept", async (req, res) => {
+  try {
+    const token = req.params.token;
+    const { username, password } = req.body;
+
+    if (!username || !password) {
+      return res.status(400).json({ success: false, error: "Username and password are required" });
+    }
+
+    // Accept the invitation (this creates the user and adds them to the engagement)
+    const result = await storage.acceptEngagementInvitation(token, {
+      username,
+      password: await bcrypt.hash(password, 10),
+    });
+
+    res.json({ 
+      success: true, 
+      data: {
+        user: { ...result.user, password: undefined }, // Don't send password back
+        invitation: result.invitation
+      }
+    });
+  } catch (error) {
+    console.error("Error accepting engagement invitation:", error);
+    res.status(400).json({ success: false, error: error.message || "Failed to accept invitation" });
+  }
+});
+
+router.delete("/invitations/:id", requireAuth, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const deleted = await storage.deleteEngagementInvitation(id);
+    res.json({ success: true, data: { deleted } });
+  } catch (error) {
+    console.error("Error deleting engagement invitation:", error);
+    res.status(500).json({ success: false, error: "Failed to delete engagement invitation" });
+  }
+});
+
+router.post("/invitations/:id/resend", requireAuth, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const invitation = await storage.getEngagementInvitation(id);
+    
+    if (!invitation) {
+      return res.status(404).json({ success: false, error: "Invitation not found" });
+    }
+
+    const engagement = await storage.getEngagement(invitation.engagementId);
+    const inviter = await storage.getUser(req.user!.id);
+    
+    if (!engagement || !inviter) {
+      return res.status(404).json({ success: false, error: "Engagement or inviter not found" });
+    }
+
+    // Get coaching company details
+    let companyName = "A3cend Platform";
+    if (req.user!.userType === "coaching_company") {
+      const coachingCompany = await storage.getCoachingCompanyByUserId(req.user!.id);
+      if (coachingCompany) {
+        companyName = coachingCompany.companyName;
+      }
+    }
+
+    // Send reminder email
+    const { sendInvitationReminderEmail } = await import("../services/engagement-invitation-service");
+    const emailSent = await sendInvitationReminderEmail({
+      invitation,
+      engagement,
+      inviterName: inviter.displayName || inviter.username,
+      companyName
+    });
+
+    res.json({ 
+      success: true, 
+      message: "Invitation reminder sent",
+      emailSent
+    });
+  } catch (error) {
+    console.error("Error resending engagement invitation:", error);
+    res.status(500).json({ success: false, error: "Failed to resend invitation" });
   }
 });
 

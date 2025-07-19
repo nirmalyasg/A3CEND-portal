@@ -91,6 +91,8 @@ import {
   EngagementCoachee,
   engagementInvoices,
   EngagementInvoice,
+  engagementInvitations,
+  EngagementInvitation,
   sessionNotes,
   SessionNote,
   sessionFeedback,
@@ -102,6 +104,7 @@ import {
   InsertEngagementCoach,
   InsertEngagementCoachee,
   InsertEngagementInvoice,
+  InsertEngagementInvitation,
   InsertSessionNote,
   InsertSessionFeedback,
   InsertMeetingTranscript,
@@ -669,6 +672,15 @@ export interface IStorage {
   getEngagementInvoice(id: number): Promise<EngagementInvoice | undefined>;
   getEngagementInvoices(engagementId: number): Promise<EngagementInvoice[]>;
   deleteEngagementInvoice(id: number): Promise<boolean>;
+
+  // Engagement Invitation Methods
+  createEngagementInvitation(invitation: InsertEngagementInvitation): Promise<EngagementInvitation>;
+  updateEngagementInvitation(id: number, data: Partial<EngagementInvitation>): Promise<EngagementInvitation>;
+  getEngagementInvitation(id: number): Promise<EngagementInvitation | undefined>;
+  getEngagementInvitationByToken(token: string): Promise<EngagementInvitation | undefined>;
+  getEngagementInvitations(engagementId: number): Promise<EngagementInvitation[]>;
+  deleteEngagementInvitation(id: number): Promise<boolean>;
+  acceptEngagementInvitation(token: string, userData: Omit<User, "id">): Promise<{user: User; invitation: EngagementInvitation}>;
 
   // Coaching Company specific methods for data visibility
   getClientCompaniesByCoachingCompany(coachingCompanyId: number): Promise<ClientCompany[]>;
@@ -11037,6 +11049,151 @@ Format your response as a structured JSON with the following fields:
       return result.rowCount > 0;
     } catch (error) {
       console.error("Error deleting engagement invoice:", error);
+      throw error;
+    }
+  }
+
+  // Engagement Invitation Methods
+  async createEngagementInvitation(invitation: InsertEngagementInvitation): Promise<EngagementInvitation> {
+    try {
+      // Generate unique invitation token
+      const invitationToken = crypto.randomBytes(32).toString('hex');
+      
+      // Set expiration date (30 days from now)
+      const expiresAt = new Date();
+      expiresAt.setDate(expiresAt.getDate() + 30);
+
+      const [created] = await db
+        .insert(engagementInvitations)
+        .values({
+          ...invitation,
+          invitationToken,
+          expiresAt,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+      return created;
+    } catch (error) {
+      console.error("Error creating engagement invitation:", error);
+      throw error;
+    }
+  }
+
+  async updateEngagementInvitation(
+    id: number,
+    data: Partial<EngagementInvitation>,
+  ): Promise<EngagementInvitation> {
+    try {
+      const [updated] = await db
+        .update(engagementInvitations)
+        .set({ ...data, updatedAt: new Date() })
+        .where(eq(engagementInvitations.id, id))
+        .returning();
+      return updated;
+    } catch (error) {
+      console.error("Error updating engagement invitation:", error);
+      throw error;
+    }
+  }
+
+  async getEngagementInvitation(id: number): Promise<EngagementInvitation | undefined> {
+    try {
+      const [invitation] = await db
+        .select()
+        .from(engagementInvitations)
+        .where(eq(engagementInvitations.id, id));
+      return invitation;
+    } catch (error) {
+      console.error("Error getting engagement invitation:", error);
+      throw error;
+    }
+  }
+
+  async getEngagementInvitationByToken(token: string): Promise<EngagementInvitation | undefined> {
+    try {
+      const [invitation] = await db
+        .select()
+        .from(engagementInvitations)
+        .where(eq(engagementInvitations.invitationToken, token));
+      return invitation;
+    } catch (error) {
+      console.error("Error getting engagement invitation by token:", error);
+      throw error;
+    }
+  }
+
+  async getEngagementInvitations(engagementId: number): Promise<EngagementInvitation[]> {
+    try {
+      return await db
+        .select()
+        .from(engagementInvitations)
+        .where(eq(engagementInvitations.engagementId, engagementId))
+        .orderBy(desc(engagementInvitations.createdAt));
+    } catch (error) {
+      console.error("Error getting engagement invitations:", error);
+      throw error;
+    }
+  }
+
+  async deleteEngagementInvitation(id: number): Promise<boolean> {
+    try {
+      const result = await db
+        .delete(engagementInvitations)
+        .where(eq(engagementInvitations.id, id));
+      return result.rowCount > 0;
+    } catch (error) {
+      console.error("Error deleting engagement invitation:", error);
+      throw error;
+    }
+  }
+
+  async acceptEngagementInvitation(token: string, userData: Omit<User, "id">): Promise<{user: User; invitation: EngagementInvitation}> {
+    try {
+      // Get the invitation
+      const invitation = await this.getEngagementInvitationByToken(token);
+      if (!invitation) {
+        throw new Error("Invalid invitation token");
+      }
+
+      if (invitation.status !== "pending") {
+        throw new Error("Invitation has already been processed");
+      }
+
+      if (new Date() > invitation.expiresAt) {
+        throw new Error("Invitation has expired");
+      }
+
+      // Create the user account
+      const newUser = await this.createUser({
+        ...userData,
+        email: invitation.email,
+        displayName: invitation.name,
+        password: userData.password, // Password should already be hashed from route
+        userType: "learner",
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      // Update invitation status
+      const updatedInvitation = await this.updateEngagementInvitation(invitation.id, {
+        status: "accepted",
+        acceptedAt: new Date(),
+      });
+
+      // Add user as participant to the engagement
+      await this.createEngagementCoachee({
+        engagementId: invitation.engagementId,
+        userId: newUser.id,
+        role: invitation.role,
+        status: "active",
+        joinedAt: new Date(),
+      });
+
+      return { user: newUser, invitation: updatedInvitation };
+    } catch (error) {
+      console.error("Error accepting engagement invitation:", error);
       throw error;
     }
   }

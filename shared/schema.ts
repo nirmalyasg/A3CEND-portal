@@ -1451,6 +1451,39 @@ export const engagementCoachees = pgTable(
   },
 );
 
+// Engagement Invitations - For inviting participants who aren't platform users yet
+export const engagementInvitations = pgTable(
+  "engagement_invitations",
+  {
+    id: serial("id").primaryKey(),
+    engagementId: integer("engagement_id")
+      .notNull()
+      .references(() => engagements.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    name: text("name").notNull(),
+    role: text("role").default("participant"), // 'participant', 'observer', 'stakeholder'
+    status: text("status").default("pending"), // 'pending', 'accepted', 'declined', 'expired'
+    invitationToken: text("invitation_token").notNull().unique(),
+    invitedBy: integer("invited_by")
+      .notNull()
+      .references(() => users.id),
+    invitedAt: timestamp("invited_at").defaultNow(),
+    acceptedAt: timestamp("accepted_at"),
+    expiresAt: timestamp("expires_at").notNull(),
+    message: text("message"), // Optional personal message
+    createdAt: timestamp("created_at").defaultNow(),
+    updatedAt: timestamp("updated_at"),
+  },
+  (table) => {
+    return {
+      uniqueEngagementEmail: uniqueIndex("unique_engagement_email").on(
+        table.engagementId,
+        table.email,
+      ),
+    };
+  },
+);
+
 // Engagement Invoices and Financial Tracking
 export const engagementInvoices = pgTable("engagement_invoices", {
   id: serial("id").primaryKey(),
@@ -2483,6 +2516,7 @@ export type ClientCompany = typeof clientCompanies.$inferSelect;
 export type Engagement = typeof engagements.$inferSelect;
 export type EngagementCoach = typeof engagementCoaches.$inferSelect;
 export type EngagementCoachee = typeof engagementCoachees.$inferSelect;
+export type EngagementInvitation = typeof engagementInvitations.$inferSelect;
 export type EngagementInvoice = typeof engagementInvoices.$inferSelect;
 
 // =====================
@@ -3329,6 +3363,24 @@ export type InsertEngagementCoachee = z.infer<
 export type InsertEngagementInvoice = z.infer<
   typeof insertEngagementInvoiceSchema
 >;
+
+// Engagement Invitation Schema
+export const insertEngagementInvitationSchema = createInsertSchema(engagementInvitations).extend({
+  engagementId: z.number(),
+  email: z.string().email("Valid email is required"),
+  name: z.string().min(1, "Name is required"),
+  role: z.enum(["participant", "observer", "stakeholder"]).default("participant"),
+  message: z.string().optional(),
+}).omit({ 
+  id: true, 
+  status: true, 
+  invitationToken: true, 
+  acceptedAt: true, 
+  createdAt: true, 
+  updatedAt: true 
+});
+
+export type InsertEngagementInvitation = z.infer<typeof insertEngagementInvitationSchema>;
 
 export const insertHrmsProfileSchema = createInsertSchema(hrmsProfiles);
 export const insertTmsProfileSchema = createInsertSchema(tmsProfiles);
