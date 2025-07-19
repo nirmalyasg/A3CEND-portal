@@ -28,7 +28,10 @@ import {
   Plus,
   Home,
   Settings,
-  Briefcase
+  Briefcase,
+  BookOpen,
+  FileText,
+  Award
 } from "lucide-react";
 import { useLocation } from "wouter";
 import { useEffect as useReactEffect } from "react";
@@ -41,6 +44,9 @@ import EngagementsOnly from "@/components/engagement/engagements-only";
 import ClientsOnly from "@/components/engagement/clients-only";
 import InvoicesOnly from "@/components/engagement/invoices-only";
 import CoacheesManagement from "@/components/coaching-company/coachees-management";
+import LearningPathsManagement from "@/components/coaching-company/learning-paths-management";
+import ContentLibrary from "@/components/coaching-company/content-library";
+import AssessmentsLibrary from "@/components/coaching-company/assessments-library";
 
 const inviteSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -127,6 +133,7 @@ export default function CoachingCompanyDashboard() {
       'overview': 'overview',
       'coaches': 'coaches', 
       'engagements': 'engagements',
+      'learning': 'learning-paths',
     };
     
     const targetTab = sectionToTabMap[sectionId];
@@ -228,6 +235,43 @@ export default function CoachingCompanyDashboard() {
           label: "Invoices",
           icon: Settings,
           active: activeTab === "invoices",
+        },
+      ],
+    },
+    {
+      id: "learning",
+      label: "Learning Management",
+      icon: BookOpen,
+      items: [
+        {
+          to: "/coaching-company/dashboard?tab=learning-paths",
+          onClick: (e: any) => {
+            e?.preventDefault();
+            handleTabChange("learning-paths");
+          },
+          label: "Learning Paths",
+          icon: BookOpen,
+          active: activeTab === "learning-paths",
+        },
+        {
+          to: "/coaching-company/dashboard?tab=content",
+          onClick: (e: any) => {
+            e?.preventDefault();
+            handleTabChange("content");
+          },
+          label: "Content Library",
+          icon: FileText,
+          active: activeTab === "content",
+        },
+        {
+          to: "/coaching-company/dashboard?tab=assessments",
+          onClick: (e: any) => {
+            e?.preventDefault();
+            handleTabChange("assessments");
+          },
+          label: "Assessments",
+          icon: Award,
+          active: activeTab === "assessments",
         },
       ],
     },
@@ -705,6 +749,12 @@ export default function CoachingCompanyDashboard() {
 
   const renderInvoicesTab = () => <InvoicesOnly />;
 
+  const renderLearningPathsTab = () => <LearningPathsManagement />;
+
+  const renderContentTab = () => <ContentLibrary />;
+
+  const renderAssessmentsTab = () => <AssessmentsLibrary />;
+
   const renderTabContent = () => {
     console.log('renderTabContent called with activeTab:', activeTab);
     switch (activeTab) {
@@ -726,6 +776,15 @@ export default function CoachingCompanyDashboard() {
       case 'invoices':
         console.log('Rendering invoices tab');
         return renderInvoicesTab();
+      case 'learning-paths':
+        console.log('Rendering learning paths tab');
+        return renderLearningPathsTab();
+      case 'content':
+        console.log('Rendering content tab');
+        return renderContentTab();
+      case 'assessments':
+        console.log('Rendering assessments tab');
+        return renderAssessmentsTab();
       default:
         console.log('Rendering default overview tab');
         return renderOverviewTab();
@@ -743,6 +802,10 @@ export default function CoachingCompanyDashboard() {
       case 'clients':
       case 'invoices':
         return 'engagements';
+      case 'learning-paths':
+      case 'content':
+      case 'assessments':
+        return 'learning';
       default:
         return 'overview';
     }

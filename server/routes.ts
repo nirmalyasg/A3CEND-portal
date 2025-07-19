@@ -1181,11 +1181,11 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      // If admin or coach, return all courses
-      if (req.user?.isAdmin || req.user?.userType === "coach") {
+      // If admin, coach, or coaching company, return all courses
+      if (req.user?.isAdmin || req.user?.userType === "coach" || req.user?.userType === "coaching_company") {
         const courses = await storage.getAllCourses();
         console.log(
-          `${req.user?.isAdmin ? "Admin" : "Coach"} courses retrieved:`,
+          `${req.user?.isAdmin ? "Admin" : req.user?.userType} courses retrieved:`,
           courses?.length,
         );
         return res.json({
@@ -1632,11 +1632,11 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      // If admin or coach, return all webinars
-      if (req.user?.isAdmin || req.user?.userType === "coach") {
+      // If admin, coach, or coaching company, return all webinars
+      if (req.user?.isAdmin || req.user?.userType === "coach" || req.user?.userType === "coaching_company") {
         const webinars = await storage.getAllWebinars();
         console.log(
-          `${req.user?.isAdmin ? "Admin" : "Coach"} webinars retrieved:`,
+          `${req.user?.isAdmin ? "Admin" : req.user?.userType} webinars retrieved:`,
           webinars?.length,
         );
         return res.json({
@@ -2227,8 +2227,8 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      // If admin, return all assessments
-      if (authInfo?.isAdmin || authInfo?.userType === "coach") {
+      // If admin, coach, or coaching company, return all assessments
+      if (authInfo?.isAdmin || authInfo?.userType === "coach" || authInfo?.userType === "coaching_company") {
         const assessments = await storage.getAllAssessments();
         return res.json({
           success: true,

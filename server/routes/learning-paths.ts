@@ -30,8 +30,8 @@ router.get("/", async (req, res) => {
       return res.status(401).json({ message: "Authentication required" });
     }
 
-    // If admin, return all paths
-    if (req.user.isAdmin || req.user?.userType === "coach") {
+    // If admin, coach, or coaching company, return all paths
+    if (req.user.isAdmin || req.user?.userType === "coach" || req.user?.userType === "coaching_company") {
       const learningPaths = await storage.getAllLearningPaths();
       return res.json(learningPaths);
     }
@@ -164,11 +164,11 @@ router.get("/:id", async (req, res) => {
   }
 });
 
-// Create a new learning path (admin only)
+// Create a new learning path (admin or coaching company)
 router.post("/", async (req, res) => {
   try {
-    if (!req.user?.isAdmin) {
-      return res.status(403).json({ message: "Admin access required" });
+    if (!req.user?.isAdmin && req.user?.userType !== "coaching_company") {
+      return res.status(403).json({ message: "Admin or coaching company access required" });
     }
 
     const data = req.body;

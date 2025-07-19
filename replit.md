@@ -98,6 +98,16 @@ The system follows a modern full-stack JavaScript architecture with:
 
 ## Changelog
 
+- July 19, 2025. Successfully implemented learning paths management for coaching companies
+  - Added comprehensive learning paths functionality to coaching company dashboard
+  - Created LearningPathsManagement component with ability to create, view, and manage learning paths
+  - Added ContentLibrary component for browsing available courses, webinars, and e-learning content
+  - Added AssessmentsLibrary component for viewing and selecting available assessments
+  - Updated backend permissions to allow coaching companies to access and create learning paths
+  - Modified API routes (/api/courses, /api/webinars, /api/assessments, /api/learning-paths) to include coaching company permissions
+  - Coaching companies can now create learning paths and add existing content/assessments as components (cannot create new content/assessments)
+  - Added new "Learning Management" section to coaching company navigation with Learning Paths, Content Library, and Assessments tabs
+  - Coaching companies now have read access to all content and assessments, and write access to learning paths
 - July 19, 2025. Successfully fixed coaching company navigation system and enhanced coach management functionality
   - Fixed critical secondary sidebar disappearing issue when clicking primary navigation items
   - Enhanced ModernDashboardLayout section mapping to properly handle coaching company tabs
