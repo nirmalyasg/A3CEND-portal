@@ -272,11 +272,20 @@ export default function ContentLibrary() {
   }
 
   if (hasError) {
+    console.error('Content Library Errors:', {
+      coursesError,
+      webinarsError,
+      elearningError
+    });
     return (
       <div className="text-center py-8">
         <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
         <h3 className="text-lg font-semibold text-red-600 mb-2">Error Loading Content</h3>
-        <p className="text-gray-600">Please try again later.</p>
+        <p className="text-gray-600">
+          {coursesError && <div>Courses: {coursesError.message}</div>}
+          {webinarsError && <div>Webinars: {webinarsError.message}</div>}
+          {elearningError && <div>E-learning: {elearningError.message}</div>}
+        </p>
       </div>
     );
   }
