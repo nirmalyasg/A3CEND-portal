@@ -67,6 +67,7 @@ import {
   ChevronRight,
   Info,
   Plus,
+  ClipboardList,
 } from "lucide-react";
 import { Loader2, X } from "lucide-react";
 import { useForm } from "react-hook-form";
