@@ -268,12 +268,23 @@ router.get("/engagements", requireAuth, async (req, res) => {
     } else if (clientCompanyId) {
       engagements = await storage.getEngagementsByClientCompany(parseInt(clientCompanyId as string));
     } else {
-      // Return all engagements or engagements for the current coach
-      const currentCoach = await storage.getCoachByUserId(req.user.id);
-      if (currentCoach) {
-        engagements = await storage.getEngagementsByCoach(currentCoach.id);
+      // Check if user is a coaching company
+      if (req.user.userType === 'coaching_company') {
+        // Get all engagements for this coaching company
+        const coachingCompany = await storage.getCoachingCompanyByUserId(req.user.id);
+        if (coachingCompany) {
+          engagements = await storage.getEngagementsByCoachingCompany(coachingCompany.id);
+        } else {
+          engagements = [];
+        }
       } else {
-        engagements = [];
+        // Return engagements for the current coach
+        const currentCoach = await storage.getCoachByUserId(req.user.id);
+        if (currentCoach) {
+          engagements = await storage.getEngagementsByCoach(currentCoach.id);
+        } else {
+          engagements = [];
+        }
       }
     }
     

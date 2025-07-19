@@ -46,12 +46,20 @@ const engagementWizardSchema = z.object({
   coachIds: z.array(z.number()).min(1, "At least one coach must be selected"),
   leadCoachId: z.number(),
   
-  // Step 4: Timeline and Pricing
+  // Step 4: Participants/Learners
+  participants: z.array(z.object({
+    userId: z.number(),
+    name: z.string(),
+    email: z.string(),
+    role: z.enum(["participant", "observer", "stakeholder"]).default("participant"),
+  })).default([]),
+  
+  // Step 5: Timeline and Pricing
   startDate: z.string(),
   endDate: z.string().optional(),
   status: z.enum(["active", "completed", "paused", "cancelled"]).default("active"),
   
-  // Step 5: Contract Details
+  // Step 6: Contract Details
   rateStructure: z.object({
     hourlyRate: z.number().optional(),
     sessionRate: z.number().optional(),
@@ -109,8 +117,9 @@ export default function CoachingCompanyEngagementWizard({
   const [selectedCoaches, setSelectedCoaches] = useState<number[]>([]);
   const [leadCoach, setLeadCoach] = useState<number | null>(null);
   const [showCompanyForm, setShowCompanyForm] = useState(false);
+  const [newParticipantEmail, setNewParticipantEmail] = useState('');
 
-  const totalSteps = 5;
+  const totalSteps = 6;
 
   const form = useForm<EngagementWizardData>({
     resolver: zodResolver(engagementWizardSchema),
@@ -119,6 +128,7 @@ export default function CoachingCompanyEngagementWizard({
       type: "individual",
       status: "active",
       coachIds: [],
+      participants: [],
       contractDetails: {
         totalSessions: 1,
         sessionDuration: 60,
@@ -228,6 +238,68 @@ export default function CoachingCompanyEngagementWizard({
     form.setValue('leadCoachId', coachId);
   };
 
+  // Participant management functions
+  const handleAddParticipant = async () => {
+    if (!newParticipantEmail.trim()) return;
+    
+    try {
+      // Try to find existing user by email
+      const response = await apiRequest('/api/engagement/users/by-email', {
+        method: 'POST',
+        body: { email: newParticipantEmail }
+      });
+      
+      const currentParticipants = form.watch('participants') || [];
+      const existingParticipant = currentParticipants.find(p => p.email === newParticipantEmail);
+      
+      if (existingParticipant) {
+        toast({ title: 'Participant already added', variant: 'destructive' });
+        return;
+      }
+      
+      const newParticipant = {
+        userId: response.data.id,
+        name: response.data.displayName || response.data.email,
+        email: response.data.email,
+        role: 'participant' as const
+      };
+      
+      form.setValue('participants', [...currentParticipants, newParticipant]);
+      setNewParticipantEmail('');
+      
+    } catch (error) {
+      // User not found, show option to create
+      toast({ 
+        title: 'User not found', 
+        description: 'Creating new user with this email',
+        variant: 'default'
+      });
+      
+      const currentParticipants = form.watch('participants') || [];
+      const newParticipant = {
+        userId: 0, // Will be created later
+        name: newParticipantEmail.split('@')[0],
+        email: newParticipantEmail,
+        role: 'participant' as const
+      };
+      
+      form.setValue('participants', [...currentParticipants, newParticipant]);
+      setNewParticipantEmail('');
+    }
+  };
+
+  const handleParticipantRoleChange = (index: number, role: string) => {
+    const participants = form.watch('participants') || [];
+    participants[index].role = role as 'participant' | 'observer' | 'stakeholder';
+    form.setValue('participants', participants);
+  };
+
+  const handleRemoveParticipant = (index: number) => {
+    const participants = form.watch('participants') || [];
+    participants.splice(index, 1);
+    form.setValue('participants', participants);
+  };
+
   const onSubmit = (data: EngagementWizardData) => {
     createEngagementMutation.mutate(data);
   };
@@ -237,8 +309,9 @@ export default function CoachingCompanyEngagementWizard({
       case 1: return "Basic Information";
       case 2: return "Select Client";
       case 3: return "Assign Coaches";
-      case 4: return "Timeline & Pricing";
-      case 5: return "Review & Create";
+      case 4: return "Add Participants";
+      case 5: return "Timeline & Pricing";
+      case 6: return "Review & Create";
       default: return "";
     }
   };
@@ -255,8 +328,10 @@ export default function CoachingCompanyEngagementWizard({
       case 3:
         return selectedCoaches.length > 0 && leadCoach;
       case 4:
-        return form.watch('startDate');
+        return true; // Participants step is optional
       case 5:
+        return form.watch('startDate');
+      case 6:
         return true;
       default:
         return false;
@@ -518,6 +593,77 @@ export default function CoachingCompanyEngagementWizard({
 
       case 4:
         return (
+          <div className="space-y-6">
+            <div>
+              <h3 className="text-lg font-semibold mb-2">Add Participants/Learners</h3>
+              <p className="text-sm text-muted-foreground mb-4">
+                Add the participants who will be involved in this engagement.
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              <div className="flex gap-2">
+                <Input
+                  placeholder="Enter email address to add participant"
+                  value={newParticipantEmail}
+                  onChange={(e) => setNewParticipantEmail(e.target.value)}
+                />
+                <Button
+                  type="button"
+                  onClick={handleAddParticipant}
+                  disabled={!newParticipantEmail.trim()}
+                >
+                  <UserPlus className="h-4 w-4 mr-2" />
+                  Add
+                </Button>
+              </div>
+
+              {form.watch('participants')?.length > 0 && (
+                <div className="space-y-2">
+                  <h4 className="font-semibold">Participants ({form.watch('participants')?.length})</h4>
+                  {form.watch('participants')?.map((participant, index) => (
+                    <Card key={index}>
+                      <CardContent className="p-3">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="font-medium">{participant.name}</p>
+                            <p className="text-sm text-muted-foreground">{participant.email}</p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Select
+                              value={participant.role}
+                              onValueChange={(value) => handleParticipantRoleChange(index, value)}
+                            >
+                              <SelectTrigger className="w-32">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="participant">Participant</SelectItem>
+                                <SelectItem value="observer">Observer</SelectItem>
+                                <SelectItem value="stakeholder">Stakeholder</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleRemoveParticipant(index)}
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+
+      case 5:
+        return (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <FormField
@@ -661,7 +807,7 @@ export default function CoachingCompanyEngagementWizard({
           </div>
         );
 
-      case 5:
+      case 6:
         return (
           <div className="space-y-6">
             <h3 className="text-lg font-semibold">Review Engagement Details</h3>
