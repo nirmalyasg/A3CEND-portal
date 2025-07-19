@@ -73,6 +73,8 @@ import {
   AssessmentResponse,
   assessmentReports,
   AssessmentReport,
+  noteTemplates,
+  engagementNoteTemplates,
   courseEnrollments,
   webinarEnrollments,
   coachLearnerAssignments,
@@ -12011,7 +12013,15 @@ Format your response as a structured JSON with the following fields:
 
   async getCoachingCompanyNoteTemplates(companyId: number): Promise<any[]> {
     try {
-      const templates = await db
+      // Get existing templates from note_templates table
+      const existingTemplates = await db
+        .select()
+        .from(noteTemplates)
+        .where(eq(noteTemplates.isActive, true))
+        .orderBy(desc(noteTemplates.createdAt));
+
+      // Get company-specific templates from engagement_note_templates
+      const companyTemplates = await db
         .select()
         .from(engagementNoteTemplates)
         .where(
@@ -12022,14 +12032,29 @@ Format your response as a structured JSON with the following fields:
         )
         .orderBy(desc(engagementNoteTemplates.createdAt));
 
-      return templates.map(template => ({
-        id: template.id,
-        name: template.title,
-        description: template.description,
-        sections: template.content?.sections || [],
-        isActive: template.isActive,
-        createdAt: template.createdAt,
-      }));
+      // Combine both and map to consistent format
+      const allTemplates = [
+        ...existingTemplates.map(template => ({
+          id: template.id,
+          name: template.title,
+          description: template.description,
+          sections: template.content?.sections || [],
+          isActive: template.isActive,
+          createdAt: template.createdAt,
+          source: 'system'
+        })),
+        ...companyTemplates.map(template => ({
+          id: template.id,
+          name: template.title,
+          description: template.description,
+          sections: template.content?.sections || [],
+          isActive: template.isActive,
+          createdAt: template.createdAt,
+          source: 'company'
+        }))
+      ];
+
+      return allTemplates.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     } catch (error) {
       console.error("Error fetching coaching company note templates:", error);
       return [];
@@ -12038,8 +12063,9 @@ Format your response as a structured JSON with the following fields:
 
   async createNoteTemplate(templateData: any): Promise<any> {
     try {
+      // Save new templates to the standard note_templates table
       const [created] = await db
-        .insert(engagementNoteTemplates)
+        .insert(noteTemplates)
         .values({
           title: templateData.title,
           description: templateData.description,
@@ -12060,6 +12086,7 @@ Format your response as a structured JSON with the following fields:
         sections: created.content?.sections || [],
         isActive: created.isActive,
         createdAt: created.createdAt,
+        source: 'company'
       };
     } catch (error) {
       console.error("Error creating note template:", error);

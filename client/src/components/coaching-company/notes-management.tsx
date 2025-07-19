@@ -434,9 +434,16 @@ const CoachingCompanyNotesManagement: React.FC<CoachingCompanyNotesManagementPro
                       <CardHeader>
                         <CardTitle className="flex items-center justify-between">
                           {template.name}
-                          <Badge variant={template.isActive ? "default" : "secondary"}>
-                            {template.isActive ? "Active" : "Inactive"}
-                          </Badge>
+                          <div className="flex gap-2">
+                            {template.source && (
+                              <Badge variant={template.source === 'system' ? "outline" : "default"} className="text-xs">
+                                {template.source === 'system' ? 'System' : 'Custom'}
+                              </Badge>
+                            )}
+                            <Badge variant={template.isActive ? "default" : "secondary"}>
+                              {template.isActive ? "Active" : "Inactive"}
+                            </Badge>
+                          </div>
                         </CardTitle>
                         <CardDescription>{template.description}</CardDescription>
                       </CardHeader>
