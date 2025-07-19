@@ -108,6 +108,8 @@ The system follows a modern full-stack JavaScript architecture with:
   - Fixed "detail pages only opening once" issue caused by navigation library mismatch
   - Coaching companies can now properly navigate to and view all content detail pages via direct URLs like /courses/{id}, /webinars/{id}, /assessments/{id}, /learning-paths/{id}
   - Resolved layout inconsistency where detail pages looked different from main dashboard pages
+  - Fixed sidebar navigation consistency by ensuring Learning Management section remains active and visible on all detail pages
+  - Added proper navigation state management to prevent sidebar sections from changing when viewing specific items
 - July 19, 2025. Successfully implemented learning paths management for coaching companies with complete navigation functionality
   - Added comprehensive learning paths functionality to coaching company dashboard
   - Created LearningPathsManagement component with ability to create, view, and manage learning paths

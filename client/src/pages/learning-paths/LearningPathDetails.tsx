@@ -32,10 +32,11 @@ export default function LearningPathDetails() {
   const isCoachingCompany = user?.userType === "coaching_company";
 
   // Create simple navigation for coaching companies
-  const createCoachingCompanyBasicNav = () => [{
+  const createCoachingCompanyNav = () => [{
     id: "learning",
     label: "Learning Management",
     icon: BookOpen,
+    active: true,
     items: [
       {
         to: "/coaching-company/dashboard?tab=learning-paths",
@@ -61,7 +62,7 @@ export default function LearningPathDetails() {
     ],
   }];
 
-  const navSections = isCoachingCompany ? createCoachingCompanyBasicNav() : undefined;
+  const navSections = isCoachingCompany ? createCoachingCompanyNav() : undefined;
 
   const { data: pathData, isLoading } = useQuery({
     queryKey: [`/api/learning-paths/${pathId}`],

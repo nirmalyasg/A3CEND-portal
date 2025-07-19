@@ -386,11 +386,12 @@ export default function WebinarDetailsPage() {
   const isCoach = user?.userType === "coach";
   const isCoachingCompany = user?.userType === "coaching_company";
 
-  // Create simple navigation for coaching companies
-  const createCoachingCompanyBasicNav = () => [{
+  // Create navigation for coaching companies that maintains Learning Management section
+  const createCoachingCompanyNav = () => [{
     id: "learning",
     label: "Learning Management",
     icon: Video,
+    active: true,
     items: [
       {
         to: "/coaching-company/dashboard?tab=learning-paths",
@@ -416,7 +417,7 @@ export default function WebinarDetailsPage() {
     ],
   }];
 
-  const navSections = isCoachingCompany ? createCoachingCompanyBasicNav() : undefined;
+  const navSections = isCoachingCompany ? createCoachingCompanyNav() : undefined;
 
   if (webinarLoading || skillsLoading) {
     return (

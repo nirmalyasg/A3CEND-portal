@@ -260,25 +260,26 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
   const isCoach = user?.userType === "coach";
   const isCoachingCompany = user?.userType === "coaching_company";
 
-  // Create simple navigation for coaching companies
-  const createCoachingCompanyBasicNav = () => [{
+  // Create navigation for coaching companies that maintains Learning Management section
+  const createCoachingCompanyNav = () => [{
     id: "learning",
     label: "Learning Management",
     icon: BookOpen,
+    active: true,
     items: [
       {
         to: "/coaching-company/dashboard?tab=learning-paths",
         onClick: () => navigate("/coaching-company/dashboard?tab=learning-paths"),
         label: "Learning Paths",
         icon: BookOpen,
-        active: true,
+        active: false,
       },
       {
         to: "/coaching-company/dashboard?tab=content-library",
         onClick: () => navigate("/coaching-company/dashboard?tab=content-library"),
         label: "Content Library",
         icon: BookOpen,
-        active: false,
+        active: true,
       },
       {
         to: "/coaching-company/dashboard?tab=assessments-library",
@@ -290,16 +291,16 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
     ],
   }];
 
-const navSactions =
+const navSections =
   isCoach
       ? createCoachNavSections("assessments", handleTabChange)
       : isCoachingCompany
-      ? createCoachingCompanyBasicNav()
+      ? createCoachingCompanyNav()
       : undefined;
   // Loading states
   if (isLoadingCourse) {
     return (
-      <ModernDashboardLayout navSections={navSactions}>
+      <ModernDashboardLayout navSections={navSections}>
         <div className="flex justify-center items-center min-h-[50vh]">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
@@ -309,7 +310,7 @@ const navSactions =
 
   if (!course) {
     return (
-      <ModernDashboardLayout navSections={navSactions}>
+      <ModernDashboardLayout navSections={navSections}>
         <div className="p-6">
           <Button
             variant="ghost"
@@ -331,7 +332,7 @@ const navSactions =
   const courseSkills =
     skills?.filter((skill) => course.skillIds?.includes(skill.id)) || [];
   return (
-    <ModernDashboardLayout courseId={courseId} navSections={navSactions}>
+    <ModernDashboardLayout courseId={courseId} navSections={navSections}>
       <div className="p-6">
         {/* Breadcrumb Navigation */}
         {!isCoach && (

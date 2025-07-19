@@ -131,11 +131,12 @@ export default function AssessmentDetailsPage() {
   const isCoach = user?.userType === "coach";
   const isCoachingCompany = user?.userType === "coaching_company";
 
-  // Create simple navigation for coaching companies
-  const createCoachingCompanyBasicNav = () => [{
+  // Create navigation for coaching companies that maintains Learning Management section
+  const createCoachingCompanyNav = () => [{
     id: "learning",
     label: "Learning Management",
     icon: ClipboardList,
+    active: true,
     items: [
       {
         to: "/coaching-company/dashboard?tab=learning-paths",
@@ -169,7 +170,7 @@ export default function AssessmentDetailsPage() {
     isCoach
       ? createCoachNavSections("assessments", handleTabChange)
       : isCoachingCompany
-      ? createCoachingCompanyBasicNav()
+      ? createCoachingCompanyNav()
       : undefined;
 
   const [editDialogOpen, setEditDialogOpen] = useState(false);
