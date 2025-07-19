@@ -98,6 +98,15 @@ The system follows a modern full-stack JavaScript architecture with:
 
 ## Changelog
 
+- July 19, 2025. Successfully fixed coaching company navigation system and enhanced coach management functionality
+  - Fixed critical secondary sidebar disappearing issue when clicking primary navigation items
+  - Enhanced ModernDashboardLayout section mapping to properly handle coaching company tabs
+  - Updated coach management with "Assign to Engagement" functionality and expertise area badges
+  - Improved coach cards with detailed information display and action buttons
+  - Fixed navigation path handling for coaching company dashboard routes
+  - Coaching companies now have full access to coach management (view, invite, assign) and coachee management
+  - Secondary sidebar remains visible and functional when switching between navigation sections
+  - All coaching company management features are now accessible: coaches, invitations, coachees, engagements, clients, invoices
 - July 18, 2025. Successfully implemented coaching company coachee management capabilities
   - Added coachee management tab to coaching company dashboard navigation
   - Created comprehensive CoacheesManagement component with full CRUD operations
