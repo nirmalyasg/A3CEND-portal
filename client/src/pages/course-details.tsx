@@ -257,9 +257,43 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
     navigate(`/coach-dashboard?tab=${tab}`);
   };
   const isCoach = user?.userType === "coach";
+  const isCoachingCompany = user?.userType === "coaching_company";
+
+  // Create simple navigation for coaching companies
+  const createCoachingCompanyBasicNav = () => [{
+    id: "learning",
+    label: "Learning Management",
+    icon: BookOpen,
+    items: [
+      {
+        to: "/coaching-company/dashboard?tab=learning-paths",
+        onClick: () => navigate("/coaching-company/dashboard?tab=learning-paths"),
+        label: "Learning Paths",
+        icon: BookOpen,
+        active: true,
+      },
+      {
+        to: "/coaching-company/dashboard?tab=content-library",
+        onClick: () => navigate("/coaching-company/dashboard?tab=content-library"),
+        label: "Content Library",
+        icon: BookOpen,
+        active: false,
+      },
+      {
+        to: "/coaching-company/dashboard?tab=assessments-library",
+        onClick: () => navigate("/coaching-company/dashboard?tab=assessments-library"),
+        label: "Assessments",
+        icon: ClipboardList,
+        active: false,
+      },
+    ],
+  }];
+
 const navSactions =
   isCoach
       ? createCoachNavSections("assessments", handleTabChange)
+      : isCoachingCompany
+      ? createCoachingCompanyBasicNav()
       : undefined;
   // Loading states
   if (isLoadingCourse) {
