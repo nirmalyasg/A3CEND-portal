@@ -774,10 +774,13 @@ export default function ModernDashboardLayout({
         return "notes";
       }
       if (tabParam === 'coaches' || tabParam === 'invitations') {
-        return "coaches";
+        return "coaching";
+      }
+      if (tabParam === 'coachees') {
+        return "coaching";
       }
       if (tabParam === 'overview') {
-        return "overview";
+        return "dashboard";
       }
       return tabParam;
     }

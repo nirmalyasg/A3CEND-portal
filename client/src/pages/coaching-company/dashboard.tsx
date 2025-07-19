@@ -68,27 +68,30 @@ export default function CoachingCompanyDashboard() {
   
   // Update active tab when URL changes
   useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search);
+    const urlParams = new URLSearchParams(location.search || window.location.search);
     const currentTab = urlParams.get('tab');
-    console.log('useEffect running - URL params:', urlParams.toString());
+    console.log('useEffect running - Location search:', location.search);
     console.log('useEffect running - Current tab from URL:', currentTab);
     console.log('useEffect running - Full window.location.href:', window.location.href);
-    if (currentTab) {
-      console.log('useEffect - Setting activeTab to:', currentTab);
-      setActiveTab(currentTab);
-    } else {
-      console.log('useEffect - No tab in URL, setting to overview');
-      setActiveTab('overview');
+    
+    const newTab = currentTab || 'overview';
+    if (newTab !== activeTab) {
+      console.log('useEffect - Setting activeTab to:', newTab);
+      setActiveTab(newTab);
     }
-  }, [location]); // Add location dependency to listen for URL changes
+  }, [location.search, location.pathname]); // Listen for search and pathname changes
 
   // Handle tab change function
   const handleTabChange = useCallback((tab: string) => {
     console.log('handleTabChange called with tab:', tab);
     console.log('Current activeTab before change:', activeTab);
     console.log('Current location:', location);
+    
+    // Update the URL first, then set the state
+    const newUrl = `/coaching-company/dashboard?tab=${tab}`;
+    navigate(newUrl);
     setActiveTab(tab);
-    navigate(`/coaching-company/dashboard?tab=${tab}`);
+    
     console.log('Navigation completed for tab:', tab);
   }, [navigate, location, activeTab]);
 
@@ -97,7 +100,7 @@ export default function CoachingCompanyDashboard() {
     console.log('Creating navigation sections with activeTab:', activeTab);
     return [
     {
-      id: "overview",
+      id: "dashboard",
       label: "Dashboard",
       icon: Home,
       items: [
@@ -114,8 +117,8 @@ export default function CoachingCompanyDashboard() {
       ],
     },
     {
-      id: "coaches",
-      label: "Coaches",
+      id: "coaching",
+      label: "Coaching",
       icon: Users,
       items: [
         {
@@ -138,13 +141,6 @@ export default function CoachingCompanyDashboard() {
           icon: Mail,
           active: activeTab === "invitations",
         },
-      ],
-    },
-    {
-      id: "coachees",
-      label: "Coachees",
-      icon: UserPlus,
-      items: [
         {
           to: "/coaching-company/dashboard?tab=coachees",
           onClick: (e: any) => {
@@ -676,26 +672,20 @@ export default function CoachingCompanyDashboard() {
     switch (activeTab) {
       case 'coaches':
       case 'invitations':
-        return 'coaches';
       case 'coachees':
-        return 'coachees';
+        return 'coaching';
       case 'engagements':
       case 'clients':
       case 'invoices':
         return 'engagements';
       default:
-        return 'overview';
+        return 'dashboard';
     }
   };
-
-  // Calculate active section directly from activeTab
-  const currentActiveSection = getActiveSection();
 
   return (
     <ModernDashboardLayout
       navSections={coachingCompanyNavSections}
-      initialActiveSection={currentActiveSection}
-      key={currentActiveSection} // Force re-render when section changes
     >
       <div className="container mx-auto p-4 md:p-6">
         {renderTabContent()}
