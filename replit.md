@@ -98,6 +98,14 @@ The system follows a modern full-stack JavaScript architecture with:
 
 ## Changelog
 
+- July 19, 2025. Successfully fixed broken engagement details page navigation buttons for coaching companies
+  - Fixed all action buttons in engagement details page to use coaching company dashboard routes instead of broken coach dashboard routes
+  - Updated "View Profile" and "View Sessions" buttons in coachee cards to navigate to /coaching-company/dashboard?tab=coachees and /coaching-company/dashboard?tab=sessions
+  - Fixed Quick Actions buttons: "Manage Sessions", "Session Notes", "View Invoices", "Analytics" to use coaching company dashboard tabs
+  - Updated "View Client Details" button to route to /coaching-company/dashboard?tab=clients
+  - Added missing navigation tabs (sessions, notes, analytics) to coaching company dashboard with placeholder content
+  - Coaching companies can now properly navigate from engagement details to relevant dashboard sections
+  - All button navigation now works correctly without causing routing errors or broken navigation
 - July 19, 2025. Successfully fixed critical detail page navigation issue for coaching companies
   - Fixed all detail pages (courses, webinars, assessments, learning paths) to use ModernDashboardLayout instead of DashboardLayout for consistent UI
   - Added coaching company navigation sections to all detail pages to prevent "URL changes but content doesn't load" issue

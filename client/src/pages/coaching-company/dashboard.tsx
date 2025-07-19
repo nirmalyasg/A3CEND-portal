@@ -257,6 +257,36 @@ export default function CoachingCompanyDashboard() {
           icon: Settings,
           active: activeTab === "invoices",
         },
+        {
+          to: "/coaching-company/dashboard?tab=sessions",
+          onClick: (e: any) => {
+            e?.preventDefault();
+            handleTabChange("sessions");
+          },
+          label: "Sessions",
+          icon: Calendar,
+          active: activeTab === "sessions",
+        },
+        {
+          to: "/coaching-company/dashboard?tab=notes",
+          onClick: (e: any) => {
+            e?.preventDefault();
+            handleTabChange("notes");
+          },
+          label: "Session Notes",
+          icon: FileText,
+          active: activeTab === "notes",
+        },
+        {
+          to: "/coaching-company/dashboard?tab=analytics",
+          onClick: (e: any) => {
+            e?.preventDefault();
+            handleTabChange("analytics");
+          },
+          label: "Analytics",
+          icon: Award,
+          active: activeTab === "analytics",
+        },
       ],
     },
     {
@@ -779,6 +809,54 @@ export default function CoachingCompanyDashboard() {
 
   const renderAssessmentsTab = () => <AssessmentsLibrary />;
 
+  const renderSessionsTab = () => (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Session Management</CardTitle>
+          <CardDescription>
+            Manage all coaching sessions across your engagements
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <p className="text-muted-foreground">Session management functionality will be implemented here.</p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+
+  const renderNotesTab = () => (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Session Notes</CardTitle>
+          <CardDescription>
+            View and manage session notes from all coaching sessions
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <p className="text-muted-foreground">Session notes functionality will be implemented here.</p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+
+  const renderAnalyticsTab = () => (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Analytics & Reports</CardTitle>
+          <CardDescription>
+            View engagement analytics and performance reports
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <p className="text-muted-foreground">Analytics functionality will be implemented here.</p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+
   const renderTabContent = () => {
     console.log('renderTabContent called with activeTab:', activeTab);
     switch (activeTab) {
@@ -812,6 +890,15 @@ export default function CoachingCompanyDashboard() {
       case 'assessments':
         console.log('Rendering assessments tab');
         return renderAssessmentsTab();
+      case 'sessions':
+        console.log('Rendering sessions tab');
+        return renderSessionsTab();
+      case 'notes':
+        console.log('Rendering notes tab');
+        return renderNotesTab();
+      case 'analytics':
+        console.log('Rendering analytics tab');
+        return renderAnalyticsTab();
       default:
         console.log('Rendering default overview tab');
         return renderOverviewTab();
@@ -828,6 +915,9 @@ export default function CoachingCompanyDashboard() {
       case 'engagements':
       case 'clients':
       case 'invoices':
+      case 'sessions':
+      case 'notes':
+      case 'analytics':
       case 'setup':
         return 'engagements';
       case 'learning-paths':

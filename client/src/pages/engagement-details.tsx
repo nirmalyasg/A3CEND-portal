@@ -929,10 +929,10 @@ export default function EngagementDetailsPage() {
                           </div>
                         </div>
                         <div className="flex gap-2 mt-3">
-                          <Button size="sm" variant="outline" onClick={() => navigate(`/coach-dashboard?tab=coachees&learner=${coachee.userId}`)}>
+                          <Button size="sm" variant="outline" onClick={() => navigate(`/coaching-company/dashboard?tab=coachees&learner=${coachee.userId}`)}>
                             View Profile
                           </Button>
-                          <Button size="sm" variant="outline" onClick={() => navigate(`/coach-dashboard?tab=sessions&coachee=${coachee.userId}`)}>
+                          <Button size="sm" variant="outline" onClick={() => navigate(`/coaching-company/dashboard?tab=sessions&coachee=${coachee.userId}`)}>
                             View Sessions
                           </Button>
                         </div>
@@ -952,7 +952,7 @@ export default function EngagementDetailsPage() {
                   <Clock className="h-5 w-5" />
                   Sessions ({sessions?.length || 0})
                 </CardTitle>
-                <Button size="sm" variant="outline" onClick={() => navigate(`/coach-dashboard?tab=sessions&engagement=${engagement.id}`)}>
+                <Button size="sm" variant="outline" onClick={() => navigate(`/coaching-company/dashboard?tab=sessions&engagement=${engagement.id}`)}>
                   Manage All Sessions
                 </Button>
               </div>
@@ -1124,7 +1124,7 @@ export default function EngagementDetailsPage() {
                 size="sm" 
                 variant="outline" 
                 className="w-full justify-start"
-                onClick={() => navigate(`/coach-dashboard?tab=sessions&engagement=${engagement.id}`)}
+                onClick={() => navigate(`/coaching-company/dashboard?tab=sessions&engagement=${engagement.id}`)}
               >
                 <Clock className="h-4 w-4 mr-2" />
                 Manage Sessions
@@ -1133,7 +1133,7 @@ export default function EngagementDetailsPage() {
                 size="sm" 
                 variant="outline" 
                 className="w-full justify-start"
-                onClick={() => navigate(`/coach-dashboard?tab=notes&engagement=${engagement.id}`)}
+                onClick={() => navigate(`/coaching-company/dashboard?tab=notes&engagement=${engagement.id}`)}
               >
                 <FileText className="h-4 w-4 mr-2" />
                 Session Notes
@@ -1142,7 +1142,7 @@ export default function EngagementDetailsPage() {
                 size="sm" 
                 variant="outline" 
                 className="w-full justify-start"
-                onClick={() => navigate(`/coach-dashboard?tab=invoices&engagement=${engagement.id}`)}
+                onClick={() => navigate(`/coaching-company/dashboard?tab=invoices&engagement=${engagement.id}`)}
               >
                 <DollarSign className="h-4 w-4 mr-2" />
                 View Invoices
@@ -1151,7 +1151,7 @@ export default function EngagementDetailsPage() {
                 size="sm" 
                 variant="outline" 
                 className="w-full justify-start"
-                onClick={() => navigate(`/coach-dashboard?tab=analytics&engagement=${engagement.id}`)}
+                onClick={() => navigate(`/coaching-company/dashboard?tab=analytics&engagement=${engagement.id}`)}
               >
                 <Activity className="h-4 w-4 mr-2" />
                 Analytics
@@ -1182,7 +1182,7 @@ export default function EngagementDetailsPage() {
                   variant="ghost"
                   size="sm"
                   className="w-full"
-                  onClick={() => navigate(`/client-details/${client.id}`)}
+                  onClick={() => navigate(`/coaching-company/dashboard?tab=clients&client=${client.id}`)}
                 >
                   View Client Details
                 </Button>
