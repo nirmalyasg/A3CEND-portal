@@ -11202,12 +11202,12 @@ Format your response as a structured JSON with the following fields:
   async getEngagementsByCoachingCompany(coachingCompanyId: number): Promise<Engagement[]> {
     try {
       // Get all coaches that belong to this coaching company
-      const companyCoaches = await db
+      const companyCoachesResult = await db
         .select({ coachId: companyCoaches.coachId })
         .from(companyCoaches)
         .where(eq(companyCoaches.companyId, coachingCompanyId));
       
-      const coachIds = companyCoaches.map(cc => cc.coachId);
+      const coachIds = companyCoachesResult.map(cc => cc.coachId);
       
       if (coachIds.length === 0) {
         return [];

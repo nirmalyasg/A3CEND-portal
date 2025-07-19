@@ -190,12 +190,17 @@ export default function CoachingCompanyEngagementWizard({
     },
     onSuccess: () => {
       toast({ title: "Success", description: "Engagement created successfully" });
+      // Invalidate engagements cache to refresh the list
+      queryClient.invalidateQueries({ queryKey: ['/api/engagement/engagements'] });
+      
       form.reset();
       setCurrentStep(1);
       setSelectedCoaches([]);
       setLeadCoach(null);
+      setNewParticipantEmail('');
+      
+      // Don't call onComplete here to prevent closing the dialog
       onSuccess?.();
-      onComplete?.();
     },
     onError: (error: any) => {
       toast({ title: "Error", description: error.message, variant: "destructive" });
