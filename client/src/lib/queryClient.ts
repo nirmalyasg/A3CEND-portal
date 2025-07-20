@@ -140,6 +140,17 @@ function provideDefaultResponse(endpoint: string): any {
     return { success: true, data: [] };
   }
 
+  // Check for courses and webinars to provide fallback
+  if (endpoint.includes('/api/courses')) {
+    console.warn(`Returning fallback empty courses array for ${endpoint}`);
+    return { success: true, data: [] };
+  }
+  
+  if (endpoint.includes('/api/webinars')) {
+    console.warn(`Returning fallback empty webinars array for ${endpoint}`);
+    return { success: true, data: [] };
+  }
+  
   // If no specific fallback is defined, throw the error
   throw new Error(`Failed to fetch data from ${endpoint}`);
 }
