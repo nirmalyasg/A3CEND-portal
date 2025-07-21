@@ -105,6 +105,7 @@ import { feedbackRouter } from "./routes/feedback";
 import engagementManagementRouter from "./routes/engagement-management";
 import coachingCompaniesRouter from "./routes/coaching-companies";
 import { coachingCompanyNotesRouter } from "./routes/coaching-company-notes";
+import { paymentGatewayRouter } from "./routes/payment-gateway"; // Payment gateway integration routes
 
 // Add testS3ContentAccess function
 async function testS3ContentAccess(
@@ -204,6 +205,7 @@ export function registerRoutes(app: Express): Server {
   app.use("/api/engagement", engagementManagementRouter); // Engagement management routes
   app.use("/api/coaching-companies", coachingCompaniesRouter); // Coaching companies routes
   app.use("/api/coaching-company", coachingCompanyNotesRouter); // Coaching company notes and analytics routes
+  app.use("/api/payment-gateway", paymentGatewayRouter); // Payment gateway integration routes
   app.use("/api/email", emailTestRouter); // Email testing routes
   app.use("/api/lominger", lomingerRouter); // Lominger competencies routes
   app.use("/api/goals", goalsRouter); // User goals routes

@@ -727,6 +727,260 @@ export const companyCoachInvites = pgTable("company_coach_invites", {
   acceptedAt: timestamp("accepted_at"),
 });
 
+// Payment Gateway Integrations for Coaches and Coaching Companies
+export const paymentGatewayAccounts = pgTable("payment_gateway_accounts", {
+  id: serial("id").primaryKey(),
+  // Can be linked to either coach or coaching company
+  coachId: integer("coach_id").references(() => coaches.id, {
+    onDelete: "cascade",
+  }),
+  coachingCompanyId: integer("coaching_company_id").references(() => coachingCompanies.id, {
+    onDelete: "cascade",
+  }),
+  provider: text("provider").notNull().$type<"stripe" | "razorpay">(),
+  accountStatus: text("account_status")
+    .notNull()
+    .default("pending")
+    .$type<"pending" | "active" | "suspended" | "restricted">(),
+  
+  // Stripe-specific fields
+  stripeAccountId: text("stripe_account_id"), // Stripe Connect account ID
+  stripePublishableKey: text("stripe_publishable_key"),
+  stripeWebhookSecret: text("stripe_webhook_secret"),
+  
+  // Razorpay-specific fields
+  razorpayAccountId: text("razorpay_account_id"),
+  razorpayKeyId: text("razorpay_key_id"),
+  razorpayKeySecret: text("razorpay_key_secret"),
+  razorpayWebhookSecret: text("razorpay_webhook_secret"),
+  
+  // Account configuration
+  configuration: jsonb("configuration").$type<{
+    currency: string;
+    country: string;
+    businessType: string;
+    paymentMethods: string[]; // ['card', 'bank_transfer', 'wallet', etc.]
+    webhookEvents: string[];
+    autoTransfer: boolean;
+    transferSchedule: "daily" | "weekly" | "monthly" | "manual";
+    feeStructure: {
+      platformFee: number; // percentage
+      processingFee: number; // percentage
+      fixedFee: number; // in cents
+    };
+  }>(),
+  
+  // Account verification and compliance
+  verification: jsonb("verification").$type<{
+    status: "unverified" | "pending" | "verified" | "rejected";
+    requiresAction: boolean;
+    verificationUrl?: string;
+    documentsRequired: string[];
+    documentsProvided: string[];
+    lastVerificationCheck: string;
+  }>(),
+  
+  // Business details for payment processing
+  businessDetails: jsonb("business_details").$type<{
+    legalEntityType: string;
+    businessName: string;
+    businessAddress: {
+      line1: string;
+      line2?: string;
+      city: string;
+      state: string;
+      postalCode: string;
+      country: string;
+    };
+    taxId?: string;
+    website?: string;
+    supportEmail: string;
+    supportPhone?: string;
+  }>(),
+  
+  isActive: boolean("is_active").notNull().default(true),
+  isPrimary: boolean("is_primary").notNull().default(false), // Primary payment method
+  lastSyncAt: timestamp("last_sync_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// Payment transactions linked to invoices
+export const paymentTransactions = pgTable("payment_transactions", {
+  id: serial("id").primaryKey(),
+  invoiceId: integer("invoice_id")
+    .notNull()
+    .references(() => engagementInvoices.id, { onDelete: "cascade" }),
+  paymentGatewayAccountId: integer("payment_gateway_account_id")
+    .notNull()
+    .references(() => paymentGatewayAccounts.id),
+  
+  // Transaction identifiers
+  transactionId: text("transaction_id").notNull().unique(), // Gateway transaction ID
+  paymentIntentId: text("payment_intent_id"), // Stripe Payment Intent or Razorpay Payment ID
+  paymentMethodId: text("payment_method_id"), // Payment method used
+  
+  // Transaction details
+  amount: integer("amount").notNull(), // Amount in smallest currency unit (cents)
+  currency: text("currency").notNull().default("USD"),
+  status: text("status")
+    .notNull()
+    .default("pending")
+    .$type<"pending" | "processing" | "succeeded" | "failed" | "canceled" | "refunded" | "partially_refunded">(),
+  
+  // Payment method details
+  paymentMethod: jsonb("payment_method").$type<{
+    type: "card" | "bank_transfer" | "wallet" | "upi" | "netbanking";
+    details: {
+      last4?: string;
+      brand?: string;
+      bankName?: string;
+      walletProvider?: string;
+    };
+  }>(),
+  
+  // Customer information
+  customerDetails: jsonb("customer_details").$type<{
+    name: string;
+    email: string;
+    phone?: string;
+    address?: {
+      line1: string;
+      line2?: string;
+      city: string;
+      state: string;
+      postalCode: string;
+      country: string;
+    };
+  }>(),
+  
+  // Fees and settlements
+  fees: jsonb("fees").$type<{
+    platformFee: number;
+    processingFee: number;
+    gatewayFee: number;
+    totalFees: number;
+    netAmount: number; // Amount after all fees
+  }>(),
+  
+  // Transaction timeline
+  createdAt: timestamp("created_at").defaultNow(),
+  processedAt: timestamp("processed_at"),
+  settledAt: timestamp("settled_at"),
+  
+  // Failure and dispute information
+  failureReason: text("failure_reason"),
+  disputeStatus: text("dispute_status").$type<"none" | "warning_needs_response" | "warning_under_review" | "warning_closed" | "needs_response" | "under_review" | "charge_refunded" | "won" | "lost">(),
+  
+  // Metadata and notes
+  metadata: jsonb("metadata").$type<{
+    engagementId: number;
+    coachId?: number;
+    coachingCompanyId?: number;
+    sessionIds?: number[];
+    description?: string;
+    internalNotes?: string;
+  }>(),
+  
+  updatedAt: timestamp("updated_at"),
+});
+
+// Payment method configurations for different client types
+export const paymentConfigurations = pgTable("payment_configurations", {
+  id: serial("id").primaryKey(),
+  // Can be configured per engagement or globally per coach/company
+  engagementId: integer("engagement_id").references(() => engagements.id, {
+    onDelete: "cascade",
+  }),
+  coachId: integer("coach_id").references(() => coaches.id, {
+    onDelete: "cascade",
+  }),
+  coachingCompanyId: integer("coaching_company_id").references(() => coachingCompanies.id, {
+    onDelete: "cascade",
+  }),
+  
+  // Payment terms and policies
+  paymentTerms: jsonb("payment_terms").$type<{
+    dueNetDays: number; // Payment due in X days
+    lateFeesEnabled: boolean;
+    lateFeePercentage?: number;
+    lateFeeGracePeriod?: number; // days
+    discountForEarlyPayment?: {
+      enabled: boolean;
+      percentage: number;
+      days: number; // discount if paid within X days
+    };
+  }>(),
+  
+  // Accepted payment methods
+  acceptedPaymentMethods: jsonb("accepted_payment_methods").$type<{
+    cards: boolean;
+    bankTransfer: boolean;
+    wallet: boolean;
+    upi: boolean; // For Razorpay
+    netbanking: boolean; // For Razorpay
+    payLater: boolean;
+  }>(),
+  
+  // Invoice and receipt settings
+  invoiceSettings: jsonb("invoice_settings").$type<{
+    autoSendInvoices: boolean;
+    sendReminders: boolean;
+    reminderSchedule: number[]; // days before/after due date
+    ccEmails: string[];
+    customMessage?: string;
+    branding: {
+      logoUrl?: string;
+      primaryColor?: string;
+      companyName: string;
+    };
+  }>(),
+  
+  // Automated workflows
+  automation: jsonb("automation").$type<{
+    autoCreateInvoices: boolean; // Auto-create invoices after sessions
+    autoSendPaymentLinks: boolean;
+    autoMarkPaidWhenReceived: boolean;
+    autoApplyLateFees: boolean;
+    notifyOnPaymentReceived: boolean;
+    notifyOnPaymentFailed: boolean;
+  }>(),
+  
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// Webhook events from payment gateways
+export const paymentWebhookEvents = pgTable("payment_webhook_events", {
+  id: serial("id").primaryKey(),
+  paymentGatewayAccountId: integer("payment_gateway_account_id")
+    .notNull()
+    .references(() => paymentGatewayAccounts.id),
+  
+  // Webhook details
+  eventId: text("event_id").notNull(), // Gateway's event ID
+  eventType: text("event_type").notNull(), // payment.succeeded, invoice.paid, etc.
+  eventData: jsonb("event_data"), // Full webhook payload
+  
+  // Processing status
+  processed: boolean("processed").notNull().default(false),
+  processedAt: timestamp("processed_at"),
+  
+  // Related entities
+  transactionId: integer("transaction_id").references(() => paymentTransactions.id),
+  invoiceId: integer("invoice_id").references(() => engagementInvoices.id),
+  
+  // Error handling
+  processingErrors: jsonb("processing_errors").$type<{
+    attempts: number;
+    lastError?: string;
+    nextRetryAt?: string;
+  }>(),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const coachLeads = pgTable(
   "coach_leads",
   {
@@ -2407,10 +2661,78 @@ export const engagementCoacheesRelations = relations(
 
 export const engagementInvoicesRelations = relations(
   engagementInvoices,
-  ({ one }) => ({
+  ({ one, many }) => ({
     engagement: one(engagements, {
       fields: [engagementInvoices.engagementId],
       references: [engagements.id],
+    }),
+    transactions: many(paymentTransactions),
+  }),
+);
+
+// Payment Gateway Relations
+export const paymentGatewayAccountsRelations = relations(
+  paymentGatewayAccounts,
+  ({ one, many }) => ({
+    coach: one(coaches, {
+      fields: [paymentGatewayAccounts.coachId],
+      references: [coaches.id],
+    }),
+    coachingCompany: one(coachingCompanies, {
+      fields: [paymentGatewayAccounts.coachingCompanyId],
+      references: [coachingCompanies.id],
+    }),
+    transactions: many(paymentTransactions),
+    webhookEvents: many(paymentWebhookEvents),
+  }),
+);
+
+export const paymentTransactionsRelations = relations(
+  paymentTransactions,
+  ({ one }) => ({
+    invoice: one(engagementInvoices, {
+      fields: [paymentTransactions.invoiceId],
+      references: [engagementInvoices.id],
+    }),
+    paymentGatewayAccount: one(paymentGatewayAccounts, {
+      fields: [paymentTransactions.paymentGatewayAccountId],
+      references: [paymentGatewayAccounts.id],
+    }),
+  }),
+);
+
+export const paymentConfigurationsRelations = relations(
+  paymentConfigurations,
+  ({ one }) => ({
+    engagement: one(engagements, {
+      fields: [paymentConfigurations.engagementId],
+      references: [engagements.id],
+    }),
+    coach: one(coaches, {
+      fields: [paymentConfigurations.coachId],
+      references: [coaches.id],
+    }),
+    coachingCompany: one(coachingCompanies, {
+      fields: [paymentConfigurations.coachingCompanyId],
+      references: [coachingCompanies.id],
+    }),
+  }),
+);
+
+export const paymentWebhookEventsRelations = relations(
+  paymentWebhookEvents,
+  ({ one }) => ({
+    paymentGatewayAccount: one(paymentGatewayAccounts, {
+      fields: [paymentWebhookEvents.paymentGatewayAccountId],
+      references: [paymentGatewayAccounts.id],
+    }),
+    transaction: one(paymentTransactions, {
+      fields: [paymentWebhookEvents.transactionId],
+      references: [paymentTransactions.id],
+    }),
+    invoice: one(engagementInvoices, {
+      fields: [paymentWebhookEvents.invoiceId],
+      references: [engagementInvoices.id],
     }),
   }),
 );
@@ -2533,6 +2855,12 @@ export type EngagementCoach = typeof engagementCoaches.$inferSelect;
 export type EngagementCoachee = typeof engagementCoachees.$inferSelect;
 export type EngagementInvitation = typeof engagementInvitations.$inferSelect;
 export type EngagementInvoice = typeof engagementInvoices.$inferSelect;
+
+// Payment Types
+export type PaymentGatewayAccount = typeof paymentGatewayAccounts.$inferSelect;
+export type PaymentTransaction = typeof paymentTransactions.$inferSelect;
+export type PaymentConfiguration = typeof paymentConfigurations.$inferSelect;
+export type PaymentWebhookEvent = typeof paymentWebhookEvents.$inferSelect;
 
 // =====================
 // Insert Schemas
@@ -3357,6 +3685,177 @@ export const insertEngagementInvoiceSchema = createInsertSchema(
   termsAndConditions: z.string().optional(),
 });
 
+// Payment Gateway Insert Schemas
+export const insertPaymentGatewayAccountSchema = createInsertSchema(
+  paymentGatewayAccounts,
+).extend({
+  provider: z.enum(["stripe", "razorpay"]),
+  accountStatus: z.enum(["pending", "active", "suspended", "restricted"]).default("pending"),
+  stripeAccountId: z.string().optional(),
+  stripePublishableKey: z.string().optional(),
+  stripeWebhookSecret: z.string().optional(),
+  razorpayAccountId: z.string().optional(),
+  razorpayKeyId: z.string().optional(),
+  razorpayKeySecret: z.string().optional(),
+  razorpayWebhookSecret: z.string().optional(),
+  configuration: z.object({
+    currency: z.string(),
+    country: z.string(),
+    businessType: z.string(),
+    paymentMethods: z.array(z.string()),
+    webhookEvents: z.array(z.string()),
+    autoTransfer: z.boolean(),
+    transferSchedule: z.enum(["daily", "weekly", "monthly", "manual"]),
+    feeStructure: z.object({
+      platformFee: z.number(),
+      processingFee: z.number(),
+      fixedFee: z.number(),
+    }),
+  }).optional(),
+  verification: z.object({
+    status: z.enum(["unverified", "pending", "verified", "rejected"]),
+    requiresAction: z.boolean(),
+    verificationUrl: z.string().optional(),
+    documentsRequired: z.array(z.string()),
+    documentsProvided: z.array(z.string()),
+    lastVerificationCheck: z.string(),
+  }).optional(),
+  businessDetails: z.object({
+    legalEntityType: z.string(),
+    businessName: z.string(),
+    businessAddress: z.object({
+      line1: z.string(),
+      line2: z.string().optional(),
+      city: z.string(),
+      state: z.string(),
+      postalCode: z.string(),
+      country: z.string(),
+    }),
+    taxId: z.string().optional(),
+    website: z.string().optional(),
+    supportEmail: z.string().email(),
+    supportPhone: z.string().optional(),
+  }).optional(),
+  isPrimary: z.boolean().default(false),
+});
+
+export const insertPaymentTransactionSchema = createInsertSchema(
+  paymentTransactions,
+).extend({
+  invoiceId: z.number(),
+  paymentGatewayAccountId: z.number(),
+  transactionId: z.string(),
+  paymentIntentId: z.string().optional(),
+  paymentMethodId: z.string().optional(),
+  amount: z.number().min(0),
+  currency: z.string().default("USD"),
+  status: z.enum([
+    "pending",
+    "processing", 
+    "succeeded",
+    "failed",
+    "canceled",
+    "refunded",
+    "partially_refunded"
+  ]).default("pending"),
+  paymentMethod: z.object({
+    type: z.enum(["card", "bank_transfer", "wallet", "upi", "netbanking"]),
+    details: z.object({
+      last4: z.string().optional(),
+      brand: z.string().optional(),
+      bankName: z.string().optional(),
+      walletProvider: z.string().optional(),
+    }),
+  }).optional(),
+  customerDetails: z.object({
+    name: z.string(),
+    email: z.string().email(),
+    phone: z.string().optional(),
+    address: z.object({
+      line1: z.string(),
+      line2: z.string().optional(),
+      city: z.string(),
+      state: z.string(),
+      postalCode: z.string(),
+      country: z.string(),
+    }).optional(),
+  }),
+  fees: z.object({
+    platformFee: z.number(),
+    processingFee: z.number(),
+    gatewayFee: z.number(),
+    totalFees: z.number(),
+    netAmount: z.number(),
+  }).optional(),
+  metadata: z.object({
+    engagementId: z.number(),
+    coachId: z.number().optional(),
+    coachingCompanyId: z.number().optional(),
+    sessionIds: z.array(z.number()).optional(),
+    description: z.string().optional(),
+    internalNotes: z.string().optional(),
+  }).optional(),
+});
+
+export const insertPaymentConfigurationSchema = createInsertSchema(
+  paymentConfigurations,
+).extend({
+  paymentTerms: z.object({
+    dueNetDays: z.number(),
+    lateFeesEnabled: z.boolean(),
+    lateFeePercentage: z.number().optional(),
+    lateFeeGracePeriod: z.number().optional(),
+    discountForEarlyPayment: z.object({
+      enabled: z.boolean(),
+      percentage: z.number(),
+      days: z.number(),
+    }).optional(),
+  }).optional(),
+  acceptedPaymentMethods: z.object({
+    cards: z.boolean(),
+    bankTransfer: z.boolean(),
+    wallet: z.boolean(),
+    upi: z.boolean(),
+    netbanking: z.boolean(),
+    payLater: z.boolean(),
+  }).optional(),
+  invoiceSettings: z.object({
+    autoSendInvoices: z.boolean(),
+    sendReminders: z.boolean(),
+    reminderSchedule: z.array(z.number()),
+    ccEmails: z.array(z.string().email()),
+    customMessage: z.string().optional(),
+    branding: z.object({
+      logoUrl: z.string().optional(),
+      primaryColor: z.string().optional(),
+      companyName: z.string(),
+    }),
+  }).optional(),
+  automation: z.object({
+    autoCreateInvoices: z.boolean(),
+    autoSendPaymentLinks: z.boolean(),
+    autoMarkPaidWhenReceived: z.boolean(),
+    autoApplyLateFees: z.boolean(),
+    notifyOnPaymentReceived: z.boolean(),
+    notifyOnPaymentFailed: z.boolean(),
+  }).optional(),
+});
+
+export const insertPaymentWebhookEventSchema = createInsertSchema(
+  paymentWebhookEvents,
+).extend({
+  paymentGatewayAccountId: z.number(),
+  eventId: z.string(),
+  eventType: z.string(),
+  eventData: z.any().optional(),
+  processed: z.boolean().default(false),
+  processingErrors: z.object({
+    attempts: z.number(),
+    lastError: z.string().optional(),
+    nextRetryAt: z.string().optional(),
+  }).optional(),
+});
+
 export const insertCohortCoachSchema = z.object({
   cohortId: z.number(),
   coachId: z.number(),
@@ -3378,6 +3877,18 @@ export type InsertEngagementCoachee = z.infer<
 export type InsertEngagementInvoice = z.infer<
   typeof insertEngagementInvoiceSchema
 >;
+
+// Payment Insert Types
+export type InsertPaymentGatewayAccount = z.infer<typeof insertPaymentGatewayAccountSchema>;
+export type InsertPaymentTransaction = z.infer<typeof insertPaymentTransactionSchema>;
+export type InsertPaymentConfiguration = z.infer<typeof insertPaymentConfigurationSchema>;
+export type InsertPaymentWebhookEvent = z.infer<typeof insertPaymentWebhookEventSchema>;
+
+// Payment Base Schemas (for updates and validation)
+export const paymentGatewayAccountSchema = createInsertSchema(paymentGatewayAccounts);
+export const paymentTransactionSchema = createInsertSchema(paymentTransactions);
+export const paymentConfigurationSchema = createInsertSchema(paymentConfigurations);
+export const paymentWebhookEventSchema = createInsertSchema(paymentWebhookEvents);
 
 // Engagement Invitation Schema
 export const insertEngagementInvitationSchema = createInsertSchema(engagementInvitations).extend({
@@ -3697,3 +4208,5 @@ export const insertAssessmentReportSchema = createInsertSchema(
 });
 export const updateAssessmentReportSchema =
   insertAssessmentReportSchema.partial();
+
+

@@ -104,6 +104,7 @@ import InvoiceDetailsPage from "@/pages/invoice-details";
 import CoachEngagementsPage from "@/pages/coach-engagements-page";
 import CoachClientsPage from "@/pages/coach-clients-page";
 import CoachInvoicesPage from "@/pages/coach-invoices-page";
+import PaymentGatewayManagement from "@/pages/PaymentGatewayManagement";
 import EngagementLayout from "@/pages/engagement/engagement-layout";
 // import CoachEngagementManagement from "@/pages/coach-engagement-management";
 import { DebugFocusAreas } from "@/components/development-plans/debug-focus-areas";
@@ -669,6 +670,16 @@ function AppRoutes() {
           <ProtectedRoute>
             <CoachProtectedRoute>
               <CoachInvoicesPage />
+            </CoachProtectedRoute>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/coach/payment-gateway"
+        element={
+          <ProtectedRoute>
+            <CoachProtectedRoute>
+              <PaymentGatewayManagement />
             </CoachProtectedRoute>
           </ProtectedRoute>
         }

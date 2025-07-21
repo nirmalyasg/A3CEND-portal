@@ -106,6 +106,7 @@ import { AddActionNoteButton } from "@/pages/coaching/notes-and-actions";
 import { Separator } from "@/components/ui/separator";
 import NotesPage from "@/pages/coaching/notes";
 import ActionsPage from "@/pages/coaching/actions";
+import PaymentGatewayManagement from "@/pages/PaymentGatewayManagement";
 
 // Define coach-learner assignment interface for type checking
 interface CoachLearnerAssignment {
@@ -187,6 +188,7 @@ import {
   ChevronDown,
   Building,
   Headphones,
+  CreditCard,
 } from "lucide-react";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { AssessmentsList } from "@/pages/assessments-page";
@@ -376,6 +378,13 @@ export const createCoachNavSections = (
           label: "Invoices",
           icon: FileText,
           active: activeTab === "invoices",
+        },
+        {
+          to: "/coach-dashboard?tab=payment-gateways",
+          onClick: () => setTabFn("payment-gateways"),
+          label: "Payment Gateways",
+          icon: CreditCard,
+          active: activeTab === "payment-gateways",
         },
       ],
     },
@@ -5863,7 +5872,7 @@ export default function CoachDashboard() {
 
   // Determine the initial active section based on current tab
   const getInitialActiveSection = (tab: string) => {
-    if (tab === "engagements" || tab === "clients" || tab === "invoices") {
+    if (tab === "engagements" || tab === "clients" || tab === "invoices" || tab === "payment-gateways") {
       return "engagements";
     }
     if (tab === "coachees" || tab === "sessions" || tab === "availability") {
@@ -6459,6 +6468,21 @@ export default function CoachDashboard() {
             </div>
             
             <InvoicesOnly />
+          </div>
+        )}
+
+        {activeTab === "payment-gateways" && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-3xl font-bold">Payment Gateways</h1>
+                <p className="text-muted-foreground">
+                  Connect and manage your payment providers (Stripe, Razorpay)
+                </p>
+              </div>
+            </div>
+            
+            <PaymentGatewayManagement />
           </div>
         )}
 

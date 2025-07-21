@@ -120,6 +120,19 @@ import {
   engagementInvoices,
   EngagementInvoice,
   coachLearnerReports,
+  // Payment Gateway imports
+  paymentGatewayAccounts,
+  PaymentGatewayAccount,
+  paymentTransactions,
+  PaymentTransaction,
+  paymentConfigurations,
+  PaymentConfiguration,
+  paymentWebhookEvents,
+  PaymentWebhookEvent,
+  InsertPaymentGatewayAccount,
+  InsertPaymentTransaction,
+  InsertPaymentConfiguration,
+  InsertPaymentWebhookEvent,
 } from "@shared/schema";
 import { db } from "./db";
 import { and, eq, gt, not, or, inArray, sql, desc, isNull } from "drizzle-orm";
@@ -891,6 +904,55 @@ export interface IStorage {
   getCoachingCompanyNoteTemplates(companyId: number): Promise<any[]>;
   createNoteTemplate(templateData: any): Promise<any>;
   getCoachingCompanyAnalytics(companyId: number, filters: any): Promise<any>;
+
+  // Payment Gateway Management
+  createPaymentGatewayAccount(account: InsertPaymentGatewayAccount): Promise<PaymentGatewayAccount>;
+  getPaymentGatewayAccount(id: number): Promise<PaymentGatewayAccount | undefined>;
+  getPaymentGatewayAccountsByCoach(coachId: number): Promise<PaymentGatewayAccount[]>;
+  getPaymentGatewayAccountsByCompany(companyId: number): Promise<PaymentGatewayAccount[]>;
+  updatePaymentGatewayAccount(id: number, data: Partial<PaymentGatewayAccount>): Promise<PaymentGatewayAccount>;
+  deletePaymentGatewayAccount(id: number): Promise<void>;
+  setPrimaryPaymentGateway(accountId: number, coachId?: number, companyId?: number): Promise<void>;
+
+  // Payment Transactions
+  createPaymentTransaction(transaction: InsertPaymentTransaction): Promise<PaymentTransaction>;
+  getPaymentTransaction(id: number): Promise<PaymentTransaction | undefined>;
+  getPaymentTransactionsByInvoice(invoiceId: number): Promise<PaymentTransaction[]>;
+  getPaymentTransactionsByGateway(gatewayAccountId: number): Promise<PaymentTransaction[]>;
+  updatePaymentTransaction(id: number, data: Partial<PaymentTransaction>): Promise<PaymentTransaction>;
+  getTransactionsByStatus(status: string): Promise<PaymentTransaction[]>;
+
+  // Payment Configurations
+  createPaymentConfiguration(config: InsertPaymentConfiguration): Promise<PaymentConfiguration>;
+  getPaymentConfiguration(id: number): Promise<PaymentConfiguration | undefined>;
+  getPaymentConfigurationByEngagement(engagementId: number): Promise<PaymentConfiguration | undefined>;
+  getPaymentConfigurationByCoach(coachId: number): Promise<PaymentConfiguration | undefined>;
+  getPaymentConfigurationByCompany(companyId: number): Promise<PaymentConfiguration | undefined>;
+  updatePaymentConfiguration(id: number, data: Partial<PaymentConfiguration>): Promise<PaymentConfiguration>;
+
+  // Payment Webhook Events
+  createPaymentWebhookEvent(event: InsertPaymentWebhookEvent): Promise<PaymentWebhookEvent>;
+  getPaymentWebhookEvent(id: number): Promise<PaymentWebhookEvent | undefined>;
+  getUnprocessedWebhookEvents(gatewayAccountId: number): Promise<PaymentWebhookEvent[]>;
+  markWebhookEventProcessed(id: number): Promise<void>;
+  updateWebhookEventErrors(id: number, errors: any): Promise<void>;
+
+  // Payment Analytics and Reporting
+  getPaymentAnalytics(filters: {
+    coachId?: number;
+    companyId?: number;
+    engagementId?: number;
+    startDate?: Date;
+    endDate?: Date;
+    provider?: string;
+  }): Promise<{
+    totalRevenue: number;
+    transactionCount: number;
+    averageTransactionValue: number;
+    successRate: number;
+    topPaymentMethods: { method: string; count: number; amount: number }[];
+    monthlyTrends: { month: string; revenue: number; transactions: number }[];
+  }>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -12323,6 +12385,347 @@ Format your response as a structured JSON with the following fields:
       console.error("Error fetching note template:", error);
       throw error;
     }
+  }
+
+  // ========================
+  // PAYMENT GATEWAY METHODS
+  // ========================
+
+  async createPaymentGatewayAccount(account: InsertPaymentGatewayAccount): Promise<PaymentGatewayAccount> {
+    const [created] = await db.insert(paymentGatewayAccounts).values(account).returning();
+    return created;
+  }
+
+  async getPaymentGatewayAccount(id: number): Promise<PaymentGatewayAccount | undefined> {
+    const [account] = await db
+      .select()
+      .from(paymentGatewayAccounts)
+      .where(eq(paymentGatewayAccounts.id, id))
+      .limit(1);
+    return account;
+  }
+
+  async getPaymentGatewayAccountsByCoach(coachId: number): Promise<PaymentGatewayAccount[]> {
+    return await db
+      .select()
+      .from(paymentGatewayAccounts)
+      .where(eq(paymentGatewayAccounts.coachId, coachId))
+      .orderBy(desc(paymentGatewayAccounts.isPrimary), desc(paymentGatewayAccounts.createdAt));
+  }
+
+  async getPaymentGatewayAccountsByCompany(companyId: number): Promise<PaymentGatewayAccount[]> {
+    return await db
+      .select()
+      .from(paymentGatewayAccounts)
+      .where(eq(paymentGatewayAccounts.coachingCompanyId, companyId))
+      .orderBy(desc(paymentGatewayAccounts.isPrimary), desc(paymentGatewayAccounts.createdAt));
+  }
+
+  async updatePaymentGatewayAccount(id: number, data: Partial<PaymentGatewayAccount>): Promise<PaymentGatewayAccount> {
+    const [updated] = await db
+      .update(paymentGatewayAccounts)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(paymentGatewayAccounts.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deletePaymentGatewayAccount(id: number): Promise<void> {
+    await db.delete(paymentGatewayAccounts).where(eq(paymentGatewayAccounts.id, id));
+  }
+
+  async setPrimaryPaymentGateway(accountId: number, coachId?: number, companyId?: number): Promise<void> {
+    if (coachId) {
+      // First, unset all existing primary accounts for this coach
+      await db
+        .update(paymentGatewayAccounts)
+        .set({ isPrimary: false })
+        .where(eq(paymentGatewayAccounts.coachId, coachId));
+      
+      // Then set the specified account as primary
+      await db
+        .update(paymentGatewayAccounts)
+        .set({ isPrimary: true })
+        .where(and(eq(paymentGatewayAccounts.id, accountId), eq(paymentGatewayAccounts.coachId, coachId)));
+    } else if (companyId) {
+      // First, unset all existing primary accounts for this company
+      await db
+        .update(paymentGatewayAccounts)
+        .set({ isPrimary: false })
+        .where(eq(paymentGatewayAccounts.coachingCompanyId, companyId));
+      
+      // Then set the specified account as primary
+      await db
+        .update(paymentGatewayAccounts)
+        .set({ isPrimary: true })
+        .where(and(eq(paymentGatewayAccounts.id, accountId), eq(paymentGatewayAccounts.coachingCompanyId, companyId)));
+    }
+  }
+
+  // Payment Transactions
+  async createPaymentTransaction(transaction: InsertPaymentTransaction): Promise<PaymentTransaction> {
+    const [created] = await db.insert(paymentTransactions).values(transaction).returning();
+    return created;
+  }
+
+  async getPaymentTransaction(id: number): Promise<PaymentTransaction | undefined> {
+    const [transaction] = await db
+      .select()
+      .from(paymentTransactions)
+      .where(eq(paymentTransactions.id, id))
+      .limit(1);
+    return transaction;
+  }
+
+  async getPaymentTransactionsByInvoice(invoiceId: number): Promise<PaymentTransaction[]> {
+    return await db
+      .select()
+      .from(paymentTransactions)
+      .where(eq(paymentTransactions.invoiceId, invoiceId))
+      .orderBy(desc(paymentTransactions.createdAt));
+  }
+
+  async getPaymentTransactionsByGateway(gatewayAccountId: number): Promise<PaymentTransaction[]> {
+    return await db
+      .select()
+      .from(paymentTransactions)
+      .where(eq(paymentTransactions.paymentGatewayAccountId, gatewayAccountId))
+      .orderBy(desc(paymentTransactions.createdAt));
+  }
+
+  async updatePaymentTransaction(id: number, data: Partial<PaymentTransaction>): Promise<PaymentTransaction> {
+    const [updated] = await db
+      .update(paymentTransactions)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(paymentTransactions.id, id))
+      .returning();
+    return updated;
+  }
+
+  async getTransactionsByStatus(status: string): Promise<PaymentTransaction[]> {
+    return await db
+      .select()
+      .from(paymentTransactions)
+      .where(eq(paymentTransactions.status, status))
+      .orderBy(desc(paymentTransactions.createdAt));
+  }
+
+  // Payment Configurations
+  async createPaymentConfiguration(config: InsertPaymentConfiguration): Promise<PaymentConfiguration> {
+    const [created] = await db.insert(paymentConfigurations).values(config).returning();
+    return created;
+  }
+
+  async getPaymentConfiguration(id: number): Promise<PaymentConfiguration | undefined> {
+    const [config] = await db
+      .select()
+      .from(paymentConfigurations)
+      .where(eq(paymentConfigurations.id, id))
+      .limit(1);
+    return config;
+  }
+
+  async getPaymentConfigurationByEngagement(engagementId: number): Promise<PaymentConfiguration | undefined> {
+    const [config] = await db
+      .select()
+      .from(paymentConfigurations)
+      .where(eq(paymentConfigurations.engagementId, engagementId))
+      .limit(1);
+    return config;
+  }
+
+  async getPaymentConfigurationByCoach(coachId: number): Promise<PaymentConfiguration | undefined> {
+    const [config] = await db
+      .select()
+      .from(paymentConfigurations)
+      .where(eq(paymentConfigurations.coachId, coachId))
+      .limit(1);
+    return config;
+  }
+
+  async getPaymentConfigurationByCompany(companyId: number): Promise<PaymentConfiguration | undefined> {
+    const [config] = await db
+      .select()
+      .from(paymentConfigurations)
+      .where(eq(paymentConfigurations.coachingCompanyId, companyId))
+      .limit(1);
+    return config;
+  }
+
+  async updatePaymentConfiguration(id: number, data: Partial<PaymentConfiguration>): Promise<PaymentConfiguration> {
+    const [updated] = await db
+      .update(paymentConfigurations)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(paymentConfigurations.id, id))
+      .returning();
+    return updated;
+  }
+
+  // Payment Webhook Events
+  async createPaymentWebhookEvent(event: InsertPaymentWebhookEvent): Promise<PaymentWebhookEvent> {
+    const [created] = await db.insert(paymentWebhookEvents).values(event).returning();
+    return created;
+  }
+
+  async getPaymentWebhookEvent(id: number): Promise<PaymentWebhookEvent | undefined> {
+    const [event] = await db
+      .select()
+      .from(paymentWebhookEvents)
+      .where(eq(paymentWebhookEvents.id, id))
+      .limit(1);
+    return event;
+  }
+
+  async getUnprocessedWebhookEvents(gatewayAccountId: number): Promise<PaymentWebhookEvent[]> {
+    return await db
+      .select()
+      .from(paymentWebhookEvents)
+      .where(
+        and(
+          eq(paymentWebhookEvents.paymentGatewayAccountId, gatewayAccountId),
+          eq(paymentWebhookEvents.processed, false)
+        )
+      )
+      .orderBy(paymentWebhookEvents.createdAt);
+  }
+
+  async markWebhookEventProcessed(id: number): Promise<void> {
+    await db
+      .update(paymentWebhookEvents)
+      .set({ processed: true, processedAt: new Date() })
+      .where(eq(paymentWebhookEvents.id, id));
+  }
+
+  async updateWebhookEventErrors(id: number, errors: any): Promise<void> {
+    await db
+      .update(paymentWebhookEvents)
+      .set({ processingErrors: errors })
+      .where(eq(paymentWebhookEvents.id, id));
+  }
+
+  // Payment Analytics and Reporting
+  async getPaymentAnalytics(filters: {
+    coachId?: number;
+    companyId?: number;
+    engagementId?: number;
+    startDate?: Date;
+    endDate?: Date;
+    provider?: string;
+  }): Promise<{
+    totalRevenue: number;
+    transactionCount: number;
+    averageTransactionValue: number;
+    successRate: number;
+    topPaymentMethods: { method: string; count: number; amount: number }[];
+    monthlyTrends: { month: string; revenue: number; transactions: number }[];
+  }> {
+    const conditions = [];
+    
+    if (filters.coachId) {
+      const coachAccounts = await this.getPaymentGatewayAccountsByCoach(filters.coachId);
+      const accountIds = coachAccounts.map(acc => acc.id);
+      if (accountIds.length > 0) {
+        conditions.push(inArray(paymentTransactions.paymentGatewayAccountId, accountIds));
+      }
+    }
+    
+    if (filters.companyId) {
+      const companyAccounts = await this.getPaymentGatewayAccountsByCompany(filters.companyId);
+      const accountIds = companyAccounts.map(acc => acc.id);
+      if (accountIds.length > 0) {
+        conditions.push(inArray(paymentTransactions.paymentGatewayAccountId, accountIds));
+      }
+    }
+    
+    if (filters.engagementId) {
+      const invoices = await this.getEngagementInvoices(filters.engagementId);
+      const invoiceIds = invoices.map(inv => inv.id);
+      if (invoiceIds.length > 0) {
+        conditions.push(inArray(paymentTransactions.invoiceId, invoiceIds));
+      }
+    }
+    
+    if (filters.startDate) {
+      conditions.push(sql`${paymentTransactions.createdAt} >= ${filters.startDate}`);
+    }
+    
+    if (filters.endDate) {
+      conditions.push(sql`${paymentTransactions.createdAt} <= ${filters.endDate}`);
+    }
+    
+    if (filters.provider) {
+      const providerAccounts = await db
+        .select()
+        .from(paymentGatewayAccounts)
+        .where(eq(paymentGatewayAccounts.provider, filters.provider));
+      const accountIds = providerAccounts.map(acc => acc.id);
+      if (accountIds.length > 0) {
+        conditions.push(inArray(paymentTransactions.paymentGatewayAccountId, accountIds));
+      }
+    }
+
+    const whereCondition = conditions.length > 0 ? and(...conditions) : undefined;
+
+    // Get basic analytics
+    const [analytics] = await db
+      .select({
+        totalRevenue: sql<number>`COALESCE(SUM(CASE WHEN ${paymentTransactions.status} = 'completed' THEN ${paymentTransactions.amount} ELSE 0 END), 0)`,
+        transactionCount: sql<number>`COUNT(*)`,
+        successCount: sql<number>`COUNT(CASE WHEN ${paymentTransactions.status} = 'completed' THEN 1 END)`,
+      })
+      .from(paymentTransactions)
+      .where(whereCondition);
+
+    const averageTransactionValue = analytics.transactionCount > 0 
+      ? analytics.totalRevenue / analytics.transactionCount 
+      : 0;
+    
+    const successRate = analytics.transactionCount > 0 
+      ? (analytics.successCount / analytics.transactionCount) * 100 
+      : 0;
+
+    // Get payment method stats
+    const paymentMethods = await db
+      .select({
+        method: paymentTransactions.paymentMethod,
+        count: sql<number>`COUNT(*)`,
+        amount: sql<number>`COALESCE(SUM(CASE WHEN ${paymentTransactions.status} = 'completed' THEN ${paymentTransactions.amount} ELSE 0 END), 0)`,
+      })
+      .from(paymentTransactions)
+      .where(whereCondition)
+      .groupBy(paymentTransactions.paymentMethod)
+      .orderBy(sql`COUNT(*) DESC`)
+      .limit(5);
+
+    // Get monthly trends
+    const monthlyTrends = await db
+      .select({
+        month: sql<string>`TO_CHAR(${paymentTransactions.createdAt}, 'YYYY-MM')`,
+        revenue: sql<number>`COALESCE(SUM(CASE WHEN ${paymentTransactions.status} = 'completed' THEN ${paymentTransactions.amount} ELSE 0 END), 0)`,
+        transactions: sql<number>`COUNT(*)`,
+      })
+      .from(paymentTransactions)
+      .where(whereCondition)
+      .groupBy(sql`TO_CHAR(${paymentTransactions.createdAt}, 'YYYY-MM')`)
+      .orderBy(sql`TO_CHAR(${paymentTransactions.createdAt}, 'YYYY-MM') DESC`)
+      .limit(12);
+
+    return {
+      totalRevenue: analytics.totalRevenue,
+      transactionCount: analytics.transactionCount,
+      averageTransactionValue,
+      successRate,
+      topPaymentMethods: paymentMethods.map(pm => ({
+        method: pm.method || 'Unknown',
+        count: pm.count,
+        amount: pm.amount,
+      })),
+      monthlyTrends: monthlyTrends.map(trend => ({
+        month: trend.month,
+        revenue: trend.revenue,
+        transactions: trend.transactions,
+      })),
+    };
   }
 }
 
