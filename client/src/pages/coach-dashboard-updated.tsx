@@ -106,7 +106,7 @@ import { AddActionNoteButton } from "@/pages/coaching/notes-and-actions";
 import { Separator } from "@/components/ui/separator";
 import NotesPage from "@/pages/coaching/notes";
 import ActionsPage from "@/pages/coaching/actions";
-import PaymentGatewayManagement from "@/pages/PaymentGatewayManagement";
+import ProfessionalPaymentGateway from "@/components/payment/professional-payment-gateway";
 
 // Define coach-learner assignment interface for type checking
 interface CoachLearnerAssignment {
@@ -6482,7 +6482,7 @@ export default function CoachDashboard() {
               </div>
             </div>
             
-            <PaymentGatewayManagement />
+            <ProfessionalPaymentGateway userType="coach" />
           </div>
         )}
 

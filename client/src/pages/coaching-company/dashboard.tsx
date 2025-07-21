@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -33,7 +34,13 @@ import {
   FileText,
   Award,
   User,
-  CreditCard
+  CreditCard,
+  DollarSign,
+  Activity,
+  TrendingUp,
+  Receipt,
+  Link2,
+  Shield
 } from "lucide-react";
 import { useLocation } from "wouter";
 import { useEffect as useReactEffect } from "react";
@@ -55,7 +62,7 @@ import AssessmentsLibrary from "@/components/coaching-company/assessments-librar
 import CoachingCompanySessionsManagement from "@/components/coaching-company/sessions-management";
 import CoachingCompanyNotesManagement from "@/components/coaching-company/notes-management";
 import CoachingCompanyAnalytics from "@/components/coaching-company/analytics-management";
-import PaymentGatewayManagement from "@/pages/PaymentGatewayManagement";
+import ProfessionalPaymentGateway from "@/components/payment/professional-payment-gateway";
 
 const inviteSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -1027,7 +1034,7 @@ export default function CoachingCompanyDashboard() {
   };
 
   const renderPaymentGatewaysTab = () => {
-    return <PaymentGatewayManagement />;
+    return <ProfessionalPaymentGateway userType="coaching-company" />;
   };
   
   const renderSetupTab = () => <CoachingCompanyEngagementWizard />;
