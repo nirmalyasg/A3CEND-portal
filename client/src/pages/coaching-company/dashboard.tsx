@@ -32,7 +32,8 @@ import {
   BookOpen,
   FileText,
   Award,
-  User
+  User,
+  CreditCard
 } from "lucide-react";
 import { useLocation } from "wouter";
 import { useEffect as useReactEffect } from "react";
@@ -54,6 +55,7 @@ import AssessmentsLibrary from "@/components/coaching-company/assessments-librar
 import CoachingCompanySessionsManagement from "@/components/coaching-company/sessions-management";
 import CoachingCompanyNotesManagement from "@/components/coaching-company/notes-management";
 import CoachingCompanyAnalytics from "@/components/coaching-company/analytics-management";
+import PaymentGatewayManagement from "@/pages/PaymentGatewayManagement";
 
 const inviteSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -316,7 +318,7 @@ export default function CoachingCompanyDashboard() {
     // Determine which section should be active based on the current tab
     const isLearningSection = ['learning-paths', 'content', 'assessments'].includes(activeTab);
     const isCoachSection = ['coaches', 'invitations', 'coachees'].includes(activeTab);
-    const isEngagementSection = ['engagements', 'clients', 'invoices', 'setup'].includes(activeTab);
+    const isEngagementSection = ['engagements', 'clients', 'invoices', 'setup', 'payment-gateways'].includes(activeTab);
     
     return [
     {
@@ -420,6 +422,16 @@ export default function CoachingCompanyDashboard() {
           label: "Invoices",
           icon: Settings,
           active: activeTab === "invoices",
+        },
+        {
+          to: "/coaching-company/dashboard?tab=payment-gateways",
+          onClick: (e: any) => {
+            e?.preventDefault();
+            handleTabChange("payment-gateways");
+          },
+          label: "Payment Gateways",
+          icon: CreditCard,
+          active: activeTab === "payment-gateways",
         },
         {
           to: "/coaching-company/dashboard?tab=sessions",
@@ -1013,6 +1025,10 @@ export default function CoachingCompanyDashboard() {
     
     return <InvoicesOnly />;
   };
+
+  const renderPaymentGatewaysTab = () => {
+    return <PaymentGatewayManagement />;
+  };
   
   const renderSetupTab = () => <CoachingCompanyEngagementWizard />;
 
@@ -1064,6 +1080,9 @@ export default function CoachingCompanyDashboard() {
       case 'invoices':
         console.log('Rendering invoices tab');
         return renderInvoicesTab();
+      case 'payment-gateways':
+        console.log('Rendering payment gateways tab');
+        return renderPaymentGatewaysTab();
       case 'setup':
         console.log('Rendering setup tab');
         return renderSetupTab();
@@ -1101,6 +1120,7 @@ export default function CoachingCompanyDashboard() {
       case 'engagements':
       case 'clients':
       case 'invoices':
+      case 'payment-gateways':
       case 'sessions':
       case 'notes':
       case 'analytics':

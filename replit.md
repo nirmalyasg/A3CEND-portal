@@ -98,6 +98,16 @@ The system follows a modern full-stack JavaScript architecture with:
 
 ## Changelog
 
+- July 21, 2025. Successfully implemented comprehensive payment gateway integration system for coaches and coaching companies
+  - Built complete database schema with payment_configurations, payment_gateway_accounts, payment_transactions, and payment_webhook_events tables
+  - Created full backend API with 15+ routes supporting Stripe and Razorpay integration including webhooks and analytics
+  - Implemented robust storage layer with CRUD operations for all payment-related entities with proper authentication
+  - Added "Payment Gateways" tab to coach dashboard under Engagements section (coach-dashboard?tab=payment-gateways)
+  - Added "Payment Gateways" tab to coaching company dashboard under Business Management section (coaching-company/dashboard?tab=payment-gateways)
+  - Created comprehensive frontend interface for connecting payment accounts, viewing analytics, and managing payment configurations
+  - System enables individual coaches and coaching companies to connect their own Stripe/Razorpay accounts for payment collection
+  - Payment system integrates with existing engagement and invoice infrastructure for seamless payment tracking
+  - Both Stripe and Razorpay webhook handlers implemented for real-time payment status updates
 - July 21, 2025. Successfully implemented proper access control for coaching company coaches
   - Enhanced coach access restrictions to only show engagements they are mapped to through their coaching company
   - Updated `getAssignedLearnersForCoach` storage method with new parameters for coaching company restrictions
