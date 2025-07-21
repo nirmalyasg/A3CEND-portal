@@ -115,6 +115,13 @@ export default function InvoicesOnly() {
   const engagements = engagementsResponse?.data || [];
   const companies = companiesResponse?.data || [];
 
+  // Debug logging
+  console.log('Engagements Response:', engagementsResponse);
+  console.log('Engagements Data:', engagements);
+  console.log('Companies Response:', companiesResponse);
+  console.log('Companies Data:', companies);
+  console.log('Coaching Company ID:', coachingCompany?.id);
+
   const getCompanyName = (companyId: number) => {
     const company = companies?.find(c => c.id === companyId);
     return company?.name || "Unknown Company";
@@ -264,6 +271,11 @@ export default function InvoicesOnly() {
               {engagementsLoading ? (
                 <div className="flex justify-center py-8">
                   <Loader2 className="h-8 w-8 animate-spin" />
+                </div>
+              ) : engagements.length === 0 ? (
+                <div className="text-center py-8 text-gray-500">
+                  <p>No engagements found.</p>
+                  <p className="text-sm mt-2">Create an engagement first to generate invoices.</p>
                 </div>
               ) : (
                 <div className="grid gap-3 max-h-96 overflow-y-auto">
