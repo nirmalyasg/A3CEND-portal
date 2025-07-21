@@ -83,30 +83,30 @@ export default function InvoicesOnly() {
     enabled: !!user && user.userType === 'coaching_company',
   });
 
-  // Queries - use coaching company specific endpoints for filtered data
+  // Queries - use general engagement endpoints that filter automatically based on user
   const { data: invoicesResponse, isLoading: invoicesLoading } = useQuery<{ success: boolean; data: EngagementInvoice[] }>({
-    queryKey: ['/api/coaching-companies/invoices', coachingCompany?.id],
+    queryKey: ['/api/engagement/invoices', coachingCompany?.id],
     queryFn: () => {
-      if (!coachingCompany?.id) return { success: true, data: [] };
-      return apiRequest(`/api/coaching-companies/${coachingCompany.id}/invoices`);
+      // Use the general invoice endpoint that should filter for coaching company automatically
+      return apiRequest('/api/engagement/invoices');
     },
     enabled: !!user && !!coachingCompany?.id,
   });
 
   const { data: engagementsResponse, isLoading: engagementsLoading } = useQuery<{ success: boolean; data: Engagement[] }>({
-    queryKey: ['/api/coaching-companies/engagements', coachingCompany?.id],
+    queryKey: ['/api/engagement/engagements', coachingCompany?.id],
     queryFn: () => {
-      if (!coachingCompany?.id) return { success: true, data: [] };
-      return apiRequest(`/api/coaching-companies/${coachingCompany.id}/engagements`);
+      // Use the general engagement endpoint that should filter for coaching company automatically
+      return apiRequest('/api/engagement/engagements');
     },
     enabled: !!user && !!coachingCompany?.id,
   });
 
   const { data: companiesResponse, isLoading: companiesLoading } = useQuery<{ success: boolean; data: ClientCompany[] }>({
-    queryKey: ['/api/coaching-companies/clients', coachingCompany?.id],
+    queryKey: ['/api/engagement/client-companies', coachingCompany?.id],
     queryFn: () => {
-      if (!coachingCompany?.id) return { success: true, data: [] };
-      return apiRequest(`/api/coaching-companies/${coachingCompany.id}/clients`);
+      // Use the general client companies endpoint that should filter automatically
+      return apiRequest('/api/engagement/client-companies');
     },
     enabled: !!user && !!coachingCompany?.id,
   });
