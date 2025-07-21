@@ -89,10 +89,10 @@ export default function InvoicesOnly() {
 
   // Queries - use general engagement endpoints that filter automatically based on user
   const { data: invoicesResponse, isLoading: invoicesLoading } = useQuery<{ success: boolean; data: EngagementInvoice[] }>({
-    queryKey: ['/api/engagement/invoices', coachingCompany?.id],
+    queryKey: ['/api/engagement/all-invoices', coachingCompany?.id],
     queryFn: () => {
-      // Use the general invoice endpoint that should filter for coaching company automatically
-      return apiRequest('/api/engagement/invoices');
+      // Use the correct endpoint for fetching all invoices
+      return apiRequest('/api/engagement/all-invoices');
     },
     enabled: !!user && !!coachingCompany?.id,
   });
@@ -118,6 +118,8 @@ export default function InvoicesOnly() {
   const invoices = invoicesResponse?.data || [];
   const engagements = engagementsResponse?.data || [];
   const companies = companiesResponse?.data || [];
+
+
 
 
 
@@ -159,7 +161,7 @@ export default function InvoicesOnly() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/engagement/invoices/all'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/engagement/all-invoices'] });
       setEditInvoiceOpen(false);
       setEditingInvoice(null);
       toast({ title: 'Invoice updated successfully' });
@@ -194,6 +196,20 @@ export default function InvoicesOnly() {
         <div className="flex justify-center py-8">
           <Loader2 className="h-8 w-8 animate-spin" />
         </div>
+      ) : invoices.length === 0 ? (
+        <Card>
+          <CardContent className="text-center py-12">
+            <FileText className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+            <h3 className="text-lg font-semibold mb-2">No Invoices Yet</h3>
+            <p className="text-muted-foreground mb-4">
+              Create your first invoice by selecting an engagement above.
+            </p>
+            <Button onClick={() => setShowCreateInvoiceDialog(true)}>
+              <Plus className="h-4 w-4 mr-2" />
+              Create First Invoice
+            </Button>
+          </CardContent>
+        </Card>
       ) : (
         <div className="grid gap-4">
           {invoices?.map((invoice) => (
