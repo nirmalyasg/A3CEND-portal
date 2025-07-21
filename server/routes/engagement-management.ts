@@ -282,7 +282,18 @@ router.get("/engagements", requireAuth, async (req, res) => {
         // Return engagements for the current coach
         const currentCoach = await storage.getCoachByUserId(req.user.id);
         if (currentCoach) {
-          engagements = await storage.getEngagementsByCoach(currentCoach.id);
+          // Check if this coach belongs to a coaching company
+          const coachingCompany = await storage.getCoachingCompanyByCoachId(currentCoach.id);
+          
+          if (coachingCompany) {
+            console.log(`[Engagement] Coach ${currentCoach.id} belongs to coaching company ${coachingCompany.id}, restricting to company engagements`);
+            // Restrict to only engagements from their coaching company
+            engagements = await storage.getEngagementsByCoachingCompany(coachingCompany.id);
+          } else {
+            console.log(`[Engagement] Coach ${currentCoach.id} is an individual coach, showing all their engagements`);
+            // Standard behavior for individual coaches
+            engagements = await storage.getEngagementsByCoach(currentCoach.id);
+          }
         } else {
           engagements = [];
         }

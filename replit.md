@@ -98,6 +98,15 @@ The system follows a modern full-stack JavaScript architecture with:
 
 ## Changelog
 
+- July 21, 2025. Successfully implemented proper access control for coaching company coaches
+  - Enhanced coach access restrictions to only show engagements they are mapped to through their coaching company
+  - Updated `getAssignedLearnersForCoach` storage method with new parameters for coaching company restrictions
+  - Added `getCoachingCompanyByCoachId` method to identify which coaching company a coach belongs to
+  - Modified coach-learner assignment routes to apply restrictions for coaching company coaches
+  - Updated engagement routes to restrict coaching company coaches to only their company's engagements
+  - Coaching company coaches now only see learners/coachees from engagements their company is involved in
+  - Individual coaches continue to see all their assigned learners without restrictions
+  - System now properly differentiates between individual coaches and coaching company coaches for data access
 - July 19, 2025. Successfully fixed broken engagement details page navigation buttons for coaching companies
   - Fixed all action buttons in engagement details page to use coaching company dashboard routes instead of broken coach dashboard routes
   - Updated "View Profile" and "View Sessions" buttons in coachee cards to navigate to /coaching-company/dashboard?tab=coachees and /coaching-company/dashboard?tab=sessions

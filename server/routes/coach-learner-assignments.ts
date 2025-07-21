@@ -59,9 +59,20 @@ router.get("/coach/:coachId", authenticateCoach, async (req, res) => {
       });
     }
     console.log(`[Coach-Learner] Fetching assignments for coach ${coachId}`);
-    // Use getAssignedLearnersForCoach instead of getCoachLearnerAssignmentsByCoach
-    // to include learner details in the response
-    const assignments = await storage.getAssignedLearnersForCoach(coachId);
+    
+    // Check if this coach belongs to a coaching company and apply restrictions
+    const coachingCompany = await storage.getCoachingCompanyByCoachId(coachId);
+    let assignments;
+    
+    if (coachingCompany) {
+      console.log(`[Coach-Learner] Coach ${coachId} belongs to coaching company ${coachingCompany.id}, restricting to company engagements`);
+      // Restrict to only learners from company engagements
+      assignments = await storage.getAssignedLearnersForCoach(coachId, true, coachingCompany.id);
+    } else {
+      console.log(`[Coach-Learner] Coach ${coachId} is an individual coach, showing all assigned learners`);
+      // Standard behavior for individual coaches
+      assignments = await storage.getAssignedLearnersForCoach(coachId);
+    }
     // getAssignedCoachForLearner
     return res.status(200).json({
       success: true,
@@ -97,9 +108,20 @@ router.get("/my-learners", authenticateCoach, async (req, res) => {
     console.log(
       `[Coach-Learner] Fetching assignments for authenticated coach ${coach.id}`,
     );
-    // Use getAssignedLearnersForCoach instead of getCoachLearnerAssignmentsByCoach
-    // to include learner details in the response
-    const assignments = await storage.getAssignedLearnersForCoach(coach.id);
+
+    // Check if this coach belongs to a coaching company
+    const coachingCompany = await storage.getCoachingCompanyByCoachId(coach.id);
+    let assignments;
+    
+    if (coachingCompany) {
+      console.log(`[Coach-Learner] Coach ${coach.id} belongs to coaching company ${coachingCompany.id}, restricting to company engagements`);
+      // Restrict to only learners from company engagements
+      assignments = await storage.getAssignedLearnersForCoach(coach.id, true, coachingCompany.id);
+    } else {
+      console.log(`[Coach-Learner] Coach ${coach.id} is an individual coach, showing all assigned learners`);
+      // Standard behavior for individual coaches
+      assignments = await storage.getAssignedLearnersForCoach(coach.id);
+    }
 
     return res.status(200).json({
       success: true,

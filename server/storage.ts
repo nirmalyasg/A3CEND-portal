@@ -3542,6 +3542,29 @@ GROUP BY u.id
     return result[0];
   }
 
+  async getCoachingCompanyByCoachId(coachId: number): Promise<CoachingCompany | undefined> {
+    try {
+      const result = await db
+        .select({
+          company: coachingCompanies,
+        })
+        .from(companyCoaches)
+        .leftJoin(coachingCompanies, eq(companyCoaches.companyId, coachingCompanies.id))
+        .where(
+          and(
+            eq(companyCoaches.coachId, coachId),
+            eq(companyCoaches.status, "accepted")
+          )
+        )
+        .limit(1);
+
+      return result[0]?.company;
+    } catch (error) {
+      console.error("Error getting coaching company by coach ID:", error);
+      throw error;
+    }
+  }
+
   async getAllUsers(): Promise<any[]> {
     const result = await db
       .select({
@@ -10045,26 +10068,68 @@ Format your response as a structured JSON with the following fields:
 
   async getAssignedLearnersForCoach(
     coachId: number,
+    restrictToCompanyEngagements: boolean = false,
+    coachingCompanyId?: number,
   ): Promise<(CoachLearnerAssignment & { learner?: User })[]> {
     try {
-      const assignments = await db
-        .select({
-          assignment: coachLearnerAssignments,
-          learner: users,
-        })
-        .from(coachLearnerAssignments)
-        .leftJoin(users, eq(coachLearnerAssignments.learnerId, users.id))
-        .where(
-          and(
-            eq(coachLearnerAssignments.coachId, coachId),
-            eq(coachLearnerAssignments.status, "active"),
-          ),
-        );
+      if (restrictToCompanyEngagements && coachingCompanyId) {
+        // For coaches from coaching companies, only show learners from company's engagements
+        console.log(`[Storage] Restricting learners for coach ${coachId} to coaching company ${coachingCompanyId} engagements`);
+        
+        // Get engagements that this coaching company is involved in
+        const companyEngagements = await this.getEngagementsByCoachingCompany(coachingCompanyId);
+        const engagementIds = companyEngagements.map(e => e.id);
+        
+        if (engagementIds.length === 0) {
+          console.log(`[Storage] No engagements found for coaching company ${coachingCompanyId}`);
+          return [];
+        }
+        
+        // Get coachees from these engagements
+        const coachees = await db
+          .select({
+            assignment: coachLearnerAssignments,
+            learner: users,
+            engagementCoachee: engagementCoachees,
+          })
+          .from(coachLearnerAssignments)
+          .leftJoin(users, eq(coachLearnerAssignments.learnerId, users.id))
+          .leftJoin(engagementCoachees, eq(coachLearnerAssignments.learnerId, engagementCoachees.userId))
+          .where(
+            and(
+              eq(coachLearnerAssignments.coachId, coachId),
+              eq(coachLearnerAssignments.status, "active"),
+              inArray(engagementCoachees.engagementId, engagementIds),
+            ),
+          );
 
-      return assignments.map(({ assignment, learner }) => ({
-        ...assignment,
-        learner,
-      }));
+        console.log(`[Storage] Found ${coachees.length} learners for coach ${coachId} from company engagements`);
+        
+        return coachees.map(({ assignment, learner }) => ({
+          ...assignment,
+          learner,
+        }));
+      } else {
+        // Standard behavior for individual coaches
+        const assignments = await db
+          .select({
+            assignment: coachLearnerAssignments,
+            learner: users,
+          })
+          .from(coachLearnerAssignments)
+          .leftJoin(users, eq(coachLearnerAssignments.learnerId, users.id))
+          .where(
+            and(
+              eq(coachLearnerAssignments.coachId, coachId),
+              eq(coachLearnerAssignments.status, "active"),
+            ),
+          );
+
+        return assignments.map(({ assignment, learner }) => ({
+          ...assignment,
+          learner,
+        }));
+      }
     } catch (error) {
       console.error("Error fetching assigned learners for coach:", error);
       throw error;
