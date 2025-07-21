@@ -40,7 +40,7 @@ import { getInitials } from "@/lib/utils";
 import { Link, useNavigate } from "react-router-dom";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Progress } from "@/components/ui/progress";
-
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 // Type definitions based on shared schema
 interface DevelopmentPlan {
   id: number;
@@ -539,7 +539,7 @@ export default function DevelopmentPlanPage() {
   }
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="container mx-auto py-6">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-3xl font-bold">My Development Plans</h1>
@@ -1071,6 +1071,6 @@ export default function DevelopmentPlanPage() {
         description="Are you sure you want to delete this goal? This action cannot be undone."
         onConfirm={handleDeleteGoal}
       />
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

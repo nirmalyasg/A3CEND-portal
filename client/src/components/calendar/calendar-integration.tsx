@@ -1030,7 +1030,8 @@ export function CalendarIntegration({
 const ConnectedAccount = ({ account, isEditable }) => {
   const queryClient = useQueryClient();
   const { toast } = useToast();
-
+  const [connectionError,setConnectionError] = useState('')
+  
   const disconnectCalendarMutation = useMutation({
     mutationFn: async (provider: "google" | "microsoft") => {
       const response = await fetch(
@@ -1090,6 +1091,7 @@ const ConnectedAccount = ({ account, isEditable }) => {
         ? "Please disconnect and connect again"
         : "Failed to refresh";
 
+      setConnectionError(title)
       toast({
         title: title,
         description: error?.message || "Please disconnect and connect again",
@@ -1098,7 +1100,7 @@ const ConnectedAccount = ({ account, isEditable }) => {
     },
   });
   useEffect(() => {
-    if (account) {
+    if (account&&isEditable) {
       try {
         if (account?.isExpired) {
           refreshAccountMutation.mutate(account.provider);
@@ -1107,7 +1109,7 @@ const ConnectedAccount = ({ account, isEditable }) => {
         console.log("error refreshing account", e);
       }
     }
-  }, [account]);
+  }, [account,isEditable]);
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between p-3 border rounded-lg">

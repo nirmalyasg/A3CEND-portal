@@ -68,7 +68,7 @@ import { useToast } from "@/hooks/use-toast";
 import { AssessmentInsightsCard } from "@/components/assessment-insights";
 import { apiRequest } from "@/lib/queryClient";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 // Define combined profile interface
 interface CombinedProfile {
   hrms: HrmsProfile & {
@@ -230,19 +230,19 @@ export default function UserProfilePage() {
 
   if (isLoadingDocuments || isLoadingAssessments || isLoadingStats) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="container mx-auto py-6">
           <div className="flex items-center justify-center h-64">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
             <span className="ml-2 text-lg">Loading profile data...</span>
           </div>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="container mx-auto py-6 space-y-6">
         <h1 className="text-2xl font-bold mb-6">User Profile</h1>
 
@@ -389,7 +389,7 @@ export default function UserProfilePage() {
           </div>
         </div>
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }
 

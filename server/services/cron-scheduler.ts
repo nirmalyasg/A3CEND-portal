@@ -15,9 +15,10 @@ export const scheduledCronJobs = async () => {
   //   if (isRunning) return;
   //   isRunning = true;
   //   try {
-  //     const res = await sendPostSessionFeedbackEmail();
-  //     const res = await sendNoRecentSessionReminderEmails()
-  //     console.log("cron job completed", isRunning, res);
+  //     let res = await sendPostSessionFeedbackEmail();
+  //     console.log("feedback email sent", isRunning, res);
+  //     res = await sendNoRecentSessionReminderEmails()
+  //     console.log("session reminder email sent", isRunning, res);
   //   } catch (err) {
   //     console.error(err);
   //   } finally {
