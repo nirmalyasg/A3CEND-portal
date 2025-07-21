@@ -77,11 +77,15 @@ export default function InvoicesOnly() {
   const [selectedEngagement, setSelectedEngagement] = useState<Engagement | null>(null);
 
   // Get coaching company profile first
-  const { data: coachingCompany } = useQuery({
+  const { data: coachingCompanyResponse } = useQuery({
     queryKey: ['/api/coaching-companies/profile/me'],
     queryFn: () => apiRequest('/api/coaching-companies/profile/me'),
     enabled: !!user && user.userType === 'coaching_company',
   });
+
+  const coachingCompany = coachingCompanyResponse?.data;
+
+
 
   // Queries - use general engagement endpoints that filter automatically based on user
   const { data: invoicesResponse, isLoading: invoicesLoading } = useQuery<{ success: boolean; data: EngagementInvoice[] }>({
@@ -115,12 +119,7 @@ export default function InvoicesOnly() {
   const engagements = engagementsResponse?.data || [];
   const companies = companiesResponse?.data || [];
 
-  // Debug logging
-  console.log('Engagements Response:', engagementsResponse);
-  console.log('Engagements Data:', engagements);
-  console.log('Companies Response:', companiesResponse);
-  console.log('Companies Data:', companies);
-  console.log('Coaching Company ID:', coachingCompany?.id);
+
 
   const getCompanyName = (companyId: number) => {
     const company = companies?.find(c => c.id === companyId);
