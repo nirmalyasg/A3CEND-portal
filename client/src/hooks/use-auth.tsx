@@ -92,14 +92,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           
           if (response.ok) {
             const { isAssignedToCompany } = await response.json();
-            console.log(`[Auth] Coach company assignment check: ${isAssignedToCompany}`);
             targetRoute = isAssignedToCompany ? "/company-coach-dashboard" : "/coach-dashboard";
           } else {
-            console.warn("[Auth] Company assignment check failed, defaulting to regular dashboard");
+            // Fallback to regular coach dashboard
             targetRoute = "/coach-dashboard";
           }
         } catch (error) {
-          console.error("[Auth] Error checking coach company assignment:", error);
+          console.error("Error checking coach company assignment:", error);
           targetRoute = "/coach-dashboard";
         }
       } else if (loggedInUser.userType === "coaching_company") {
