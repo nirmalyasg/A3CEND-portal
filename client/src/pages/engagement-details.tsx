@@ -236,18 +236,31 @@ export default function EngagementDetailsPage() {
   const [location] = useLocation();
   const { user } = useAuth();
   
-  // Determine the context based on referrer or current navigation
+  // Determine the context based on user type and navigation context
   const routingContext = useMemo(() => {
-    // Check if we're coming from coach dashboard context
-    const isFromCoachDashboard = document.referrer.includes('/coach-dashboard') || 
-                                 location.includes('/coach') ||
-                                 sessionStorage.getItem('navigationContext') === 'coach-dashboard';
+    // First check the user type to determine the appropriate context
+    const isCoach = user?.userType === 'coach';
+    const isCoachingCompany = user?.userType === 'coaching_company';
+    
+    // For coaches, always use coach dashboard context
+    // For coaching companies, always use coaching company dashboard context
+    // Fallback to sessionStorage for other cases
+    const navigationContext = sessionStorage.getItem('navigationContext');
+    const isFromCoachDashboard = isCoach || navigationContext === 'coach-dashboard';
+    
+    console.log('[Engagement Details] Context detection:', {
+      userType: user?.userType,
+      isCoach,
+      isCoachingCompany,
+      navigationContext,
+      isFromCoachDashboard
+    });
     
     return {
       isCoachContext: isFromCoachDashboard,
       basePath: isFromCoachDashboard ? '/coach-dashboard' : '/coaching-company/dashboard'
     };
-  }, [location]);
+  }, [user?.userType, location]);
   
   // Clear cache on component mount
   const queryClient = useQueryClient();
@@ -296,6 +309,24 @@ export default function EngagementDetailsPage() {
   if (!user) {
     console.log('[Engagement Details] User not authenticated, redirecting to login');
     navigate('/login');
+    return null;
+  }
+
+  // Route protection - coaches should only access from coach context, coaching companies from their context
+  const userType = user.userType;
+  const currentPath = location;
+  
+  // If a coach is trying to access coaching company dashboard routes, redirect to coach dashboard
+  if (userType === 'coach' && currentPath.includes('/coaching-company/')) {
+    console.log('[Engagement Details] Coach accessing coaching company route, redirecting to coach dashboard');
+    navigate('/coach-dashboard');
+    return null;
+  }
+  
+  // If a coaching company is trying to access coach routes, redirect to coaching company dashboard
+  if (userType === 'coaching_company' && currentPath.includes('/coach/')) {
+    console.log('[Engagement Details] Coaching company accessing coach route, redirecting to coaching company dashboard');
+    navigate('/coaching-company/dashboard');
     return null;
   }
 
