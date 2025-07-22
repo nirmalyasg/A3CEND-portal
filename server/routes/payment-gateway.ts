@@ -57,10 +57,14 @@ router.post("/razorpay/create-payment-link", async (req, res) => {
     }
 
     // For demo purposes, create a simulated Razorpay payment link
-    // In production, you would use the actual Razorpay API here
-    const paymentLink = `https://rzp.io/l/${invoiceNumber}_${Date.now()}`;
+    // In production, you would use the actual Razorpay API here with:
+    // const razorpay = new Razorpay({ key_id: razorpayAccount.credentials.keyId, key_secret: razorpayAccount.credentials.keySecret });
+    // const paymentLinkResponse = await razorpay.paymentLink.create({ ... });
     
-    console.log("[Payment Gateway] Generated Razorpay payment link:", paymentLink);
+    // Create demo payment link with more realistic structure
+    const paymentLink = `https://demo-payment.a3cend.com/pay/${invoiceNumber}_${Date.now()}?amount=${amount}&currency=${currency}&description=${encodeURIComponent(description)}`;
+    
+    console.log("[Payment Gateway] Generated demo Razorpay payment link:", paymentLink);
 
     // Store transaction record (temporarily comment out to avoid storage errors)
     // const transaction = await storage.createPaymentTransaction({
