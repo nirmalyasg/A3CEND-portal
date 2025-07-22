@@ -53,6 +53,7 @@ import { s3ReportsRouter } from "./routes/s3-reports"; // S3 assessment reports 
 import { assessmentReportSummariesRouter } from "./routes/assessment-report-summaries"; // Assessment report summaries router
 import { registerTranscriptRoutes } from "./routes/transcript-routes-updated"; // Updated transcript routes for Jitsi and Teams
 import { userAssessmentInsightsRouter } from "./routes/user-assessment-insights"; // User profile assessment insights
+
 import minimalDevelopmentPlansRouter from "./routes/minimal-development-plans"; // Minimal schema-compatible version
 import developmentPlansRouter from "./routes/development-plans"; // Standard development plans router
 import userStatsRouter from "./routes/user-stats"; // User statistics for profile page

@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
 import { useAuth } from '@/hooks/use-auth';
+import { useToast } from '@/hooks/use-toast';
 import { 
   CreditCard, 
   DollarSign, 
@@ -25,8 +26,11 @@ interface ProfessionalPaymentGatewayProps {
 
 const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({ userType }) => {
   const { user } = useAuth();
+  const { toast } = useToast();
   const isCoachingCompany = userType === 'coaching-company';
   const [showPaymentLinkDialog, setShowPaymentLinkDialog] = useState(false);
+  const [stripeConnected, setStripeConnected] = useState(true); // Stripe is available via provided API keys
+  const [razorpayConnected, setRazorpayConnected] = useState(false);
 
   // Get coaching company profile if needed
   const { data: coachingCompanyResponse } = useQuery({
@@ -45,6 +49,47 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
   });
 
   const invoices = invoicesResponse?.data || [];
+
+  // Handle payment link generation
+  const handleGeneratePaymentLink = async (invoice: any) => {
+    try {
+      // Make API call to generate Stripe payment link
+      const response = await apiRequest('POST', '/api/payment-gateway/stripe/create-payment-link', {
+        invoiceId: invoice.id,
+        invoiceNumber: invoice.invoiceNumber,
+        amount: invoice.amount, // Amount is already in cents
+        currency: invoice.currency || 'usd',
+        description: `Payment for invoice ${invoice.invoiceNumber} - ${invoice.recipientName}`,
+      });
+
+      if (response.success) {
+        const paymentUrl = response.data.paymentLink;
+        
+        // Copy payment link to clipboard
+        await navigator.clipboard.writeText(paymentUrl);
+        
+        toast({
+          title: "Payment Link Generated!",
+          description: `Payment link for ${invoice.invoiceNumber} has been copied to your clipboard. Share this secure link with your client.`,
+        });
+
+        // Optionally open the payment link in a new tab for preview
+        window.open(paymentUrl, '_blank');
+      } else {
+        throw new Error(response.message || 'Failed to generate payment link');
+      }
+      
+      // Close the dialog
+      setShowPaymentLinkDialog(false);
+    } catch (error: any) {
+      console.error('Payment link generation error:', error);
+      toast({
+        title: "Error",
+        description: error.message || "Failed to generate payment link. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
   
   return (
     <div className="space-y-8">
@@ -326,11 +371,14 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
                         {invoice.invoiceNumber}
                       </CardTitle>
                       <CardDescription className="text-sm">
-                        {invoice.description} • ${invoice.amount} • {invoice.status}
+                        • ${(invoice.amount / 100).toFixed(2)} • {invoice.status}
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="pt-0">
-                      <Button size="sm">
+                      <Button 
+                        size="sm" 
+                        onClick={() => handleGeneratePaymentLink(invoice)}
+                      >
                         <Link2 className="mr-2 h-4 w-4" />
                         Generate Payment Link
                       </Button>
