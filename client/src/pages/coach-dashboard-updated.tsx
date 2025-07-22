@@ -73,6 +73,8 @@ import {
 import EngagementsOnly from "@/components/engagement/engagements-only";
 import ClientsOnly from "@/components/engagement/clients-only";
 import InvoicesOnly from "@/components/engagement/invoices-only";
+import CompanyCoachEngagements from "@/components/engagement/company-coach-engagements";
+import CompanyCoachClients from "@/components/engagement/company-coach-clients";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -323,6 +325,7 @@ export const getCurrentRoute = () => {
 export const createCoachNavSections = (
   activeTab: string,
   setTabFn: (tab: string) => void,
+  isCompanyCoach?: boolean,
 ) => {
   // Return the navigation sections with updated active states
   return [
@@ -373,20 +376,22 @@ export const createCoachNavSections = (
           icon: Users,
           active: activeTab === "clients",
         },
-        {
-          to: "/coach-dashboard?tab=invoices",
-          onClick: () => setTabFn("invoices"),
-          label: "Invoices",
-          icon: FileText,
-          active: activeTab === "invoices",
-        },
-        {
-          to: "/coach-dashboard?tab=payment-gateways",
-          onClick: () => setTabFn("payment-gateways"),
-          label: "Payment Gateways",
-          icon: CreditCard,
-          active: activeTab === "payment-gateways",
-        },
+        ...(isCompanyCoach ? [] : [
+          {
+            to: "/coach-dashboard?tab=invoices",
+            onClick: () => setTabFn("invoices"),
+            label: "Invoices",
+            icon: FileText,
+            active: activeTab === "invoices",
+          },
+          {
+            to: "/coach-dashboard?tab=payment-gateways",
+            onClick: () => setTabFn("payment-gateways"),
+            label: "Payment Gateways",
+            icon: CreditCard,
+            active: activeTab === "payment-gateways",
+          },
+        ]),
       ],
     },
     {
@@ -5545,12 +5550,7 @@ export default function CoachDashboard() {
   // Default to "coachees" instead of "dashboard" since coach dashboard displays the coachees view
   const [activeTab, setActiveTab] = useState(tabFromUrl || "dashboard");
 
-  // Redirect company coaches to the company coach dashboard
-  useEffect(() => {
-    if (user && user.userType === "coach" && !companyCheckLoading && isCompanyCoach) {
-      navigate("/company-coach-dashboard", { replace: true });
-    }
-  }, [user, isCompanyCoach, companyCheckLoading, navigate]);
+  // No redirection needed - same dashboard for all coaches with conditional content
 
   // Keep activeTab synchronized with URL changes
   useEffect(() => {
@@ -5897,7 +5897,7 @@ export default function CoachDashboard() {
   };
 
   const coachNavSections = useMemo(() => {
-    let sections = createCoachNavSections(activeTab, handleTabChange);
+    let sections = createCoachNavSections(activeTab, handleTabChange, isCompanyCoach);
 
     console.log({ section, activeTab });
     if (activeTab === "coachees" && learner) {
@@ -6348,6 +6348,19 @@ export default function CoachDashboard() {
     <ModernDashboardLayout
       navSections={coachNavSections}
       initialActiveSection={getInitialActiveSection(activeTab)}
+      headerContent={
+        isCompanyCoach ? (
+          <div className="flex items-center gap-2 px-3 py-2">
+            <Badge variant="secondary" className="bg-blue-100 text-blue-800 border-blue-200">
+              <Building className="h-3 w-3 mr-1" />
+              Company Coach
+            </Badge>
+            <span className="text-sm text-muted-foreground">
+              Viewing assigned engagements only
+            </span>
+          </div>
+        ) : null
+      }
     >
       <div className="container mx-auto p-4 md:p-6">
         {activeTab === "dashboard" && (
@@ -6446,7 +6459,7 @@ export default function CoachDashboard() {
               </div>
             </div>
             
-            <EngagementsOnly />
+            {isCompanyCoach ? <CompanyCoachEngagements /> : <EngagementsOnly />}
           </div>
         )}
 
@@ -6461,11 +6474,11 @@ export default function CoachDashboard() {
               </div>
             </div>
             
-            <ClientsOnly />
+            {isCompanyCoach ? <CompanyCoachClients /> : <ClientsOnly />}
           </div>
         )}
 
-        {activeTab === "invoices" && (
+        {activeTab === "invoices" && !isCompanyCoach && (
           <div className="space-y-6">
             <div className="flex items-center justify-between">
               <div>
@@ -6480,7 +6493,7 @@ export default function CoachDashboard() {
           </div>
         )}
 
-        {activeTab === "payment-gateways" && (
+        {activeTab === "payment-gateways" && !isCompanyCoach && (
           <div className="space-y-6">
             <div className="flex items-center justify-between">
               <div>
