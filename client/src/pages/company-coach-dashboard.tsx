@@ -9,8 +9,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ModeToggle } from "@/components/mode-toggle";
-import EngagementsOnly from "@/components/engagement/engagements-only";
-import ClientsOnly from "@/components/engagement/clients-only";
+import CompanyCoachEngagements from "@/components/engagement/company-coach-engagements";
+import CompanyCoachClients from "@/components/engagement/company-coach-clients";
 import { Separator } from "@/components/ui/separator";
 import { 
   Users, 
@@ -314,7 +314,7 @@ export default function CompanyCoachDashboard() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <EngagementsOnly />
+                <CompanyCoachEngagements />
               </CardContent>
             </Card>
           </TabsContent>
@@ -329,7 +329,7 @@ export default function CompanyCoachDashboard() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <ClientsOnly />
+                <CompanyCoachClients />
               </CardContent>
             </Card>
           </TabsContent>

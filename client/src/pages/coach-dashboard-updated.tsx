@@ -6,6 +6,7 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { useAuth } from "@/hooks/use-auth";
+import { useCompanyCoach } from "@/hooks/use-company-coach";
 import { useToast } from "@/hooks/use-toast";
 import {
   Navigate,
@@ -5527,6 +5528,7 @@ const PracticeTab: React.FC<{
 };
 export default function CoachDashboard() {
   const { user, isLoading } = useAuth();
+  const { isCompanyCoach, isLoading: companyCheckLoading } = useCompanyCoach();
   const { toast } = useToast();
   const location = useLocation();
   const navigate = useNavigate();
@@ -5542,6 +5544,13 @@ export default function CoachDashboard() {
   // State for tabs and forms
   // Default to "coachees" instead of "dashboard" since coach dashboard displays the coachees view
   const [activeTab, setActiveTab] = useState(tabFromUrl || "dashboard");
+
+  // Redirect company coaches to the company coach dashboard
+  useEffect(() => {
+    if (user && user.userType === "coach" && !companyCheckLoading && isCompanyCoach) {
+      navigate("/company-coach-dashboard", { replace: true });
+    }
+  }, [user, isCompanyCoach, companyCheckLoading, navigate]);
 
   // Keep activeTab synchronized with URL changes
   useEffect(() => {
