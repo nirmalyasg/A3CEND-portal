@@ -1,6 +1,7 @@
 import { Router } from "express";
 import Stripe from "stripe";
 import { storage } from "../storage";
+import Razorpay from "razorpay";
 
 if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
@@ -56,31 +57,45 @@ router.post("/razorpay/create-payment-link", async (req, res) => {
       });
     }
 
-    // Now using LIVE Razorpay credentials for real payment processing
+    // Using LIVE Razorpay credentials for real payment processing
     console.log("[Payment Gateway] Using live Razorpay credentials:", {
       keyId: razorpayAccount.razorpayKeyId,
       hasSecret: !!razorpayAccount.razorpayKeySecret
     });
     
-    // TODO: Integrate actual Razorpay API once all credentials are confirmed
-    // const razorpay = new Razorpay({ 
-    //   key_id: razorpayAccount.razorpayKeyId, 
-    //   key_secret: razorpayAccount.razorpayKeySecret 
-    // });
-    // const paymentLinkResponse = await razorpay.paymentLink.create({
-    //   amount: amount * 100, // Convert to paise
-    //   currency: currency,
-    //   accept_partial: false,
-    //   description: description,
-    //   customer: { name: "Client Name", email: "client@email.com" },
-    //   notify: { sms: true, email: true },
-    //   reminder_enable: true,
-    // });
+    // Initialize Razorpay with live credentials
+    const razorpay = new Razorpay({ 
+      key_id: razorpayAccount.razorpayKeyId, 
+      key_secret: razorpayAccount.razorpayKeySecret 
+    });
     
-    // For now, create enhanced demo link that shows live credentials are connected
-    const paymentLink = `https://rzp.io/i/${invoiceNumber}_${Date.now()}`;
+    // Create actual Razorpay payment link
+    const paymentLinkData = {
+      amount: Math.round(amount * 100), // Convert to paise (smallest currency unit)
+      currency: currency.toLowerCase(),
+      accept_partial: false,
+      description: description,
+      customer: { 
+        name: "Client", 
+        email: "client@company.com" 
+      },
+      notify: { 
+        sms: false, 
+        email: false 
+      },
+      reminder_enable: true,
+      notes: {
+        invoice_number: invoiceNumber,
+        invoice_id: invoiceId.toString()
+      }
+    };
     
-    console.log("[Payment Gateway] Generated payment link with live credentials:", paymentLink);
+    console.log("[Payment Gateway] Creating Razorpay payment link with data:", paymentLinkData);
+    
+    const paymentLinkResponse = await razorpay.paymentLink.create(paymentLinkData);
+    const paymentLink = paymentLinkResponse.short_url || paymentLinkResponse.public_url;
+    
+    console.log("[Payment Gateway] Generated REAL Razorpay payment link:", paymentLink);
 
     // Store transaction record (temporarily comment out to avoid storage errors)
     // const transaction = await storage.createPaymentTransaction({

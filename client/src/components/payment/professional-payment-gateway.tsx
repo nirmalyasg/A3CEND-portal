@@ -215,8 +215,8 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
         await navigator.clipboard.writeText(paymentUrl);
         
         toast({
-          title: "Payment Link Generated!",
-          description: `Demo payment link for ${targetInvoice.invoiceNumber} created successfully. Link copied to clipboard. Note: This is a demo link - in production, this would be a real Razorpay payment link.`,
+          title: "Real Payment Link Generated!",
+          description: `Live Razorpay payment link for ${targetInvoice.invoiceNumber} created successfully! Link copied to clipboard and ready for client payment.`,
         });
 
         // Optionally open the payment link in a new tab for preview
