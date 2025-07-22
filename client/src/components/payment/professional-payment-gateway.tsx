@@ -64,6 +64,7 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
 
   // Handle Razorpay connection
   const handleConnectRazorpay = () => {
+    console.log("[Payment Gateway] Razorpay Connect button clicked - opening dialog");
     setShowRazorpayDialog(true);
   };
 
@@ -570,7 +571,10 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
       </Dialog>
 
       {/* Razorpay Connection Dialog */}
-      <Dialog open={showRazorpayDialog} onOpenChange={setShowRazorpayDialog}>
+      <Dialog open={showRazorpayDialog} onOpenChange={(open) => {
+        console.log("[Payment Gateway] Razorpay dialog state changing to:", open);
+        setShowRazorpayDialog(open);
+      }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -583,7 +587,10 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
           </DialogHeader>
           <RazorpayConnectionForm 
             onConnect={handleRazorpayConnect}
-            onCancel={() => setShowRazorpayDialog(false)}
+            onCancel={() => {
+              console.log("[Payment Gateway] Razorpay dialog cancelled");
+              setShowRazorpayDialog(false);
+            }}
           />
         </DialogContent>
       </Dialog>
