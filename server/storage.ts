@@ -3815,11 +3815,16 @@ GROUP BY u.id
             clientCompanyName: clientCompanies.name,
             // Mark as assigned to this coach
             assignmentType: sql<string>`'assigned'`,
+            // Include assignment details
+            assignedCoachId: engagementCoaches.coachId,
+            assignmentRole: engagementCoaches.role,
           })
           .from(engagements)
           .leftJoin(clientCompanies, eq(engagements.clientCompanyId, clientCompanies.id))
           .innerJoin(engagementCoaches, eq(engagements.id, engagementCoaches.engagementId))
           .where(eq(engagementCoaches.coachId, coachId));
+        
+        console.log(`[Storage] Company-assigned coach query result: ${JSON.stringify(result, null, 2)}`);
       }
 
       console.log(`[Storage] Found ${result.length} engagements for coach ${coachId}`);
