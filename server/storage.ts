@@ -280,6 +280,10 @@ export interface IStorage {
   getCoach(id: number): Promise<Coach | undefined>;
   getCoachById(id: number): Promise<Coach | undefined>;
   getCoachByUserId(userId: number): Promise<Coach | undefined>;
+  getCoachCompanyAssignments(coachId: number): Promise<CompanyCoach[]>;
+  isCoachAssignedToCompany(userId: number): Promise<boolean>;
+  getCoachEngagements(coachId: number): Promise<any[]>;
+  getCoachClients(coachId: number): Promise<any[]>;
   getAllCoaches(): Promise<Coach[]>;
   updateCoach(id: number, data: Partial<Coach>): Promise<Coach>;
   updateCoachProfileImage(id: number, imageUrl: string): Promise<Coach>;
@@ -3737,6 +3741,117 @@ GROUP BY u.id
       .select()
       .from(companyCoaches)
       .where(eq(companyCoaches.coachId, coachId));
+  }
+
+  async getCoachCompanyAssignments(coachId: number): Promise<CompanyCoach[]> {
+    return db
+      .select()
+      .from(companyCoaches)
+      .where(
+        and(
+          eq(companyCoaches.coachId, coachId),
+          eq(companyCoaches.status, 'accepted')
+        )
+      );
+  }
+
+  async isCoachAssignedToCompany(userId: number): Promise<boolean> {
+    // First get the coach record for this user
+    const coach = await this.getCoachByUserId(userId);
+    if (!coach) {
+      return false;
+    }
+
+    // Then check if this coach is assigned to any company with accepted status
+    const assignments = await this.getCoachCompanyAssignments(coach.id);
+    return assignments.length > 0;
+  }
+
+  async getCoachEngagements(coachId: number): Promise<any[]> {
+    try {
+      // Get engagements where this coach is assigned
+      const result = await db
+        .select({
+          id: engagements.id,
+          title: engagements.title,
+          type: engagements.type,
+          status: engagements.status,
+          description: engagements.description,
+          startDate: engagements.startDate,
+          endDate: engagements.endDate,
+          clientCompanyId: engagements.clientCompanyId,
+          createdAt: engagements.createdAt,
+          updatedAt: engagements.updatedAt,
+          // Client company details
+          clientCompanyName: clientCompanies.name,
+        })
+        .from(engagements)
+        .leftJoin(clientCompanies, eq(engagements.clientCompanyId, clientCompanies.id))
+        .leftJoin(engagementCoaches, eq(engagements.id, engagementCoaches.engagementId))
+        .where(eq(engagementCoaches.coachId, coachId));
+
+      return result;
+    } catch (error) {
+      console.error("[Storage] Error getting coach engagements:", error);
+      return [];
+    }
+  }
+
+  async getCoachClients(coachId: number): Promise<any[]> {
+    try {
+      // Get clients (coachees) assigned to this coach through engagements
+      const result = await db
+        .select({
+          id: engagementCoachees.id,
+          engagementId: engagementCoachees.engagementId,
+          userId: engagementCoachees.userId,
+          role: engagementCoachees.role,
+          status: engagementCoachees.status,
+          joinedAt: engagementCoachees.joinedAt,
+          completedAt: engagementCoachees.completedAt,
+          notes: engagementCoachees.notes,
+          createdAt: engagementCoachees.createdAt,
+          updatedAt: engagementCoachees.updatedAt,
+          // User details
+          userDisplayName: users.displayName,
+          userEmail: users.email,
+          userUsername: users.username,
+          // Engagement details
+          engagementTitle: engagements.title,
+          engagementType: engagements.type,
+        })
+        .from(engagementCoachees)
+        .leftJoin(users, eq(engagementCoachees.userId, users.id))
+        .leftJoin(engagements, eq(engagementCoachees.engagementId, engagements.id))
+        .leftJoin(engagementCoaches, eq(engagements.id, engagementCoaches.engagementId))
+        .where(eq(engagementCoaches.coachId, coachId));
+
+      // Transform the data to a more usable format
+      return result.map(row => ({
+        id: row.id,
+        engagementId: row.engagementId,
+        userId: row.userId,
+        role: row.role,
+        status: row.status,
+        joinedAt: row.joinedAt,
+        completedAt: row.completedAt,
+        notes: row.notes,
+        createdAt: row.createdAt,
+        updatedAt: row.updatedAt,
+        user: {
+          displayName: row.userDisplayName,
+          email: row.userEmail,
+          username: row.userUsername,
+        },
+        engagement: {
+          title: row.engagementTitle,
+          type: row.engagementType,
+        },
+      }));
+    } catch (error) {
+      console.error("[Storage] Error getting coach clients:", error);
+      return [];
+    }
   }
 
   async updateCompanyCoachStatus(id: number, status: string): Promise<CompanyCoach> {

@@ -76,13 +76,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw new Error("Login failed. Please try again.");
       }
     },
-    onSuccess: (loggedInUser: User) => {
+    onSuccess: async (loggedInUser: User) => {
       queryClient.setQueryData(["/api/user"], loggedInUser);
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
 
-      // Store the target route in sessionStorage for the AuthPage to use
-      const targetRoute =
-        loggedInUser.userType === "coach" ? "/coach-dashboard" : "/";
+      // Determine the target route based on user type and company assignment
+      let targetRoute = "/";
+      
+      if (loggedInUser.userType === "coach") {
+        // Check if this coach is assigned to a company
+        try {
+          const response = await fetch("/api/coach/company-assignment", {
+            credentials: "include"
+          });
+          
+          if (response.ok) {
+            const { isAssignedToCompany } = await response.json();
+            targetRoute = isAssignedToCompany ? "/company-coach-dashboard" : "/coach-dashboard";
+          } else {
+            // Fallback to regular coach dashboard
+            targetRoute = "/coach-dashboard";
+          }
+        } catch (error) {
+          console.error("Error checking coach company assignment:", error);
+          targetRoute = "/coach-dashboard";
+        }
+      } else if (loggedInUser.userType === "coaching_company") {
+        targetRoute = "/coaching-company/dashboard";
+      }
 
       sessionStorage.setItem("loginRedirectPath", targetRoute);
 

@@ -142,6 +142,7 @@ import { CoachProtectedRoute } from "./lib/coach-protected-route";
 import CoachingCompanyRegister from "@/pages/coaching-company/register";
 import CoachingCompanyDashboard from "@/pages/coaching-company/dashboard";
 import CoachInvitationAccept from "@/pages/coach-invitation-accept";
+import CompanyCoachDashboard from "@/pages/company-coach-dashboard";
 
 function AppRoutes() {
   // Removed debug log
@@ -587,6 +588,16 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <CoachDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/company-coach-dashboard"
+        element={
+          <ProtectedRoute>
+            <CoachProtectedRoute>
+              <CompanyCoachDashboard />
+            </CoachProtectedRoute>
           </ProtectedRoute>
         }
       />

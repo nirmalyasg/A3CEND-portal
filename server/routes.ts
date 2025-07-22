@@ -3292,6 +3292,130 @@ export function registerRoutes(app: Express): Server {
     },
   );
 
+  // Check if coach is assigned to a company
+  app.get("/api/coach/company-assignment", requireCoach, async (req, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required",
+        });
+      }
+
+      console.log(`[API] Checking company assignment for user ID: ${req.user.id}`);
+
+      const isAssignedToCompany = await storage.isCoachAssignedToCompany(req.user.id);
+
+      return res.json({
+        success: true,
+        isAssignedToCompany,
+      });
+    } catch (error) {
+      console.error("[API] Error checking coach company assignment:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Failed to check coach company assignment",
+        error: error instanceof Error ? error.message : "Unknown error",
+      });
+    }
+  });
+
+  // Get engagements for a company-assigned coach (filtered to only show assigned engagements)
+  app.get("/api/coach/engagements", requireCoach, async (req, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required",
+        });
+      }
+
+      console.log(`[API] Getting engagements for coach user ID: ${req.user.id}`);
+
+      // Check if this is a company-assigned coach
+      const isAssignedToCompany = await storage.isCoachAssignedToCompany(req.user.id);
+      
+      if (!isAssignedToCompany) {
+        return res.status(403).json({
+          success: false,
+          message: "This endpoint is only for company-assigned coaches",
+        });
+      }
+
+      // Get the coach record
+      const coach = await storage.getCoachByUserId(req.user.id);
+      if (!coach) {
+        return res.status(404).json({
+          success: false,
+          message: "Coach profile not found",
+        });
+      }
+
+      // Get engagements specifically assigned to this coach
+      const engagements = await storage.getCoachEngagements(coach.id);
+
+      return res.json({
+        success: true,
+        data: engagements,
+      });
+    } catch (error) {
+      console.error("[API] Error getting coach engagements:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch engagements",
+        error: error instanceof Error ? error.message : "Unknown error",
+      });
+    }
+  });
+
+  // Get clients for a company-assigned coach (filtered to only show assigned clients)
+  app.get("/api/coach/clients", requireCoach, async (req, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required",
+        });
+      }
+
+      console.log(`[API] Getting clients for coach user ID: ${req.user.id}`);
+
+      // Check if this is a company-assigned coach
+      const isAssignedToCompany = await storage.isCoachAssignedToCompany(req.user.id);
+      
+      if (!isAssignedToCompany) {
+        return res.status(403).json({
+          success: false,
+          message: "This endpoint is only for company-assigned coaches",
+        });
+      }
+
+      // Get the coach record
+      const coach = await storage.getCoachByUserId(req.user.id);
+      if (!coach) {
+        return res.status(404).json({
+          success: false,
+          message: "Coach profile not found",
+        });
+      }
+
+      // Get clients specifically assigned to this coach through engagements
+      const clients = await storage.getCoachClients(coach.id);
+
+      return res.json({
+        success: true,
+        data: clients,
+      });
+    } catch (error) {
+      console.error("[API] Error getting coach clients:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch clients",
+        error: error instanceof Error ? error.message : "Unknown error",
+      });
+    }
+  });
+
   // Get a coach's availability (both recurring and specific slots)
   app.get("/api/coaches/:id/availability", async (req, res) => {
     try {
