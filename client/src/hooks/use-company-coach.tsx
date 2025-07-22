@@ -18,6 +18,9 @@ export function useCompanyCoach() {
     enabled: user?.userType === "coach",
   });
 
+  console.log('useCompanyCoach - API response:', data);
+  console.log('useCompanyCoach - isAssignedToCompany:', data?.isAssignedToCompany);
+  
   return {
     isCompanyCoach: data?.isAssignedToCompany || false,
     isLoading,

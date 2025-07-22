@@ -3756,15 +3756,24 @@ GROUP BY u.id
   }
 
   async isCoachAssignedToCompany(userId: number): Promise<boolean> {
+    console.log(`[Storage] Checking company assignment for user ID: ${userId}`);
+    
     // First get the coach record for this user
     const coach = await this.getCoachByUserId(userId);
     if (!coach) {
+      console.log(`[Storage] No coach found for user ID: ${userId}`);
       return false;
     }
 
+    console.log(`[Storage] Found coach ID: ${coach.id} for user ID: ${userId}`);
+
     // Then check if this coach is assigned to any company with accepted status
     const assignments = await this.getCoachCompanyAssignments(coach.id);
-    return assignments.length > 0;
+    console.log(`[Storage] Found ${assignments.length} company assignments for coach ID: ${coach.id}:`, assignments);
+    
+    const isAssigned = assignments.length > 0;
+    console.log(`[Storage] isCoachAssignedToCompany result: ${isAssigned}`);
+    return isAssigned;
   }
 
   async getCoachEngagements(coachId: number): Promise<any[]> {

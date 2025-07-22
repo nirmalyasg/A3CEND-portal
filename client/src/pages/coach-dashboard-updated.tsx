@@ -6459,7 +6459,9 @@ export default function CoachDashboard() {
               </div>
             </div>
             
-            {/* Debug: isCompanyCoach = {String(isCompanyCoach)} */}
+            <div style={{padding: '10px', backgroundColor: '#f0f8ff', margin: '10px 0', border: '1px solid #ccc'}}>
+              Debug Info: isCompanyCoach = {String(isCompanyCoach)}, userType = {user?.userType}, userId = {user?.id}
+            </div>
             {isCompanyCoach ? <CompanyCoachEngagements /> : <EngagementsOnly />}
           </div>
         )}
@@ -6475,6 +6477,9 @@ export default function CoachDashboard() {
               </div>
             </div>
             
+            <div style={{padding: '10px', backgroundColor: '#f0f8ff', margin: '10px 0', border: '1px solid #ccc'}}>
+              Debug Info: isCompanyCoach = {String(isCompanyCoach)}, userType = {user?.userType}, userId = {user?.id}
+            </div>
             {isCompanyCoach ? <CompanyCoachClients /> : <ClientsOnly />}
           </div>
         )}
