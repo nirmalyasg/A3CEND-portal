@@ -41,20 +41,30 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
   const [showRazorpayDialog, setShowRazorpayDialog] = useState(false);
 
   // Fetch user's payment gateway accounts
-  const { data: paymentAccountsResponse, refetch: refetchAccounts } = useQuery({
+  const { data: paymentAccountsResponse, refetch: refetchAccounts, error: accountsError } = useQuery({
     queryKey: ['/api/payment-gateway/accounts'],
     queryFn: () => apiRequest('/api/payment-gateway/accounts'),
     enabled: !!user,
+    retry: 3,
+    refetchOnWindowFocus: true,
   });
 
+  console.log("[Payment Gateway] Query status - loading:", !paymentAccountsResponse);
+  console.log("[Payment Gateway] Query error:", accountsError);
+  console.log("[Payment Gateway] Raw API response:", paymentAccountsResponse);
   const paymentAccounts = paymentAccountsResponse?.data || [];
+  console.log("[Payment Gateway] Extracted accounts:", paymentAccounts);
   const stripeAccount = paymentAccounts.find((acc: any) => acc.provider === 'stripe' && acc.isActive);
   const razorpayAccount = paymentAccounts.find((acc: any) => acc.provider === 'razorpay' && acc.isActive);
+  console.log("[Payment Gateway] Found stripeAccount:", stripeAccount);
+  console.log("[Payment Gateway] Found razorpayAccount:", razorpayAccount);
 
   // Update connection status
   React.useEffect(() => {
     console.log("[Payment Gateway] useEffect - stripeAccount:", stripeAccount);
     console.log("[Payment Gateway] useEffect - razorpayAccount:", razorpayAccount);
+    console.log("[Payment Gateway] Setting stripeConnected to:", !!stripeAccount);
+    console.log("[Payment Gateway] Setting razorpayConnected to:", !!razorpayAccount);
     setStripeConnected(!!stripeAccount);
     setRazorpayConnected(!!razorpayAccount);
   }, [stripeAccount, razorpayAccount]);
