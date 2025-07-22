@@ -252,29 +252,38 @@ export default function EnhancedInvoiceManagement({
     mutationFn: (data: any) => {
       const { subtotal, taxAmount, total } = calculateTotals();
       
+      console.log("Invoice mutation - calculated totals:", { subtotal, taxAmount, total });
+      
+      const invoicePayload = {
+        ...data,
+        engagementTitle,
+        engagementType,
+        recipientName: clientName,
+        recipientEmail: clientEmail,
+        recipientType: clientType === 'company' ? 'company_contact' : 'individual_client',
+        subtotalAmount: Math.round(subtotal * 100), // Convert to cents
+        taxAmount: Math.round(taxAmount * 100),
+        totalAmount: Math.round(total * 100),
+        amount: Math.round(total * 100), // For backward compatibility
+      };
+      
+      console.log("Sending invoice payload:", invoicePayload);
+      console.log("API endpoint:", `/api/engagement/engagements/${engagementId}/invoices`);
+      
       return apiRequest(`/api/engagement/engagements/${engagementId}/invoices`, {
         method: 'POST',
-        body: {
-          ...data,
-          engagementTitle,
-          engagementType,
-          recipientName: clientName,
-          recipientEmail: clientEmail,
-          recipientType: clientType === 'company' ? 'company_contact' : 'individual_client',
-          subtotalAmount: Math.round(subtotal * 100), // Convert to cents
-          taxAmount: Math.round(taxAmount * 100),
-          totalAmount: Math.round(total * 100),
-          amount: Math.round(total * 100), // For backward compatibility
-        },
+        body: invoicePayload,
       });
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      console.log("Invoice created successfully:", data);
       queryClient.invalidateQueries({ queryKey: ['/api/engagement/engagements', engagementId, 'invoices'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/engagement/invoices/all'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/engagement/all-invoices'] });
       setShowCreateDialog(false);
       toast({ title: "Success", description: "Invoice created successfully" });
     },
     onError: (error: any) => {
+      console.error("Invoice creation error:", error);
       toast({
         title: "Error",
         description: error.message || "Failed to create invoice",
@@ -303,6 +312,29 @@ export default function EnhancedInvoiceManagement({
   });
 
   const handleCreateInvoice = () => {
+    console.log("Creating invoice with data:", invoiceFormData);
+    console.log("Engagement ID:", engagementId);
+    console.log("Client details:", { clientName, clientEmail, clientType });
+    
+    // Validate required fields
+    if (!invoiceFormData.description) {
+      toast({
+        title: "Error",
+        description: "Please enter an invoice description",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    if (invoiceFormData.lineItems.every(item => item.amount === 0)) {
+      toast({
+        title: "Error", 
+        description: "Please add at least one line item with an amount",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     createInvoiceMutation.mutate(invoiceFormData);
   };
 
