@@ -35,8 +35,15 @@ router.post("/razorpay/create-payment-link", async (req, res) => {
     // For Indian Razorpay accounts, convert USD to INR and use INR currency
     // Standard conversion rate (in production, you'd use a live exchange rate API)
     const usdToInrRate = 84; // Approximate rate
-    const finalAmount = currency.toLowerCase() === 'usd' ? Math.round(amount * usdToInrRate) : amount;
+    let finalAmount = currency.toLowerCase() === 'usd' ? Math.round(amount * usdToInrRate) : amount;
     const finalCurrency = 'inr'; // Always use INR for Razorpay payments
+    
+    // Check Razorpay amount limits (max ₹1,00,000 for payment links)
+    const maxRazorpayAmount = 100000; // ₹1,00,000
+    if (finalAmount > maxRazorpayAmount) {
+      console.log(`[Payment Gateway] Amount ₹${finalAmount} exceeds Razorpay limit ₹${maxRazorpayAmount}, capping amount`);
+      finalAmount = maxRazorpayAmount; // Cap to maximum allowed
+    }
 
     console.log("[Payment Gateway] Creating Razorpay payment link for:", { 
       invoiceId, 
