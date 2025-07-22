@@ -569,6 +569,38 @@ router.patch("/invoices/:invoiceId/status", requireAuth, async (req, res) => {
   }
 });
 
+// Get all invoices for the authenticated user (coach or coaching company)
+router.get("/all-invoices", requireAuth, async (req, res) => {
+  try {
+    let invoices = [];
+    
+    if (req.user.userType === 'coaching_company') {
+      // Get all invoices for coaching company's engagements
+      const engagements = await storage.getCoachingCompanyEngagements(req.user.id);
+      const engagementIds = engagements.map(e => e.id);
+      
+      for (const engagementId of engagementIds) {
+        const engagementInvoices = await storage.getEngagementInvoices(engagementId);
+        invoices.push(...engagementInvoices);
+      }
+    } else if (req.user.userType === 'coach') {
+      // Get all invoices for coach's engagements
+      const engagements = await storage.getCoachEngagements(req.user.id);
+      const engagementIds = engagements.map(e => e.id);
+      
+      for (const engagementId of engagementIds) {
+        const engagementInvoices = await storage.getEngagementInvoices(engagementId);
+        invoices.push(...engagementInvoices);
+      }
+    }
+    
+    res.json({ success: true, data: invoices });
+  } catch (error) {
+    console.error("Error getting all invoices:", error);
+    res.status(500).json({ success: false, error: "Failed to get invoices" });
+  }
+});
+
 // Get engagements by client type
 router.get("/engagements/by-client-type", requireAuth, async (req, res) => {
   try {

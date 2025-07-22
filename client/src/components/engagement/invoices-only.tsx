@@ -119,6 +119,11 @@ export default function InvoicesOnly() {
   const engagements = engagementsResponse?.data || [];
   const companies = companiesResponse?.data || [];
 
+  // Debug API response structures  
+  console.log('All Invoices API Response:', invoicesResponse);
+  console.log('Extracted Invoices:', invoices);
+  console.log('Invoices Length:', invoices.length);
+
 
 
 
