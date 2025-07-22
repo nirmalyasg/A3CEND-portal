@@ -72,6 +72,7 @@ import {
   Mail,
   Briefcase,
   Settings,
+  CreditCard,
 } from "lucide-react";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import AssignAssessmentForm from "@/components/assessments/AssignAssessmentForm";
@@ -204,6 +205,23 @@ export default function AssessmentDetailsPage() {
           label: "Invoices",
           icon: Settings,
           active: false,
+        },
+      ],
+    },
+    {
+      id: "financial",
+      label: "Financial Management",
+      icon: CreditCard,
+      items: [
+        {
+          to: "/coaching-company/dashboard?tab=payment-gateways",
+          label: "Payments",
+          icon: CreditCard,
+        },
+        {
+          to: "/coaching-company/dashboard?tab=invoices",
+          label: "Invoices",
+          icon: FileText,
         },
       ],
     },

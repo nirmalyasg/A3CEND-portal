@@ -9,7 +9,7 @@ import {
   ArrowLeft, BookOpen, Users, Award, Clock, Video, GraduationCap, 
   Users2, CheckCircle2, Edit, ExternalLink, Lightbulb, 
   CheckSquare, Circle, XCircle, AlertCircle, ChevronRight,
-  Home, Mail, UserPlus, Briefcase, Settings
+  Home, Mail, UserPlus, Briefcase, Settings, CreditCard
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { AssignLearningPathDialog } from "@/components/dialogs/assign-learning-path-dialog";
@@ -101,6 +101,23 @@ export default function LearningPathDetails() {
           label: "Invoices",
           icon: Settings,
           active: false,
+        },
+      ],
+    },
+    {
+      id: "financial",
+      label: "Financial Management",
+      icon: CreditCard,
+      items: [
+        {
+          to: "/coaching-company/dashboard?tab=payment-gateways",
+          label: "Payments",
+          icon: CreditCard,
+        },
+        {
+          to: "/coaching-company/dashboard?tab=invoices",
+          label: "Invoices",
+          icon: FileText,
         },
       ],
     },

@@ -72,6 +72,7 @@ import {
   Mail,
   UserPlus,
   Briefcase,
+  CreditCard,
 } from "lucide-react";
 import { Loader2, X } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -333,6 +334,23 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
           label: "Invoices",
           icon: Settings,
           active: false,
+        },
+      ],
+    },
+    {
+      id: "financial",
+      label: "Financial Management",
+      icon: CreditCard,
+      items: [
+        {
+          to: "/coaching-company/dashboard?tab=payment-gateways",
+          label: "Payments",
+          icon: CreditCard,
+        },
+        {
+          to: "/coaching-company/dashboard?tab=invoices",
+          label: "Invoices",
+          icon: FileText,
         },
       ],
     },
