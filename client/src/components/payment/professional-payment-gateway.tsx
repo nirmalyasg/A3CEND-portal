@@ -125,7 +125,7 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Pending Invoices</p>
-                <p className="text-2xl font-bold">0</p>
+                <p className="text-2xl font-bold">{invoices.length}</p>
               </div>
               <div className="p-2 bg-orange-100 rounded-lg">
                 <Receipt className="h-5 w-5 text-orange-600" />
@@ -185,22 +185,60 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
                     }
                   </CardDescription>
                 </div>
-                <Button>
+                <Button onClick={() => setShowPaymentLinkDialog(true)}>
                   <Link2 className="mr-2 h-4 w-4" />
                   Generate Payment Link
                 </Button>
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-center py-12 text-muted-foreground">
-                <Receipt className="mx-auto h-12 w-12 mb-4" />
-                <p>
-                  {isCoachingCompany 
-                    ? 'No pending invoices found. Generate invoices from your engagements to see them here.'
-                    : 'No pending invoices found. Create invoices from your engagements to see them here.'
-                  }
-                </p>
-              </div>
+              {invoices.length === 0 ? (
+                <div className="text-center py-12 text-muted-foreground">
+                  <Receipt className="mx-auto h-12 w-12 mb-4" />
+                  <p>
+                    {isCoachingCompany 
+                      ? 'No pending invoices found. Generate invoices from your engagements to see them here.'
+                      : 'No pending invoices found. Create invoices from your engagements to see them here.'
+                    }
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <p className="text-sm text-muted-foreground">
+                      {invoices.length} invoice{invoices.length !== 1 ? 's' : ''} available for payment link generation
+                    </p>
+                  </div>
+                  <div className="grid gap-4">
+                    {invoices.map((invoice: any) => (
+                      <Card key={invoice.id} className="border border-gray-200">
+                        <CardHeader className="pb-3">
+                          <div className="flex justify-between items-start">
+                            <div>
+                              <CardTitle className="text-base flex items-center gap-2">
+                                <FileText className="h-4 w-4" />
+                                {invoice.invoiceNumber}
+                              </CardTitle>
+                              <CardDescription>
+                                {invoice.recipientName} • ${(invoice.amount / 100).toFixed(2)} • Status: {invoice.status}
+                              </CardDescription>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Button size="sm" variant="outline" onClick={() => setShowPaymentLinkDialog(true)}>
+                                <Link2 className="mr-1 h-3 w-3" />
+                                Generate Link
+                              </Button>
+                              <Button size="sm" variant="ghost">
+                                <Eye className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          </div>
+                        </CardHeader>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
