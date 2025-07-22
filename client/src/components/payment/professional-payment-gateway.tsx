@@ -228,7 +228,9 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
       // Close the dialog
       setShowPaymentLinkDialog(false);
     } catch (error: any) {
-      console.error('Payment link generation error:', error);
+      console.error('[Payment Link] Full error details:', error);
+      console.error('[Payment Link] Error message:', error.message);
+      console.error('[Payment Link] Error stack:', error.stack);
       toast({
         title: "Error",
         description: error.message || "Failed to generate payment link. Please try again.",
