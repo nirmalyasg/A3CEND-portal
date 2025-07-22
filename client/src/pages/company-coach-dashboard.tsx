@@ -22,19 +22,281 @@ import {
   CheckCircle,
   UserCheck,
   Building2,
-  Shield
+  Shield,
+  ChevronDown,
+  ChevronRight,
+  Plus,
+  Search,
+  Filter,
+  MoreHorizontal,
+  Edit,
+  Trash2,
+  FileText,
+  Star,
+  Mail,
+  Phone,
+  MapPin,
+  Globe,
+  Settings,
+  LogOut,
+  Menu,
+  X,
+  Home,
+  Zap,
+  Target,
+  BookOpen,
+  Award,
+  BarChart3,
+  PieChart,
+  Activity,
+  Coins,
+  CreditCard,
+  Download,
+  Upload,
+  Share2,
+  Bell,
+  HelpCircle,
+  ChevronLeft,
+  ExternalLink,
+  Copy,
+  Eye,
+  EyeOff,
+  Refresh,
+  Archive,
+  Bookmark,
+  Flag,
+  Heart,
+  Lightbulb,
+  Lock,
+  Unlock,
+  Maximize2,
+  Minimize2,
+  PlayCircle,
+  PauseCircle,
+  StopCircle,
+  Volume2,
+  VolumeX,
+  Wifi,
+  WifiOff,
+  Bluetooth,
+  Battery,
+  Smartphone,
+  Tablet,
+  Laptop,
+  Monitor,
+  Camera,
+  Mic,
+  MicOff,
+  Video,
+  VideoOff,
+  Image,
+  Paperclip,
+  Send,
+  ThumbsUp,
+  ThumbsDown,
+  MessageCircle,
+  AtSign,
+  Hash,
+  Percent,
+  DollarSign,
+  Euro,
+  PoundSterling,
+  Yen,
+  IndianRupee,
+  Bitcoin,
+  ShoppingCart,
+  ShoppingBag,
+  Package,
+  Truck,
+  Plane,
+  Car,
+  Bus,
+  Train,
+  Ship,
+  Bike,
+  Walk,
+  MapPin as Location,
+  Compass,
+  Navigation,
+  Crosshair,
+  Move,
+  RotateCcw,
+  RotateCw,
+  FlipHorizontal,
+  FlipVertical,
+  Crop,
+  Scissors,
+  PaintBucket,
+  Palette,
+  Brush,
+  Pen,
+  PenTool,
+  Highlighter,
+  Type,
+  Bold,
+  Italic,
+  Underline,
+  Strikethrough,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  AlignJustify,
+  List,
+  ListOrdered,
+  Quote,
+  Code,
+  Code2,
+  Terminal,
+  Cpu,
+  HardDrive,
+  MemoryStick,
+  Database,
+  Server,
+  Cloud,
+  CloudUpload,
+  CloudDownload,
+  CloudRain,
+  CloudSnow,
+  Sun,
+  Moon,
+  Star as StarIcon,
+  Sunrise,
+  Sunset,
+  Wind,
+  Snowflake,
+  Droplets,
+  Thermometer,
+  Gauge,
+  Timer,
+  Stopwatch,
+  AlarmClock,
+  Calendar as CalendarIcon,
+  CalendarDays,
+  CalendarX2,
+  CalendarPlus,
+  CalendarMinus,
+  CalendarCheck,
+  CalendarClock,
+  CalendarRange,
+  Clock as ClockIcon,
+  Clock12,
+  Clock1,
+  Clock2,
+  Clock3,
+  Clock4,
+  Clock5,
+  Clock6,
+  Clock7,
+  Clock8,
+  Clock9,
+  Clock10,
+  Clock11
 } from "lucide-react";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Calendar as CalendarComponent } from "@/components/ui/calendar";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { format } from "date-fns";
+import { Switch } from "@/components/ui/switch";
+import { WhatsappIcon } from "@/components/ui/icons";
+import {
+  encode,
+  fancyDateFormat,
+  getRelativeTime,
+} from "../../../shared/utils";
+import {
+  Form,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormControl,
+  FormMessage,
+} from "@/components/ui/form";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { isFeatureLive } from "@/lib/utils";
 
-// Company coach dashboard - limited view for coaches assigned to coaching companies
+// Company coach dashboard - same interface as regular coach dashboard but with filtered data
 export default function CompanyCoachDashboard() {
   const { user, isLoading } = useAuth();
   const { toast } = useToast();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const navigate = useNavigate();
   const location = useLocation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
-  // Get active tab from URL params or default to overview
-  const activeTab = searchParams.get("tab") || "overview";
+  // Get the tab from URL query parameters if exists
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabFromUrl = searchParams.get("tab");
+  const transcriptId = searchParams.get("id");
+
+  // State for tabs and forms
+  const [activeTab, setActiveTab] = useState(tabFromUrl || "dashboard");
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
+  const [startTime, setStartTime] = useState("09:00");
+  const [endTime, setEndTime] = useState("17:00");
+  const [generalAvailability, setGeneralAvailability] = useState("");
+  const [timezone, setTimezone] = useState("UTC");
+  const [showEditProfile, setShowEditProfile] = useState(false);
+
+  // Keep activeTab synchronized with URL changes
+  useEffect(() => {
+    const newTab = searchParams.get("tab");
+    if (newTab && newTab !== activeTab) {
+      setActiveTab(newTab);
+    }
+  }, [searchParams, activeTab]);
 
   // Redirect if not authenticated or not a coach
   if (isLoading) {
@@ -87,8 +349,9 @@ export default function CompanyCoachDashboard() {
 
   // Function to handle tab changes
   const handleTabChange = (newTab: string) => {
+    setActiveTab(newTab);
     const newSearchParams = new URLSearchParams(searchParams);
-    if (newTab === "overview") {
+    if (newTab === "dashboard") {
       newSearchParams.delete("tab");
     } else {
       newSearchParams.set("tab", newTab);
@@ -111,14 +374,14 @@ export default function CompanyCoachDashboard() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
+      {/* Header with company coach indicator */}
       <header className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50">
         <div className="container mx-auto px-4">
           <div className="flex h-16 items-center justify-between">
             <div className="flex items-center space-x-4">
               <div className="flex items-center space-x-2">
                 <Building2 className="h-6 w-6 text-primary" />
-                <h1 className="text-xl font-bold">Company Coach Dashboard</h1>
+                <h1 className="text-xl font-bold">Coach Dashboard</h1>
               </div>
               <Badge variant="secondary" className="flex items-center space-x-1">
                 <Shield className="h-3 w-3" />
@@ -135,17 +398,20 @@ export default function CompanyCoachDashboard() {
         </div>
       </header>
 
-      {/* Main Content */}
+      {/* Main Content - Using same layout as regular coach dashboard */}
       <div className="container mx-auto px-4 py-8">
         <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-6">
+            <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
             <TabsTrigger value="engagements">Engagements</TabsTrigger>
             <TabsTrigger value="clients">Clients</TabsTrigger>
+            <TabsTrigger value="sessions">Sessions</TabsTrigger>
+            <TabsTrigger value="notes">Notes</TabsTrigger>
+            <TabsTrigger value="profile">Profile</TabsTrigger>
           </TabsList>
 
-          {/* Overview Tab */}
-          <TabsContent value="overview" className="space-y-6">
+          {/* Dashboard Tab */}
+          <TabsContent value="dashboard" className="space-y-6">
             {/* Metrics Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               <Card>
@@ -302,6 +568,114 @@ export default function CompanyCoachDashboard() {
                 </CardFooter>
               </Card>
             </div>
+          </TabsContent>
+
+          {/* Sessions Tab */}
+          <TabsContent value="sessions" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Coaching Sessions</CardTitle>
+                <CardDescription>
+                  Your coaching sessions with assigned clients.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="text-center text-muted-foreground py-8">
+                  <Calendar className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                  <p className="text-lg font-medium mb-2">No Sessions Scheduled</p>
+                  <p className="text-sm">
+                    Schedule sessions with your assigned clients through your coaching company.
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Notes Tab */}
+          <TabsContent value="notes" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Session Notes & Actions</CardTitle>
+                <CardDescription>
+                  Notes and action items from your coaching sessions.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="text-center text-muted-foreground py-8">
+                  <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                  <p className="text-lg font-medium mb-2">No Notes Available</p>
+                  <p className="text-sm">
+                    Session notes and action items will appear here after you conduct coaching sessions.
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Profile Tab */}
+          <TabsContent value="profile" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Coach Profile</CardTitle>
+                <CardDescription>
+                  Your coaching profile information. Contact your coaching company administrator to make changes.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="flex items-center space-x-4">
+                    <Avatar className="h-16 w-16">
+                      <AvatarImage src="" />
+                      <AvatarFallback>
+                        {(user.displayName || user.username || 'U').substring(0, 2).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <h3 className="text-lg font-semibold">{user.displayName || user.username}</h3>
+                      <p className="text-sm text-muted-foreground">{user.email}</p>
+                      <Badge variant="secondary" className="mt-1">
+                        Company Coach
+                      </Badge>
+                    </div>
+                  </div>
+                  
+                  <Separator />
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label className="text-sm font-medium text-muted-foreground">Username</Label>
+                      <p className="mt-1">{user.username}</p>
+                    </div>
+                    <div>
+                      <Label className="text-sm font-medium text-muted-foreground">Email</Label>
+                      <p className="mt-1">{user.email}</p>
+                    </div>
+                    <div>
+                      <Label className="text-sm font-medium text-muted-foreground">Role</Label>
+                      <p className="mt-1">Coach (Company Assigned)</p>
+                    </div>
+                    <div>
+                      <Label className="text-sm font-medium text-muted-foreground">Status</Label>
+                      <Badge variant="default" className="mt-1">Active</Badge>
+                    </div>
+                  </div>
+
+                  <div className="mt-6 p-4 bg-muted rounded-lg">
+                    <div className="flex items-start space-x-2">
+                      <Building2 className="h-5 w-5 text-primary mt-0.5" />
+                      <div>
+                        <h4 className="font-medium">Company Coach Access</h4>
+                        <p className="text-sm text-muted-foreground mt-1">
+                          As a company-assigned coach, you have access to specific engagements and clients 
+                          assigned to you by your coaching company. For profile changes or additional 
+                          access requests, please contact your coaching company administrator.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
           </TabsContent>
 
           {/* Engagements Tab */}
