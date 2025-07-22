@@ -6,7 +6,7 @@ if (!process.env.STRIPE_SECRET_KEY) {
 }
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: "2024-12-18.acacia",
+  apiVersion: "2023-10-16",
 });
 
 const router = Router();
@@ -14,7 +14,11 @@ const router = Router();
 export { router as paymentGatewayRouter };
 // Generate Stripe payment link for an invoice
 router.post("/stripe/create-payment-link", async (req, res) => {
+    console.log("Payment link request received from user:", req.user?.id);
+    console.log("Request body:", req.body);
+    
     if (!req.isAuthenticated()) {
+      console.log("Authentication failed - user not authenticated");
       return res.status(401).json({ success: false, message: "Unauthorized" });
     }
 

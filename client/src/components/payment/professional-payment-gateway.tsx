@@ -54,7 +54,7 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
   const handleGeneratePaymentLink = async (invoice: any) => {
     try {
       // Make API call to generate Stripe payment link
-      const response = await apiRequest('POST', '/api/payment-gateway/stripe/create-payment-link', {
+      const responseData = await apiRequest('POST', '/api/payment-gateway/stripe/create-payment-link', {
         invoiceId: invoice.id,
         invoiceNumber: invoice.invoiceNumber,
         amount: invoice.amount, // Amount is already in cents
@@ -62,6 +62,8 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
         description: `Payment for invoice ${invoice.invoiceNumber} - ${invoice.recipientName}`,
       });
 
+      const response = await responseData.json();
+      
       if (response.success) {
         const paymentUrl = response.data.paymentLink;
         
