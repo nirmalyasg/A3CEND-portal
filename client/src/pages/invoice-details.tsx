@@ -151,9 +151,18 @@ export default function InvoiceDetailsPage() {
     queryKey: ['/api/engagement/invoices', id],
     queryFn: async () => {
       console.log('🧾 Fetching invoice details for ID:', id);
-      const response = await apiRequest(`/api/engagement/invoices/${id}`);
-      console.log('🧾 Invoice API response:', response);
-      return response.data; // Extract the data field from the API response
+      console.log('🧾 User details:', user?.username, user?.userType, user?.id);
+      try {
+        const response = await apiRequest(`/api/engagement/invoices/${id}`);
+        console.log('🧾 Invoice API response:', response);
+        if (!response.success) {
+          throw new Error(response.error || 'Failed to fetch invoice');
+        }
+        return response.data; // Extract the data field from the API response
+      } catch (error) {
+        console.error('🧾 Error fetching invoice:', error);
+        throw error;
+      }
     },
     enabled: !!id,
   });
@@ -247,15 +256,26 @@ export default function InvoiceDetailsPage() {
   }
 
   if (error || !invoice) {
+    console.error('🧾 Invoice error or not found:', error);
     return (
       <div className="min-h-screen bg-gray-50 p-4">
         <div className="max-w-4xl mx-auto">
           <div className="text-center">
             <h1 className="text-2xl font-bold text-gray-900 mb-4">Invoice Not Found</h1>
-            <p className="text-gray-600 mb-6">The invoice you're looking for doesn't exist or you don't have permission to view it.</p>
-            <Button onClick={() => navigate(-1)} variant="outline">
+            <p className="text-gray-600 mb-6">
+              {error ? `Error: ${error.message}` : 'The invoice you\'re looking for doesn\'t exist or you don\'t have permission to view it.'}
+            </p>
+            <div className="text-sm text-gray-500 mb-4">
+              Invoice ID: {id} | User: {user?.username} ({user?.userType})
+            </div>
+            <Button onClick={() => {
+              const backRoute = user?.userType === 'coaching_company' 
+                ? '/coaching-company/dashboard?tab=invoices'
+                : '/coach-dashboard?tab=invoices';
+              navigate(backRoute);
+            }} variant="outline">
               <ArrowLeft className="h-4 w-4 mr-2" />
-              Go Back
+              Back to Invoices
             </Button>
           </div>
         </div>
