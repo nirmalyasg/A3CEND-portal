@@ -17,8 +17,13 @@ import {
   Shield,
   Plus,
   FileText,
-  Eye
+  Eye,
+  Settings,
+  CheckCircle,
+  AlertCircle
 } from 'lucide-react';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 
 interface ProfessionalPaymentGatewayProps {
   userType: 'coach' | 'coaching-company';
@@ -29,25 +34,93 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
   const { toast } = useToast();
   const isCoachingCompany = userType === 'coaching-company';
   const [showPaymentLinkDialog, setShowPaymentLinkDialog] = useState(false);
-  const [stripeConnected, setStripeConnected] = useState(true); // Stripe is available via provided API keys
+  const [stripeConnected, setStripeConnected] = useState(false);
   const [razorpayConnected, setRazorpayConnected] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState<any>(null);
+  const [showStripeDialog, setShowStripeDialog] = useState(false);
+  const [showRazorpayDialog, setShowRazorpayDialog] = useState(false);
+
+  // Fetch user's payment gateway accounts
+  const { data: paymentAccountsResponse, refetch: refetchAccounts } = useQuery({
+    queryKey: ['/api/payment-gateway/accounts'],
+    queryFn: () => apiRequest('/api/payment-gateway/accounts'),
+    enabled: !!user,
+  });
+
+  const paymentAccounts = paymentAccountsResponse?.data || [];
+  const stripeAccount = paymentAccounts.find((acc: any) => acc.provider === 'stripe' && acc.isActive);
+  const razorpayAccount = paymentAccounts.find((acc: any) => acc.provider === 'razorpay' && acc.isActive);
+
+  // Update connection status
+  React.useEffect(() => {
+    setStripeConnected(!!stripeAccount);
+    setRazorpayConnected(!!razorpayAccount);
+  }, [stripeAccount, razorpayAccount]);
 
   // Handle Stripe connection
   const handleConnectStripe = () => {
-    toast({
-      title: "Stripe Integration",
-      description: "Stripe integration is already configured with your API keys. Payment link generation is ready to use.",
-    });
+    setShowStripeDialog(true);
   };
 
   // Handle Razorpay connection
   const handleConnectRazorpay = () => {
-    toast({
-      title: "Razorpay Integration",
-      description: "Razorpay integration coming soon. Please use Stripe for now.",
-      variant: "destructive",
-    });
+    setShowRazorpayDialog(true);
+  };
+
+  // Handle connecting Stripe account
+  const handleStripeConnect = async (credentials: { publishableKey: string; secretKey: string }) => {
+    try {
+      const response = await apiRequest('POST', '/api/payment-gateway/connect', {
+        provider: 'stripe',
+        credentials: {
+          stripePublishableKey: credentials.publishableKey,
+          stripeSecretKey: credentials.secretKey,
+        }
+      });
+
+      if (response.success) {
+        toast({
+          title: "Stripe Connected!",
+          description: "Your Stripe account has been successfully connected. You can now generate payment links.",
+        });
+        setShowStripeDialog(false);
+        refetchAccounts();
+      }
+    } catch (error: any) {
+      toast({
+        title: "Connection Failed",
+        description: error.message || "Failed to connect Stripe account. Please check your credentials.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Handle connecting Razorpay account
+  const handleRazorpayConnect = async (credentials: { keyId: string; keySecret: string }) => {
+    try {
+      const response = await apiRequest('POST', '/api/payment-gateway/connect', {
+        provider: 'razorpay',
+        credentials: {
+          razorpayKeyId: credentials.keyId,
+          razorpayKeySecret: credentials.keySecret,
+        }
+      });
+
+      if (response.success) {
+        toast({
+          title: "Razorpay Connected!",
+          description: "Your Razorpay account has been successfully connected. You can now generate payment links.",
+        });
+        setShowRazorpayDialog(false);
+        refetchAccounts();
+      }
+    } catch (error: any) {
+      toast({
+        title: "Connection Failed",
+        description: error.message || "Failed to connect Razorpay account. Please check your credentials.",
+        variant: "destructive",
+      });
+    }
   };
 
   // Handle opening payment link dialog with specific invoice
@@ -244,13 +317,22 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
                 }
               </p>
               <div className="flex justify-center gap-4">
-                <Button size="lg" className="bg-purple-600 hover:bg-purple-700" onClick={handleConnectStripe}>
-                  <CreditCard className="mr-2 h-5 w-5" />
-                  Connect Stripe
+                <Button 
+                  size="lg" 
+                  className={stripeConnected ? "bg-green-600 hover:bg-green-700" : "bg-purple-600 hover:bg-purple-700"} 
+                  onClick={handleConnectStripe}
+                >
+                  {stripeConnected ? <CheckCircle className="mr-2 h-5 w-5" /> : <CreditCard className="mr-2 h-5 w-5" />}
+                  {stripeConnected ? "Stripe Connected" : "Connect Stripe"}
                 </Button>
-                <Button size="lg" variant="outline" onClick={handleConnectRazorpay}>
-                  <Shield className="mr-2 h-5 w-5" />
-                  Connect Razorpay
+                <Button 
+                  size="lg" 
+                  variant="outline" 
+                  className={razorpayConnected ? "border-green-500 text-green-700" : ""}
+                  onClick={handleConnectRazorpay}
+                >
+                  {razorpayConnected ? <CheckCircle className="mr-2 h-5 w-5" /> : <Shield className="mr-2 h-5 w-5" />}
+                  {razorpayConnected ? "Razorpay Connected" : "Connect Razorpay"}
                 </Button>
               </div>
             </CardContent>
@@ -458,7 +540,157 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Stripe Connection Dialog */}
+      <Dialog open={showStripeDialog} onOpenChange={setShowStripeDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <CreditCard className="h-5 w-5 text-purple-600" />
+              Connect Stripe Account
+            </DialogTitle>
+            <DialogDescription>
+              Enter your Stripe API keys to connect your account and start accepting payments.
+            </DialogDescription>
+          </DialogHeader>
+          <StripeConnectionForm 
+            onConnect={handleStripeConnect}
+            onCancel={() => setShowStripeDialog(false)}
+          />
+        </DialogContent>
+      </Dialog>
+
+      {/* Razorpay Connection Dialog */}
+      <Dialog open={showRazorpayDialog} onOpenChange={setShowRazorpayDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Shield className="h-5 w-5 text-blue-600" />
+              Connect Razorpay Account
+            </DialogTitle>
+            <DialogDescription>
+              Enter your Razorpay API keys to connect your account and start accepting payments.
+            </DialogDescription>
+          </DialogHeader>
+          <RazorpayConnectionForm 
+            onConnect={handleRazorpayConnect}
+            onCancel={() => setShowRazorpayDialog(false)}
+          />
+        </DialogContent>
+      </Dialog>
     </div>
+  );
+};
+
+// Stripe Connection Form Component
+const StripeConnectionForm = ({ onConnect, onCancel }: { onConnect: (creds: any) => void; onCancel: () => void }) => {
+  const [publishableKey, setPublishableKey] = useState('');
+  const [secretKey, setSecretKey] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!publishableKey || !secretKey) return;
+    
+    setLoading(true);
+    await onConnect({ publishableKey, secretKey });
+    setLoading(false);
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="space-y-2">
+        <Label htmlFor="publishable-key">Publishable Key</Label>
+        <Input
+          id="publishable-key"
+          placeholder="pk_test_..."
+          value={publishableKey}
+          onChange={(e) => setPublishableKey(e.target.value)}
+          required
+        />
+        <p className="text-xs text-muted-foreground">
+          Your Stripe publishable key (starts with pk_)
+        </p>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="secret-key">Secret Key</Label>
+        <Input
+          id="secret-key"
+          type="password"
+          placeholder="sk_test_..."
+          value={secretKey}
+          onChange={(e) => setSecretKey(e.target.value)}
+          required
+        />
+        <p className="text-xs text-muted-foreground">
+          Your Stripe secret key (starts with sk_)
+        </p>
+      </div>
+      <div className="flex gap-2 pt-4">
+        <Button type="submit" disabled={loading || !publishableKey || !secretKey}>
+          {loading ? "Connecting..." : "Connect Account"}
+        </Button>
+        <Button type="button" variant="outline" onClick={onCancel}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+};
+
+// Razorpay Connection Form Component
+const RazorpayConnectionForm = ({ onConnect, onCancel }: { onConnect: (creds: any) => void; onCancel: () => void }) => {
+  const [keyId, setKeyId] = useState('');
+  const [keySecret, setKeySecret] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!keyId || !keySecret) return;
+    
+    setLoading(true);
+    await onConnect({ keyId, keySecret });
+    setLoading(false);
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="space-y-2">
+        <Label htmlFor="key-id">Key ID</Label>
+        <Input
+          id="key-id"
+          placeholder="rzp_test_..."
+          value={keyId}
+          onChange={(e) => setKeyId(e.target.value)}
+          required
+        />
+        <p className="text-xs text-muted-foreground">
+          Your Razorpay Key ID (starts with rzp_)
+        </p>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="key-secret">Key Secret</Label>
+        <Input
+          id="key-secret"
+          type="password"
+          placeholder="Enter your key secret"
+          value={keySecret}
+          onChange={(e) => setKeySecret(e.target.value)}
+          required
+        />
+        <p className="text-xs text-muted-foreground">
+          Your Razorpay Key Secret
+        </p>
+      </div>
+      <div className="flex gap-2 pt-4">
+        <Button type="submit" disabled={loading || !keyId || !keySecret}>
+          {loading ? "Connecting..." : "Connect Account"}
+        </Button>
+        <Button type="button" variant="outline" onClick={onCancel}>
+          Cancel
+        </Button>
+      </div>
+    </form>
   );
 };
 

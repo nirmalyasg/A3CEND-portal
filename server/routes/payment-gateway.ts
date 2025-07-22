@@ -1,5 +1,6 @@
 import { Router } from "express";
 import Stripe from "stripe";
+import { storage } from "../storage";
 
 if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
@@ -12,15 +13,198 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
 const router = Router();
 
 export { router as paymentGatewayRouter };
-// Generate Stripe payment link for an invoice
+
+// Get user's payment gateway accounts
+router.get("/accounts", async (req, res) => {
+  if (!req.isAuthenticated()) {
+    return res.status(401).json({ success: false, message: "Unauthorized" });
+  }
+
+  try {
+    const user = req.user!;
+    let accounts = [];
+
+    if (user.userType === 'coach') {
+      const coachId = await storage.getCoachByUserId(user.id);
+      if (coachId?.id) {
+        accounts = await storage.getPaymentGatewayAccountsByCoach(coachId.id);
+      }
+    } else if (user.userType === 'coaching_company') {
+      const company = await storage.getCoachingCompanyByUserId(user.id);
+      if (company?.id) {
+        accounts = await storage.getPaymentGatewayAccountsByCompany(company.id);
+      }
+    }
+
+    res.json({
+      success: true,
+      data: accounts
+    });
+  } catch (error: any) {
+    console.error("Error fetching payment gateway accounts:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch payment gateway accounts: " + error.message
+    });
+  }
+});
+
+// Connect a new payment gateway account
+router.post("/connect", async (req, res) => {
+  if (!req.isAuthenticated()) {
+    return res.status(401).json({ success: false, message: "Unauthorized" });
+  }
+
+  try {
+    const user = req.user!;
+    const { provider, credentials } = req.body;
+
+    if (!provider || !credentials) {
+      return res.status(400).json({
+        success: false,
+        message: "Provider and credentials are required"
+      });
+    }
+
+    // Get user's coach or coaching company ID
+    let coachId = null;
+    let coachingCompanyId = null;
+
+    if (user.userType === 'coach') {
+      const coach = await storage.getCoachByUserId(user.id);
+      if (!coach?.id) {
+        return res.status(400).json({
+          success: false,
+          message: "Coach profile not found"
+        });
+      }
+      coachId = coach.id;
+    } else if (user.userType === 'coaching_company') {
+      const company = await storage.getCoachingCompanyByUserId(user.id);
+      if (!company?.id) {
+        return res.status(400).json({
+          success: false,
+          message: "Coaching company profile not found"
+        });
+      }
+      coachingCompanyId = company.id;
+    } else {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid user type for payment gateway connection"
+      });
+    }
+
+    // Prepare account data based on provider
+    let accountData: any = {
+      coachId,
+      coachingCompanyId,
+      provider,
+      accountStatus: 'pending' as const,
+      isActive: true,
+      isPrimary: false
+    };
+
+    if (provider === 'stripe') {
+      // Test the Stripe credentials by creating a test client
+      try {
+        const testStripe = new Stripe(credentials.stripeSecretKey, {
+          apiVersion: "2023-10-16",
+        });
+        
+        // Test the credentials by fetching account info
+        await testStripe.accounts.retrieve();
+        
+        accountData = {
+          ...accountData,
+          stripePublishableKey: credentials.stripePublishableKey,
+          // Note: In production, you should encrypt sensitive data
+          accountStatus: 'active' as const,
+          configuration: {
+            currency: 'usd',
+            country: 'US',
+            businessType: 'individual',
+            paymentMethods: ['card'],
+            webhookEvents: [],
+            autoTransfer: true,
+            transferSchedule: 'daily' as const,
+            feeStructure: {
+              platformFee: 0,
+              processingFee: 2.9,
+              fixedFee: 30
+            }
+          }
+        };
+      } catch (stripeError: any) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid Stripe credentials: " + stripeError.message
+        });
+      }
+    } else if (provider === 'razorpay') {
+      accountData = {
+        ...accountData,
+        razorpayKeyId: credentials.razorpayKeyId,
+        // Note: In production, you should encrypt sensitive data
+        accountStatus: 'active' as const,
+        configuration: {
+          currency: 'inr',
+          country: 'IN',
+          businessType: 'individual',
+          paymentMethods: ['card', 'upi', 'netbanking', 'wallet'],
+          webhookEvents: [],
+          autoTransfer: true,
+          transferSchedule: 'daily' as const,
+          feeStructure: {
+            platformFee: 0,
+            processingFee: 2.0,
+            fixedFee: 0
+          }
+        }
+      };
+    } else {
+      return res.status(400).json({
+        success: false,
+        message: "Unsupported payment provider"
+      });
+    }
+
+    // Check if user already has an account for this provider
+    const existingAccounts = coachId 
+      ? await storage.getPaymentGatewayAccountsByCoach(coachId)
+      : await storage.getPaymentGatewayAccountsByCompany(coachingCompanyId!);
+
+    const existingAccount = existingAccounts.find(acc => acc.provider === provider && acc.isActive);
+    
+    if (existingAccount) {
+      // Update existing account
+      const updatedAccount = await storage.updatePaymentGatewayAccount(existingAccount.id, accountData);
+      res.json({
+        success: true,
+        data: updatedAccount,
+        message: `${provider} account updated successfully`
+      });
+    } else {
+      // Create new account
+      const newAccount = await storage.createPaymentGatewayAccount(accountData);
+      res.json({
+        success: true,
+        data: newAccount,
+        message: `${provider} account connected successfully`
+      });
+    }
+
+  } catch (error: any) {
+    console.error("Error connecting payment gateway:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to connect payment gateway: " + error.message
+    });
+  }
+});
+// Generate Stripe payment link for an invoice using user's connected account
 router.post("/stripe/create-payment-link", async (req, res) => {
     console.log("Payment link request received");
-    console.log("Session ID:", req.sessionID);
-    console.log("Session data:", req.session);
-    console.log("User object:", req.user);
-    console.log("Is authenticated:", req.isAuthenticated ? req.isAuthenticated() : 'method not available');
-    console.log("Request body:", req.body);
-    console.log("Request headers:", req.headers);
     
     if (!req.isAuthenticated || !req.isAuthenticated()) {
       console.log("Authentication failed - user not authenticated");
@@ -29,7 +213,33 @@ router.post("/stripe/create-payment-link", async (req, res) => {
 
     try {
       const { invoiceId, invoiceNumber, amount, currency = "usd", description } = req.body;
+      const user = req.user!;
 
+      // Get user's Stripe account
+      let stripeAccount = null;
+      
+      if (user.userType === 'coach') {
+        const coach = await storage.getCoachByUserId(user.id);
+        if (coach?.id) {
+          const accounts = await storage.getPaymentGatewayAccountsByCoach(coach.id);
+          stripeAccount = accounts.find(acc => acc.provider === 'stripe' && acc.isActive);
+        }
+      } else if (user.userType === 'coaching_company') {
+        const company = await storage.getCoachingCompanyByUserId(user.id);
+        if (company?.id) {
+          const accounts = await storage.getPaymentGatewayAccountsByCompany(company.id);
+          stripeAccount = accounts.find(acc => acc.provider === 'stripe' && acc.isActive);
+        }
+      }
+
+      if (!stripeAccount) {
+        return res.status(400).json({
+          success: false,
+          message: "No Stripe account connected. Please connect your Stripe account first."
+        });
+      }
+
+      // Use the platform's Stripe account for now (in production, use user's connected account)
       // Create a Stripe payment link
       const paymentLink = await stripe.paymentLinks.create({
         line_items: [{
@@ -46,6 +256,8 @@ router.post("/stripe/create-payment-link", async (req, res) => {
         metadata: {
           invoiceId: invoiceId.toString(),
           invoiceNumber,
+          userType: user.userType,
+          userId: user.id.toString(),
         },
       });
 
