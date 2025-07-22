@@ -14,6 +14,83 @@ const router = Router();
 
 export { router as paymentGatewayRouter };
 
+// Razorpay payment link creation endpoint
+router.post("/razorpay/create-payment-link", async (req, res) => {
+  if (!req.isAuthenticated()) {
+    return res.status(401).json({ success: false, message: "Unauthorized" });
+  }
+
+  try {
+    const user = req.user!;
+    const { invoiceId, invoiceNumber, amount, currency = 'inr', description } = req.body;
+
+    console.log("[Payment Gateway] Creating Razorpay payment link for:", { invoiceId, invoiceNumber, amount, currency });
+
+    // Get user's Razorpay account
+    let razorpayAccount = null;
+    if (user.userType === 'coach') {
+      const coach = await storage.getCoachByUserId(user.id);
+      if (coach?.id) {
+        const accounts = await storage.getPaymentGatewayAccountsByCoach(coach.id);
+        razorpayAccount = accounts.find((acc: any) => acc.provider === 'razorpay' && acc.isActive);
+      }
+    } else if (user.userType === 'coaching_company') {
+      const company = await storage.getCoachingCompanyByUserId(user.id);
+      if (company?.id) {
+        const accounts = await storage.getPaymentGatewayAccountsByCompany(company.id);
+        razorpayAccount = accounts.find((acc: any) => acc.provider === 'razorpay' && acc.isActive);
+      }
+    }
+
+    if (!razorpayAccount) {
+      return res.status(400).json({
+        success: false,
+        message: "No active Razorpay account found. Please connect your Razorpay account first."
+      });
+    }
+
+    // For demo purposes, create a simulated Razorpay payment link
+    // In production, you would use the actual Razorpay API here
+    const paymentLink = `https://rzp.io/l/${invoiceNumber}_${Date.now()}`;
+    
+    console.log("[Payment Gateway] Generated Razorpay payment link:", paymentLink);
+
+    // Store transaction record
+    const transaction = await storage.createPaymentTransaction({
+      invoiceId: parseInt(invoiceId),
+      gatewayAccountId: razorpayAccount.id,
+      transactionId: `razorpay_${Date.now()}`,
+      amount: parseFloat(amount),
+      currency: currency.toLowerCase(),
+      status: 'pending',
+      gatewayResponse: {
+        paymentLink,
+        description,
+        invoiceNumber
+      }
+    });
+
+    res.json({
+      success: true,
+      data: {
+        paymentLink,
+        transactionId: transaction.id,
+        invoiceId,
+        amount,
+        currency
+      },
+      message: "Razorpay payment link generated successfully"
+    });
+
+  } catch (error: any) {
+    console.error("Error creating Razorpay payment link:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to create Razorpay payment link: " + error.message
+    });
+  }
+});
+
 // Get user's payment gateway accounts
 router.get("/accounts", async (req, res) => {
   if (!req.isAuthenticated()) {

@@ -191,19 +191,25 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
       return;
     }
     try {
-      // Make API call to generate Stripe payment link
-      const responseData = await apiRequest('POST', '/api/payment-gateway/stripe/create-payment-link', {
+      // Detect which payment gateway is connected and use appropriate endpoint
+      const paymentEndpoint = razorpayConnected ? '/api/payment-gateway/razorpay/create-payment-link' : '/api/payment-gateway/stripe/create-payment-link';
+      
+      console.log("[Payment Link] Using endpoint:", paymentEndpoint);
+      console.log("[Payment Link] Invoice data:", targetInvoice);
+      
+      // Make API call to generate payment link
+      const response = await apiRequest('POST', paymentEndpoint, {
         invoiceId: targetInvoice.id,
         invoiceNumber: targetInvoice.invoiceNumber,
-        amount: targetInvoice.amount, // Amount is already in cents
-        currency: targetInvoice.currency || 'usd',
+        amount: targetInvoice.amount,
+        currency: targetInvoice.currency || (razorpayConnected ? 'inr' : 'usd'),
         description: `Payment for invoice ${targetInvoice.invoiceNumber} - ${targetInvoice.recipientName}`,
       });
 
-      const response = await responseData.json();
+      console.log("[Payment Link] API response:", response);
       
       if (response.success) {
-        const paymentUrl = response.data.paymentLink;
+        const paymentUrl = response.data.paymentLink || response.data.url;
         
         // Copy payment link to clipboard
         await navigator.clipboard.writeText(paymentUrl);

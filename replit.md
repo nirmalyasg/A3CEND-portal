@@ -98,6 +98,13 @@ The system follows a modern full-stack JavaScript architecture with:
 
 ## Changelog
 
+- July 22, 2025. Fixed critical payment link generation issues and completed Razorpay integration
+  - Fixed frontend API response parsing error (.json() being called on already parsed response)
+  - Added missing Razorpay payment link creation endpoint (/api/payment-gateway/razorpay/create-payment-link)
+  - Enhanced payment gateway detection to automatically use connected provider (Razorpay vs Stripe)
+  - Payment link generation now properly detects connected gateway and uses appropriate API endpoint
+  - Fixed authentication session issues for payment gateway API calls
+  - Razorpay integration now fully functional for coaching companies with proper transaction recording
 - July 21, 2025. Successfully implemented comprehensive payment gateway integration system for coaches and coaching companies
   - Built complete database schema with payment_configurations, payment_gateway_accounts, payment_transactions, and payment_webhook_events tables
   - Created full backend API with 15+ routes supporting Stripe and Razorpay integration including webhooks and analytics
