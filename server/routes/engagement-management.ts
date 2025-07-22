@@ -1320,4 +1320,21 @@ router.post("/invitations/:id/resend", requireAuth, async (req, res) => {
   }
 });
 
+// Individual invoice route - prevent HTTP method errors
+router.get("/invoices/:id", requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const invoice = await storage.getEngagementInvoiceById(parseInt(id));
+    
+    if (!invoice) {
+      return res.status(404).json({ success: false, error: "Invoice not found" });
+    }
+    
+    res.json({ success: true, data: invoice });
+  } catch (error) {
+    console.error("Error fetching invoice:", error);
+    res.status(500).json({ success: false, error: "Failed to fetch invoice" });
+  }
+});
+
 export default router;
