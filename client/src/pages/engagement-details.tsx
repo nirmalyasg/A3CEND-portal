@@ -717,7 +717,7 @@ export default function EngagementDetailsPage() {
               Clear Cache & Retry
             </Button>
             <Button onClick={() => navigateWithContext('engagements')}>
-              Back to Engagements
+              Back to Business Center
             </Button>
           </div>
         </div>
@@ -731,7 +731,7 @@ export default function EngagementDetailsPage() {
         <div className="text-center">
           <h2 className="text-2xl font-bold mb-4">Engagement Not Found</h2>
           <Button onClick={() => navigateWithContext('engagements')}>
-            Back to Engagements
+            Back to Business Center
           </Button>
         </div>
       </div>
@@ -766,7 +766,7 @@ export default function EngagementDetailsPage() {
           onClick={() => navigateWithContext('engagements')}
         >
           <ArrowLeft className="h-4 w-4 mr-2" />
-          Back to Engagements
+          Back to Business Center
         </Button>
         <div className="flex items-center gap-4">
           <Briefcase className="h-8 w-8 text-primary" />

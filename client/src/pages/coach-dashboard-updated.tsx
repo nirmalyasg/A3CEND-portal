@@ -355,13 +355,13 @@ export const createCoachNavSections = (
     },
     {
       id: "engagements",
-      label: "Engagements",
+      label: "Business Center",
       icon: Building,
       items: [
         {
           to: "/coach-dashboard?tab=engagements",
           onClick: () => setTabFn("engagements"),
-          label: "Engagements",
+          label: "Business Center",
           icon: Building,
           active: activeTab === "engagements",
         },
@@ -6430,7 +6430,7 @@ export default function CoachDashboard() {
           <div className="space-y-6">
             <div className="flex items-center justify-between">
               <div>
-                <h1 className="text-3xl font-bold">Engagements</h1>
+                <h1 className="text-3xl font-bold">Business Center</h1>
                 <p className="text-muted-foreground">
                   Manage your coaching engagements and track progress
                 </p>
