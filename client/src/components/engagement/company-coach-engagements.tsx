@@ -8,6 +8,8 @@ import { Eye, Calendar, Users, Building2 } from "lucide-react";
 import { format } from "date-fns";
 
 export default function CompanyCoachEngagements() {
+  console.log('🔴 RENDERING CompanyCoachEngagements component');
+  
   const { data: engagements, isLoading, error } = useQuery({
     queryKey: ["/api/coach/engagements"],
     queryFn: async () => {

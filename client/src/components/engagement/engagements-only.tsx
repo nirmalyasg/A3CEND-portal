@@ -66,6 +66,8 @@ interface Engagement {
 }
 
 export default function EngagementsOnly() {
+  console.log('🔵 RENDERING EngagementsOnly component');
+  
   const { user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();

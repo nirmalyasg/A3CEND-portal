@@ -6461,6 +6461,8 @@ export default function CoachDashboard() {
             
             <div style={{padding: '10px', backgroundColor: '#f0f8ff', margin: '10px 0', border: '1px solid #ccc'}}>
               Debug Info: isCompanyCoach = {String(isCompanyCoach)}, userType = {user?.userType}, userId = {user?.id}
+              <br/>
+              Rendering: {isCompanyCoach ? 'CompanyCoachEngagements 🔴' : 'EngagementsOnly 🔵'}
             </div>
             {isCompanyCoach ? <CompanyCoachEngagements /> : <EngagementsOnly />}
           </div>
