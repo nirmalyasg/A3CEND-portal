@@ -722,6 +722,8 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
   };
 
   const handleViewEngagementDetails = (engagement: Engagement) => {
+    // Set context for navigation routing
+    sessionStorage.setItem('navigationContext', 'coach-dashboard');
     navigate(`/engagement-details/${engagement.id}`);
   };
 

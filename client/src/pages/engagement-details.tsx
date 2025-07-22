@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useLocation } from 'wouter';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
@@ -232,10 +233,47 @@ function InviteCoacheeDialog({ engagementId }: { engagementId: number }) {
 export default function EngagementDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [location] = useLocation();
   const { user } = useAuth();
+  
+  // Determine the context based on referrer or current navigation
+  const routingContext = useMemo(() => {
+    // Check if we're coming from coach dashboard context
+    const isFromCoachDashboard = document.referrer.includes('/coach-dashboard') || 
+                                 location.includes('/coach') ||
+                                 sessionStorage.getItem('navigationContext') === 'coach-dashboard';
+    
+    return {
+      isCoachContext: isFromCoachDashboard,
+      basePath: isFromCoachDashboard ? '/coach-dashboard' : '/coaching-company/dashboard'
+    };
+  }, [location]);
   
   // Clear cache on component mount
   const queryClient = useQueryClient();
+  
+  // Helper function for context-aware navigation
+  const navigateWithContext = (tab: string, additionalParams?: Record<string, string | number>) => {
+    if (routingContext.isCoachContext) {
+      // For coach dashboard, navigate to the appropriate tab within coach dashboard
+      const params = new URLSearchParams({ tab });
+      if (additionalParams) {
+        Object.entries(additionalParams).forEach(([key, value]) => {
+          params.set(key, value.toString());
+        });
+      }
+      navigate(`/coach-dashboard?${params.toString()}`);
+    } else {
+      // For coaching company dashboard, use the existing behavior
+      const params = new URLSearchParams({ tab });
+      if (additionalParams) {
+        Object.entries(additionalParams).forEach(([key, value]) => {
+          params.set(key, value.toString());
+        });
+      }
+      navigate(`/coaching-company/dashboard?${params.toString()}`);
+    }
+  };
   
   const handleClearCache = () => {
     console.log('[Engagement Details] Clearing cache and refetching');
@@ -647,7 +685,7 @@ export default function EngagementDetailsPage() {
             <Button onClick={handleClearCache} variant="outline">
               Clear Cache & Retry
             </Button>
-            <Button onClick={() => navigate('/coach-dashboard?tab=engagements')}>
+            <Button onClick={() => navigateWithContext('engagements')}>
               Back to Engagements
             </Button>
           </div>
@@ -661,7 +699,7 @@ export default function EngagementDetailsPage() {
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
           <h2 className="text-2xl font-bold mb-4">Engagement Not Found</h2>
-          <Button onClick={() => navigate('/coach-dashboard?tab=engagements')}>
+          <Button onClick={() => navigateWithContext('engagements')}>
             Back to Engagements
           </Button>
         </div>
@@ -694,7 +732,7 @@ export default function EngagementDetailsPage() {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => navigate('/coach-dashboard?tab=engagements')}
+          onClick={() => navigateWithContext('engagements')}
         >
           <ArrowLeft className="h-4 w-4 mr-2" />
           Back to Engagements
@@ -929,10 +967,10 @@ export default function EngagementDetailsPage() {
                           </div>
                         </div>
                         <div className="flex gap-2 mt-3">
-                          <Button size="sm" variant="outline" onClick={() => navigate(`/coaching-company/dashboard?tab=coachees&learner=${coachee.userId}`)}>
+                          <Button size="sm" variant="outline" onClick={() => navigateWithContext('coachees', { learner: coachee.userId })}>
                             View Profile
                           </Button>
-                          <Button size="sm" variant="outline" onClick={() => navigate(`/coaching-company/dashboard?tab=sessions&coachee=${coachee.userId}`)}>
+                          <Button size="sm" variant="outline" onClick={() => navigateWithContext('sessions', { coachee: coachee.userId })}>
                             View Sessions
                           </Button>
                         </div>
@@ -952,7 +990,7 @@ export default function EngagementDetailsPage() {
                   <Clock className="h-5 w-5" />
                   Sessions ({sessions?.length || 0})
                 </CardTitle>
-                <Button size="sm" variant="outline" onClick={() => navigate(`/coaching-company/dashboard?tab=sessions&engagement=${engagement.id}`)}>
+                <Button size="sm" variant="outline" onClick={() => navigateWithContext('sessions', { engagement: engagement.id })}>
                   Manage All Sessions
                 </Button>
               </div>
@@ -1124,7 +1162,7 @@ export default function EngagementDetailsPage() {
                 size="sm" 
                 variant="outline" 
                 className="w-full justify-start"
-                onClick={() => navigate(`/coaching-company/dashboard?tab=sessions&engagement=${engagement.id}`)}
+                onClick={() => navigateWithContext('sessions', { engagement: engagement.id })}
               >
                 <Clock className="h-4 w-4 mr-2" />
                 Manage Sessions
@@ -1133,7 +1171,7 @@ export default function EngagementDetailsPage() {
                 size="sm" 
                 variant="outline" 
                 className="w-full justify-start"
-                onClick={() => navigate(`/coaching-company/dashboard?tab=notes&engagement=${engagement.id}`)}
+                onClick={() => navigateWithContext('notes', { engagement: engagement.id })}
               >
                 <FileText className="h-4 w-4 mr-2" />
                 Session Notes
@@ -1142,7 +1180,7 @@ export default function EngagementDetailsPage() {
                 size="sm" 
                 variant="outline" 
                 className="w-full justify-start"
-                onClick={() => navigate(`/coaching-company/dashboard?tab=invoices&engagement=${engagement.id}`)}
+                onClick={() => navigateWithContext('invoices', { engagement: engagement.id })}
               >
                 <DollarSign className="h-4 w-4 mr-2" />
                 View Invoices
@@ -1151,7 +1189,7 @@ export default function EngagementDetailsPage() {
                 size="sm" 
                 variant="outline" 
                 className="w-full justify-start"
-                onClick={() => navigate(`/coaching-company/dashboard?tab=analytics&engagement=${engagement.id}`)}
+                onClick={() => navigateWithContext('analytics', { engagement: engagement.id })}
               >
                 <Activity className="h-4 w-4 mr-2" />
                 Analytics

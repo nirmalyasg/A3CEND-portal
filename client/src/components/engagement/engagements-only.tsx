@@ -150,6 +150,8 @@ export default function EngagementsOnly() {
   };
 
   const handleViewEngagementDetails = (engagement: Engagement) => {
+    // Set context for navigation routing
+    sessionStorage.setItem('navigationContext', 'coaching-company');
     navigate(`/engagement-details/${engagement.id}`);
   };
 
