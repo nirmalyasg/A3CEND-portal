@@ -403,7 +403,12 @@ export default function ClientDetailsPage() {
                       <div className="flex justify-between items-start mb-1">
                         <div>
                           <button
-                            onClick={() => navigate(`/invoice-details/${invoice.id}`)}
+                            onClick={() => {
+                              const invoiceRoute = user?.userType === 'coaching_company' 
+                                ? `/coaching-company/dashboard/invoice-details/${invoice.id}`
+                                : `/coach-dashboard/invoice-details/${invoice.id}`;
+                              navigate(invoiceRoute);
+                            }}
                             className="text-sm font-medium text-blue-600 hover:text-blue-800 hover:underline"
                           >
                             {invoice.invoiceNumber}
@@ -417,7 +422,12 @@ export default function ClientDetailsPage() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => navigate(`/invoice-details/${invoice.id}`)}
+                            onClick={() => {
+                              const invoiceRoute = user?.userType === 'coaching_company' 
+                                ? `/coaching-company/dashboard/invoice-details/${invoice.id}`
+                                : `/coach-dashboard/invoice-details/${invoice.id}`;
+                              navigate(invoiceRoute);
+                            }}
                             className="h-6 w-6 p-0"
                           >
                             <FileText className="h-3 w-3" />

@@ -1320,14 +1320,50 @@ router.post("/invitations/:id/resend", requireAuth, async (req, res) => {
   }
 });
 
-// Individual invoice route - prevent HTTP method errors
+// Individual invoice route with access control - prevent HTTP method errors
 router.get("/invoices/:id", requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
-    const invoice = await storage.getEngagementInvoiceById(parseInt(id));
+    const invoiceId = parseInt(id);
+    const invoice = await storage.getEngagementInvoiceById(invoiceId);
     
     if (!invoice) {
       return res.status(404).json({ success: false, error: "Invoice not found" });
+    }
+    
+    // Check access control - user can only view invoices for their engagements
+    let hasAccess = false;
+    
+    if (req.user.userType === 'coaching_company') {
+      // Get all engagements for coaching company
+      const engagements = await storage.getCoachingCompanyEngagements(req.user.id);
+      const engagementIds = engagements.map(e => e.id);
+      
+      // Check if this invoice belongs to any of their engagements
+      for (const engagementId of engagementIds) {
+        const engagementInvoices = await storage.getEngagementInvoices(engagementId);
+        if (engagementInvoices.some(inv => inv.id === invoiceId)) {
+          hasAccess = true;
+          break;
+        }
+      }
+    } else if (req.user.userType === 'coach') {
+      // Get all engagements for coach
+      const engagements = await storage.getCoachEngagements(req.user.id);
+      const engagementIds = engagements.map(e => e.id);
+      
+      // Check if this invoice belongs to any of their engagements
+      for (const engagementId of engagementIds) {
+        const engagementInvoices = await storage.getEngagementInvoices(engagementId);
+        if (engagementInvoices.some(inv => inv.id === invoiceId)) {
+          hasAccess = true;
+          break;
+        }
+      }
+    }
+    
+    if (!hasAccess) {
+      return res.status(403).json({ success: false, error: "Access denied - you don't have permission to view this invoice" });
     }
     
     res.json({ success: true, data: invoice });

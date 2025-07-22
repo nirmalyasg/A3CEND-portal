@@ -989,7 +989,12 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
                         <CardTitle className="flex items-center gap-2">
                           <FileText className="h-5 w-5" />
                           <button
-                            onClick={() => navigate(`/invoice-details/${invoice.id}`)}
+                            onClick={() => {
+                              const invoiceRoute = user?.userType === 'coaching_company' 
+                                ? `/coaching-company/dashboard/invoice-details/${invoice.id}`
+                                : `/coach-dashboard/invoice-details/${invoice.id}`;
+                              navigate(invoiceRoute);
+                            }}
                             className="text-blue-600 hover:text-blue-800 hover:underline"
                           >
                             {invoice.invoiceNumber}
@@ -1003,7 +1008,12 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
                         <Badge className={getStatusColor(invoice.status)}>
                           {invoice.status}
                         </Badge>
-                        <Button variant="ghost" size="sm" onClick={() => navigate(`/invoice-details/${invoice.id}`)}>
+                        <Button variant="ghost" size="sm" onClick={() => {
+                          const invoiceRoute = user?.userType === 'coaching_company' 
+                            ? `/coaching-company/dashboard/invoice-details/${invoice.id}`
+                            : `/coach-dashboard/invoice-details/${invoice.id}`;
+                          navigate(invoiceRoute);
+                        }}>
                           <Eye className="h-4 w-4" />
                         </Button>
                         <Button variant="ghost" size="sm" onClick={() => handleEditInvoice(invoice)}>

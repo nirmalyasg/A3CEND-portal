@@ -651,6 +651,22 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
+      <Route
+        path="/coaching-company/dashboard/invoice-details/:id"
+        element={
+          <ProtectedRoute>
+            <InvoiceDetailsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/coach-dashboard/invoice-details/:id"
+        element={
+          <ProtectedRoute>
+            <InvoiceDetailsPage />
+          </ProtectedRoute>
+        }
+      />
       {/* Coach engagements route removed - now integrated into coach dashboard */}
       {/* Coach Routes */}
       <Route

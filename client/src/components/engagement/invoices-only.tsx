@@ -229,7 +229,10 @@ export default function InvoicesOnly() {
                       <button
                         onClick={() => {
                           console.log('🧾 Navigating to invoice ID:', invoice.id, 'Invoice:', invoice);
-                          navigate(`/invoice-details/${invoice.id}`);
+                          const invoiceRoute = user?.userType === 'coaching_company' 
+                            ? `/coaching-company/dashboard/invoice-details/${invoice.id}`
+                            : `/coach-dashboard/invoice-details/${invoice.id}`;
+                          navigate(invoiceRoute);
                         }}
                         className="text-blue-600 hover:text-blue-800 hover:underline"
                       >
@@ -246,7 +249,10 @@ export default function InvoicesOnly() {
                     </Badge>
                     <Button variant="ghost" size="sm" onClick={() => {
                       console.log('🧾 View button - Navigating to invoice ID:', invoice.id);
-                      navigate(`/invoice-details/${invoice.id}`);
+                      const invoiceRoute = user?.userType === 'coaching_company' 
+                        ? `/coaching-company/dashboard/invoice-details/${invoice.id}`
+                        : `/coach-dashboard/invoice-details/${invoice.id}`;
+                      navigate(invoiceRoute);
                     }}>
                       <Eye className="h-4 w-4" />
                     </Button>

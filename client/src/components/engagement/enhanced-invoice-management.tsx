@@ -385,7 +385,10 @@ export default function EnhancedInvoiceManagement({
   const { subtotal, taxAmount, total } = calculateTotals();
 
   const handleViewInvoice = (invoiceId: number) => {
-    navigate(`/invoice-details/${invoiceId}`);
+    const invoiceRoute = user?.userType === 'coaching_company' 
+      ? `/coaching-company/dashboard/invoice-details/${invoiceId}`
+      : `/coach-dashboard/invoice-details/${invoiceId}`;
+    navigate(invoiceRoute);
   };
 
   return (

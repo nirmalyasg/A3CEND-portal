@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -80,6 +81,7 @@ interface InvoiceAnalytics {
 }
 
 export default function InvoiceAnalytics() {
+  const { user } = useAuth();
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [clientFilter, setClientFilter] = useState<string>("all");
@@ -592,7 +594,12 @@ export default function InvoiceAnalytics() {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={() => window.location.href = `/invoice-details/${invoice.id}`}
+                                onClick={() => {
+                                  const invoiceRoute = user?.userType === 'coaching_company' 
+                                    ? `/coaching-company/dashboard/invoice-details/${invoice.id}`
+                                    : `/coach-dashboard/invoice-details/${invoice.id}`;
+                                  window.location.href = invoiceRoute;
+                                }}
                               >
                                 <Eye className="h-4 w-4" />
                               </Button>
