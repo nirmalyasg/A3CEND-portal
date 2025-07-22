@@ -5539,26 +5539,51 @@ export default function CoachDashboard() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  // Get the tab from URL query parameters if exists
-  // const searchParams = new URLSearchParams(location.search);
+  // Get the tab from URL query parameters or detect from path
   const [searchParams, setSearchParams] = useSearchParams();
 
   const tabFromUrl = searchParams.get("tab");
   const transcriptId = searchParams.get("id");
 
+  // Check if we're on a specific dashboard route (like /coach-dashboard/invoices)
+  const currentPath = location.pathname;
+  const pathSegments = currentPath.split('/');
+  const lastSegment = pathSegments[pathSegments.length - 1];
+  
+  // If the path ends with a specific segment like 'invoices', use that as the tab
+  let defaultTab = 'dashboard';
+  if (lastSegment === 'invoices') {
+    defaultTab = 'invoices';
+  }
+  
+  const finalTab = tabFromUrl || defaultTab;
+
   // State for tabs and forms
-  // Default to "coachees" instead of "dashboard" since coach dashboard displays the coachees view
-  const [activeTab, setActiveTab] = useState(tabFromUrl || "dashboard");
+  // Default to "dashboard" or detect from path
+  const [activeTab, setActiveTab] = useState(finalTab);
 
   // No redirection needed - same dashboard for all coaches with conditional content
 
   // Keep activeTab synchronized with URL changes
   useEffect(() => {
     const newTab = searchParams.get("tab");
-    if (newTab && newTab !== activeTab) {
-      setActiveTab(newTab);
+    
+    // Check for path-based routing
+    const currentPath = location.pathname;
+    const pathSegments = currentPath.split('/');
+    const lastSegment = pathSegments[pathSegments.length - 1];
+    
+    let finalNewTab = 'dashboard';
+    if (newTab) {
+      finalNewTab = newTab;
+    } else if (lastSegment === 'invoices') {
+      finalNewTab = 'invoices';
     }
-  }, [searchParams, activeTab]);
+    
+    if (finalNewTab !== activeTab) {
+      setActiveTab(finalNewTab);
+    }
+  }, [searchParams, location.pathname, activeTab]);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   const [startTime, setStartTime] = useState("09:00");
   const [endTime, setEndTime] = useState("17:00");

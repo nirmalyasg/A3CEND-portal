@@ -187,6 +187,14 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
+      <Route
+        path="/coaching-company/dashboard/invoices"
+        element={
+          <ProtectedRoute>
+            <CoachingCompanyDashboard />
+          </ProtectedRoute>
+        }
+      />
       <Route path="/invite/coach/:token" element={<CoachInvitationAccept />} />
 
       <Route
@@ -585,6 +593,14 @@ function AppRoutes() {
       {/* Coach Routes */}
       <Route
         path="/coach-dashboard"
+        element={
+          <ProtectedRoute>
+            <CoachDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/coach-dashboard/invoices"
         element={
           <ProtectedRoute>
             <CoachDashboard />

@@ -232,7 +232,7 @@ export default function CoachingCompanyDashboard() {
   const pathname = location;
   const queryClient = useQueryClient();
 
-  // Get the tab from URL query parameters
+  // Get the tab from URL query parameters or detect from path
   const searchParams = new URLSearchParams(window.location.search);
   const tabFromUrl = searchParams.get('tab');
   const engagementParam = searchParams.get('engagement');
@@ -240,23 +240,53 @@ export default function CoachingCompanyDashboard() {
   const coacheeParam = searchParams.get('coachee');
   const clientParam = searchParams.get('client');
   
+  // Check if we're on a specific dashboard route (like /coaching-company/dashboard/invoices)
+  const currentPath = window.location.pathname;
+  const pathSegments = currentPath.split('/');
+  const lastSegment = pathSegments[pathSegments.length - 1];
+  
+  // If the path ends with a specific segment like 'invoices', use that as the tab
+  let defaultTab = 'overview';
+  if (lastSegment === 'invoices') {
+    defaultTab = 'invoices';
+  }
+  
+  const finalTab = tabFromUrl || defaultTab;
+  
   console.log('window.location.search:', window.location.search);
+  console.log('currentPath:', currentPath);
+  console.log('lastSegment:', lastSegment);
   console.log('tabFromUrl:', tabFromUrl);
+  console.log('finalTab:', finalTab);
   console.log('URL parameters:', { engagement: engagementParam, learner: learnerParam, coachee: coacheeParam, client: clientParam });
   
   // State for tabs and forms
-  const [activeTab, setActiveTab] = useState(tabFromUrl || 'overview');
+  const [activeTab, setActiveTab] = useState(finalTab);
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
   
   // Update active tab when URL changes
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
     const currentTab = urlParams.get('tab');
+    
+    // Check for path-based routing
+    const currentPath = window.location.pathname;
+    const pathSegments = currentPath.split('/');
+    const lastSegment = pathSegments[pathSegments.length - 1];
+    
+    let newTab = 'overview';
+    if (currentTab) {
+      newTab = currentTab;
+    } else if (lastSegment === 'invoices') {
+      newTab = 'invoices';
+    }
+    
     console.log('useEffect running - window.location.search:', window.location.search);
+    console.log('useEffect running - currentPath:', currentPath);
+    console.log('useEffect running - lastSegment:', lastSegment);
     console.log('useEffect running - Current tab from URL:', currentTab);
     console.log('useEffect running - Full window.location.href:', window.location.href);
     
-    const newTab = currentTab || 'overview';
     console.log('useEffect - Setting activeTab to:', newTab, 'Previous tab was:', activeTab);
     if (newTab !== activeTab) {
       console.log('useEffect - Tab changed, updating state from', activeTab, 'to', newTab);
