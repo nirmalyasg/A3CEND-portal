@@ -9,7 +9,7 @@ import {
   ArrowLeft, BookOpen, Users, Award, Clock, Video, GraduationCap, 
   Users2, CheckCircle2, Edit, ExternalLink, Lightbulb, 
   CheckSquare, Circle, XCircle, AlertCircle, ChevronRight,
-  Home, Mail, UserPlus, Briefcase, Settings, CreditCard
+  Home, Mail, UserPlus, Briefcase, Settings, CreditCard, FileText
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { AssignLearningPathDialog } from "@/components/dialogs/assign-learning-path-dialog";

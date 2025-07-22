@@ -1,20 +1,45 @@
-import React, { useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { apiRequest } from '@/lib/queryClient';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Plus, Building, User, Loader2 } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
+import React, { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Plus, Building, User, Loader2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 // Simplified engagement form schema - focus on basic engagement setup
 const engagementFormSchema = z.object({
@@ -24,10 +49,14 @@ const engagementFormSchema = z.object({
   clientCompanyId: z.number().optional(),
   clientUserId: z.number().optional(),
   coachId: z.number().optional(),
-  type: z.enum(["individual", "group", "corporate_training", "consulting"]).default("individual"),
+  type: z
+    .enum(["individual", "group", "corporate_training", "consulting"])
+    .default("individual"),
   startDate: z.string(),
   endDate: z.string().optional(),
-  status: z.enum(["active", "completed", "paused", "cancelled"]).default("active"),
+  status: z
+    .enum(["active", "completed", "paused", "cancelled"])
+    .default("active"),
 });
 
 type EngagementFormData = z.infer<typeof engagementFormSchema>;
@@ -58,59 +87,82 @@ interface SimpleEngagementFormProps {
   onComplete?: () => void; // For compatibility with clients-only component
 }
 
-export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onComplete }: SimpleEngagementFormProps) {
+export default function SimpleEngagementForm({
+  coachId,
+  onSuccess,
+  onCancel,
+  onComplete,
+}: SimpleEngagementFormProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [showCompanyForm, setShowCompanyForm] = useState(false);
   const [showClientInviteForm, setShowClientInviteForm] = useState(false);
-  const [selectedClientType, setSelectedClientType] = useState<"company" | "individual">("company");
+  const [selectedClientType, setSelectedClientType] = useState<
+    "company" | "individual"
+  >("company");
   const [isCoachingCompany, setIsCoachingCompany] = useState(false);
 
   // Check if the current user is a coaching company
   const { data: currentUser } = useQuery({
-    queryKey: ['/api/user'],
-    queryFn: () => apiRequest('/api/user'),
+    queryKey: ["/api/user"],
+    queryFn: () => apiRequest("/api/user"),
   });
 
   const { data: coachingCompany } = useQuery({
-    queryKey: ['/api/coaching-companies/profile/me'],
-    queryFn: () => apiRequest('/api/coaching-companies/profile/me'),
+    queryKey: ["/api/coaching-companies/profile/me"],
+    queryFn: () => apiRequest("/api/coaching-companies/profile/me"),
     enabled: !!currentUser, // Always try to fetch if user is authenticated
   });
 
   // Fetch coaches for coaching companies
   const { data: companyCoaches } = useQuery({
-    queryKey: ['/api/coaching-companies', coachingCompany?.data?.id, 'coaches'],
-    queryFn: () => apiRequest(`/api/coaching-companies/${coachingCompany?.data?.id}/coaches`),
+    queryKey: ["/api/coaching-companies", coachingCompany?.data?.id, "coaches"],
+    queryFn: () =>
+      apiRequest(
+        `/api/coaching-companies/${coachingCompany?.data?.id}/coaches`,
+      ),
     enabled: !!coachingCompany?.data?.id,
   });
 
   // Update isCoachingCompany state when user data is loaded
   React.useEffect(() => {
-    console.log('useEffect - currentUser:', JSON.stringify(currentUser, null, 2));
-    console.log('useEffect - currentUser?.userType:', currentUser?.userType);
-    console.log('useEffect - All user keys:', currentUser ? Object.keys(currentUser) : 'No user');
-    console.log('useEffect - coachingCompany data:', coachingCompany);
-    
+    console.log(
+      "useEffect - currentUser:",
+      JSON.stringify(currentUser, null, 2),
+    );
+    console.log("useEffect - currentUser?.userType:", currentUser?.userType);
+    console.log(
+      "useEffect - All user keys:",
+      currentUser ? Object.keys(currentUser) : "No user",
+    );
+    console.log("useEffect - coachingCompany data:", coachingCompany);
+
     // If we have coaching company data with success=true, then this is a coaching company user
     if (coachingCompany?.data) {
-      console.log('Setting isCoachingCompany to true - coaching company data found');
+      console.log(
+        "Setting isCoachingCompany to true - coaching company data found",
+      );
       setIsCoachingCompany(true);
-    } else if (currentUser?.userType === 'coaching_company') {
-      console.log('Setting isCoachingCompany to true - userType is coaching_company');
+    } else if (currentUser?.userType === "coaching_company") {
+      console.log(
+        "Setting isCoachingCompany to true - userType is coaching_company",
+      );
       setIsCoachingCompany(true);
     } else {
-      console.log('Not a coaching company, setting to false. UserType was:', currentUser?.userType);
+      console.log(
+        "Not a coaching company, setting to false. UserType was:",
+        currentUser?.userType,
+      );
       setIsCoachingCompany(false);
     }
   }, [currentUser, coachingCompany]);
 
   // Debug logging
-  console.log('Current render - isCoachingCompany:', isCoachingCompany);
-  console.log('Current render - currentUser:', currentUser);
-  console.log('Current render - coachingCompany:', coachingCompany);
-  console.log('Current render - companyCoaches:', companyCoaches);
-  console.log('Current render - coachingCompany?.data:', coachingCompany?.data);
+  console.log("Current render - isCoachingCompany:", isCoachingCompany);
+  console.log("Current render - currentUser:", currentUser);
+  console.log("Current render - coachingCompany:", coachingCompany);
+  console.log("Current render - companyCoaches:", companyCoaches);
+  console.log("Current render - coachingCompany?.data:", coachingCompany?.data);
 
   const form = useForm<EngagementFormData>({
     resolver: zodResolver(engagementFormSchema),
@@ -138,72 +190,114 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
 
   // Fetch existing companies
   const { data: companies, isLoading: companiesLoading } = useQuery({
-    queryKey: ['/api/engagement/client-companies'],
-    queryFn: () => apiRequest('/api/engagement/client-companies'),
+    queryKey: ["/api/engagement/client-companies"],
+    queryFn: () => apiRequest("/api/engagement/client-companies"),
   });
 
   // Fetch existing individual clients (only for individual coaches)
-  const { data: existingClients, isLoading: clientsLoading, error: clientsError } = useQuery({
-    queryKey: ['/api/engagement/coaches', coachId, 'existing-clients'],
-    queryFn: () => apiRequest(`/api/engagement/coaches/${coachId}/existing-clients`),
+  const {
+    data: existingClients,
+    isLoading: clientsLoading,
+    error: clientsError,
+  } = useQuery({
+    queryKey: ["/api/engagement/coaches", coachId, "existing-clients"],
+    queryFn: () =>
+      apiRequest(`/api/engagement/coaches/${coachId}/existing-clients`),
     enabled: !!coachId && !isCoachingCompany,
   });
 
   // Create engagement mutation
   const createEngagementMutation = useMutation({
-    mutationFn: (data: EngagementFormData) => {
+    mutationFn: async(data: EngagementFormData) => {
       // For coaching companies, use the coachId from form data; for individual coaches, use the coachId prop
       const finalCoachId = isCoachingCompany ? data.coachId : coachId;
-      return apiRequest('/api/engagement/engagements', {
-        method: 'POST',
-        body: { ...data, coachId: finalCoachId },
+      // return await apiRequest("/api/engagement/engagements", {
+      //   method: "POST",
+      //   body: { ...data, coachId: finalCoachId },
+      // });
+      const response = await fetch("/api/engagement/engagements", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ ...data, coachId: finalCoachId })
       });
+
+      const result = await response.json();
+      return result;
     },
     onSuccess: () => {
-      toast({ title: "Success", description: "Engagement created successfully" });
+      toast({
+        title: "Success",
+        description: "Engagement created successfully",
+      });
       form.reset();
       onSuccess?.();
       onComplete?.();
     },
     onError: (error: any) => {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      console.error("Error creating engagement:", error);
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
     },
   });
 
   // Create company mutation
   const createCompanyMutation = useMutation({
     mutationFn: (data: CompanyFormData) => {
-      return apiRequest('/api/engagement/client-companies', {
-        method: 'POST',
+      return apiRequest("/api/engagement/client-companies", {
+        method: "POST",
         body: data,
       });
     },
     onSuccess: (newCompany) => {
-      queryClient.invalidateQueries({ queryKey: ['/api/engagement/client-companies'] });
-      form.setValue('clientCompanyId', newCompany.id);
+      queryClient.invalidateQueries({
+        queryKey: ["/api/engagement/client-companies"],
+      });
+      form.setValue("clientCompanyId", newCompany.id);
       setShowCompanyForm(false);
       companyForm.reset();
       toast({ title: "Success", description: "Company created successfully" });
     },
     onError: (error: any) => {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      console.error("Error creating company: ", error);
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
     },
   });
 
   const onSubmit = (data: EngagementFormData) => {
     // Validate client selection based on type
     if (data.clientType === "company" && !data.clientCompanyId) {
-      toast({ title: "Error", description: "Please select a company", variant: "destructive" });
+      toast({
+        title: "Error",
+        description: "Please select a company",
+        variant: "destructive",
+      });
       return;
     }
     if (data.clientType === "individual" && !data.clientUserId) {
-      toast({ title: "Error", description: "Please select an individual client", variant: "destructive" });
+      toast({
+        title: "Error",
+        description: "Please select an individual client",
+        variant: "destructive",
+      });
       return;
     }
 
     // For coaching companies, validate coach selection
     if (isCoachingCompany && !data.coachId) {
-      toast({ title: "Error", description: "Please select a coach for this engagement", variant: "destructive" });
+      toast({
+        title: "Error",
+        description: "Please select a coach for this engagement",
+        variant: "destructive",
+      });
       return;
     }
 
@@ -220,22 +314,30 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
       // For coaching companies, we might need a different endpoint or disable individual client invitations
       // For now, only allow for individual coaches
       if (!coachId) {
-        throw new Error("Individual client invitations are not supported for coaching companies");
+        throw new Error(
+          "Individual client invitations are not supported for coaching companies",
+        );
       }
       return apiRequest(`/api/engagement/coaches/${coachId}/invite-client`, {
-        method: 'POST',
+        method: "POST",
         body: data,
       });
     },
     onSuccess: (newClient) => {
-      queryClient.invalidateQueries({ queryKey: ['/api/engagement/coaches', coachId, 'existing-clients'] });
-      form.setValue('clientUserId', newClient.id);
+      queryClient.invalidateQueries({
+        queryKey: ["/api/engagement/coaches", coachId, "existing-clients"],
+      });
+      form.setValue("clientUserId", newClient.id);
       setShowClientInviteForm(false);
       clientInviteForm.reset();
       toast({ title: "Success", description: "Client invited successfully" });
     },
     onError: (error: any) => {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
     },
   });
 
@@ -256,7 +358,7 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
   };
 
   return (
-    <Card className="w-full max-w-2xl mx-auto">
+    <Card className="w-full max-w-2xl mx-auto max-h-[80vh] overflow-scroll">
       <CardHeader>
         <CardTitle>Create New Engagement</CardTitle>
         <CardDescription>
@@ -269,7 +371,7 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
             {/* Basic Information */}
             <div className="space-y-4">
               <h3 className="text-lg font-semibold">Basic Information</h3>
-              
+
               <FormField
                 control={form.control}
                 name="title"
@@ -277,7 +379,10 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
                   <FormItem>
                     <FormLabel>Engagement Title</FormLabel>
                     <FormControl>
-                      <Input placeholder="Executive Coaching Program" {...field} />
+                      <Input
+                        placeholder="Executive Coaching Program"
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -291,7 +396,7 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
                   <FormItem>
                     <FormLabel>Description</FormLabel>
                     <FormControl>
-                      <Textarea 
+                      <Textarea
                         placeholder="Describe the engagement objectives and scope..."
                         rows={3}
                         {...field}
@@ -315,9 +420,13 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="individual">Individual Coaching</SelectItem>
+                        <SelectItem value="individual">
+                          Individual Coaching
+                        </SelectItem>
                         <SelectItem value="group">Group Coaching</SelectItem>
-                        <SelectItem value="corporate_training">Corporate Training</SelectItem>
+                        <SelectItem value="corporate_training">
+                          Corporate Training
+                        </SelectItem>
                         <SelectItem value="consulting">Consulting</SelectItem>
                       </SelectContent>
                     </Select>
@@ -334,7 +443,12 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Assign Coach *</FormLabel>
-                      <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value?.toString() || ""}>
+                      <Select
+                        onValueChange={(value) =>
+                          field.onChange(parseInt(value))
+                        }
+                        value={field.value?.toString() || ""}
+                      >
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue placeholder="Select a coach for this engagement" />
@@ -342,7 +456,10 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
                         </FormControl>
                         <SelectContent>
                           {companyCoaches?.data?.map((coach: any) => (
-                            <SelectItem key={coach.coachId} value={coach.coachId.toString()}>
+                            <SelectItem
+                              key={coach.coachId}
+                              value={coach.coachId.toString()}
+                            >
                               {coach.coachName} - {coach.coachEmail}
                             </SelectItem>
                           ))}
@@ -353,20 +470,24 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
                   )}
                 />
               )}
-              
+
               {/* Debug info */}
               <div className="bg-gray-100 p-2 rounded text-xs">
                 <p>Debug: isCoachingCompany = {isCoachingCompany.toString()}</p>
                 <p>Debug: userType = {currentUser?.userType}</p>
-                <p>Debug: coachingCompany = {coachingCompany ? 'exists' : 'null'}</p>
-                <p>Debug: companyCoaches = {companyCoaches ? 'exists' : 'null'}</p>
+                <p>
+                  Debug: coachingCompany = {coachingCompany ? "exists" : "null"}
+                </p>
+                <p>
+                  Debug: companyCoaches = {companyCoaches ? "exists" : "null"}
+                </p>
               </div>
             </div>
 
             {/* Client Selection */}
             <div className="space-y-4">
               <h3 className="text-lg font-semibold">Client Information</h3>
-              
+
               <FormField
                 control={form.control}
                 name="clientType"
@@ -377,7 +498,9 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
                       <RadioGroup
                         onValueChange={(value) => {
                           field.onChange(value);
-                          setSelectedClientType(value as "company" | "individual");
+                          setSelectedClientType(
+                            value as "company" | "individual",
+                          );
                           // Clear the other client field
                           if (value === "company") {
                             form.setValue("clientUserId", undefined);
@@ -389,9 +512,18 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
                         className="flex flex-col space-y-2"
                       >
                         {clientTypeOptions.map((option) => (
-                          <div key={option.value} className="flex items-center space-x-2">
-                            <RadioGroupItem value={option.value} id={option.value} />
-                            <Label htmlFor={option.value} className="flex items-center space-x-2 cursor-pointer">
+                          <div
+                            key={option.value}
+                            className="flex items-center space-x-2"
+                          >
+                            <RadioGroupItem
+                              value={option.value}
+                              id={option.value}
+                            />
+                            <Label
+                              htmlFor={option.value}
+                              className="flex items-center space-x-2 cursor-pointer"
+                            >
                               <option.icon className="h-4 w-4" />
                               <span>{option.label}</span>
                             </Label>
@@ -413,8 +545,10 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
                     <FormItem>
                       <FormLabel>Select Company</FormLabel>
                       <div className="flex space-x-2">
-                        <Select 
-                          onValueChange={(value) => field.onChange(parseInt(value))} 
+                        <Select
+                          onValueChange={(value) =>
+                            field.onChange(parseInt(value))
+                          }
                           value={field.value?.toString() || ""}
                         >
                           <FormControl>
@@ -424,22 +558,37 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
                           </FormControl>
                           <SelectContent>
                             {companiesLoading ? (
-                              <SelectItem value="loading" disabled>Loading companies...</SelectItem>
-                            ) : (() => {
-                                const companiesData = companies?.data || companies;
-                                return companiesData && Array.isArray(companiesData) && companiesData.length > 0 ? (
+                              <SelectItem value="loading" disabled>
+                                Loading companies...
+                              </SelectItem>
+                            ) : (
+                              (() => {
+                                const companiesData =
+                                  companies?.data || companies;
+                                return companiesData &&
+                                  Array.isArray(companiesData) &&
+                                  companiesData.length > 0 ? (
                                   companiesData.map((company: any) => (
-                                    <SelectItem key={company.id} value={company.id.toString()}>
+                                    <SelectItem
+                                      key={company.id}
+                                      value={company.id.toString()}
+                                    >
                                       {company.name}
                                     </SelectItem>
                                   ))
                                 ) : (
-                                  <SelectItem value="no-companies" disabled>No companies available</SelectItem>
+                                  <SelectItem value="no-companies" disabled>
+                                    No companies available
+                                  </SelectItem>
                                 );
-                              })()}
+                              })()
+                            )}
                           </SelectContent>
                         </Select>
-                        <Dialog open={showCompanyForm} onOpenChange={setShowCompanyForm}>
+                        <Dialog
+                          open={showCompanyForm}
+                          onOpenChange={setShowCompanyForm}
+                        >
                           <DialogTrigger asChild>
                             <Button type="button" variant="outline" size="icon">
                               <Plus className="h-4 w-4" />
@@ -450,7 +599,12 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
                               <DialogTitle>Add New Company</DialogTitle>
                             </DialogHeader>
                             <Form {...companyForm}>
-                              <form onSubmit={companyForm.handleSubmit(handleCompanySubmit)} className="space-y-4">
+                              <form
+                                onSubmit={companyForm.handleSubmit(
+                                  handleCompanySubmit,
+                                )}
+                                className="space-y-4"
+                              >
                                 <FormField
                                   control={companyForm.control}
                                   name="name"
@@ -458,7 +612,10 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
                                     <FormItem>
                                       <FormLabel>Company Name</FormLabel>
                                       <FormControl>
-                                        <Input placeholder="Acme Corporation" {...field} />
+                                        <Input
+                                          placeholder="Acme Corporation"
+                                          {...field}
+                                        />
                                       </FormControl>
                                       <FormMessage />
                                     </FormItem>
@@ -471,7 +628,10 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
                                     <FormItem>
                                       <FormLabel>Industry</FormLabel>
                                       <FormControl>
-                                        <Input placeholder="Technology" {...field} />
+                                        <Input
+                                          placeholder="Technology"
+                                          {...field}
+                                        />
                                       </FormControl>
                                       <FormMessage />
                                     </FormItem>
@@ -484,7 +644,10 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
                                     <FormItem>
                                       <FormLabel>Website</FormLabel>
                                       <FormControl>
-                                        <Input placeholder="https://company.com" {...field} />
+                                        <Input
+                                          placeholder="https://company.com"
+                                          {...field}
+                                        />
                                       </FormControl>
                                       <FormMessage />
                                     </FormItem>
@@ -497,7 +660,7 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
                                     <FormItem>
                                       <FormLabel>Description</FormLabel>
                                       <FormControl>
-                                        <Textarea 
+                                        <Textarea
                                           placeholder="Brief description of the company..."
                                           rows={2}
                                           {...field}
@@ -508,10 +671,17 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
                                   )}
                                 />
                                 <div className="flex justify-end space-x-2">
-                                  <Button type="button" variant="outline" onClick={() => setShowCompanyForm(false)}>
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => setShowCompanyForm(false)}
+                                  >
                                     Cancel
                                   </Button>
-                                  <Button type="submit" disabled={createCompanyMutation.isPending}>
+                                  <Button
+                                    type="submit"
+                                    disabled={createCompanyMutation.isPending}
+                                  >
                                     {createCompanyMutation.isPending ? (
                                       <Loader2 className="h-4 w-4 animate-spin" />
                                     ) : (
@@ -539,8 +709,10 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
                     <FormItem>
                       <FormLabel>Select Individual Client</FormLabel>
                       <div className="flex space-x-2">
-                        <Select 
-                          onValueChange={(value) => field.onChange(parseInt(value))} 
+                        <Select
+                          onValueChange={(value) =>
+                            field.onChange(parseInt(value))
+                          }
                           value={field.value?.toString() || ""}
                         >
                           <FormControl>
@@ -550,19 +722,31 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
                           </FormControl>
                           <SelectContent>
                             {clientsLoading ? (
-                              <SelectItem value="loading" disabled>Loading clients...</SelectItem>
+                              <SelectItem value="loading" disabled>
+                                Loading clients...
+                              </SelectItem>
                             ) : getFilteredIndividualClients().length > 0 ? (
-                              getFilteredIndividualClients().map((client: any) => (
-                                <SelectItem key={client.id} value={client.id.toString()}>
-                                  {client.name} ({client.contactEmail})
-                                </SelectItem>
-                              ))
+                              getFilteredIndividualClients().map(
+                                (client: any) => (
+                                  <SelectItem
+                                    key={client.id}
+                                    value={client.id.toString()}
+                                  >
+                                    {client.name} ({client.contactEmail})
+                                  </SelectItem>
+                                ),
+                              )
                             ) : (
-                              <SelectItem value="no-individuals" disabled>No individual clients available</SelectItem>
+                              <SelectItem value="no-individuals" disabled>
+                                No individual clients available
+                              </SelectItem>
                             )}
                           </SelectContent>
                         </Select>
-                        <Dialog open={showClientInviteForm} onOpenChange={setShowClientInviteForm}>
+                        <Dialog
+                          open={showClientInviteForm}
+                          onOpenChange={setShowClientInviteForm}
+                        >
                           <DialogTrigger asChild>
                             <Button type="button" variant="outline" size="icon">
                               <Plus className="h-4 w-4" />
@@ -573,7 +757,12 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
                               <DialogTitle>Invite New Client</DialogTitle>
                             </DialogHeader>
                             <Form {...clientInviteForm}>
-                              <form onSubmit={clientInviteForm.handleSubmit(handleClientInvite)} className="space-y-4">
+                              <form
+                                onSubmit={clientInviteForm.handleSubmit(
+                                  handleClientInvite,
+                                )}
+                                className="space-y-4"
+                              >
                                 <FormField
                                   control={clientInviteForm.control}
                                   name="email"
@@ -581,7 +770,10 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
                                     <FormItem>
                                       <FormLabel>Email Address</FormLabel>
                                       <FormControl>
-                                        <Input placeholder="client@example.com" {...field} />
+                                        <Input
+                                          placeholder="client@example.com"
+                                          {...field}
+                                        />
                                       </FormControl>
                                       <FormMessage />
                                     </FormItem>
@@ -594,17 +786,29 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
                                     <FormItem>
                                       <FormLabel>Full Name</FormLabel>
                                       <FormControl>
-                                        <Input placeholder="John Doe" {...field} />
+                                        <Input
+                                          placeholder="John Doe"
+                                          {...field}
+                                        />
                                       </FormControl>
                                       <FormMessage />
                                     </FormItem>
                                   )}
                                 />
                                 <div className="flex justify-end space-x-2">
-                                  <Button type="button" variant="outline" onClick={() => setShowClientInviteForm(false)}>
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() =>
+                                      setShowClientInviteForm(false)
+                                    }
+                                  >
                                     Cancel
                                   </Button>
-                                  <Button type="submit" disabled={inviteClientMutation.isPending}>
+                                  <Button
+                                    type="submit"
+                                    disabled={inviteClientMutation.isPending}
+                                  >
                                     {inviteClientMutation.isPending ? (
                                       <Loader2 className="h-4 w-4 animate-spin" />
                                     ) : (
@@ -627,7 +831,7 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
             {/* Timeline */}
             <div className="space-y-4">
               <h3 className="text-lg font-semibold">Timeline</h3>
-              
+
               <div className="grid grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
@@ -664,7 +868,10 @@ export default function SimpleEngagementForm({ coachId, onSuccess, onCancel, onC
               <Button type="button" variant="outline" onClick={onCancel}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={createEngagementMutation.isPending}>
+              <Button
+                type="submit"
+                disabled={createEngagementMutation.isPending}
+              >
                 {createEngagementMutation.isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
