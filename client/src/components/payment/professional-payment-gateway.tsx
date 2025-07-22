@@ -173,7 +173,7 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
   // Fetch invoices for payment link generation
   const { data: invoicesResponse } = useQuery({
     queryKey: ['/api/engagement/all-invoices'],
-    queryFn: () => apiRequest('/api/engagement/all-invoices'),
+    queryFn: () => apiRequest('GET', '/api/engagement/all-invoices'),
     enabled: !!user,
   });
 

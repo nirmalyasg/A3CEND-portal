@@ -79,7 +79,7 @@ export default function InvoicesOnly() {
   // Get coaching company profile first
   const { data: coachingCompanyResponse } = useQuery({
     queryKey: ['/api/coaching-companies/profile/me'],
-    queryFn: () => apiRequest('/api/coaching-companies/profile/me'),
+    queryFn: () => apiRequest('GET', '/api/coaching-companies/profile/me'),
     enabled: !!user && user.userType === 'coaching_company',
   });
 
@@ -92,7 +92,7 @@ export default function InvoicesOnly() {
     queryKey: ['/api/engagement/all-invoices', coachingCompany?.id],
     queryFn: () => {
       // Use the correct endpoint for fetching all invoices
-      return apiRequest('/api/engagement/all-invoices');
+      return apiRequest('GET', '/api/engagement/all-invoices');
     },
     enabled: !!user && !!coachingCompany?.id,
   });
@@ -101,7 +101,7 @@ export default function InvoicesOnly() {
     queryKey: ['/api/engagement/engagements', coachingCompany?.id],
     queryFn: () => {
       // Use the general engagement endpoint that should filter for coaching company automatically
-      return apiRequest('/api/engagement/engagements');
+      return apiRequest('GET', '/api/engagement/engagements');
     },
     enabled: !!user && !!coachingCompany?.id,
   });
@@ -110,7 +110,7 @@ export default function InvoicesOnly() {
     queryKey: ['/api/engagement/client-companies', coachingCompany?.id],
     queryFn: () => {
       // Use the general client companies endpoint that should filter automatically
-      return apiRequest('/api/engagement/client-companies');
+      return apiRequest('GET', '/api/engagement/client-companies');
     },
     enabled: !!user && !!coachingCompany?.id,
   });
