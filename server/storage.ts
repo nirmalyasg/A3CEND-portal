@@ -3769,7 +3769,9 @@ GROUP BY u.id
 
   async getCoachEngagements(coachId: number): Promise<any[]> {
     try {
-      // Get engagements where this coach is assigned
+      console.log(`[Storage] Getting engagements specifically assigned to coach ID: ${coachId}`);
+      
+      // Get engagements where this coach is specifically assigned in engagement_coaches table
       const result = await db
         .select({
           id: engagements.id,
@@ -3784,12 +3786,21 @@ GROUP BY u.id
           updatedAt: engagements.updatedAt,
           // Client company details
           clientCompanyName: clientCompanies.name,
+          // Coach assignment details
+          coachRole: engagementCoaches.role,
+          coachStatus: engagementCoaches.status,
         })
-        .from(engagements)
+        .from(engagementCoaches)
+        .innerJoin(engagements, eq(engagementCoaches.engagementId, engagements.id))
         .leftJoin(clientCompanies, eq(engagements.clientCompanyId, clientCompanies.id))
-        .leftJoin(engagementCoaches, eq(engagements.id, engagementCoaches.engagementId))
-        .where(eq(engagementCoaches.coachId, coachId));
+        .where(
+          and(
+            eq(engagementCoaches.coachId, coachId),
+            eq(engagementCoaches.status, 'active')
+          )
+        );
 
+      console.log(`[Storage] Found ${result.length} engagements specifically assigned to coach ${coachId}`);
       return result;
     } catch (error) {
       console.error("[Storage] Error getting coach engagements:", error);
@@ -3799,7 +3810,9 @@ GROUP BY u.id
 
   async getCoachClients(coachId: number): Promise<any[]> {
     try {
-      // Get clients (coachees) assigned to this coach through engagements
+      console.log(`[Storage] Getting clients specifically assigned to coach ID: ${coachId}`);
+      
+      // Get clients (coachees) from engagements where this coach is specifically assigned
       const result = await db
         .select({
           id: engagementCoachees.id,
@@ -3820,11 +3833,18 @@ GROUP BY u.id
           engagementTitle: engagements.title,
           engagementType: engagements.type,
         })
-        .from(engagementCoachees)
+        .from(engagementCoaches)
+        .innerJoin(engagements, eq(engagementCoaches.engagementId, engagements.id))
+        .innerJoin(engagementCoachees, eq(engagements.id, engagementCoachees.engagementId))
         .leftJoin(users, eq(engagementCoachees.userId, users.id))
-        .leftJoin(engagements, eq(engagementCoachees.engagementId, engagements.id))
-        .leftJoin(engagementCoaches, eq(engagements.id, engagementCoaches.engagementId))
-        .where(eq(engagementCoaches.coachId, coachId));
+        .where(
+          and(
+            eq(engagementCoaches.coachId, coachId),
+            eq(engagementCoaches.status, 'active')
+          )
+        );
+
+      console.log(`[Storage] Found ${result.length} clients from coach ${coachId}'s assigned engagements`);
 
       // Transform the data to a more usable format
       return result.map(row => ({
