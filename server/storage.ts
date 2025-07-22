@@ -3801,6 +3801,7 @@ GROUP BY u.id
         );
 
       console.log(`[Storage] Found ${result.length} engagements specifically assigned to coach ${coachId}`);
+      console.log(`[Storage] Engagement IDs returned:`, result.map(r => `${r.id}: ${r.title}`));
       return result;
     } catch (error) {
       console.error("[Storage] Error getting coach engagements:", error);
@@ -3845,6 +3846,7 @@ GROUP BY u.id
         );
 
       console.log(`[Storage] Found ${result.length} clients from coach ${coachId}'s assigned engagements`);
+      console.log(`[Storage] Client engagement IDs:`, result.map(r => `${r.engagementId}: ${r.engagementTitle}`));
 
       // Transform the data to a more usable format
       return result.map(row => ({
