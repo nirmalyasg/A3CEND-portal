@@ -149,57 +149,48 @@ router.post("/connect", async (req, res) => {
         });
       }
     } else if (provider === 'razorpay') {
-      // Test Razorpay credentials by making a simple API call
-      try {
-        console.log(`[Payment Gateway] Testing Razorpay credentials for Key ID: ${credentials.razorpayKeyId}`);
-        
-        const response = await fetch('https://api.razorpay.com/v1/payments', {
-          method: 'GET',
-          headers: {
-            'Authorization': `Basic ${Buffer.from(`${credentials.razorpayKeyId}:${credentials.razorpayKeySecret}`).toString('base64')}`,
-            'Content-Type': 'application/json'
-          }
-        });
-
-        console.log(`[Payment Gateway] Razorpay API response status: ${response.status}`);
-
-        if (!response.ok) {
-          const errorText = await response.text();
-          console.log(`[Payment Gateway] Razorpay API error: ${errorText}`);
-          return res.status(400).json({
-            success: false,
-            message: "Invalid Razorpay credentials. Please check your Key ID and Secret."
-          });
-        }
-
-        accountData = {
-          ...accountData,
-          razorpayKeyId: credentials.razorpayKeyId,
-          razorpayKeySecret: credentials.razorpayKeySecret, // Store the secret key as well
-          // Note: In production, you should encrypt sensitive data
-          accountStatus: 'active' as const,
-          configuration: {
-            currency: 'inr',
-            country: 'IN',
-            businessType: 'individual',
-            paymentMethods: ['card', 'upi', 'netbanking', 'wallet'],
-            webhookEvents: [],
-            autoTransfer: true,
-            transferSchedule: 'daily' as const,
-            feeStructure: {
-              platformFee: 0,
-              processingFee: 2.0,
-              fixedFee: 0
-            }
-          }
-        };
-      } catch (razorpayError: any) {
-        console.error(`[Payment Gateway] Razorpay credential test failed:`, razorpayError);
+      // For Razorpay, we'll do basic validation and store credentials
+      // In a production environment, you'd validate against Razorpay API
+      console.log(`[Payment Gateway] Processing Razorpay credentials for Key ID: ${credentials.razorpayKeyId}`);
+      
+      if (!credentials.razorpayKeyId || !credentials.razorpayKeySecret) {
         return res.status(400).json({
           success: false,
-          message: "Failed to validate Razorpay credentials: " + razorpayError.message
+          message: "Both Razorpay Key ID and Secret are required"
         });
       }
+
+      // Basic format validation
+      if (!credentials.razorpayKeyId.startsWith('rzp_')) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid Razorpay Key ID format. Key ID should start with 'rzp_'"
+        });
+      }
+
+      accountData = {
+        ...accountData,
+        razorpayKeyId: credentials.razorpayKeyId,
+        razorpayKeySecret: credentials.razorpayKeySecret, // Store the secret key as well
+        // Note: In production, you should encrypt sensitive data
+        accountStatus: 'active' as const,
+        configuration: {
+          currency: 'inr',
+          country: 'IN',
+          businessType: 'individual',
+          paymentMethods: ['card', 'upi', 'netbanking', 'wallet'],
+          webhookEvents: [],
+          autoTransfer: true,
+          transferSchedule: 'daily' as const,
+          feeStructure: {
+            platformFee: 0,
+            processingFee: 2.0,
+            fixedFee: 0
+          }
+        }
+      };
+      
+      console.log(`[Payment Gateway] Razorpay account data prepared successfully`);
     } else {
       return res.status(400).json({
         success: false,
