@@ -53,6 +53,8 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
 
   // Update connection status
   React.useEffect(() => {
+    console.log("[Payment Gateway] useEffect - stripeAccount:", stripeAccount);
+    console.log("[Payment Gateway] useEffect - razorpayAccount:", razorpayAccount);
     setStripeConnected(!!stripeAccount);
     setRazorpayConnected(!!razorpayAccount);
   }, [stripeAccount, razorpayAccount]);
@@ -65,7 +67,9 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
   // Handle Razorpay connection
   const handleConnectRazorpay = () => {
     console.log("[Payment Gateway] Razorpay Connect button clicked - opening dialog");
+    console.log("[Payment Gateway] Current showRazorpayDialog state:", showRazorpayDialog);
     setShowRazorpayDialog(true);
+    console.log("[Payment Gateway] Set showRazorpayDialog to true");
   };
 
   // Handle connecting Stripe account
