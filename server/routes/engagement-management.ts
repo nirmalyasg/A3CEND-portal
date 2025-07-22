@@ -1313,7 +1313,7 @@ router.get("/invoices/:id", requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
     const invoiceId = parseInt(id);
-    const invoice = await storage.getEngagementInvoiceById(invoiceId);
+    const invoice = await storage.getEngagementInvoice(invoiceId);
     
     if (!invoice) {
       return res.status(404).json({ success: false, error: "Invoice not found" });
