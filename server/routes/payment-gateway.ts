@@ -30,9 +30,23 @@ router.post("/razorpay/create-payment-link", async (req, res) => {
     const user = req.user!;
     console.log("[Payment Gateway] User:", { id: user.id, userType: user.userType });
     
-    const { invoiceId, invoiceNumber, amount, currency = 'inr', description } = req.body;
+    const { invoiceId, invoiceNumber, amount, currency = 'USD', description } = req.body;
+    
+    // For Indian Razorpay accounts, convert USD to INR and use INR currency
+    // Standard conversion rate (in production, you'd use a live exchange rate API)
+    const usdToInrRate = 84; // Approximate rate
+    const finalAmount = currency.toLowerCase() === 'usd' ? Math.round(amount * usdToInrRate) : amount;
+    const finalCurrency = 'inr'; // Always use INR for Razorpay payments
 
-    console.log("[Payment Gateway] Creating Razorpay payment link for:", { invoiceId, invoiceNumber, amount, currency, description });
+    console.log("[Payment Gateway] Creating Razorpay payment link for:", { 
+      invoiceId, 
+      invoiceNumber, 
+      originalAmount: amount,
+      originalCurrency: currency,
+      convertedAmount: finalAmount,
+      finalCurrency,
+      description 
+    });
 
     // Get user's Razorpay account
     let razorpayAccount = null;
@@ -71,8 +85,8 @@ router.post("/razorpay/create-payment-link", async (req, res) => {
     
     // Create actual Razorpay payment link
     const paymentLinkData = {
-      amount: Math.round(amount * 100), // Convert to paise (smallest currency unit)
-      currency: currency.toLowerCase(),
+      amount: Math.round(finalAmount * 100), // Convert to paise (smallest currency unit)
+      currency: finalCurrency,
       accept_partial: false,
       description: description,
       customer: { 
