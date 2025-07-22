@@ -31,6 +31,38 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
   const [showPaymentLinkDialog, setShowPaymentLinkDialog] = useState(false);
   const [stripeConnected, setStripeConnected] = useState(true); // Stripe is available via provided API keys
   const [razorpayConnected, setRazorpayConnected] = useState(false);
+  const [selectedInvoice, setSelectedInvoice] = useState<any>(null);
+
+  // Handle Stripe connection
+  const handleConnectStripe = () => {
+    toast({
+      title: "Stripe Integration",
+      description: "Stripe integration is already configured with your API keys. Payment link generation is ready to use.",
+    });
+  };
+
+  // Handle Razorpay connection
+  const handleConnectRazorpay = () => {
+    toast({
+      title: "Razorpay Integration",
+      description: "Razorpay integration coming soon. Please use Stripe for now.",
+      variant: "destructive",
+    });
+  };
+
+  // Handle opening payment link dialog with specific invoice
+  const handleOpenPaymentDialog = (invoice?: any) => {
+    if (invoice) {
+      setSelectedInvoice(invoice);
+    } else if (invoices.length === 1) {
+      // If only one invoice, select it automatically
+      setSelectedInvoice(invoices[0]);
+    } else {
+      // Clear selected invoice for multiple invoice selection
+      setSelectedInvoice(null);
+    }
+    setShowPaymentLinkDialog(true);
+  };
 
   // Get coaching company profile if needed
   const { data: coachingCompanyResponse } = useQuery({
@@ -51,15 +83,24 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
   const invoices = invoicesResponse?.data || [];
 
   // Handle payment link generation
-  const handleGeneratePaymentLink = async (invoice: any) => {
+  const handleGeneratePaymentLink = async (invoice?: any) => {
+    const targetInvoice = invoice || selectedInvoice;
+    if (!targetInvoice) {
+      toast({
+        title: "No Invoice Selected",
+        description: "Please select an invoice to generate a payment link.",
+        variant: "destructive",
+      });
+      return;
+    }
     try {
       // Make API call to generate Stripe payment link
       const responseData = await apiRequest('POST', '/api/payment-gateway/stripe/create-payment-link', {
-        invoiceId: invoice.id,
-        invoiceNumber: invoice.invoiceNumber,
-        amount: invoice.amount, // Amount is already in cents
-        currency: invoice.currency || 'usd',
-        description: `Payment for invoice ${invoice.invoiceNumber} - ${invoice.recipientName}`,
+        invoiceId: targetInvoice.id,
+        invoiceNumber: targetInvoice.invoiceNumber,
+        amount: targetInvoice.amount, // Amount is already in cents
+        currency: targetInvoice.currency || 'usd',
+        description: `Payment for invoice ${targetInvoice.invoiceNumber} - ${targetInvoice.recipientName}`,
       });
 
       const response = await responseData.json();
@@ -72,7 +113,7 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
         
         toast({
           title: "Payment Link Generated!",
-          description: `Payment link for ${invoice.invoiceNumber} has been copied to your clipboard. Share this secure link with your client.`,
+          description: `Payment link for ${targetInvoice.invoiceNumber} has been copied to your clipboard. Share this secure link with your client.`,
         });
 
         // Optionally open the payment link in a new tab for preview
@@ -112,11 +153,11 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
           </p>
         </div>
         <div className="flex gap-3">
-          <Button variant="outline" onClick={() => setShowPaymentLinkDialog(true)}>
+          <Button variant="outline" onClick={() => handleOpenPaymentDialog()}>
             <Link2 className="mr-2 h-4 w-4" />
             Generate Payment Links
           </Button>
-          <Button>
+          <Button onClick={handleConnectStripe}>
             <Plus className="mr-2 h-4 w-4" />
             Connect Payment Gateway
           </Button>
@@ -203,11 +244,11 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
                 }
               </p>
               <div className="flex justify-center gap-4">
-                <Button size="lg" className="bg-purple-600 hover:bg-purple-700">
+                <Button size="lg" className="bg-purple-600 hover:bg-purple-700" onClick={handleConnectStripe}>
                   <CreditCard className="mr-2 h-5 w-5" />
                   Connect Stripe
                 </Button>
-                <Button size="lg" variant="outline">
+                <Button size="lg" variant="outline" onClick={handleConnectRazorpay}>
                   <Shield className="mr-2 h-5 w-5" />
                   Connect Razorpay
                 </Button>
@@ -232,7 +273,7 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
                     }
                   </CardDescription>
                 </div>
-                <Button onClick={() => setShowPaymentLinkDialog(true)}>
+                <Button onClick={() => handleOpenPaymentDialog()}>
                   <Link2 className="mr-2 h-4 w-4" />
                   Generate Payment Link
                 </Button>
@@ -271,11 +312,11 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
                               </CardDescription>
                             </div>
                             <div className="flex items-center gap-2">
-                              <Button size="sm" variant="outline" onClick={() => setShowPaymentLinkDialog(true)}>
+                              <Button size="sm" variant="outline" onClick={() => handleOpenPaymentDialog(invoice)}>
                                 <Link2 className="mr-1 h-3 w-3" />
                                 Generate Link
                               </Button>
-                              <Button size="sm" variant="ghost">
+                              <Button size="sm" variant="ghost" onClick={() => toast({ title: "View Invoice", description: "Invoice preview coming soon." })}>
                                 <Eye className="h-3 w-3" />
                               </Button>
                             </div>
@@ -348,45 +389,70 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
           <DialogHeader>
             <DialogTitle>Generate Payment Links</DialogTitle>
             <DialogDescription>
-              Select invoices to generate secure payment links
+              {selectedInvoice 
+                ? `Generate payment link for invoice ${selectedInvoice.invoiceNumber}`
+                : "Select invoices to generate secure payment links"
+              }
             </DialogDescription>
           </DialogHeader>
           
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold">Available Invoices</h3>
-            {invoices.length === 0 ? (
-              <div className="text-center py-8 text-gray-500">
-                <Receipt className="mx-auto h-12 w-12 mb-4" />
-                <p>No invoices available for payment link generation.</p>
-                <p className="text-sm mt-2">Create invoices first to generate payment links.</p>
+            {selectedInvoice ? (
+              // Show selected invoice details
+              <div className="space-y-4">
+                <h3 className="text-lg font-semibold">Selected Invoice</h3>
+                <Card className="border-blue-200 bg-blue-50">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <FileText className="h-4 w-4" />
+                      {selectedInvoice.invoiceNumber}
+                    </CardTitle>
+                    <CardDescription className="text-sm">
+                      {selectedInvoice.recipientName} • ${(selectedInvoice.amount / 100).toFixed(2)} • Status: {selectedInvoice.status}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="pt-0 flex gap-2">
+                    <Button onClick={() => handleGeneratePaymentLink(selectedInvoice)}>
+                      <Link2 className="mr-2 h-4 w-4" />
+                      Generate Payment Link
+                    </Button>
+                    <Button variant="outline" onClick={() => setSelectedInvoice(null)}>
+                      Select Different Invoice
+                    </Button>
+                  </CardContent>
+                </Card>
               </div>
             ) : (
-              <div className="grid gap-3 max-h-96 overflow-y-auto">
-                {invoices.map((invoice: any) => (
-                  <Card 
-                    key={invoice.id} 
-                    className="cursor-pointer hover:shadow-md transition-shadow"
-                  >
-                    <CardHeader className="pb-3">
-                      <CardTitle className="text-base flex items-center gap-2">
-                        <FileText className="h-4 w-4" />
-                        {invoice.invoiceNumber}
-                      </CardTitle>
-                      <CardDescription className="text-sm">
-                        • ${(invoice.amount / 100).toFixed(2)} • {invoice.status}
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent className="pt-0">
-                      <Button 
-                        size="sm" 
-                        onClick={() => handleGeneratePaymentLink(invoice)}
+              // Show all available invoices
+              <div>
+                <h3 className="text-lg font-semibold">Available Invoices</h3>
+                {invoices.length === 0 ? (
+                  <div className="text-center py-8 text-gray-500">
+                    <Receipt className="mx-auto h-12 w-12 mb-4" />
+                    <p>No invoices available for payment link generation.</p>
+                    <p className="text-sm mt-2">Create invoices first to generate payment links.</p>
+                  </div>
+                ) : (
+                  <div className="grid gap-3 max-h-96 overflow-y-auto">
+                    {invoices.map((invoice: any) => (
+                      <Card 
+                        key={invoice.id} 
+                        className="cursor-pointer hover:shadow-md transition-shadow"
+                        onClick={() => setSelectedInvoice(invoice)}
                       >
-                        <Link2 className="mr-2 h-4 w-4" />
-                        Generate Payment Link
-                      </Button>
-                    </CardContent>
-                  </Card>
-                ))}
+                        <CardHeader className="pb-3">
+                          <CardTitle className="text-base flex items-center gap-2">
+                            <FileText className="h-4 w-4" />
+                            {invoice.invoiceNumber}
+                          </CardTitle>
+                          <CardDescription className="text-sm">
+                            {invoice.recipientName} • ${(invoice.amount / 100).toFixed(2)} • Status: {invoice.status}
+                          </CardDescription>
+                        </CardHeader>
+                      </Card>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>
