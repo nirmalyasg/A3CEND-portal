@@ -56,7 +56,7 @@ export default function InvoiceManagement({ engagementId, engagementTitle }: Inv
   // Fetch invoices for the engagement
   const { data: invoicesData, isLoading } = useQuery({
     queryKey: ['/api/engagement/engagements', engagementId, 'invoices'],
-    queryFn: () => apiRequest(`/api/engagement/engagements/${engagementId}/invoices`),
+    queryFn: () => apiRequest('GET', `/api/engagement/engagements/${engagementId}/invoices`),
   });
 
   // Ensure invoices is always an array
@@ -65,10 +65,7 @@ export default function InvoiceManagement({ engagementId, engagementTitle }: Inv
   // Generate invoice mutation
   const generateInvoiceMutation = useMutation({
     mutationFn: (data: { periodStart?: string; periodEnd?: string }) =>
-      apiRequest(`/api/engagement/engagements/${engagementId}/invoices/generate`, {
-        method: 'POST',
-        body: JSON.stringify(data),
-      }),
+      apiRequest('POST', `/api/engagement/engagements/${engagementId}/invoices/generate`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/engagement/engagements', engagementId, 'invoices'] });
       setShowGenerateDialog(false);
@@ -87,10 +84,7 @@ export default function InvoiceManagement({ engagementId, engagementTitle }: Inv
   // Update invoice status mutation
   const updateInvoiceStatusMutation = useMutation({
     mutationFn: ({ invoiceId, status }: { invoiceId: number; status: string }) =>
-      apiRequest(`/api/engagement/invoices/${invoiceId}`, {
-        method: 'PUT',
-        body: { status },
-      }),
+      apiRequest('PUT', `/api/engagement/invoices/${invoiceId}`, { status }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/engagement/engagements', engagementId, 'invoices'] });
       toast({ title: "Success", description: "Invoice status updated successfully" });

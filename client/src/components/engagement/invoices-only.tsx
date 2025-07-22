@@ -162,10 +162,7 @@ export default function InvoicesOnly() {
 
   const editInvoiceMutation = useMutation({
     mutationFn: async (data: { id: number; updates: Partial<EngagementInvoice> }) => {
-      return apiRequest(`/api/engagement/invoices/${data.id}`, {
-        method: 'PUT',
-        body: data.updates,
-      });
+      return apiRequest('PUT', `/api/engagement/invoices/${data.id}`, data.updates);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/engagement/all-invoices'] });

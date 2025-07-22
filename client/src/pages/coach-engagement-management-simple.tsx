@@ -601,7 +601,7 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
 
   const { data: invoicesResponse, isLoading: invoicesLoading } = useQuery<{ success: boolean; data: EngagementInvoice[] }>({
     queryKey: ['/api/engagement/invoices/all'],
-    queryFn: () => apiRequest('/api/engagement/invoices/all'),
+    queryFn: () => apiRequest('GET', '/api/engagement/invoices/all'),
     enabled: !!user,
   });
 
@@ -684,10 +684,7 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
 
   const editInvoiceMutation = useMutation({
     mutationFn: async (data: { id: number; updates: Partial<EngagementInvoice> }) => {
-      return apiRequest(`/api/engagement/invoices/${data.id}`, {
-        method: 'PUT',
-        body: data.updates,
-      });
+      return apiRequest('PUT', `/api/engagement/invoices/${data.id}`, data.updates);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/engagement/invoices/all'] });

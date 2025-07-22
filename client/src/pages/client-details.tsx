@@ -106,7 +106,7 @@ export default function ClientDetailsPage() {
   const { data: invoices, isLoading: invoicesLoading } = useQuery<EngagementInvoice[]>({
     queryKey: ['/api/engagement/invoices/all'],
     queryFn: async () => {
-      const response = await apiRequest('/api/engagement/invoices/all');
+      const response = await apiRequest('GET', '/api/engagement/invoices/all');
       return response.data || response || [];
     },
     enabled: !!user,

@@ -153,7 +153,7 @@ export default function InvoiceDetailsPage() {
       console.log('🧾 Fetching invoice details for ID:', id);
       console.log('🧾 User details:', user?.username, user?.userType, user?.id);
       try {
-        const response = await apiRequest(`/api/engagement/invoices/${id}`);
+        const response = await apiRequest('GET', `/api/engagement/invoices/${id}`);
         console.log('🧾 Invoice API response:', response);
         if (!response.success) {
           throw new Error(response.error || 'Failed to fetch invoice');
@@ -204,9 +204,7 @@ export default function InvoiceDetailsPage() {
 
   const handleSendEmail = async () => {
     try {
-      const response = await apiRequest(`/api/engagement/invoices/${id}/send-email`, {
-        method: 'POST',
-      });
+      const response = await apiRequest('POST', `/api/engagement/invoices/${id}/send-email`);
       
       if (response.success) {
         toast({
