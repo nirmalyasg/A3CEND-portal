@@ -14,12 +14,17 @@ const router = Router();
 export { router as paymentGatewayRouter };
 // Generate Stripe payment link for an invoice
 router.post("/stripe/create-payment-link", async (req, res) => {
-    console.log("Payment link request received from user:", req.user?.id);
+    console.log("Payment link request received");
+    console.log("Session ID:", req.sessionID);
+    console.log("Session data:", req.session);
+    console.log("User object:", req.user);
+    console.log("Is authenticated:", req.isAuthenticated ? req.isAuthenticated() : 'method not available');
     console.log("Request body:", req.body);
+    console.log("Request headers:", req.headers);
     
-    if (!req.isAuthenticated()) {
+    if (!req.isAuthenticated || !req.isAuthenticated()) {
       console.log("Authentication failed - user not authenticated");
-      return res.status(401).json({ success: false, message: "Unauthorized" });
+      return res.status(401).json({ success: false, message: "Unauthorized - Please ensure you are logged in" });
     }
 
     try {
