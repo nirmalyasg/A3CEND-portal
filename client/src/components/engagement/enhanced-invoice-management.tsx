@@ -148,6 +148,7 @@ export default function EnhancedInvoiceManagement({
   const [invoiceFormData, setInvoiceFormData] = useState({
     invoiceNumber: `INV-${Date.now()}`,
     description: '',
+    serviceDescription: '',
     amount: 0,
     currency: 'USD',
     issueDate: new Date().toISOString().split('T')[0],
@@ -317,19 +318,19 @@ export default function EnhancedInvoiceManagement({
     console.log("Client details:", { clientName, clientEmail, clientType });
     
     // Validate required fields
-    if (!invoiceFormData.description) {
+    if (!invoiceFormData.serviceDescription || invoiceFormData.serviceDescription.trim() === '') {
       toast({
         title: "Error",
-        description: "Please enter an invoice description",
+        description: "Please enter a service description",
         variant: "destructive",
       });
       return;
     }
     
-    if (invoiceFormData.lineItems.every(item => item.amount === 0)) {
+    if (invoiceFormData.lineItems.every(item => item.amount === 0 || !item.description)) {
       toast({
         title: "Error", 
-        description: "Please add at least one line item with an amount",
+        description: "Please add at least one line item with description and amount greater than 0",
         variant: "destructive",
       });
       return;
