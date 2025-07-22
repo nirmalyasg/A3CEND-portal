@@ -83,33 +83,49 @@ router.post("/razorpay/create-payment-link", async (req, res) => {
       key_secret: razorpayAccount.razorpayKeySecret 
     });
     
-    // Create actual Razorpay payment link
+    // Test Razorpay credentials by fetching account info
+    try {
+      console.log("[Payment Gateway] Testing Razorpay credentials...");
+      const testResponse = await razorpay.payments.all({ count: 1 });
+      console.log("[Payment Gateway] Razorpay credentials validated successfully");
+    } catch (credentialError: any) {
+      console.error("[Payment Gateway] Razorpay credential validation failed:", credentialError);
+      return res.status(400).json({
+        success: false,
+        message: `Razorpay credential validation failed: ${credentialError.error?.description || credentialError.message}`
+      });
+    }
+    
+    // Create minimal Razorpay payment link for testing account compatibility
     const paymentLinkData = {
       amount: Math.round(finalAmount * 100), // Convert to paise (smallest currency unit)
-      currency: finalCurrency,
-      accept_partial: false,
-      description: description,
-      customer: { 
-        name: "Client", 
-        email: "client@company.com" 
-      },
-      notify: { 
-        sms: false, 
-        email: false 
-      },
-      reminder_enable: true,
-      notes: {
-        invoice_number: invoiceNumber,
-        invoice_id: invoiceId.toString()
-      }
+      currency: "INR",
+      description: description
     };
     
     console.log("[Payment Gateway] Creating Razorpay payment link with data:", paymentLinkData);
     
-    const paymentLinkResponse = await razorpay.paymentLink.create(paymentLinkData);
-    const paymentLink = paymentLinkResponse.short_url || paymentLinkResponse.public_url;
-    
-    console.log("[Payment Gateway] Generated REAL Razorpay payment link:", paymentLink);
+    let paymentLink;
+    try {
+      const paymentLinkResponse = await razorpay.paymentLink.create(paymentLinkData);
+      paymentLink = paymentLinkResponse.short_url || paymentLinkResponse.public_url;
+      
+      console.log("[Payment Gateway] Generated REAL Razorpay payment link:", paymentLink);
+      console.log("[Payment Gateway] Full Razorpay response:", JSON.stringify(paymentLinkResponse, null, 2));
+    } catch (apiError: any) {
+      console.error("[Payment Gateway] Razorpay API Error Details:", {
+        statusCode: apiError.statusCode,
+        error: apiError.error,
+        requestData: paymentLinkData
+      });
+      
+      // Check if it's a currency or account configuration issue
+      if (apiError.error?.code === 'BAD_REQUEST_ERROR' && apiError.error?.description?.includes('currency')) {
+        throw new Error(`Razorpay account configuration issue: ${apiError.error.description}. Please check if your Razorpay account supports INR payments or if international payments need to be enabled.`);
+      }
+      
+      throw new Error(`Razorpay API Error: ${apiError.error?.description || apiError.message}`);
+    }
 
     // Store transaction record (temporarily comment out to avoid storage errors)
     // const transaction = await storage.createPaymentTransaction({
