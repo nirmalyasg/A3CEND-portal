@@ -6459,6 +6459,7 @@ export default function CoachDashboard() {
               </div>
             </div>
             
+            {/* Debug: isCompanyCoach = {String(isCompanyCoach)} */}
             {isCompanyCoach ? <CompanyCoachEngagements /> : <EngagementsOnly />}
           </div>
         )}

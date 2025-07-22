@@ -51,6 +51,10 @@ export default function CompanyCoachEngagements() {
   }
 
   const engagementData = engagements?.data || [];
+  
+  console.log('CompanyCoachEngagements - Raw response:', engagements);
+  console.log('CompanyCoachEngagements - Engagement data:', engagementData);
+  console.log('CompanyCoachEngagements - Number of engagements:', engagementData.length);
 
   if (engagementData.length === 0) {
     return (

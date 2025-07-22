@@ -1,0 +1,199 @@
+ Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+ Fetching /api/user
+chrome-extension://fofjcndophjadilglgimelemjkjblgpf/index.html:61 Refused to execute inline event handler because it violates the following Content Security Policy directive: "script-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+
+chrome-extension://fofjcndophjadilglgimelemjkjblgpf/index.html:61 Refused to execute inline event handler because it violates the following Content Security Policy directive: "script-src 'self' 'wasm-unsafe-eval' 'inline-speculation-rules'". Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+
+coach-dashboard:1 Denying load of chrome-extension://fchhipkldmfpfiocdoehmnnkcclmhbpg/src/scripts/inject.js. Resources must be listed in the web_accessible_resources manifest key in order to be loaded by pages outside the extension.
+chrome-extension://invalid/:1  Failed to load resource: net::ERR_FAILED
+ Amplitude Logger [Warn]: `options.defaultTracking` is set to undefined. This implicitly configures your Amplitude instance to track Page Views, Sessions, File Downloads, and Form Interactions. You can suppress this warning by explicitly setting a value to `options.defaultTracking`. The value must either be a boolean, to enable and disable all default events, or an object, for advanced configuration. For example:
+
+amplitude.init(<YOUR_API_KEY>, {
+  defaultTracking: true,
+});
+
+Visit https://www.docs.developers.amplitude.com/data/sdks/browser-2/#tracking-default-events for more details.
+t.warn @ main.bundle.js:1
+ Successfully fetched JSON from /api/user
+ Object
+ Object
+ Fetching /api/coach/profile
+ Fetching /api/coach/sessions
+ Fetching /api/coach/notes
+ Fetching /api/coach-learner-assignments/my-learners
+ Successfully fetched JSON from /api/coach/profile
+ Successfully fetched JSON from /api/coach/notes
+ Successfully fetched JSON from /api/coach/sessions
+ Before - https://login.zoominfo.com/chrome-extension-login
+ Successfully fetched JSON from /api/coach-learner-assignments/my-learners
+ Assigned learners loaded for coach ID: 9
+ Number of assigned learners: 0
+ Posted a message to RO :: loadingFinished
+ Resetting Amplitude user...
+ Datadog Browser SDK: service value doesn't meet tag requirements and will be sanitized. More details: https://docs.datadoghq.com/getting_started/tagging/#defining-tags
+ze @ 972.15088e188bcb9a4b.js:1
+analytics.tiktok.com/i18n/pixel/events.js?sdkid=CD47E63C77U9UGLCV4V0&lib=ttq:1  Failed to load resource: net::ERR_CONNECTION_TIMED_OUT
+ Secondary sidebar item clicked: Clients to: /coach-dashboard?tab=clients
+ Calling item onClick handler
+ Object
+ Object
+ Object
+ Object
+ Object
+ Object
+ Page params from reachout package: 👇
+ Object
+ Object
+ Object
+ Secondary sidebar item clicked: Business Center to: /coach-dashboard?tab=engagements
+ Calling item onClick handler
+ Object
+ Object
+ Object
+ Object
+ Object
+ Object
+ Object
+ Object
+ Primary sidebar clicked, section: engagements
+ Navigating to first item: /coach-dashboard?tab=engagements
+ Secondary sidebar item clicked: Clients to: /coach-dashboard?tab=clients
+ Calling item onClick handler
+ Object
+ Object
+ Object
+ Object
+ Object
+ Object
+ Object
+ Object
+ Secondary sidebar item clicked: Business Center to: /coach-dashboard?tab=engagements
+ Calling item onClick handler
+ Object
+ Object
+ Object
+ Object
+ Object
+ Object
+ Object
+ Object
+ Attempting to logout...
+ Object
+ Object
+ coachSessionsStats null
+ coachSessionsStats null
+ Fetching /api/feedback/rating
+ Fetching /api/coach/session/stats
+ Fetching /api/coach/profile
+ Fetching /api/coach/sessions
+ Fetching /api/coach/notes
+ Fetching /api/coach-learner-assignments/my-learners
+ Assigned learners loaded for coach ID: 9
+ Number of assigned learners: 0
+ Assigned learners loaded for coach ID: 9
+ Number of assigned learners: 0
+ coachSessionsStats null
+ coachSessionsStats null
+ Attempting to logout...
+ coachSessionsStats null
+ coachSessionsStats null
+ Object
+ Object
+ coachSessionsStats null
+ coachSessionsStats null
+ Assigned learners loaded for coach ID: 9
+ Number of assigned learners: 0
+ Assigned learners loaded for coach ID: 9
+ Number of assigned learners: 0
+ coachSessionsStats null
+ coachSessionsStats null
+ Successfully fetched JSON from /api/feedback/rating
+ coachSessionsStats null
+ coachSessionsStats null
+ Logout response: Object
+ Logout successful, clearing query cache
+ Successfully fetched JSON from /api/coach/profile
+ Fetching /api/user
+ Successfully fetched JSON from /api/coach/sessions
+ Successfully fetched JSON from /api/coach/session/stats
+/api/coach/notes:1  Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ Error in query function for /api/coach/notes: Error: 401: {"message":"Authentication required"}
+    at throwIfResNotOk (/src/lib/queryClient.ts:5:11)
+    at async /src/lib/queryClient.ts:46:5
+(anonymous) @ /src/lib/queryClient.ts:64
+/api/user:1  Failed to load resource: the server responded with a status of 401 (Unauthorized)
+/api/coach-learner-assignments/my-learners:1  Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ Error in query function for /api/coach-learner-assignments/my-learners: Error: 401: {"message":"Authentication required"}
+    at throwIfResNotOk (/src/lib/queryClient.ts:5:11)
+    at async /src/lib/queryClient.ts:46:5
+(anonymous) @ /src/lib/queryClient.ts:64
+ Logout response: Object
+ Logout successful, clearing query cache
+ Fetching /api/user
+/api/user:1  Failed to load resource: the server responded with a status of 401 (Unauthorized)
+index.bundle.js:1 Uncaught TypeError: Cannot read properties of undefined (reading 'toLowerCase')
+    at eg.handleKeydown (index.bundle.js:1:744857)
+index.bundle.js:1 Uncaught TypeError: Cannot read properties of undefined (reading 'toLowerCase')
+    at eg.handleKeydown (index.bundle.js:1:744857)
+ Fetching /api/user
+ Object
+ Object
+ Fetching /api/coach/profile
+ Fetching /api/coach/sessions
+ Fetching /api/coach/notes
+ Fetching /api/coach-learner-assignments/my-learners
+ Successfully fetched JSON from /api/user
+ Successfully fetched JSON from /api/coach/profile
+ coachSessionsStats null
+ coachSessionsStats null
+ Fetching /api/feedback/rating
+ Fetching /api/coach/session/stats
+ coachSessionsStats null
+ coachSessionsStats null
+ Successfully fetched JSON from /api/coach/sessions
+ coachSessionsStats null
+ coachSessionsStats null
+ Successfully fetched JSON from /api/coach/notes
+ coachSessionsStats null
+ coachSessionsStats null
+ coachSessionsStats null
+ coachSessionsStats null
+ Successfully fetched JSON from /api/coach-learner-assignments/my-learners
+ coachSessionsStats null
+ coachSessionsStats null
+ Assigned learners loaded for coach ID: 9
+ Number of assigned learners: 0
+ Successfully fetched JSON from /api/feedback/rating
+ coachSessionsStats null
+ coachSessionsStats null
+ Successfully fetched JSON from /api/coach/session/stats
+ coachSessionsStats Object
+ coachSessionsStats Object
+ coachSessionsStats Object
+ coachSessionsStats Object
+ Primary sidebar clicked, section: engagements
+ Navigating to first item: /coach-dashboard?tab=engagements
+ Object
+ Object
+ Object
+ Object
+ Secondary sidebar item clicked: Clients to: /coach-dashboard?tab=clients
+ Calling item onClick handler
+ {section: null, activeTab: 'clients'}
+ {section: null, activeTab: 'clients'}
+ {section: null, activeTab: 'engagements'}
+ {section: null, activeTab: 'engagements'}
+ {section: null, activeTab: 'engagements'}
+ {section: null, activeTab: 'engagements'}
+ {section: null, activeTab: 'clients'}
+ {section: null, activeTab: 'clients'}
+ Secondary sidebar item clicked: Business Center to: /coach-dashboard?tab=engagements
+ Calling item onClick handler
+ {section: null, activeTab: 'engagements'}
+ {section: null, activeTab: 'engagements'}
+ {section: null, activeTab: 'clients'}
+ {section: null, activeTab: 'clients'}
+ {section: null, activeTab: 'clients'}
+ {section: null, activeTab: 'clients'}
+ {section: null, activeTab: 'engagements'}
+ {section: null, activeTab: 'engagements'}

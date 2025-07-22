@@ -57,6 +57,10 @@ export default function CompanyCoachClients() {
   }
 
   const clientData = clients?.data || [];
+  
+  console.log('CompanyCoachClients - Raw response:', clients);
+  console.log('CompanyCoachClients - Client data:', clientData);
+  console.log('CompanyCoachClients - Number of clients:', clientData.length);
 
   if (clientData.length === 0) {
     return (
