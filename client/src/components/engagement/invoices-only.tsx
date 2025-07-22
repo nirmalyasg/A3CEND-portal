@@ -227,7 +227,10 @@ export default function InvoicesOnly() {
                     <CardTitle className="flex items-center gap-2">
                       <FileText className="h-5 w-5" />
                       <button
-                        onClick={() => navigate(`/invoice-details/${invoice.id}`)}
+                        onClick={() => {
+                          console.log('🧾 Navigating to invoice ID:', invoice.id, 'Invoice:', invoice);
+                          navigate(`/invoice-details/${invoice.id}`);
+                        }}
                         className="text-blue-600 hover:text-blue-800 hover:underline"
                       >
                         {invoice.invoiceNumber}
@@ -241,7 +244,10 @@ export default function InvoicesOnly() {
                     <Badge className={getStatusColor(invoice.status)}>
                       {invoice.status}
                     </Badge>
-                    <Button variant="ghost" size="sm" onClick={() => navigate(`/invoice-details/${invoice.id}`)}>
+                    <Button variant="ghost" size="sm" onClick={() => {
+                      console.log('🧾 View button - Navigating to invoice ID:', invoice.id);
+                      navigate(`/invoice-details/${invoice.id}`);
+                    }}>
                       <Eye className="h-4 w-4" />
                     </Button>
                     <Button variant="ghost" size="sm" onClick={() => handleEditInvoice(invoice)}>

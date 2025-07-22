@@ -124,6 +124,9 @@ export default function InvoiceDetailsPage() {
   const { user } = useAuth();
   const { toast } = useToast();
 
+  console.log('🧾 InvoiceDetailsPage - URL param ID:', id);
+  console.log('🧾 InvoiceDetailsPage - User:', user?.username, user?.userType, user?.id);
+
   // Helper function to safely format dates
   const formatDate = (dateString: string | null | undefined, formatString: string = 'MMM dd, yyyy') => {
     if (!dateString) return 'Not specified';
