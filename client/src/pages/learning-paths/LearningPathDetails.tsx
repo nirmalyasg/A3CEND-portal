@@ -105,6 +105,23 @@ export default function LearningPathDetails() {
       ],
     },
     {
+      id: "financial",
+      label: "Financial Management",
+      icon: CreditCard,
+      items: [
+        {
+          to: "/coaching-company/dashboard?tab=payment-gateways",
+          label: "Payments",
+          icon: CreditCard,
+        },
+        {
+          to: "/coaching-company/dashboard?tab=invoices",
+          label: "Invoices",
+          icon: FileText,
+        },
+      ],
+    },
+    {
       id: "learning",
       label: "Learning Management",
       icon: BookOpen,

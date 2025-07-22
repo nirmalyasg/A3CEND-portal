@@ -308,7 +308,7 @@ export default function CoachingCompanyDashboard() {
       'overview': 'overview',
       'coaches': 'coaches', 
       'engagements': 'engagements',
-
+      'financial': 'payment-gateways',
       'learning': 'learning-paths',
     };
     
@@ -327,6 +327,7 @@ export default function CoachingCompanyDashboard() {
     const isLearningSection = ['learning-paths', 'content', 'assessments'].includes(activeTab);
     const isCoachSection = ['coaches', 'invitations', 'coachees'].includes(activeTab);
     const isEngagementSection = ['engagements', 'clients', 'setup'].includes(activeTab);
+    const isFinancialSection = ['invoices', 'payment-gateways'].includes(activeTab);
     
     return [
     {
@@ -450,6 +451,34 @@ export default function CoachingCompanyDashboard() {
           label: "Analytics",
           icon: Award,
           active: activeTab === "analytics",
+        },
+      ],
+    },
+    {
+      id: "financial",
+      label: "Financial Management",
+      icon: CreditCard,
+      active: isFinancialSection,
+      items: [
+        {
+          to: "/coaching-company/dashboard?tab=payment-gateways",
+          onClick: (e: any) => {
+            e?.preventDefault();
+            handleTabChange("payment-gateways");
+          },
+          label: "Payments",
+          icon: CreditCard,
+          active: activeTab === "payment-gateways",
+        },
+        {
+          to: "/coaching-company/dashboard?tab=invoices",
+          onClick: (e: any) => {
+            e?.preventDefault();
+            handleTabChange("invoices");
+          },
+          label: "Invoices",
+          icon: FileText,
+          active: activeTab === "invoices",
         },
       ],
     },

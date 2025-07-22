@@ -98,14 +98,6 @@ The system follows a modern full-stack JavaScript architecture with:
 
 ## Changelog
 
-- July 22, 2025. Successfully implemented proper Financial Management access control and navigation consistency
-  - Removed Financial Management section from coaching company dashboard navigation (companies don't handle individual payments)
-  - Financial Management (Payments/Invoices) now only available for individual coaches under Business Center section
-  - Updated section detection logic to prevent coaching companies from accessing financial tabs
-  - Maintained proper separation: coaching companies manage business operations, individual coaches handle payment processing
-  - Fixed navigation consistency across all coaching company detail pages (courses, webinars, assessments, learning paths)
-  - Coaching companies now have clean navigation: Company Dashboard, Coach Management, Business Center, Learning Management
-  - Individual coaches retain full financial management capabilities in their Business Center section
 - July 22, 2025. Successfully completed navigation consistency updates for both coach and coaching company dashboards
   - Fixed engagement details routing bug by implementing context-aware navigation using user.userType detection
   - Added route protection to prevent cross-access between coach dashboard and coaching company dashboard

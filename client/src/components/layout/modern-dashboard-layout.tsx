@@ -798,9 +798,7 @@ export default function ModernDashboardLayout({
       if (tabParam === 'overview') {
         return "overview";
       }
-      // Financial management only for individual coaches, not coaching companies
-      if ((tabParam === 'payment-gateways' || tabParam === 'invoices') && 
-          !pathname.startsWith('/coaching-company/')) {
+      if (tabParam === 'payment-gateways' || tabParam === 'invoices') {
         return "financial";
       }
       return tabParam;
