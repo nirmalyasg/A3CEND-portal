@@ -43,7 +43,7 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
   // Fetch user's payment gateway accounts
   const { data: paymentAccountsResponse, refetch: refetchAccounts, error: accountsError } = useQuery({
     queryKey: ['/api/payment-gateway/accounts'],
-    queryFn: () => apiRequest('/api/payment-gateway/accounts'),
+    queryFn: () => apiRequest('GET', '/api/payment-gateway/accounts'),
     enabled: !!user,
     retry: 3,
     refetchOnWindowFocus: true,

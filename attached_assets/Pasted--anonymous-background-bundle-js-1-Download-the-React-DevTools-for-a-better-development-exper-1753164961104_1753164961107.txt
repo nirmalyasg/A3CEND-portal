@@ -1,0 +1,598 @@
+ 
+(anonymous) @ background.bundle.js:1
+ Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+ Fetching /api/user
+ 
+(anonymous) @ background.bundle.js:1
+chrome-extension://fofjcndophjadilglgimelemjkjblgpf/index.html:61 Refused to execute inline event handler because it violates the following Content Security Policy directive: "script-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+
+chrome-extension://fofjcndophjadilglgimelemjkjblgpf/index.html:61 Refused to execute inline event handler because it violates the following Content Security Policy directive: "script-src 'self' 'wasm-unsafe-eval' 'inline-speculation-rules'". Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+
+dashboard:1 Denying load of chrome-extension://fchhipkldmfpfiocdoehmnnkcclmhbpg/src/scripts/inject.js. Resources must be listed in the web_accessible_resources manifest key in order to be loaded by pages outside the extension.
+ Amplitude Logger [Warn]: `options.defaultTracking` is set to undefined. This implicitly configures your Amplitude instance to track Page Views, Sessions, File Downloads, and Form Interactions. You can suppress this warning by explicitly setting a value to `options.defaultTracking`. The value must either be a boolean, to enable and disable all default events, or an object, for advanced configuration. For example:
+
+amplitude.init(<YOUR_API_KEY>, {
+  defaultTracking: true,
+});
+
+Visit https://www.docs.developers.amplitude.com/data/sdks/browser-2/#tracking-default-events for more details.
+t.warn @ main.bundle.js:1
+chrome-extension://invalid/:1  Failed to load resource: net::ERR_FAILED
+ Successfully fetched JSON from /api/user
+ window.location.search: ?tab=payment-gateways
+ tabFromUrl: payment-gateways
+ URL parameters: Object
+ Creating navigation sections with activeTab: payment-gateways
+ Coaches query data: undefined
+ Coaches loading: false
+ Coaches error: null
+ Company data: undefined
+ window.location.search: ?tab=payment-gateways
+ tabFromUrl: payment-gateways
+ URL parameters: Object
+ Creating navigation sections with activeTab: payment-gateways
+ Coaches query data: undefined
+ Coaches loading: false
+ Coaches error: null
+ Company data: undefined
+ useEffect running - window.location.search: ?tab=payment-gateways
+ useEffect running - Current tab from URL: payment-gateways
+ useEffect running - Full window.location.href: https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/coaching-company/dashboard?tab=payment-gateways
+ useEffect - Setting activeTab to: payment-gateways Previous tab was: payment-gateways
+ useEffect - Tab unchanged, staying at payment-gateways
+ Fetching /api/coaching-companies/profile/me
+ useEffect running - window.location.search: ?tab=payment-gateways
+ useEffect running - Current tab from URL: payment-gateways
+ useEffect running - Full window.location.href: https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/coaching-company/dashboard?tab=payment-gateways
+ useEffect - Setting activeTab to: payment-gateways Previous tab was: payment-gateways
+ useEffect - Tab unchanged, staying at payment-gateways
+ Successfully fetched JSON from /api/coaching-companies/profile/me
+ window.location.search: ?tab=payment-gateways
+ tabFromUrl: payment-gateways
+ URL parameters: Object
+ Coaches query data: undefined
+ Coaches loading: true
+ Coaches error: null
+ Company data: Object
+ renderTabContent called with activeTab: payment-gateways
+ Rendering payment gateways tab
+ window.location.search: ?tab=payment-gateways
+ tabFromUrl: payment-gateways
+ URL parameters: Object
+ Coaches query data: undefined
+ Coaches loading: true
+ Coaches error: null
+ Company data: Object
+ renderTabContent called with activeTab: payment-gateways
+ Rendering payment gateways tab
+ [Payment Gateway] Query status - loading: true
+ [Payment Gateway] Query error: null
+ [Payment Gateway] Raw API response: undefined
+ [Payment Gateway] Extracted accounts: Array(0)
+ [Payment Gateway] Found stripeAccount: undefined
+ [Payment Gateway] Found razorpayAccount: undefined
+ [Payment Gateway] Query status - loading: true
+ [Payment Gateway] Query error: null
+ [Payment Gateway] Raw API response: undefined
+ [Payment Gateway] Extracted accounts: Array(0)
+ [Payment Gateway] Found stripeAccount: undefined
+ [Payment Gateway] Found razorpayAccount: undefined
+ [Payment Gateway] useEffect - stripeAccount: undefined
+ [Payment Gateway] useEffect - razorpayAccount: undefined
+ [Payment Gateway] Setting stripeConnected to: false
+ [Payment Gateway] Setting razorpayConnected to: false
+ Fetching /api/coaching-companies/1/coaches
+ Fetching /api/coaching-companies
+ [Payment Gateway] useEffect - stripeAccount: undefined
+ [Payment Gateway] useEffect - razorpayAccount: undefined
+ [Payment Gateway] Setting stripeConnected to: false
+ [Payment Gateway] Setting razorpayConnected to: false
+ window.location.search: ?tab=payment-gateways
+ tabFromUrl: payment-gateways
+ URL parameters: Object
+ Coaches query data: undefined
+ Coaches loading: true
+ Coaches error: null
+ Company data: Object
+ renderTabContent called with activeTab: payment-gateways
+ Rendering payment gateways tab
+ window.location.search: ?tab=payment-gateways
+ tabFromUrl: payment-gateways
+ URL parameters: Object
+ Coaches query data: undefined
+ Coaches loading: true
+ Coaches error: null
+ Company data: Object
+ renderTabContent called with activeTab: payment-gateways
+ Rendering payment gateways tab
+ [Payment Gateway] Query status - loading: true
+ [Payment Gateway] Query error: null
+ [Payment Gateway] Raw API response: undefined
+ [Payment Gateway] Extracted accounts: Array(0)
+ [Payment Gateway] Found stripeAccount: undefined
+ [Payment Gateway] Found razorpayAccount: undefined
+ [Payment Gateway] Query status - loading: true
+ [Payment Gateway] Query error: null
+ [Payment Gateway] Raw API response: undefined
+ [Payment Gateway] Extracted accounts: Array(0)
+ [Payment Gateway] Found stripeAccount: undefined
+ [Payment Gateway] Found razorpayAccount: undefined
+ Before - https://login.zoominfo.com/chrome-extension-login
+ [Payment Gateway] Query status - loading: true
+ [Payment Gateway] Query error: null
+ [Payment Gateway] Raw API response: undefined
+ [Payment Gateway] Extracted accounts: Array(0)
+ [Payment Gateway] Found stripeAccount: undefined
+ [Payment Gateway] Found razorpayAccount: undefined
+ [Payment Gateway] Query status - loading: true
+ [Payment Gateway] Query error: null
+ [Payment Gateway] Raw API response: undefined
+ [Payment Gateway] Extracted accounts: Array(0)
+ [Payment Gateway] Found stripeAccount: undefined
+ [Payment Gateway] Found razorpayAccount: undefined
+ Posted a message to RO :: loadingFinished
+ Resetting Amplitude user...
+ Datadog Browser SDK: service value doesn't meet tag requirements and will be sanitized. More details: https://docs.datadoghq.com/getting_started/tagging/#defining-tags
+ze @ 972.15088e188bcb9a4b.js:1
+ Successfully fetched JSON from /api/coaching-companies/1/coaches
+ window.location.search: ?tab=payment-gateways
+ tabFromUrl: payment-gateways
+ URL parameters: Object
+ Coaches query data: Object
+ Coaches loading: false
+ Coaches error: null
+ Company data: Object
+ renderTabContent called with activeTab: payment-gateways
+ Rendering payment gateways tab
+ window.location.search: ?tab=payment-gateways
+ tabFromUrl: payment-gateways
+ URL parameters: Object
+ Coaches query data: Object
+ Coaches loading: false
+ Coaches error: null
+ Company data: Object
+ renderTabContent called with activeTab: payment-gateways
+ Rendering payment gateways tab
+ [Payment Gateway] Query status - loading: true
+ [Payment Gateway] Query error: null
+ [Payment Gateway] Raw API response: undefined
+ [Payment Gateway] Extracted accounts: Array(0)
+ [Payment Gateway] Found stripeAccount: undefined
+ [Payment Gateway] Found razorpayAccount: undefined
+ [Payment Gateway] Query status - loading: true
+ [Payment Gateway] Query error: null
+ [Payment Gateway] Raw API response: undefined
+ [Payment Gateway] Extracted accounts: Array(0)
+ [Payment Gateway] Found stripeAccount: undefined
+ [Payment Gateway] Found razorpayAccount: undefined
+ Successfully fetched JSON from /api/coaching-companies
+ window.location.search: ?tab=payment-gateways
+ tabFromUrl: payment-gateways
+ URL parameters: Object
+ Coaches query data: Object
+ Coaches loading: false
+ Coaches error: null
+ Company data: Object
+ renderTabContent called with activeTab: payment-gateways
+ Rendering payment gateways tab
+ window.location.search: ?tab=payment-gateways
+ tabFromUrl: payment-gateways
+ URL parameters: Object
+ Coaches query data: Object
+ Coaches loading: false
+ Coaches error: null
+ Company data: Object
+ renderTabContent called with activeTab: payment-gateways
+ Rendering payment gateways tab
+ [Payment Gateway] Query status - loading: true
+ [Payment Gateway] Query error: null
+ [Payment Gateway] Raw API response: undefined
+ [Payment Gateway] Extracted accounts: Array(0)
+ [Payment Gateway] Found stripeAccount: undefined
+ [Payment Gateway] Found razorpayAccount: undefined
+ [Payment Gateway] Query status - loading: true
+ [Payment Gateway] Query error: null
+ [Payment Gateway] Raw API response: undefined
+ [Payment Gateway] Extracted accounts: Array(0)
+ [Payment Gateway] Found stripeAccount: undefined
+ [Payment Gateway] Found razorpayAccount: undefined
+ [Payment Gateway] Query status - loading: false
+ [Payment Gateway] Query error: null
+ [Payment Gateway] Raw API response: Object
+professional-payment-gateway.tsx:56 [Payment Gateway] Extracted accounts: Array(1)
+professional-payment-gateway.tsx:59 [Payment Gateway] Found stripeAccount: undefined
+professional-payment-gateway.tsx:60 [Payment Gateway] Found razorpayAccount: Object
+professional-payment-gateway.tsx:52 [Payment Gateway] Query status - loading: false
+professional-payment-gateway.tsx:53 [Payment Gateway] Query error: null
+professional-payment-gateway.tsx:54 [Payment Gateway] Raw API response: Object
+professional-payment-gateway.tsx:56 [Payment Gateway] Extracted accounts: Array(1)
+professional-payment-gateway.tsx:59 [Payment Gateway] Found stripeAccount: undefined
+professional-payment-gateway.tsx:60 [Payment Gateway] Found razorpayAccount: Object
+professional-payment-gateway.tsx:64 [Payment Gateway] useEffect - stripeAccount: undefined
+professional-payment-gateway.tsx:65 [Payment Gateway] useEffect - razorpayAccount: Object
+professional-payment-gateway.tsx:66 [Payment Gateway] Setting stripeConnected to: false
+professional-payment-gateway.tsx:67 [Payment Gateway] Setting razorpayConnected to: true
+professional-payment-gateway.tsx:52 [Payment Gateway] Query status - loading: false
+professional-payment-gateway.tsx:53 [Payment Gateway] Query error: null
+professional-payment-gateway.tsx:54 [Payment Gateway] Raw API response: Object
+professional-payment-gateway.tsx:56 [Payment Gateway] Extracted accounts: Array(1)
+professional-payment-gateway.tsx:59 [Payment Gateway] Found stripeAccount: undefined
+professional-payment-gateway.tsx:60 [Payment Gateway] Found razorpayAccount: Object
+professional-payment-gateway.tsx:52 [Payment Gateway] Query status - loading: false
+professional-payment-gateway.tsx:53 [Payment Gateway] Query error: null
+professional-payment-gateway.tsx:54 [Payment Gateway] Raw API response: Object
+professional-payment-gateway.tsx:56 [Payment Gateway] Extracted accounts: Array(1)
+professional-payment-gateway.tsx:59 [Payment Gateway] Found stripeAccount: undefined
+professional-payment-gateway.tsx:60 [Payment Gateway] Found razorpayAccount: Object
+professional-payment-gateway.tsx:52 [Payment Gateway] Query status - loading: false
+professional-payment-gateway.tsx:53 [Payment Gateway] Query error: null
+professional-payment-gateway.tsx:54 [Payment Gateway] Raw API response: Object
+professional-payment-gateway.tsx:56 [Payment Gateway] Extracted accounts: Array(1)
+professional-payment-gateway.tsx:59 [Payment Gateway] Found stripeAccount: undefined
+professional-payment-gateway.tsx:60 [Payment Gateway] Found razorpayAccount: Object
+professional-payment-gateway.tsx:52 [Payment Gateway] Query status - loading: false
+professional-payment-gateway.tsx:53 [Payment Gateway] Query error: null
+professional-payment-gateway.tsx:54 [Payment Gateway] Raw API response: Object
+professional-payment-gateway.tsx:56 [Payment Gateway] Extracted accounts: Array(1)
+professional-payment-gateway.tsx:59 [Payment Gateway] Found stripeAccount: undefined
+professional-payment-gateway.tsx:60 [Payment Gateway] Found razorpayAccount: Object
+professional-payment-gateway.tsx:52 [Payment Gateway] Query status - loading: false
+professional-payment-gateway.tsx:53 [Payment Gateway] Query error: null
+professional-payment-gateway.tsx:54 [Payment Gateway] Raw API response: Object
+professional-payment-gateway.tsx:56 [Payment Gateway] Extracted accounts: Array(1)
+professional-payment-gateway.tsx:59 [Payment Gateway] Found stripeAccount: undefined
+professional-payment-gateway.tsx:60 [Payment Gateway] Found razorpayAccount: Object
+professional-payment-gateway.tsx:52 [Payment Gateway] Query status - loading: false
+professional-payment-gateway.tsx:53 [Payment Gateway] Query error: null
+professional-payment-gateway.tsx:54 [Payment Gateway] Raw API response: Object
+professional-payment-gateway.tsx:56 [Payment Gateway] Extracted accounts: Array(1)
+professional-payment-gateway.tsx:59 [Payment Gateway] Found stripeAccount: undefined
+professional-payment-gateway.tsx:60 [Payment Gateway] Found razorpayAccount: Object
+professional-payment-gateway.tsx:197 [Payment Link] Using endpoint: /api/payment-gateway/razorpay/create-payment-link
+professional-payment-gateway.tsx:198 [Payment Link] Invoice data: Object
+professional-payment-gateway.tsx:209 [Payment Link] API response: <!DOCTYPE html>
+<html lang="en">
+  <head>
+    <style data-vite-theme="" data-inject-first="">:root {
+      --background: 0 0% 100%;
+--foreground: 20 14.3% 4.1%;
+--muted: 60 4.8% 95.9%;
+--muted-foreground: 25 5.3% 44.7%;
+--popover: 0 0% 100%;
+--popover-foreground: 20 14.3% 4.1%;
+--card: 0 0% 100%;
+--card-foreground: 20 14.3% 4.1%;
+--border: 20 5.9% 90%;
+--input: 20 5.9% 90%;
+--primary: 217 91% 60%;
+--primary-foreground: 217 100% 99%;
+--secondary: 60 4.8% 95.9%;
+--secondary-foreground: 24 9.8% 10%;
+--accent: 60 4.8% 95.9%;
+--accent-foreground: 24 9.8% 10%;
+--destructive: 0 84.2% 60.2%;
+--destructive-foreground: 60 9.1% 97.8%;
+--ring: 20 14.3% 4.1%;
+--radius: 0.5rem;
+  }
+  .dark {
+      --background: 240 10% 3.9%;
+--foreground: 0 0% 98%;
+--muted: 240 3.7% 15.9%;
+--muted-foreground: 240 5% 64.9%;
+--popover: 240 10% 3.9%;
+--popover-foreground: 0 0% 98%;
+--card: 240 10% 3.9%;
+--card-foreground: 0 0% 98%;
+--border: 240 3.7% 15.9%;
+--input: 240 3.7% 15.9%;
+--primary: 217 91% 60%;
+--primary-foreground: 217 100% 99%;
+--secondary: 240 3.7% 15.9%;
+--secondary-foreground: 0 0% 98%;
+--accent: 240 3.7% 15.9%;
+--accent-foreground: 0 0% 98%;
+--destructive: 0 62.8% 30.6%;
+--destructive-foreground: 0 0% 98%;
+--ring: 240 4.9% 83.9%;
+--radius: 0.5rem;
+  }</style>
+
+    <script type="module">
+import { createHotContext } from "/@vite/client";
+const hot = createHotContext("/__dummy__runtime-error-plugin");
+
+function sendError(error) {
+  if (!(error instanceof Error)) {
+    error = new Error("(unknown runtime error)");
+  }
+  const serialized = {
+    message: error.message,
+    stack: error.stack,
+  };
+  hot.send("runtime-error-plugin:error", serialized);
+}
+
+window.addEventListener("error", (evt) => {
+  sendError(evt.error);
+});
+
+window.addEventListener("unhandledrejection", (evt) => {
+  sendError(evt.reason);
+});
+</script>
+
+    <script type="module">
+import RefreshRuntime from "/@react-refresh"
+RefreshRuntime.injectIntoGlobalHook(window)
+window.$RefreshReg$ = () => {}
+window.$RefreshSig$ = () => (type) => type
+window.__vite_plugin_react_preamble_installed__ = true
+</script>
+
+    <script type="module" src="/@vite/client"></script>
+
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="https://lh3.googleusercontent.com/pw/AP1GczM4_EIWiQgpJtzM6vzvZGOsDX_pGKVkIiql2OpxvSMUHp-NsEnsW__FsiwntrTqdvkDNCrsAEtArgr8L4VAXHFw0gDzvmgrPeGsY2Nf-sZhs3_lin1A=w2400" />
+    <title>A3CEND Learning Platform</title>
+   
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx?v=fzu8HdeZoIGr3CGm5oiZf"></script>
+  </body>
+</html>
+professional-payment-gateway.tsx:231 [Payment Link] Full error details: Error: Failed to generate payment link
+    at handleGeneratePaymentLink (professional-payment-gateway.tsx:225:15)
+handleGeneratePaymentLink @ professional-payment-gateway.tsx:231
+professional-payment-gateway.tsx:232 [Payment Link] Error message: Failed to generate payment link
+handleGeneratePaymentLink @ professional-payment-gateway.tsx:232
+professional-payment-gateway.tsx:233 [Payment Link] Error stack: Error: Failed to generate payment link
+    at handleGeneratePaymentLink (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/components/payment/professional-payment-gateway.tsx?t=1753164892721:196:15)
+handleGeneratePaymentLink @ professional-payment-gateway.tsx:233
+dashboard.tsx:243 window.location.search: ?tab=payment-gateways
+dashboard.tsx:244 tabFromUrl: payment-gateways
+dashboard.tsx:245 URL parameters: Object
+dashboard.tsx:526 Coaches query data: Object
+dashboard.tsx:527 Coaches loading: false
+dashboard.tsx:528 Coaches error: null
+dashboard.tsx:529 Company data: Object
+dashboard.tsx:1070 renderTabContent called with activeTab: payment-gateways
+dashboard.tsx:1091 Rendering payment gateways tab
+dashboard.tsx:243 window.location.search: ?tab=payment-gateways
+dashboard.tsx:244 tabFromUrl: payment-gateways
+dashboard.tsx:245 URL parameters: Object
+dashboard.tsx:526 Coaches query data: Object
+dashboard.tsx:527 Coaches loading: false
+dashboard.tsx:528 Coaches error: null
+dashboard.tsx:529 Company data: Object
+dashboard.tsx:1070 renderTabContent called with activeTab: payment-gateways
+dashboard.tsx:1091 Rendering payment gateways tab
+professional-payment-gateway.tsx:52 [Payment Gateway] Query status - loading: false
+professional-payment-gateway.tsx:53 [Payment Gateway] Query error: null
+professional-payment-gateway.tsx:54 [Payment Gateway] Raw API response: Object
+professional-payment-gateway.tsx:56 [Payment Gateway] Extracted accounts: Array(1)
+professional-payment-gateway.tsx:59 [Payment Gateway] Found stripeAccount: undefined
+professional-payment-gateway.tsx:60 [Payment Gateway] Found razorpayAccount: Object
+professional-payment-gateway.tsx:52 [Payment Gateway] Query status - loading: false
+professional-payment-gateway.tsx:53 [Payment Gateway] Query error: null
+professional-payment-gateway.tsx:54 [Payment Gateway] Raw API response: Object
+professional-payment-gateway.tsx:56 [Payment Gateway] Extracted accounts: Array(1)
+professional-payment-gateway.tsx:59 [Payment Gateway] Found stripeAccount: undefined
+professional-payment-gateway.tsx:60 [Payment Gateway] Found razorpayAccount: Object
+professional-payment-gateway.tsx:197 [Payment Link] Using endpoint: /api/payment-gateway/razorpay/create-payment-link
+professional-payment-gateway.tsx:198 [Payment Link] Invoice data: {id: 8, engagementId: 13, invoiceNumber: 'INV-1753110444552', description: '', amount: 58800, …}
+dashboard.tsx:243 window.location.search: ?tab=payment-gateways
+dashboard.tsx:244 tabFromUrl: payment-gateways
+dashboard.tsx:245 URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+dashboard.tsx:526 Coaches query data: {success: true, data: Array(1)}
+dashboard.tsx:527 Coaches loading: false
+dashboard.tsx:528 Coaches error: null
+dashboard.tsx:529 Company data: {id: 1, userId: 102, companyName: 'Ascend Business Solutions Pvt Ltd', email: 'ascend@smartgenlearn.com', description: 'A leading coaching company specializing in executi…ip development and organizational transformation.', …}
+dashboard.tsx:1070 renderTabContent called with activeTab: payment-gateways
+dashboard.tsx:1091 Rendering payment gateways tab
+dashboard.tsx:243 window.location.search: ?tab=payment-gateways
+dashboard.tsx:244 tabFromUrl: payment-gateways
+dashboard.tsx:245 URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+dashboard.tsx:526 Coaches query data: {success: true, data: Array(1)}
+dashboard.tsx:527 Coaches loading: false
+dashboard.tsx:528 Coaches error: null
+dashboard.tsx:529 Company data: {id: 1, userId: 102, companyName: 'Ascend Business Solutions Pvt Ltd', email: 'ascend@smartgenlearn.com', description: 'A leading coaching company specializing in executi…ip development and organizational transformation.', …}
+dashboard.tsx:1070 renderTabContent called with activeTab: payment-gateways
+dashboard.tsx:1091 Rendering payment gateways tab
+professional-payment-gateway.tsx:52 [Payment Gateway] Query status - loading: false
+professional-payment-gateway.tsx:53 [Payment Gateway] Query error: null
+professional-payment-gateway.tsx:54 [Payment Gateway] Raw API response: {success: true, data: Array(1)}
+professional-payment-gateway.tsx:56 [Payment Gateway] Extracted accounts: [{…}]
+professional-payment-gateway.tsx:59 [Payment Gateway] Found stripeAccount: undefined
+professional-payment-gateway.tsx:60 [Payment Gateway] Found razorpayAccount: {id: 1, coachId: null, coachingCompanyId: 1, provider: 'razorpay', accountStatus: 'active', …}
+professional-payment-gateway.tsx:52 [Payment Gateway] Query status - loading: false
+professional-payment-gateway.tsx:53 [Payment Gateway] Query error: null
+professional-payment-gateway.tsx:54 [Payment Gateway] Raw API response: {success: true, data: Array(1)}
+professional-payment-gateway.tsx:56 [Payment Gateway] Extracted accounts: [{…}]
+professional-payment-gateway.tsx:59 [Payment Gateway] Found stripeAccount: undefined
+professional-payment-gateway.tsx:60 [Payment Gateway] Found razorpayAccount: {id: 1, coachId: null, coachingCompanyId: 1, provider: 'razorpay', accountStatus: 'active', …}
+professional-payment-gateway.tsx:209 [Payment Link] API response: <!DOCTYPE html>
+<html lang="en">
+  <head>
+    <style data-vite-theme="" data-inject-first="">:root {
+      --background: 0 0% 100%;
+--foreground: 20 14.3% 4.1%;
+--muted: 60 4.8% 95.9%;
+--muted-foreground: 25 5.3% 44.7%;
+--popover: 0 0% 100%;
+--popover-foreground: 20 14.3% 4.1%;
+--card: 0 0% 100%;
+--card-foreground: 20 14.3% 4.1%;
+--border: 20 5.9% 90%;
+--input: 20 5.9% 90%;
+--primary: 217 91% 60%;
+--primary-foreground: 217 100% 99%;
+--secondary: 60 4.8% 95.9%;
+--secondary-foreground: 24 9.8% 10%;
+--accent: 60 4.8% 95.9%;
+--accent-foreground: 24 9.8% 10%;
+--destructive: 0 84.2% 60.2%;
+--destructive-foreground: 60 9.1% 97.8%;
+--ring: 20 14.3% 4.1%;
+--radius: 0.5rem;
+  }
+  .dark {
+      --background: 240 10% 3.9%;
+--foreground: 0 0% 98%;
+--muted: 240 3.7% 15.9%;
+--muted-foreground: 240 5% 64.9%;
+--popover: 240 10% 3.9%;
+--popover-foreground: 0 0% 98%;
+--card: 240 10% 3.9%;
+--card-foreground: 0 0% 98%;
+--border: 240 3.7% 15.9%;
+--input: 240 3.7% 15.9%;
+--primary: 217 91% 60%;
+--primary-foreground: 217 100% 99%;
+--secondary: 240 3.7% 15.9%;
+--secondary-foreground: 0 0% 98%;
+--accent: 240 3.7% 15.9%;
+--accent-foreground: 0 0% 98%;
+--destructive: 0 62.8% 30.6%;
+--destructive-foreground: 0 0% 98%;
+--ring: 240 4.9% 83.9%;
+--radius: 0.5rem;
+  }</style>
+
+    <script type="module">
+import { createHotContext } from "/@vite/client";
+const hot = createHotContext("/__dummy__runtime-error-plugin");
+
+function sendError(error) {
+  if (!(error instanceof Error)) {
+    error = new Error("(unknown runtime error)");
+  }
+  const serialized = {
+    message: error.message,
+    stack: error.stack,
+  };
+  hot.send("runtime-error-plugin:error", serialized);
+}
+
+window.addEventListener("error", (evt) => {
+  sendError(evt.error);
+});
+
+window.addEventListener("unhandledrejection", (evt) => {
+  sendError(evt.reason);
+});
+</script>
+
+    <script type="module">
+import RefreshRuntime from "/@react-refresh"
+RefreshRuntime.injectIntoGlobalHook(window)
+window.$RefreshReg$ = () => {}
+window.$RefreshSig$ = () => (type) => type
+window.__vite_plugin_react_preamble_installed__ = true
+</script>
+
+    <script type="module" src="/@vite/client"></script>
+
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="https://lh3.googleusercontent.com/pw/AP1GczM4_EIWiQgpJtzM6vzvZGOsDX_pGKVkIiql2OpxvSMUHp-NsEnsW__FsiwntrTqdvkDNCrsAEtArgr8L4VAXHFw0gDzvmgrPeGsY2Nf-sZhs3_lin1A=w2400" />
+    <title>A3CEND Learning Platform</title>
+   
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx?v=vwI_UNkWai3aAeOZ9egG6"></script>
+  </body>
+</html>
+professional-payment-gateway.tsx:231 [Payment Link] Full error details: Error: Failed to generate payment link
+    at handleGeneratePaymentLink (professional-payment-gateway.tsx:225:15)
+handleGeneratePaymentLink @ professional-payment-gateway.tsx:231
+await in handleGeneratePaymentLink
+onClick @ professional-payment-gateway.tsx:529
+callCallback2 @ chunk-RPCDYKBN.js?v=82fa88f4:3674
+invokeGuardedCallbackDev @ chunk-RPCDYKBN.js?v=82fa88f4:3699
+invokeGuardedCallback @ chunk-RPCDYKBN.js?v=82fa88f4:3733
+invokeGuardedCallbackAndCatchFirstError @ chunk-RPCDYKBN.js?v=82fa88f4:3736
+executeDispatch @ chunk-RPCDYKBN.js?v=82fa88f4:7014
+processDispatchQueueItemsInOrder @ chunk-RPCDYKBN.js?v=82fa88f4:7034
+processDispatchQueue @ chunk-RPCDYKBN.js?v=82fa88f4:7043
+dispatchEventsForPlugins @ chunk-RPCDYKBN.js?v=82fa88f4:7051
+(anonymous) @ chunk-RPCDYKBN.js?v=82fa88f4:7174
+batchedUpdates$1 @ chunk-RPCDYKBN.js?v=82fa88f4:18913
+batchedUpdates @ chunk-RPCDYKBN.js?v=82fa88f4:3579
+dispatchEventForPluginEventSystem @ chunk-RPCDYKBN.js?v=82fa88f4:7173
+dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ chunk-RPCDYKBN.js?v=82fa88f4:5478
+dispatchEvent @ chunk-RPCDYKBN.js?v=82fa88f4:5472
+dispatchDiscreteEvent @ chunk-RPCDYKBN.js?v=82fa88f4:5449
+professional-payment-gateway.tsx:232 [Payment Link] Error message: Failed to generate payment link
+handleGeneratePaymentLink @ professional-payment-gateway.tsx:232
+await in handleGeneratePaymentLink
+onClick @ professional-payment-gateway.tsx:529
+callCallback2 @ chunk-RPCDYKBN.js?v=82fa88f4:3674
+invokeGuardedCallbackDev @ chunk-RPCDYKBN.js?v=82fa88f4:3699
+invokeGuardedCallback @ chunk-RPCDYKBN.js?v=82fa88f4:3733
+invokeGuardedCallbackAndCatchFirstError @ chunk-RPCDYKBN.js?v=82fa88f4:3736
+executeDispatch @ chunk-RPCDYKBN.js?v=82fa88f4:7014
+processDispatchQueueItemsInOrder @ chunk-RPCDYKBN.js?v=82fa88f4:7034
+processDispatchQueue @ chunk-RPCDYKBN.js?v=82fa88f4:7043
+dispatchEventsForPlugins @ chunk-RPCDYKBN.js?v=82fa88f4:7051
+(anonymous) @ chunk-RPCDYKBN.js?v=82fa88f4:7174
+batchedUpdates$1 @ chunk-RPCDYKBN.js?v=82fa88f4:18913
+batchedUpdates @ chunk-RPCDYKBN.js?v=82fa88f4:3579
+dispatchEventForPluginEventSystem @ chunk-RPCDYKBN.js?v=82fa88f4:7173
+dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ chunk-RPCDYKBN.js?v=82fa88f4:5478
+dispatchEvent @ chunk-RPCDYKBN.js?v=82fa88f4:5472
+dispatchDiscreteEvent @ chunk-RPCDYKBN.js?v=82fa88f4:5449
+professional-payment-gateway.tsx:233 [Payment Link] Error stack: Error: Failed to generate payment link
+    at handleGeneratePaymentLink (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/components/payment/professional-payment-gateway.tsx?t=1753164892721:196:15)
+handleGeneratePaymentLink @ professional-payment-gateway.tsx:233
+await in handleGeneratePaymentLink
+onClick @ professional-payment-gateway.tsx:529
+callCallback2 @ chunk-RPCDYKBN.js?v=82fa88f4:3674
+invokeGuardedCallbackDev @ chunk-RPCDYKBN.js?v=82fa88f4:3699
+invokeGuardedCallback @ chunk-RPCDYKBN.js?v=82fa88f4:3733
+invokeGuardedCallbackAndCatchFirstError @ chunk-RPCDYKBN.js?v=82fa88f4:3736
+executeDispatch @ chunk-RPCDYKBN.js?v=82fa88f4:7014
+processDispatchQueueItemsInOrder @ chunk-RPCDYKBN.js?v=82fa88f4:7034
+processDispatchQueue @ chunk-RPCDYKBN.js?v=82fa88f4:7043
+dispatchEventsForPlugins @ chunk-RPCDYKBN.js?v=82fa88f4:7051
+(anonymous) @ chunk-RPCDYKBN.js?v=82fa88f4:7174
+batchedUpdates$1 @ chunk-RPCDYKBN.js?v=82fa88f4:18913
+batchedUpdates @ chunk-RPCDYKBN.js?v=82fa88f4:3579
+dispatchEventForPluginEventSystem @ chunk-RPCDYKBN.js?v=82fa88f4:7173
+dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ chunk-RPCDYKBN.js?v=82fa88f4:5478
+dispatchEvent @ chunk-RPCDYKBN.js?v=82fa88f4:5472
+dispatchDiscreteEvent @ chunk-RPCDYKBN.js?v=82fa88f4:5449
+dashboard.tsx:243 window.location.search: ?tab=payment-gateways
+dashboard.tsx:244 tabFromUrl: payment-gateways
+dashboard.tsx:245 URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+dashboard.tsx:526 Coaches query data: {success: true, data: Array(1)}
+dashboard.tsx:527 Coaches loading: false
+dashboard.tsx:528 Coaches error: null
+dashboard.tsx:529 Company data: {id: 1, userId: 102, companyName: 'Ascend Business Solutions Pvt Ltd', email: 'ascend@smartgenlearn.com', description: 'A leading coaching company specializing in executi…ip development and organizational transformation.', …}
+dashboard.tsx:1070 renderTabContent called with activeTab: payment-gateways
+dashboard.tsx:1091 Rendering payment gateways tab
+dashboard.tsx:243 window.location.search: ?tab=payment-gateways
+dashboard.tsx:244 tabFromUrl: payment-gateways
+dashboard.tsx:245 URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+dashboard.tsx:526 Coaches query data: {success: true, data: Array(1)}
+dashboard.tsx:527 Coaches loading: false
+dashboard.tsx:528 Coaches error: null
+dashboard.tsx:529 Company data: {id: 1, userId: 102, companyName: 'Ascend Business Solutions Pvt Ltd', email: 'ascend@smartgenlearn.com', description: 'A leading coaching company specializing in executi…ip development and organizational transformation.', …}
+dashboard.tsx:1070 renderTabContent called with activeTab: payment-gateways
+dashboard.tsx:1091 Rendering payment gateways tab
+professional-payment-gateway.tsx:52 [Payment Gateway] Query status - loading: false
+professional-payment-gateway.tsx:53 [Payment Gateway] Query error: null
+professional-payment-gateway.tsx:54 [Payment Gateway] Raw API response: {success: true, data: Array(1)}
+professional-payment-gateway.tsx:56 [Payment Gateway] Extracted accounts: [{…}]
+professional-payment-gateway.tsx:59 [Payment Gateway] Found stripeAccount: undefined
+professional-payment-gateway.tsx:60 [Payment Gateway] Found razorpayAccount: {id: 1, coachId: null, coachingCompanyId: 1, provider: 'razorpay', accountStatus: 'active', …}
+professional-payment-gateway.tsx:52 [Payment Gateway] Query status - loading: false
+professional-payment-gateway.tsx:53 [Payment Gateway] Query error: null
+professional-payment-gateway.tsx:54 [Payment Gateway] Raw API response: {success: true, data: Array(1)}
+professional-payment-gateway.tsx:56 [Payment Gateway] Extracted accounts: [{…}]
+professional-payment-gateway.tsx:59 [Payment Gateway] Found stripeAccount: undefined
+professional-payment-gateway.tsx:60 [Payment Gateway] Found razorpayAccount: {id: 1, coachId: null, coachingCompanyId: 1, provider: 'razorpay', accountStatus: 'active', …}
+events.js:1  Failed to load resource: net::ERR_CONNECTION_TIMED_OUT

@@ -8,14 +8,11 @@ async function throwIfResNotOk(res: Response) {
 }
 
 export async function apiRequest(
+  method: string,
   url: string,
-  options: {
-    method?: string;
-    headers?: Record<string, string>;
-    body?: any;
-  } = {}
+  data?: any
 ): Promise<any> {
-  let body = options.body;
+  let body = data;
   
   // If body is an object (not FormData or string), JSON stringify it
   if (body && typeof body === 'object' && !(body instanceof FormData)) {
@@ -23,10 +20,10 @@ export async function apiRequest(
   }
   
   const res = await fetch(url, {
-    method: options.method || 'GET',
+    method: method,
     headers: {
-      ...(body && !(options.body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
-      ...(options.headers || {})
+      ...(body && !(data instanceof FormData) ? { "Content-Type": "application/json" } : {}),
+      "Accept": "application/json",
     },
     body: body,
     credentials: "include",
@@ -40,6 +37,18 @@ export async function apiRequest(
   return await res.text();
 }
 
+// Legacy function for backward compatibility
+export async function apiRequestLegacy(
+  url: string,
+  options: {
+    method?: string;
+    headers?: Record<string, string>;
+    body?: any;
+  } = {}
+): Promise<any> {
+  return apiRequest(options.method || 'GET', url, options.body);
+}
+
 type UnauthorizedBehavior = "returnNull" | "throw";
 export const getQueryFn: <T>(options: {
   on401: UnauthorizedBehavior;
@@ -49,6 +58,7 @@ export const getQueryFn: <T>(options: {
     try {
       console.log(`Fetching ${queryKey[0]}`);
       const res = await fetch(queryKey[0] as string, {
+        method: 'GET',
         credentials: "include",
         headers: {
           "Accept": "application/json",
