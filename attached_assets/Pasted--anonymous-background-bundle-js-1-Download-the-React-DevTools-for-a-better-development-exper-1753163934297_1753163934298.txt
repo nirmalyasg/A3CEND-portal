@@ -1,0 +1,135 @@
+ 
+(anonymous) @ background.bundle.js:1
+ Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+ Fetching /api/user
+ 
+(anonymous) @ background.bundle.js:1
+chrome-extension://fofjcndophjadilglgimelemjkjblgpf/index.html:61 Refused to execute inline event handler because it violates the following Content Security Policy directive: "script-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+
+chrome-extension://fofjcndophjadilglgimelemjkjblgpf/index.html:61 Refused to execute inline event handler because it violates the following Content Security Policy directive: "script-src 'self' 'wasm-unsafe-eval' 'inline-speculation-rules'". Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+
+dashboard:1 Denying load of chrome-extension://fchhipkldmfpfiocdoehmnnkcclmhbpg/src/scripts/inject.js. Resources must be listed in the web_accessible_resources manifest key in order to be loaded by pages outside the extension.
+ Amplitude Logger [Warn]: `options.defaultTracking` is set to undefined. This implicitly configures your Amplitude instance to track Page Views, Sessions, File Downloads, and Form Interactions. You can suppress this warning by explicitly setting a value to `options.defaultTracking`. The value must either be a boolean, to enable and disable all default events, or an object, for advanced configuration. For example:
+
+amplitude.init(<YOUR_API_KEY>, {
+  defaultTracking: true,
+});
+
+Visit https://www.docs.developers.amplitude.com/data/sdks/browser-2/#tracking-default-events for more details.
+t.warn @ main.bundle.js:1
+chrome-extension://invalid/:1  Failed to load resource: net::ERR_FAILED
+ Successfully fetched JSON from /api/user
+ window.location.search: ?tab=payment-gateways
+ tabFromUrl: payment-gateways
+ URL parameters: Object
+ Creating navigation sections with activeTab: payment-gateways
+ Coaches query data: undefined
+ Coaches loading: false
+ Coaches error: null
+ Company data: undefined
+ window.location.search: ?tab=payment-gateways
+ tabFromUrl: payment-gateways
+ URL parameters: Object
+ Creating navigation sections with activeTab: payment-gateways
+ Coaches query data: undefined
+ Coaches loading: false
+ Coaches error: null
+ Company data: undefined
+ useEffect running - window.location.search: ?tab=payment-gateways
+ useEffect running - Current tab from URL: payment-gateways
+ useEffect running - Full window.location.href: https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/coaching-company/dashboard?tab=payment-gateways
+ useEffect - Setting activeTab to: payment-gateways Previous tab was: payment-gateways
+ useEffect - Tab unchanged, staying at payment-gateways
+ Fetching /api/coaching-companies/profile/me
+ useEffect running - window.location.search: ?tab=payment-gateways
+ useEffect running - Current tab from URL: payment-gateways
+dashboard.tsx:257 useEffect running - Full window.location.href: https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/coaching-company/dashboard?tab=payment-gateways
+dashboard.tsx:260 useEffect - Setting activeTab to: payment-gateways Previous tab was: payment-gateways
+dashboard.tsx:265 useEffect - Tab unchanged, staying at payment-gateways
+main.9bc4dd3fa449064c.js:1 Before - https://login.zoominfo.com/chrome-extension-login
+queryClient.ts:69 Successfully fetched JSON from /api/coaching-companies/profile/me
+dashboard.tsx:243 window.location.search: ?tab=payment-gateways
+dashboard.tsx:244 tabFromUrl: payment-gateways
+dashboard.tsx:245 URL parameters: Object
+dashboard.tsx:526 Coaches query data: undefined
+dashboard.tsx:527 Coaches loading: true
+dashboard.tsx:528 Coaches error: null
+dashboard.tsx:529 Company data: Object
+dashboard.tsx:1070 renderTabContent called with activeTab: payment-gateways
+dashboard.tsx:1091 Rendering payment gateways tab
+dashboard.tsx:243 window.location.search: ?tab=payment-gateways
+dashboard.tsx:244 tabFromUrl: payment-gateways
+dashboard.tsx:245 URL parameters: Object
+dashboard.tsx:526 Coaches query data: undefined
+dashboard.tsx:527 Coaches loading: true
+dashboard.tsx:528 Coaches error: null
+dashboard.tsx:529 Company data: Object
+dashboard.tsx:1070 renderTabContent called with activeTab: payment-gateways
+dashboard.tsx:1091 Rendering payment gateways tab
+queryClient.ts:50 Fetching /api/coaching-companies/1/coaches
+queryClient.ts:50 Fetching /api/coaching-companies
+dashboard.tsx:243 window.location.search: ?tab=payment-gateways
+dashboard.tsx:244 tabFromUrl: payment-gateways
+dashboard.tsx:245 URL parameters: Object
+dashboard.tsx:526 Coaches query data: undefined
+dashboard.tsx:527 Coaches loading: true
+dashboard.tsx:528 Coaches error: null
+dashboard.tsx:529 Company data: Object
+dashboard.tsx:1070 renderTabContent called with activeTab: payment-gateways
+dashboard.tsx:1091 Rendering payment gateways tab
+dashboard.tsx:243 window.location.search: ?tab=payment-gateways
+dashboard.tsx:244 tabFromUrl: payment-gateways
+dashboard.tsx:245 URL parameters: Object
+dashboard.tsx:526 Coaches query data: undefined
+dashboard.tsx:527 Coaches loading: true
+dashboard.tsx:528 Coaches error: null
+dashboard.tsx:529 Company data: Object
+dashboard.tsx:1070 renderTabContent called with activeTab: payment-gateways
+dashboard.tsx:1091 Rendering payment gateways tab
+main.9bc4dd3fa449064c.js:1 Posted a message to RO :: loadingFinished
+main.9bc4dd3fa449064c.js:1 Resetting Amplitude user...
+972.15088e188bcb9a4b.js:1 Datadog Browser SDK: service value doesn't meet tag requirements and will be sanitized. More details: https://docs.datadoghq.com/getting_started/tagging/#defining-tags
+ze @ 972.15088e188bcb9a4b.js:1
+queryClient.ts:69 Successfully fetched JSON from /api/coaching-companies
+dashboard.tsx:243 window.location.search: ?tab=payment-gateways
+dashboard.tsx:244 tabFromUrl: payment-gateways
+dashboard.tsx:245 URL parameters: Object
+dashboard.tsx:526 Coaches query data: undefined
+dashboard.tsx:527 Coaches loading: true
+dashboard.tsx:528 Coaches error: null
+dashboard.tsx:529 Company data: Object
+dashboard.tsx:1070 renderTabContent called with activeTab: payment-gateways
+dashboard.tsx:1091 Rendering payment gateways tab
+dashboard.tsx:243 window.location.search: ?tab=payment-gateways
+dashboard.tsx:244 tabFromUrl: payment-gateways
+dashboard.tsx:245 URL parameters: Object
+dashboard.tsx:526 Coaches query data: undefined
+dashboard.tsx:527 Coaches loading: true
+dashboard.tsx:528 Coaches error: null
+dashboard.tsx:529 Company data: Object
+dashboard.tsx:1070 renderTabContent called with activeTab: payment-gateways
+dashboard.tsx:1091 Rendering payment gateways tab
+queryClient.ts:69 Successfully fetched JSON from /api/coaching-companies/1/coaches
+dashboard.tsx:243 window.location.search: ?tab=payment-gateways
+dashboard.tsx:244 tabFromUrl: payment-gateways
+dashboard.tsx:245 URL parameters: Object
+dashboard.tsx:526 Coaches query data: Object
+dashboard.tsx:527 Coaches loading: false
+dashboard.tsx:528 Coaches error: null
+dashboard.tsx:529 Company data: Object
+dashboard.tsx:1070 renderTabContent called with activeTab: payment-gateways
+dashboard.tsx:1091 Rendering payment gateways tab
+dashboard.tsx:243 window.location.search: ?tab=payment-gateways
+dashboard.tsx:244 tabFromUrl: payment-gateways
+dashboard.tsx:245 URL parameters: Object
+dashboard.tsx:526 Coaches query data: Object
+dashboard.tsx:527 Coaches loading: false
+dashboard.tsx:528 Coaches error: null
+dashboard.tsx:529 Company data: Object
+dashboard.tsx:1070 renderTabContent called with activeTab: payment-gateways
+dashboard.tsx:1091 Rendering payment gateways tab
+index.bundle.js:1 Uncaught TypeError: Cannot read properties of undefined (reading 'toLowerCase')
+    at eg.handleKeydown (index.bundle.js:1:744857)
+index.bundle.js:1 Uncaught TypeError: Cannot read properties of undefined (reading 'toLowerCase')
+    at eg.handleKeydown (index.bundle.js:1:744857)
+events.js:1  Failed to load resource: net::ERR_CONNECTION_TIMED_OUT

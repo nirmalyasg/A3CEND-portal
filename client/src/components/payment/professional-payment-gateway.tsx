@@ -97,7 +97,13 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
 
   // Handle connecting Razorpay account
   const handleRazorpayConnect = async (credentials: { keyId: string; keySecret: string }) => {
+    console.log("[Frontend] Starting Razorpay connection with credentials:", { 
+      keyId: credentials.keyId, 
+      keySecretLength: credentials.keySecret?.length 
+    });
+    
     try {
+      console.log("[Frontend] Making API request to connect Razorpay");
       const response = await apiRequest('POST', '/api/payment-gateway/connect', {
         provider: 'razorpay',
         credentials: {
@@ -105,6 +111,8 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
           razorpayKeySecret: credentials.keySecret,
         }
       });
+      
+      console.log("[Frontend] API response:", response);
 
       if (response.success) {
         toast({
@@ -115,6 +123,7 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
         refetchAccounts();
       }
     } catch (error: any) {
+      console.error("[Frontend] Error connecting Razorpay:", error);
       toast({
         title: "Connection Failed",
         description: error.message || "Failed to connect Razorpay account. Please check your credentials.",
