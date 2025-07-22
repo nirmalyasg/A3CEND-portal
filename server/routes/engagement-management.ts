@@ -840,19 +840,7 @@ router.get("/invoices/all", requireAuth, async (req, res) => {
   }
 });
 
-router.get("/invoices/:id", requireAuth, async (req, res) => {
-  try {
-    const id = parseInt(req.params.id);
-    const invoice = await storage.getEngagementInvoice(id);
-    if (!invoice) {
-      return res.status(404).json({ success: false, error: "Invoice not found" });
-    }
-    res.json({ success: true, data: invoice });
-  } catch (error) {
-    console.error("Error getting invoice:", error);
-    res.status(500).json({ success: false, error: "Failed to get invoice" });
-  }
-});
+
 
 router.put("/invoices/:id", requireAuth, async (req, res) => {
   try {
