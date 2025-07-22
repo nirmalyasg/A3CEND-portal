@@ -59,6 +59,13 @@ router.post("/connect", async (req, res) => {
     const user = req.user!;
     const { provider, credentials } = req.body;
 
+    console.log(`[Payment Gateway] Connection request - Provider: ${provider}, User: ${user.id}, Type: ${user.userType}`);
+    console.log(`[Payment Gateway] Credentials received:`, {
+      provider,
+      hasCredentials: !!credentials,
+      credentialKeys: credentials ? Object.keys(credentials) : []
+    });
+
     if (!provider || !credentials) {
       return res.status(400).json({
         success: false,
@@ -142,26 +149,57 @@ router.post("/connect", async (req, res) => {
         });
       }
     } else if (provider === 'razorpay') {
-      accountData = {
-        ...accountData,
-        razorpayKeyId: credentials.razorpayKeyId,
-        // Note: In production, you should encrypt sensitive data
-        accountStatus: 'active' as const,
-        configuration: {
-          currency: 'inr',
-          country: 'IN',
-          businessType: 'individual',
-          paymentMethods: ['card', 'upi', 'netbanking', 'wallet'],
-          webhookEvents: [],
-          autoTransfer: true,
-          transferSchedule: 'daily' as const,
-          feeStructure: {
-            platformFee: 0,
-            processingFee: 2.0,
-            fixedFee: 0
+      // Test Razorpay credentials by making a simple API call
+      try {
+        console.log(`[Payment Gateway] Testing Razorpay credentials for Key ID: ${credentials.razorpayKeyId}`);
+        
+        const response = await fetch('https://api.razorpay.com/v1/payments', {
+          method: 'GET',
+          headers: {
+            'Authorization': `Basic ${Buffer.from(`${credentials.razorpayKeyId}:${credentials.razorpayKeySecret}`).toString('base64')}`,
+            'Content-Type': 'application/json'
           }
+        });
+
+        console.log(`[Payment Gateway] Razorpay API response status: ${response.status}`);
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.log(`[Payment Gateway] Razorpay API error: ${errorText}`);
+          return res.status(400).json({
+            success: false,
+            message: "Invalid Razorpay credentials. Please check your Key ID and Secret."
+          });
         }
-      };
+
+        accountData = {
+          ...accountData,
+          razorpayKeyId: credentials.razorpayKeyId,
+          razorpayKeySecret: credentials.razorpayKeySecret, // Store the secret key as well
+          // Note: In production, you should encrypt sensitive data
+          accountStatus: 'active' as const,
+          configuration: {
+            currency: 'inr',
+            country: 'IN',
+            businessType: 'individual',
+            paymentMethods: ['card', 'upi', 'netbanking', 'wallet'],
+            webhookEvents: [],
+            autoTransfer: true,
+            transferSchedule: 'daily' as const,
+            feeStructure: {
+              platformFee: 0,
+              processingFee: 2.0,
+              fixedFee: 0
+            }
+          }
+        };
+      } catch (razorpayError: any) {
+        console.error(`[Payment Gateway] Razorpay credential test failed:`, razorpayError);
+        return res.status(400).json({
+          success: false,
+          message: "Failed to validate Razorpay credentials: " + razorpayError.message
+        });
+      }
     } else {
       return res.status(400).json({
         success: false,
@@ -176,9 +214,13 @@ router.post("/connect", async (req, res) => {
 
     const existingAccount = existingAccounts.find(acc => acc.provider === provider && acc.isActive);
     
+    console.log(`[Payment Gateway] Processing account for provider: ${provider}`);
+    
     if (existingAccount) {
       // Update existing account
+      console.log(`[Payment Gateway] Updating existing ${provider} account with ID: ${existingAccount.id}`);
       const updatedAccount = await storage.updatePaymentGatewayAccount(existingAccount.id, accountData);
+      console.log(`[Payment Gateway] Successfully updated ${provider} account`);
       res.json({
         success: true,
         data: updatedAccount,
@@ -186,7 +228,9 @@ router.post("/connect", async (req, res) => {
       });
     } else {
       // Create new account
+      console.log(`[Payment Gateway] Creating new ${provider} account`);
       const newAccount = await storage.createPaymentGatewayAccount(accountData);
+      console.log(`[Payment Gateway] Successfully created ${provider} account with ID: ${newAccount.id}`);
       res.json({
         success: true,
         data: newAccount,
@@ -195,7 +239,8 @@ router.post("/connect", async (req, res) => {
     }
 
   } catch (error: any) {
-    console.error("Error connecting payment gateway:", error);
+    console.error("[Payment Gateway] Error connecting payment gateway:", error);
+    console.error("[Payment Gateway] Full error details:", error.stack);
     res.status(500).json({
       success: false,
       message: "Failed to connect payment gateway: " + error.message
