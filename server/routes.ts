@@ -3320,7 +3320,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Get engagements for a company-assigned coach (filtered to only show assigned engagements)
+  // Get engagements for any coach (differentiated by company assignment)
   app.get("/api/coach/engagements", requireCoach, async (req, res) => {
     try {
       if (!req.user) {
@@ -3332,16 +3332,6 @@ export function registerRoutes(app: Express): Server {
 
       console.log(`[API] Getting engagements for coach user ID: ${req.user.id}`);
 
-      // Check if this is a company-assigned coach
-      const isAssignedToCompany = await storage.isCoachAssignedToCompany(req.user.id);
-      
-      if (!isAssignedToCompany) {
-        return res.status(403).json({
-          success: false,
-          message: "This endpoint is only for company-assigned coaches",
-        });
-      }
-
       // Get the coach record
       const coach = await storage.getCoachByUserId(req.user.id);
       if (!coach) {
@@ -3351,12 +3341,21 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      // Get engagements specifically assigned to this coach
-      const engagements = await storage.getCoachEngagements(coach.id);
+      // Check if this is a company-assigned coach
+      const isAssignedToCompany = await storage.isCoachAssignedToCompany(req.user.id);
+      
+      console.log(`[API] Coach ${coach.id} isAssignedToCompany: ${isAssignedToCompany}`);
+
+      // Get engagements based on coach type
+      const engagements = await storage.getCoachEngagements(coach.id, !isAssignedToCompany);
 
       return res.json({
         success: true,
         data: engagements,
+        meta: {
+          isAssignedToCompany,
+          coachType: isAssignedToCompany ? 'company_assigned' : 'independent',
+        },
       });
     } catch (error) {
       console.error("[API] Error getting coach engagements:", error);
@@ -3368,7 +3367,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Get clients for a company-assigned coach (filtered to only show assigned clients)
+  // Get clients for any coach (differentiated by company assignment)
   app.get("/api/coach/clients", requireCoach, async (req, res) => {
     try {
       if (!req.user) {
@@ -3380,16 +3379,6 @@ export function registerRoutes(app: Express): Server {
 
       console.log(`[API] Getting clients for coach user ID: ${req.user.id}`);
 
-      // Check if this is a company-assigned coach
-      const isAssignedToCompany = await storage.isCoachAssignedToCompany(req.user.id);
-      
-      if (!isAssignedToCompany) {
-        return res.status(403).json({
-          success: false,
-          message: "This endpoint is only for company-assigned coaches",
-        });
-      }
-
       // Get the coach record
       const coach = await storage.getCoachByUserId(req.user.id);
       if (!coach) {
@@ -3399,12 +3388,21 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      // Get clients specifically assigned to this coach through engagements
-      const clients = await storage.getCoachClients(coach.id);
+      // Check if this is a company-assigned coach
+      const isAssignedToCompany = await storage.isCoachAssignedToCompany(req.user.id);
+      
+      console.log(`[API] Coach ${coach.id} isAssignedToCompany: ${isAssignedToCompany}`);
+
+      // Get clients based on coach type
+      const clients = await storage.getCoachClients(coach.id, !isAssignedToCompany);
 
       return res.json({
         success: true,
         data: clients,
+        meta: {
+          isAssignedToCompany,
+          coachType: isAssignedToCompany ? 'company_assigned' : 'independent',
+        },
       });
     } catch (error) {
       console.error("[API] Error getting coach clients:", error);
