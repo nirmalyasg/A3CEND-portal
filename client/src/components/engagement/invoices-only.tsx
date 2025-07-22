@@ -119,6 +119,11 @@ export default function InvoicesOnly() {
   const engagements = engagementsResponse?.data || [];
   const companies = companiesResponse?.data || [];
 
+  console.log('🧾 InvoicesOnly - User:', user?.username, user?.userType, user?.id);
+  console.log('🧾 InvoicesOnly - Invoices Response:', invoicesResponse);
+  console.log('🧾 InvoicesOnly - All Invoices Count:', invoices.length);
+  console.log('🧾 InvoicesOnly - Coaching Company:', coachingCompany);
+
 
 
 
