@@ -160,7 +160,7 @@ export default function EngagementLayout() {
               </div>
               <div>
                 <h2 className="text-lg font-semibold">Engagement Hub</h2>
-                <p className="text-sm text-muted-foreground">Business Management</p>
+                <p className="text-sm text-muted-foreground">Business Center</p>
               </div>
             </div>
           </div>

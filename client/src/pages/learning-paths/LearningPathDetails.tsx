@@ -78,7 +78,7 @@ export default function LearningPathDetails() {
     },
     {
       id: "engagements",
-      label: "Business Management",
+      label: "Business Center",
       icon: Briefcase,
       items: [
         {

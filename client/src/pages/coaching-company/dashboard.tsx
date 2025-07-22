@@ -386,7 +386,7 @@ export default function CoachingCompanyDashboard() {
     },
     {
       id: "engagements",
-      label: "Business Management",
+      label: "Business Center",
       icon: Briefcase,
       active: isEngagementSection,
       items: [

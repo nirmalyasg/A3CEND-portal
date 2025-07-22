@@ -310,7 +310,7 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
     },
     {
       id: "engagements",
-      label: "Business Management",
+      label: "Business Center",
       icon: Briefcase,
       items: [
         {

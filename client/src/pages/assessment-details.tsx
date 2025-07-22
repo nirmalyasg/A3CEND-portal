@@ -181,7 +181,7 @@ export default function AssessmentDetailsPage() {
     },
     {
       id: "engagements",
-      label: "Business Management",
+      label: "Business Center",
       icon: Briefcase,
       items: [
         {

@@ -98,6 +98,13 @@ The system follows a modern full-stack JavaScript architecture with:
 
 ## Changelog
 
+- July 22, 2025. Successfully completed navigation consistency updates for both coach and coaching company dashboards
+  - Fixed engagement details routing bug by implementing context-aware navigation using user.userType detection
+  - Added route protection to prevent cross-access between coach dashboard and coaching company dashboard
+  - Renamed "Engagements" to "Business Center" in coach dashboard navigation, content headers, and back buttons
+  - Renamed "Business Management" to "Business Center" in coaching company dashboard navigation across all detail pages
+  - Updated all Quick Actions links to route to correct dashboard context based on user type
+  - Enhanced user experience with consistent "Business Center" branding across both dashboard types
 - July 22, 2025. Successfully completed Razorpay payment integration with full end-to-end functionality
   - Fixed critical frontend API response parsing error (.json() being called on already parsed response)
   - Added missing Razorpay payment link creation endpoint (/api/payment-gateway/razorpay/create-payment-link)  

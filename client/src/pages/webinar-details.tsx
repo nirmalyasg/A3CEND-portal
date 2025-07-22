@@ -438,7 +438,7 @@ export default function WebinarDetailsPage() {
     },
     {
       id: "engagements",
-      label: "Business Management",
+      label: "Business Center",
       icon: Briefcase,
       items: [
         {
