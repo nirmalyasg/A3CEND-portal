@@ -147,7 +147,9 @@ export default function InvoiceDetailsPage() {
   const { data: invoice, isLoading, error } = useQuery<EnhancedInvoice>({
     queryKey: ['/api/engagement/invoices', id],
     queryFn: async () => {
+      console.log('🧾 Fetching invoice details for ID:', id);
       const response = await apiRequest(`/api/engagement/invoices/${id}`);
+      console.log('🧾 Invoice API response:', response);
       return response.data; // Extract the data field from the API response
     },
     enabled: !!id,
