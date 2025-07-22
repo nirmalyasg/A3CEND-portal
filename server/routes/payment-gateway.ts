@@ -51,7 +51,13 @@ router.get("/accounts", async (req, res) => {
 
 // Connect a new payment gateway account
 router.post("/connect", async (req, res) => {
+  console.log("[Payment Gateway] Connect endpoint hit");
+  console.log("[Payment Gateway] Authentication status:", req.isAuthenticated());
+  console.log("[Payment Gateway] Session ID:", req.sessionID);
+  console.log("[Payment Gateway] User object:", req.user ? { id: req.user.id, username: req.user.username, userType: req.user.userType } : 'null');
+  
   if (!req.isAuthenticated()) {
+    console.log("[Payment Gateway] Authentication failed - returning 401");
     return res.status(401).json({ success: false, message: "Unauthorized" });
   }
 

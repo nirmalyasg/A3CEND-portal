@@ -655,10 +655,21 @@ const RazorpayConnectionForm = ({ onConnect, onCancel }: { onConnect: (creds: an
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!keyId || !keySecret) return;
+    console.log("[Razorpay Form] Form submitted with:", { keyId, keySecretLength: keySecret.length });
+    
+    if (!keyId || !keySecret) {
+      console.log("[Razorpay Form] Missing credentials - keyId:", !!keyId, "keySecret:", !!keySecret);
+      return;
+    }
     
     setLoading(true);
-    await onConnect({ keyId, keySecret });
+    console.log("[Razorpay Form] Calling onConnect handler");
+    try {
+      await onConnect({ keyId, keySecret });
+      console.log("[Razorpay Form] onConnect completed successfully");
+    } catch (error) {
+      console.error("[Razorpay Form] onConnect failed:", error);
+    }
     setLoading(false);
   };
 
