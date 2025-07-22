@@ -192,8 +192,7 @@ export default function EnhancedInvoiceManagement({
     gstNumber: '27ABCDE1234F1Z5',
     taxNumber: 'ABCDE1234F',
     
-    // Service Details
-    serviceDescription: 'Professional coaching and development services',
+    // Service Details (removed duplicate - already defined above)
     
     // Line Items
     lineItems: [{
@@ -211,7 +210,7 @@ export default function EnhancedInvoiceManagement({
   // Fetch invoices for the engagement
   const { data: invoicesData, isLoading } = useQuery({
     queryKey: ['/api/engagement/engagements', engagementId, 'invoices'],
-    queryFn: () => apiRequest(`/api/engagement/engagements/${engagementId}/invoices`),
+    queryFn: () => apiRequest('GET', `/api/engagement/engagements/${engagementId}/invoices`),
   });
 
   const invoices = Array.isArray(invoicesData?.data) ? invoicesData.data : [];
@@ -271,10 +270,7 @@ export default function EnhancedInvoiceManagement({
       console.log("Sending invoice payload:", invoicePayload);
       console.log("API endpoint:", `/api/engagement/engagements/${engagementId}/invoices`);
       
-      return apiRequest(`/api/engagement/engagements/${engagementId}/invoices`, {
-        method: 'POST',
-        body: invoicePayload,
-      });
+      return apiRequest('POST', `/api/engagement/engagements/${engagementId}/invoices`, invoicePayload);
     },
     onSuccess: (data) => {
       console.log("Invoice created successfully:", data);
@@ -296,9 +292,7 @@ export default function EnhancedInvoiceManagement({
   // Send invoice via email
   const sendInvoiceMutation = useMutation({
     mutationFn: (invoiceId: number) => 
-      apiRequest(`/api/engagement/invoices/${invoiceId}/send`, {
-        method: 'POST',
-      }),
+      apiRequest('POST', `/api/engagement/invoices/${invoiceId}/send`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/engagement/engagements', engagementId, 'invoices'] });
       toast({ title: "Success", description: "Invoice sent successfully" });
