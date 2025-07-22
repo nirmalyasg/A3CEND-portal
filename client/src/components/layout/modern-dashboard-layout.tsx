@@ -798,6 +798,9 @@ export default function ModernDashboardLayout({
       if (tabParam === 'overview') {
         return "overview";
       }
+      if (tabParam === 'payment-gateways' || tabParam === 'invoices') {
+        return "financial";
+      }
       return tabParam;
     }
 
