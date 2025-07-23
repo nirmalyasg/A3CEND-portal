@@ -273,13 +273,6 @@ const createCoachNavSections = (activeTab: string, setTabFn: (tab: string) => vo
           icon: FileText,
           active: activeTab === 'notes-templates'
         },
-        { 
-          to: "#", 
-          onClick: () => setTabFn('session-notes'), 
-          label: "Session Notes", 
-          icon: ClipboardListIcon,
-          active: activeTab === 'session-notes'
-        },
       ]
     },
     {
@@ -2371,7 +2364,7 @@ export default function CoachDashboard() {
           <div className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle>Session Note Templates</CardTitle>
+                <CardTitle>Notes Templates</CardTitle>
                 <CardDescription>
                   Create and manage reusable templates for coaching session notes to ensure consistency.
                 </CardDescription>
@@ -2379,24 +2372,6 @@ export default function CoachDashboard() {
               <CardContent>
                 <p className="text-muted-foreground">
                   Notes templates functionality will be implemented here. This will allow you to create structured templates for different types of coaching sessions.
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-        );
-      case 'session-notes':
-        return (
-          <div className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Session Notes</CardTitle>
-                <CardDescription>
-                  View and manage all your coaching session notes.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground">
-                  Session notes functionality will be implemented here. This will allow you to view and manage all notes from your coaching sessions.
                 </p>
               </CardContent>
             </Card>
@@ -2564,8 +2539,7 @@ export default function CoachDashboard() {
               {activeTab === 'notes' && 'Session Notes'}
               {activeTab === 'actions' && 'Action Items'}
               {activeTab === 'availability' && 'Manage Availability'}
-              {activeTab === 'notes-templates' && 'Session Note Templates'}
-              {activeTab === 'session-notes' && 'Session Notes'}
+              {activeTab === 'notes-templates' && 'Notes Templates'}
               {activeTab === 'avatar' && 'Results'}
             </h1>
           </div>
