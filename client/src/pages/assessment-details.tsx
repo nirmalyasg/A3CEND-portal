@@ -73,6 +73,7 @@ import {
   Briefcase,
   Settings,
   CreditCard,
+  FileText,
 } from "lucide-react";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import AssignAssessmentForm from "@/components/assessments/AssignAssessmentForm";
