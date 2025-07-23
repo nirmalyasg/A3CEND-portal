@@ -41,7 +41,8 @@ import {
   Receipt,
   Link2,
   Shield,
-  GraduationCap
+  GraduationCap,
+  ClipboardList
 } from "lucide-react";
 import { useLocation } from "wouter";
 import { useEffect as useReactEffect } from "react";
@@ -355,7 +356,7 @@ export default function CoachingCompanyDashboard() {
     console.log('Creating navigation sections with activeTab:', activeTab);
     
     // Determine which section should be active based on the current tab
-    const isLearningSection = ['learning-paths', 'content', 'assessments', 'notes-templates'].includes(activeTab);
+    const isLearningSection = ['learning-paths', 'content', 'assessments', 'notes-templates', 'notes'].includes(activeTab);
     const isCoachSection = ['coaches', 'invitations', 'coachees'].includes(activeTab);
     const isEngagementSection = ['engagements', 'clients', 'setup'].includes(activeTab);
     const isFinancialSection = ['invoices', 'payment-gateways'].includes(activeTab);
@@ -463,16 +464,7 @@ export default function CoachingCompanyDashboard() {
           icon: Calendar,
           active: activeTab === "sessions",
         },
-        {
-          to: "/coaching-company/dashboard?tab=notes",
-          onClick: (e: any) => {
-            e?.preventDefault();
-            handleTabChange("notes");
-          },
-          label: "Session Notes",
-          icon: FileText,
-          active: activeTab === "notes",
-        },
+
         {
           to: "/coaching-company/dashboard?tab=analytics",
           onClick: (e: any) => {
@@ -558,6 +550,16 @@ export default function CoachingCompanyDashboard() {
           label: "Session Note Templates",
           icon: FileText,
           active: activeTab === "notes-templates",
+        },
+        {
+          to: "/coaching-company/dashboard?tab=notes",
+          onClick: (e: any) => {
+            e?.preventDefault();
+            handleTabChange("notes");
+          },
+          label: "Session Notes",
+          icon: ClipboardList,
+          active: activeTab === "notes",
         },
       ],
     },
