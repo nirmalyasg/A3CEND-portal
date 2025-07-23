@@ -671,13 +671,13 @@ export default function EngagementDetailsPage() {
           <p className="text-muted-foreground">Loading engagement details...</p>
           {process.env.NODE_ENV === 'development' && (
             <div className="mt-4 text-xs text-muted-foreground">
-              <p>Engagement: {engagementLoading ? 'Loading...' : 'Loaded'}</p>
+              {/* <p>Engagement: {engagementLoading ? 'Loading...' : 'Loaded'}</p>
               <p>Client: {clientLoading ? 'Loading...' : 'Loaded'}</p>
               <p>Coachees: {coacheesLoading ? 'Loading...' : 'Loaded'}</p>
               <p>Sessions: {sessionsLoading ? 'Loading...' : 'Loaded'}</p>
               <p>Invoices: {invoicesLoading ? 'Loading...' : 'Loaded'}</p>
               <p>Coaches: {coachesLoading ? 'Loading...' : 'Loaded'}</p>
-              <p>Participants: {participantsLoading ? 'Loading...' : 'Loaded'}</p>
+              <p>Participants: {participantsLoading ? 'Loading...' : 'Loaded'}</p> */}
             </div>
           )}
         </div>

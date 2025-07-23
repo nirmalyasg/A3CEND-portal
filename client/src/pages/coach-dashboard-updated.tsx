@@ -6484,11 +6484,11 @@ export default function CoachDashboard() {
               </div>
             </div>
             
-            <div style={{padding: '10px', backgroundColor: '#f0f8ff', margin: '10px 0', border: '1px solid #ccc'}}>
+            {/* <div style={{padding: '10px', backgroundColor: '#f0f8ff', margin: '10px 0', border: '1px solid #ccc'}}>
               Debug Info: isCompanyCoach = {String(isCompanyCoach)}, userType = {user?.userType}, userId = {user?.id}, loading = {String(companyCheckLoading)}
               <br/>
               Rendering: {companyCheckLoading ? 'Loading... ⏳' : (isCompanyCoach ? 'CompanyCoachEngagements 🔴' : 'EngagementsOnly 🔵')}
-            </div>
+            </div> */}
             {companyCheckLoading ? (
               <div className="flex items-center justify-center p-8">
                 <Loader2 className="h-6 w-6 animate-spin mr-2" />
@@ -6511,11 +6511,11 @@ export default function CoachDashboard() {
               </div>
             </div>
             
-            <div style={{padding: '10px', backgroundColor: '#f0f8ff', margin: '10px 0', border: '1px solid #ccc'}}>
+            {/* <div style={{padding: '10px', backgroundColor: '#f0f8ff', margin: '10px 0', border: '1px solid #ccc'}}>
               Debug Info: isCompanyCoach = {String(isCompanyCoach)}, userType = {user?.userType}, userId = {user?.id}, loading = {String(companyCheckLoading)}
               <br/>
               Rendering: {companyCheckLoading ? 'Loading... ⏳' : (isCompanyCoach ? 'CompanyCoachClients 🔴' : 'ClientsOnly 🔵')}
-            </div>
+            </div> */}
             {companyCheckLoading ? (
               <div className="flex items-center justify-center p-8">
                 <Loader2 className="h-6 w-6 animate-spin mr-2" />
