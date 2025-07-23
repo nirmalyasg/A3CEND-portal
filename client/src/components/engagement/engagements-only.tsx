@@ -89,7 +89,7 @@ export default function EngagementsOnly() {
   // Get coaching company profile first
   const { data: coachingCompany } = useQuery({
     queryKey: ['/api/coaching-companies/profile/me'],
-    queryFn: () => apiRequest('/api/coaching-companies/profile/me'),
+    queryFn: () => apiRequest('GET', '/api/coaching-companies/profile/me'),
     enabled: !!user && user.userType === 'coaching_company',
   });
 
@@ -164,10 +164,7 @@ export default function EngagementsOnly() {
 
   const editEngagementMutation = useMutation({
     mutationFn: async (data: { id: number; updates: Partial<Engagement> }) => {
-      return apiRequest(`/api/engagement/engagements/${data.id}`, {
-        method: 'PUT',
-        body: data.updates,
-      });
+      return apiRequest('PUT', `/api/engagement/engagements/${data.id}`, data.updates);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/engagement/engagements'] });
@@ -182,9 +179,7 @@ export default function EngagementsOnly() {
 
   const deleteEngagementMutation = useMutation({
     mutationFn: async (id: number) => {
-      return apiRequest(`/api/engagement/engagements/${id}`, {
-        method: 'DELETE',
-      });
+      return apiRequest('DELETE', `/api/engagement/engagements/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/engagement/engagements'] });
