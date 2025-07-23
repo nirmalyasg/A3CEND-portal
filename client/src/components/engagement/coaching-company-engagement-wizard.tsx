@@ -91,9 +91,21 @@ const engagementWizardSchema = z.object({
 
 type EngagementWizardData = z.infer<typeof engagementWizardSchema>;
 
-// Coach interface for type safety
+// Company creation form schema for new client companies
+const companyCreationSchema = z.object({
+  name: z.string().min(1, "Company name is required"),
+  description: z.string().optional(),
+  industry: z.string().optional(),
+  website: z.string().url("Must be a valid URL").optional().or(z.literal("")),
+  status: z.enum(["active", "inactive", "pending"]).default("active"),
+});
+
+type CompanyCreationData = z.infer<typeof companyCreationSchema>;
+
+// Coach interface for type safety - matches API response structure
 interface Coach {
   id: number;
+  companyId: number;
   coachId: number;
   coachName: string;
   coachEmail: string;
@@ -103,7 +115,12 @@ interface Coach {
   coachLanguages?: string[];
   coachIsActive: boolean;
   coachProfileImage?: string;
+  coachUserId: number;
   status: string;
+  invitedById: number;
+  invitedAt: string;
+  respondedAt?: string;
+  createdAt: string;
 }
 
 interface CoachingCompanyEngagementWizardProps {
@@ -128,6 +145,18 @@ export default function CoachingCompanyEngagementWizard({
   const [newParticipantRole, setNewParticipantRole] = useState<"participant" | "observer" | "stakeholder">("participant");
   const [sendInvitations, setSendInvitations] = useState(true);
   const [invitationMessage, setInvitationMessage] = useState('');
+
+  // Company creation form state
+  const companyForm = useForm<CompanyCreationData>({
+    resolver: zodResolver(companyCreationSchema),
+    defaultValues: {
+      name: '',
+      description: '',
+      industry: '',
+      website: '',
+      status: 'active',
+    },
+  });
 
   const totalSteps = 6;
 
@@ -169,18 +198,53 @@ export default function CoachingCompanyEngagementWizard({
     enabled: !!coachingCompany?.id,
   });
 
-  const companyCoaches: Coach[] = companyCoachesResponse?.data || [];
+  // Filter active and accepted coaches only
+  const allCompanyCoaches: Coach[] = companyCoachesResponse?.data || [];
+  const companyCoaches = allCompanyCoaches.filter(coach => 
+    coach.status === 'accepted' && coach.coachIsActive
+  );
 
-  // Debug logging for coaches
-  console.log('CoachingCompanyEngagementWizard - coachingCompany:', coachingCompany);
-  console.log('CoachingCompanyEngagementWizard - companyCoachesResponse:', companyCoachesResponse);
-  console.log('CoachingCompanyEngagementWizard - companyCoaches:', companyCoaches);
-  console.log('CoachingCompanyEngagementWizard - coachesLoading:', coachesLoading);
+  // Enhanced debug logging for coaches
+  console.log('Debug: CoachingCompanyEngagementWizard');
+  console.log('Debug: coachingCompany =', coachingCompany);
+  console.log('Debug: companyCoachesResponse =', companyCoachesResponse);
+  console.log('Debug: allCompanyCoaches =', allCompanyCoaches);
+  console.log('Debug: filteredCompanyCoaches =', companyCoaches);
+  console.log('Debug: coachesLoading =', coachesLoading);
+  console.log('Debug: coachingCompany?.id =', coachingCompany?.id);
 
   // Fetch existing companies
   const { data: companies, isLoading: companiesLoading } = useQuery({
     queryKey: ['/api/engagement/client-companies'],
     queryFn: () => apiRequest('/api/engagement/client-companies'),
+  });
+
+  // Company creation mutation
+  const createCompanyMutation = useMutation({
+    mutationFn: async (data: CompanyCreationData) => {
+      return apiRequest('/api/engagement/client-companies', {
+        method: 'POST',
+        body: data,
+      });
+    },
+    onSuccess: (response) => {
+      if (response.success) {
+        toast({ title: "Success", description: "Company created successfully" });
+        
+        // Update the form with the new company ID
+        form.setValue('clientCompanyId', response.data.id);
+        
+        // Reset company creation form and close modal
+        companyForm.reset();
+        setShowCompanyForm(false);
+        
+        // Refresh companies list
+        queryClient.invalidateQueries({ queryKey: ['/api/engagement/client-companies'] });
+      }
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to create company", variant: "destructive" });
+    },
   });
 
   // Create engagement mutation
@@ -401,6 +465,10 @@ export default function CoachingCompanyEngagementWizard({
 
   const onSubmit = (data: EngagementWizardData) => {
     createEngagementMutation.mutate(data);
+  };
+
+  const onCompanySubmit = (data: CompanyCreationData) => {
+    createCompanyMutation.mutate(data);
   };
 
   const getStepTitle = (step: number) => {
@@ -1047,7 +1115,8 @@ export default function CoachingCompanyEngagementWizard({
   };
 
   return (
-    <Card className="w-full max-w-4xl mx-auto">
+    <>
+      <Card className="w-full max-w-4xl mx-auto">
       <CardHeader>
         <div className="flex items-center justify-between">
           <div>
@@ -1125,5 +1194,131 @@ export default function CoachingCompanyEngagementWizard({
         </Form>
       </CardContent>
     </Card>
+
+    {/* Company Creation Modal */}
+    <Dialog open={showCompanyForm} onOpenChange={setShowCompanyForm}>
+      <DialogContent className="sm:max-w-[500px]">
+        <DialogHeader>
+          <DialogTitle>Add New Client Company</DialogTitle>
+        </DialogHeader>
+        
+        <Form {...companyForm}>
+          <form onSubmit={companyForm.handleSubmit(onCompanySubmit)} className="space-y-4">
+            <FormField
+              control={companyForm.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Company Name <span className="text-red-500">*</span></FormLabel>
+                  <FormControl>
+                    <Input placeholder="Enter company name" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={companyForm.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Description</FormLabel>
+                  <FormControl>
+                    <Textarea 
+                      placeholder="Brief description of the company"
+                      rows={3}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={companyForm.control}
+                name="industry"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Industry</FormLabel>
+                    <FormControl>
+                      <Input placeholder="e.g., Technology, Finance" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={companyForm.control}
+                name="website"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Website</FormLabel>
+                    <FormControl>
+                      <Input placeholder="https://company.com" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <FormField
+              control={companyForm.control}
+              name="status"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Status</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select status" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="active">Active</SelectItem>
+                      <SelectItem value="inactive">Inactive</SelectItem>
+                      <SelectItem value="pending">Pending</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <div className="flex justify-end gap-2 pt-4">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setShowCompanyForm(false)}
+                disabled={createCompanyMutation.isPending}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={createCompanyMutation.isPending}
+              >
+                {createCompanyMutation.isPending ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Creating...
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Create Company
+                  </>
+                )}
+              </Button>
+            </div>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+    </>
   );
 }

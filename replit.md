@@ -98,6 +98,10 @@ The system follows a modern full-stack JavaScript architecture with:
 
 ## Changelog
 
+- July 23, 2025. Currently fixing new client creation modal issues for coaching companies
+  - Issue 1: Coach assignment dropdown not showing coaches (API returns data but frontend interface mapping needs fix)
+  - Issue 2: Client information section shows bullet points with existing client data instead of clean form for new clients
+  - Both issues need to be aligned with coach functionality for consistency
 - July 23, 2025. Successfully reorganized dashboard navigation structure for both coach and coaching company user types
   - Renamed "Learning Management" section to "Resources" in coaching company dashboard
   - Moved "Session Note Templates" from Learning Management section to Resources section
