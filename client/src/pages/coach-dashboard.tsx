@@ -262,6 +262,20 @@ const createCoachNavSections = (activeTab: string, setTabFn: (tab: string) => vo
       ]
     },
     {
+      id: "resources",
+      label: "Resources",
+      icon: BookOpen,
+      items: [
+        { 
+          to: "#", 
+          onClick: () => setTabFn('notes-templates'), 
+          label: "Notes Templates", 
+          icon: FileText,
+          active: activeTab === 'notes-templates'
+        },
+      ]
+    },
+    {
       id: "avatar",
       label: "Practice",
       icon: BrainCircuit,
@@ -2345,6 +2359,24 @@ export default function CoachDashboard() {
         return <AvailabilityTab />;
       case 'learners':
         return <CoacheesTab coachProfile={coachProfile} coachSessions={coachSessions} />;
+      case 'notes-templates':
+        return (
+          <div className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Notes Templates</CardTitle>
+                <CardDescription>
+                  Create and manage reusable templates for coaching session notes to ensure consistency.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p className="text-muted-foreground">
+                  Notes templates functionality will be implemented here. This will allow you to create structured templates for different types of coaching sessions.
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        );
       default:
         // Dashboard is the default view
         return (
@@ -2481,6 +2513,13 @@ export default function CoachDashboard() {
             Actions
           </Link>
           <Link 
+            to="/coach-dashboard?tab=notes-templates" 
+            className={`px-4 py-2 font-medium text-sm transition-colors relative ${activeTab === 'notes-templates' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
+            onClick={() => handleTopMenuClick('notes-templates')}
+          >
+            Resources
+          </Link>
+          <Link 
             to="/coach-dashboard?tab=avatar" 
             className={`px-4 py-2 font-medium text-sm transition-colors relative ${activeTab === 'avatar' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
             onClick={() => handleTopMenuClick('avatar')}
@@ -2500,6 +2539,7 @@ export default function CoachDashboard() {
               {activeTab === 'notes' && 'Session Notes'}
               {activeTab === 'actions' && 'Action Items'}
               {activeTab === 'availability' && 'Manage Availability'}
+              {activeTab === 'notes-templates' && 'Notes Templates'}
               {activeTab === 'avatar' && 'Results'}
             </h1>
           </div>

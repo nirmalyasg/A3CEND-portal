@@ -40,7 +40,8 @@ import {
   TrendingUp,
   Receipt,
   Link2,
-  Shield
+  Shield,
+  GraduationCap
 } from "lucide-react";
 import { useLocation } from "wouter";
 import { useEffect as useReactEffect } from "react";
@@ -355,6 +356,7 @@ export default function CoachingCompanyDashboard() {
     
     // Determine which section should be active based on the current tab
     const isLearningSection = ['learning-paths', 'content', 'assessments'].includes(activeTab);
+    const isManagementSection = ['notes-templates'].includes(activeTab);
     const isCoachSection = ['coaches', 'invitations', 'coachees'].includes(activeTab);
     const isEngagementSection = ['engagements', 'clients', 'setup'].includes(activeTab);
     const isFinancialSection = ['invoices', 'payment-gateways'].includes(activeTab);
@@ -514,7 +516,7 @@ export default function CoachingCompanyDashboard() {
     },
     {
       id: "learning",
-      label: "Learning Management",
+      label: "Resources",
       icon: BookOpen,
       active: isLearningSection,
       items: [
@@ -547,6 +549,24 @@ export default function CoachingCompanyDashboard() {
           label: "Assessments",
           icon: Award,
           active: activeTab === "assessments",
+        },
+      ],
+    },
+    {
+      id: "management",
+      label: "Learning Management", 
+      icon: GraduationCap,
+      active: isManagementSection,
+      items: [
+        {
+          to: "/coaching-company/dashboard?tab=notes-templates",
+          onClick: (e: any) => {
+            e?.preventDefault();
+            handleTabChange("notes-templates");
+          },
+          label: "Notes Templates",
+          icon: FileText,
+          active: activeTab === "notes-templates",
         },
       ],
     },
@@ -1106,6 +1126,26 @@ export default function CoachingCompanyDashboard() {
     />;
   };
 
+  const renderNotesTemplatesTab = () => {
+    return (
+      <div className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Notes Templates</CardTitle>
+            <CardDescription>
+              Manage templates for session notes to ensure consistency across coaching sessions.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <p className="text-muted-foreground">
+              Notes templates functionality will be implemented here. This will allow you to create and manage reusable templates for coaching session notes.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  };
+
   const renderTabContent = () => {
     console.log('renderTabContent called with activeTab:', activeTab);
     switch (activeTab) {
@@ -1142,6 +1182,9 @@ export default function CoachingCompanyDashboard() {
       case 'assessments':
         console.log('Rendering assessments tab');
         return renderAssessmentsTab();
+      case 'notes-templates':
+        console.log('Rendering notes templates tab');
+        return renderNotesTemplatesTab();
       case 'sessions':
         console.log('Rendering sessions tab');
         return renderSessionsTab();
@@ -1177,6 +1220,8 @@ export default function CoachingCompanyDashboard() {
       case 'content':
       case 'assessments':
         return 'learning';
+      case 'notes-templates':
+        return 'management';
       default:
         return 'overview';
     }
