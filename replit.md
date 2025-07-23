@@ -98,6 +98,14 @@ The system follows a modern full-stack JavaScript architecture with:
 
 ## Changelog
 
+- July 23, 2025. Successfully reorganized dashboard navigation structure for both coach and coaching company user types
+  - Renamed "Learning Management" section to "Resources" in coaching company dashboard
+  - Moved "Session Note Templates" from Learning Management section to Resources section
+  - Updated coach dashboard to include "Session Note Templates" in Resources section
+  - Resources section now contains: Learning Paths, Content Library, Assessments, and Session Note Templates
+  - Removed standalone Learning Management section as requested by user
+  - Fixed FileText import error in assessment-details.tsx that was causing runtime issues
+  - Both dashboard types now have consistent navigation structure with Resources containing all learning-related content
 - July 22, 2025. Successfully completed navigation consistency updates for both coach and coaching company dashboards
   - Fixed engagement details routing bug by implementing context-aware navigation using user.userType detection
   - Added route protection to prevent cross-access between coach dashboard and coaching company dashboard

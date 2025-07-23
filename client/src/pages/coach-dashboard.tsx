@@ -269,7 +269,7 @@ const createCoachNavSections = (activeTab: string, setTabFn: (tab: string) => vo
         { 
           to: "#", 
           onClick: () => setTabFn('notes-templates'), 
-          label: "Notes Templates", 
+          label: "Session Note Templates", 
           icon: FileText,
           active: activeTab === 'notes-templates'
         },

@@ -355,8 +355,7 @@ export default function CoachingCompanyDashboard() {
     console.log('Creating navigation sections with activeTab:', activeTab);
     
     // Determine which section should be active based on the current tab
-    const isLearningSection = ['learning-paths', 'content', 'assessments'].includes(activeTab);
-    const isManagementSection = ['notes-templates'].includes(activeTab);
+    const isLearningSection = ['learning-paths', 'content', 'assessments', 'notes-templates'].includes(activeTab);
     const isCoachSection = ['coaches', 'invitations', 'coachees'].includes(activeTab);
     const isEngagementSection = ['engagements', 'clients', 'setup'].includes(activeTab);
     const isFinancialSection = ['invoices', 'payment-gateways'].includes(activeTab);
@@ -550,26 +549,19 @@ export default function CoachingCompanyDashboard() {
           icon: Award,
           active: activeTab === "assessments",
         },
-      ],
-    },
-    {
-      id: "management",
-      label: "Learning Management", 
-      icon: GraduationCap,
-      active: isManagementSection,
-      items: [
         {
           to: "/coaching-company/dashboard?tab=notes-templates",
           onClick: (e: any) => {
             e?.preventDefault();
             handleTabChange("notes-templates");
           },
-          label: "Notes Templates",
+          label: "Session Note Templates",
           icon: FileText,
           active: activeTab === "notes-templates",
         },
       ],
     },
+
   ];
   }, [activeTab, handleTabChange]);
 
