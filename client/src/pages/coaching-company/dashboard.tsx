@@ -606,6 +606,26 @@ export default function CoachingCompanyDashboard() {
     enabled: !!company?.data?.id,
   });
 
+  const { data: sessions, isLoading: sessionsLoading } = useQuery({
+    queryKey: ['/api/coaching-company/sessions'],
+    enabled: !!company?.data?.id,
+  });
+
+  const { data: engagements, isLoading: engagementsLoading } = useQuery({
+    queryKey: ['/api/coaching-company/engagements'],
+    enabled: !!company?.data?.id,
+  });
+
+  const { data: invoices, isLoading: invoicesLoading } = useQuery({
+    queryKey: ['/api/coaching-company/invoices'],
+    enabled: !!company?.data?.id,
+  });
+
+  const { data: coachees, isLoading: coacheesLoading } = useQuery({
+    queryKey: ['/api/coaching-company/coachees'],
+    enabled: !!company?.data?.id,
+  });
+
   const inviteForm = useForm<InviteFormData>({
     resolver: zodResolver(inviteSchema),
     defaultValues: {
