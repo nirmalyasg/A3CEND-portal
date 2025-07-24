@@ -64,6 +64,7 @@ import CoachingCompanySessionsManagement from "@/components/coaching-company/ses
 import CoachingCompanyNotesManagement from "@/components/coaching-company/notes-management";
 import CoachingCompanyAnalytics from "@/components/coaching-company/analytics-management";
 import ProfessionalPaymentGateway from "@/components/payment/professional-payment-gateway";
+import NoteTemplatesManagement from "@/components/coaching-company/note-templates-management";
 
 const inviteSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -1119,23 +1120,7 @@ export default function CoachingCompanyDashboard() {
   };
 
   const renderNotesTemplatesTab = () => {
-    return (
-      <div className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Notes Templates</CardTitle>
-            <CardDescription>
-              Manage templates for session notes to ensure consistency across coaching sessions.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground">
-              Notes templates functionality will be implemented here. This will allow you to create and manage reusable templates for coaching session notes.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-    );
+    return <NoteTemplatesManagement />;
   };
 
   const renderTabContent = () => {
