@@ -110,6 +110,8 @@ import { Separator } from "@/components/ui/separator";
 import NotesPage from "@/pages/coaching/notes";
 import ActionsPage from "@/pages/coaching/actions";
 import ProfessionalPaymentGateway from "@/components/payment/professional-payment-gateway";
+import CoachAnalytics from "@/components/coach/coach-analytics";
+import CoachReports from "@/components/coach/coach-reports";
 
 // Define coach-learner assignment interface for type checking
 interface CoachLearnerAssignment {
@@ -192,6 +194,8 @@ import {
   Building,
   Headphones,
   CreditCard,
+  TrendingUp,
+  BarChart3,
 } from "lucide-react";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { AssessmentsList } from "@/pages/assessments-page";
@@ -471,6 +475,33 @@ export const createCoachNavSections = (
           label: "Action Items",
           icon: CheckCircle,
           active: activeTab === "actions",
+        },
+      ],
+    },
+    {
+      id: "analytics",
+      label: "Reports & Analytics",
+      icon: TrendingUp,
+      items: [
+        {
+          to: "/coach-dashboard?tab=analytics",
+          onClick: (e) => {
+            if (e) e.preventDefault();
+            setTabFn("analytics");
+          },
+          label: "Performance Analytics",
+          icon: TrendingUp,
+          active: activeTab === "analytics",
+        },
+        {
+          to: "/coach-dashboard?tab=reports",
+          onClick: (e) => {
+            if (e) e.preventDefault();
+            setTabFn("reports");
+          },
+          label: "Custom Reports",
+          icon: BarChart3,
+          active: activeTab === "reports",
         },
       ],
     },
@@ -6555,6 +6586,36 @@ export default function CoachDashboard() {
             </div>
             
             <ProfessionalPaymentGateway userType="coach" />
+          </div>
+        )}
+
+        {activeTab === "analytics" && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-3xl font-bold">Performance Analytics</h1>
+                <p className="text-muted-foreground">
+                  Track your coaching performance and key metrics
+                </p>
+              </div>
+            </div>
+            
+            <CoachAnalytics coachId={coachProfile?.id} />
+          </div>
+        )}
+
+        {activeTab === "reports" && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-3xl font-bold">Custom Reports</h1>
+                <p className="text-muted-foreground">
+                  Generate detailed reports on your coaching activities
+                </p>
+              </div>
+            </div>
+            
+            <CoachReports coachId={coachProfile?.id} />
           </div>
         )}
 
