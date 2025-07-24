@@ -343,6 +343,7 @@ export default function CoachingCompanyDashboard() {
       'engagements': 'engagements',
       'financial': 'payment-gateways',
       'learning': 'learning-paths',
+      'analytics': 'analytics',
     };
     
     const targetTab = sectionToTabMap[sectionId];
