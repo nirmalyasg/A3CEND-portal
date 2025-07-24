@@ -28,6 +28,7 @@ import googleMSCalendarRouter from './routes/calendar-auth'
 import migrateCoachAvailabilityRouter from "./routes/migrate-coach-availability";
 import { registerNoteTemplateRoutes } from "./routes/note-templates";
 import coachingCompanyManagementRouter from "./routes/coaching-company-management";
+import currencyPreferencesRouter from "./routes/currency-preferences";
 const app = express();
 
 // Basic middleware

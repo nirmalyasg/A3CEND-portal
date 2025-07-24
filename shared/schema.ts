@@ -2719,6 +2719,27 @@ export const paymentConfigurationsRelations = relations(
   }),
 );
 
+// Currency Preferences Table
+export const currencyPreferences = pgTable("currency_preferences", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  userType: text("user_type").$type<"coach" | "coaching_company" | "admin" | "learner">().notNull(),
+  preferredCurrency: text("preferred_currency").$type<"USD" | "EUR" | "GBP" | "INR" | "JPY" | "CAD" | "AUD" | "SGD">().notNull().default("USD"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+}, (table) => {
+  return {
+    uniqueUserCurrency: uniqueIndex("unique_user_currency").on(table.userId, table.userType),
+  };
+});
+
+export const currencyPreferencesRelations = relations(currencyPreferences, ({ one }) => ({
+  user: one(users, {
+    fields: [currencyPreferences.userId],
+    references: [users.id],
+  }),
+}));
+
 export const paymentWebhookEventsRelations = relations(
   paymentWebhookEvents,
   ({ one }) => ({
@@ -2861,6 +2882,9 @@ export type PaymentGatewayAccount = typeof paymentGatewayAccounts.$inferSelect;
 export type PaymentTransaction = typeof paymentTransactions.$inferSelect;
 export type PaymentConfiguration = typeof paymentConfigurations.$inferSelect;
 export type PaymentWebhookEvent = typeof paymentWebhookEvents.$inferSelect;
+
+// Currency Types
+export type CurrencyPreference = typeof currencyPreferences.$inferSelect;
 
 // =====================
 // Insert Schemas
@@ -3223,6 +3247,12 @@ export const insertCompanyCoachInviteSchema = createInsertSchema(companyCoachInv
   invitedById: z.number(),
   inviteToken: z.string().min(1, "Invite token is required"),
   expiresAt: z.coerce.date(),
+});
+
+export const insertCurrencyPreferenceSchema = createInsertSchema(currencyPreferences).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
 });
 
 export const insertAssessmentTypeSchema = createInsertSchema(assessmentTypes);

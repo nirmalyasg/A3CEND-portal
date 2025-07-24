@@ -73,6 +73,8 @@ import {
   AssessmentResponse,
   assessmentReports,
   AssessmentReport,
+  currencyPreferences,
+  CurrencyPreference,
   noteTemplates,
   engagementNoteTemplates,
   courseEnrollments,
@@ -957,6 +959,12 @@ export interface IStorage {
     topPaymentMethods: { method: string; count: number; amount: number }[];
     monthlyTrends: { month: string; revenue: number; transactions: number }[];
   }>;
+
+  // Currency Preferences Management
+  createCurrencyPreference(preference: Omit<CurrencyPreference, "id" | "createdAt" | "updatedAt">): Promise<CurrencyPreference>;
+  getCurrencyPreference(userId: number, userType: string): Promise<CurrencyPreference | undefined>;
+  updateCurrencyPreference(userId: number, userType: string, currency: string): Promise<CurrencyPreference>;
+  deleteCurrencyPreference(userId: number, userType: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -13046,6 +13054,91 @@ Format your response as a structured JSON with the following fields:
         .where(inArray(coachingSessions.coachId, coachIds));
     } catch (error) {
       console.error("Error getting coaching company sessions:", error);
+      throw error;
+    }
+  }
+
+  // Currency Preferences Management
+  async createCurrencyPreference(preference: Omit<CurrencyPreference, "id" | "createdAt" | "updatedAt">): Promise<CurrencyPreference> {
+    try {
+      const [created] = await db
+        .insert(currencyPreferences)
+        .values({
+          ...preference,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+      return created;
+    } catch (error) {
+      console.error("Error creating currency preference:", error);
+      throw error;
+    }
+  }
+
+  async getCurrencyPreference(userId: number, userType: string): Promise<CurrencyPreference | undefined> {
+    try {
+      const [preference] = await db
+        .select()
+        .from(currencyPreferences)
+        .where(
+          and(
+            eq(currencyPreferences.userId, userId),
+            eq(currencyPreferences.userType, userType)
+          )
+        );
+      return preference;
+    } catch (error) {
+      console.error("Error getting currency preference:", error);
+      throw error;
+    }
+  }
+
+  async updateCurrencyPreference(userId: number, userType: string, currency: string): Promise<CurrencyPreference> {
+    try {
+      // Try to update existing preference
+      const [updated] = await db
+        .update(currencyPreferences)
+        .set({
+          preferredCurrency: currency,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(currencyPreferences.userId, userId),
+            eq(currencyPreferences.userType, userType)
+          )
+        )
+        .returning();
+
+      // If no existing preference, create a new one
+      if (!updated) {
+        return await this.createCurrencyPreference({
+          userId,
+          userType,
+          preferredCurrency: currency,
+        });
+      }
+
+      return updated;
+    } catch (error) {
+      console.error("Error updating currency preference:", error);
+      throw error;
+    }
+  }
+
+  async deleteCurrencyPreference(userId: number, userType: string): Promise<void> {
+    try {
+      await db
+        .delete(currencyPreferences)
+        .where(
+          and(
+            eq(currencyPreferences.userId, userId),
+            eq(currencyPreferences.userType, userType)
+          )
+        );
+    } catch (error) {
+      console.error("Error deleting currency preference:", error);
       throw error;
     }
   }

@@ -108,6 +108,7 @@ import coachingCompaniesRouter from "./routes/coaching-companies";
 import { coachingCompanyNotesRouter } from "./routes/coaching-company-notes";
 import coachingCompanyManagementRouter from "./routes/coaching-company-management";
 import { paymentGatewayRouter } from "./routes/payment-gateway"; // Payment gateway integration routes
+import currencyPreferencesRouter from "./routes/currency-preferences"; // Currency preferences management routes
 
 // Add testS3ContentAccess function
 async function testS3ContentAccess(
@@ -209,6 +210,7 @@ export function registerRoutes(app: Express): Server {
   app.use("/api/coaching-company", coachingCompanyNotesRouter); // Coaching company notes and analytics routes
   app.use("/api/coaching-company", coachingCompanyManagementRouter); // Coaching company management routes
   app.use("/api/payment-gateway", paymentGatewayRouter); // Payment gateway integration routes
+  app.use("/api/currency-preferences", currencyPreferencesRouter); // Currency preferences management routes
   app.use("/api/email", emailTestRouter); // Email testing routes
   app.use("/api/lominger", lomingerRouter); // Lominger competencies routes
   app.use("/api/goals", goalsRouter); // User goals routes

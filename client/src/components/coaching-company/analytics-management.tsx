@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useCurrency } from "@/hooks/use-currency";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -55,6 +56,7 @@ const CoachingCompanyAnalytics: React.FC<CoachingCompanyAnalyticsProps> = ({
   coacheeId
 }) => {
   const [timeRange, setTimeRange] = useState("30d");
+  const { formatAmount, currencySymbol } = useCurrency();
 
   // Fetch actual company data - use the same queries as dashboard
   const { data: coachesData, isLoading: coachesLoading } = useQuery({
@@ -269,7 +271,7 @@ const CoachingCompanyAnalytics: React.FC<CoachingCompanyAnalyticsProps> = ({
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-sm font-medium text-muted-foreground">Total Revenue</p>
-                      <p className="text-2xl font-bold">₹{analytics.totalRevenue.toLocaleString()}</p>
+                      <p className="text-2xl font-bold">{formatAmount(analytics.totalRevenue)}</p>
                     </div>
                     <Award className="h-8 w-8 text-yellow-500" />
                   </div>
@@ -281,7 +283,7 @@ const CoachingCompanyAnalytics: React.FC<CoachingCompanyAnalyticsProps> = ({
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-sm font-medium text-muted-foreground">Collected Revenue</p>
-                      <p className="text-2xl font-bold">₹{analytics.collectedRevenue.toLocaleString()}</p>
+                      <p className="text-2xl font-bold">{formatAmount(analytics.collectedRevenue)}</p>
                     </div>
                     <FileText className="h-8 w-8 text-purple-500" />
                   </div>

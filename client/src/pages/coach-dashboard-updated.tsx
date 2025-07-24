@@ -5949,6 +5949,9 @@ export default function CoachDashboard() {
     if (tab === "assessments" || tab === "content") {
       return "learning";
     }
+    if (tab === "settings") {
+      return "settings";
+    }
     return tab;
   };
 
@@ -6616,6 +6619,35 @@ export default function CoachDashboard() {
             </div>
             
             <CoachReports coachId={coachProfile?.id} />
+          </div>
+        )}
+
+        {activeTab === "settings" && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-3xl font-bold">Settings</h1>
+                <p className="text-muted-foreground">
+                  Manage your account preferences and display settings
+                </p>
+              </div>
+            </div>
+            
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <span>Currency Preferences</span>
+                </CardTitle>
+                <CardDescription>
+                  Customize how financial information is displayed across your dashboard
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  Currency preferences functionality is being implemented. Coming soon!
+                </p>
+              </CardContent>
+            </Card>
           </div>
         )}
 

@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useCurrency } from '@/hooks/use-currency';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
@@ -23,6 +24,9 @@ interface CoachAnalyticsProps {
 }
 
 export default function CoachAnalytics({ coachId }: CoachAnalyticsProps) {
+  // Currency formatting hook
+  const { formatAmount, currencySymbol } = useCurrency();
+  
   // Fetch actual data from database
   const { data: sessionsData, isLoading: sessionsLoading } = useQuery({
     queryKey: ['/api/coach/sessions'],
@@ -255,7 +259,7 @@ export default function CoachAnalytics({ coachId }: CoachAnalyticsProps) {
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">₹{analytics.financial.paidRevenue.toLocaleString()}</div>
+            <div className="text-2xl font-bold">{formatAmount(analytics.financial.paidRevenue)}</div>
             <p className="text-xs text-muted-foreground">
               {analytics.financial.paidInvoices} of {analytics.financial.totalInvoices} invoices paid
             </p>
@@ -405,11 +409,11 @@ export default function CoachAnalytics({ coachId }: CoachAnalyticsProps) {
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-2 gap-4 text-center">
                   <div>
-                    <div className="text-2xl font-bold text-green-600">₹{analytics.financial.paidRevenue.toLocaleString()}</div>
+                    <div className="text-2xl font-bold text-green-600">{formatAmount(analytics.financial.paidRevenue)}</div>
                     <div className="text-sm text-muted-foreground">Revenue Collected</div>
                   </div>
                   <div>
-                    <div className="text-2xl font-bold text-orange-600">₹{analytics.financial.pendingRevenue.toLocaleString()}</div>
+                    <div className="text-2xl font-bold text-orange-600">{formatAmount(analytics.financial.pendingRevenue)}</div>
                     <div className="text-sm text-muted-foreground">Revenue Pending</div>
                   </div>
                 </div>
@@ -451,7 +455,7 @@ export default function CoachAnalytics({ coachId }: CoachAnalyticsProps) {
                 
                 {analytics.financial.avgRevenuePerSession > 0 && (
                   <div className="text-center pt-2 border-t">
-                    <div className="text-lg font-semibold">₹{analytics.financial.avgRevenuePerSession}</div>
+                    <div className="text-lg font-semibold">{formatAmount(analytics.financial.avgRevenuePerSession)}</div>
                     <div className="text-xs text-muted-foreground">Average per Session</div>
                   </div>
                 )}
