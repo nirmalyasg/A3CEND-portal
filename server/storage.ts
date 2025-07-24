@@ -12234,13 +12234,99 @@ Format your response as a structured JSON with the following fields:
   // Coaching company session notes and templates methods
   async getCoachingCompanySessionNotes(companyId: number): Promise<any[]> {
     try {
-      // Simplified query to avoid SQL join issues
-      const notes = await db
-        .select()
+      console.log(`Fetching session notes for coaching company ${companyId}`);
+      
+      // Get notes through multiple pathways to ensure we capture all relevant notes:
+      // 1. Notes from sessions conducted by coaches in this company
+      // 2. Notes from engagements where the coach belongs to this company
+      // 3. Notes where the engagement is linked to this company's coaches
+      
+      const notesQuery = await db
+        .select({
+          id: sessionNotes.id,
+          sessionId: sessionNotes.sessionId,
+          authorId: sessionNotes.authorId,
+          learnerId: sessionNotes.learnerId,
+          goalId: sessionNotes.goalId,
+          engagementId: sessionNotes.engagementId,
+          coacheeId: sessionNotes.coacheeId,
+          content: sessionNotes.content,
+          noteType: sessionNotes.noteType,
+          progressStage: sessionNotes.progressStage,
+          timestamp: sessionNotes.timestamp,
+          isPrivate: sessionNotes.isPrivate,
+          isAction: sessionNotes.isAction,
+          actionDueDate: sessionNotes.actionDueDate,
+          actionStartDate: sessionNotes.actionStartDate,
+          actionEndDate: sessionNotes.actionEndDate,
+          actionCompleted: sessionNotes.actionCompleted,
+          resourceLink: sessionNotes.resourceLink,
+          templateId: sessionNotes.templateId,
+          sessionStructure: sessionNotes.sessionStructure,
+          createdAt: sessionNotes.createdAt,
+          updatedAt: sessionNotes.updatedAt,
+          // Author info
+          authorName: users.displayName,
+          authorEmail: users.email,
+          // Coach info (from engagement)
+          coachName: coaches.name,
+          coachEmail: coaches.email,
+          // Learner info
+          learnerName: sql<string>`learner_user.display_name`,
+          learnerEmail: sql<string>`learner_user.email`,
+          // Session info
+          sessionDate: coachingSessions.scheduledAt,
+          sessionTopic: coachingSessions.topic,
+          sessionStatus: coachingSessions.status,
+        })
         .from(sessionNotes)
+        .leftJoin(users, eq(sessionNotes.authorId, users.id))
+        .leftJoin(sql`users AS learner_user`, sql`${sessionNotes.learnerId} = learner_user.id`)
+        .leftJoin(coachingSessions, eq(sessionNotes.sessionId, coachingSessions.id))
+        .leftJoin(engagements, eq(sessionNotes.engagementId, engagements.id))
+        .leftJoin(coaches, eq(engagements.coachId, coaches.id))
+        .leftJoin(companyCoaches, eq(coaches.id, companyCoaches.coachId))
+        .where(eq(companyCoaches.companyId, companyId))
         .orderBy(desc(sessionNotes.createdAt));
 
-      return notes;
+      console.log(`Found ${notesQuery.length} session notes for coaching company ${companyId}`);
+      
+      // Transform the results to match the expected format
+      return notesQuery.map(note => ({
+        id: note.id,
+        sessionId: note.sessionId,
+        authorId: note.authorId,
+        learnerId: note.learnerId,
+        goalId: note.goalId,
+        engagementId: note.engagementId,
+        coacheeId: note.coacheeId,
+        content: note.content,
+        noteType: note.noteType,
+        progressStage: note.progressStage,
+        timestamp: note.timestamp,
+        isPrivate: note.isPrivate,
+        isAction: note.isAction,
+        actionDueDate: note.actionDueDate,
+        actionStartDate: note.actionStartDate,
+        actionEndDate: note.actionEndDate,
+        actionCompleted: note.actionCompleted,
+        resourceLink: note.resourceLink,
+        templateId: note.templateId,
+        sessionStructure: note.sessionStructure,
+        createdAt: note.createdAt,
+        updatedAt: note.updatedAt,
+        // Enhanced display information
+        userName: note.authorName,
+        authorName: note.authorName,
+        authorEmail: note.authorEmail,
+        coachName: note.coachName,
+        coachEmail: note.coachEmail,
+        learnerName: note.learnerName,
+        learnerEmail: note.learnerEmail,
+        sessionDate: note.sessionDate,
+        sessionTopic: note.sessionTopic,
+        sessionStatus: note.sessionStatus,
+      }));
     } catch (error) {
       console.error("Error fetching coaching company session notes:", error);
       return [];
