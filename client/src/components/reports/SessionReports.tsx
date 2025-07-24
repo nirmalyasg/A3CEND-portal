@@ -24,9 +24,9 @@ interface SessionReportsProps {
 }
 
 export default function SessionReports({ dateRange }: SessionReportsProps) {
-  // Fetch sessions data
+  // Fetch sessions data for coaching companies
   const { data: sessionsResponse, isLoading: sessionsLoading } = useQuery({
-    queryKey: ['/api/coach/sessions', dateRange],
+    queryKey: ['/api/coaching-companies/sessions', dateRange],
   });
 
   const { data: engagementsResponse } = useQuery({
