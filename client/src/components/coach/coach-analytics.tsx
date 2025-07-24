@@ -5,18 +5,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { 
-  TrendingUp, 
-  Users, 
   Calendar,
   Clock,
-  Award,
+  Users,
   DollarSign,
+  FileText,
   Target,
-  Activity,
+  TrendingUp,
   BarChart3,
-  PieChart,
-  LineChart,
-  Star
+  CheckCircle,
+  AlertCircle
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -25,103 +23,159 @@ interface CoachAnalyticsProps {
 }
 
 export default function CoachAnalytics({ coachId }: CoachAnalyticsProps) {
-  // Fetch coach performance data
+  // Fetch actual data from database
   const { data: sessionsData, isLoading: sessionsLoading } = useQuery({
-    queryKey: ['/api/coach/sessions', coachId],
+    queryKey: ['/api/coach/sessions'],
   });
 
   const { data: learnersData, isLoading: learnersLoading } = useQuery({
-    queryKey: ['/api/coach/learners', coachId],
-  });
-
-  const { data: engagementsData, isLoading: engagementsLoading } = useQuery({
-    queryKey: ['/api/coach/engagements', coachId],
+    queryKey: ['/api/coach-learner-assignments/my-learners'],
   });
 
   const { data: invoicesData, isLoading: invoicesLoading } = useQuery({
-    queryKey: ['/api/coach/invoices', coachId],
+    queryKey: ['/api/coach/invoices'],
   });
 
   const { data: notesData, isLoading: notesLoading } = useQuery({
-    queryKey: ['/api/coach/notes', coachId],
+    queryKey: ['/api/coach/notes'],
   });
 
+  const { data: engagementsData, isLoading: engagementsLoading } = useQuery({
+    queryKey: ['/api/coach/engagements'],
+  });
+
+  // Extract data safely
   const sessions = sessionsData?.data || [];
   const learners = learnersData?.data || [];
-  const engagements = engagementsData?.data || [];
   const invoices = invoicesData?.data || [];
   const notes = notesData?.data || [];
+  const engagements = engagementsData?.data || [];
 
-  // Calculate analytics
+  // Calculate real analytics from actual database data
   const analytics = useMemo(() => {
-    if (sessionsLoading || learnersLoading || engagementsLoading) return null;
+    if (sessionsLoading || learnersLoading || invoicesLoading || notesLoading) return null;
 
     const now = new Date();
     const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
 
-    // Session analytics
+    // Session Analytics - Based on coaching_sessions table
     const totalSessions = sessions.length;
     const completedSessions = sessions.filter(s => s.status === 'completed').length;
-    const recentSessions = sessions.filter(s => new Date(s.createdAt || s.sessionDate) >= thirtyDaysAgo).length;
+    const scheduledSessions = sessions.filter(s => s.status === 'scheduled').length;
+    const cancelledSessions = sessions.filter(s => s.status === 'cancelled').length;
+    const recentSessions = sessions.filter(s => 
+      s.createdAt && new Date(s.createdAt) >= thirtyDaysAgo
+    ).length;
+    
+    // Calculate total duration from actual session data
+    const totalDuration = sessions.reduce((sum, session) => sum + (session.duration || 0), 0);
+    const avgDuration = totalSessions > 0 ? totalDuration / totalSessions : 0;
+    
+    // Completion rate based on actual session statuses
     const sessionCompletionRate = totalSessions > 0 ? (completedSessions / totalSessions) * 100 : 0;
 
-    // Learner analytics
+    // Learner Analytics - Based on coach_learner_assignments table
     const totalLearners = learners.length;
     const activeLearners = learners.filter(l => l.status === 'active').length;
+    
+    // Calculate learners with recent sessions
+    const learnersWithRecentSessions = new Set(
+      sessions
+        .filter(s => s.createdAt && new Date(s.createdAt) >= thirtyDaysAgo)
+        .map(s => s.userId)
+    ).size;
 
-    // Engagement analytics
+    // Financial Analytics - Based on engagement_invoices table
+    const totalRevenue = invoices.reduce((sum, inv) => {
+      const amount = inv.totalAmount || inv.amount || 0;
+      return sum + (typeof amount === 'number' ? amount : parseInt(amount) || 0);
+    }, 0);
+    
+    const paidInvoices = invoices.filter(inv => inv.status === 'paid');
+    const paidRevenue = paidInvoices.reduce((sum, inv) => {
+      const amount = inv.totalAmount || inv.amount || 0;
+      return sum + (typeof amount === 'number' ? amount : parseInt(amount) || 0);
+    }, 0);
+    
+    const pendingInvoices = invoices.filter(inv => inv.status === 'sent' || inv.status === 'draft');
+    const pendingRevenue = pendingInvoices.reduce((sum, inv) => {
+      const amount = inv.totalAmount || inv.amount || 0;
+      return sum + (typeof amount === 'number' ? amount : parseInt(amount) || 0);
+    }, 0);
+    
+    const recentRevenue = invoices
+      .filter(inv => inv.createdAt && new Date(inv.createdAt) >= thirtyDaysAgo)
+      .reduce((sum, inv) => {
+        const amount = inv.totalAmount || inv.amount || 0;
+        return sum + (typeof amount === 'number' ? amount : parseInt(amount) || 0);
+      }, 0);
+
+    // Notes and Productivity - Based on session_notes table
+    const totalNotes = notes.length;
+    const recentNotes = notes.filter(n => 
+      n.createdAt && new Date(n.createdAt) >= thirtyDaysAgo
+    ).length;
+    
+    const actionItems = notes.filter(n => n.noteType === 'action_item' || n.actionDueDate).length;
+    const completedActions = notes.filter(n => n.actionCompleted === true).length;
+    
+    // Calculate notes per session ratio
+    const notesPerSession = totalSessions > 0 ? totalNotes / totalSessions : 0;
+    
+    // Calculate action completion rate
+    const actionCompletionRate = actionItems > 0 ? (completedActions / actionItems) * 100 : 0;
+
+    // Engagement Analytics - Based on engagements table
     const totalEngagements = engagements.length;
     const activeEngagements = engagements.filter(e => e.status === 'active').length;
     const completedEngagements = engagements.filter(e => e.status === 'completed').length;
-
-    // Financial analytics
-    const totalRevenue = invoices.reduce((sum, inv) => sum + (inv.totalAmount || inv.amount || 0), 0);
-    const recentRevenue = invoices
-      .filter(inv => new Date(inv.createdAt) >= thirtyDaysAgo)
-      .reduce((sum, inv) => sum + (inv.totalAmount || inv.amount || 0), 0);
-
-    // Notes and productivity
-    const totalNotes = notes.length;
-    const recentNotes = notes.filter(n => new Date(n.createdAt) >= thirtyDaysAgo).length;
-
-    // Average session duration
-    const avgSessionDuration = sessions.length > 0 
-      ? sessions.reduce((sum, s) => sum + (s.duration || 60), 0) / sessions.length 
-      : 0;
 
     return {
       sessions: {
         total: totalSessions,
         completed: completedSessions,
+        scheduled: scheduledSessions,
+        cancelled: cancelledSessions,
         recent: recentSessions,
         completionRate: sessionCompletionRate,
-        avgDuration: avgSessionDuration
+        avgDuration: Math.round(avgDuration),
+        totalHours: Math.round(totalDuration / 60 * 10) / 10
       },
       learners: {
         total: totalLearners,
         active: activeLearners,
+        withRecentActivity: learnersWithRecentSessions,
         engagementRate: totalLearners > 0 ? (activeLearners / totalLearners) * 100 : 0
+      },
+      financial: {
+        totalRevenue: Math.round(totalRevenue / 100), // Convert from cents to currency
+        paidRevenue: Math.round(paidRevenue / 100),
+        pendingRevenue: Math.round(pendingRevenue / 100),
+        recentRevenue: Math.round(recentRevenue / 100),
+        totalInvoices: invoices.length,
+        paidInvoices: paidInvoices.length,
+        pendingInvoices: pendingInvoices.length,
+        avgRevenuePerSession: totalSessions > 0 ? Math.round((paidRevenue / totalSessions) / 100) : 0
+      },
+      productivity: {
+        totalNotes,
+        recentNotes,
+        actionItems,
+        completedActions,
+        notesPerSession: Math.round(notesPerSession * 10) / 10,
+        actionCompletionRate
       },
       engagements: {
         total: totalEngagements,
         active: activeEngagements,
         completed: completedEngagements,
         successRate: totalEngagements > 0 ? (completedEngagements / totalEngagements) * 100 : 0
-      },
-      financial: {
-        totalRevenue,
-        recentRevenue,
-        avgRevenuePerSession: totalSessions > 0 ? totalRevenue / totalSessions : 0
-      },
-      productivity: {
-        totalNotes,
-        recentNotes,
-        notesPerSession: totalSessions > 0 ? totalNotes / totalSessions : 0
       }
     };
-  }, [sessions, learners, engagements, invoices, notes, sessionsLoading, learnersLoading, engagementsLoading]);
+  }, [sessions, learners, invoices, notes, engagements, sessionsLoading, learnersLoading, invoicesLoading, notesLoading]);
 
-  if (sessionsLoading || learnersLoading || engagementsLoading) {
+  if (sessionsLoading || learnersLoading || invoicesLoading || notesLoading) {
     return (
       <div className="space-y-6">
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -146,7 +200,15 @@ export default function CoachAnalytics({ coachId }: CoachAnalyticsProps) {
 
   return (
     <div className="space-y-6">
-      {/* Key Metrics Overview */}
+      {/* Header */}
+      <div>
+        <h2 className="text-3xl font-bold tracking-tight">Performance Analytics</h2>
+        <p className="text-muted-foreground">
+          Data-driven insights based on actual coaching activities and outcomes
+        </p>
+      </div>
+
+      {/* Key Metrics Overview - Real Data Only */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -156,7 +218,7 @@ export default function CoachAnalytics({ coachId }: CoachAnalyticsProps) {
           <CardContent>
             <div className="text-2xl font-bold">{analytics.sessions.total}</div>
             <p className="text-xs text-muted-foreground">
-              {analytics.sessions.recent} in last 30 days
+              {analytics.sessions.completed} completed • {analytics.sessions.scheduled} scheduled
             </p>
           </CardContent>
         </Card>
@@ -169,53 +231,56 @@ export default function CoachAnalytics({ coachId }: CoachAnalyticsProps) {
           <CardContent>
             <div className="text-2xl font-bold">{analytics.learners.active}</div>
             <p className="text-xs text-muted-foreground">
-              {analytics.learners.total} total learners
+              of {analytics.learners.total} total learners assigned
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Completion Rate</CardTitle>
-            <Target className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium">Session Hours</CardTitle>
+            <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{analytics.sessions.completionRate.toFixed(1)}%</div>
-            <Progress value={analytics.sessions.completionRate} className="mt-2" />
+            <div className="text-2xl font-bold">{analytics.sessions.totalHours}h</div>
+            <p className="text-xs text-muted-foreground">
+              Avg {analytics.sessions.avgDuration} min per session
+            </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
+            <CardTitle className="text-sm font-medium">Revenue Generated</CardTitle>
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">₹{analytics.financial.totalRevenue.toLocaleString()}</div>
+            <div className="text-2xl font-bold">₹{analytics.financial.paidRevenue.toLocaleString()}</div>
             <p className="text-xs text-muted-foreground">
-              ₹{analytics.financial.recentRevenue.toLocaleString()} recent
+              {analytics.financial.paidInvoices} of {analytics.financial.totalInvoices} invoices paid
             </p>
           </CardContent>
         </Card>
       </div>
 
-      {/* Detailed Analytics Tabs */}
-      <Tabs defaultValue="performance" className="space-y-4">
+      {/* Detailed Analytics */}
+      <Tabs defaultValue="sessions" className="space-y-4">
         <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="performance">Performance</TabsTrigger>
-          <TabsTrigger value="engagement">Engagement</TabsTrigger>
-          <TabsTrigger value="financial">Financial</TabsTrigger>
-          <TabsTrigger value="productivity">Productivity</TabsTrigger>
+          <TabsTrigger value="sessions">Session Data</TabsTrigger>
+          <TabsTrigger value="coachees">Coachee Data</TabsTrigger>
+          <TabsTrigger value="financial">Financial Data</TabsTrigger>
+          <TabsTrigger value="productivity">Productivity Data</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="performance" className="space-y-4">
+        <TabsContent value="sessions" className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <BarChart3 className="h-5 w-5" />
-                  Session Performance
+                  Session Completion Analysis
                 </CardTitle>
+                <CardDescription>Based on actual session records from database</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex justify-between items-center">
@@ -224,14 +289,19 @@ export default function CoachAnalytics({ coachId }: CoachAnalyticsProps) {
                 </div>
                 <Progress value={analytics.sessions.completionRate} />
                 
-                <div className="flex justify-between items-center">
-                  <span className="text-sm">Average Duration</span>
-                  <Badge variant="outline">{analytics.sessions.avgDuration.toFixed(0)} min</Badge>
-                </div>
-                
-                <div className="flex justify-between items-center">
-                  <span className="text-sm">Completed Sessions</span>
-                  <Badge>{analytics.sessions.completed}</Badge>
+                <div className="grid grid-cols-3 gap-2 text-center text-sm">
+                  <div>
+                    <div className="font-bold text-green-600">{analytics.sessions.completed}</div>
+                    <div className="text-muted-foreground">Completed</div>
+                  </div>
+                  <div>
+                    <div className="font-bold text-blue-600">{analytics.sessions.scheduled}</div>
+                    <div className="text-muted-foreground">Scheduled</div>
+                  </div>
+                  <div>
+                    <div className="font-bold text-red-600">{analytics.sessions.cancelled}</div>
+                    <div className="text-muted-foreground">Cancelled</div>
+                  </div>
                 </div>
               </CardContent>
             </Card>
@@ -239,43 +309,45 @@ export default function CoachAnalytics({ coachId }: CoachAnalyticsProps) {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Star className="h-5 w-5" />
-                  Engagement Success
+                  <Clock className="h-5 w-5" />
+                  Time Investment
                 </CardTitle>
+                <CardDescription>Total time spent in coaching sessions</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex justify-between items-center">
-                  <span className="text-sm">Success Rate</span>
-                  <Badge variant="secondary">{analytics.engagements.successRate.toFixed(1)}%</Badge>
-                </div>
-                <Progress value={analytics.engagements.successRate} />
-                
-                <div className="flex justify-between items-center">
-                  <span className="text-sm">Active Engagements</span>
-                  <Badge variant="outline">{analytics.engagements.active}</Badge>
+                <div className="text-center">
+                  <div className="text-3xl font-bold">{analytics.sessions.totalHours}</div>
+                  <div className="text-sm text-muted-foreground">Total Hours</div>
                 </div>
                 
-                <div className="flex justify-between items-center">
-                  <span className="text-sm">Completed</span>
-                  <Badge>{analytics.engagements.completed}</Badge>
+                <div className="grid grid-cols-2 gap-4 text-center">
+                  <div>
+                    <div className="text-xl font-semibold">{analytics.sessions.avgDuration}</div>
+                    <div className="text-xs text-muted-foreground">Avg Minutes</div>
+                  </div>
+                  <div>
+                    <div className="text-xl font-semibold">{analytics.sessions.recent}</div>
+                    <div className="text-xs text-muted-foreground">Last 30 Days</div>
+                  </div>
                 </div>
               </CardContent>
             </Card>
           </div>
         </TabsContent>
 
-        <TabsContent value="engagement" className="space-y-4">
+        <TabsContent value="coachees" className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Users className="h-5 w-5" />
-                  Learner Engagement
+                  Coachee Status Overview
                 </CardTitle>
+                <CardDescription>Based on coach-learner assignments</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex justify-between items-center">
-                  <span className="text-sm">Engagement Rate</span>
+                  <span className="text-sm">Active Rate</span>
                   <Badge variant="secondary">{analytics.learners.engagementRate.toFixed(1)}%</Badge>
                 </div>
                 <Progress value={analytics.learners.engagementRate} />
@@ -283,11 +355,11 @@ export default function CoachAnalytics({ coachId }: CoachAnalyticsProps) {
                 <div className="grid grid-cols-2 gap-4 text-center">
                   <div>
                     <div className="text-2xl font-bold text-green-600">{analytics.learners.active}</div>
-                    <p className="text-xs text-muted-foreground">Active</p>
+                    <div className="text-sm text-muted-foreground">Active Coachees</div>
                   </div>
                   <div>
                     <div className="text-2xl font-bold">{analytics.learners.total}</div>
-                    <p className="text-xs text-muted-foreground">Total</p>
+                    <div className="text-sm text-muted-foreground">Total Assigned</div>
                   </div>
                 </div>
               </CardContent>
@@ -296,24 +368,24 @@ export default function CoachAnalytics({ coachId }: CoachAnalyticsProps) {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Activity className="h-5 w-5" />
+                  <TrendingUp className="h-5 w-5" />
                   Recent Activity
                 </CardTitle>
+                <CardDescription>Coachees with sessions in last 30 days</CardDescription>
               </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  <div className="flex justify-between">
-                    <span className="text-sm">Sessions (30 days)</span>
-                    <Badge variant="outline">{analytics.sessions.recent}</Badge>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm">Notes Created</span>
-                    <Badge variant="outline">{analytics.productivity.recentNotes}</Badge>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm">Revenue Generated</span>
-                    <Badge variant="outline">₹{analytics.financial.recentRevenue.toLocaleString()}</Badge>
-                  </div>
+              <CardContent className="space-y-4">
+                <div className="text-center">
+                  <div className="text-3xl font-bold text-blue-600">{analytics.learners.withRecentActivity}</div>
+                  <div className="text-sm text-muted-foreground">Recently Active</div>
+                </div>
+                
+                <div className="flex justify-between items-center">
+                  <span className="text-sm">Activity Rate</span>
+                  <Badge variant="outline">
+                    {analytics.learners.total > 0 
+                      ? ((analytics.learners.withRecentActivity / analytics.learners.total) * 100).toFixed(1)
+                      : 0}%
+                  </Badge>
                 </div>
               </CardContent>
             </Card>
@@ -326,24 +398,29 @@ export default function CoachAnalytics({ coachId }: CoachAnalyticsProps) {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <DollarSign className="h-5 w-5" />
-                  Revenue Overview
+                  Revenue Summary
                 </CardTitle>
+                <CardDescription>Based on actual invoice data</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-2 gap-4 text-center">
                   <div>
-                    <div className="text-2xl font-bold">₹{analytics.financial.totalRevenue.toLocaleString()}</div>
-                    <p className="text-xs text-muted-foreground">Total Revenue</p>
+                    <div className="text-2xl font-bold text-green-600">₹{analytics.financial.paidRevenue.toLocaleString()}</div>
+                    <div className="text-sm text-muted-foreground">Revenue Collected</div>
                   </div>
                   <div>
-                    <div className="text-2xl font-bold">₹{analytics.financial.avgRevenuePerSession.toFixed(0)}</div>
-                    <p className="text-xs text-muted-foreground">Per Session</p>
+                    <div className="text-2xl font-bold text-orange-600">₹{analytics.financial.pendingRevenue.toLocaleString()}</div>
+                    <div className="text-sm text-muted-foreground">Revenue Pending</div>
                   </div>
                 </div>
                 
                 <div className="flex justify-between items-center">
-                  <span className="text-sm">Recent Revenue (30 days)</span>
-                  <Badge variant="secondary">₹{analytics.financial.recentRevenue.toLocaleString()}</Badge>
+                  <span className="text-sm">Collection Rate</span>
+                  <Badge variant="secondary">
+                    {analytics.financial.totalInvoices > 0 
+                      ? ((analytics.financial.paidInvoices / analytics.financial.totalInvoices) * 100).toFixed(1)
+                      : 0}%
+                  </Badge>
                 </div>
               </CardContent>
             </Card>
@@ -351,27 +428,33 @@ export default function CoachAnalytics({ coachId }: CoachAnalyticsProps) {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <TrendingUp className="h-5 w-5" />
-                  Revenue Growth
+                  <BarChart3 className="h-5 w-5" />
+                  Payment Status
                 </CardTitle>
+                <CardDescription>Invoice payment tracking</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="text-center">
-                  <div className="text-lg font-semibold text-green-600">
-                    {analytics.financial.recentRevenue > 0 ? '+' : ''}
-                    {((analytics.financial.recentRevenue / (analytics.financial.totalRevenue || 1)) * 100).toFixed(1)}%
+                <div className="grid grid-cols-3 gap-2 text-center text-sm">
+                  <div>
+                    <div className="font-bold text-green-600">{analytics.financial.paidInvoices}</div>
+                    <div className="text-muted-foreground">Paid</div>
                   </div>
-                  <p className="text-sm text-muted-foreground">Last 30 days</p>
+                  <div>
+                    <div className="font-bold text-yellow-600">{analytics.financial.pendingInvoices}</div>
+                    <div className="text-muted-foreground">Pending</div>
+                  </div>
+                  <div>
+                    <div className="font-bold">{analytics.financial.totalInvoices}</div>
+                    <div className="text-muted-foreground">Total</div>
+                  </div>
                 </div>
                 
-                <div className="space-y-2">
-                  <div className="flex justify-between text-sm">
-                    <span>Revenue Rate</span>
-                    <span className="font-medium">
-                      {analytics.financial.totalRevenue > 0 ? 'Positive' : 'Starting'}
-                    </span>
+                {analytics.financial.avgRevenuePerSession > 0 && (
+                  <div className="text-center pt-2 border-t">
+                    <div className="text-lg font-semibold">₹{analytics.financial.avgRevenuePerSession}</div>
+                    <div className="text-xs text-muted-foreground">Average per Session</div>
                   </div>
-                </div>
+                )}
               </CardContent>
             </Card>
           </div>
@@ -382,25 +465,26 @@ export default function CoachAnalytics({ coachId }: CoachAnalyticsProps) {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Clock className="h-5 w-5" />
-                  Session Productivity
+                  <FileText className="h-5 w-5" />
+                  Documentation Activity
                 </CardTitle>
+                <CardDescription>Based on session notes and records</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex justify-between items-center">
-                  <span className="text-sm">Notes per Session</span>
-                  <Badge variant="secondary">{analytics.productivity.notesPerSession.toFixed(1)}</Badge>
-                </div>
-                
                 <div className="grid grid-cols-2 gap-4 text-center">
                   <div>
                     <div className="text-2xl font-bold">{analytics.productivity.totalNotes}</div>
-                    <p className="text-xs text-muted-foreground">Total Notes</p>
+                    <div className="text-sm text-muted-foreground">Total Notes</div>
                   </div>
                   <div>
-                    <div className="text-2xl font-bold">{analytics.sessions.avgDuration.toFixed(0)}</div>
-                    <p className="text-xs text-muted-foreground">Avg Duration (min)</p>
+                    <div className="text-2xl font-bold text-blue-600">{analytics.productivity.recentNotes}</div>
+                    <div className="text-sm text-muted-foreground">Last 30 Days</div>
                   </div>
+                </div>
+                
+                <div className="flex justify-between items-center">
+                  <span className="text-sm">Notes per Session</span>
+                  <Badge variant="outline">{analytics.productivity.notesPerSession}</Badge>
                 </div>
               </CardContent>
             </Card>
@@ -408,32 +492,26 @@ export default function CoachAnalytics({ coachId }: CoachAnalyticsProps) {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Award className="h-5 w-5" />
-                  Quality Metrics
+                  <Target className="h-5 w-5" />
+                  Action Item Tracking
                 </CardTitle>
+                <CardDescription>Based on recorded action items</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="space-y-3">
-                  <div className="flex justify-between">
-                    <span className="text-sm">Documentation Rate</span>
-                    <Badge variant="outline">
-                      {analytics.productivity.notesPerSession > 0.8 ? 'Excellent' : 
-                       analytics.productivity.notesPerSession > 0.5 ? 'Good' : 'Improving'}
-                    </Badge>
+                <div className="flex justify-between items-center">
+                  <span className="text-sm">Completion Rate</span>
+                  <Badge variant="secondary">{analytics.productivity.actionCompletionRate.toFixed(1)}%</Badge>
+                </div>
+                <Progress value={analytics.productivity.actionCompletionRate} />
+                
+                <div className="grid grid-cols-2 gap-4 text-center">
+                  <div>
+                    <div className="text-xl font-bold text-green-600">{analytics.productivity.completedActions}</div>
+                    <div className="text-xs text-muted-foreground">Completed</div>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm">Session Completion</span>
-                    <Badge variant="outline">
-                      {analytics.sessions.completionRate > 90 ? 'Excellent' : 
-                       analytics.sessions.completionRate > 75 ? 'Good' : 'Improving'}
-                    </Badge>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm">Learner Retention</span>
-                    <Badge variant="outline">
-                      {analytics.learners.engagementRate > 80 ? 'Excellent' : 
-                       analytics.learners.engagementRate > 60 ? 'Good' : 'Improving'}
-                    </Badge>
+                  <div>
+                    <div className="text-xl font-bold">{analytics.productivity.actionItems}</div>
+                    <div className="text-xs text-muted-foreground">Total Actions</div>
                   </div>
                 </div>
               </CardContent>
@@ -441,6 +519,22 @@ export default function CoachAnalytics({ coachId }: CoachAnalyticsProps) {
           </div>
         </TabsContent>
       </Tabs>
+
+      {/* Data Transparency Notice */}
+      <Card className="border-blue-200 bg-blue-50">
+        <CardContent className="pt-6">
+          <div className="flex items-start space-x-3">
+            <CheckCircle className="h-5 w-5 text-blue-600 mt-0.5" />
+            <div>
+              <h4 className="font-semibold text-blue-900">Data-Driven Analytics</h4>
+              <p className="text-sm text-blue-700">
+                All metrics shown are calculated from actual data in your coaching database: 
+                session records, learner assignments, invoices, and notes. No synthetic or estimated data is used.
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
