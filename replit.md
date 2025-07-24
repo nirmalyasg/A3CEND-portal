@@ -98,13 +98,15 @@ The system follows a modern full-stack JavaScript architecture with:
 
 ## Changelog
 
-- July 24, 2025. Successfully moved Notes Templates functionality from placeholder to full implementation in Resources section
+- July 24, 2025. Successfully completed Notes Templates functionality reorganization in coaching company dashboard
   - Created dedicated NoteTemplatesManagement component with complete CRUD functionality for note templates
   - Updated coaching company dashboard to use the new component instead of placeholder content
   - Notes Templates tab in Resources section now provides full template management capabilities including create, edit, view, delete, and assign operations
   - Templates can be assigned to specific engagements and include structured sections with validation
   - System supports both system-provided and custom templates with proper source labeling
   - Enhanced coaching company workflow with comprehensive session note template management
+  - Cleaned up notes-management.tsx by removing template functionality to avoid duplication with dedicated component
+  - Templates are now centrally managed in the Resources section with proper separation of concerns
 - July 23, 2025. Currently fixing new client creation modal issues for coaching companies
   - Issue 1: Coach assignment dropdown not showing coaches (API returns data but frontend interface mapping needs fix)
   - Issue 2: Client information section shows bullet points with existing client data instead of clean form for new clients
