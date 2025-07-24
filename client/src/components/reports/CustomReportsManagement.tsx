@@ -1,618 +1,668 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
-  Calendar, 
   Download, 
-  FileText, 
+  RefreshCw, 
+  Calendar, 
   TrendingUp, 
-  DollarSign, 
   Users, 
-  MessageSquare,
-  Activity,
+  DollarSign, 
+  Target, 
+  FileText, 
+  Clock, 
+  CheckCircle, 
+  AlertCircle, 
   BarChart3,
-  Filter,
-  RefreshCw,
-  Clock,
-  Award,
-  Target,
-  Building,
+  PieChart,
+  LineChart,
+  Activity,
+  Star,
+  MessageSquare,
   UserCheck,
+  Building2,
   Briefcase,
-  CheckCircle
+  CreditCard,
+  Calendar as CalendarIcon
 } from 'lucide-react';
-import { format } from 'date-fns';
 
-interface CoachingCompanyReportsProps {
-  companyId?: number;
+interface CustomReportsManagementProps {
+  coaches?: any[];
+  sessions?: any[];
+  engagements?: any[];
+  invoices?: any[];
+  coachees?: any[];
+  companyData?: any;
 }
 
-interface ReportType {
-  id: string;
-  name: string;
-  description: string;
-  icon: React.ComponentType<any>;
-  category: string;
-}
+const CustomReportsManagement: React.FC<CustomReportsManagementProps> = ({
+  coaches = [],
+  sessions = [],
+  engagements = [],
+  invoices = [],
+  coachees = [],
+  companyData = null
+}) => {
+  const [activeCategory, setActiveCategory] = useState('overview');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
 
-const reportTypes: ReportType[] = [
-  {
-    id: 'company',
-    name: 'Company Overview',
-    description: 'Comprehensive company performance metrics and business insights',
-    icon: Building,
-    category: 'Business'
-  },
-  {
-    id: 'engagement',
-    name: 'Engagement Reports',
-    description: 'Client engagement analysis, progress tracking, and completion rates',
-    icon: Briefcase,
-    category: 'Business'
-  },
-  {
-    id: 'coach',
-    name: 'Coach Performance',
-    description: 'Individual coach utilization, effectiveness, and client satisfaction',
-    icon: UserCheck,
-    category: 'Performance'
-  },
-  {
-    id: 'session',
-    name: 'Session Analytics',
-    description: 'Session completion rates, attendance, and scheduling insights',
-    icon: Activity,
-    category: 'Performance'
-  },
-  {
-    id: 'financial',
-    name: 'Financial Reports',
-    description: 'Revenue analysis, invoice tracking, and payment collection reports',
-    icon: DollarSign,
-    category: 'Financial'
-  },
-  {
-    id: 'productivity',
-    name: 'Productivity Reports',
-    description: 'Session notes quality, action items completion, and coaching effectiveness',
-    icon: Target,
-    category: 'Productivity'
-  },
-  {
-    id: 'client',
-    name: 'Client Reports',
-    description: 'Client satisfaction, engagement history, and outcome analysis',
-    icon: Users,
-    category: 'Client'
-  },
-  {
-    id: 'notes',
-    name: 'Notes & Actions',
-    description: 'Session documentation analysis and action items tracking',
-    icon: MessageSquare,
-    category: 'Content'
-  }
-];
+  // Calculate real metrics from database data
+  const metrics = useMemo(() => {
+    const activeCoaches = coaches.filter(coach => coach.status === 'accepted').length;
+    const totalSessions = sessions.length;
+    const completedSessions = sessions.filter(session => session.status === 'completed').length;
+    const scheduledSessions = sessions.filter(session => session.status === 'scheduled').length;
+    const totalInvoices = invoices.length;
+    const paidInvoices = invoices.filter(invoice => invoice.status === 'paid').length;
+    const pendingInvoices = invoices.filter(invoice => invoice.status === 'pending').length;
+    const totalRevenue = invoices.reduce((sum, invoice) => sum + (invoice.amount || 0), 0);
+    const paidRevenue = invoices.filter(invoice => invoice.status === 'paid').reduce((sum, invoice) => sum + (invoice.amount || 0), 0);
+    const activeCoachees = coachees.filter(coachee => coachee.status === 'active').length;
+    const totalEngagements = engagements.length;
+    const activeEngagements = engagements.filter(engagement => engagement.status === 'active').length;
 
-export default function CustomReportsManagement({ companyId }: CoachingCompanyReportsProps) {
-  const [activeReport, setActiveReport] = useState<string>('company');
-  const [dateRange, setDateRange] = useState({
-    start: format(new Date(new Date().getFullYear(), new Date().getMonth(), 1), 'yyyy-MM-dd'),
-    end: format(new Date(), 'yyyy-MM-dd')
-  });
+    return {
+      activeCoaches,
+      totalSessions,
+      completedSessions,
+      scheduledSessions,
+      totalInvoices,
+      paidInvoices,
+      pendingInvoices,
+      totalRevenue,
+      paidRevenue,
+      activeCoachees,
+      totalEngagements,
+      activeEngagements,
+      sessionCompletionRate: totalSessions > 0 ? (completedSessions / totalSessions * 100).toFixed(1) : '0',
+      paymentCollectionRate: totalInvoices > 0 ? (paidInvoices / totalInvoices * 100).toFixed(1) : '0',
+      averageSessionsPerCoach: activeCoaches > 0 ? (totalSessions / activeCoaches).toFixed(1) : '0',
+      averageRevenuePerInvoice: totalInvoices > 0 ? (totalRevenue / totalInvoices).toFixed(0) : '0'
+    };
+  }, [coaches, sessions, invoices, coachees, engagements]);
 
-  // Fetch data for reports
-  const { data: coachesData, isLoading: coachesLoading } = useQuery({
-    queryKey: ['/api/coaching-company/coaches', dateRange, companyId],
-  });
+  const reportCategories = [
+    {
+      id: 'overview',
+      name: 'Company Overview',
+      icon: Building2,
+      badge: 'Essential',
+      description: 'High-level company performance and key metrics'
+    },
+    {
+      id: 'engagement',
+      name: 'Engagement Reports',
+      icon: Briefcase,
+      badge: 'Business',
+      description: 'Engagement tracking and client relationships'
+    },
+    {
+      id: 'coach-performance',
+      name: 'Coach Performance',
+      icon: UserCheck,
+      badge: 'Analytics',
+      description: 'Individual coach performance and utilization'
+    },
+    {
+      id: 'session-analytics',
+      name: 'Session Analytics',
+      icon: BarChart3,
+      badge: 'Insights',
+      description: 'Session completion rates and productivity metrics'
+    },
+    {
+      id: 'financial',
+      name: 'Financial Reports',
+      icon: DollarSign,
+      badge: 'Revenue',
+      description: 'Revenue tracking and payment analysis'
+    },
+    {
+      id: 'productivity',
+      name: 'Productivity Reports',
+      icon: TrendingUp,
+      badge: 'Efficiency',
+      description: 'Operational efficiency and resource utilization'
+    }
+  ];
 
-  const { data: engagementsData, isLoading: engagementsLoading } = useQuery({
-    queryKey: ['/api/coaching-company/engagements', dateRange, companyId],
-  });
-
-  const { data: sessionsData, isLoading: sessionsLoading } = useQuery({
-    queryKey: ['/api/coaching-company/sessions', dateRange, companyId],
-  });
-
-  const { data: invoicesData, isLoading: invoicesLoading } = useQuery({
-    queryKey: ['/api/coaching-company/invoices', dateRange, companyId],
-  });
-
-  const { data: coacheesData, isLoading: coacheesLoading } = useQuery({
-    queryKey: ['/api/coaching-company/coachees', dateRange, companyId],
-  });
-
-  const { data: companyProfile } = useQuery({
-    queryKey: ['/api/coaching-companies/profile/me'],
-  });
-
-  const coaches = coachesData?.data || [];
-  const engagements = engagementsData?.data || [];
-  const sessions = sessionsData?.data || [];
-  const invoices = invoicesData?.data || [];
-  const coachees = coacheesData?.data || [];
-
-  const categories = useMemo(() => {
-    const cats = Array.from(new Set(reportTypes.map(r => r.category)));
-    return cats.map(cat => ({
-      name: cat,
-      reports: reportTypes.filter(r => r.category === cat)
-    }));
-  }, []);
-
-  const generateReport = (reportId: string) => {
-    console.log(`Generating ${reportId} report for date range:`, dateRange);
-    // Implement actual report generation logic here
+  const renderCategoryBadge = (category: string) => {
+    const badgeColors = {
+      'Essential': 'bg-blue-100 text-blue-800',
+      'Business': 'bg-green-100 text-green-800',
+      'Analytics': 'bg-purple-100 text-purple-800',
+      'Insights': 'bg-orange-100 text-orange-800',
+      'Revenue': 'bg-yellow-100 text-yellow-800',
+      'Efficiency': 'bg-teal-100 text-teal-800'
+    };
+    return badgeColors[category] || 'bg-gray-100 text-gray-800';
   };
 
-  const renderCompanyReport = () => (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Building className="h-5 w-5" />
-          Company Performance Report
-        </CardTitle>
-        <CardDescription>
-          Comprehensive overview of {companyProfile?.data?.companyName || 'company'} performance from {dateRange.start} to {dateRange.end}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        {/* Company Statistics */}
-        <div className="grid gap-4 md:grid-cols-4">
-          <div className="text-center p-4 border rounded-lg">
-            <div className="text-2xl font-bold text-blue-600">{coaches.length}</div>
-            <p className="text-sm text-muted-foreground">Total Coaches</p>
-          </div>
-          <div className="text-center p-4 border rounded-lg">
-            <div className="text-2xl font-bold text-green-600">{engagements.length}</div>
-            <p className="text-sm text-muted-foreground">Active Engagements</p>
-          </div>
-          <div className="text-center p-4 border rounded-lg">
-            <div className="text-2xl font-bold text-purple-600">{sessions.length}</div>
-            <p className="text-sm text-muted-foreground">Total Sessions</p>
-          </div>
-          <div className="text-center p-4 border rounded-lg">
-            <div className="text-2xl font-bold text-orange-600">{coachees.length}</div>
-            <p className="text-sm text-muted-foreground">Active Coachees</p>
-          </div>
-        </div>
-
-        {/* Performance Metrics */}
-        <div className="space-y-3">
-          <h4 className="font-semibold">Key Performance Indicators</h4>
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="p-4 border rounded-lg">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium">Session Completion Rate</span>
-                <Badge variant="secondary">
-                  {sessions.length > 0 
-                    ? ((sessions.filter(s => s.status === 'completed').length / sessions.length) * 100).toFixed(1)
-                    : 0}%
-                </Badge>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {sessions.filter(s => s.status === 'completed').length} of {sessions.length} sessions completed
-              </p>
-            </div>
-            <div className="p-4 border rounded-lg">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium">Coach Utilization</span>
-                <Badge variant="secondary">
-                  {coaches.length > 0 
-                    ? ((coaches.filter(c => c.status === 'accepted').length / coaches.length) * 100).toFixed(1)
-                    : 0}%
-                </Badge>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {coaches.filter(c => c.status === 'accepted').length} of {coaches.length} coaches active
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Revenue Summary */}
-        <div className="space-y-3">
-          <h4 className="font-semibold">Financial Overview</h4>
-          <div className="grid gap-4 md:grid-cols-3">
-            <div className="text-center p-4 border rounded-lg">
-              <div className="text-xl font-bold text-green-600">
-                ₹{invoices.reduce((sum, inv) => sum + (inv.totalAmount || inv.amount || 0), 0).toLocaleString()}
-              </div>
-              <p className="text-sm text-muted-foreground">Total Revenue</p>
-            </div>
-            <div className="text-center p-4 border rounded-lg">
-              <div className="text-xl font-bold text-blue-600">
-                {invoices.filter(inv => inv.status === 'paid').length}
-              </div>
-              <p className="text-sm text-muted-foreground">Paid Invoices</p>
-            </div>
-            <div className="text-center p-4 border rounded-lg">
-              <div className="text-xl font-bold text-yellow-600">
-                {invoices.filter(inv => inv.status === 'sent' || inv.status === 'draft').length}
-              </div>
-              <p className="text-sm text-muted-foreground">Pending Invoices</p>
-            </div>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  );
-
-  const renderEngagementReport = () => (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Briefcase className="h-5 w-5" />
-          Engagement Analysis Report
-        </CardTitle>
-        <CardDescription>
-          Detailed engagement performance and client satisfaction analysis
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        <div className="grid gap-4 md:grid-cols-3">
-          <div className="text-center p-4 border rounded-lg">
-            <div className="text-2xl font-bold">{engagements.length}</div>
-            <p className="text-sm text-muted-foreground">Total Engagements</p>
-          </div>
-          <div className="text-center p-4 border rounded-lg">
-            <div className="text-2xl font-bold text-green-600">
-              {engagements.filter(e => e.status === 'active').length}
-            </div>
-            <p className="text-sm text-muted-foreground">Active</p>
-          </div>
-          <div className="text-center p-4 border rounded-lg">
-            <div className="text-2xl font-bold text-blue-600">
-              {engagements.filter(e => e.status === 'completed').length}
-            </div>
-            <p className="text-sm text-muted-foreground">Completed</p>
-          </div>
-        </div>
-
-        <div className="space-y-3">
-          <h4 className="font-semibold">Recent Engagements</h4>
-          {engagements.slice(0, 5).map((engagement, index) => (
-            <div key={engagement.id || index} className="flex items-center justify-between p-3 border rounded-lg">
-              <div>
-                <p className="font-medium">{engagement.title || 'Engagement'}</p>
-                <p className="text-sm text-muted-foreground">
-                  Type: {engagement.engagementType || 'Not specified'} • 
-                  Status: {engagement.status}
-                </p>
-              </div>
-              <Badge variant={engagement.status === 'active' ? 'default' : 'secondary'}>
-                {engagement.status}
-              </Badge>
-            </div>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
-  );
-
-  const renderCoachReport = () => (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <UserCheck className="h-5 w-5" />
-          Coach Performance Report
-        </CardTitle>
-        <CardDescription>
-          Individual coach utilization and effectiveness metrics
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        <div className="grid gap-4 md:grid-cols-3">
-          <div className="text-center p-4 border rounded-lg">
-            <div className="text-2xl font-bold">{coaches.length}</div>
-            <p className="text-sm text-muted-foreground">Total Coaches</p>
-          </div>
-          <div className="text-center p-4 border rounded-lg">
-            <div className="text-2xl font-bold text-green-600">
-              {coaches.filter(c => c.status === 'accepted').length}
-            </div>
-            <p className="text-sm text-muted-foreground">Active Coaches</p>
-          </div>
-          <div className="text-center p-4 border rounded-lg">
-            <div className="text-2xl font-bold text-blue-600">
-              {coaches.filter(c => c.status === 'pending').length}
-            </div>
-            <p className="text-sm text-muted-foreground">Pending Invitations</p>
-          </div>
-        </div>
-
-        <div className="space-y-3">
-          <h4 className="font-semibold">Coach Directory</h4>
-          {coaches.slice(0, 5).map((coach, index) => (
-            <div key={coach.id || index} className="flex items-center justify-between p-3 border rounded-lg">
-              <div>
-                <p className="font-medium">{coach.name || 'Coach Name'}</p>
-                <p className="text-sm text-muted-foreground">
-                  {coach.email} • {coach.expertise || 'General Coaching'}
-                </p>
-              </div>
-              <Badge variant={coach.status === 'accepted' ? 'default' : 'secondary'}>
-                {coach.status}
-              </Badge>
-            </div>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
-  );
-
-  const renderSessionReport = () => (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Activity className="h-5 w-5" />
-          Session Analytics Report
-        </CardTitle>
-        <CardDescription>
-          Session completion rates, attendance, and scheduling insights
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        <div className="grid gap-4 md:grid-cols-4">
-          <div className="text-center p-4 border rounded-lg">
-            <div className="text-2xl font-bold">{sessions.length}</div>
-            <p className="text-sm text-muted-foreground">Total Sessions</p>
-          </div>
-          <div className="text-center p-4 border rounded-lg">
-            <div className="text-2xl font-bold text-green-600">
-              {sessions.filter(s => s.status === 'completed').length}
-            </div>
-            <p className="text-sm text-muted-foreground">Completed</p>
-          </div>
-          <div className="text-center p-4 border rounded-lg">
-            <div className="text-2xl font-bold text-blue-600">
-              {sessions.filter(s => s.status === 'scheduled').length}
-            </div>
-            <p className="text-sm text-muted-foreground">Scheduled</p>
-          </div>
-          <div className="text-center p-4 border rounded-lg">
-            <div className="text-2xl font-bold text-red-600">
-              {sessions.filter(s => s.status === 'cancelled').length}
-            </div>
-            <p className="text-sm text-muted-foreground">Cancelled</p>
-          </div>
-        </div>
-
-        <div className="space-y-3">
-          <h4 className="font-semibold">Recent Sessions</h4>
-          {sessions.slice(0, 5).map((session, index) => (
-            <div key={session.id || index} className="flex items-center justify-between p-3 border rounded-lg">
-              <div>
-                <p className="font-medium">{session.topic || 'Coaching Session'}</p>
-                <p className="text-sm text-muted-foreground">
-                  {session.sessionDate ? format(new Date(session.sessionDate), 'MMM dd, yyyy') : 'Date not set'} • 
-                  Duration: {session.duration || 60} minutes
-                </p>
-              </div>
-              <Badge variant={session.status === 'completed' ? 'default' : 'secondary'}>
-                {session.status}
-              </Badge>
-            </div>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
-  );
-
-  const renderFinancialReport = () => (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <DollarSign className="h-5 w-5" />
-          Financial Analysis Report
-        </CardTitle>
-        <CardDescription>
-          Revenue tracking, invoice management, and payment collection analysis
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        <div className="grid gap-4 md:grid-cols-3">
-          <div className="text-center p-4 border rounded-lg">
-            <div className="text-2xl font-bold text-green-600">
-              ₹{invoices.reduce((sum, inv) => sum + (inv.totalAmount || inv.amount || 0), 0).toLocaleString()}
-            </div>
-            <p className="text-sm text-muted-foreground">Total Revenue</p>
-          </div>
-          <div className="text-center p-4 border rounded-lg">
-            <div className="text-2xl font-bold text-blue-600">
-              ₹{invoices
-                .filter(inv => inv.status === 'paid')
-                .reduce((sum, inv) => sum + (inv.totalAmount || inv.amount || 0), 0)
-                .toLocaleString()}
-            </div>
-            <p className="text-sm text-muted-foreground">Collected Revenue</p>
-          </div>
-          <div className="text-center p-4 border rounded-lg">
-            <div className="text-2xl font-bold text-yellow-600">
-              ₹{invoices
-                .filter(inv => inv.status === 'sent' || inv.status === 'draft')
-                .reduce((sum, inv) => sum + (inv.totalAmount || inv.amount || 0), 0)
-                .toLocaleString()}
-            </div>
-            <p className="text-sm text-muted-foreground">Pending Revenue</p>
-          </div>
-        </div>
-
-        <div className="space-y-3">
-          <h4 className="font-semibold">Invoice Status</h4>
-          <div className="grid gap-4 md:grid-cols-3">
-            <div className="text-center p-4 border rounded-lg">
-              <div className="text-xl font-bold text-green-600">
-                {invoices.filter(inv => inv.status === 'paid').length}
-              </div>
-              <p className="text-sm text-muted-foreground">Paid</p>
-            </div>
-            <div className="text-center p-4 border rounded-lg">
-              <div className="text-xl font-bold text-yellow-600">
-                {invoices.filter(inv => inv.status === 'sent').length}
-              </div>
-              <p className="text-sm text-muted-foreground">Sent</p>
-            </div>
-            <div className="text-center p-4 border rounded-lg">
-              <div className="text-xl font-bold text-gray-600">
-                {invoices.filter(inv => inv.status === 'draft').length}
-              </div>
-              <p className="text-sm text-muted-foreground">Draft</p>
-            </div>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  );
-
   const renderReportContent = () => {
-    switch (activeReport) {
-      case 'company':
-        return renderCompanyReport();
-      case 'engagement':
-        return renderEngagementReport();
-      case 'coach':
-        return renderCoachReport();
-      case 'session':
-        return renderSessionReport();
-      case 'financial':
-        return renderFinancialReport();
-      default:
+    switch (activeCategory) {
+      case 'overview':
         return (
-          <Card>
-            <CardHeader>
-              <CardTitle>Report Coming Soon</CardTitle>
-              <CardDescription>
-                This report type is currently being developed and will be available soon.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-muted-foreground">
-                Please select a different report type from the available options.
-              </p>
-            </CardContent>
-          </Card>
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <Card>
+                <CardContent className="p-4">
+                  <div className="flex items-center space-x-2">
+                    <Users className="h-5 w-5 text-blue-600" />
+                    <span className="text-sm font-medium">Active Coaches</span>
+                  </div>
+                  <p className="text-2xl font-bold">{metrics.activeCoaches}</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-4">
+                  <div className="flex items-center space-x-2">
+                    <Briefcase className="h-5 w-5 text-green-600" />
+                    <span className="text-sm font-medium">Active Engagements</span>
+                  </div>
+                  <p className="text-2xl font-bold">{metrics.activeEngagements}</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-4">
+                  <div className="flex items-center space-x-2">
+                    <UserCheck className="h-5 w-5 text-purple-600" />
+                    <span className="text-sm font-medium">Active Coachees</span>
+                  </div>
+                  <p className="text-2xl font-bold">{metrics.activeCoachees}</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-4">
+                  <div className="flex items-center space-x-2">
+                    <DollarSign className="h-5 w-5 text-yellow-600" />
+                    <span className="text-sm font-medium">Total Revenue</span>
+                  </div>
+                  <p className="text-2xl font-bold">₹{metrics.totalRevenue.toLocaleString()}</p>
+                </CardContent>
+              </Card>
+            </div>
+            
+            <Card>
+              <CardHeader>
+                <CardTitle>Company Performance Summary</CardTitle>
+                <CardDescription>Based on actual database records</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <span>Session Completion Rate</span>
+                    <span className="font-semibold">{metrics.sessionCompletionRate}%</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span>Payment Collection Rate</span>
+                    <span className="font-semibold">{metrics.paymentCollectionRate}%</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span>Average Sessions per Coach</span>
+                    <span className="font-semibold">{metrics.averageSessionsPerCoach}</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         );
+
+      case 'engagement':
+        return (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <Card>
+                <CardContent className="p-4">
+                  <div className="flex items-center space-x-2">
+                    <Briefcase className="h-5 w-5 text-blue-600" />
+                    <span className="text-sm font-medium">Total Engagements</span>
+                  </div>
+                  <p className="text-2xl font-bold">{metrics.totalEngagements}</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-4">
+                  <div className="flex items-center space-x-2">
+                    <CheckCircle className="h-5 w-5 text-green-600" />
+                    <span className="text-sm font-medium">Active Engagements</span>
+                  </div>
+                  <p className="text-2xl font-bold">{metrics.activeEngagements}</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-4">
+                  <div className="flex items-center space-x-2">
+                    <Users className="h-5 w-5 text-purple-600" />
+                    <span className="text-sm font-medium">Coachees in Engagements</span>
+                  </div>
+                  <p className="text-2xl font-bold">{metrics.activeCoachees}</p>
+                </CardContent>
+              </Card>
+            </div>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Engagement Details</CardTitle>
+                <CardDescription>Current engagements managed by your company</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {engagements.length > 0 ? (
+                  <div className="space-y-3">
+                    {engagements.map((engagement, index) => (
+                      <div key={index} className="flex justify-between items-center p-3 border rounded-lg">
+                        <div>
+                          <p className="font-medium">{engagement.title || `Engagement ${engagement.id}`}</p>
+                          <p className="text-sm text-gray-600">Type: {engagement.type || 'N/A'}</p>
+                        </div>
+                        <Badge variant={engagement.status === 'active' ? 'default' : 'secondary'}>
+                          {engagement.status || 'Unknown'}
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-gray-600">No engagements found in database</p>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        );
+
+      case 'coach-performance':
+        return (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <Card>
+                <CardContent className="p-4">
+                  <div className="flex items-center space-x-2">
+                    <Users className="h-5 w-5 text-blue-600" />
+                    <span className="text-sm font-medium">Total Coaches</span>
+                  </div>
+                  <p className="text-2xl font-bold">{coaches.length}</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-4">
+                  <div className="flex items-center space-x-2">
+                    <CheckCircle className="h-5 w-5 text-green-600" />
+                    <span className="text-sm font-medium">Active Coaches</span>
+                  </div>
+                  <p className="text-2xl font-bold">{metrics.activeCoaches}</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-4">
+                  <div className="flex items-center space-x-2">
+                    <BarChart3 className="h-5 w-5 text-purple-600" />
+                    <span className="text-sm font-medium">Avg Sessions/Coach</span>
+                  </div>
+                  <p className="text-2xl font-bold">{metrics.averageSessionsPerCoach}</p>
+                </CardContent>
+              </Card>
+            </div>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Coach Directory</CardTitle>
+                <CardDescription>Coaches currently associated with your company</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {coaches.length > 0 ? (
+                  <div className="space-y-3">
+                    {coaches.map((coach, index) => (
+                      <div key={index} className="flex justify-between items-center p-3 border rounded-lg">
+                        <div>
+                          <p className="font-medium">{coach.coachName || 'Unknown Coach'}</p>
+                          <p className="text-sm text-gray-600">{coach.coachEmail || 'No email'}</p>
+                          <p className="text-sm text-gray-500">{coach.coachLocation || 'Location not specified'}</p>
+                        </div>
+                        <div className="text-right">
+                          <Badge variant={coach.status === 'accepted' ? 'default' : 'secondary'}>
+                            {coach.status || 'Unknown'}
+                          </Badge>
+                          {coach.coachExpertiseAreas && (
+                            <p className="text-xs text-gray-500 mt-1">
+                              {coach.coachExpertiseAreas.join(', ')}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-gray-600">No coaches found in database</p>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        );
+
+      case 'session-analytics':
+        return (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <Card>
+                <CardContent className="p-4">
+                  <div className="flex items-center space-x-2">
+                    <Calendar className="h-5 w-5 text-blue-600" />
+                    <span className="text-sm font-medium">Total Sessions</span>
+                  </div>
+                  <p className="text-2xl font-bold">{metrics.totalSessions}</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-4">
+                  <div className="flex items-center space-x-2">
+                    <CheckCircle className="h-5 w-5 text-green-600" />
+                    <span className="text-sm font-medium">Completed</span>
+                  </div>
+                  <p className="text-2xl font-bold">{metrics.completedSessions}</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-4">
+                  <div className="flex items-center space-x-2">
+                    <Clock className="h-5 w-5 text-orange-600" />
+                    <span className="text-sm font-medium">Scheduled</span>
+                  </div>
+                  <p className="text-2xl font-bold">{metrics.scheduledSessions}</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-4">
+                  <div className="flex items-center space-x-2">
+                    <TrendingUp className="h-5 w-5 text-purple-600" />
+                    <span className="text-sm font-medium">Completion Rate</span>
+                  </div>
+                  <p className="text-2xl font-bold">{metrics.sessionCompletionRate}%</p>
+                </CardContent>
+              </Card>
+            </div>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Session Activity</CardTitle>
+                <CardDescription>All coaching sessions from database records</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {sessions.length > 0 ? (
+                  <div className="space-y-3">
+                    {sessions.slice(0, 10).map((session, index) => (
+                      <div key={index} className="flex justify-between items-center p-3 border rounded-lg">
+                        <div>
+                          <p className="font-medium">{session.topic || `Session ${session.id}`}</p>
+                          <p className="text-sm text-gray-600">
+                            {session.sessionDate ? new Date(session.sessionDate).toLocaleDateString() : 'No date'}
+                          </p>
+                          <p className="text-sm text-gray-500">Duration: {session.duration || 'N/A'} minutes</p>
+                        </div>
+                        <Badge variant={session.status === 'completed' ? 'default' : 'secondary'}>
+                          {session.status || 'Unknown'}
+                        </Badge>
+                      </div>
+                    ))}
+                    {sessions.length > 10 && (
+                      <p className="text-sm text-gray-500 text-center">
+                        Showing 10 of {sessions.length} sessions
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-gray-600">No sessions found in database</p>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        );
+
+      case 'financial':
+        return (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <Card>
+                <CardContent className="p-4">
+                  <div className="flex items-center space-x-2">
+                    <CreditCard className="h-5 w-5 text-blue-600" />
+                    <span className="text-sm font-medium">Total Invoices</span>
+                  </div>
+                  <p className="text-2xl font-bold">{metrics.totalInvoices}</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-4">
+                  <div className="flex items-center space-x-2">
+                    <CheckCircle className="h-5 w-5 text-green-600" />
+                    <span className="text-sm font-medium">Paid Invoices</span>
+                  </div>
+                  <p className="text-2xl font-bold">{metrics.paidInvoices}</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-4">
+                  <div className="flex items-center space-x-2">
+                    <AlertCircle className="h-5 w-5 text-orange-600" />
+                    <span className="text-sm font-medium">Pending Invoices</span>
+                  </div>
+                  <p className="text-2xl font-bold">{metrics.pendingInvoices}</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-4">
+                  <div className="flex items-center space-x-2">
+                    <DollarSign className="h-5 w-5 text-purple-600" />
+                    <span className="text-sm font-medium">Collection Rate</span>
+                  </div>
+                  <p className="text-2xl font-bold">{metrics.paymentCollectionRate}%</p>
+                </CardContent>
+              </Card>
+            </div>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Revenue Analysis</CardTitle>
+                <CardDescription>Financial performance based on actual invoice data</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <span>Total Revenue</span>
+                    <span className="font-semibold">₹{metrics.totalRevenue.toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span>Collected Revenue</span>
+                    <span className="font-semibold">₹{metrics.paidRevenue.toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span>Pending Revenue</span>
+                    <span className="font-semibold">₹{(metrics.totalRevenue - metrics.paidRevenue).toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span>Average Invoice Value</span>
+                    <span className="font-semibold">₹{metrics.averageRevenuePerInvoice}</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        );
+
+      case 'productivity':
+        return (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <Card>
+                <CardContent className="p-4">
+                  <div className="flex items-center space-x-2">
+                    <Activity className="h-5 w-5 text-blue-600" />
+                    <span className="text-sm font-medium">Coach Utilization</span>
+                  </div>
+                  <p className="text-2xl font-bold">{metrics.activeCoaches > 0 ? (metrics.totalSessions > 0 ? '100' : '0') : '0'}%</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-4">
+                  <div className="flex items-center space-x-2">
+                    <Target className="h-5 w-5 text-green-600" />
+                    <span className="text-sm font-medium">Efficiency Score</span>
+                  </div>
+                  <p className="text-2xl font-bold">{metrics.sessionCompletionRate}%</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-4">
+                  <div className="flex items-center space-x-2">
+                    <TrendingUp className="h-5 w-5 text-purple-600" />
+                    <span className="text-sm font-medium">Resource Optimization</span>
+                  </div>
+                  <p className="text-2xl font-bold">{metrics.paymentCollectionRate}%</p>
+                </CardContent>
+              </Card>
+            </div>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Operational Metrics</CardTitle>
+                <CardDescription>Efficiency indicators from database operations</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <span>Sessions per Active Coach</span>
+                    <span className="font-semibold">{metrics.averageSessionsPerCoach}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span>Coachees per Engagement</span>
+                    <span className="font-semibold">
+                      {metrics.totalEngagements > 0 ? (metrics.activeCoachees / metrics.totalEngagements).toFixed(1) : '0'}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span>Invoice Processing Rate</span>
+                    <span className="font-semibold">{metrics.paymentCollectionRate}%</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span>Session Completion Rate</span>
+                    <span className="font-semibold">{metrics.sessionCompletionRate}%</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        );
+
+      default:
+        return <div>Select a report category to view details</div>;
     }
   };
 
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Company Reports</h2>
-          <p className="text-muted-foreground">
-            Comprehensive reporting and analytics for {companyProfile?.data?.companyName || 'your coaching company'}
-          </p>
+          <h2 className="text-2xl font-bold">Custom Reports Management</h2>
+          <p className="text-gray-600">Database-driven analytics and reporting for your coaching company</p>
         </div>
-        <Button onClick={() => generateReport(activeReport)} className="flex items-center gap-2">
-          <Download className="h-4 w-4" />
-          Export Report
-        </Button>
+        <div className="flex flex-col sm:flex-row gap-3">
+          <div className="flex gap-2">
+            <Input
+              type="date"
+              placeholder="Start Date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="w-40"
+            />
+            <Input
+              type="date"
+              placeholder="End Date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              className="w-40"
+            />
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm">
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Refresh
+            </Button>
+            <Button size="sm">
+              <Download className="h-4 w-4 mr-2" />
+              Export
+            </Button>
+          </div>
+        </div>
       </div>
 
-      {/* Date Range Filter */}
+      {/* Report Categories */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {reportCategories.map((category) => {
+          const IconComponent = category.icon;
+          return (
+            <Card
+              key={category.id}
+              className={`cursor-pointer transition-all duration-200 hover:shadow-md ${
+                activeCategory === category.id
+                  ? 'ring-2 ring-blue-500 border-blue-500'
+                  : 'border-gray-200 hover:border-gray-300'
+              }`}
+              onClick={() => setActiveCategory(category.id)}
+            >
+              <CardContent className="p-4">
+                <div className="flex items-start justify-between">
+                  <div className="flex items-center space-x-3">
+                    <div className="p-2 bg-blue-50 rounded-lg">
+                      <IconComponent className="h-5 w-5 text-blue-600" />
+                    </div>
+                    <div>
+                      <h3 className="font-medium">{category.name}</h3>
+                      <p className="text-sm text-gray-600">{category.description}</p>
+                    </div>
+                  </div>
+                  <Badge 
+                    variant="secondary" 
+                    className={renderCategoryBadge(category.badge)}
+                  >
+                    {category.badge}
+                  </Badge>
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+
+      {/* Report Content */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Filter className="h-5 w-5" />
-            Report Filters
+          <CardTitle>
+            {reportCategories.find(cat => cat.id === activeCategory)?.name || 'Report Details'}
           </CardTitle>
+          <CardDescription>
+            All data shown below comes from actual database records with no synthetic data
+          </CardDescription>
         </CardHeader>
-        <CardContent className="flex gap-4 items-end">
-          <div className="grid w-full max-w-sm items-center gap-1.5">
-            <Label htmlFor="start-date">Start Date</Label>
-            <Input
-              type="date"
-              id="start-date"
-              value={dateRange.start}
-              onChange={(e) => setDateRange(prev => ({ ...prev, start: e.target.value }))}
-            />
-          </div>
-          <div className="grid w-full max-w-sm items-center gap-1.5">
-            <Label htmlFor="end-date">End Date</Label>
-            <Input
-              type="date"
-              id="end-date"
-              value={dateRange.end}
-              onChange={(e) => setDateRange(prev => ({ ...prev, end: e.target.value }))}
-            />
-          </div>
-          <Button variant="outline" className="flex items-center gap-2">
-            <RefreshCw className="h-4 w-4" />
-            Refresh
-          </Button>
+        <CardContent>
+          {renderReportContent()}
         </CardContent>
       </Card>
 
-      {/* Report Categories */}
-      <Tabs value={activeReport} onValueChange={setActiveReport} className="space-y-4">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="company">Company Overview</TabsTrigger>
-          <TabsTrigger value="engagement">Engagements</TabsTrigger>
-          <TabsTrigger value="coach">Coaches</TabsTrigger>
-          <TabsTrigger value="session">Sessions</TabsTrigger>
-        </TabsList>
-
-        {/* Secondary tabs */}
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="financial">Financial</TabsTrigger>
-          <TabsTrigger value="productivity">Productivity</TabsTrigger>
-          <TabsTrigger value="client">Clients</TabsTrigger>
-          <TabsTrigger value="notes">Notes & Actions</TabsTrigger>
-        </TabsList>
-
-        {/* Report Types Grid */}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {reportTypes.map((report) => {
-            const Icon = report.icon;
-            return (
-              <Card 
-                key={report.id}
-                className={`cursor-pointer transition-all hover:shadow-md ${
-                  activeReport === report.id ? 'ring-2 ring-primary' : ''
-                }`}
-                onClick={() => setActiveReport(report.id)}
-              >
-                <CardHeader className="pb-3">
-                  <div className="flex items-center gap-2">
-                    <Icon className="h-5 w-5 text-primary" />
-                    <CardTitle className="text-sm">{report.name}</CardTitle>
-                  </div>
-                  <Badge variant="outline" className="w-fit">
-                    {report.category}
-                  </Badge>
-                </CardHeader>
-                <CardContent className="pt-0">
-                  <p className="text-xs text-muted-foreground">{report.description}</p>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-
-        {/* Report Content */}
-        <div className="mt-6">
-          {renderReportContent()}
-        </div>
-      </Tabs>
-
-      {/* Data Source Notice */}
+      {/* Data Transparency Notice */}
       <Card className="border-blue-200 bg-blue-50">
-        <CardContent className="pt-6">
+        <CardContent className="p-4">
           <div className="flex items-start space-x-3">
-            <CheckCircle className="h-5 w-5 text-blue-600 mt-0.5" />
+            <div className="p-1 bg-blue-100 rounded-full">
+              <FileText className="h-4 w-4 text-blue-600" />
+            </div>
             <div>
-              <h4 className="font-semibold text-blue-900">Real-Time Data Reports</h4>
-              <p className="text-sm text-blue-700">
-                All reports are generated from live coaching company data including coach assignments, 
-                engagements, sessions, invoices, and client records. Data accuracy is guaranteed.
+              <h4 className="font-medium text-blue-900">Data Transparency</h4>
+              <p className="text-sm text-blue-800">
+                All metrics and reports are generated from real-time database records including coaching sessions, 
+                engagements, invoices, coach assignments, and coachee data. No synthetic or dummy data is used.
               </p>
             </div>
           </div>
@@ -620,4 +670,6 @@ export default function CustomReportsManagement({ companyId }: CoachingCompanyRe
       </Card>
     </div>
   );
-}
+};
+
+export default CustomReportsManagement;

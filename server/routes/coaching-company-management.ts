@@ -371,4 +371,52 @@ router.get("/engagements/:engagementId/participants", requireAuth, requireCoachi
   }
 });
 
+// Get all coaches for a coaching company
+router.get("/coaches", requireAuth, requireCoachingCompany, async (req, res) => {
+  try {
+    const company = await storage.getCoachingCompanyByUserId(req.user!.id);
+    if (!company) {
+      return res.status(404).json({ success: false, error: "Coaching company not found" });
+    }
+    
+    const coaches = await storage.getCoachingCompanyCoaches(company.id);
+    res.json({ success: true, data: coaches });
+  } catch (error) {
+    console.error("Error getting coaching company coaches:", error);
+    res.status(500).json({ success: false, error: "Failed to get coaches" });
+  }
+});
+
+// Get all sessions for a coaching company
+router.get("/sessions", requireAuth, requireCoachingCompany, async (req, res) => {
+  try {
+    const company = await storage.getCoachingCompanyByUserId(req.user!.id);
+    if (!company) {
+      return res.status(404).json({ success: false, error: "Coaching company not found" });
+    }
+    
+    const sessions = await storage.getCoachingCompanySessions(company.id);
+    res.json({ success: true, data: sessions });
+  } catch (error) {
+    console.error("Error getting coaching company sessions:", error);
+    res.status(500).json({ success: false, error: "Failed to get sessions" });
+  }
+});
+
+// Get all invoices for a coaching company
+router.get("/invoices", requireAuth, requireCoachingCompany, async (req, res) => {
+  try {
+    const company = await storage.getCoachingCompanyByUserId(req.user!.id);
+    if (!company) {
+      return res.status(404).json({ success: false, error: "Coaching company not found" });
+    }
+    
+    const invoices = await storage.getEngagementInvoicesByCoachingCompany(company.id);
+    res.json({ success: true, data: invoices });
+  } catch (error) {
+    console.error("Error getting coaching company invoices:", error);
+    res.status(500).json({ success: false, error: "Failed to get invoices" });
+  }
+});
+
 export default router;

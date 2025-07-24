@@ -1144,7 +1144,16 @@ export default function CoachingCompanyDashboard() {
   };
 
   const renderReportsTab = () => {
-    return <CustomReportsManagement />;
+    return (
+      <CustomReportsManagement 
+        coaches={coaches?.data || []}
+        sessions={sessions?.data || []}
+        engagements={engagements?.data || []}
+        invoices={invoices?.data || []}
+        coachees={coachees?.data || []}
+        companyData={companyData}
+      />
+    );
   };
 
   const renderTabContent = () => {

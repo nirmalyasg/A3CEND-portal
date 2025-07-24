@@ -11734,12 +11734,12 @@ Format your response as a structured JSON with the following fields:
   async getEngagementInvoicesByCoachingCompany(coachingCompanyId: number): Promise<EngagementInvoice[]> {
     try {
       // Get all coaches that belong to this coaching company
-      const companyCoaches = await db
+      const companyCoachesData = await db
         .select({ coachId: companyCoaches.coachId })
         .from(companyCoaches)
         .where(eq(companyCoaches.companyId, coachingCompanyId));
       
-      const coachIds = companyCoaches.map(cc => cc.coachId);
+      const coachIds = companyCoachesData.map(cc => cc.coachId);
       
       if (coachIds.length === 0) {
         return [];
@@ -13010,6 +13010,44 @@ Format your response as a structured JSON with the following fields:
         transactions: trend.transactions,
       })),
     };
+  }
+
+  async getCoachingCompanyCoaches(coachingCompanyId: number): Promise<any[]> {
+    try {
+      // Simplified query to avoid SQL issues
+      return await db
+        .select()
+        .from(companyCoaches)
+        .where(eq(companyCoaches.companyId, coachingCompanyId));
+    } catch (error) {
+      console.error("Error getting coaching company coaches:", error);
+      throw error;
+    }
+  }
+
+  async getCoachingCompanySessions(coachingCompanyId: number): Promise<any[]> {
+    try {
+      // Get all coaches that belong to this coaching company
+      const companyCoachesData = await db
+        .select({ coachId: companyCoaches.coachId })
+        .from(companyCoaches)
+        .where(eq(companyCoaches.companyId, coachingCompanyId));
+      
+      const coachIds = companyCoachesData.map(cc => cc.coachId);
+      
+      if (coachIds.length === 0) {
+        return [];
+      }
+      
+      // Get all coaching sessions for these coaches
+      return await db
+        .select()
+        .from(coachingSessions)
+        .where(inArray(coachingSessions.coachId, coachIds));
+    } catch (error) {
+      console.error("Error getting coaching company sessions:", error);
+      throw error;
+    }
   }
 }
 
