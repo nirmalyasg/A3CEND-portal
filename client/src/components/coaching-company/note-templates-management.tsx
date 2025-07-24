@@ -527,6 +527,85 @@ const NoteTemplatesManagement: React.FC = () => {
                 )}
               />
 
+              <div className="space-y-3">
+                <div className="flex justify-between items-center">
+                  <label className="text-sm font-medium">Template Sections</label>
+                  <Button type="button" variant="outline" size="sm" onClick={addTemplateSection}>
+                    <Plus className="h-4 w-4 mr-1" />
+                    Add Section
+                  </Button>
+                </div>
+                
+                {templateForm.watch("sections").map((section, index) => (
+                  <div key={index} className="border rounded-lg p-4 space-y-3">
+                    <div className="flex justify-between items-center">
+                      <h4 className="font-medium">Section {index + 1}</h4>
+                      {templateForm.watch("sections").length > 1 && (
+                        <Button 
+                          type="button" 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={() => removeTemplateSection(index)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      )}
+                    </div>
+                    
+                    <FormField
+                      control={templateForm.control}
+                      name={`sections.${index}.title`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Section Title</FormLabel>
+                          <FormControl>
+                            <Input placeholder="e.g., Session Objectives" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={templateForm.control}
+                      name={`sections.${index}.placeholder`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Placeholder Text</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="Guidance text for coaches..."
+                              {...field} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={templateForm.control}
+                      name={`sections.${index}.required`}
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-center space-x-3 space-y-0">
+                          <FormControl>
+                            <input
+                              type="checkbox"
+                              checked={field.value}
+                              onChange={field.onChange}
+                              className="rounded border border-input"
+                            />
+                          </FormControl>
+                          <FormLabel className="text-sm font-normal">
+                            Required field
+                          </FormLabel>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                ))}
+              </div>
+
               <div className="flex justify-end space-x-2">
                 <Button type="button" variant="outline" onClick={() => setShowEditDialog(false)}>
                   Cancel
