@@ -358,8 +358,9 @@ export default function CoachingCompanyDashboard() {
     // Determine which section should be active based on the current tab
     const isLearningSection = ['learning-paths', 'content', 'assessments', 'notes-templates'].includes(activeTab);
     const isCoachSection = ['coaches', 'invitations', 'coachees'].includes(activeTab);
-    const isEngagementSection = ['engagements', 'clients', 'setup'].includes(activeTab);
+    const isEngagementSection = ['engagements', 'clients', 'sessions', 'notes', 'setup'].includes(activeTab);
     const isFinancialSection = ['invoices', 'payment-gateways'].includes(activeTab);
+    const isAnalyticsSection = ['analytics', 'reports'].includes(activeTab);
     
     return [
     {
@@ -474,16 +475,6 @@ export default function CoachingCompanyDashboard() {
           icon: FileText,
           active: activeTab === "notes",
         },
-        {
-          to: "/coaching-company/dashboard?tab=analytics",
-          onClick: (e: any) => {
-            e?.preventDefault();
-            handleTabChange("analytics");
-          },
-          label: "Analytics",
-          icon: Award,
-          active: activeTab === "analytics",
-        },
       ],
     },
     {
@@ -559,6 +550,34 @@ export default function CoachingCompanyDashboard() {
           label: "Session Note Templates",
           icon: FileText,
           active: activeTab === "notes-templates",
+        },
+      ],
+    },
+    {
+      id: "analytics",
+      label: "Reports & Analytics",
+      icon: TrendingUp,
+      active: isAnalyticsSection,
+      items: [
+        {
+          to: "/coaching-company/dashboard?tab=analytics",
+          onClick: (e: any) => {
+            e?.preventDefault();
+            handleTabChange("analytics");
+          },
+          label: "Performance Analytics",
+          icon: TrendingUp,
+          active: activeTab === "analytics",
+        },
+        {
+          to: "/coaching-company/dashboard?tab=reports",
+          onClick: (e: any) => {
+            e?.preventDefault();
+            handleTabChange("reports");
+          },
+          label: "Custom Reports",
+          icon: FileText,
+          active: activeTab === "reports",
         },
       ],
     },
@@ -1123,6 +1142,76 @@ export default function CoachingCompanyDashboard() {
     return <NoteTemplatesManagement />;
   };
 
+  const renderReportsTab = () => {
+    return (
+      <div className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <FileText className="h-5 w-5" />
+              Custom Reports
+            </CardTitle>
+            <CardDescription>
+              Generate and download custom reports for your coaching business
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              <Card className="hover:shadow-md transition-shadow cursor-pointer">
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-blue-100 rounded-lg">
+                      <Users className="h-4 w-4 text-blue-600" />
+                    </div>
+                    <div>
+                      <h4 className="font-medium">Coach Performance Report</h4>
+                      <p className="text-sm text-muted-foreground">Sessions, ratings, and outcomes</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+              
+              <Card className="hover:shadow-md transition-shadow cursor-pointer">
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-green-100 rounded-lg">
+                      <TrendingUp className="h-4 w-4 text-green-600" />
+                    </div>
+                    <div>
+                      <h4 className="font-medium">Engagement Analytics</h4>
+                      <p className="text-sm text-muted-foreground">Client progress and satisfaction</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+              
+              <Card className="hover:shadow-md transition-shadow cursor-pointer">
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-purple-100 rounded-lg">
+                      <DollarSign className="h-4 w-4 text-purple-600" />
+                    </div>
+                    <div>
+                      <h4 className="font-medium">Financial Summary</h4>
+                      <p className="text-sm text-muted-foreground">Revenue and billing insights</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+            
+            <div className="mt-6 p-4 bg-gray-50 rounded-lg">
+              <h4 className="font-medium mb-2">Coming Soon</h4>
+              <p className="text-sm text-muted-foreground">
+                Advanced reporting features including custom filters, scheduled reports, and data export capabilities will be available soon.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  };
+
   const renderTabContent = () => {
     console.log('renderTabContent called with activeTab:', activeTab);
     switch (activeTab) {
@@ -1171,6 +1260,9 @@ export default function CoachingCompanyDashboard() {
       case 'analytics':
         console.log('Rendering analytics tab');
         return renderAnalyticsTab();
+      case 'reports':
+        console.log('Rendering reports tab');
+        return renderReportsTab();
       default:
         console.log('Rendering default overview tab');
         return renderOverviewTab();
@@ -1190,9 +1282,11 @@ export default function CoachingCompanyDashboard() {
       case 'payment-gateways':
       case 'sessions':
       case 'notes':
-      case 'analytics':
       case 'setup':
         return 'engagements';
+      case 'analytics':
+      case 'reports':
+        return 'analytics';
       case 'learning-paths':
       case 'content':
       case 'assessments':
