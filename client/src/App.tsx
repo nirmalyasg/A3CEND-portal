@@ -143,17 +143,35 @@ import CoachingCompanyRegister from "@/pages/coaching-company/register";
 import CoachingCompanyDashboard from "@/pages/coaching-company/dashboard";
 import CoachInvitationAccept from "@/pages/coach-invitation-accept";
 import CompanyCoachDashboard from "@/pages/company-coach-dashboard";
+import LandingPage from "@/pages/public/landing-page";
+import FeaturesPage from "@/pages/public/features-page";
+import PricingPage from "@/pages/public/pricing-page";
+import AboutPage from "@/pages/public/about-page";
+import ContactPage from "@/pages/public/contact-page";
 
 function AppRoutes() {
   // Removed debug log
 
   return (
     <Routes>
+      {/* Public Routes */}
+      <Route path="/public" element={<LandingPage />} />
+      <Route path="/public/features" element={<FeaturesPage />} />
+      <Route path="/public/pricing" element={<PricingPage />} />
+      <Route path="/public/about" element={<AboutPage />} />
+      <Route path="/public/contact" element={<ContactPage />} />
+      
+      {/* Auth Routes */}
       <Route path="/auth" element={<AuthPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
+      
+      {/* Default route */}
+      <Route path="/" element={<Navigate to="/public" replace />} />
+      
+      {/* Dashboard route for authenticated users */}
       <Route
-        path="/"
+        path="/dashboard"
         element={
           <ProtectedRoute>
             <LearnerHomePage />
