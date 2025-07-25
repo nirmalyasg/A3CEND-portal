@@ -6576,20 +6576,23 @@ export default function CoachDashboard() {
             <InvoicesOnly />
           </div>
         )}
+       
 
         {activeTab === "payment-gateways" && !isCompanyCoach && (
-          <div className="space-y-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <h1 className="text-3xl font-bold">Payment Gateways</h1>
-                <p className="text-muted-foreground">
-                  Connect and manage your payment providers (Stripe, Razorpay)
-                </p>
-              </div>
+      < >
+        <div className="space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold">Payment Gateways</h1>
+              <p className="text-muted-foreground">
+                Connect and manage your payment providers (Stripe, Razorpay)
+              </p>
             </div>
-            
-            <ProfessionalPaymentGateway userType="coach" />
           </div>
+
+          <ProfessionalPaymentGateway userType="coach" />
+        </div>
+      </ >
         )}
 
         {activeTab === "analytics" && (
