@@ -78,8 +78,23 @@ const navigate = useNavigate();
         // Navigate to the stored path
         navigate(redirectPath);
       } else {
-        // Default to home if no specific path
-        navigate("/");
+        // Redirect to appropriate dashboard based on user type
+        switch (user.userType) {
+          case 'learner':
+            navigate("/dashboard");
+            break;
+          case 'coach':
+            navigate("/coach-dashboard");
+            break;
+          case 'admin':
+            navigate("/admin");
+            break;
+          case 'coaching_company':
+            navigate("/coaching-company/dashboard");
+            break;
+          default:
+            navigate("/dashboard");
+        }
       }
     }
 

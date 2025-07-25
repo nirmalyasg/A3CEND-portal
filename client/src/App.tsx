@@ -8,7 +8,7 @@ import {
   Navigate,
   useParams,
 } from "react-router-dom";
-import { AuthProvider } from "@/hooks/use-auth";
+import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { StrictMode, Suspense } from "react";
 import React from "react";
 import { Loader2 } from "lucide-react";
@@ -149,6 +149,37 @@ import PricingPage from "@/pages/public/pricing-page";
 import AboutPage from "@/pages/public/about-page";
 import ContactPage from "@/pages/public/contact-page";
 
+// Component to handle default route redirects based on auth status
+function DefaultRedirect() {
+  const { user, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin text-border" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Navigate to="/public" replace />;
+  }
+
+  // Redirect authenticated users to their appropriate dashboard
+  switch (user.userType) {
+    case 'learner':
+      return <Navigate to="/dashboard" replace />;
+    case 'coach':
+      return <Navigate to="/coach-dashboard" replace />;
+    case 'admin':
+      return <Navigate to="/admin" replace />;
+    case 'coaching_company':
+      return <Navigate to="/coaching-company/dashboard" replace />;
+    default:
+      return <Navigate to="/dashboard" replace />;
+  }
+}
+
 function AppRoutes() {
   // Removed debug log
 
@@ -166,8 +197,8 @@ function AppRoutes() {
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       
-      {/* Default route */}
-      <Route path="/" element={<Navigate to="/public" replace />} />
+      {/* Default route - redirect based on auth status */}
+      <Route path="/" element={<DefaultRedirect />} />
       
       {/* Dashboard route for authenticated users */}
       <Route
