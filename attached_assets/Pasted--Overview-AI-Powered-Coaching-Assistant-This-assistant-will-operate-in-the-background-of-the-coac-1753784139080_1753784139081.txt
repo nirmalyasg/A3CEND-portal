@@ -1,0 +1,130 @@
+🔷 Overview: AI-Powered Coaching Assistant
+This assistant will operate in the background of the coaching process, providing automated insights, nudges, and summaries that support both coach and client across the lifecycle of the coaching engagement.
+
+🔶 Phase 1: Foundations & Architecture
+🔹 Use Existing Infrastructure:
+Data sources:
+
+Session notes, structured using your template system
+
+360-assessment results (Lominger-based)
+
+Coaching goals, action items
+
+Coaching session schedule/calendar
+
+Engagement metadata (frequency, duration, goal progress)
+
+APIs & tools:
+
+OpenAI API for NLP-based summarization and question generation
+
+PostgreSQL (via Drizzle ORM) for structured data
+
+Jitsi for session hooks (optional session recording meta)
+
+🔶 Phase 2: Core Capabilities
+1. ✨ AI Summarizer for Coaching Sessions
+Goal: Extract meaningful insights, actions, and sentiment from coach session notes.
+
+Trigger: After each coaching session
+
+Input: Session notes, attached action items, optionally client assessments
+
+Processing:
+
+NLP summarization via OpenAI (gpt-4o or fine-tuned)
+
+Named entity and topic extraction
+
+Action items and outcomes tagged
+
+Output:
+
+Key highlights (bulleted)
+
+Action items and due dates
+
+Summary taglines for future reminders
+
+Integration:
+
+Shows on both coach and client dashboards under “Previous Sessions”
+
+Email/notification delivery of summary
+
+2. 💡 Reflective Question Generator
+Goal: Deepen reflection and embed learning between sessions.
+
+Trigger: After assessments or during goal check-ins
+
+Input: 360-assessment gaps, competency model, current goal state
+
+Logic:
+
+Use behavioral indicators + AI prompt to frame questions like:
+“Your self-score on Strategic Agility is lower than peers. What assumptions might be limiting your forward-thinking mindset?”
+
+Output: 2–3 questions/week, personalized
+
+Placement:
+
+Client “To Reflect” tab
+
+Coach can approve/edit/add before sending
+
+3. ⏰ Nudges & Goal Reminders
+Goal: Maintain momentum between sessions.
+
+Trigger: Periodic check (daily or weekly cron)
+
+Input: Goal status, missed action items, session frequency
+
+Processing:
+
+Simple logic: if goal due date approaching and not marked complete → send reminder
+
+Optionally add motivational quote or micro-coaching tip
+
+Output: WhatsApp/email/push reminders
+
+Bonus: Allow user to configure nudge preferences
+
+4. 📊 Weekly Coaching Snapshot
+Goal: Give both parties a concise, insightful weekly overview.
+
+Components:
+
+Recent sessions summary
+
+Goal progress (status bars)
+
+Engagement score (based on session activity)
+
+Upcoming actions
+
+AI tip of the week (based on coaching theme)
+
+Format:
+
+PDF/email style or dashboard widget
+
+Option to “Share with my manager” (if client consents)
+
+🔶 Phase 3: Interface & Experience
+Coach View
+Snapshot timeline of each client
+
+“AI Suggestions” panel: recommended questions, nudges, insights
+
+Edit/schedule nudges and approve AI summaries
+
+Client View
+Clear “What’s Next” section
+
+Reflective question prompts
+
+Motivation nudges
+
+Progress tracker synced with development plan
+
