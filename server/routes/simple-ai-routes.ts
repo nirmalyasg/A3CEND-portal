@@ -8,7 +8,7 @@ const router = express.Router();
 // Get coach dashboard overview with coachee insights
 router.get('/coach-dashboard', requireAuth, async (req, res) => {
   try {
-    const userId = req.session?.user?.id;
+    const userId = req.user?.id;
     if (!userId) {
       return res.status(401).json({ success: false, message: 'Not authenticated' });
     }
@@ -79,7 +79,7 @@ router.get('/coach-dashboard', requireAuth, async (req, res) => {
 // Get detailed coaching insights for a specific coachee
 router.get('/coaching-insights/:coacheeId', requireAuth, async (req, res) => {
   try {
-    const userId = req.session?.user?.id;
+    const userId = req.user?.id;
     const coacheeId = parseInt(req.params.coacheeId);
 
     if (!userId || !coacheeId) {
@@ -157,7 +157,7 @@ router.get('/coaching-insights/:coacheeId', requireAuth, async (req, res) => {
 // Get detailed coaching insights (query parameter version for frontend compatibility)
 router.get('/coaching-insights', requireAuth, async (req, res) => {
   try {
-    const userId = req.session?.user?.id;
+    const userId = req.user?.id;
     const coacheeId = parseInt(req.query.coacheeId as string);
     
     if (!userId || !coacheeId) {
@@ -235,7 +235,7 @@ router.get('/coaching-insights', requireAuth, async (req, res) => {
 // Generate fresh summary for a coachee
 router.post('/generate-summary/:coacheeId', requireAuth, async (req, res) => {
   try {
-    const userId = req.session?.user?.id;
+    const userId = req.user?.id;
     const coacheeId = parseInt(req.params.coacheeId);
 
     if (!userId || !coacheeId) {
@@ -294,7 +294,7 @@ router.get('/learner-insights', async (req, res) => {
 
     // Build comprehensive learner progress data
     const progressData = {
-      learnerName: req.session?.user?.displayName || req.session?.user?.username || 'You',
+      learnerName: req.user?.username || 'You',
       recentNotes: sessionNotes,
       assessmentResults,
       developmentPlans,

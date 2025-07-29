@@ -13724,13 +13724,13 @@ Format your response as a structured JSON with the following fields:
 
         // Current goals
         db.select({
-          goalTitle: developmentGoals.goalTitle,
+          title: developmentGoals.title,
         })
         .from(developmentGoals)
         .where(
           and(
             eq(developmentGoals.userId, coacheeId),
-            eq(developmentGoals.status, 'active')
+            eq(developmentGoals.status, 'in_progress')
           )
         )
       ]);
@@ -13738,7 +13738,7 @@ Format your response as a structured JSON with the following fields:
       const learningJourney = {
         enrolledCourses: enrolledCoursesQuery.map(c => c.title || '').filter(Boolean),
         completedCourses: completedCoursesQuery.map(c => c.title || '').filter(Boolean),
-        currentGoals: currentGoalsQuery.map(g => g.goalTitle || '').filter(Boolean),
+        currentGoals: currentGoalsQuery.map(g => g.title || '').filter(Boolean),
       };
 
       return {
