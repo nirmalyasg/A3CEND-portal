@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -84,6 +84,15 @@ interface LearnerInsights {
 export default function SimpleAICoach() {
   const { data: user } = useQuery({ queryKey: ['/api/user'] });
   const [selectedCoacheeId, setSelectedCoacheeId] = useState<number | null>(null);
+  
+  // Check URL parameters for pre-selected coachee
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const coacheeParam = urlParams.get('coachee');
+    if (coacheeParam) {
+      setSelectedCoacheeId(parseInt(coacheeParam));
+    }
+  }, []);
 
   // Check if user is a coach or learner
   const isCoach = user?.userType === 'coach';

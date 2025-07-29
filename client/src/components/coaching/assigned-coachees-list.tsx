@@ -23,7 +23,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Target, Calendar, Clock } from "lucide-react";
+import { Target, Calendar, Clock, Brain } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { User } from "@shared/schema";
 import { UserProfileCard } from "@/pages/user-profile";
@@ -70,6 +71,7 @@ export default function AssignedCoacheesList({
   onSelectLearner,
   selectedLearnerId,
 }: AssignedCoacheesListProps) {
+  const navigate = useNavigate();
   const [selectedLearnerForGoals, setSelectedLearnerForGoals] = useState<
     number | null
   >(null); 
@@ -158,6 +160,12 @@ export default function AssignedCoacheesList({
     setSelectedLearnerForGoals(learnerId);
     setGoalsDialogOpen(true);
     onSelectLearner && onSelectLearner(learnerId)  
+  };
+
+  // Handle AI Insights navigation
+  const handleViewAIInsights = (e: React.MouseEvent, learnerId: number) => {
+    e.stopPropagation(); // Prevent selecting the learner
+    navigate(`/simple-ai-coach?coachee=${learnerId}`);
   };
 
   
@@ -263,17 +271,30 @@ export default function AssignedCoacheesList({
                     </div>
                   </div>
 
-                  {/* View linked goals button */}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="whitespace-nowrap ml-2"
-                    onClick={(e) =>
-                      handleViewLinkedGoals(e, assignment.learnerId)
-                    }
-                  >
-                    View Details
-                  </Button>
+                  {/* Action buttons */}
+                  <div className="flex gap-2 ml-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="whitespace-nowrap"
+                      onClick={(e) =>
+                        handleViewAIInsights(e, assignment.learnerId)
+                      }
+                    >
+                      <Brain className="h-4 w-4 mr-1" />
+                      AI Insights
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="whitespace-nowrap"
+                      onClick={(e) =>
+                        handleViewLinkedGoals(e, assignment.learnerId)
+                      }
+                    >
+                      View Details
+                    </Button>
+                  </div>
                 </div>
               ))}
             </div>

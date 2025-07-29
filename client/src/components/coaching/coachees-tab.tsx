@@ -30,7 +30,8 @@ import {
   FolderOpen,
   ArrowLeft,
   Users,
-  Clock
+  Clock,
+  Brain
 } from "lucide-react";
 interface ApiResponse<T> {
   success: boolean;
@@ -169,17 +170,29 @@ export default function CoacheesTab({
         </div>
 
         {selectedLearnerName && (
-          <Button
-            variant="outline"
-            onClick={() => {
-              setSelectedLearnerId(undefined);
-              setSearchParams({ tab: "coachees" });
-            }}
-            className="flex items-center gap-2"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to All Coachees
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              variant="default"
+              onClick={() => {
+                window.open(`/simple-ai-coach?coachee=${selectedLearnerId}`, '_blank');
+              }}
+              className="flex items-center gap-2"
+            >
+              <Brain className="h-4 w-4" />
+              AI Insights
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setSelectedLearnerId(undefined);
+                setSearchParams({ tab: "coachees" });
+              }}
+              className="flex items-center gap-2"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Back to All Coachees
+            </Button>
+          </div>
         )}
       </div>
 
