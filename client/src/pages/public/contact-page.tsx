@@ -25,30 +25,30 @@ const ContactPage = () => {
   const contactMethods = [
     {
       icon: <Mail className="h-8 w-8 text-[#04aac4]" />,
-      title: "Email Support",
-      description: "Get help from our expert support team",
+      title: "Learning Support",
+      description: "Get help with platform features and implementation",
       contact: "support@a3cend.com",
       availability: "24/7 response within 4 hours"
     },
     {
       icon: <Phone className="h-8 w-8 text-[#fa6793]" />,
-      title: "Phone Support",
-      description: "Speak directly with our specialists",
+      title: "Sales & Implementation",
+      description: "Speak with our learning solutions specialists",
       contact: "+1 (555) 123-4567",
       availability: "Mon-Fri, 9AM-6PM EST"
     },
     {
       icon: <MessageCircle className="h-8 w-8 text-[#04aac4]" />,
       title: "Live Chat",
-      description: "Instant support via live chat",
+      description: "Instant support for platform users",
       contact: "Available in platform",
       availability: "24/7 for subscribers"
     },
     {
       icon: <Calendar className="h-8 w-8 text-[#fa6793]" />,
-      title: "Schedule Demo",
-      description: "Book a personalized platform demo",
-      contact: "30-minute sessions",
+      title: "Platform Demo",
+      description: "See A3cend LMS in action with a guided tour",
+      contact: "45-minute sessions",
       availability: "Flexible scheduling"
     }
   ];
@@ -94,19 +94,19 @@ const ContactPage = () => {
   const faqs = [
     {
       question: "How quickly will I hear back from you?",
-      answer: "We respond to all inquiries within 4 hours during business hours, and within 24 hours on weekends. Urgent support requests are prioritized."
+      answer: "We respond to all inquiries within 4 hours during business hours, and within 24 hours on weekends. Enterprise and implementation support requests are prioritized."
     },
     {
-      question: "Can I schedule a demo before purchasing?",
-      answer: "Absolutely! We offer personalized 30-minute demos where you can see the platform in action and ask questions specific to your needs."
+      question: "Can I see the A3cend LMS in action before purchasing?",
+      answer: "Absolutely! We offer personalized 45-minute platform demonstrations where you can explore learning paths, assessments, coaching features, and analytics specific to your organization's needs."
     },
     {
-      question: "Do you offer implementation support?",
-      answer: "Yes, we provide comprehensive implementation support including data migration, team training, and ongoing success management for all plans."
+      question: "Do you provide LMS implementation and migration support?",
+      answer: "Yes, we provide comprehensive implementation support including data migration from existing LMS platforms, team training, custom configuration, and ongoing success management for all enterprise plans."
     },
     {
-      question: "What's the best way to reach enterprise sales?",
-      answer: "For enterprise inquiries, email enterprise@a3cend.com or select 'Enterprise Solutions' in the contact form for priority routing to our enterprise team."
+      question: "What's the best way to reach our learning solutions team?",
+      answer: "For enterprise learning solutions, email enterprise@a3cend.com or select 'Enterprise Solutions' in the contact form for priority routing to our specialized learning implementation team."
     }
   ];
 
@@ -159,13 +159,14 @@ const ContactPage = () => {
             We're Here to Help
           </Badge>
           <h1 className="text-4xl sm:text-5xl font-bold text-gray-900 mb-6">
-            Get in Touch with the
-            <span className="text-[#04aac4]"> A3cend Team</span>
+            Connect with the
+            <span className="text-[#04aac4]"> A3cend Learning Team</span>
           </h1>
           <p className="text-xl text-gray-600 mb-8">
-            Whether you're a coach looking to enhance your practice, an organization seeking 
-            to transform your workforce, or a partner interested in collaboration - we're 
-            here to support your journey. Let's start the conversation.
+            Whether you're an organization seeking to transform workforce development, 
+            a learning professional interested in AI-powered assessments, or a partner 
+            exploring collaboration opportunities - we're here to support your learning 
+            management journey. Let's start the conversation.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link to="#contact-form">
@@ -376,28 +377,29 @@ const ContactPage = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <div>
               <h2 className="text-3xl font-bold text-white mb-4">
-                Enterprise & Partnership Inquiries
+                Enterprise Learning Solutions
               </h2>
               <p className="text-xl text-blue-100 mb-6">
-                Looking to transform your organization with enterprise coaching solutions? 
-                Interested in partnership opportunities? Our enterprise team is ready to help.
+                Ready to transform your organization's workforce development with AI-powered 
+                learning management? Our enterprise team specializes in comprehensive 
+                implementation and integration solutions.
               </p>
               <ul className="space-y-3 text-blue-100">
                 <li className="flex items-center space-x-3">
                   <CheckCircle className="h-5 w-5 text-green-300" />
-                  <span>Custom implementation & migration support</span>
+                  <span>Custom LMS implementation & data migration</span>
                 </li>
                 <li className="flex items-center space-x-3">
                   <CheckCircle className="h-5 w-5 text-green-300" />
-                  <span>Dedicated success manager & priority support</span>
+                  <span>Dedicated learning success manager & training</span>
                 </li>
                 <li className="flex items-center space-x-3">
                   <CheckCircle className="h-5 w-5 text-green-300" />
-                  <span>Flexible pricing & custom contract terms</span>
+                  <span>Enterprise pricing & volume licensing</span>
                 </li>
                 <li className="flex items-center space-x-3">
                   <CheckCircle className="h-5 w-5 text-green-300" />
-                  <span>Integration with existing HR & learning systems</span>
+                  <span>Integration with HRMS & existing learning systems</span>
                 </li>
               </ul>
             </div>

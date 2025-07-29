@@ -10,24 +10,24 @@ import { Link } from "react-router-dom";
 const AboutPage = () => {
   const values = [
     {
-      icon: <Heart className="h-8 w-8 text-[#fa6793]" />,
-      title: "Empowering Growth",
-      description: "We believe every individual has untapped potential. Our mission is to provide the tools and insights that unlock human potential through professional coaching."
+      icon: <Brain className="h-8 w-8 text-[#fa6793]" />,
+      title: "AI-Enhanced Learning",
+      description: "We leverage artificial intelligence to create personalized learning experiences that adapt to individual needs, learning styles, and skill development goals through intelligent assessments."
     },
     {
-      icon: <Brain className="h-8 w-8 text-[#04aac4]" />,
-      title: "Innovation in Coaching",
-      description: "We combine cutting-edge AI technology with proven coaching methodologies to create experiences that are both deeply personal and scientifically grounded."
+      icon: <Target className="h-8 w-8 text-[#04aac4]" />,
+      title: "Data-Driven Development",
+      description: "Our platform provides comprehensive 360-degree assessments and analytics to deliver actionable insights for skill development and performance improvement."
     },
     {
       icon: <Users className="h-8 w-8 text-[#fa6793]" />,
-      title: "Inclusive Excellence",
-      description: "We're committed to creating diverse, equitable, and inclusive coaching experiences that serve people from all backgrounds and at every stage of their journey."
+      title: "Integrated Coaching",
+      description: "We seamlessly integrate human coaching expertise with AI-powered assessments to provide comprehensive workforce development solutions and personalized learning paths."
     },
     {
-      icon: <Globe className="h-8 w-8 text-[#04aac4]" />,
-      title: "Global Impact",
-      description: "Our platform transcends geographical boundaries, connecting coaches and clients worldwide to create a global community of growth and development."
+      icon: <Lightbulb className="h-8 w-8 text-[#04aac4]" />,
+      title: "Continuous Innovation",
+      description: "We continuously evolve our platform with cutting-edge learning technologies, assessment methodologies, and coaching frameworks to stay ahead of industry needs."
     }
   ];
 
@@ -65,41 +65,41 @@ const AboutPage = () => {
   const milestones = [
     {
       year: "2020",
-      title: "Company Founded",
-      description: "A3cend was founded with a vision to democratize professional coaching through technology."
+      title: "Platform Founded",
+      description: "A3cend LMS was founded with a vision to transform workforce development through AI-powered learning and assessment technology."
     },
     {
       year: "2021",
-      title: "First 1,000 Coaches",
-      description: "Reached our first major milestone of 1,000 active coaches using the platform."
+      title: "First Learning Paths",
+      description: "Launched our intelligent learning path system with personalized skill development recommendations."
     },
     {
       year: "2022",
-      title: "AI Integration Launch",
-      description: "Launched our groundbreaking AI-powered assessment and coaching insights engine."
+      title: "360-Degree Assessments",
+      description: "Introduced comprehensive 360-degree assessment framework with AI-powered analysis and reporting."
     },
     {
       year: "2023",
-      title: "Enterprise Expansion",
-      description: "Expanded to serve Fortune 500 companies with enterprise coaching solutions."
+      title: "Enterprise Integration",
+      description: "Expanded to serve Fortune 500 companies with integrated coaching and learning management solutions."
     },
     {
       year: "2024",
-      title: "Global Reach",
-      description: "Achieved global presence with coaches and clients in over 50 countries worldwide."
+      title: "AI-Powered Insights",
+      description: "Launched advanced AI analytics for skill gap analysis and personalized development planning."
     },
     {
       year: "2025",
-      title: "10,000+ Coaches",
-      description: "Celebrating over 10,000 professional coaches and 100,000+ coaching relationships facilitated."
+      title: "Comprehensive Platform",
+      description: "Achieved full-featured LMS with integrated coaching, assessments, learning paths, and workforce analytics."
     }
   ];
 
   const stats = [
-    { number: "10,000+", label: "Professional Coaches", sublabel: "Trusted our platform" },
-    { number: "100,000+", label: "Coaching Relationships", sublabel: "Successfully facilitated" },
-    { number: "50+", label: "Countries", sublabel: "Global presence" },
-    { number: "500+", label: "Enterprise Clients", sublabel: "Organizations transformed" }
+    { number: "85%", label: "Higher Engagement", sublabel: "Compared to traditional LMS" },
+    { number: "72%", label: "Completion Rates", sublabel: "Average course completion" },
+    { number: "3x", label: "Faster Development", sublabel: "Skill acquisition speed" },
+    { number: "92%", label: "ROI Improvement", sublabel: "Training effectiveness" }
   ];
 
   const recognition = [
@@ -158,14 +158,14 @@ const AboutPage = () => {
             Our Story & Mission
           </Badge>
           <h1 className="text-4xl sm:text-5xl font-bold text-gray-900 mb-6">
-            Transforming Lives Through
-            <span className="text-[#04aac4]"> Intelligent Coaching</span>
+            Transforming Workforce Development Through
+            <span className="text-[#04aac4]"> AI-Powered Learning</span>
           </h1>
           <p className="text-xl text-gray-600 mb-8">
-            A3cend was born from a simple belief: that everyone deserves access to world-class 
-            coaching. We're on a mission to democratize professional development by combining 
-            human expertise with artificial intelligence to create coaching experiences that 
-            are both deeply personal and measurably effective.
+            A3cend is an advanced AI-powered Learning Management System designed to transform 
+            workforce development through intelligent skill assessment and adaptive learning experiences. 
+            We combine human expertise with artificial intelligence to create personalized learning 
+            journeys that are both deeply engaging and measurably effective.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link to="/auth">
