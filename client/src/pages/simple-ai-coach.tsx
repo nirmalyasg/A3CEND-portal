@@ -106,10 +106,12 @@ export default function SimpleAICoach() {
 
   // Get detailed insights for selected coachee (coaches) or own insights (learners)
   const targetUserId = isCoach ? selectedCoacheeId : user?.id;
-  const insightsEndpoint = isCoach ? '/api/simple-ai/coaching-insights' : '/api/simple-ai/learner-insights';
+  const insightsQueryKey = isCoach ? ['/api/simple-ai/coaching-insights', `coacheeId=${targetUserId}`] : ['/api/simple-ai/learner-insights'];
+  const insightsEndpoint = isCoach ? `/api/simple-ai/coaching-insights?coacheeId=${targetUserId}` : '/api/simple-ai/learner-insights';
   
   const { data: insightsData, isLoading: insightsLoading, refetch: refetchInsights } = useQuery({
-    queryKey: isCoach ? ['/api/simple-ai/coaching-insights', targetUserId] : ['/api/simple-ai/learner-insights'],
+    queryKey: insightsQueryKey,
+    queryFn: () => fetch(insightsEndpoint, { credentials: 'include' }).then(res => res.json()),
     enabled: isCoach ? !!targetUserId : !!user?.id,
   });
 
