@@ -57,6 +57,7 @@ import {
   TmsProfile,
   employeeCohorts,
   learningPathAssignments,
+  developmentPlans,
   developmentGoals,
   cohortLearningPathAssignments,
   LearningPathAssignment,
