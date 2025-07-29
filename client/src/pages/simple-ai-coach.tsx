@@ -49,7 +49,7 @@ interface CoachingInsights {
 }
 
 export default function SimpleAICoach() {
-  const [user] = useQuery('/api/user');
+  const { data: user } = useQuery({ queryKey: ['/api/user'] });
   const [selectedCoacheeId, setSelectedCoacheeId] = useState<number | null>(null);
 
   // Check if user is a coach or learner
