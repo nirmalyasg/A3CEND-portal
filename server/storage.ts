@@ -13708,7 +13708,7 @@ Format your response as a structured JSON with the following fields:
           .where(
             and(
               eq(coachingSessions.learnerId, coacheeId),
-              sql`scheduled_at > NOW()`
+              sql`${coachingSessions.scheduledAt} > NOW()`
             )
           )
           .orderBy(coachingSessions.scheduledAt)
@@ -13726,6 +13726,13 @@ Format your response as a structured JSON with the following fields:
       let enrolledCourses: string[] = [];
       let completedCourses: string[] = [];
       let currentGoals: string[] = [];
+      
+      // Get assessment data with strengths and development areas
+      let assessmentResults: Array<{
+        strengths: string[];
+        developmentAreas: string[];
+        reportData?: any;
+      }> = [];
 
       try {
         const enrolledCoursesQuery = await db.select({
@@ -13769,13 +13776,37 @@ Format your response as a structured JSON with the following fields:
         .where(
           and(
             eq(developmentPlans.userId, coacheeId),
-            sql`development_goals.status IN ('in_progress', 'active')`
+            sql`${developmentGoals.status} IN ('in_progress', 'active')`
           )
         );
         
         currentGoals = currentGoalsQuery.map(g => g.title || '').filter(Boolean);
       } catch (error) {
         console.error('Error fetching current goals:', error);
+      }
+
+      // Get assessment results with strengths and development areas
+      try {
+        const assessmentQuery = await db
+          .select({
+            reportData: assessmentReports.reportData,
+          })
+          .from(assessmentReports)
+          .leftJoin(assessmentAssignments, eq(assessmentReports.assessmentAssignmentId, assessmentAssignments.id))
+          .where(eq(assessmentAssignments.assignedToUserId, coacheeId))
+          .orderBy(desc(assessmentReports.createdAt))
+          .limit(3);
+
+        assessmentResults = assessmentQuery.map(result => {
+          const reportData = result.reportData as any;
+          return {
+            strengths: reportData?.insights?.strengths || reportData?.strengths || [],
+            developmentAreas: reportData?.insights?.development_areas || reportData?.developmentAreas || reportData?.development_areas || [],
+            reportData: reportData,
+          };
+        }).filter(result => result.strengths.length > 0 || result.developmentAreas.length > 0);
+      } catch (error) {
+        console.error('Error fetching assessment results:', error);
       }
 
       return {
@@ -13788,6 +13819,7 @@ Format your response as a structured JSON with the following fields:
           completedCourses,
           currentGoals,
         },
+        assessmentResults,
       };
 
     } catch (error) {

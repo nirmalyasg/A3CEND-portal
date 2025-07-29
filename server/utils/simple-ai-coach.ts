@@ -27,6 +27,11 @@ interface CoacheeProgressData {
     completedCourses: string[];
     currentGoals: string[];
   };
+  assessmentResults?: Array<{
+    strengths: string[];
+    developmentAreas: string[];
+    reportData?: any;
+  }>;
 }
 
 interface LearnerProgressData {
@@ -357,17 +362,83 @@ export async function generateContextualNudges(progressData: CoacheeProgressData
       }
     }
 
-    // Generate goal-specific nudges based on actual development goals
-    if (progressData.learningJourney && progressData.learningJourney.currentGoals && progressData.learningJourney.currentGoals.length > 0) {
-      const activeGoals = progressData.learningJourney.currentGoals.slice(0, 2); // Focus on top 2 goals
+    // Generate nudges based on assessment strengths and development areas
+    if (progressData.assessmentResults && progressData.assessmentResults.length > 0) {
+      const latestAssessment = progressData.assessmentResults[0];
+      
+      // Create nudges for development areas (areas that need improvement)
+      if (latestAssessment.developmentAreas && latestAssessment.developmentAreas.length > 0) {
+        latestAssessment.developmentAreas.slice(0, 2).forEach(area => {
+          const lowerArea = area.toLowerCase();
+          
+          if (lowerArea.includes('decision') || lowerArea.includes('judgment')) {
+            nudges.push({
+              type: 'action' as const,
+              title: 'Strengthen Decision Making',
+              content: `Focus on improving "${area}". For your next decision today, use a structured approach: gather facts, consider alternatives, assess risks, and document your reasoning.`,
+              priority: 'high' as const,
+              dueInDays: 1,
+            });
+          } else if (lowerArea.includes('communication') || lowerArea.includes('listening')) {
+            nudges.push({
+              type: 'reflection' as const,
+              title: 'Enhance Communication Skills',
+              content: `Work on "${area}". After your next meeting, reflect: Did I speak clearly? Did I listen actively? How did others respond to my communication style?`,
+              priority: 'high' as const,
+            });
+          } else if (lowerArea.includes('leadership') || lowerArea.includes('influence')) {
+            nudges.push({
+              type: 'action' as const,
+              title: 'Build Leadership Presence',
+              content: `Develop "${area}". Look for one opportunity today to demonstrate leadership - share a vision, guide a discussion, or help resolve a conflict.`,
+              priority: 'high' as const,
+              dueInDays: 1,
+            });
+          } else if (lowerArea.includes('delegation') || lowerArea.includes('empowerment')) {
+            nudges.push({
+              type: 'action' as const,
+              title: 'Practice Delegation',
+              content: `Improve "${area}". Identify one task you can delegate today. Provide clear instructions, set expectations, and check progress without micromanaging.`,
+              priority: 'medium' as const,
+              dueInDays: 2,
+            });
+          } else {
+            // Generic development area nudge
+            nudges.push({
+              type: 'reflection' as const,
+              title: `Focus on ${area}`,
+              content: `Your assessment highlighted "${area}" as a development opportunity. Reflect on one specific action you can take today to improve in this area.`,
+              priority: 'medium' as const,
+            });
+          }
+        });
+      }
+      
+      // Create nudges to leverage strengths
+      if (latestAssessment.strengths && latestAssessment.strengths.length > 0 && nudges.length < 3) {
+        const topStrength = latestAssessment.strengths[0];
+        nudges.push({
+          type: 'motivation' as const,
+          title: 'Leverage Your Strength',
+          content: `Your assessment shows "${topStrength}" as a key strength. How can you use this strength to help tackle today's challenges or support your team?`,
+          priority: 'low' as const,
+        });
+      }
+    }
+    
+    // Supplement with goal-based nudges if we don't have enough from assessments
+    if (nudges.length < 2 && progressData.learningJourney && progressData.learningJourney.currentGoals && progressData.learningJourney.currentGoals.length > 0) {
+      const activeGoals = progressData.learningJourney.currentGoals.slice(0, 2);
       
       activeGoals.forEach(goal => {
+        if (nudges.length >= 4) return; // Limit total nudges
+        
         if (goal.toLowerCase().includes('decision')) {
           nudges.push({
             type: 'action' as const,
             title: 'Decision Quality Practice',
             content: 'For your next decision today, take 2 minutes to list pros/cons and consider long-term impact. This builds your decision-making muscle.',
-            priority: 'high' as const,
+            priority: 'medium' as const,
             dueInDays: 1,
           });
         } else if (goal.toLowerCase().includes('communication')) {
@@ -376,30 +447,6 @@ export async function generateContextualNudges(progressData: CoacheeProgressData
             title: 'Communication Effectiveness',
             content: 'After your next team interaction, reflect: Did I communicate clearly? Did I listen actively? How can I improve next time?',
             priority: 'medium' as const,
-          });
-        } else if (goal.toLowerCase().includes('innovation')) {
-          nudges.push({
-            type: 'motivation' as const,
-            title: 'Innovation Opportunity',
-            content: 'Look for one process or task today that could be improved. What creative solution could you propose?',
-            priority: 'medium' as const,
-            dueInDays: 2,
-          });
-        } else if (goal.toLowerCase().includes('business') || goal.toLowerCase().includes('insight')) {
-          nudges.push({
-            type: 'action' as const,
-            title: 'Business Insight Building',
-            content: 'Spend 10 minutes today reviewing how your work connects to business metrics. Ask yourself: How does this impact our bottom line?',
-            priority: 'high' as const,
-            dueInDays: 1,
-          });
-        } else if (goal.toLowerCase().includes('stakeholder')) {
-          nudges.push({
-            type: 'action' as const,
-            title: 'Stakeholder Connection',
-            content: 'Reach out to one key stakeholder today. Check in on their priorities and see how you can better support their goals.',
-            priority: 'medium' as const,
-            dueInDays: 1,
           });
         }
       });

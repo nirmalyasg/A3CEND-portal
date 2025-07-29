@@ -183,9 +183,24 @@ router.get('/coaching-insights', requireAuth, async (req, res) => {
 
     console.log(`Found ${assessmentResults.length} assessment results and ${focusAreas.length} focus areas for coachee ${coacheeId}`);
 
-    // Generate AI insights with comprehensive data
-    const preSessionSummary = await generateCoachingSummary(progressData);
-    const contextualNudges = await generateContextualNudges(progressData);
+    // Generate AI insights with comprehensive data including assessment results
+    const progressDataWithAssessments = {
+      ...progressData,
+      assessmentResults: progressData.assessmentResults || []
+    };
+    
+    const preSessionSummary = await generateCoachingSummary(progressDataWithAssessments);
+    const contextualNudges = await generateContextualNudges({
+      hasRecentNotes: progressData.recentNotes.length > 0,
+      recentNotesLength: progressData.recentNotes.length,
+      hasAssessmentResults: (progressData.assessmentResults?.length || 0) > 0,
+      assessmentResultsLength: progressData.assessmentResults?.length || 0,
+      hasFocusAreas: focusAreas.length > 0,
+      focusAreasLength: focusAreas.length,
+      hasLearningJourney: progressData.learningJourney.currentGoals.length > 0,
+      learningJourney: progressData.learningJourney,
+      assessmentResults: progressData.assessmentResults
+    });
 
     // Simple progress analysis based on actual data
     const progressAnalysis = {
