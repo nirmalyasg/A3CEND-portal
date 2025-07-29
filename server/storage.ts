@@ -13708,7 +13708,7 @@ Format your response as a structured JSON with the following fields:
           .where(
             and(
               eq(coachingSessions.learnerId, coacheeId),
-              sql`${coachingSessions.scheduledAt} > NOW()`
+              sql`scheduled_at > NOW()`
             )
           )
           .orderBy(coachingSessions.scheduledAt)
@@ -13769,7 +13769,7 @@ Format your response as a structured JSON with the following fields:
         .where(
           and(
             eq(developmentPlans.userId, coacheeId),
-            sql`${developmentGoals.status} IN ('in_progress', 'active')`
+            sql`status IN ('in_progress', 'active')`
           )
         );
         

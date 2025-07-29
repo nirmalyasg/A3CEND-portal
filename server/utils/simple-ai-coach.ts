@@ -240,7 +240,7 @@ export async function generateContextualNudges(progressData: CoacheeProgressData
     }
 
     // Assessment-based nudges (NEW)
-    if (progressData.assessmentResults.length > 0) {
+    if (progressData.assessmentResults && progressData.assessmentResults.length > 0) {
       const recentAssessment = progressData.assessmentResults[0];
       
       // Create nudges based on development areas from assessments
@@ -280,7 +280,7 @@ export async function generateContextualNudges(progressData: CoacheeProgressData
     }
 
     // Focus area nudges (NEW)
-    if (progressData.focusAreas.length > 0) {
+    if (progressData.focusAreas && progressData.focusAreas.length > 0) {
       const highPriorityAreas = progressData.focusAreas.filter(area => area.priority === 'high');
       
       if (highPriorityAreas.length > 0) {
@@ -307,7 +307,7 @@ export async function generateContextualNudges(progressData: CoacheeProgressData
     }
 
     // Learning journey nudges (enhanced)
-    if (progressData.learningJourney.enrolledCourses.length > 0) {
+    if (progressData.learningJourney && progressData.learningJourney.enrolledCourses && progressData.learningJourney.enrolledCourses.length > 0) {
       nudges.push({
         type: 'motivation' as const,
         title: 'Learning Progress',
@@ -317,7 +317,7 @@ export async function generateContextualNudges(progressData: CoacheeProgressData
     }
 
     // Session activity nudges (enhanced)
-    if (progressData.recentNotes.length > 0) {
+    if (progressData.recentNotes && progressData.recentNotes.length > 0) {
       const lastNoteDate = new Date(Math.max(...progressData.recentNotes.map(note => new Date(note.timestamp).getTime())));
       const daysSinceLastNote = Math.floor((new Date().getTime() - lastNoteDate.getTime()) / (1000 * 60 * 60 * 24));
       
