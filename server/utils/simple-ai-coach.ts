@@ -196,6 +196,16 @@ Keep it concise and actionable for a busy coach. Focus on real insights from the
 
 export async function generateContextualNudges(progressData: CoacheeProgressData) {
   try {
+    console.log('generateContextualNudges called with progressData:', {
+      hasRecentNotes: !!progressData.recentNotes,
+      recentNotesLength: progressData.recentNotes?.length || 0,
+      hasAssessmentResults: !!progressData.assessmentResults,
+      assessmentResultsLength: progressData.assessmentResults?.length || 0,
+      hasFocusAreas: !!progressData.focusAreas,
+      focusAreasLength: progressData.focusAreas?.length || 0,
+      hasLearningJourney: !!progressData.learningJourney
+    });
+
     const nudges = [];
 
     // Action-based nudges (existing logic)
@@ -349,9 +359,12 @@ export async function generateContextualNudges(progressData: CoacheeProgressData
 
     // Sort nudges by priority (high -> medium -> low) and return top 5
     const priorityOrder = { high: 3, medium: 2, low: 1 };
-    return nudges
+    const sortedNudges = nudges
       .sort((a, b) => priorityOrder[b.priority] - priorityOrder[a.priority])
       .slice(0, 5);
+    
+    console.log(`Generated ${sortedNudges.length} nudges:`, sortedNudges.map(n => ({type: n.type, title: n.title})));
+    return sortedNudges;
 
   } catch (error) {
     console.error('Error generating contextual nudges:', error);

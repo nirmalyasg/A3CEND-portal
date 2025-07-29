@@ -13769,7 +13769,7 @@ Format your response as a structured JSON with the following fields:
         .where(
           and(
             eq(developmentPlans.userId, coacheeId),
-            sql`status IN ('in_progress', 'active')`
+            sql`development_goals.status IN ('in_progress', 'active')`
           )
         );
         
