@@ -196,6 +196,9 @@ Keep it concise and actionable for a busy coach. Focus on real insights from the
 
 export async function generateContextualNudges(progressData: CoacheeProgressData) {
   try {
+    const nudges = [];
+
+    // Action-based nudges (existing logic)
     const overdueActions = progressData.recentNotes.filter(
       note => note.noteType === 'action' && 
       !note.actionCompleted && 
@@ -210,9 +213,6 @@ export async function generateContextualNudges(progressData: CoacheeProgressData
       new Date(note.actionDueDate) <= new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
     );
 
-    const nudges = [];
-
-    // Generate nudges based on real data patterns
     if (overdueActions.length > 0) {
       nudges.push({
         type: 'reminder' as const,
@@ -239,6 +239,74 @@ export async function generateContextualNudges(progressData: CoacheeProgressData
       });
     }
 
+    // Assessment-based nudges (NEW)
+    if (progressData.assessmentResults.length > 0) {
+      const recentAssessment = progressData.assessmentResults[0];
+      
+      // Create nudges based on development areas from assessments
+      if (recentAssessment.developmentAreas && recentAssessment.developmentAreas.length > 0) {
+        const topDevelopmentArea = recentAssessment.developmentAreas[0];
+        nudges.push({
+          type: 'action' as const,
+          title: 'Development Focus',
+          content: `Your recent assessment highlighted "${topDevelopmentArea}" as a key development area. Consider discussing specific action steps with your coach.`,
+          priority: 'high' as const,
+          dueInDays: 3,
+        });
+      }
+
+      // Motivational nudge based on strengths
+      if (recentAssessment.strengths && recentAssessment.strengths.length > 0) {
+        const topStrength = recentAssessment.strengths[0];
+        nudges.push({
+          type: 'motivation' as const,
+          title: 'Leverage Your Strength',
+          content: `Your assessment shows "${topStrength}" as a key strength. Look for opportunities to apply this strength in new challenges this week.`,
+          priority: 'medium' as const,
+          dueInDays: 7,
+        });
+      }
+
+      // Assessment completion nudge
+      const daysSinceAssessment = Math.floor((new Date().getTime() - new Date(recentAssessment.completedAt).getTime()) / (1000 * 60 * 60 * 24));
+      if (daysSinceAssessment > 90) {
+        nudges.push({
+          type: 'reflection' as const,
+          title: 'Assessment Update',
+          content: `It's been ${Math.floor(daysSinceAssessment / 30)} months since your last assessment. Consider taking a new assessment to track your progress.`,
+          priority: 'low' as const,
+        });
+      }
+    }
+
+    // Focus area nudges (NEW)
+    if (progressData.focusAreas.length > 0) {
+      const highPriorityAreas = progressData.focusAreas.filter(area => area.priority === 'high');
+      
+      if (highPriorityAreas.length > 0) {
+        const area = highPriorityAreas[0];
+        nudges.push({
+          type: 'action' as const,
+          title: 'High Priority Focus',
+          content: `"${area.title}" is marked as high priority in your development plan. Schedule dedicated time this week to work on this area.`,
+          priority: 'high' as const,
+          dueInDays: 2,
+        });
+      }
+
+      // Active focus areas encouragement
+      const activeFocusAreas = progressData.focusAreas.filter(area => area.status === 'active');
+      if (activeFocusAreas.length >= 3) {
+        nudges.push({
+          type: 'reflection' as const,
+          title: 'Focus Area Review',
+          content: `You have ${activeFocusAreas.length} active focus areas. Consider prioritizing 1-2 key areas for maximum impact this month.`,
+          priority: 'medium' as const,
+        });
+      }
+    }
+
+    // Learning journey nudges (enhanced)
     if (progressData.learningJourney.enrolledCourses.length > 0) {
       nudges.push({
         type: 'motivation' as const,
@@ -248,6 +316,7 @@ export async function generateContextualNudges(progressData: CoacheeProgressData
       });
     }
 
+    // Session activity nudges (enhanced)
     if (progressData.recentNotes.length > 0) {
       const lastNoteDate = new Date(Math.max(...progressData.recentNotes.map(note => new Date(note.timestamp).getTime())));
       const daysSinceLastNote = Math.floor((new Date().getTime() - lastNoteDate.getTime()) / (1000 * 60 * 60 * 24));
@@ -255,14 +324,34 @@ export async function generateContextualNudges(progressData: CoacheeProgressData
       if (daysSinceLastNote > 14) {
         nudges.push({
           type: 'reflection' as const,
-          title: 'Session Reflection',
+          title: 'Session Follow-up',
           content: `It's been ${daysSinceLastNote} days since your last documented progress. Consider scheduling a follow-up session to maintain momentum.`,
           priority: 'medium' as const,
         });
       }
     }
 
-    return nudges;
+    // Upcoming session preparation
+    if (progressData.upcomingSession) {
+      const sessionDate = new Date(progressData.upcomingSession.scheduledAt);
+      const daysUntilSession = Math.ceil((sessionDate.getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
+      
+      if (daysUntilSession <= 3 && daysUntilSession > 0) {
+        nudges.push({
+          type: 'reminder' as const,
+          title: 'Session Preparation',
+          content: `Your coaching session is in ${daysUntilSession} day${daysUntilSession > 1 ? 's' : ''}. Review your progress and prepare questions or topics to discuss.`,
+          priority: 'medium' as const,
+          dueInDays: daysUntilSession,
+        });
+      }
+    }
+
+    // Sort nudges by priority (high -> medium -> low) and return top 5
+    const priorityOrder = { high: 3, medium: 2, low: 1 };
+    return nudges
+      .sort((a, b) => priorityOrder[b.priority] - priorityOrder[a.priority])
+      .slice(0, 5);
 
   } catch (error) {
     console.error('Error generating contextual nudges:', error);
