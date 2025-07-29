@@ -1,150 +1,182 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Check, ArrowRight, Zap, Users, Building, Star } from "lucide-react";
+import { 
+  Check, X, Star, ArrowRight, Users, Building, 
+  Globe, Shield, Zap, BarChart3, Clock, Award
+} from "lucide-react";
 import { Link } from "react-router-dom";
 
 const PricingPage = () => {
   const plans = [
     {
-      name: "Individual Coach",
+      name: "Starter",
+      subtitle: "For New Coaches",
       price: "$49",
-      period: "per month",
-      description: "Perfect for independent coaches starting their practice",
-      badge: "Most Popular",
+      period: "/month",
+      annualPrice: "$39",
+      description: "Perfect for coaches just starting their practice",
+      popular: false,
       features: [
-        "Up to 50 active clients",
-        "Unlimited coaching sessions",
-        "Session notes and tracking",
-        "Basic assessments",
-        "Client portal access",
-        "Calendar integration",
-        "Email support",
+        "Up to 25 active clients",
+        "Basic scheduling & calendar sync",
+        "Session notes & progress tracking",
+        "Client communication tools",
+        "Basic reporting & analytics",
+        "Payment processing (3% fee)",
         "Mobile app access",
-        "Basic reporting",
-        "Payment processing (2.9% + 30¢)"
+        "Email support"
       ],
-      limitations: [],
+      limitations: [
+        "Limited to 2 assessment types",
+        "Basic customization options",
+        "Standard email templates"
+      ],
       cta: "Start Free Trial",
-      highlighted: true
+      ideal: "Solo coaches building their practice"
     },
     {
-      name: "Professional Coach",
-      price: "$99",
-      period: "per month",
-      description: "For established coaches who need advanced features",
-      badge: "Best Value",
+      name: "Professional",
+      subtitle: "For Growing Practices",
+      price: "$149",
+      period: "/month",
+      annualPrice: "$119",
+      description: "Advanced features for established coaching practices",
+      popular: true,
       features: [
-        "Up to 150 active clients",
-        "Unlimited coaching sessions",
-        "Advanced session templates",
-        "360° assessments",
-        "AI-powered insights",
-        "Advanced analytics",
-        "Custom branding",
-        "Priority support",
-        "Team collaboration",
-        "Payment processing (2.9% + 30¢)",
-        "API access",
-        "Custom integrations"
-      ],
-      limitations: [],
-      cta: "Start Free Trial",
-      highlighted: false
-    },
-    {
-      name: "Coaching Company",
-      price: "$199",
-      period: "per month",
-      description: "For coaching organizations and teams",
-      badge: "Team Solution",
-      features: [
-        "Unlimited clients",
-        "Up to 10 coaches",
-        "Team management dashboard",
-        "Advanced reporting",
-        "White-label options",
-        "Enterprise assessments",
-        "Custom workflows",
-        "Dedicated support",
-        "SLA guarantee",
-        "Payment processing (2.9% + 30¢)",
-        "Advanced API access",
+        "Up to 100 active clients",
+        "Advanced scheduling with automation",
+        "360-degree assessment suite",
+        "AI-powered coaching insights",
+        "Custom development plans",
+        "White-label client portal",
+        "Payment processing (2.5% fee)",
+        "Advanced analytics & ROI tracking",
+        "Priority phone & email support",
         "Custom integrations",
-        "Training & onboarding"
+        "Team collaboration tools"
       ],
-      limitations: [],
-      cta: "Contact Sales",
-      highlighted: false
+      limitations: [
+        "Limited coaching company features"
+      ],
+      cta: "Start Free Trial",
+      ideal: "Established coaches and small coaching teams"
     },
     {
       name: "Enterprise",
+      subtitle: "For Organizations",
       price: "Custom",
-      period: "pricing",
-      description: "For large organizations with specific requirements",
-      badge: "Custom Solution",
+      period: "",
+      annualPrice: "Contact us",
+      description: "Complete solution for coaching companies and enterprises",
+      popular: false,
       features: [
-        "Unlimited everything",
-        "Unlimited coaches",
-        "Custom implementation",
-        "Advanced security",
-        "SAML/SSO integration",
-        "Custom branding",
-        "Dedicated account manager",
-        "24/7 priority support",
-        "Custom SLA",
-        "On-premise options",
-        "Custom integrations",
-        "Training programs",
-        "Migration assistance"
+        "Unlimited clients & coaches",
+        "Full assessment library",
+        "AI-powered matching & recommendations",
+        "Custom competency frameworks",
+        "Multi-coach team management",
+        "Advanced analytics & benchmarking",
+        "White-label platform",
+        "Payment processing (2% fee)",
+        "SSO & enterprise integrations",
+        "Dedicated success manager",
+        "Custom training & onboarding",
+        "SLA with 99.9% uptime guarantee"
       ],
       limitations: [],
       cta: "Contact Sales",
-      highlighted: false
+      ideal: "Large coaching companies and enterprise organizations"
+    }
+  ];
+
+  const addOns = [
+    {
+      name: "Advanced AI Analytics",
+      price: "$29/month",
+      description: "Enhanced machine learning insights and predictive analytics for coaching optimization."
+    },
+    {
+      name: "Custom Assessment Development",
+      price: "$199/assessment",
+      description: "Professional development of custom assessment tools tailored to your specific needs."
+    },
+    {
+      name: "Coaching Certification Program",
+      price: "$499/coach",
+      description: "Comprehensive certification program to enhance coaching skills and platform expertise."
+    },
+    {
+      name: "Implementation & Migration",
+      price: "Starting at $2,500",
+      description: "Professional setup, data migration, and team training to ensure smooth platform adoption."
+    }
+  ];
+
+  const testimonials = [
+    {
+      quote: "The ROI from A3cend has been incredible. We've reduced coaching program costs by 40% while improving outcomes.",
+      author: "Jennifer Martinez",
+      role: "VP of Talent Development",
+      company: "Global Financial Services",
+      savings: "$250K annual savings"
+    },
+    {
+      quote: "A3cend's enterprise features allowed us to scale our coaching program from 50 to 500 employees seamlessly.",
+      author: "Dr. Robert Kim",
+      role: "Chief Learning Officer", 
+      company: "Technology Corporation",
+      impact: "10x program scale"
     }
   ];
 
   const faqs = [
     {
       question: "What's included in the free trial?",
-      answer: "All plans include a 30-day free trial with full access to features. No credit card required to start."
+      answer: "All plans include a full 30-day free trial with access to all features. No credit card required to start."
     },
     {
-      question: "Can I change plans anytime?",
+      question: "Can I switch plans anytime?",
       answer: "Yes, you can upgrade or downgrade your plan at any time. Changes take effect at your next billing cycle."
     },
     {
       question: "What payment methods do you accept?",
-      answer: "We accept all major credit cards through Stripe. Enterprise plans can also pay via wire transfer or ACH."
+      answer: "We accept all major credit cards, PayPal, and can arrange invoicing for enterprise customers."
     },
     {
       question: "Is there a setup fee?",
-      answer: "No setup fees for Individual and Professional plans. Coaching Company and Enterprise plans include complimentary setup and onboarding."
+      answer: "No setup fees for Starter and Professional plans. Enterprise plans may include implementation services."
     },
     {
-      question: "Do you offer discounts for annual billing?",
-      answer: "Yes! Save 20% when you pay annually. The discount is automatically applied at checkout."
+      question: "How does data migration work?",
+      answer: "We provide free data migration assistance for Professional and Enterprise plans to ensure smooth transition."
     },
     {
-      question: "What happens to my data if I cancel?",
-      answer: "You can export all your data at any time. After cancellation, we retain your data for 90 days before permanent deletion."
+      question: "What kind of support do you offer?",
+      answer: "All plans include comprehensive support. Enterprise customers get dedicated success managers and priority support."
     }
   ];
 
-  const testimonials = [
+  const benefits = [
     {
-      name: "Sarah Johnson",
-      role: "Executive Coach",
-      company: "Leadership Solutions",
-      quote: "A3cend has paid for itself many times over. I've increased my client capacity by 40% while spending less time on admin.",
-      plan: "Professional Coach"
+      icon: <Users className="h-8 w-8 text-[#04aac4]" />,
+      title: "Proven Impact",
+      description: "85% of coaches report improved client outcomes within 90 days"
     },
     {
-      name: "Michael Chen",
-      role: "Coaching Director",
-      company: "TechCorp Inc.",
-      quote: "The ROI is incredible. We track everything now and can prove the impact of our coaching programs to leadership.",
-      plan: "Enterprise"
+      icon: <BarChart3 className="h-8 w-8 text-[#fa6793]" />,
+      title: "Measurable ROI",
+      description: "Average 320% ROI through improved coaching efficiency and client retention"
+    },
+    {
+      icon: <Clock className="h-8 w-8 text-[#04aac4]" />,
+      title: "Time Savings",
+      description: "Coaches save 8+ hours per week on administrative tasks and session preparation"
+    },
+    {
+      icon: <Award className="h-8 w-8 text-[#fa6793]" />,
+      title: "Client Satisfaction", 
+      description: "97% client satisfaction rate among coaches using A3cend platform"
     }
   ];
 
@@ -161,7 +193,7 @@ const PricingPage = () => {
               <div className="hidden md:block">
                 <div className="ml-10 flex items-baseline space-x-4">
                   <Link to="/public/features" className="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">Features</Link>
-                  <Link to="/public/pricing" className="text-blue-600 px-3 py-2 rounded-md text-sm font-medium">Pricing</Link>
+                  <Link to="/public/pricing" className="text-[#04aac4] px-3 py-2 rounded-md text-sm font-medium">Pricing</Link>
                   <Link to="/public/about" className="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">About</Link>
                   <Link to="/public/contact" className="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">Contact</Link>
                 </div>
@@ -172,7 +204,7 @@ const PricingPage = () => {
                 <Button variant="ghost">Sign In</Button>
               </Link>
               <Link to="/auth">
-                <Button>Get Started</Button>
+                <Button className="bg-[#04aac4] hover:bg-[#036a79]">Get Started</Button>
               </Link>
             </div>
           </div>
@@ -183,88 +215,113 @@ const PricingPage = () => {
       <section className="py-20 px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto text-center">
           <Badge variant="secondary" className="mb-4">
-            Simple, Transparent Pricing
+            Transparent, Value-Driven Pricing
           </Badge>
           <h1 className="text-4xl sm:text-5xl font-bold text-gray-900 mb-6">
-            Choose the Perfect Plan for
-            <span className="text-blue-600"> Your Coaching Business</span>
+            Invest in Your
+            <span className="text-[#04aac4]"> Coaching Excellence</span>
           </h1>
           <p className="text-xl text-gray-600 mb-8">
-            Start with a 30-day free trial. No credit card required. 
-            Cancel anytime with no hidden fees.
+            Choose the plan that fits your coaching practice. From solo coaches starting their journey 
+            to enterprise organizations transforming their workforce - we have solutions that deliver 
+            measurable results and exceptional ROI.
           </p>
-          <div className="flex items-center justify-center space-x-8 text-sm text-gray-500">
-            <div className="flex items-center space-x-2">
-              <Check className="h-4 w-4 text-green-500" />
-              <span>30-day free trial</span>
+          <div className="flex justify-center mb-8">
+            <div className="bg-gray-100 p-1 rounded-lg">
+              <div className="flex">
+                <button className="px-6 py-3 rounded-md bg-white shadow-sm text-gray-900 font-medium transition-all">
+                  Monthly
+                </button>
+                <button className="px-6 py-3 rounded-md text-gray-600 hover:text-gray-900 transition-all">
+                  Annual (Save 25%)
+                </button>
+              </div>
             </div>
-            <div className="flex items-center space-x-2">
-              <Check className="h-4 w-4 text-green-500" />
-              <span>No setup fees</span>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Check className="h-4 w-4 text-green-500" />
-              <span>Cancel anytime</span>
-            </div>
+          </div>
+          <p className="text-sm text-gray-500">
+            All plans include 30-day free trial • No setup fees • Cancel anytime
+          </p>
+        </div>
+      </section>
+
+      {/* Benefits Section */}
+      <section className="py-16 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12">
+            <h2 className="text-2xl font-bold text-gray-900 mb-4">
+              Why Coaches Choose A3cend
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+            {benefits.map((benefit, index) => (
+              <div key={index} className="text-center">
+                <div className="flex justify-center mb-4">
+                  {benefit.icon}
+                </div>
+                <h3 className="font-semibold text-gray-900 mb-2">{benefit.title}</h3>
+                <p className="text-sm text-gray-600">{benefit.description}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
       {/* Pricing Plans */}
-      <section className="pb-20">
+      <section className="py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {plans.map((plan, index) => (
-              <Card 
-                key={index} 
-                className={`h-full relative ${plan.highlighted ? 'ring-2 ring-blue-500 shadow-xl scale-105' : 'shadow-lg'}`}
-              >
-                {plan.badge && (
-                  <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
-                    <Badge className={plan.highlighted ? 'bg-blue-600' : 'bg-gray-600'}>
-                      {plan.badge}
-                    </Badge>
+              <Card key={index} className={`relative h-full ${plan.popular ? 'ring-2 ring-[#04aac4] shadow-lg' : ''}`}>
+                {plan.popular && (
+                  <div className="absolute -top-4 left-1/2 transform -translate-x-1/2">
+                    <Badge className="bg-[#04aac4] text-white">Most Popular</Badge>
                   </div>
                 )}
-                <CardHeader className="text-center pb-6">
-                  <CardTitle className="text-xl font-bold">{plan.name}</CardTitle>
+                <CardHeader className="text-center pb-8">
+                  <CardTitle className="text-2xl">{plan.name}</CardTitle>
+                  <CardDescription className="text-gray-600">{plan.subtitle}</CardDescription>
                   <div className="mt-4">
-                    <span className="text-4xl font-bold text-gray-900">{plan.price}</span>
-                    {plan.period && <span className="text-gray-500">/{plan.period}</span>}
-                  </div>
-                  <CardDescription className="mt-2">{plan.description}</CardDescription>
-                </CardHeader>
-                <CardContent className="flex-1">
-                  <ul className="space-y-3 mb-6">
-                    {plan.features.map((feature, featureIndex) => (
-                      <li key={featureIndex} className="flex items-start space-x-2">
-                        <Check className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
-                        <span className="text-sm text-gray-700">{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="mt-auto">
-                    {plan.cta === "Contact Sales" ? (
-                      <Link to="/public/contact">
-                        <Button 
-                          className="w-full" 
-                          variant={plan.highlighted ? "default" : "outline"}
-                        >
-                          {plan.cta}
-                        </Button>
-                      </Link>
-                    ) : (
-                      <Link to="/auth">
-                        <Button 
-                          className="w-full" 
-                          variant={plan.highlighted ? "default" : "outline"}
-                        >
-                          {plan.cta}
-                          <ArrowRight className="ml-2 h-4 w-4" />
-                        </Button>
-                      </Link>
+                    <div className="flex items-baseline justify-center">
+                      <span className="text-4xl font-bold text-gray-900">{plan.price}</span>
+                      <span className="text-gray-600 ml-1">{plan.period}</span>
+                    </div>
+                    {plan.annualPrice !== plan.price && (
+                      <div className="text-sm text-gray-500 mt-1">
+                        {plan.annualPrice}/month billed annually
+                      </div>
                     )}
                   </div>
+                  <p className="text-sm text-gray-600 mt-4">{plan.description}</p>
+                </CardHeader>
+                <CardContent className="flex-1 flex flex-col">
+                  <div className="flex-1">
+                    <ul className="space-y-3 mb-6">
+                      {plan.features.map((feature, idx) => (
+                        <li key={idx} className="flex items-start space-x-3">
+                          <Check className="h-5 w-5 text-green-500 mt-0.5 flex-shrink-0" />
+                          <span className="text-sm text-gray-600">{feature}</span>
+                        </li>
+                      ))}
+                      {plan.limitations.map((limitation, idx) => (
+                        <li key={idx} className="flex items-start space-x-3">
+                          <X className="h-5 w-5 text-gray-400 mt-0.5 flex-shrink-0" />
+                          <span className="text-sm text-gray-400">{limitation}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="text-xs text-gray-500 mb-6 p-3 bg-gray-50 rounded">
+                      <strong>Ideal for:</strong> {plan.ideal}
+                    </div>
+                  </div>
+                  <Link to="/auth" className="w-full">
+                    <Button 
+                      className={`w-full ${plan.popular ? 'bg-[#04aac4] hover:bg-[#036a79]' : ''}`}
+                      variant={plan.popular ? 'default' : 'outline'}
+                    >
+                      {plan.cta}
+                      {plan.cta !== "Contact Sales" && <ArrowRight className="ml-2 h-4 w-4" />}
+                    </Button>
+                  </Link>
                 </CardContent>
               </Card>
             ))}
@@ -272,150 +329,122 @@ const PricingPage = () => {
         </div>
       </section>
 
-      {/* Annual Discount Banner */}
-      <section className="py-12 bg-blue-600">
-        <div className="max-w-4xl mx-auto text-center px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-center space-x-2 mb-4">
-            <Zap className="h-6 w-6 text-yellow-300" />
-            <h2 className="text-2xl font-bold text-white">Save 20% with Annual Billing</h2>
-            <Zap className="h-6 w-6 text-yellow-300" />
+      {/* Add-ons Section */}
+      <section className="py-20 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl font-bold text-gray-900 mb-4">
+              Enhance Your Plan
+            </h2>
+            <p className="text-lg text-gray-600">
+              Additional services to maximize your coaching platform investment
+            </p>
           </div>
-          <p className="text-blue-100 mb-6">
-            Choose annual billing and save 20% on any plan. Plus get priority support and exclusive features.
-          </p>
-          <Link to="/auth">
-            <Button size="lg" variant="secondary">
-              Start Annual Trial
-              <ArrowRight className="ml-2 h-5 w-5" />
-            </Button>
-          </Link>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {addOns.map((addon, index) => (
+              <Card key={index} className="h-full">
+                <CardContent className="p-6">
+                  <div className="flex justify-between items-start mb-3">
+                    <h3 className="font-semibold text-lg">{addon.name}</h3>
+                    <span className="text-[#04aac4] font-semibold">{addon.price}</span>
+                  </div>
+                  <p className="text-gray-600 text-sm">{addon.description}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* Customer Testimonials */}
-      <section className="py-20 bg-white">
+      {/* Customer Success Stories */}
+      <section className="py-20 bg-gradient-to-r from-[#04aac4] to-[#036a79]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              What Our Customers Say About Pricing
+          <div className="text-center mb-12">
+            <h2 className="text-3xl font-bold text-white mb-4">
+              Real Results from Real Customers
             </h2>
-            <p className="text-lg text-gray-600">
-              See how A3cend delivers value that far exceeds the investment
+            <p className="text-xl text-blue-100">
+              See how A3cend delivers measurable ROI for coaching organizations
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             {testimonials.map((testimonial, index) => (
-              <Card key={index} className="h-full">
+              <Card key={index} className="bg-white/10 border-white/20">
                 <CardContent className="p-6">
-                  <div className="flex items-center mb-4">
+                  <div className="flex items-center space-x-1 mb-4">
                     {[...Array(5)].map((_, i) => (
-                      <Star key={i} className="h-5 w-5 fill-yellow-400 text-yellow-400" />
+                      <Star key={i} className="h-4 w-4 fill-yellow-400 text-yellow-400" />
                     ))}
-                    <Badge variant="outline" className="ml-3">{testimonial.plan}</Badge>
                   </div>
-                  <p className="text-gray-600 mb-4 italic">
+                  <blockquote className="text-white mb-6">
                     "{testimonial.quote}"
-                  </p>
-                  <div>
-                    <div className="font-semibold text-gray-900">{testimonial.name}</div>
-                    <div className="text-sm text-gray-500">{testimonial.role}</div>
-                    <div className="text-sm text-gray-500">{testimonial.company}</div>
+                  </blockquote>
+                  <div className="flex justify-between items-end">
+                    <div>
+                      <div className="font-semibold text-white">{testimonial.author}</div>
+                      <div className="text-sm text-blue-100">{testimonial.role}</div>
+                      <div className="text-sm text-blue-100">{testimonial.company}</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-lg font-bold text-yellow-400">
+                        {testimonial.savings || testimonial.impact}
+                      </div>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Feature Comparison */}
-      <section className="py-20 bg-gray-50">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              Compare Plans & Features
-            </h2>
-            <p className="text-lg text-gray-600">
-              All plans include core coaching features. See what makes each plan unique.
-            </p>
-          </div>
-          <div className="bg-white rounded-lg shadow overflow-hidden">
-            <div className="grid grid-cols-5 gap-4 p-6 border-b border-gray-200 bg-gray-50">
-              <div className="font-semibold text-gray-900">Features</div>
-              <div className="text-center font-semibold text-gray-900">Individual</div>
-              <div className="text-center font-semibold text-gray-900">Professional</div>
-              <div className="text-center font-semibold text-gray-900">Company</div>
-              <div className="text-center font-semibold text-gray-900">Enterprise</div>
-            </div>
-            {[
-              ["Active Clients", "50", "150", "Unlimited", "Unlimited"],
-              ["Team Coaches", "1", "1", "10", "Unlimited"],
-              ["360° Assessments", "Basic", "Advanced", "Enterprise", "Custom"],
-              ["AI Insights", "❌", "✅", "✅", "✅"],
-              ["Custom Branding", "❌", "✅", "✅", "✅"],
-              ["White Label", "❌", "❌", "✅", "✅"],
-              ["API Access", "❌", "✅", "✅", "✅"],
-              ["Dedicated Support", "❌", "❌", "✅", "✅"],
-              ["SLA Guarantee", "❌", "❌", "✅", "✅"],
-              ["Custom Integrations", "❌", "❌", "✅", "✅"]
-            ].map((row, index) => (
-              <div key={index} className="grid grid-cols-5 gap-4 p-4 border-b border-gray-100">
-                <div className="font-medium text-gray-900">{row[0]}</div>
-                <div className="text-center text-gray-600">{row[1]}</div>
-                <div className="text-center text-gray-600">{row[2]}</div>
-                <div className="text-center text-gray-600">{row[3]}</div>
-                <div className="text-center text-gray-600">{row[4]}</div>
-              </div>
             ))}
           </div>
         </div>
       </section>
 
       {/* FAQ Section */}
-      <section className="py-20">
+      <section className="py-20 bg-gray-50">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
+          <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
               Frequently Asked Questions
             </h2>
-            <p className="text-lg text-gray-600">
-              Everything you need to know about A3cend pricing
-            </p>
           </div>
-          <div className="space-y-8">
+          <div className="space-y-6">
             {faqs.map((faq, index) => (
-              <div key={index} className="bg-white rounded-lg p-6 shadow-sm">
-                <h3 className="text-lg font-semibold text-gray-900 mb-3">{faq.question}</h3>
-                <p className="text-gray-600">{faq.answer}</p>
-              </div>
+              <Card key={index}>
+                <CardContent className="p-6">
+                  <h3 className="font-semibold text-lg mb-2">{faq.question}</h3>
+                  <p className="text-gray-600">{faq.answer}</p>
+                </CardContent>
+              </Card>
             ))}
           </div>
         </div>
       </section>
 
       {/* Final CTA */}
-      <section className="py-20 bg-blue-600">
+      <section className="py-20 bg-[#04aac4]">
         <div className="max-w-4xl mx-auto text-center px-4 sm:px-6 lg:px-8">
           <h2 className="text-3xl font-bold text-white mb-4">
-            Ready to Start Your Coaching Journey?
+            Ready to Transform Your Coaching Practice?
           </h2>
           <p className="text-xl text-blue-100 mb-8">
-            Join thousands of coaches who trust A3cend to grow their business.
-            Start your free trial today.
+            Join thousands of coaches who trust A3cend to deliver exceptional results. 
+            Start your free trial today and experience the difference.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link to="/auth">
-              <Button size="lg" variant="secondary">
-                Start Free Trial
+              <Button size="lg" variant="secondary" className="bg-white text-[#04aac4] hover:bg-gray-100">
+                Start 30-Day Free Trial
                 <ArrowRight className="ml-2 h-5 w-5" />
               </Button>
             </Link>
             <Link to="/public/contact">
-              <Button size="lg" variant="outline" className="text-white border-white hover:bg-white hover:text-blue-600">
-                Contact Sales
+              <Button size="lg" variant="outline" className="text-white border-white hover:bg-white hover:text-[#04aac4]">
+                Schedule Personal Demo
               </Button>
             </Link>
           </div>
+          <p className="text-sm text-blue-100 mt-4">
+            No credit card required • Full feature access • Cancel anytime
+          </p>
         </div>
       </section>
 
@@ -426,7 +455,7 @@ const PricingPage = () => {
             <div>
               <h3 className="text-lg font-semibold mb-4">A3cend</h3>
               <p className="text-gray-400">
-                The complete coaching platform for professional coaches and organizations.
+                Transforming coaching through intelligent technology and proven methodologies.
               </p>
             </div>
             <div>

@@ -1,157 +1,218 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   Users, Calendar, TrendingUp, BarChart3, Shield, Zap, 
-  MessageSquare, FileText, Target, Clock, Globe, Smartphone,
-  CreditCard, Settings, Award, Brain, ArrowRight
+  Brain, Target, Lightbulb, Globe, ArrowRight, CheckCircle,
+  CreditCard, FileText, Video, MessageSquare, Settings,
+  Clock, Star, Award, Smartphone, Monitor, Database,
+  Lock, Workflow, PieChart, LineChart
 } from "lucide-react";
 import { Link } from "react-router-dom";
 
 const FeaturesPage = () => {
   const featureCategories = [
     {
+      id: "client-management",
       title: "Client Management",
-      description: "Complete tools to manage your coaching relationships",
+      description: "Complete client lifecycle management",
+      icon: <Users className="h-6 w-6 text-[#04aac4]" />,
       features: [
         {
-          icon: <Users className="h-6 w-6 text-blue-600" />,
-          title: "Client Profiles",
-          description: "Comprehensive client profiles with engagement history, goals, and progress tracking."
+          title: "360° Client Profiles",
+          description: "Comprehensive client profiles with detailed personal information, goals, preferences, and interaction history.",
+          icon: <Users className="h-5 w-5" />
         },
         {
-          icon: <MessageSquare className="h-6 w-6 text-green-600" />,
-          title: "Session Notes",
-          description: "Structured session notes with action items and follow-up reminders."
+          title: "Progress Tracking",
+          description: "Visual progress tracking with goal completion rates, milestone achievements, and development timelines.",
+          icon: <TrendingUp className="h-5 w-5" />
         },
         {
-          icon: <Target className="h-6 w-6 text-purple-600" />,
-          title: "Goal Tracking",
-          description: "SMART goal setting and progress monitoring with visual dashboards."
+          title: "Session History",
+          description: "Complete session documentation with notes, action items, recordings, and outcome tracking.",
+          icon: <FileText className="h-5 w-5" />
         },
         {
-          icon: <FileText className="h-6 w-6 text-orange-600" />,
-          title: "Document Management",
-          description: "Secure file sharing and document storage for coaching materials."
+          title: "Communication Hub",
+          description: "Secure messaging, document sharing, and automated reminders to keep clients engaged.",
+          icon: <MessageSquare className="h-5 w-5" />
         }
       ]
     },
     {
-      title: "Scheduling & Automation",
-      description: "Streamline your booking and administrative tasks",
+      id: "scheduling",
+      title: "Smart Scheduling",
+      description: "AI-powered scheduling and calendar management",
+      icon: <Calendar className="h-6 w-6 text-[#fa6793]" />,
       features: [
         {
-          icon: <Calendar className="h-6 w-6 text-red-600" />,
-          title: "Smart Scheduling",
-          description: "Automated booking with calendar sync, time zone detection, and availability management."
+          title: "Intelligent Calendar Sync",
+          description: "Two-way calendar integration with Google, Outlook, and Apple Calendar for seamless scheduling.",
+          icon: <Calendar className="h-5 w-5" />
         },
         {
-          icon: <Clock className="h-6 w-6 text-indigo-600" />,
-          title: "Reminders & Notifications",
-          description: "Automated email and SMS reminders for sessions and action items."
+          title: "Time Zone Intelligence",
+          description: "Automatic time zone detection and conversion for global coaching relationships.",
+          icon: <Globe className="h-5 w-5" />
         },
         {
-          icon: <Globe className="h-6 w-6 text-teal-600" />,
-          title: "Time Zone Support",
-          description: "Automatic time zone detection and conversion for global coaching."
+          title: "Availability Management",
+          description: "Flexible availability settings with buffer times, break scheduling, and recurring availability patterns.",
+          icon: <Clock className="h-5 w-5" />
         },
         {
-          icon: <Smartphone className="h-6 w-6 text-pink-600" />,
-          title: "Mobile Access",
-          description: "Full-featured mobile app for coaching on the go."
+          title: "Automated Reminders",
+          description: "Smart reminder system with email and SMS notifications for both coaches and clients.",
+          icon: <Zap className="h-5 w-5" />
         }
       ]
     },
     {
-      title: "Assessment & Analytics",
-      description: "Measure progress and demonstrate impact",
+      id: "assessments",
+      title: "Assessment Suite",
+      description: "Comprehensive assessment and evaluation tools",
+      icon: <BarChart3 className="h-6 w-6 text-[#04aac4]" />,
       features: [
         {
-          icon: <BarChart3 className="h-6 w-6 text-yellow-600" />,
-          title: "360° Assessments",
-          description: "Comprehensive multi-rater assessments with detailed competency analysis."
+          title: "360-Degree Assessments",
+          description: "Multi-rater assessments collecting feedback from peers, managers, direct reports, and self-evaluations.",
+          icon: <BarChart3 className="h-5 w-5" />
         },
         {
-          icon: <TrendingUp className="h-6 w-6 text-emerald-600" />,
-          title: "Progress Analytics",
-          description: "Visual progress tracking with charts, trends, and milestone reporting."
+          title: "Competency Frameworks",
+          description: "Pre-built competency models and custom framework creation for targeted skill development.",
+          icon: <Target className="h-5 w-5" />
         },
         {
-          icon: <Brain className="h-6 w-6 text-violet-600" />,
-          title: "AI Insights",
-          description: "AI-powered analysis of assessment results and coaching recommendations."
+          title: "AI-Powered Analysis",
+          description: "Machine learning algorithms that identify patterns, blind spots, and development opportunities.",
+          icon: <Brain className="h-5 w-5" />
         },
         {
-          icon: <Award className="h-6 w-6 text-amber-600" />,
-          title: "Competency Framework",
-          description: "Industry-standard competency models for structured development."
+          title: "Development Planning",
+          description: "Automated generation of personalized development plans based on assessment results.",
+          icon: <Workflow className="h-5 w-5" />
         }
       ]
     },
     {
+      id: "analytics",
+      title: "Analytics & Reporting",
+      description: "Comprehensive insights and performance metrics",
+      icon: <PieChart className="h-6 w-6 text-[#fa6793]" />,
+      features: [
+        {
+          title: "Coaching Impact Dashboard",
+          description: "Real-time dashboards showing client progress, engagement rates, and coaching effectiveness metrics.",
+          icon: <PieChart className="h-5 w-5" />
+        },
+        {
+          title: "ROI Measurement",
+          description: "Financial impact tracking with before/after comparisons and coaching program ROI calculations.",
+          icon: <LineChart className="h-5 w-5" />
+        },
+        {
+          title: "Custom Reports",
+          description: "Flexible reporting tools with custom metrics, white-label options, and automated report generation.",
+          icon: <FileText className="h-5 w-5" />
+        },
+        {
+          title: "Predictive Analytics",
+          description: "AI-driven insights predicting client success rates and recommending coaching interventions.",
+          icon: <Brain className="h-5 w-5" />
+        }
+      ]
+    },
+    {
+      id: "business",
       title: "Business Management",
-      description: "Run your coaching business professionally",
+      description: "Complete business operations and growth tools",
+      icon: <CreditCard className="h-6 w-6 text-[#04aac4]" />,
       features: [
         {
-          icon: <CreditCard className="h-6 w-6 text-cyan-600" />,
           title: "Payment Processing",
-          description: "Integrated Stripe and Razorpay for secure payment collection and invoicing."
+          description: "Integrated payment solutions with multiple gateways, subscription management, and automated invoicing.",
+          icon: <CreditCard className="h-5 w-5" />
         },
         {
-          icon: <Shield className="h-6 w-6 text-red-500" />,
-          title: "Security & Privacy",
-          description: "Enterprise-grade security with GDPR compliance and data encryption."
+          title: "Invoice Management",
+          description: "Professional invoice generation, payment tracking, and financial reporting for your coaching business.",
+          icon: <FileText className="h-5 w-5" />
         },
         {
-          icon: <Settings className="h-6 w-6 text-gray-600" />,
-          title: "White Label Options",
-          description: "Customize the platform with your branding and domain."
+          title: "Client Portal",
+          description: "Branded client portals with session materials, progress tracking, and direct communication tools.",
+          icon: <Monitor className="h-5 w-5" />
         },
         {
-          icon: <Zap className="h-6 w-6 text-blue-500" />,
-          title: "API Integration",
-          description: "Connect with your favorite tools via REST API and webhooks."
+          title: "Marketing Tools",
+          description: "Lead generation tools, coaching packages, and client acquisition features to grow your practice.",
+          icon: <TrendingUp className="h-5 w-5" />
+        }
+      ]
+    },
+    {
+      id: "security",
+      title: "Security & Compliance",
+      description: "Enterprise-grade security and privacy protection",
+      icon: <Shield className="h-6 w-6 text-[#fa6793]" />,
+      features: [
+        {
+          title: "Data Encryption",
+          description: "End-to-end encryption for all client data, communications, and sensitive information.",
+          icon: <Lock className="h-5 w-5" />
+        },
+        {
+          title: "GDPR Compliance",
+          description: "Full GDPR compliance with data protection controls, consent management, and audit trails.",
+          icon: <Shield className="h-5 w-5" />
+        },
+        {
+          title: "Secure Backup",
+          description: "Automated backups with multiple redundancy levels and disaster recovery protocols.",
+          icon: <Database className="h-5 w-5" />
+        },
+        {
+          title: "Access Controls",
+          description: "Role-based permissions, multi-factor authentication, and session management for maximum security.",
+          icon: <Settings className="h-5 w-5" />
         }
       ]
     }
   ];
 
-  const coreCapabilities = [
+  const platformBenefits = [
     {
-      title: "For Individual Coaches",
-      features: [
-        "Unlimited client management",
-        "Session scheduling and notes",
-        "Assessment tools and reporting",
-        "Payment processing",
-        "Client portal access",
-        "Mobile app included"
-      ],
-      highlight: "Perfect for growing your practice"
+      title: "Cross-Platform Access",
+      description: "Native apps for iOS, Android, and web with seamless synchronization across all devices.",
+      icon: <Smartphone className="h-8 w-8 text-[#04aac4]" />
     },
     {
-      title: "For Coaching Companies", 
-      features: [
-        "Multi-coach team management",
-        "Centralized client database",
-        "Advanced analytics and reporting",
-        "Custom branding options",
-        "Enterprise security",
-        "Dedicated support"
-      ],
-      highlight: "Scale your coaching organization"
+      title: "API & Integrations",
+      description: "Robust API and pre-built integrations with popular business tools and platforms.",
+      icon: <Settings className="h-8 w-8 text-[#fa6793]" />
     },
     {
-      title: "For Enterprise Organizations",
-      features: [
-        "Employee coaching programs",
-        "Leadership development tracking",
-        "ROI measurement tools",
-        "Integration with HR systems",
-        "Compliance and audit trails",
-        "Custom implementations"
-      ],
-      highlight: "Transform your workforce development"
+      title: "White-Label Options",
+      description: "Complete customization options to match your brand identity and business requirements.",
+      icon: <Award className="h-8 w-8 text-[#04aac4]" />
+    }
+  ];
+
+  const testimonials = [
+    {
+      quote: "The assessment suite has transformed how I understand my clients. The AI insights reveal patterns I would never have noticed manually.",
+      author: "Dr. Sarah Williams",
+      role: "Executive Coach",
+      rating: 5
+    },
+    {
+      quote: "A3cend's scheduling intelligence has eliminated double-bookings and time zone confusion. My clients love the seamless booking experience.",
+      author: "Michael Chen",
+      role: "Leadership Development Coach", 
+      rating: 5
     }
   ];
 
@@ -167,7 +228,7 @@ const FeaturesPage = () => {
               </Link>
               <div className="hidden md:block">
                 <div className="ml-10 flex items-baseline space-x-4">
-                  <Link to="/public/features" className="text-blue-600 px-3 py-2 rounded-md text-sm font-medium">Features</Link>
+                  <Link to="/public/features" className="text-[#04aac4] px-3 py-2 rounded-md text-sm font-medium">Features</Link>
                   <Link to="/public/pricing" className="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">Pricing</Link>
                   <Link to="/public/about" className="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">About</Link>
                   <Link to="/public/contact" className="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">Contact</Link>
@@ -179,7 +240,7 @@ const FeaturesPage = () => {
                 <Button variant="ghost">Sign In</Button>
               </Link>
               <Link to="/auth">
-                <Button>Get Started</Button>
+                <Button className="bg-[#04aac4] hover:bg-[#036a79]">Get Started</Button>
               </Link>
             </div>
           </div>
@@ -188,80 +249,101 @@ const FeaturesPage = () => {
 
       {/* Hero Section */}
       <section className="py-20 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto text-center">
+        <div className="max-w-4xl mx-auto text-center">
           <Badge variant="secondary" className="mb-4">
-            Comprehensive Feature Set
+            Complete Feature Suite
           </Badge>
           <h1 className="text-4xl sm:text-5xl font-bold text-gray-900 mb-6">
             Everything You Need to
-            <span className="text-blue-600"> Excel as a Coach</span>
+            <span className="text-[#04aac4]"> Excel in Coaching</span>
           </h1>
-          <p className="text-xl text-gray-600 mb-8 max-w-3xl mx-auto">
-            A3cend provides a complete suite of professional coaching tools designed to help you 
-            deliver exceptional results, manage your business efficiently, and scale your impact.
+          <p className="text-xl text-gray-600 mb-8">
+            From AI-powered assessments to intelligent scheduling, A3cend provides 
+            a comprehensive suite of tools designed specifically for professional coaches 
+            and coaching organizations.
           </p>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <Link to="/auth">
+              <Button size="lg" className="bg-[#04aac4] hover:bg-[#036a79]">
+                Try All Features Free
+                <ArrowRight className="ml-2 h-5 w-5" />
+              </Button>
+            </Link>
+            <Button variant="outline" size="lg" className="border-[#04aac4] text-[#04aac4] hover:bg-[#04aac4] hover:text-white">
+              Schedule Live Demo
+            </Button>
+          </div>
         </div>
       </section>
 
       {/* Feature Categories */}
-      <section className="pb-20">
+      <section className="py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {featureCategories.map((category, categoryIndex) => (
-            <div key={categoryIndex} className="mb-20">
-              <div className="text-center mb-12">
-                <h2 className="text-3xl font-bold text-gray-900 mb-4">{category.title}</h2>
-                <p className="text-lg text-gray-600 max-w-2xl mx-auto">{category.description}</p>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                {category.features.map((feature, featureIndex) => (
-                  <Card key={featureIndex} className="h-full hover:shadow-lg transition-shadow border-0 shadow-md">
-                    <CardHeader className="pb-3">
-                      <div className="flex items-center space-x-3">
-                        {feature.icon}
-                        <CardTitle className="text-lg">{feature.title}</CardTitle>
-                      </div>
-                    </CardHeader>
-                    <CardContent>
-                      <CardDescription className="text-gray-600">
-                        {feature.description}
-                      </CardDescription>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </div>
-          ))}
+          <Tabs defaultValue="client-management" className="w-full">
+            <TabsList className="grid w-full grid-cols-3 lg:grid-cols-6 mb-12">
+              {featureCategories.map((category) => (
+                <TabsTrigger key={category.id} value={category.id} className="flex flex-col items-center p-4">
+                  {category.icon}
+                  <span className="text-xs mt-1 hidden lg:block">{category.title}</span>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+
+            {featureCategories.map((category) => (
+              <TabsContent key={category.id} value={category.id}>
+                <div className="text-center mb-12">
+                  <h2 className="text-3xl font-bold text-gray-900 mb-4">{category.title}</h2>
+                  <p className="text-lg text-gray-600">{category.description}</p>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  {category.features.map((feature, index) => (
+                    <Card key={index} className="h-full hover:shadow-lg transition-shadow">
+                      <CardHeader>
+                        <div className="flex items-center space-x-3">
+                          <div className="p-2 bg-[#04aac4]/10 rounded-lg">
+                            {feature.icon}
+                          </div>
+                          <CardTitle className="text-lg">{feature.title}</CardTitle>
+                        </div>
+                      </CardHeader>
+                      <CardContent>
+                        <CardDescription className="text-gray-600">
+                          {feature.description}
+                        </CardDescription>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </TabsContent>
+            ))}
+          </Tabs>
         </div>
       </section>
 
-      {/* Core Capabilities */}
+      {/* Platform Benefits */}
       <section className="py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              Designed for Every Type of Coach
+              Built for Modern Coaching
             </h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Whether you're an individual coach, coaching company, or enterprise organization, 
-              A3cend adapts to your unique needs and scale.
+            <p className="text-lg text-gray-600">
+              A3cend adapts to your workflow, not the other way around
             </p>
           </div>
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {coreCapabilities.map((capability, index) => (
-              <Card key={index} className="h-full relative overflow-hidden">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {platformBenefits.map((benefit, index) => (
+              <Card key={index} className="text-center h-full hover:shadow-lg transition-shadow">
                 <CardHeader>
-                  <Badge className="w-fit mb-2">{capability.highlight}</Badge>
-                  <CardTitle className="text-xl">{capability.title}</CardTitle>
+                  <div className="flex justify-center mb-4">
+                    {benefit.icon}
+                  </div>
+                  <CardTitle className="text-xl">{benefit.title}</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <ul className="space-y-3">
-                    {capability.features.map((feature, featureIndex) => (
-                      <li key={featureIndex} className="flex items-center space-x-2">
-                        <div className="h-2 w-2 bg-blue-600 rounded-full"></div>
-                        <span className="text-gray-700">{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  <CardDescription className="text-gray-600">
+                    {benefit.description}
+                  </CardDescription>
                 </CardContent>
               </Card>
             ))}
@@ -269,50 +351,109 @@ const FeaturesPage = () => {
         </div>
       </section>
 
-      {/* Integration Section */}
-      <section className="py-20 bg-gray-50">
+      {/* Feature Highlights */}
+      <section className="py-20 bg-gradient-to-r from-[#04aac4] to-[#036a79]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              Seamless Integrations
+          <div className="text-center mb-12">
+            <h2 className="text-3xl font-bold text-white mb-4">
+              Why A3cend Stands Apart
             </h2>
-            <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-              Connect A3cend with the tools you already use to create a unified coaching ecosystem.
+            <p className="text-xl text-blue-100">
+              The only platform that combines AI intelligence with coaching expertise
             </p>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-            {[
-              "Google Calendar", "Outlook", "Zoom", "Microsoft Teams",
-              "Stripe", "PayPal", "Slack", "Zapier"
-            ].map((integration, index) => (
-              <div key={index} className="bg-white rounded-lg p-6 text-center shadow-sm">
-                <div className="text-lg font-medium text-gray-900">{integration}</div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div className="text-center">
+              <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Brain className="h-8 w-8 text-white" />
               </div>
+              <h3 className="text-xl font-semibold text-white mb-2">AI-Powered Insights</h3>
+              <p className="text-blue-100">
+                Machine learning algorithms analyze coaching patterns and provide 
+                personalized recommendations for both coaches and clients.
+              </p>
+            </div>
+            <div className="text-center">
+              <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Target className="h-8 w-8 text-white" />
+              </div>
+              <h3 className="text-xl font-semibold text-white mb-2">Coaching-Specific Design</h3>
+              <p className="text-blue-100">
+                Every feature is designed specifically for coaching workflows, 
+                from session documentation to outcome measurement.
+              </p>
+            </div>
+            <div className="text-center">
+              <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                <TrendingUp className="h-8 w-8 text-white" />
+              </div>
+              <h3 className="text-xl font-semibold text-white mb-2">Measurable Results</h3>
+              <p className="text-blue-100">
+                Comprehensive analytics that demonstrate coaching impact and 
+                help you continuously improve your practice.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Testimonials */}
+      <section className="py-20 bg-gray-50">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl font-bold text-gray-900 mb-4">
+              Loved by Professional Coaches
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            {testimonials.map((testimonial, index) => (
+              <Card key={index} className="h-full">
+                <CardContent className="p-6">
+                  <div className="flex items-center space-x-1 mb-4">
+                    {[...Array(testimonial.rating)].map((_, i) => (
+                      <Star key={i} className="h-4 w-4 fill-yellow-400 text-yellow-400" />
+                    ))}
+                  </div>
+                  <blockquote className="text-gray-600 mb-4">
+                    "{testimonial.quote}"
+                  </blockquote>
+                  <div>
+                    <div className="font-semibold text-gray-900">{testimonial.author}</div>
+                    <div className="text-sm text-gray-500">{testimonial.role}</div>
+                  </div>
+                </CardContent>
+              </Card>
             ))}
           </div>
         </div>
       </section>
 
       {/* CTA Section */}
-      <section className="py-20 bg-blue-600">
+      <section className="py-20 bg-[#04aac4]">
         <div className="max-w-4xl mx-auto text-center px-4 sm:px-6 lg:px-8">
           <h2 className="text-3xl font-bold text-white mb-4">
-            Ready to Experience These Features?
+            Experience All Features Risk-Free
           </h2>
           <p className="text-xl text-blue-100 mb-8">
-            Start your free trial today and see how A3cend can transform your coaching practice.
+            Start your 30-day free trial and discover how A3cend can transform 
+            your coaching practice with intelligent technology.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link to="/auth">
-              <Button size="lg" variant="secondary">
+              <Button size="lg" variant="secondary" className="bg-white text-[#04aac4] hover:bg-gray-100">
                 Start Free Trial
                 <ArrowRight className="ml-2 h-5 w-5" />
               </Button>
             </Link>
-            <Button size="lg" variant="outline" className="text-white border-white hover:bg-white hover:text-blue-600">
-              Schedule Demo
-            </Button>
+            <Link to="/public/contact">
+              <Button size="lg" variant="outline" className="text-white border-white hover:bg-white hover:text-[#04aac4]">
+                Get Personal Demo
+              </Button>
+            </Link>
           </div>
+          <p className="text-sm text-blue-100 mt-4">
+            No credit card required • Full access to all features • Cancel anytime
+          </p>
         </div>
       </section>
 
