@@ -55,6 +55,13 @@ The system follows a modern full-stack JavaScript architecture with:
 - **Progress Monitoring**: Real-time progress tracking
 - **Focus Areas**: Targeted skill development areas
 
+### AI-Powered Coaching Assistant
+- **Session Summarization**: Automatic AI-generated summaries of coaching sessions
+- **Reflective Questions**: Personalized questions to enhance learning and self-reflection
+- **Goal Nudges**: Smart reminders and motivation for development goals
+- **Weekly Snapshots**: Comprehensive weekly progress reports with AI insights
+- **Configurable Settings**: User-customizable preferences for AI interactions
+
 ## Data Flow
 
 ### User Journey

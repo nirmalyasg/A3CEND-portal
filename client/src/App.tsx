@@ -123,6 +123,7 @@ import EngagementSetupFlow from "@/pages/EngagementSetupFlow";
 import ChrysleysAssessmentStatus from "@/pages/chryselys-assessment-status";
 import Admin360AssessmentStatus from "@/pages/admin-360-assessment-status";
 import { SessionFeedback } from "@/pages/Feedback";
+import AiAssistantPage from "@/pages/ai-assistant-page";
 import DevelopmentPlanDetailsPage from "@/pages/development-plan-page-details";
 import ModernDashboardTest from "@/pages/modern-dashboard-test";
 import AdminPage from "@/pages/avatar-simulator/admin/page";
@@ -627,6 +628,14 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <AssessmentAnalysisPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/ai-assistant"
+        element={
+          <ProtectedRoute>
+            <AiAssistantPage />
           </ProtectedRoute>
         }
       />

@@ -4239,4 +4239,281 @@ export const insertAssessmentReportSchema = createInsertSchema(
 export const updateAssessmentReportSchema =
   insertAssessmentReportSchema.partial();
 
+// =====================
+// AI-Powered Coaching Assistant Tables
+// =====================
+
+// AI Session Summaries
+export const aiSessionSummaries = pgTable("ai_session_summaries", {
+  id: serial("id").primaryKey(),
+  sessionId: integer("session_id").notNull().references(() => coachingSessions.id),
+  authorId: integer("author_id").notNull().references(() => users.id),
+  summaryContent: text("summary_content").notNull(),
+  keyHighlights: text("key_highlights").array().default([]),
+  actionItems: jsonb("action_items").$type<{
+    id: string;
+    description: string;
+    assignee: string;
+    dueDate?: string;
+    priority: "low" | "medium" | "high";
+    status: "pending" | "in_progress" | "completed";
+  }[]>().default([]),
+  sentiment: text("sentiment").$type<"positive" | "neutral" | "negative">(),
+  confidence: integer("confidence").default(0), // 0-100
+  processingStatus: text("processing_status").$type<"pending" | "processing" | "completed" | "failed">().default("pending"),
+  errorMessage: text("error_message"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// AI Reflective Questions
+export const aiReflectiveQuestions = pgTable("ai_reflective_questions", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  questionText: text("question_text").notNull(),
+  questionType: text("question_type").$type<"assessment_gap" | "goal_reflection" | "skill_development" | "general">().default("general"),
+  relatedSkillId: integer("related_skill_id").references(() => skills.id),
+  relatedGoalId: integer("related_goal_id").references(() => developmentGoals.id),
+  assessmentAssignmentId: integer("assessment_assignment_id").references(() => assessmentAssignments.id),
+  context: jsonb("context").$type<{
+    assessmentGaps?: string[];
+    competencyLevel?: string;
+    goalProgress?: number;
+    recentSessions?: number[];
+  }>(),
+  isApproved: boolean("is_approved").default(false),
+  approvedBy: integer("approved_by").references(() => users.id),
+  status: text("status").$type<"draft" | "pending_approval" | "approved" | "sent" | "answered">().default("draft"),
+  sentAt: timestamp("sent_at"),
+  answeredAt: timestamp("answered_at"),
+  userResponse: text("user_response"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// AI Nudges and Reminders
+export const aiNudges = pgTable("ai_nudges", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  nudgeType: text("nudge_type").$type<"goal_reminder" | "action_item" | "motivation" | "session_prep" | "reflection">().notNull(),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  relatedGoalId: integer("related_goal_id").references(() => developmentGoals.id),
+  relatedSessionId: integer("related_session_id").references(() => coachingSessions.id),
+  priority: text("priority").$type<"low" | "medium" | "high">().default("medium"),
+  scheduledFor: timestamp("scheduled_for"),
+  deliveryMethod: text("delivery_method").$type<"dashboard" | "email" | "both">().default("dashboard"),
+  status: text("status").$type<"scheduled" | "sent" | "seen" | "dismissed" | "failed">().default("scheduled"),
+  metadata: jsonb("metadata").$type<{
+    emailSent?: boolean;
+    emailSentAt?: string;
+    seenAt?: string;
+    dismissedAt?: string;
+    retryCount?: number;
+    lastRetryAt?: string;
+  }>(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// AI Weekly Snapshots
+export const aiWeeklySnapshots = pgTable("ai_weekly_snapshots", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  weekStartDate: timestamp("week_start_date").notNull(),
+  weekEndDate: timestamp("week_end_date").notNull(),
+  snapshotData: jsonb("snapshot_data").$type<{
+    sessions: {
+      count: number;
+      totalDuration: number;
+      topics: string[];
+      completionRate: number;
+    };
+    goals: {
+      totalGoals: number;
+      activeGoals: number;
+      completedGoals: number;
+      averageProgress: number;
+    };
+    actionItems: {
+      total: number;
+      completed: number;
+      overdue: number;
+      completionRate: number;
+    };
+    engagement: {
+      score: number;
+      loginDays: number;
+      activeDays: number;
+    };
+    aiTip: string;
+    recommendations: string[];
+  }>().notNull(),
+  generationStatus: text("generation_status").$type<"pending" | "generating" | "completed" | "failed">().default("pending"),
+  isShared: boolean("is_shared").default(false),
+  sharedWith: integer("shared_with").array().default([]), // User IDs who can view this snapshot
+  errorMessage: text("error_message"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// AI Assistant Settings per user
+export const aiAssistantSettings = pgTable("ai_assistant_settings", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id).unique(),
+  isEnabled: boolean("is_enabled").default(true),
+  nudgePreferences: jsonb("nudge_preferences").$type<{
+    goalReminders: boolean;
+    actionItemReminders: boolean;
+    motivationalMessages: boolean;
+    sessionPrep: boolean;
+    reflectionPrompts: boolean;
+    frequency: "daily" | "weekly" | "bi-weekly";
+    preferredTime: string; // HH:MM format
+    timezone: string;
+  }>().default({
+    goalReminders: true,
+    actionItemReminders: true,
+    motivationalMessages: true,
+    sessionPrep: true,
+    reflectionPrompts: true,
+    frequency: "weekly",
+    preferredTime: "09:00",
+    timezone: "UTC"
+  }),
+  summaryPreferences: jsonb("summary_preferences").$type<{
+    autoGenerate: boolean;
+    includeActionItems: boolean;
+    includeSentiment: boolean;
+    emailSummary: boolean;
+    summaryStyle: "brief" | "detailed" | "bullet_points";
+  }>().default({
+    autoGenerate: true,
+    includeActionItems: true,
+    includeSentiment: true,
+    emailSummary: false,
+    summaryStyle: "detailed"
+  }),
+  questionPreferences: jsonb("question_preferences").$type<{
+    autoGenerate: boolean;
+    requireApproval: boolean;
+    frequency: "after_session" | "weekly" | "bi-weekly";
+    questionTypes: string[];
+  }>().default({
+    autoGenerate: true,
+    requireApproval: true,
+    frequency: "weekly",
+    questionTypes: ["assessment_gap", "goal_reflection", "skill_development"]
+  }),
+  snapshotPreferences: jsonb("snapshot_preferences").$type<{
+    weeklySnapshots: boolean;
+    emailSnapshots: boolean;
+    shareWithCoach: boolean;
+    includeRecommendations: boolean;
+  }>().default({
+    weeklySnapshots: true,
+    emailSnapshots: false,
+    shareWithCoach: false,
+    includeRecommendations: true
+  }),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// Relations for AI Assistant tables
+export const aiSessionSummariesRelations = relations(aiSessionSummaries, ({ one }) => ({
+  session: one(coachingSessions, {
+    fields: [aiSessionSummaries.sessionId],
+    references: [coachingSessions.id],
+  }),
+  author: one(users, {
+    fields: [aiSessionSummaries.authorId],
+    references: [users.id],
+  }),
+}));
+
+export const aiReflectiveQuestionsRelations = relations(aiReflectiveQuestions, ({ one }) => ({
+  user: one(users, {
+    fields: [aiReflectiveQuestions.userId],
+    references: [users.id],
+  }),
+  relatedSkill: one(skills, {
+    fields: [aiReflectiveQuestions.relatedSkillId],
+    references: [skills.id],
+  }),
+  relatedGoal: one(developmentGoals, {
+    fields: [aiReflectiveQuestions.relatedGoalId],
+    references: [developmentGoals.id],
+  }),
+  assessmentAssignment: one(assessmentAssignments, {
+    fields: [aiReflectiveQuestions.assessmentAssignmentId],
+    references: [assessmentAssignments.id],
+  }),
+  approvedByUser: one(users, {
+    fields: [aiReflectiveQuestions.approvedBy],
+    references: [users.id],
+  }),
+}));
+
+export const aiNudgesRelations = relations(aiNudges, ({ one }) => ({
+  user: one(users, {
+    fields: [aiNudges.userId],
+    references: [users.id],
+  }),
+  relatedGoal: one(developmentGoals, {
+    fields: [aiNudges.relatedGoalId],
+    references: [developmentGoals.id],
+  }),
+  relatedSession: one(coachingSessions, {
+    fields: [aiNudges.relatedSessionId],
+    references: [coachingSessions.id],
+  }),
+}));
+
+export const aiWeeklySnapshotsRelations = relations(aiWeeklySnapshots, ({ one }) => ({
+  user: one(users, {
+    fields: [aiWeeklySnapshots.userId],
+    references: [users.id],
+  }),
+}));
+
+export const aiAssistantSettingsRelations = relations(aiAssistantSettings, ({ one }) => ({
+  user: one(users, {
+    fields: [aiAssistantSettings.userId],
+    references: [users.id],
+  }),
+}));
+
+// Insert and update schemas for AI Assistant
+export const insertAiSessionSummarySchema = createInsertSchema(aiSessionSummaries);
+export const updateAiSessionSummarySchema = insertAiSessionSummarySchema.partial();
+
+export const insertAiReflectiveQuestionSchema = createInsertSchema(aiReflectiveQuestions);
+export const updateAiReflectiveQuestionSchema = insertAiReflectiveQuestionSchema.partial();
+
+export const insertAiNudgeSchema = createInsertSchema(aiNudges);
+export const updateAiNudgeSchema = insertAiNudgeSchema.partial();
+
+export const insertAiWeeklySnapshotSchema = createInsertSchema(aiWeeklySnapshots);
+export const updateAiWeeklySnapshotSchema = insertAiWeeklySnapshotSchema.partial();
+
+export const insertAiAssistantSettingsSchema = createInsertSchema(aiAssistantSettings);
+export const updateAiAssistantSettingsSchema = insertAiAssistantSettingsSchema.partial();
+
+// Type exports for AI Assistant
+export type AiSessionSummary = typeof aiSessionSummaries.$inferSelect;
+export type InsertAiSessionSummary = z.infer<typeof insertAiSessionSummarySchema>;
+
+export type AiReflectiveQuestion = typeof aiReflectiveQuestions.$inferSelect;
+export type InsertAiReflectiveQuestion = z.infer<typeof insertAiReflectiveQuestionSchema>;
+
+export type AiNudge = typeof aiNudges.$inferSelect;
+export type InsertAiNudge = z.infer<typeof insertAiNudgeSchema>;
+
+export type AiWeeklySnapshot = typeof aiWeeklySnapshots.$inferSelect;
+export type InsertAiWeeklySnapshot = z.infer<typeof insertAiWeeklySnapshotSchema>;
+
+export type AiAssistantSettings = typeof aiAssistantSettings.$inferSelect;
+export type InsertAiAssistantSettings = z.infer<typeof insertAiAssistantSettingsSchema>;
+
 

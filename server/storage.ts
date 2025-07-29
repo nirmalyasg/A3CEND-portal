@@ -135,6 +135,22 @@ import {
   InsertPaymentTransaction,
   InsertPaymentConfiguration,
   InsertPaymentWebhookEvent,
+  // AI Assistant imports
+  aiSessionSummaries,
+  AiSessionSummary,
+  aiReflectiveQuestions,
+  AiReflectiveQuestion,
+  aiNudges,
+  AiNudge,
+  aiWeeklySnapshots,
+  AiWeeklySnapshot,
+  aiAssistantSettings,
+  AiAssistantSettings,
+  InsertAiSessionSummary,
+  InsertAiReflectiveQuestion,
+  InsertAiNudge,
+  InsertAiWeeklySnapshot,
+  InsertAiAssistantSettings,
 } from "@shared/schema";
 import { db } from "./db";
 import { and, eq, gt, not, or, inArray, sql, desc, isNull } from "drizzle-orm";
@@ -965,6 +981,47 @@ export interface IStorage {
   getCurrencyPreference(userId: number, userType: string): Promise<CurrencyPreference | undefined>;
   updateCurrencyPreference(userId: number, userType: string, currency: string): Promise<CurrencyPreference>;
   deleteCurrencyPreference(userId: number, userType: string): Promise<void>;
+
+  // AI Assistant Management
+  createAiSessionSummary(summary: InsertAiSessionSummary): Promise<AiSessionSummary>;
+  getAiSessionSummary(id: number): Promise<AiSessionSummary | undefined>;
+  getAiSessionSummariesByUser(userId: number): Promise<AiSessionSummary[]>;
+  getAiSessionSummariesBySession(sessionId: number): Promise<AiSessionSummary[]>;
+  
+  createAiReflectiveQuestion(question: InsertAiReflectiveQuestion): Promise<AiReflectiveQuestion>;
+  getAiReflectiveQuestion(id: number): Promise<AiReflectiveQuestion | undefined>;
+  getAiReflectiveQuestionsByUser(userId: number): Promise<AiReflectiveQuestion[]>;
+  getPendingAiReflectiveQuestions(userId: number): Promise<AiReflectiveQuestion[]>;
+  markQuestionAnswered(id: number, answer: string): Promise<void>;
+  
+  createAiNudge(nudge: InsertAiNudge): Promise<AiNudge>;
+  getAiNudge(id: number): Promise<AiNudge | undefined>;
+  getAiNudgesByUser(userId: number): Promise<AiNudge[]>;
+  getActiveAiNudges(userId: number): Promise<AiNudge[]>;
+  markNudgeSeen(id: number): Promise<void>;
+  
+  createAiWeeklySnapshot(snapshot: InsertAiWeeklySnapshot): Promise<AiWeeklySnapshot>;
+  getAiWeeklySnapshot(id: number): Promise<AiWeeklySnapshot | undefined>;
+  getAiWeeklySnapshotsByUser(userId: number): Promise<AiWeeklySnapshot[]>;
+  getCurrentWeekSnapshot(userId: number): Promise<AiWeeklySnapshot | undefined>;
+  
+  createOrUpdateAiAssistantSettings(settings: InsertAiAssistantSettings): Promise<AiAssistantSettings>;
+  getAiAssistantSettings(userId: number): Promise<AiAssistantSettings | undefined>;
+  updateAiAssistantSettings(userId: number, data: Partial<AiAssistantSettings>): Promise<AiAssistantSettings>;
+  
+  // AI Dashboard Data
+  getAiDashboardData(userId: number): Promise<{
+    recentSummaries: Array<AiSessionSummary & { sessionTopic: string }>;
+    pendingQuestions: AiReflectiveQuestion[];
+    activeNudges: AiNudge[];
+    currentWeekSnapshot: AiWeeklySnapshot | null;
+    stats: {
+      totalSummaries: number;
+      pendingQuestions: number;
+      activeNudges: number;
+      hasWeeklySnapshot: boolean;
+    };
+  }>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -13139,6 +13196,373 @@ Format your response as a structured JSON with the following fields:
         );
     } catch (error) {
       console.error("Error deleting currency preference:", error);
+      throw error;
+    }
+  }
+
+  // AI Assistant Management
+  async createAiSessionSummary(summary: InsertAiSessionSummary): Promise<AiSessionSummary> {
+    try {
+      const [created] = await db.insert(aiSessionSummaries).values(summary).returning();
+      return created;
+    } catch (error) {
+      console.error("Error creating AI session summary:", error);
+      throw error;
+    }
+  }
+
+  async getAiSessionSummary(id: number): Promise<AiSessionSummary | undefined> {
+    try {
+      const [summary] = await db
+        .select()
+        .from(aiSessionSummaries)
+        .where(eq(aiSessionSummaries.id, id));
+      return summary;
+    } catch (error) {
+      console.error("Error getting AI session summary:", error);
+      throw error;
+    }
+  }
+
+  async getAiSessionSummariesByUser(userId: number): Promise<AiSessionSummary[]> {
+    try {
+      return await db
+        .select()
+        .from(aiSessionSummaries)
+        .where(eq(aiSessionSummaries.userId, userId))
+        .orderBy(desc(aiSessionSummaries.createdAt));
+    } catch (error) {
+      console.error("Error getting AI session summaries by user:", error);
+      throw error;
+    }
+  }
+
+  async getAiSessionSummariesBySession(sessionId: number): Promise<AiSessionSummary[]> {
+    try {
+      return await db
+        .select()
+        .from(aiSessionSummaries)
+        .where(eq(aiSessionSummaries.sessionId, sessionId))
+        .orderBy(desc(aiSessionSummaries.createdAt));
+    } catch (error) {
+      console.error("Error getting AI session summaries by session:", error);
+      throw error;
+    }
+  }
+
+  async createAiReflectiveQuestion(question: InsertAiReflectiveQuestion): Promise<AiReflectiveQuestion> {
+    try {
+      const [created] = await db.insert(aiReflectiveQuestions).values(question).returning();
+      return created;
+    } catch (error) {
+      console.error("Error creating AI reflective question:", error);
+      throw error;
+    }
+  }
+
+  async getAiReflectiveQuestion(id: number): Promise<AiReflectiveQuestion | undefined> {
+    try {
+      const [question] = await db
+        .select()
+        .from(aiReflectiveQuestions)
+        .where(eq(aiReflectiveQuestions.id, id));
+      return question;
+    } catch (error) {
+      console.error("Error getting AI reflective question:", error);
+      throw error;
+    }
+  }
+
+  async getAiReflectiveQuestionsByUser(userId: number): Promise<AiReflectiveQuestion[]> {
+    try {
+      return await db
+        .select()
+        .from(aiReflectiveQuestions)
+        .where(eq(aiReflectiveQuestions.userId, userId))
+        .orderBy(desc(aiReflectiveQuestions.createdAt));
+    } catch (error) {
+      console.error("Error getting AI reflective questions by user:", error);
+      throw error;
+    }
+  }
+
+  async getPendingAiReflectiveQuestions(userId: number): Promise<AiReflectiveQuestion[]> {
+    try {
+      return await db
+        .select()
+        .from(aiReflectiveQuestions)
+        .where(
+          and(
+            eq(aiReflectiveQuestions.userId, userId),
+            isNull(aiReflectiveQuestions.answeredAt)
+          )
+        )
+        .orderBy(desc(aiReflectiveQuestions.createdAt));
+    } catch (error) {
+      console.error("Error getting pending AI reflective questions:", error);
+      throw error;
+    }
+  }
+
+  async markQuestionAnswered(id: number, answer: string): Promise<void> {
+    try {
+      await db
+        .update(aiReflectiveQuestions)
+        .set({
+          userAnswer: answer,
+          answeredAt: new Date(),
+        })
+        .where(eq(aiReflectiveQuestions.id, id));
+    } catch (error) {
+      console.error("Error marking question as answered:", error);
+      throw error;
+    }
+  }
+
+  async createAiNudge(nudge: InsertAiNudge): Promise<AiNudge> {
+    try {
+      const [created] = await db.insert(aiNudges).values(nudge).returning();
+      return created;
+    } catch (error) {
+      console.error("Error creating AI nudge:", error);
+      throw error;
+    }
+  }
+
+  async getAiNudge(id: number): Promise<AiNudge | undefined> {
+    try {
+      const [nudge] = await db
+        .select()
+        .from(aiNudges)
+        .where(eq(aiNudges.id, id));
+      return nudge;
+    } catch (error) {
+      console.error("Error getting AI nudge:", error);
+      throw error;
+    }
+  }
+
+  async getAiNudgesByUser(userId: number): Promise<AiNudge[]> {
+    try {
+      return await db
+        .select()
+        .from(aiNudges)
+        .where(eq(aiNudges.userId, userId))
+        .orderBy(desc(aiNudges.createdAt));
+    } catch (error) {
+      console.error("Error getting AI nudges by user:", error);
+      throw error;
+    }
+  }
+
+  async getActiveAiNudges(userId: number): Promise<AiNudge[]> {
+    try {
+      const now = new Date();
+      return await db
+        .select()
+        .from(aiNudges)
+        .where(
+          and(
+            eq(aiNudges.userId, userId),
+            isNull(aiNudges.seenAt),
+            or(
+              isNull(aiNudges.scheduledFor),
+              sql`${aiNudges.scheduledFor} <= ${now}`
+            )
+          )
+        )
+        .orderBy(desc(aiNudges.priority), desc(aiNudges.createdAt));
+    } catch (error) {
+      console.error("Error getting active AI nudges:", error);
+      throw error;
+    }
+  }
+
+  async markNudgeSeen(id: number): Promise<void> {
+    try {
+      await db
+        .update(aiNudges)
+        .set({ seenAt: new Date() })
+        .where(eq(aiNudges.id, id));
+    } catch (error) {
+      console.error("Error marking nudge as seen:", error);
+      throw error;
+    }
+  }
+
+  async createAiWeeklySnapshot(snapshot: InsertAiWeeklySnapshot): Promise<AiWeeklySnapshot> {
+    try {
+      const [created] = await db.insert(aiWeeklySnapshots).values(snapshot).returning();
+      return created;
+    } catch (error) {
+      console.error("Error creating AI weekly snapshot:", error);
+      throw error;
+    }
+  }
+
+  async getAiWeeklySnapshot(id: number): Promise<AiWeeklySnapshot | undefined> {
+    try {
+      const [snapshot] = await db
+        .select()
+        .from(aiWeeklySnapshots)
+        .where(eq(aiWeeklySnapshots.id, id));
+      return snapshot;
+    } catch (error) {
+      console.error("Error getting AI weekly snapshot:", error);
+      throw error;
+    }
+  }
+
+  async getAiWeeklySnapshotsByUser(userId: number): Promise<AiWeeklySnapshot[]> {
+    try {
+      return await db
+        .select()
+        .from(aiWeeklySnapshots)
+        .where(eq(aiWeeklySnapshots.userId, userId))
+        .orderBy(desc(aiWeeklySnapshots.weekStartDate));
+    } catch (error) {
+      console.error("Error getting AI weekly snapshots by user:", error);
+      throw error;
+    }
+  }
+
+  async getCurrentWeekSnapshot(userId: number): Promise<AiWeeklySnapshot | undefined> {
+    try {
+      const now = new Date();
+      const startOfWeek = new Date(now);
+      startOfWeek.setDate(now.getDate() - now.getDay());
+      startOfWeek.setHours(0, 0, 0, 0);
+
+      const [snapshot] = await db
+        .select()
+        .from(aiWeeklySnapshots)
+        .where(
+          and(
+            eq(aiWeeklySnapshots.userId, userId),
+            eq(aiWeeklySnapshots.weekStartDate, startOfWeek)
+          )
+        );
+      return snapshot;
+    } catch (error) {
+      console.error("Error getting current week snapshot:", error);
+      throw error;
+    }
+  }
+
+  async createOrUpdateAiAssistantSettings(settings: InsertAiAssistantSettings): Promise<AiAssistantSettings> {
+    try {
+      // Try to get existing settings
+      const existing = await this.getAiAssistantSettings(settings.userId);
+      
+      if (existing) {
+        // Update existing settings
+        const [updated] = await db
+          .update(aiAssistantSettings)
+          .set({
+            ...settings,
+            updatedAt: new Date(),
+          })
+          .where(eq(aiAssistantSettings.userId, settings.userId))
+          .returning();
+        return updated;
+      } else {
+        // Create new settings
+        const [created] = await db.insert(aiAssistantSettings).values(settings).returning();
+        return created;
+      }
+    } catch (error) {
+      console.error("Error creating/updating AI assistant settings:", error);
+      throw error;
+    }
+  }
+
+  async getAiAssistantSettings(userId: number): Promise<AiAssistantSettings | undefined> {
+    try {
+      const [settings] = await db
+        .select()
+        .from(aiAssistantSettings)
+        .where(eq(aiAssistantSettings.userId, userId));
+      return settings;
+    } catch (error) {
+      console.error("Error getting AI assistant settings:", error);
+      throw error;
+    }
+  }
+
+  async updateAiAssistantSettings(userId: number, data: Partial<AiAssistantSettings>): Promise<AiAssistantSettings> {
+    try {
+      const [updated] = await db
+        .update(aiAssistantSettings)
+        .set({
+          ...data,
+          updatedAt: new Date(),
+        })
+        .where(eq(aiAssistantSettings.userId, userId))
+        .returning();
+      return updated;
+    } catch (error) {
+      console.error("Error updating AI assistant settings:", error);
+      throw error;
+    }
+  }
+
+  async getAiDashboardData(userId: number): Promise<{
+    recentSummaries: Array<AiSessionSummary & { sessionTopic: string }>;
+    pendingQuestions: AiReflectiveQuestion[];
+    activeNudges: AiNudge[];
+    currentWeekSnapshot: AiWeeklySnapshot | null;
+    stats: {
+      totalSummaries: number;
+      pendingQuestions: number;
+      activeNudges: number;
+      hasWeeklySnapshot: boolean;
+    };
+  }> {
+    try {
+      // Get recent summaries with session topics
+      const recentSummaries = await db
+        .select({
+          id: aiSessionSummaries.id,
+          userId: aiSessionSummaries.userId,
+          sessionId: aiSessionSummaries.sessionId,
+          summaryContent: aiSessionSummaries.summaryContent,
+          sentiment: aiSessionSummaries.sentiment,
+          createdAt: aiSessionSummaries.createdAt,
+          sessionTopic: sql<string>`COALESCE(${coachingSessions.topic}, 'Coaching Session')`,
+        })
+        .from(aiSessionSummaries)
+        .leftJoin(coachingSessions, eq(aiSessionSummaries.sessionId, coachingSessions.id))
+        .where(eq(aiSessionSummaries.userId, userId))
+        .orderBy(desc(aiSessionSummaries.createdAt))
+        .limit(5);
+
+      // Get pending questions, active nudges, and current week snapshot
+      const [pendingQuestions, activeNudges, currentWeekSnapshot] = await Promise.all([
+        this.getPendingAiReflectiveQuestions(userId),
+        this.getActiveAiNudges(userId),
+        this.getCurrentWeekSnapshot(userId),
+      ]);
+
+      // Get stats
+      const [summaryCount] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(aiSessionSummaries)
+        .where(eq(aiSessionSummaries.userId, userId));
+
+      return {
+        recentSummaries: recentSummaries as Array<AiSessionSummary & { sessionTopic: string }>,
+        pendingQuestions,
+        activeNudges,
+        currentWeekSnapshot,
+        stats: {
+          totalSummaries: summaryCount?.count || 0,
+          pendingQuestions: pendingQuestions.length,
+          activeNudges: activeNudges.length,
+          hasWeeklySnapshot: !!currentWeekSnapshot,
+        },
+      };
+    } catch (error) {
+      console.error("Error getting AI dashboard data:", error);
       throw error;
     }
   }
