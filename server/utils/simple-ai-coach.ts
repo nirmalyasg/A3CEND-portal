@@ -29,6 +29,41 @@ interface CoacheeProgressData {
   };
 }
 
+interface LearnerProgressData {
+  learnerName: string;
+  recentNotes: Array<{
+    id: number;
+    content: string;
+    noteType: string;
+    timestamp: string;
+    actionDueDate?: string;
+    actionCompleted: boolean;
+    sessionTopic?: string;
+  }>;
+  assessmentResults: Array<{
+    assessmentTitle: string;
+    completedAt: string;
+    score?: number;
+    feedback?: string;
+  }>;
+  developmentPlans: Array<{
+    title: string;
+    description: string;
+    targetDate?: string;
+    progress: number;
+    focusAreas: string[];
+  }>;
+  learningJourney: {
+    enrolledCourses: string[];
+    completedCourses: string[];
+    currentGoals: string[];
+  };
+  upcomingSession?: {
+    scheduledAt: string;
+    topic?: string;
+  };
+}
+
 export async function generateCoachingSummary(progressData: CoacheeProgressData) {
   try {
     // Prepare context for AI
@@ -231,6 +266,235 @@ export async function generateContextualNudges(progressData: CoacheeProgressData
 
   } catch (error) {
     console.error('Error generating contextual nudges:', error);
+    return [];
+  }
+}
+
+export async function generateLearnerSummary(progressData: LearnerProgressData) {
+  try {
+    // Prepare context for AI analysis of learner's comprehensive data
+    const recentSessionNotes = progressData.recentNotes
+      .filter(note => note.noteType === 'note')
+      .slice(0, 5)
+      .map(note => `- ${note.content} (${new Date(note.timestamp).toLocaleDateString()})`)
+      .join('\n');
+
+    const pendingActions = progressData.recentNotes
+      .filter(note => note.noteType === 'action_item' && !note.actionCompleted)
+      .map(note => `- ${note.content} ${note.actionDueDate ? `(Due: ${new Date(note.actionDueDate).toLocaleDateString()})` : ''}`)
+      .join('\n');
+
+    const recentAssessments = progressData.assessmentResults
+      .slice(0, 3)
+      .map(assessment => `- ${assessment.assessmentTitle}: ${assessment.score ? `Score: ${assessment.score}%` : 'Completed'} (${new Date(assessment.completedAt).toLocaleDateString()})`)
+      .join('\n');
+
+    const currentPlans = progressData.developmentPlans
+      .slice(0, 3)
+      .map(plan => `- ${plan.title}: ${plan.progress}% complete (Focus: ${plan.focusAreas.join(', ')})`)
+      .join('\n');
+
+    const learningContext = `
+Current Learning: ${progressData.learningJourney.enrolledCourses.join(', ') || 'None'}
+Completed Courses: ${progressData.learningJourney.completedCourses.join(', ') || 'None'}
+Active Goals: ${progressData.learningJourney.currentGoals.join(', ') || 'None'}
+`;
+
+    const upcomingSessionContext = progressData.upcomingSession 
+      ? `Upcoming session: ${new Date(progressData.upcomingSession.scheduledAt).toLocaleDateString()} ${progressData.upcomingSession.topic ? `(Topic: ${progressData.upcomingSession.topic})` : ''}`
+      : 'No upcoming session scheduled';
+
+    const prompt = `As an AI coaching assistant, analyze the following comprehensive development data for ${progressData.learnerName} and generate personalized insights for their growth journey.
+
+RECENT SESSION NOTES:
+${recentSessionNotes || 'No recent session notes'}
+
+PENDING ACTION ITEMS:
+${pendingActions || 'No pending actions'}
+
+RECENT ASSESSMENT RESULTS:
+${recentAssessments || 'No recent assessments'}
+
+DEVELOPMENT PLANS:
+${currentPlans || 'No active development plans'}
+
+LEARNING CONTEXT:
+${learningContext}
+
+UPCOMING SESSION:
+${upcomingSessionContext}
+
+Generate a personalized development summary with:
+1. A brief overview of their progress (2-3 sentences)
+2. Key achievements to remember (3-5 bullet points)
+3. Recommended focus areas for growth (2-4 topics)
+4. Action items to prioritize (if any)
+
+Keep the tone encouraging and actionable, focusing on their development journey.`;
+
+    const response = await openai.chat.completions.create({
+      model: 'gpt-4o-mini',
+      messages: [{ role: 'user', content: prompt }],
+      max_tokens: 800,
+      temperature: 0.7,
+    });
+
+    const content = response.choices[0]?.message?.content || '';
+    
+    // Parse the structured response
+    const lines = content.split('\n').map(line => line.trim()).filter(Boolean);
+    
+    let summary = '';
+    let keyPoints: string[] = [];
+    let suggestedFocus: string[] = [];
+    let actionItemsReview: string[] = [];
+    let currentSection = 'summary';
+
+    for (const line of lines) {
+      const trimmed = line.trim();
+      
+      // Detect section headers
+      if (trimmed.toLowerCase().includes('overview') || trimmed.toLowerCase().includes('summary')) {
+        currentSection = 'summary';
+        continue;
+      } else if (trimmed.toLowerCase().includes('achievement') || trimmed.toLowerCase().includes('key') || trimmed.toLowerCase().includes('remember')) {
+        currentSection = 'keyPoints';
+        continue;
+      } else if (trimmed.toLowerCase().includes('focus') || trimmed.toLowerCase().includes('recommend')) {
+        currentSection = 'suggestedFocus';
+        continue;
+      } else if (trimmed.toLowerCase().includes('action') || trimmed.toLowerCase().includes('prioritiz')) {
+        currentSection = 'actionItemsReview';
+        continue;
+      }
+      
+      // Extract bullet points
+      if (trimmed.startsWith('•') || trimmed.startsWith('-') || trimmed.match(/^\d+\./)) {
+        const cleanedPoint = trimmed.replace(/^[•\-\d\.]\s*/, '').trim();
+        if (currentSection === 'keyPoints') {
+          keyPoints.push(cleanedPoint);
+        } else if (currentSection === 'suggestedFocus') {
+          suggestedFocus.push(cleanedPoint);
+        } else if (currentSection === 'actionItemsReview') {
+          actionItemsReview.push(cleanedPoint);
+        }
+      } else if (trimmed && currentSection === 'summary') {
+        summary += (summary ? ' ' : '') + trimmed;
+      }
+    }
+
+    return {
+      summary: summary || `${progressData.learnerName} is making steady progress on their development journey.`,
+      keyPoints,
+      suggestedFocus,
+      actionItemsReview,
+    };
+
+  } catch (error) {
+    console.error('Error generating learner summary:', error);
+    
+    // Return fallback summary based on actual data
+    const pendingActionsCount = progressData.recentNotes.filter(
+      note => note.noteType === 'action_item' && !note.actionCompleted
+    ).length;
+    
+    return {
+      summary: `${progressData.learnerName} has ${progressData.recentNotes.length} recent notes, ${pendingActionsCount} pending actions, and ${progressData.assessmentResults.length} assessment results. ${progressData.upcomingSession ? 'Next session is scheduled.' : 'Continue your development journey!'}`,
+      keyPoints: progressData.recentNotes.slice(0, 3).map(note => note.content),
+      suggestedFocus: progressData.learningJourney.currentGoals.slice(0, 2),
+      actionItemsReview: progressData.recentNotes
+        .filter(note => note.noteType === 'action_item' && !note.actionCompleted)
+        .slice(0, 3)
+        .map(note => note.content),
+    };
+  }
+}
+
+export async function generateLearnerNudges(progressData: LearnerProgressData) {
+  try {
+    const overdueActions = progressData.recentNotes.filter(
+      note => note.noteType === 'action_item' && 
+      !note.actionCompleted && 
+      note.actionDueDate && 
+      new Date(note.actionDueDate) < new Date()
+    );
+
+    const upcomingDueActions = progressData.recentNotes.filter(
+      note => note.noteType === 'action_item' && 
+      !note.actionCompleted && 
+      note.actionDueDate && 
+      new Date(note.actionDueDate) <= new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+    );
+
+    const nudges = [];
+
+    // Generate nudges based on real learner data
+    if (overdueActions.length > 0) {
+      nudges.push({
+        type: 'reminder' as const,
+        title: 'Action Items Need Attention',
+        content: `You have ${overdueActions.length} overdue action item${overdueActions.length > 1 ? 's' : ''}. Consider reviewing your goals or breaking tasks into smaller steps.`,
+        priority: 'high' as const,
+        dueInDays: 0,
+      });
+    }
+
+    if (upcomingDueActions.length > 0) {
+      const daysUntilDue = Math.min(...upcomingDueActions.map(action => {
+        const dueDate = new Date(action.actionDueDate!);
+        const today = new Date();
+        return Math.ceil((dueDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+      }));
+
+      nudges.push({
+        type: 'reminder' as const,
+        title: 'Upcoming Goals',
+        content: `You have ${upcomingDueActions.length} goal${upcomingDueActions.length > 1 ? 's' : ''} due within the next week. Great opportunity to make progress!`,
+        priority: 'medium' as const,
+        dueInDays: daysUntilDue,
+      });
+    }
+
+    if (progressData.assessmentResults.length > 0) {
+      const recentAssessment = progressData.assessmentResults[0];
+      const daysSinceAssessment = Math.floor((new Date().getTime() - new Date(recentAssessment.completedAt).getTime()) / (1000 * 60 * 60 * 24));
+      
+      if (daysSinceAssessment > 30) {
+        nudges.push({
+          type: 'reflection' as const,
+          title: 'Assessment Follow-up',
+          content: `It's been ${daysSinceAssessment} days since your last assessment. Consider taking a skills assessment to track your progress.`,
+          priority: 'low' as const,
+        });
+      }
+    }
+
+    if (progressData.learningJourney.enrolledCourses.length > 0) {
+      nudges.push({
+        type: 'motivation' as const,
+        title: 'Learning Journey',
+        content: `You're enrolled in ${progressData.learningJourney.enrolledCourses.length} learning path${progressData.learningJourney.enrolledCourses.length > 1 ? 's' : ''}. Dedicate some time this week to continue your growth!`,
+        priority: 'low' as const,
+      });
+    }
+
+    if (progressData.developmentPlans.length > 0) {
+      const averageProgress = progressData.developmentPlans.reduce((sum, plan) => sum + plan.progress, 0) / progressData.developmentPlans.length;
+      
+      if (averageProgress < 50) {
+        nudges.push({
+          type: 'motivation' as const,
+          title: 'Development Progress',
+          content: `Your development plans are ${Math.round(averageProgress)}% complete on average. Every small step counts toward your goals!`,
+          priority: 'medium' as const,
+        });
+      }
+    }
+
+    return nudges;
+
+  } catch (error) {
+    console.error('Error generating learner nudges:', error);
     return [];
   }
 }

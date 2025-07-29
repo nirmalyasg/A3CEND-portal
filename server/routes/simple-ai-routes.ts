@@ -1,6 +1,6 @@
 import express from 'express';
 import { storage } from '../storage';
-import { generateCoachingSummary, generateContextualNudges } from '../utils/simple-ai-coach';
+import { generateCoachingSummary, generateContextualNudges, generateLearnerSummary, generateLearnerNudges } from '../utils/simple-ai-coach';
 import { requireAuth } from '../middleware/auth';
 
 const router = express.Router();
@@ -169,6 +169,147 @@ router.post('/generate-summary/:coacheeId', requireAuth, async (req, res) => {
   } catch (error) {
     console.error('Error generating fresh summary:', error);
     res.status(500).json({ success: false, message: 'Failed to generate summary' });
+  }
+});
+
+// Get comprehensive learner insights (for learners viewing their own progress)
+router.get('/learner-insights', requireAuth, async (req, res) => {
+  try {
+    const userId = req.session?.user?.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'Not authenticated' });
+    }
+
+    console.log(`[AI Service] Generating comprehensive learner insights for user ${userId}`);
+
+    // Fetch comprehensive learner data from multiple sources
+    const [sessionNotes, assessmentResults, developmentPlans, upcomingSession] = await Promise.all([
+      storage.getLearnerSessionNotesAndActions(userId),
+      storage.getLearnerAssessmentResults(userId),
+      storage.getLearnerDevelopmentPlans(userId),
+      storage.getLearnerUpcomingSession(userId)
+    ]);
+
+    // Get learning journey data (enrolled courses, etc.)
+    const enrolledCourses = await storage.getEnrolledCourses(userId);
+    const learningPaths = await storage.getUserLearningPaths(userId);
+
+    console.log(`[AI Service] Found ${sessionNotes.length} session notes, ${assessmentResults.length} assessment results, ${developmentPlans.length} development plans for user ${userId}`);
+
+    // Build comprehensive learner progress data
+    const progressData = {
+      learnerName: req.session?.user?.displayName || req.session?.user?.username || 'You',
+      recentNotes: sessionNotes,
+      assessmentResults,
+      developmentPlans,
+      learningJourney: {
+        enrolledCourses: enrolledCourses.map(course => course.title),
+        completedCourses: [], // TODO: Get completion data
+        currentGoals: developmentPlans.slice(0, 3).map(plan => plan.title),
+      },
+      upcomingSession,
+    };
+
+    // Generate AI insights if we have data
+    if (sessionNotes.length > 0 || assessmentResults.length > 0 || developmentPlans.length > 0) {
+      console.log(`[AI Service] Generating AI summary and nudges for learner with comprehensive data`);
+      
+      const [learnerSummary, learnerNudges] = await Promise.all([
+        generateLearnerSummary(progressData),
+        generateLearnerNudges(progressData)
+      ]);
+
+      // Build comprehensive analysis
+      const progressAnalysis = {
+        insights: [],
+        concerns: [],
+        recommendations: [],
+      };
+
+      // Analyze completion rates and progress
+      const completedActions = sessionNotes.filter(note => note.noteType === 'action_item' && note.actionCompleted).length;
+      const totalActions = sessionNotes.filter(note => note.noteType === 'action_item').length;
+
+      if (totalActions > 0) {
+        const completionRate = (completedActions / totalActions) * 100;
+        if (completionRate > 80) {
+          progressAnalysis.insights.push(`Excellent progress! You've completed ${Math.round(completionRate)}% of your action items.`);
+        } else if (completionRate < 50) {
+          progressAnalysis.concerns.push(`Consider reviewing your action items - completion rate is ${Math.round(completionRate)}%.`);
+        }
+      }
+
+      if (assessmentResults.length > 0) {
+        progressAnalysis.insights.push(`You've completed ${assessmentResults.length} assessment${assessmentResults.length > 1 ? 's' : ''} to track your development.`);
+      }
+
+      if (developmentPlans.length > 0) {
+        const averageProgress = developmentPlans.reduce((sum, plan) => sum + plan.progress, 0) / developmentPlans.length;
+        if (averageProgress > 70) {
+          progressAnalysis.insights.push(`Strong progress on your development goals - ${Math.round(averageProgress)}% average completion.`);
+        } else if (averageProgress < 30) {
+          progressAnalysis.recommendations.push('Consider breaking down your development goals into smaller, more manageable steps.');
+        }
+      }
+
+      if (enrolledCourses.length > 0) {
+        progressAnalysis.insights.push(`Actively learning through ${enrolledCourses.length} course${enrolledCourses.length > 1 ? 's' : ''}.`);
+      }
+
+      const insights = {
+        learner: progressData.learnerName,
+        personalSummary: learnerSummary,
+        contextualNudges: learnerNudges,
+        progressAnalysis,
+        upcomingSession: progressData.upcomingSession,
+        dataStats: {
+          sessionNotes: sessionNotes.length,
+          assessmentResults: assessmentResults.length,
+          developmentPlans: developmentPlans.length,
+          enrolledCourses: enrolledCourses.length,
+        },
+        generatedAt: new Date().toISOString(),
+      };
+
+      res.json({ success: true, insights });
+    } else {
+      // Return basic information when no coaching data exists yet
+      console.log(`[AI Service] No coaching data found for user ${userId}, returning basic info`);
+      
+      const basicInsights = {
+        learner: progressData.learnerName,
+        personalSummary: {
+          summary: "Welcome to your AI insights! Complete some coaching sessions or assessments to see personalized recommendations.",
+          keyPoints: enrolledCourses.length > 0 ? [`Enrolled in ${enrolledCourses.length} learning path${enrolledCourses.length > 1 ? 's' : ''}`] : [],
+          suggestedFocus: ["Getting started with your learning journey", "Consider scheduling a coaching session"],
+          actionItemsReview: [],
+        },
+        contextualNudges: enrolledCourses.length > 0 ? [{
+          type: 'motivation' as const,
+          title: 'Learning Journey',
+          content: `You're enrolled in ${enrolledCourses.length} learning path${enrolledCourses.length > 1 ? 's' : ''}. Great time to start exploring the content!`,
+          priority: 'low' as const,
+        }] : [],
+        progressAnalysis: {
+          insights: [],
+          concerns: [],
+          recommendations: enrolledCourses.length === 0 ? ['Start by enrolling in a learning path to begin your development journey.'] : ['Begin engaging with your enrolled courses to track progress.'],
+        },
+        upcomingSession: progressData.upcomingSession,
+        dataStats: {
+          sessionNotes: 0,
+          assessmentResults: 0,
+          developmentPlans: 0,
+          enrolledCourses: enrolledCourses.length,
+        },
+        generatedAt: new Date().toISOString(),
+      };
+
+      res.json({ success: true, insights: basicInsights });
+    }
+  } catch (error) {
+    console.error('Error generating learner insights:', error);
+    res.status(500).json({ success: false, message: 'Failed to generate insights' });
   }
 });
 

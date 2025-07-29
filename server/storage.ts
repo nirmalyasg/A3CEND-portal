@@ -13782,6 +13782,136 @@ Format your response as a structured JSON with the following fields:
       return [];
     }
   }
+
+  // Comprehensive learner data methods for AI insights
+  async getLearnerAssessmentResults(learnerId: number): Promise<Array<{
+    assessmentTitle: string;
+    completedAt: string;
+    score?: number;
+    feedback?: string;
+  }>> {
+    try {
+      const results = await db
+        .select({
+          assessmentTitle: assessments.title,
+          completedAt: assessmentAssignments.createdAt,
+          reportData: assessmentReports.reportData,
+        })
+        .from(assessmentAssignments)
+        .leftJoin(assessments, eq(assessmentAssignments.assessmentId, assessments.id))
+        .leftJoin(assessmentReports, eq(assessmentAssignments.id, assessmentReports.assignmentId))
+        .where(
+          and(
+            eq(assessmentAssignments.assignedToUserId, learnerId),
+            eq(assessmentAssignments.status, 'completed')
+          )
+        )
+        .orderBy(desc(assessmentAssignments.createdAt));
+
+      return results.map(result => ({
+        assessmentTitle: result.assessmentTitle || 'Unknown Assessment',
+        completedAt: result.completedAt.toISOString(),
+        score: undefined, // No score field in current schema
+        feedback: typeof result.reportData === 'string' ? result.reportData.substring(0, 200) : undefined,
+      }));
+
+    } catch (error) {
+      console.error('Error getting learner assessment results:', error);
+      return [];
+    }
+  }
+
+  async getLearnerDevelopmentPlans(learnerId: number): Promise<Array<{
+    title: string;
+    description: string;
+    targetDate?: string;
+    progress: number;
+    focusAreas: string[];
+  }>> {
+    try {
+      const plans = await db
+        .select()
+        .from(developmentPlans)
+        .where(eq(developmentPlans.employeeId, learnerId))
+        .orderBy(desc(developmentPlans.createdAt));
+
+      return plans.map(plan => ({
+        title: plan.goalTitle || 'Development Goal',
+        description: plan.goalDescription || '',
+        targetDate: plan.targetDate?.toISOString(),
+        progress: plan.progress || 0,
+        focusAreas: plan.focusAreas ? plan.focusAreas.split(',').map(area => area.trim()) : [],
+      }));
+
+    } catch (error) {
+      console.error('Error getting learner development plans:', error);
+      return [];
+    }
+  }
+
+  async getLearnerSessionNotesAndActions(learnerId: number): Promise<Array<{
+    id: number;
+    content: string;
+    noteType: string;
+    timestamp: string;
+    actionDueDate?: string;
+    actionCompleted: boolean;
+    sessionTopic?: string;
+  }>> {
+    try {
+      const notes = await db
+        .select()
+        .from(sessionNotes)
+        .where(eq(sessionNotes.learnerId, learnerId))
+        .orderBy(desc(sessionNotes.timestamp));
+
+      return notes.map(note => ({
+        id: note.id,
+        content: note.content,
+        noteType: note.noteType || 'note',
+        timestamp: note.timestamp.toISOString(),
+        actionDueDate: note.actionDueDate?.toISOString(),
+        actionCompleted: note.actionCompleted || false,
+        sessionTopic: note.sessionTopic,
+      }));
+
+    } catch (error) {
+      console.error('Error getting learner session notes and actions:', error);
+      return [];
+    }
+  }
+
+  async getLearnerUpcomingSession(learnerId: number): Promise<{
+    scheduledAt: string;
+    topic?: string;
+  } | undefined> {
+    try {
+      const session = await db
+        .select()
+        .from(coachingSessions)
+        .where(
+          and(
+            eq(coachingSessions.coacheeId, learnerId),
+            eq(coachingSessions.status, 'scheduled')
+          )
+        )
+        .orderBy(asc(coachingSessions.scheduledAt))
+        .limit(1);
+
+      if (session.length > 0) {
+        return {
+          scheduledAt: session[0].scheduledAt.toISOString(),
+          topic: session[0].topic,
+        };
+      }
+
+      return undefined;
+
+    } catch (error) {
+      console.error('Error getting learner upcoming session:', error);
+      return undefined;
+    }
+  }
 }
 
 export const storage = new DatabaseStorage();

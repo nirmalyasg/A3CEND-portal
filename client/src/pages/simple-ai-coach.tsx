@@ -48,6 +48,39 @@ interface CoachingInsights {
   generatedAt: string;
 }
 
+interface LearnerInsights {
+  learner: string;
+  personalSummary: {
+    summary: string;
+    keyPoints: string[];
+    suggestedFocus: string[];
+    actionItemsReview: string[];
+  };
+  contextualNudges: Array<{
+    type: 'reminder' | 'motivation' | 'reflection' | 'action';
+    title: string;
+    content: string;
+    priority: 'low' | 'medium' | 'high';
+    dueInDays?: number;
+  }>;
+  progressAnalysis: {
+    insights: string[];
+    recommendations: string[];
+    concerns: string[];
+  };
+  upcomingSession?: {
+    scheduledAt: string;
+    topic?: string;
+  };
+  dataStats: {
+    sessionNotes: number;
+    assessmentResults: number;
+    developmentPlans: number;
+    enrolledCourses: number;
+  };
+  generatedAt: string;
+}
+
 export default function SimpleAICoach() {
   const { data: user } = useQuery({ queryKey: ['/api/user'] });
   const [selectedCoacheeId, setSelectedCoacheeId] = useState<number | null>(null);
@@ -64,13 +97,15 @@ export default function SimpleAICoach() {
 
   // Get detailed insights for selected coachee (coaches) or own insights (learners)
   const targetUserId = isCoach ? selectedCoacheeId : user?.id;
+  const insightsEndpoint = isCoach ? '/api/simple-ai/coaching-insights' : '/api/simple-ai/learner-insights';
+  
   const { data: insightsData, isLoading: insightsLoading, refetch: refetchInsights } = useQuery({
-    queryKey: ['/api/simple-ai/coaching-insights', targetUserId],
-    enabled: !!targetUserId,
+    queryKey: isCoach ? ['/api/simple-ai/coaching-insights', targetUserId] : ['/api/simple-ai/learner-insights'],
+    enabled: isCoach ? !!targetUserId : !!user?.id,
   });
 
   const coacheeInsights: CoacheeInsight[] = dashboardData?.dashboard?.coacheeInsights || [];
-  const insights: CoachingInsights | undefined = insightsData?.insights;
+  const insights: CoachingInsights | LearnerInsights | undefined = insightsData?.insights;
 
   const generateFreshSummary = async (coacheeId: number) => {
     try {
@@ -235,53 +270,83 @@ export default function SimpleAICoach() {
                 </Card>
               ) : insights ? (
                 <>
-                  {/* Pre-Session Summary */}
+                  {/* Summary Card - handles both coach and learner */}
                   <Card>
                     <CardHeader className="flex flex-row items-center justify-between">
                       <div>
-                        <CardTitle>Pre-Session Summary</CardTitle>
+                        <CardTitle>
+                          {isCoach ? 'Pre-Session Summary' : 'My AI Insights'}
+                        </CardTitle>
                         <CardDescription>
-                          For {insights.coachee} | {insights.upcomingSession ? 
-                            `Next session: ${new Date(insights.upcomingSession.scheduledAt).toLocaleDateString()}` : 
-                            'No upcoming session scheduled'
-                          }
+                          {isCoach ? (
+                            `For ${(insights as CoachingInsights).coachee} | ${insights.upcomingSession ? 
+                              `Next session: ${new Date(insights.upcomingSession.scheduledAt).toLocaleDateString()}` : 
+                              'No upcoming session scheduled'
+                            }`
+                          ) : (
+                            `Personalized insights for your development journey${insights.upcomingSession ? 
+                              ` | Next session: ${new Date(insights.upcomingSession.scheduledAt).toLocaleDateString()}` : 
+                              ''
+                            }`
+                          )}
                         </CardDescription>
                       </div>
-                      <Button 
-                        size="sm" 
-                        variant="outline"
-                        onClick={() => generateFreshSummary(selectedCoacheeId)}
-                      >
-                        Refresh Summary
-                      </Button>
+                      {isCoach && (
+                        <Button 
+                          size="sm" 
+                          variant="outline"
+                          onClick={() => generateFreshSummary(selectedCoacheeId!)}
+                        >
+                          Refresh Summary
+                        </Button>
+                      )}
                     </CardHeader>
                     <CardContent className="space-y-4">
-                      <p className="text-sm">{insights.preSessionSummary.summary}</p>
+                      <p className="text-sm">
+                        {isCoach ? 
+                          (insights as CoachingInsights).preSessionSummary.summary : 
+                          (insights as LearnerInsights).personalSummary.summary
+                        }
+                      </p>
                       
-                      {insights.preSessionSummary.keyPoints.length > 0 && (
-                        <div>
-                          <h5 className="font-medium mb-2">Key Points to Review:</h5>
-                          <ul className="text-sm space-y-1">
-                            {insights.preSessionSummary.keyPoints.map((point, idx) => (
-                              <li key={idx} className="flex items-start gap-2">
-                                <span className="text-primary">•</span>
-                                <span>{point}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                      
-                      {insights.preSessionSummary.suggestedFocus.length > 0 && (
-                        <div>
-                          <h5 className="font-medium mb-2">Suggested Focus Areas:</h5>
-                          <div className="flex flex-wrap gap-2">
-                            {insights.preSessionSummary.suggestedFocus.map((focus, idx) => (
-                              <Badge key={idx} variant="secondary">{focus}</Badge>
-                            ))}
-                          </div>
-                        </div>
-                      )}
+                      {(() => {
+                        const summaryData = isCoach ? 
+                          (insights as CoachingInsights).preSessionSummary : 
+                          (insights as LearnerInsights).personalSummary;
+                        
+                        return (
+                          <>
+                            {summaryData.keyPoints.length > 0 && (
+                              <div>
+                                <h5 className="font-medium mb-2">
+                                  {isCoach ? 'Key Points to Review:' : 'Key Achievements:'}
+                                </h5>
+                                <ul className="text-sm space-y-1">
+                                  {summaryData.keyPoints.map((point, idx) => (
+                                    <li key={idx} className="flex items-start gap-2">
+                                      <span className="text-primary">•</span>
+                                      <span>{point}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                            
+                            {summaryData.suggestedFocus.length > 0 && (
+                              <div>
+                                <h5 className="font-medium mb-2">
+                                  {isCoach ? 'Suggested Focus Areas:' : 'Recommended Focus Areas:'}
+                                </h5>
+                                <div className="flex flex-wrap gap-2">
+                                  {summaryData.suggestedFocus.map((focus, idx) => (
+                                    <Badge key={idx} variant="secondary">{focus}</Badge>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </>
+                        );
+                      })()}
                     </CardContent>
                   </Card>
 
@@ -418,31 +483,36 @@ export default function SimpleAICoach() {
               </Card>
             ) : insights ? (
               <>
-                {/* Personal Summary */}
+                {/* Summary Card - reuse the same component */}
                 <Card>
                   <CardHeader className="flex flex-row items-center justify-between">
                     <div>
-                      <CardTitle>Your Development Summary</CardTitle>
+                      <CardTitle>My AI Insights</CardTitle>
                       <CardDescription>
-                        AI-generated insights based on your recent progress and activities
+                        Personalized insights for your development journey{insights.upcomingSession ? 
+                          ` | Next session: ${new Date(insights.upcomingSession.scheduledAt).toLocaleDateString()}` : 
+                          ''
+                        }
                       </CardDescription>
                     </div>
                     <Button 
                       size="sm" 
                       variant="outline"
-                      onClick={() => generateFreshSummary(user.id)}
+                      onClick={() => refetchInsights()}
                     >
                       Refresh
                     </Button>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <p className="text-sm">{insights.preSessionSummary.summary}</p>
+                    <p className="text-sm">
+                      {(insights as LearnerInsights).personalSummary.summary}
+                    </p>
                     
-                    {insights.preSessionSummary.keyPoints.length > 0 && (
+                    {(insights as LearnerInsights).personalSummary.keyPoints.length > 0 && (
                       <div>
-                        <h5 className="font-medium mb-2">Key Points to Remember:</h5>
+                        <h5 className="font-medium mb-2">Key Achievements:</h5>
                         <ul className="text-sm space-y-1">
-                          {insights.preSessionSummary.keyPoints.map((point, idx) => (
+                          {(insights as LearnerInsights).personalSummary.keyPoints.map((point, idx) => (
                             <li key={idx} className="flex items-start gap-2">
                               <span className="text-primary">•</span>
                               <span>{point}</span>
@@ -452,11 +522,11 @@ export default function SimpleAICoach() {
                       </div>
                     )}
                     
-                    {insights.preSessionSummary.suggestedFocus.length > 0 && (
+                    {(insights as LearnerInsights).personalSummary.suggestedFocus.length > 0 && (
                       <div>
                         <h5 className="font-medium mb-2">Recommended Focus Areas:</h5>
                         <div className="flex flex-wrap gap-2">
-                          {insights.preSessionSummary.suggestedFocus.map((focus, idx) => (
+                          {(insights as LearnerInsights).personalSummary.suggestedFocus.map((focus, idx) => (
                             <Badge key={idx} variant="secondary">{focus}</Badge>
                           ))}
                         </div>
