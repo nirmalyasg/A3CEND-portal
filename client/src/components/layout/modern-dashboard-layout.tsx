@@ -620,6 +620,12 @@ const getEnhancedNavigationConfig = (user: any) => {
           icon: Clock,
           description: "Set your available times"
         },
+        { 
+          to: "/simple-ai-coach", 
+          label: "AI Insights", 
+          icon: Brain,
+          description: "AI-powered coaching insights and summaries"
+        },
       ] : user?.userType === "coaching_company" ? [
         { 
           to: "/coaching-company/dashboard?tab=overview", 

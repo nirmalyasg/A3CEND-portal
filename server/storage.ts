@@ -1022,6 +1022,37 @@ export interface IStorage {
       hasWeeklySnapshot: boolean;
     };
   }>;
+
+  // Simple AI Coaching Methods
+  getCoacheeProgressData(coacheeId: number, coachId?: number | null): Promise<{
+    coacheeName: string;
+    coachName: string;
+    recentNotes: Array<{
+      id: number;
+      content: string;
+      noteType: string;
+      timestamp: string;
+      actionDueDate?: string;
+      actionAssignee?: string;
+      actionCompleted: boolean;
+      sessionTopic?: string;
+    }>;
+    upcomingSession?: {
+      scheduledAt: string;
+      topic?: string;
+    };
+    learningJourney: {
+      enrolledCourses: string[];
+      completedCourses: string[];
+      currentGoals: string[];
+    };
+  } | null>;
+  
+  getCoachAssignedCoachees(coachId: number): Promise<Array<{
+    id: number;
+    displayName: string;
+    email: string;
+  }>>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -13564,6 +13595,191 @@ Format your response as a structured JSON with the following fields:
     } catch (error) {
       console.error("Error getting AI dashboard data:", error);
       throw error;
+    }
+  }
+
+  // Simple AI Coaching Methods
+  async getCoacheeProgressData(coacheeId: number, coachId?: number | null): Promise<{
+    coacheeName: string;
+    coachName: string;
+    recentNotes: Array<{
+      id: number;
+      content: string;
+      noteType: string;
+      timestamp: string;
+      actionDueDate?: string;
+      actionAssignee?: string;
+      actionCompleted: boolean;
+      sessionTopic?: string;
+    }>;
+    upcomingSession?: {
+      scheduledAt: string;
+      topic?: string;
+    };
+    learningJourney: {
+      enrolledCourses: string[];
+      completedCourses: string[];
+      currentGoals: string[];
+    };
+  } | null> {
+    try {
+      // Get coachee user details
+      const coachee = await this.getUser(coacheeId);
+      if (!coachee) return null;
+
+      // Get coach details
+      let coachName = "Unknown Coach";
+      if (coachId) {
+        const coach = await this.getUser(coachId);
+        coachName = coach?.displayName || coach?.username || "Unknown Coach";
+      } else {
+        // Find coach from coach-learner assignments
+        const assignment = await db
+          .select({
+            coachId: coachLearnerAssignments.coachId,
+            coachDisplayName: users.displayName,
+            coachUsername: users.username,
+          })
+          .from(coachLearnerAssignments)
+          .leftJoin(users, eq(coachLearnerAssignments.coachId, users.id))
+          .where(eq(coachLearnerAssignments.learnerId, coacheeId))
+          .limit(1);
+        
+        coachName = assignment[0]?.coachDisplayName || assignment[0]?.coachUsername || "Unknown Coach";
+      }
+
+      // Get recent session notes (last 10)
+      const recentNotesQuery = await db
+        .select({
+          id: sessionNotes.id,
+          content: sessionNotes.content,
+          noteType: sessionNotes.noteType,
+          timestamp: sessionNotes.timestamp,
+          actionDueDate: sessionNotes.actionDueDate,
+          actionAssignee: sessionNotes.actionAssignee,
+          actionCompleted: sessionNotes.actionCompleted,
+          sessionTopic: coachingSessions.topic,
+        })
+        .from(sessionNotes)
+        .leftJoin(coachingSessions, eq(sessionNotes.sessionId, coachingSessions.id))
+        .where(eq(sessionNotes.learnerId, coacheeId))
+        .orderBy(desc(sessionNotes.timestamp))
+        .limit(10);
+
+      const recentNotes = recentNotesQuery.map(note => ({
+        id: note.id,
+        content: note.content,
+        noteType: note.noteType || 'note',
+        timestamp: note.timestamp?.toISOString() || new Date().toISOString(),
+        actionDueDate: note.actionDueDate?.toISOString(),
+        actionAssignee: note.actionAssignee || undefined,
+        actionCompleted: note.actionCompleted || false,
+        sessionTopic: note.sessionTopic || undefined,
+      }));
+
+      // Get upcoming session
+      const upcomingSessionQuery = await db
+        .select({
+          scheduledAt: coachingSessions.scheduledAt,
+          topic: coachingSessions.topic,
+        })
+        .from(coachingSessions)
+        .where(
+          and(
+            eq(coachingSessions.learnerId, coacheeId),
+            gt(coachingSessions.scheduledAt, new Date())
+          )
+        )
+        .orderBy(coachingSessions.scheduledAt)
+        .limit(1);
+
+      const upcomingSession = upcomingSessionQuery[0] ? {
+        scheduledAt: upcomingSessionQuery[0].scheduledAt.toISOString(),
+        topic: upcomingSessionQuery[0].topic || undefined,
+      } : undefined;
+
+      // Get learning journey data
+      const [enrolledCoursesQuery, completedCoursesQuery, currentGoalsQuery] = await Promise.all([
+        // Enrolled courses
+        db.select({
+          title: courses.title,
+        })
+        .from(courseEnrollments)
+        .leftJoin(courses, eq(courseEnrollments.courseId, courses.id))
+        .where(eq(courseEnrollments.userId, coacheeId)),
+
+        // Completed courses (assuming a completed status exists)
+        db.select({
+          title: courses.title,
+        })
+        .from(courseEnrollments)
+        .leftJoin(courses, eq(courseEnrollments.courseId, courses.id))
+        .where(
+          and(
+            eq(courseEnrollments.userId, coacheeId),
+            eq(courseEnrollments.status, 'completed')
+          )
+        ),
+
+        // Current goals
+        db.select({
+          goalTitle: developmentGoals.goalTitle,
+        })
+        .from(developmentGoals)
+        .where(
+          and(
+            eq(developmentGoals.userId, coacheeId),
+            eq(developmentGoals.status, 'active')
+          )
+        )
+      ]);
+
+      const learningJourney = {
+        enrolledCourses: enrolledCoursesQuery.map(c => c.title || '').filter(Boolean),
+        completedCourses: completedCoursesQuery.map(c => c.title || '').filter(Boolean),
+        currentGoals: currentGoalsQuery.map(g => g.goalTitle || '').filter(Boolean),
+      };
+
+      return {
+        coacheeName: coachee.displayName || coachee.username || 'Unknown Coachee',
+        coachName,
+        recentNotes,
+        upcomingSession,
+        learningJourney,
+      };
+
+    } catch (error) {
+      console.error('Error getting coachee progress data:', error);
+      return null;
+    }
+  }
+
+  async getCoachAssignedCoachees(coachId: number): Promise<Array<{
+    id: number;
+    displayName: string;
+    email: string;
+  }>> {
+    try {
+      const assignedCoachees = await db
+        .select({
+          id: users.id,
+          displayName: users.displayName,
+          username: users.username,
+          email: users.email,
+        })
+        .from(coachLearnerAssignments)
+        .leftJoin(users, eq(coachLearnerAssignments.learnerId, users.id))
+        .where(eq(coachLearnerAssignments.coachId, coachId));
+
+      return assignedCoachees.map(coachee => ({
+        id: coachee.id,
+        displayName: coachee.displayName || coachee.username || 'Unknown',
+        email: coachee.email || '',
+      }));
+
+    } catch (error) {
+      console.error('Error getting coach assigned coachees:', error);
+      return [];
     }
   }
 }
