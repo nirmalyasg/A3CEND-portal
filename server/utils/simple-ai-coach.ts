@@ -199,29 +199,34 @@ Keep it concise and actionable for a busy coach. Focus on real insights from the
   }
 }
 
-export async function generateContextualNudges(progressData: CoacheeProgressData) {
+export async function generateContextualNudges(progressData: any) {
   try {
     console.log('generateContextualNudges called with progressData:', {
-      hasRecentNotes: !!progressData.recentNotes,
-      recentNotesLength: progressData.recentNotes?.length || 0,
-      hasAssessmentResults: !!progressData.assessmentResults,
-      assessmentResultsLength: progressData.assessmentResults?.length || 0,
-      hasFocusAreas: !!progressData.focusAreas,
-      focusAreasLength: progressData.focusAreas?.length || 0,
-      hasLearningJourney: !!progressData.learningJourney
+      hasRecentNotes: progressData.hasRecentNotes || !!progressData.recentNotes,
+      recentNotesLength: progressData.recentNotesLength || progressData.recentNotes?.length || 0,
+      hasAssessmentResults: progressData.hasAssessmentResults || !!progressData.assessmentResults,
+      assessmentResultsLength: progressData.assessmentResultsLength || progressData.assessmentResults?.length || 0,
+      hasFocusAreas: progressData.hasFocusAreas || false,
+      focusAreasLength: progressData.focusAreasLength || 0,
+      hasLearningJourney: progressData.hasLearningJourney || !!progressData.learningJourney
     });
 
     const nudges = [];
 
+    // Extract notes data from different input formats
+    const recentNotes = progressData.recentNotes || [];
+    const assessmentResults = progressData.assessmentResults || [];
+    const learningJourney = progressData.learningJourney || { currentGoals: [] };
+
     // Action-based nudges (existing logic)
-    const overdueActions = progressData.recentNotes.filter(
+    const overdueActions = recentNotes.filter(
       note => note.noteType === 'action' && 
       !note.actionCompleted && 
       note.actionDueDate && 
       new Date(note.actionDueDate) < new Date()
     );
 
-    const upcomingDueActions = progressData.recentNotes.filter(
+    const upcomingDueActions = recentNotes.filter(
       note => note.noteType === 'action' && 
       !note.actionCompleted && 
       note.actionDueDate && 
@@ -363,8 +368,8 @@ export async function generateContextualNudges(progressData: CoacheeProgressData
     }
 
     // Generate nudges based on assessment strengths and development areas
-    if (progressData.assessmentResults && progressData.assessmentResults.length > 0) {
-      const latestAssessment = progressData.assessmentResults[0];
+    if (assessmentResults && assessmentResults.length > 0) {
+      const latestAssessment = assessmentResults[0];
       
       // Create nudges for development areas (areas that need improvement)
       if (latestAssessment.developmentAreas && latestAssessment.developmentAreas.length > 0) {
@@ -427,8 +432,8 @@ export async function generateContextualNudges(progressData: CoacheeProgressData
     }
     
     // Supplement with goal-based nudges if we don't have enough from assessments
-    if (nudges.length < 2 && progressData.learningJourney && progressData.learningJourney.currentGoals && progressData.learningJourney.currentGoals.length > 0) {
-      const activeGoals = progressData.learningJourney.currentGoals.slice(0, 2);
+    if (nudges.length < 2 && learningJourney && learningJourney.currentGoals && learningJourney.currentGoals.length > 0) {
+      const activeGoals = learningJourney.currentGoals.slice(0, 2);
       
       activeGoals.forEach(goal => {
         if (nudges.length >= 4) return; // Limit total nudges
