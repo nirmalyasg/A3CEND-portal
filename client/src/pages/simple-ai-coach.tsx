@@ -49,18 +49,24 @@ interface CoachingInsights {
 }
 
 export default function SimpleAICoach() {
+  const [user] = useQuery('/api/user');
   const [selectedCoacheeId, setSelectedCoacheeId] = useState<number | null>(null);
 
-  // Get coach dashboard data
+  // Check if user is a coach or learner
+  const isCoach = user?.userType === 'coach';
+  const isLearner = user?.userType === 'learner' || (!user?.userType && user?.id);
+
+  // Get coach dashboard data (coaches only)
   const { data: dashboardData, isLoading: dashboardLoading } = useQuery({
     queryKey: ['/api/simple-ai/coach-dashboard'],
-    enabled: true,
+    enabled: !!user?.id && isCoach,
   });
 
-  // Get detailed insights for selected coachee
+  // Get detailed insights for selected coachee (coaches) or own insights (learners)
+  const targetUserId = isCoach ? selectedCoacheeId : user?.id;
   const { data: insightsData, isLoading: insightsLoading, refetch: refetchInsights } = useQuery({
-    queryKey: ['/api/simple-ai/coaching-insights', selectedCoacheeId],
-    enabled: !!selectedCoacheeId,
+    queryKey: ['/api/simple-ai/coaching-insights', targetUserId],
+    enabled: !!targetUserId,
   });
 
   const coacheeInsights: CoacheeInsight[] = dashboardData?.dashboard?.coacheeInsights || [];
@@ -100,9 +106,22 @@ export default function SimpleAICoach() {
     }
   };
 
-  if (dashboardLoading) {
+  // Handle loading state for both user types
+  if ((isCoach && dashboardLoading) || !user) {
     return (
-      <ModernDashboardLayout userType="coach" activeSection="coaching" activeTab="ai-insights">
+      <ModernDashboardLayout activeSection="coaching" activeTab="ai-insights">
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+      </ModernDashboardLayout>
+    );
+  }
+
+  // For learners, automatically set their own ID as target
+  if (isLearner && !targetUserId) {
+    // Just show loading until user ID is available
+    return (
+      <ModernDashboardLayout activeSection="coaching" activeTab="ai-insights">
         <div className="flex items-center justify-center h-64">
           <Loader2 className="h-8 w-8 animate-spin" />
         </div>
@@ -111,14 +130,19 @@ export default function SimpleAICoach() {
   }
 
   return (
-    <ModernDashboardLayout userType="coach" activeSection="coaching" activeTab="ai-insights">
+    <ModernDashboardLayout activeSection="coaching" activeTab="ai-insights">
       <div className="space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold">AI Coaching Insights</h1>
+            <h1 className="text-3xl font-bold">
+              {isCoach ? 'AI Coaching Insights' : 'My AI Insights'}
+            </h1>
             <p className="text-muted-foreground">
-              Smart analysis of your coaching sessions and coachee progress
+              {isCoach 
+                ? 'Smart analysis of your coaching sessions and coachee progress'
+                : 'Personalized AI insights about your development journey'
+              }
             </p>
           </div>
           <Badge variant="outline" className="flex items-center gap-2">
@@ -127,19 +151,21 @@ export default function SimpleAICoach() {
           </Badge>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Coachees List */}
-          <div className="lg:col-span-1 space-y-4">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Users className="h-5 w-5" />
-                  Your Coachees ({coacheeInsights.length})
-                </CardTitle>
-                <CardDescription>
-                  Select a coachee to view AI-generated insights
-                </CardDescription>
-              </CardHeader>
+        {isCoach ? (
+          // Coach view: Show coachee list and selected insights
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Coachees List */}
+            <div className="lg:col-span-1 space-y-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Users className="h-5 w-5" />
+                    Your Coachees ({coacheeInsights.length})
+                  </CardTitle>
+                  <CardDescription>
+                    Select a coachee to view AI-generated insights
+                  </CardDescription>
+                </CardHeader>
               <CardContent className="space-y-2">
                 {coacheeInsights.map((coachee) => (
                   <Card 
@@ -377,7 +403,175 @@ export default function SimpleAICoach() {
               </Card>
             )}
           </div>
-        </div>
+          </div>
+        ) : (
+          // Learner view: Show their own insights directly
+          <div className="space-y-4">
+            {insightsLoading ? (
+              <Card>
+                <CardContent className="flex items-center justify-center h-64">
+                  <div className="text-center">
+                    <Loader2 className="h-8 w-8 animate-spin mx-auto mb-2" />
+                    <p className="text-muted-foreground">Loading your AI insights...</p>
+                  </div>
+                </CardContent>
+              </Card>
+            ) : insights ? (
+              <>
+                {/* Personal Summary */}
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between">
+                    <div>
+                      <CardTitle>Your Development Summary</CardTitle>
+                      <CardDescription>
+                        AI-generated insights based on your recent progress and activities
+                      </CardDescription>
+                    </div>
+                    <Button 
+                      size="sm" 
+                      variant="outline"
+                      onClick={() => generateFreshSummary(user.id)}
+                    >
+                      Refresh
+                    </Button>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <p className="text-sm">{insights.preSessionSummary.summary}</p>
+                    
+                    {insights.preSessionSummary.keyPoints.length > 0 && (
+                      <div>
+                        <h5 className="font-medium mb-2">Key Points to Remember:</h5>
+                        <ul className="text-sm space-y-1">
+                          {insights.preSessionSummary.keyPoints.map((point, idx) => (
+                            <li key={idx} className="flex items-start gap-2">
+                              <span className="text-primary">•</span>
+                              <span>{point}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    
+                    {insights.preSessionSummary.suggestedFocus.length > 0 && (
+                      <div>
+                        <h5 className="font-medium mb-2">Recommended Focus Areas:</h5>
+                        <div className="flex flex-wrap gap-2">
+                          {insights.preSessionSummary.suggestedFocus.map((focus, idx) => (
+                            <Badge key={idx} variant="secondary">{focus}</Badge>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* Personal Nudges */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Your Smart Nudges</CardTitle>
+                    <CardDescription>
+                      Personalized reminders and motivations for your development journey
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    {insights.contextualNudges.map((nudge, idx) => (
+                      <div key={idx} className="border rounded-lg p-3">
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-2">
+                            {getTypeIcon(nudge.type)}
+                            <span className="font-medium text-sm">{nudge.title}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Badge variant={getPriorityColor(nudge.priority)} size="sm">
+                              {nudge.priority}
+                            </Badge>
+                            {nudge.dueInDays && (
+                              <Badge variant="outline" size="sm">
+                                {nudge.dueInDays}d
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+                        <p className="text-sm text-muted-foreground">{nudge.content}</p>
+                      </div>
+                    ))}
+                    
+                    {insights.contextualNudges.length === 0 && (
+                      <div className="text-center py-4 text-muted-foreground">
+                        <Target className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                        <p>You're all caught up! No urgent items at this time.</p>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* Personal Progress */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Your Progress Insights</CardTitle>
+                    <CardDescription>
+                      AI analysis of your development journey and growth patterns
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    {insights.progressAnalysis.insights.length > 0 && (
+                      <div>
+                        <h5 className="font-medium mb-2 text-green-700">Your Strengths:</h5>
+                        <ul className="text-sm space-y-1">
+                          {insights.progressAnalysis.insights.map((insight, idx) => (
+                            <li key={idx} className="flex items-start gap-2">
+                              <CheckCircle className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
+                              <span>{insight}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    
+                    {insights.progressAnalysis.recommendations.length > 0 && (
+                      <div>
+                        <h5 className="font-medium mb-2 text-blue-700">Next Steps:</h5>
+                        <ul className="text-sm space-y-1">
+                          {insights.progressAnalysis.recommendations.map((rec, idx) => (
+                            <li key={idx} className="flex items-start gap-2">
+                              <Target className="h-4 w-4 text-blue-500 mt-0.5 flex-shrink-0" />
+                              <span>{rec}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    
+                    {insights.progressAnalysis.concerns.length > 0 && (
+                      <div>
+                        <h5 className="font-medium mb-2 text-orange-700">Areas to Focus:</h5>
+                        <ul className="text-sm space-y-1">
+                          {insights.progressAnalysis.concerns.map((concern, idx) => (
+                            <li key={idx} className="flex items-start gap-2">
+                              <AlertCircle className="h-4 w-4 text-orange-500 mt-0.5 flex-shrink-0" />
+                              <span>{concern}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                <div className="text-xs text-muted-foreground text-center">
+                  Generated at {new Date(insights.generatedAt).toLocaleString()}
+                </div>
+              </>
+            ) : (
+              <Card>
+                <CardContent className="text-center py-8">
+                  <Brain className="h-12 w-12 mx-auto mb-2 text-muted-foreground" />
+                  <p className="text-muted-foreground">No insights available yet. Complete some coaching sessions to get started!</p>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        )}
       </div>
     </ModernDashboardLayout>
   );

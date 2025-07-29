@@ -664,6 +664,12 @@ const getEnhancedNavigationConfig = (user: any) => {
           icon: Calendar,
           description: "View your coaching sessions"
         },
+        { 
+          to: "/simple-ai-coach", 
+          label: "AI Insights", 
+          icon: Brain,
+          description: "Get personalized AI insights and nudges"
+        },
       ],
     },
     {
