@@ -357,6 +357,58 @@ export async function generateContextualNudges(progressData: CoacheeProgressData
       }
     }
 
+    // Add diverse daily habit nudges based on goals and assessments
+    const dailyNudges = [
+      {
+        type: 'motivation' as const,
+        title: 'Daily Leadership Moment',
+        content: 'Look for one opportunity today to demonstrate leadership, even in small interactions. Leadership skills grow through consistent practice.',
+        priority: 'medium' as const,
+      },
+      {
+        type: 'reflection' as const,
+        title: 'Communication Check-in',
+        content: 'After your next meeting or conversation, take 2 minutes to reflect: How effectively did I listen and communicate my ideas?',
+        priority: 'low' as const,
+      },
+      {
+        type: 'action' as const,
+        title: 'Skill Practice',
+        content: 'Identify one skill from your development plan and practice it in a real-world situation today. Small daily actions create lasting change.',
+        priority: 'medium' as const,
+        dueInDays: 1,
+      },
+      {
+        type: 'motivation' as const,
+        title: 'Growth Mindset',
+        content: 'When facing a challenge today, ask yourself: "What can I learn from this?" Embrace challenges as opportunities to grow.',
+        priority: 'low' as const,
+      },
+      {
+        type: 'reflection' as const,
+        title: 'Daily Goal Alignment',
+        content: 'Before ending your workday, spend 3 minutes reviewing: How did today\'s activities align with your development goals?',
+        priority: 'low' as const,
+      },
+      {
+        type: 'action' as const,
+        title: 'Feedback Seeking',
+        content: 'Ask for specific feedback from a colleague or supervisor on one aspect of your performance. Growth requires input from others.',
+        priority: 'medium' as const,
+        dueInDays: 2,
+      },
+      {
+        type: 'motivation' as const,
+        title: 'Strengths Recognition',
+        content: 'Take a moment to acknowledge one of your strengths and consider how you used it effectively today. Confidence builds on recognition.',
+        priority: 'low' as const,
+      }
+    ];
+
+    // Add 2-3 random daily nudges to provide variety and prevent monotony
+    const randomNudges = dailyNudges.sort(() => 0.5 - Math.random()).slice(0, Math.min(3, 5 - nudges.length));
+    nudges.push(...randomNudges);
+
     // Sort nudges by priority (high -> medium -> low) and return top 5
     const priorityOrder = { high: 3, medium: 2, low: 1 };
     const sortedNudges = nudges

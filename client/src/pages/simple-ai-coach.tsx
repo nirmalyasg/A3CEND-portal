@@ -700,7 +700,10 @@ export default function SimpleAICoach() {
                   </CardHeader>
                   <CardContent className="space-y-3">
                     {insights.contextualNudges.map((nudge, idx) => (
-                      <div key={idx} className="border rounded-lg p-3">
+                      <div key={idx} className="border rounded-lg p-3 hover:border-gray-300 cursor-pointer transition-colors"
+                           onClick={() => {
+                             alert(`${nudge.title}\n\n${nudge.content}\n\nType: ${nudge.type}\nPriority: ${nudge.priority}${nudge.dueInDays ? `\nDue in: ${nudge.dueInDays} days` : ''}`);
+                           }}>
                         <div className="flex items-center justify-between mb-2">
                           <div className="flex items-center gap-2">
                             {getTypeIcon(nudge.type)}
@@ -718,6 +721,9 @@ export default function SimpleAICoach() {
                           </div>
                         </div>
                         <p className="text-sm text-muted-foreground">{nudge.content}</p>
+                        <div className="mt-2 text-xs text-gray-400">
+                          Click to view details
+                        </div>
                       </div>
                     ))}
                     
