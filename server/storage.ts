@@ -13722,14 +13722,15 @@ Format your response as a structured JSON with the following fields:
           )
         ),
 
-        // Current goals
+        // Current goals (joining through development plans to get user-specific goals)
         db.select({
           title: developmentGoals.title,
         })
         .from(developmentGoals)
+        .leftJoin(developmentPlans, eq(developmentGoals.planId, developmentPlans.id))
         .where(
           and(
-            eq(developmentGoals.userId, coacheeId),
+            eq(developmentPlans.userId, coacheeId),
             eq(developmentGoals.status, 'in_progress')
           )
         )
