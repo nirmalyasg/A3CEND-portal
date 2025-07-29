@@ -537,6 +537,16 @@ const getEnhancedNavigationConfig = (user: any) => {
         icon: Target,
         description: "Track your growth objectives"
       });
+      
+      // Add AI Insights to Dashboard for learners
+      if (user?.userType === "learner") {
+        baseItems.push({
+          to: "/simple-ai-coach",
+          label: "AI Insights",
+          icon: Brain,
+          description: "Get personalized AI insights and nudges"
+        });
+      }
     }
 
     return baseItems;
@@ -663,12 +673,6 @@ const getEnhancedNavigationConfig = (user: any) => {
           label: "My Sessions", 
           icon: Calendar,
           description: "View your coaching sessions"
-        },
-        { 
-          to: "/simple-ai-coach", 
-          label: "AI Insights", 
-          icon: Brain,
-          description: "Get personalized AI insights and nudges"
         },
       ],
     },

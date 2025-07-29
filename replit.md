@@ -105,6 +105,11 @@ The system follows a modern full-stack JavaScript architecture with:
 
 ## Changelog
 
+- July 29, 2025. Successfully moved AI Insights from Coaching section to Dashboard section for learner users
+  - Updated modern-dashboard-layout.tsx navigation configuration to place AI Insights under Dashboard section for learners
+  - Removed AI Insights from Coaching section for learners while maintaining it for coaches
+  - Learners now access AI Insights directly from their Dashboard alongside My Profile and Development Plan
+  - Improved user experience by placing AI insights in the primary navigation area for learners
 - July 29, 2025. Successfully implemented complete AI-powered coaching assistant feature across the A3cend LMS platform
   - Built comprehensive AI assistant with 5 core features: session summarization, reflective questions, smart nudges, weekly snapshots, and user settings
   - Created full database schema with 5 new tables: ai_session_summaries, ai_reflective_questions, ai_nudges, ai_weekly_snapshots, ai_assistant_settings
