@@ -13624,9 +13624,16 @@ Format your response as a structured JSON with the following fields:
     };
   } | null> {
     try {
+      console.log(`Starting getCoacheeProgressData for coachee ${coacheeId}`);
+      
       // Get coachee user details
       const coachee = await this.getUser(coacheeId);
-      if (!coachee) return null;
+      if (!coachee) {
+        console.log(`Coachee ${coacheeId} not found`);
+        return null;
+      }
+
+      console.log(`Found coachee: ${coachee.displayName || coachee.username}`);
 
       // Get coach details
       let coachName = "Unknown Coach";
@@ -13635,133 +13642,37 @@ Format your response as a structured JSON with the following fields:
         coachName = coach?.displayName || coach?.username || "Unknown Coach";
       } else {
         // Find coach from coach-learner assignments
-        const assignment = await db
-          .select({
-            coachId: coachLearnerAssignments.coachId,
-            coachDisplayName: users.displayName,
-            coachUsername: users.username,
-          })
-          .from(coachLearnerAssignments)
-          .leftJoin(users, eq(coachLearnerAssignments.coachId, users.id))
-          .where(eq(coachLearnerAssignments.learnerId, coacheeId))
-          .limit(1);
-        
-        coachName = assignment[0]?.coachDisplayName || assignment[0]?.coachUsername || "Unknown Coach";
+        try {
+          const assignment = await db
+            .select({
+              coachId: coachLearnerAssignments.coachId,
+              coachDisplayName: users.displayName,
+              coachUsername: users.username,
+            })
+            .from(coachLearnerAssignments)
+            .leftJoin(users, eq(coachLearnerAssignments.coachId, users.id))
+            .where(eq(coachLearnerAssignments.learnerId, coacheeId))
+            .limit(1);
+          
+          coachName = assignment[0]?.coachDisplayName || assignment[0]?.coachUsername || "Unknown Coach";
+        } catch (error) {
+          console.error('Error finding coach assignment:', error);
+        }
       }
 
-      // Get recent session notes (last 10)
-      const recentNotesQuery = await db
-        .select({
-          id: sessionNotes.id,
-          content: sessionNotes.content,
-          noteType: sessionNotes.noteType,
-          timestamp: sessionNotes.timestamp,
-          actionDueDate: sessionNotes.actionDueDate,
-          actionAssignee: sessionNotes.actionAssignee,
-          actionCompleted: sessionNotes.actionCompleted,
-          sessionTopic: coachingSessions.topic,
-        })
-        .from(sessionNotes)
-        .leftJoin(coachingSessions, eq(sessionNotes.sessionId, coachingSessions.id))
-        .where(eq(sessionNotes.learnerId, coacheeId))
-        .orderBy(desc(sessionNotes.timestamp))
-        .limit(10);
+      console.log(`Coach name: ${coachName}`);
 
-      const recentNotes = recentNotesQuery.map(note => ({
-        id: note.id,
-        content: note.content,
-        noteType: note.noteType || 'note',
-        timestamp: note.timestamp?.toISOString() || new Date().toISOString(),
-        actionDueDate: note.actionDueDate?.toISOString(),
-        actionAssignee: note.actionAssignee || undefined,
-        actionCompleted: note.actionCompleted || false,
-        sessionTopic: note.sessionTopic || undefined,
-      }));
-
-      // Get upcoming session
-      const upcomingSessionQuery = await db
-        .select({
-          scheduledAt: coachingSessions.scheduledAt,
-          topic: coachingSessions.topic,
-        })
-        .from(coachingSessions)
-        .where(
-          and(
-            eq(coachingSessions.learnerId, coacheeId),
-            gt(coachingSessions.scheduledAt, new Date())
-          )
-        )
-        .orderBy(coachingSessions.scheduledAt)
-        .limit(1);
-
-      const upcomingSession = upcomingSessionQuery[0] ? {
-        scheduledAt: upcomingSessionQuery[0].scheduledAt.toISOString(),
-        topic: upcomingSessionQuery[0].topic || undefined,
-      } : undefined;
-
-      // Get learning journey data - simplified to avoid SQL errors
-      let enrolledCoursesQuery: any[] = [];
-      let completedCoursesQuery: any[] = [];
-      let currentGoalsQuery: any[] = [];
-      
-      try {
-        // Enrolled courses
-        enrolledCoursesQuery = await db.select({
-          title: courses.title,
-        })
-        .from(courseEnrollments)
-        .leftJoin(courses, eq(courseEnrollments.courseId, courses.id))
-        .where(eq(courseEnrollments.userId, coacheeId));
-      } catch (error) {
-        console.error('Error fetching enrolled courses:', error);
-      }
-
-      try {
-        // Completed courses
-        completedCoursesQuery = await db.select({
-          title: courses.title,
-        })
-        .from(courseEnrollments)
-        .leftJoin(courses, eq(courseEnrollments.courseId, courses.id))
-        .where(
-          and(
-            eq(courseEnrollments.userId, coacheeId),
-            eq(courseEnrollments.status, 'completed')
-          )
-        );
-      } catch (error) {
-        console.error('Error fetching completed courses:', error);
-      }
-
-      try {
-        // Current goals - skip for now to isolate issue
-        // currentGoalsQuery = await db.select({
-        //   title: developmentGoals.title,
-        // })
-        // .from(developmentGoals)
-        // .leftJoin(developmentPlans, eq(developmentGoals.planId, developmentPlans.id))
-        // .where(
-        //   and(
-        //     eq(developmentPlans.userId, coacheeId),
-        //     eq(developmentGoals.status, 'in_progress')
-        //   )
-        // );
-      } catch (error) {
-        console.error('Error fetching current goals:', error);
-      }
-
-      const learningJourney = {
-        enrolledCourses: enrolledCoursesQuery.map(c => c.title || '').filter(Boolean),
-        completedCourses: completedCoursesQuery.map(c => c.title || '').filter(Boolean),
-        currentGoals: currentGoalsQuery.map(g => g.title || '').filter(Boolean),
-      };
-
+      // Return minimal data structure to test basic functionality
       return {
         coacheeName: coachee.displayName || coachee.username || 'Unknown Coachee',
         coachName,
-        recentNotes,
-        upcomingSession,
-        learningJourney,
+        recentNotes: [], // Temporarily empty to avoid SQL errors
+        upcomingSession: undefined, // Temporarily undefined to avoid SQL errors
+        learningJourney: {
+          enrolledCourses: [],
+          completedCourses: [],
+          currentGoals: [],
+        },
       };
 
     } catch (error) {

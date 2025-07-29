@@ -1,0 +1,53 @@
+background.bundle.js:1 Error: Could not establish connection. Receiving end does not exist.
+(anonymous) @ background.bundle.js:1
+background.bundle.js:1 Error: Could not establish connection. Receiving end does not exist.
+(anonymous) @ background.bundle.js:1
+background.bundle.js:1 Error: Could not establish connection. Receiving end does not exist.
+(anonymous) @ background.bundle.js:1
+background.bundle.js:1 Error: Could not establish connection. Receiving end does not exist.
+(anonymous) @ background.bundle.js:1
+background.bundle.js:1 Error: Could not establish connection. Receiving end does not exist.
+(anonymous) @ background.bundle.js:1
+background.bundle.js:1 Error: Could not establish connection. Receiving end does not exist.
+(anonymous) @ background.bundle.js:1
+background.bundle.js:1 Error: Could not establish connection. Receiving end does not exist.
+(anonymous) @ background.bundle.js:1
+background.bundle.js:1 Error: Could not establish connection. Receiving end does not exist.
+(anonymous) @ background.bundle.js:1
+background.bundle.js:1 Error: Could not establish connection. Receiving end does not exist.
+(anonymous) @ background.bundle.js:1
+background.bundle.js:1 Error: Could not establish connection. Receiving end does not exist.
+(anonymous) @ background.bundle.js:1
+chunk-RPCDYKBN.js?v=2e54852a:21551 Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+queryClient.ts:59 Fetching /api/user
+background.bundle.js:1 Error: Could not establish connection. Receiving end does not exist.
+(anonymous) @ background.bundle.js:1
+chrome-extension://fofjcndophjadilglgimelemjkjblgpf/index.html:61 Refused to execute inline event handler because it violates the following Content Security Policy directive: "script-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+
+chrome-extension://fofjcndophjadilglgimelemjkjblgpf/index.html:61 Refused to execute inline event handler because it violates the following Content Security Policy directive: "script-src 'self' 'wasm-unsafe-eval' 'inline-speculation-rules'". Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+
+simple-ai-coach:1 Denying load of chrome-extension://fchhipkldmfpfiocdoehmnnkcclmhbpg/src/scripts/inject.js. Resources must be listed in the web_accessible_resources manifest key in order to be loaded by pages outside the extension.
+main.bundle.js:1 Amplitude Logger [Warn]: Storage provider r is not enabled. Falling back to MemoryStorage.
+t.warn @ main.bundle.js:1
+main.bundle.js:1 Amplitude Logger [Warn]: `options.defaultTracking` is set to undefined. This implicitly configures your Amplitude instance to track Page Views, Sessions, File Downloads, and Form Interactions. You can suppress this warning by explicitly setting a value to `options.defaultTracking`. The value must either be a boolean, to enable and disable all default events, or an object, for advanced configuration. For example:
+
+amplitude.init(<YOUR_API_KEY>, {
+  defaultTracking: true,
+});
+
+Visit https://www.docs.developers.amplitude.com/data/sdks/browser-2/#tracking-default-events for more details.
+t.warn @ main.bundle.js:1
+chrome-extension://invalid/:1  Failed to load resource: net::ERR_FAILED
+queryClient.ts:79 Successfully fetched JSON from /api/user
+queryClient.ts:59 Fetching /api/user
+queryClient.ts:59 Fetching /api/simple-ai/coach-dashboard
+queryClient.ts:79 Successfully fetched JSON from /api/user
+/api/simple-ai/coaching-insights?coacheeId=51:1  Failed to load resource: the server responded with a status of 404 (Not Found)
+queryClient.ts:79 Successfully fetched JSON from /api/simple-ai/coach-dashboard
+main.9bc4dd3fa449064c.js:1 Before - https://login.zoominfo.com/chrome-extension-login
+main.9bc4dd3fa449064c.js:1 Posted a message to RO :: loadingFinished
+main.9bc4dd3fa449064c.js:1 Resetting Amplitude user...
+972.15088e188bcb9a4b.js:1 Datadog Browser SDK: service value doesn't meet tag requirements and will be sanitized. More details: https://docs.datadoghq.com/getting_started/tagging/#defining-tags
+ze @ 972.15088e188bcb9a4b.js:1
+/api/simple-ai/coaching-insights?coacheeId=21:1  Failed to load resource: the server responded with a status of 404 (Not Found)
+events.js:1  Failed to load resource: net::ERR_CONNECTION_TIMED_OUT
