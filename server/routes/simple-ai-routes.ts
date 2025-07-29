@@ -170,14 +170,20 @@ router.get('/coaching-insights', requireAuth, async (req, res) => {
       return res.status(404).json({ success: false, message: 'Coach profile not found' });
     }
 
-    // Get coachee progress data
-    const progressData = await storage.getCoacheeProgressData(coacheeId, coachProfile.id);
+    // Get comprehensive coachee data for AI analysis
+    const [progressData, assessmentResults, focusAreas] = await Promise.all([
+      storage.getCoacheeProgressData(coacheeId, coachProfile.id),
+      storage.getCoacheeAssessmentResults(coacheeId),
+      storage.getCoacheeFocusAreas(coacheeId)
+    ]);
     
     if (!progressData) {
       return res.status(404).json({ success: false, message: 'Coachee not found or not assigned to coach' });
     }
 
-    // Generate AI insights
+    console.log(`Found ${assessmentResults.length} assessment results and ${focusAreas.length} focus areas for coachee ${coacheeId}`);
+
+    // Generate AI insights with comprehensive data
     const preSessionSummary = await generateCoachingSummary(progressData);
     const contextualNudges = await generateContextualNudges(progressData);
 
@@ -215,6 +221,25 @@ router.get('/coaching-insights', requireAuth, async (req, res) => {
       progressAnalysis.recommendations.push('Increase session frequency to build stronger coaching momentum');
     }
 
+    // Add assessment-based insights
+    if (assessmentResults.length > 0) {
+      const recentAssessment = assessmentResults[0];
+      if (recentAssessment.strengths.length > 0) {
+        progressAnalysis.insights.push(`Recent assessment identified strengths: ${recentAssessment.strengths.slice(0, 2).join(', ')}`);
+      }
+      if (recentAssessment.developmentAreas.length > 0) {
+        progressAnalysis.recommendations.push(`Focus on development areas: ${recentAssessment.developmentAreas.slice(0, 2).join(', ')}`);
+      }
+    }
+
+    // Add focus area insights
+    if (focusAreas.length > 0) {
+      const highPriorityAreas = focusAreas.filter(area => area.priority === 'high');
+      if (highPriorityAreas.length > 0) {
+        progressAnalysis.insights.push(`High priority focus areas: ${highPriorityAreas.map(a => a.title).join(', ')}`);
+      }
+    }
+
     const insights = {
       coachee: progressData.coacheeName,
       coach: progressData.coachName,
@@ -222,6 +247,34 @@ router.get('/coaching-insights', requireAuth, async (req, res) => {
       contextualNudges,
       progressAnalysis,
       upcomingSession: progressData.upcomingSession,
+      assessmentInsights: {
+        totalAssessments: assessmentResults.length,
+        recentAssessments: assessmentResults.slice(0, 3).map(assessment => ({
+          title: assessment.title,
+          type: assessment.type,
+          completedAt: assessment.completedAt,
+          overallScore: assessment.overallScore,
+          keyStrengths: assessment.strengths.slice(0, 3),
+          developmentAreas: assessment.developmentAreas.slice(0, 3)
+        })),
+        consolidatedStrengths: Array.from(new Set(
+          assessmentResults.flatMap(a => a.strengths).slice(0, 5)
+        )),
+        consolidatedDevelopmentAreas: Array.from(new Set(
+          assessmentResults.flatMap(a => a.developmentAreas).slice(0, 5)
+        ))
+      },
+      focusAreaInsights: {
+        totalFocusAreas: focusAreas.length,
+        activeFocusAreas: focusAreas.filter(area => area.status === 'active'),
+        highPriorityAreas: focusAreas.filter(area => area.priority === 'high'),
+        focusAreasList: focusAreas.map(area => ({
+          title: area.title,
+          priority: area.priority,
+          status: area.status,
+          description: area.description
+        }))
+      },
       generatedAt: new Date().toISOString(),
     };
 

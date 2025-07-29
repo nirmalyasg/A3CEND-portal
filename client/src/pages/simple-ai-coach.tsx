@@ -41,6 +41,40 @@ interface CoachingInsights {
     recommendations: string[];
     concerns: string[];
   };
+  assessmentInsights: {
+    totalAssessments: number;
+    recentAssessments: Array<{
+      title: string;
+      type: string;
+      completedAt: string;
+      overallScore?: number;
+      keyStrengths: string[];
+      developmentAreas: string[];
+    }>;
+    consolidatedStrengths: string[];
+    consolidatedDevelopmentAreas: string[];
+  };
+  focusAreaInsights: {
+    totalFocusAreas: number;
+    activeFocusAreas: Array<{
+      title: string;
+      priority: string;
+      status: string;
+      description?: string;
+    }>;
+    highPriorityAreas: Array<{
+      title: string;
+      priority: string;
+      status: string;
+      description?: string;
+    }>;
+    focusAreasList: Array<{
+      title: string;
+      priority: string;
+      status: string;
+      description?: string;
+    }>;
+  };
   upcomingSession?: {
     scheduledAt: string;
     topic?: string;
@@ -453,6 +487,116 @@ export default function SimpleAICoach() {
                       )}
                     </CardContent>
                   </Card>
+
+                  {/* Assessment Insights */}
+                  {insights.assessmentInsights && insights.assessmentInsights.totalAssessments > 0 && (
+                    <Card>
+                      <CardHeader>
+                        <CardTitle>Assessment Insights</CardTitle>
+                        <CardDescription>
+                          Analysis from {insights.assessmentInsights.totalAssessments} assessment{insights.assessmentInsights.totalAssessments > 1 ? 's' : ''}
+                        </CardDescription>
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        {insights.assessmentInsights.consolidatedStrengths.length > 0 && (
+                          <div>
+                            <h5 className="font-medium mb-2 text-green-700">Key Strengths:</h5>
+                            <div className="flex flex-wrap gap-2">
+                              {insights.assessmentInsights.consolidatedStrengths.map((strength, idx) => (
+                                <Badge key={idx} variant="secondary" className="bg-green-50 text-green-700 border-green-200">
+                                  {strength}
+                                </Badge>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        
+                        {insights.assessmentInsights.consolidatedDevelopmentAreas.length > 0 && (
+                          <div>
+                            <h5 className="font-medium mb-2 text-blue-700">Development Areas:</h5>
+                            <div className="flex flex-wrap gap-2">
+                              {insights.assessmentInsights.consolidatedDevelopmentAreas.map((area, idx) => (
+                                <Badge key={idx} variant="outline" className="border-blue-200 text-blue-700">
+                                  {area}
+                                </Badge>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {insights.assessmentInsights.recentAssessments.length > 0 && (
+                          <div>
+                            <h5 className="font-medium mb-2">Recent Assessments:</h5>
+                            <div className="space-y-2">
+                              {insights.assessmentInsights.recentAssessments.map((assessment, idx) => (
+                                <div key={idx} className="p-3 border rounded-lg bg-gray-50">
+                                  <div className="flex justify-between items-center mb-1">
+                                    <span className="font-medium text-sm">{assessment.title}</span>
+                                    {assessment.overallScore && (
+                                      <Badge variant="outline">{assessment.overallScore}%</Badge>
+                                    )}
+                                  </div>
+                                  <p className="text-xs text-muted-foreground">
+                                    {new Date(assessment.completedAt).toLocaleDateString()}
+                                  </p>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {/* Focus Area Insights */}
+                  {insights.focusAreaInsights && insights.focusAreaInsights.totalFocusAreas > 0 && (
+                    <Card>
+                      <CardHeader>
+                        <CardTitle>Focus Area Insights</CardTitle>
+                        <CardDescription>
+                          {insights.focusAreaInsights.totalFocusAreas} development focus area{insights.focusAreaInsights.totalFocusAreas > 1 ? 's' : ''} identified
+                        </CardDescription>
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        {insights.focusAreaInsights.highPriorityAreas.length > 0 && (
+                          <div>
+                            <h5 className="font-medium mb-2 text-red-700">High Priority Areas:</h5>
+                            <div className="space-y-2">
+                              {insights.focusAreaInsights.highPriorityAreas.map((area, idx) => (
+                                <div key={idx} className="p-3 border rounded-lg bg-red-50 border-red-200">
+                                  <div className="flex justify-between items-center mb-1">
+                                    <span className="font-medium text-sm">{area.title}</span>
+                                    <Badge variant="destructive" size="sm">High Priority</Badge>
+                                  </div>
+                                  {area.description && (
+                                    <p className="text-xs text-muted-foreground">{area.description}</p>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {insights.focusAreaInsights.activeFocusAreas.length > 0 && (
+                          <div>
+                            <h5 className="font-medium mb-2">Active Focus Areas:</h5>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                              {insights.focusAreaInsights.activeFocusAreas.map((area, idx) => (
+                                <div key={idx} className="p-2 border rounded bg-blue-50 border-blue-200">
+                                  <div className="flex justify-between items-center">
+                                    <span className="text-sm font-medium">{area.title}</span>
+                                    <Badge variant="outline" size="sm" className="capitalize">
+                                      {area.priority}
+                                    </Badge>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  )}
 
                   <div className="text-xs text-muted-foreground text-center">
                     Generated at {new Date(insights.generatedAt).toLocaleString()}

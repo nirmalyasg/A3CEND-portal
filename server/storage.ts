@@ -13662,22 +13662,226 @@ Format your response as a structured JSON with the following fields:
 
       console.log(`Coach name: ${coachName}`);
 
-      // Return minimal data structure to test basic functionality
+      // Get recent session notes
+      let recentNotes: any[] = [];
+      try {
+        const recentNotesQuery = await db
+          .select({
+            id: sessionNotes.id,
+            content: sessionNotes.content,
+            noteType: sessionNotes.noteType,
+            timestamp: sessionNotes.timestamp,
+            actionDueDate: sessionNotes.actionDueDate,
+            actionAssignee: sessionNotes.actionAssignee,
+            actionCompleted: sessionNotes.actionCompleted,
+            sessionTopic: coachingSessions.topic,
+          })
+          .from(sessionNotes)
+          .leftJoin(coachingSessions, eq(sessionNotes.sessionId, coachingSessions.id))
+          .where(eq(sessionNotes.learnerId, coacheeId))
+          .orderBy(desc(sessionNotes.timestamp))
+          .limit(10);
+
+        recentNotes = recentNotesQuery.map(note => ({
+          id: note.id,
+          content: note.content,
+          noteType: note.noteType || 'note',
+          timestamp: note.timestamp?.toISOString() || new Date().toISOString(),
+          actionDueDate: note.actionDueDate?.toISOString(),
+          actionAssignee: note.actionAssignee || undefined,
+          actionCompleted: note.actionCompleted || false,
+          sessionTopic: note.sessionTopic || undefined,
+        }));
+      } catch (error) {
+        console.error('Error fetching recent notes:', error);
+      }
+
+      // Get upcoming session
+      let upcomingSession: any = undefined;
+      try {
+        const upcomingSessionQuery = await db
+          .select({
+            scheduledAt: coachingSessions.scheduledAt,
+            topic: coachingSessions.topic,
+          })
+          .from(coachingSessions)
+          .where(
+            and(
+              eq(coachingSessions.learnerId, coacheeId),
+              sql`${coachingSessions.scheduledAt} > NOW()`
+            )
+          )
+          .orderBy(coachingSessions.scheduledAt)
+          .limit(1);
+
+        upcomingSession = upcomingSessionQuery[0] ? {
+          scheduledAt: upcomingSessionQuery[0].scheduledAt.toISOString(),
+          topic: upcomingSessionQuery[0].topic || undefined,
+        } : undefined;
+      } catch (error) {
+        console.error('Error fetching upcoming session:', error);
+      }
+
+      // Get learning journey data
+      let enrolledCourses: string[] = [];
+      let completedCourses: string[] = [];
+      let currentGoals: string[] = [];
+
+      try {
+        const enrolledCoursesQuery = await db.select({
+          title: courses.title,
+        })
+        .from(courseEnrollments)
+        .leftJoin(courses, eq(courseEnrollments.courseId, courses.id))
+        .where(eq(courseEnrollments.userId, coacheeId));
+        
+        enrolledCourses = enrolledCoursesQuery.map(c => c.title || '').filter(Boolean);
+      } catch (error) {
+        console.error('Error fetching enrolled courses:', error);
+      }
+
+      try {
+        const completedCoursesQuery = await db.select({
+          title: courses.title,
+        })
+        .from(courseEnrollments)
+        .leftJoin(courses, eq(courseEnrollments.courseId, courses.id))
+        .where(
+          and(
+            eq(courseEnrollments.userId, coacheeId),
+            eq(courseEnrollments.status, 'completed')
+          )
+        );
+        
+        completedCourses = completedCoursesQuery.map(c => c.title || '').filter(Boolean);
+      } catch (error) {
+        console.error('Error fetching completed courses:', error);
+      }
+
+      try {
+        const currentGoalsQuery = await db.select({
+          title: developmentGoals.title,
+          description: developmentGoals.description,
+          status: developmentGoals.status,
+        })
+        .from(developmentGoals)
+        .leftJoin(developmentPlans, eq(developmentGoals.planId, developmentPlans.id))
+        .where(
+          and(
+            eq(developmentPlans.userId, coacheeId),
+            sql`${developmentGoals.status} IN ('in_progress', 'active')`
+          )
+        );
+        
+        currentGoals = currentGoalsQuery.map(g => g.title || '').filter(Boolean);
+      } catch (error) {
+        console.error('Error fetching current goals:', error);
+      }
+
       return {
         coacheeName: coachee.displayName || coachee.username || 'Unknown Coachee',
         coachName,
-        recentNotes: [], // Temporarily empty to avoid SQL errors
-        upcomingSession: undefined, // Temporarily undefined to avoid SQL errors
+        recentNotes,
+        upcomingSession,
         learningJourney: {
-          enrolledCourses: [],
-          completedCourses: [],
-          currentGoals: [],
+          enrolledCourses,
+          completedCourses,
+          currentGoals,
         },
       };
 
     } catch (error) {
       console.error('Error getting coachee progress data:', error);
       return null;
+    }
+  }
+
+  // Get assessment results for a coachee
+  async getCoacheeAssessmentResults(coacheeId: number): Promise<Array<{
+    id: number;
+    title: string;
+    type: string;
+    completedAt: string;
+    overallScore?: number;
+    strengths: string[];
+    developmentAreas: string[];
+    recommendations: string[];
+  }>> {
+    try {
+      const assessmentResults = await db
+        .select({
+          id: assessmentReports.id,
+          title: assessments.title,
+          type: assessments.type,
+          completedAt: assessmentReports.completedAt,
+          overallScore: assessmentReports.overallScore,
+          strengths: assessmentReports.strengths,
+          developmentAreas: assessmentReports.developmentAreas,
+          recommendations: assessmentReports.recommendations,
+        })
+        .from(assessmentReports)
+        .leftJoin(assessments, eq(assessmentReports.assessmentId, assessments.id))
+        .where(eq(assessmentReports.userId, coacheeId))
+        .orderBy(desc(assessmentReports.completedAt))
+        .limit(5);
+
+      return assessmentResults.map(result => ({
+        id: result.id,
+        title: result.title || 'Assessment',
+        type: result.type || 'general',
+        completedAt: result.completedAt?.toISOString() || new Date().toISOString(),
+        overallScore: result.overallScore || undefined,
+        strengths: Array.isArray(result.strengths) ? result.strengths : 
+                  typeof result.strengths === 'string' ? JSON.parse(result.strengths || '[]') : [],
+        developmentAreas: Array.isArray(result.developmentAreas) ? result.developmentAreas : 
+                         typeof result.developmentAreas === 'string' ? JSON.parse(result.developmentAreas || '[]') : [],
+        recommendations: Array.isArray(result.recommendations) ? result.recommendations : 
+                        typeof result.recommendations === 'string' ? JSON.parse(result.recommendations || '[]') : [],
+      }));
+    } catch (error) {
+      console.error('Error fetching assessment results:', error);
+      return [];
+    }
+  }
+
+  // Get focus areas for a coachee
+  async getCoacheeFocusAreas(coacheeId: number): Promise<Array<{
+    id: number;
+    title: string;
+    description?: string;
+    priority: string;
+    status: string;
+  }>> {
+    try {
+      const focusAreas = await db
+        .select({
+          id: developmentPlanFocusAreas.id,
+          title: developmentPlanFocusAreas.title,
+          description: developmentPlanFocusAreas.description,
+          priority: developmentPlanFocusAreas.priority,
+          status: developmentPlanFocusAreas.status,
+        })
+        .from(developmentPlanFocusAreas)
+        .leftJoin(developmentPlans, eq(developmentPlanFocusAreas.planId, developmentPlans.id))
+        .where(
+          and(
+            eq(developmentPlans.userId, coacheeId),
+            sql`${developmentPlanFocusAreas.status} IN ('active', 'in_progress')`
+          )
+        )
+        .orderBy(developmentPlanFocusAreas.priority, desc(developmentPlanFocusAreas.createdAt))
+        .limit(10);
+
+      return focusAreas.map(area => ({
+        id: area.id,
+        title: area.title || 'Focus Area',
+        description: area.description || undefined,
+        priority: area.priority || 'medium',
+        status: area.status || 'active',
+      }));
+    } catch (error) {
+      console.error('Error fetching focus areas:', error);
+      return [];
     }
   }
 
