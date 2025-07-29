@@ -175,9 +175,11 @@ router.post('/generate-summary/:coacheeId', requireAuth, async (req, res) => {
 // Get comprehensive learner insights (for learners viewing their own progress)
 router.get('/learner-insights', requireAuth, async (req, res) => {
   try {
-    const userId = req.session?.user?.id;
+    const userId = req.user?.id || req.session?.user?.id;
     if (!userId) {
-      return res.status(401).json({ success: false, message: 'Not authenticated' });
+      console.log(`[AI Service] Authentication failed for learner insights. User object:`, req.user);
+      console.log(`[AI Service] Session object:`, req.session?.user);
+      return res.status(401).json({ success: false, message: 'User ID not found in session' });
     }
 
     console.log(`[AI Service] Generating comprehensive learner insights for user ${userId}`);
