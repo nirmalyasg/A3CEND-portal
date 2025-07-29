@@ -13833,15 +13833,15 @@ Format your response as a structured JSON with the following fields:
       const plans = await db
         .select()
         .from(developmentPlans)
-        .where(eq(developmentPlans.employeeId, learnerId))
+        .where(eq(developmentPlans.userId, learnerId))
         .orderBy(desc(developmentPlans.createdAt));
 
       return plans.map(plan => ({
-        title: plan.goalTitle || 'Development Goal',
-        description: plan.goalDescription || '',
-        targetDate: plan.targetDate?.toISOString(),
-        progress: plan.progress || 0,
-        focusAreas: plan.focusAreas ? plan.focusAreas.split(',').map(area => area.trim()) : [],
+        title: plan.title || 'Development Goal',
+        description: plan.description || '',
+        targetDate: plan.targetCompletionDate?.toISOString(),
+        progress: 0, // No progress field in developmentPlans table
+        focusAreas: plan.focusAreas || [],
       }));
 
     } catch (error) {
