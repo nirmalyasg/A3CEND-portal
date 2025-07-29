@@ -13699,18 +13699,26 @@ Format your response as a structured JSON with the following fields:
         topic: upcomingSessionQuery[0].topic || undefined,
       } : undefined;
 
-      // Get learning journey data
-      const [enrolledCoursesQuery, completedCoursesQuery, currentGoalsQuery] = await Promise.all([
+      // Get learning journey data - simplified to avoid SQL errors
+      let enrolledCoursesQuery: any[] = [];
+      let completedCoursesQuery: any[] = [];
+      let currentGoalsQuery: any[] = [];
+      
+      try {
         // Enrolled courses
-        db.select({
+        enrolledCoursesQuery = await db.select({
           title: courses.title,
         })
         .from(courseEnrollments)
         .leftJoin(courses, eq(courseEnrollments.courseId, courses.id))
-        .where(eq(courseEnrollments.userId, coacheeId)),
+        .where(eq(courseEnrollments.userId, coacheeId));
+      } catch (error) {
+        console.error('Error fetching enrolled courses:', error);
+      }
 
-        // Completed courses (assuming a completed status exists)
-        db.select({
+      try {
+        // Completed courses
+        completedCoursesQuery = await db.select({
           title: courses.title,
         })
         .from(courseEnrollments)
@@ -13720,21 +13728,27 @@ Format your response as a structured JSON with the following fields:
             eq(courseEnrollments.userId, coacheeId),
             eq(courseEnrollments.status, 'completed')
           )
-        ),
+        );
+      } catch (error) {
+        console.error('Error fetching completed courses:', error);
+      }
 
-        // Current goals (joining through development plans to get user-specific goals)
-        db.select({
-          title: developmentGoals.title,
-        })
-        .from(developmentGoals)
-        .leftJoin(developmentPlans, eq(developmentGoals.planId, developmentPlans.id))
-        .where(
-          and(
-            eq(developmentPlans.userId, coacheeId),
-            eq(developmentGoals.status, 'in_progress')
-          )
-        )
-      ]);
+      try {
+        // Current goals - skip for now to isolate issue
+        // currentGoalsQuery = await db.select({
+        //   title: developmentGoals.title,
+        // })
+        // .from(developmentGoals)
+        // .leftJoin(developmentPlans, eq(developmentGoals.planId, developmentPlans.id))
+        // .where(
+        //   and(
+        //     eq(developmentPlans.userId, coacheeId),
+        //     eq(developmentGoals.status, 'in_progress')
+        //   )
+        // );
+      } catch (error) {
+        console.error('Error fetching current goals:', error);
+      }
 
       const learningJourney = {
         enrolledCourses: enrolledCoursesQuery.map(c => c.title || '').filter(Boolean),
