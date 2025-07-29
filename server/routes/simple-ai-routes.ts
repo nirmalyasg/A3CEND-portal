@@ -197,7 +197,7 @@ router.get('/learner-insights', async (req, res) => {
     ]);
 
     // Get learning journey data (enrolled courses, etc.)
-    const enrolledCourses = await storage.getEnrolledCourses(userId);
+    const enrolledCourses = await storage.getUserEnrollments(userId);
     const learningPaths = await storage.getUserLearningPaths(userId);
 
     console.log(`[AI Service] Found ${sessionNotes.length} session notes, ${assessmentResults.length} assessment results, ${developmentPlans.length} development plans for user ${userId}`);

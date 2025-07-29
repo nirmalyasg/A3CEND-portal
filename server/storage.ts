@@ -13895,7 +13895,7 @@ Format your response as a structured JSON with the following fields:
             eq(coachingSessions.status, 'scheduled')
           )
         )
-        .orderBy(asc(coachingSessions.scheduledAt))
+        .orderBy(coachingSessions.scheduledAt)
         .limit(1);
 
       if (session.length > 0) {
