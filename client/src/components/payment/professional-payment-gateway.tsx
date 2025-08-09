@@ -51,7 +51,7 @@ const ProfessionalPaymentGateway: React.FC<ProfessionalPaymentGatewayProps> = ({
 
   console.log("[Payment Gateway] Query status - loading:", !paymentAccountsResponse);
   console.log("[Payment Gateway] Query error:", accountsError);
-  console.log("[Payment Gateway] Raw API response:", paymentAccountsResponse);
+ 
   const paymentAccounts = paymentAccountsResponse?.data || [];
   console.log("[Payment Gateway] Extracted accounts:", paymentAccounts);
   const stripeAccount = paymentAccounts.find((acc: any) => acc.provider === 'stripe' && acc.isActive);

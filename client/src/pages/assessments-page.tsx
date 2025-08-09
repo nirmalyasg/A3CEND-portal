@@ -297,7 +297,7 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
 
   return (
     <>
-      <div className="p-6">
+      <div className="p-6 w-full min-w-0">
         <div className="flex justify-between items-center mb-6">
           <div>
             <h1 className="text-2xl font-bold">Assessments</h1>
@@ -565,49 +565,57 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {allAssessments.map((assessment) => (
                   <Card
                     key={`standard-${assessment.id}`}
-                    className="cursor-pointer hover:shadow-lg transition-shadow"
+                    className="w-full max-w-full overflow-hidden"
                     onClick={() =>
                       navigate(
                         `/assessments/${assessment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
                       )
                     }
                   >
-                    <CardHeader>
+                    <CardHeader className="px-4 py-3">
                       <div className="flex items-center justify-between">
-                        <CardTitle>{assessment.title}</CardTitle>
+                        <CardTitle className="truncate">
+                          {assessment.title}
+                        </CardTitle>
                         {assessment.type === "external" && (
-                          <Badge className="bg-green-100 text-green-800 hover:bg-green-100 flex items-center">
+                          <Badge className="shrink-0 bg-green-100 text-green-800 hover:bg-green-100 flex items-center">
                             <ExternalLink className="h-3 w-3 mr-1" />
                             External
                           </Badge>
                         )}
                       </div>
-                      <CardDescription>
+                      <CardDescription className="line-clamp-2">
                         {assessment.description || "No description available"}
                       </CardDescription>
                     </CardHeader>
-                    <CardContent>
+                    <CardContent className="flex-1 px-4 py-2">
                       <div className="space-y-2">
                         <div className="flex justify-between">
-                          <span className="text-sm font-medium">Type</span>
-                          <span className="text-sm">{assessment.type}</span>
+                          <span className="text-sm font-medium truncate">
+                            Type
+                          </span>
+                          <span className="text-sm truncate">
+                            {assessment.type}
+                          </span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-sm font-medium">Questions</span>
-                          <span className="text-sm">
+                          <span className="text-sm font-medium truncate">
+                            Questions
+                          </span>
+                          <span className="text-sm truncate">
                             {assessment.questionCount || "N/A"}
                           </span>
                         </div>
                       </div>
                     </CardContent>
-                    <CardFooter>
+                    <CardFooter className="px-4 py-3">
                       <Button
                         variant="outline"
-                        className="w-full"
+                        className="w-full truncate"
                         onClick={(e) => {
                           e.stopPropagation();
                           if (
@@ -624,11 +632,15 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                       >
                         {assessment.type === "external" ? (
                           <>
-                            <ExternalLink className="h-4 w-4 mr-2" />
-                            View External Assessment
+                            <ExternalLink className="h-4 w-4 mr-2 shrink-0" />
+                            <span className="truncate">
+                              View External Assessment
+                            </span>
                           </>
                         ) : (
-                          "View Assessment Details"
+                          <span className="truncate">
+                            View Assessment Details
+                          </span>
                         )}
                       </Button>
                     </CardFooter>
@@ -653,7 +665,7 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                         }
                       }}
                     >
-                      <CardHeader>
+                      <CardHeader className="px-4 py-3 min-w-0">
                         <div className="flex items-center justify-between">
                           <CardTitle>{assessment.title}</CardTitle>
                           <div className="flex space-x-2">
@@ -674,7 +686,8 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                           {assessment.description || "No description available"}
                         </CardDescription>
                       </CardHeader>
-                      <CardContent>
+                      <CardContent className="flex-1 px-4 py-2 min-w-0">
+                        {" "}
                         <div className="space-y-2">
                           <div className="flex justify-between">
                             <span className="text-sm font-medium">Type</span>
@@ -773,7 +786,7 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 w-full min-w-0">
                 {/* 360-degree assessment assignments - filtered by status */}
                 {assessmentAssignments?.data &&
                   assessmentAssignments.data

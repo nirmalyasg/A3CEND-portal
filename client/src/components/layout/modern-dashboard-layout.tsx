@@ -115,25 +115,27 @@ const PrimaryNavigation = ({
 
   const handleLogout = () => {
     logout();
-    navigate('/auth');
+    navigate("/auth");
   };
 
   return (
-    <div className={cn(
-      "bg-gradient-to-b from-[#04aac4] to-[#036a79] text-white transition-all duration-300 flex flex-col h-full shadow-lg",
-      isCollapsed ? "w-16" : "w-72"
-    )}>
+    <div
+      className={cn(
+        "bg-gradient-to-b from-[#04aac4] to-[#036a79] text-white transition-all duration-300 flex flex-col h-full shadow-lg",
+        isCollapsed ? "w-16" : "w-72",
+      )}
+    >
       {/* Logo and collapse button */}
       <div className="p-4 border-b border-[#036a79]/30">
         <div className="flex items-center justify-between">
           {!isCollapsed && (
             <div className="flex items-center gap-3">
-              <img 
-                src="https://lh3.googleusercontent.com/pw/AP1GczP-ahdR0Q9C85hXU9Lb8V3MB5jE68GCdyaBZJweYfO8BtEHXmz_19914AXHUxU-4Ey3atLxwP9DpB3ZCVpBbAWzIuzK5Q2BHs4Cm8eCE-i2e4cBbTd5=w2400" 
-                alt="A3CEND" 
-                className="h-8" 
+              <img
+                src="https://lh3.googleusercontent.com/pw/AP1GczP-ahdR0Q9C85hXU9Lb8V3MB5jE68GCdyaBZJweYfO8BtEHXmz_19914AXHUxU-4Ey3atLxwP9DpB3ZCVpBbAWzIuzK5Q2BHs4Cm8eCE-i2e4cBbTd5=w2400"
+                alt="A3CEND"
+                className="h-8"
               />
-              <span className="text-xl font-bold text-white">A3CEND</span>
+              {/* <span className="text-xl font-bold text-white">A3CEND</span> */}
             </div>
           )}
           <Button
@@ -154,11 +156,11 @@ const PrimaryNavigation = ({
             <button
               key={section.id}
               onClick={() => {
-                console.log('Primary sidebar clicked, section:', section.id);
+                console.log("Primary sidebar clicked, section:", section.id);
                 onSectionChange(section.id);
                 // For coaching company dashboard, navigate to the first item automatically
                 if (section.items?.[0]?.to) {
-                  console.log('Navigating to first item:', section.items[0].to);
+                  console.log("Navigating to first item:", section.items[0].to);
                   navigate(section.items[0].to);
                   // Also trigger onClick if available
                   if (section.items[0].onClick) {
@@ -172,7 +174,7 @@ const PrimaryNavigation = ({
                 "w-full flex items-center gap-3 px-3 py-3 rounded-lg transition-colors text-left",
                 activeSection === section.id
                   ? "bg-gradient-to-r from-[#fa6793] to-[#e55a87] text-white shadow-lg border border-[#fa6793]/30"
-                  : "text-white hover:bg-white/10 hover:text-white"
+                  : "text-white hover:bg-white/10 hover:text-white",
               )}
             >
               <section.icon className="h-5 w-5 flex-shrink-0" />
@@ -181,13 +183,13 @@ const PrimaryNavigation = ({
                   <div className="flex items-center justify-between">
                     <span className="font-medium">{section.label}</span>
                     {section.badge && (
-                      <Badge 
-                        variant="secondary" 
+                      <Badge
+                        variant="secondary"
                         className={cn(
                           "text-xs",
                           activeSection === section.id
                             ? "bg-white/20 text-white border-white/30"
-                            : "bg-white/10 text-white/90 border-white/20"
+                            : "bg-white/10 text-white/90 border-white/20",
                         )}
                       >
                         {section.badge}
@@ -195,12 +197,16 @@ const PrimaryNavigation = ({
                     )}
                   </div>
                   {section.description && (
-                    <p className={cn(
-                      "text-xs mt-1",
-                      activeSection === section.id
-                        ? "text-white/90"
-                        : "text-white/60"
-                    )}>{section.description}</p>
+                    <p
+                      className={cn(
+                        "text-xs mt-1",
+                        activeSection === section.id
+                          ? "text-white/90"
+                          : "text-white/60",
+                      )}
+                    >
+                      {section.description}
+                    </p>
                   )}
                 </div>
               )}
@@ -227,10 +233,10 @@ const SecondaryNavigation = ({
   const [expandedItems, setExpandedItems] = useState<string[]>([]);
 
   const toggleExpanded = (itemId: string) => {
-    setExpandedItems(prev => 
-      prev.includes(itemId) 
-        ? prev.filter(id => id !== itemId)
-        : [...prev, itemId]
+    setExpandedItems((prev) =>
+      prev.includes(itemId)
+        ? prev.filter((id) => id !== itemId)
+        : [...prev, itemId],
     );
   };
 
@@ -239,18 +245,18 @@ const SecondaryNavigation = ({
     if (item.active !== undefined) {
       return item.active;
     }
-    
+
     // Handle query parameter based navigation
-    if (item.to.includes('?')) {
-      const [itemPath, itemQuery] = item.to.split('?');
+    if (item.to.includes("?")) {
+      const [itemPath, itemQuery] = item.to.split("?");
       const currentUrl = location.pathname + location.search;
-      const [currentPath, currentQuery] = currentUrl.split('?');
-      
+      const [currentPath, currentQuery] = currentUrl.split("?");
+
       // Check if paths match and query parameters match
       if (itemPath === currentPath || itemPath === location.pathname) {
         const itemParams = new URLSearchParams(itemQuery);
-        const currentParams = new URLSearchParams(currentQuery || '');
-        
+        const currentParams = new URLSearchParams(currentQuery || "");
+
         // Check if all item query parameters match current query parameters
         for (const [key, value] of itemParams) {
           if (currentParams.get(key) !== value) {
@@ -260,10 +266,12 @@ const SecondaryNavigation = ({
         return true;
       }
     }
-    
+
     // Fall back to pathname checking for route-based navigation
-    return location.pathname === item.to || 
-           (item.to !== "/" && location.pathname.startsWith(item.to));
+    return (
+      location.pathname === item.to ||
+      (item.to !== "/" && location.pathname.startsWith(item.to))
+    );
   };
 
   if (!currentSection || isCollapsed) {
@@ -300,9 +308,14 @@ const SecondaryNavigation = ({
                 <Link
                   to={item.to}
                   onClick={(e) => {
-                    console.log('Secondary sidebar item clicked:', item.label, 'to:', item.to);
+                    console.log(
+                      "Secondary sidebar item clicked:",
+                      item.label,
+                      "to:",
+                      item.to,
+                    );
                     if (item.onClick) {
-                      console.log('Calling item onClick handler');
+                      console.log("Calling item onClick handler");
                       item.onClick(e);
                     }
                   }}
@@ -310,7 +323,7 @@ const SecondaryNavigation = ({
                     "flex-1 flex items-center gap-3 px-3 py-3 rounded-lg transition-colors",
                     isActiveItem(item)
                       ? "bg-[#fa6793]/10 text-[#fa6793] border border-[#fa6793]/20"
-                      : "text-slate-700 hover:bg-slate-50"
+                      : "text-slate-700 hover:bg-slate-50",
                   )}
                 >
                   <item.icon className="h-5 w-5 flex-shrink-0" />
@@ -345,7 +358,7 @@ const SecondaryNavigation = ({
                   </Button>
                 )}
               </div>
-              
+
               {/* Nested items */}
               {item.items && expandedItems.includes(item.to) && (
                 <div className="ml-6 mt-2 space-y-1">
@@ -358,7 +371,7 @@ const SecondaryNavigation = ({
                         "flex items-center gap-3 px-3 py-2 rounded-lg transition-colors text-sm",
                         isActiveItem(subItem)
                           ? "bg-[#fa6793]/10 text-[#fa6793] border border-[#fa6793]/20"
-                          : "text-slate-600 hover:bg-slate-50"
+                          : "text-slate-600 hover:bg-slate-50",
                       )}
                     >
                       <subItem.icon className="h-4 w-4 flex-shrink-0" />
@@ -388,25 +401,25 @@ const MobileNavigation = ({
   onClose: () => void;
 }) => {
   const location = useLocation();
-  const currentSection = navSections.find(s => s.id === activeSection);
+  const currentSection = navSections.find((s) => s.id === activeSection);
 
   const isActiveItem = (item: NavItem) => {
     // Check if the item has an explicit active property (for tab-based navigation)
     if (item.active !== undefined) {
       return item.active;
     }
-    
+
     // Handle query parameter based navigation
-    if (item.to.includes('?')) {
-      const [itemPath, itemQuery] = item.to.split('?');
+    if (item.to.includes("?")) {
+      const [itemPath, itemQuery] = item.to.split("?");
       const currentUrl = location.pathname + location.search;
-      const [currentPath, currentQuery] = currentUrl.split('?');
-      
+      const [currentPath, currentQuery] = currentUrl.split("?");
+
       // Check if paths match and query parameters match
       if (itemPath === currentPath || itemPath === location.pathname) {
         const itemParams = new URLSearchParams(itemQuery);
-        const currentParams = new URLSearchParams(currentQuery || '');
-        
+        const currentParams = new URLSearchParams(currentQuery || "");
+
         // Check if all item query parameters match current query parameters
         for (const [key, value] of itemParams) {
           if (currentParams.get(key) !== value) {
@@ -416,10 +429,12 @@ const MobileNavigation = ({
         return true;
       }
     }
-    
+
     // Fall back to pathname checking for route-based navigation
-    return location.pathname === item.to || 
-           (item.to !== "/" && location.pathname.startsWith(item.to));
+    return (
+      location.pathname === item.to ||
+      (item.to !== "/" && location.pathname.startsWith(item.to))
+    );
   };
 
   return (
@@ -427,16 +442,16 @@ const MobileNavigation = ({
       {/* Header */}
       <div className="p-4 border-b border-slate-200 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <img 
-            src="https://lh3.googleusercontent.com/pw/AP1GczP-ahdR0Q9C85hXU9Lb8V3MB5jE68GCdyaBZJweYfO8BtEHXmz_19914AXHUxU-4Ey3atLxwP9DpB3ZCVpBbAWzIuzK5Q2BHs4Cm8eCE-i2e4cBbTd5=w2400" 
-            alt="A3CEND" 
-            className="h-8" 
+          <img
+            src="https://lh3.googleusercontent.com/pw/AP1GczP-ahdR0Q9C85hXU9Lb8V3MB5jE68GCdyaBZJweYfO8BtEHXmz_19914AXHUxU-4Ey3atLxwP9DpB3ZCVpBbAWzIuzK5Q2BHs4Cm8eCE-i2e4cBbTd5=w2400"
+            alt="A3CEND"
+            className="h-8"
           />
-          <span className="text-xl font-bold text-slate-900">A3CEND</span>
+          {/* <span className="text-xl font-bold text-slate-900">A3CEND</span> */}
         </div>
-        <Button variant="ghost" size="sm" onClick={onClose}>
+        {/* <Button variant="ghost" size="sm" onClick={onClose}>
           <X className="h-5 w-5" />
-        </Button>
+        </Button> */}
       </div>
 
       {/* Navigation */}
@@ -450,7 +465,7 @@ const MobileNavigation = ({
                   "w-full flex items-center gap-3 px-3 py-3 rounded-lg transition-colors text-left",
                   activeSection === section.id
                     ? "bg-[#fa6793]/10 text-[#fa6793] border border-[#fa6793]/20"
-                    : "text-slate-700 hover:bg-slate-50"
+                    : "text-slate-700 hover:bg-slate-50",
                 )}
               >
                 <section.icon className="h-5 w-5 flex-shrink-0" />
@@ -464,11 +479,13 @@ const MobileNavigation = ({
                     )}
                   </div>
                   {section.description && (
-                    <p className="text-xs text-slate-500 mt-1">{section.description}</p>
+                    <p className="text-xs text-slate-500 mt-1">
+                      {section.description}
+                    </p>
                   )}
                 </div>
               </button>
-              
+
               {/* Show items for active section */}
               {activeSection === section.id && (
                 <div className="ml-6 space-y-1">
@@ -484,7 +501,7 @@ const MobileNavigation = ({
                         "flex items-center gap-3 px-3 py-2 rounded-lg transition-colors text-sm",
                         isActiveItem(item)
                           ? "bg-[#fa6793]/10 text-[#fa6793] border border-[#fa6793]/20"
-                          : "text-slate-600 hover:bg-slate-50"
+                          : "text-slate-600 hover:bg-slate-50",
                       )}
                     >
                       <item.icon className="h-4 w-4 flex-shrink-0" />
@@ -506,27 +523,27 @@ const getEnhancedNavigationConfig = (user: any) => {
   const getDashboardItems = () => {
     if (user?.userType === "coach") {
       return [
-        { 
-          to: "/coach-dashboard", 
-          label: "Coach Dashboard", 
+        {
+          to: "/coach-dashboard",
+          label: "Coach Dashboard",
           icon: Home,
-          description: "Overview of your coaching activities"
-        }
+          description: "Overview of your coaching activities",
+        },
       ];
     }
 
     const baseItems = [
-      { 
-        to: "/", 
-        label: "My Dashboard", 
+      {
+        to: "/",
+        label: "My Dashboard",
         icon: Home,
-        description: "Your personalized homepage"
+        description: "Your personalized homepage",
       },
-      { 
-        to: "/user-profile", 
-        label: "My Profile", 
+      {
+        to: "/user-profile",
+        label: "My Profile",
         icon: User,
-        description: "Manage your profile information"
+        description: "Manage your profile information",
       },
     ];
 
@@ -535,16 +552,16 @@ const getEnhancedNavigationConfig = (user: any) => {
         to: "/development-plan",
         label: "Development Plan",
         icon: Target,
-        description: "Track your growth objectives"
+        description: "Track your growth objectives",
       });
-      
+
       // Add AI Insights to Dashboard for learners
       if (user?.userType === "learner") {
         baseItems.push({
           to: "/simple-ai-coach",
           label: "AI Insights",
           icon: Brain,
-          description: "Get personalized AI insights and nudges"
+          description: "Get personalized AI insights and nudges",
         });
       }
     }
@@ -558,7 +575,7 @@ const getEnhancedNavigationConfig = (user: any) => {
       label: "Dashboard",
       icon: Home,
       description: "Your personal workspace",
-      items: getDashboardItems()
+      items: getDashboardItems(),
     },
     {
       id: "learning",
@@ -566,23 +583,23 @@ const getEnhancedNavigationConfig = (user: any) => {
       icon: BookOpen,
       description: "Explore courses and content",
       items: [
-        { 
-          to: "/learning-paths", 
-          label: "Learning Paths", 
+        {
+          to: "/learning-paths",
+          label: "Learning Paths",
           icon: BookText,
-          description: "Structured learning journeys"
+          description: "Structured learning journeys",
         },
-        { 
-          to: "/courses", 
-          label: "Courses", 
+        {
+          to: "/courses",
+          label: "Courses",
           icon: BookOpen,
-          description: "Browse available courses"
+          description: "Browse available courses",
         },
-        { 
-          to: "/webinars", 
-          label: "Webinars & Events", 
+        {
+          to: "/webinars",
+          label: "Webinars & Events",
           icon: Video,
-          description: "Live and recorded sessions"
+          description: "Live and recorded sessions",
         },
       ],
     },
@@ -592,17 +609,17 @@ const getEnhancedNavigationConfig = (user: any) => {
       icon: Award,
       description: "Evaluate your skills",
       items: [
-        { 
-          to: "/my-assessments", 
-          label: "My Assessments", 
+        {
+          to: "/my-assessments",
+          label: "My Assessments",
           icon: Award,
-          description: "View your assessment history"
+          description: "View your assessment history",
         },
         {
           to: "/assessment-analysis",
           label: "Assessment Analysis",
           icon: BarChart2,
-          description: "Detailed performance insights"
+          description: "Detailed performance insights",
         },
       ],
     },
@@ -611,97 +628,105 @@ const getEnhancedNavigationConfig = (user: any) => {
       label: "Coaching",
       icon: Headphones,
       description: "Connect with mentors",
-      items: user?.userType === "coach" ? [
-        { 
-          to: "/coach-dashboard?tab=coachees", 
-          label: "My Coachees", 
-          icon: Users,
-          description: "Manage your coaching relationships"
-        },
-        { 
-          to: "/coach-dashboard?tab=sessions", 
-          label: "Sessions", 
-          icon: Calendar,
-          description: "Schedule and track sessions"
-        },
-        { 
-          to: "/coach-dashboard?tab=availability", 
-          label: "Availability", 
-          icon: Clock,
-          description: "Set your available times"
-        },
-        { 
-          to: "/simple-ai-coach", 
-          label: "AI Insights", 
-          icon: Brain,
-          description: "AI-powered coaching insights and summaries"
-        },
-      ] : user?.userType === "coaching_company" ? [
-        { 
-          to: "/coaching-company/dashboard?tab=overview", 
-          label: "Company Dashboard", 
-          icon: Building,
-          description: "Manage your coaching company"
-        },
-        { 
-          to: "/coaching-company/dashboard?tab=coaches", 
-          label: "My Coaches", 
-          icon: Users,
-          description: "View and manage your coaches"
-        },
-        { 
-          to: "/coaching-company/dashboard?tab=invitations", 
-          label: "Invitations", 
-          icon: UserPen,
-          description: "Manage coach invitations"
-        },
-        { 
-          to: "/coaching-company/dashboard?tab=coachees", 
-          label: "My Coachees", 
-          icon: UserPlus,
-          description: "Manage learners and cohorts"
-        },
-      ] : [
-        { 
-          to: "/coaching/coaches", 
-          label: "Find Coaches", 
-          icon: Users,
-          description: "Browse available coaches"
-        },
-        { 
-          to: "/coaching/sessions", 
-          label: "My Sessions", 
-          icon: Calendar,
-          description: "View your coaching sessions"
-        },
-      ],
+      items:
+        user?.userType === "coach"
+          ? [
+              {
+                to: "/coach-dashboard?tab=coachees",
+                label: "My Coachees",
+                icon: Users,
+                description: "Manage your coaching relationships",
+              },
+              {
+                to: "/coach-dashboard?tab=sessions",
+                label: "Sessions",
+                icon: Calendar,
+                description: "Schedule and track sessions",
+              },
+              {
+                to: "/coach-dashboard?tab=availability",
+                label: "Availability",
+                icon: Clock,
+                description: "Set your available times",
+              },
+              {
+                to: "/simple-ai-coach",
+                label: "AI Insights",
+                icon: Brain,
+                description: "AI-powered coaching insights and summaries",
+              },
+            ]
+          : user?.userType === "coaching_company"
+            ? [
+                {
+                  to: "/coaching-company/dashboard?tab=overview",
+                  label: "Company Dashboard",
+                  icon: Building,
+                  description: "Manage your coaching company",
+                },
+                {
+                  to: "/coaching-company/dashboard?tab=coaches",
+                  label: "My Coaches",
+                  icon: Users,
+                  description: "View and manage your coaches",
+                },
+                {
+                  to: "/coaching-company/dashboard?tab=invitations",
+                  label: "Invitations",
+                  icon: UserPen,
+                  description: "Manage coach invitations",
+                },
+                {
+                  to: "/coaching-company/dashboard?tab=coachees",
+                  label: "My Coachees",
+                  icon: UserPlus,
+                  description: "Manage learners and cohorts",
+                },
+              ]
+            : [
+                {
+                  to: "/coaching/coaches",
+                  label: "Find Coaches",
+                  icon: Users,
+                  description: "Browse available coaches",
+                },
+                {
+                  to: "/coaching/sessions",
+                  label: "My Sessions",
+                  icon: Calendar,
+                  description: "View your coaching sessions",
+                },
+              ],
     },
     {
       id: "notes",
       label: "Notes & Actions",
       icon: FileText,
       description: "Track your progress",
-      items: user?.userType === "coach" ? [
-        { 
-          to: "/coach-dashboard?tab=notes", 
-          label: "Session Notes", 
-          icon: FileText,
-          description: "Document coaching sessions"
-        },
-        { 
-          to: "/coach-dashboard?tab=actions", 
-          label: "Action Items", 
-          icon: Target,
-          description: "Track follow-up actions"
-        },
-      ] : [
-        { 
-          to: "/notes", 
-          label: "My Notes", 
-          icon: FileText,
-          description: "Personal notes and reminders"
-        },
-      ],
+      items:
+        user?.userType === "coach"
+          ? [
+              {
+                to: "/coach-dashboard?tab=notes",
+                label: "Session Notes",
+                icon: FileText,
+                description: "Document coaching sessions",
+              },
+              {
+                to: "/coach-dashboard?tab=actions",
+                label: "Action Items",
+                icon: Target,
+                description: "Track follow-up actions",
+              },
+            ]
+          : [
+              {
+                to: "/notes",
+                label: "My Notes",
+                icon: FileText,
+                description: "Personal notes and reminders",
+              },
+            ],
     },
   ];
 
@@ -713,30 +738,33 @@ const getEnhancedNavigationConfig = (user: any) => {
       icon: Handshake,
       description: "Manage client relationships",
       items: [
-        { 
-          to: "/coaching-company/dashboard?tab=engagements", 
-          label: "Engagements", 
+        {
+          to: "/coaching-company/dashboard?tab=engagements",
+          label: "Engagements",
           icon: Handshake,
-          description: "Manage client engagements"
+          description: "Manage client engagements",
         },
-        { 
-          to: "/coaching-company/dashboard?tab=clients", 
-          label: "Clients", 
+        {
+          to: "/coaching-company/dashboard?tab=clients",
+          label: "Clients",
           icon: Users,
-          description: "Manage client relationships"
+          description: "Manage client relationships",
         },
-        { 
-          to: "/coaching-company/dashboard?tab=invoices", 
-          label: "Invoices", 
+        {
+          to: "/coaching-company/dashboard?tab=invoices",
+          label: "Invoices",
           icon: Receipt,
-          description: "Manage billing and invoices"
+          description: "Manage billing and invoices",
         },
       ],
     });
   }
 
   // Add avatar section if feature is enabled (but not for coaching companies)
-  if (isFeatureLive(user.username, user.userType, true) && user?.userType !== "coaching_company") {
+  if (
+    isFeatureLive(user.username, user.userType, true) &&
+    user?.userType !== "coaching_company"
+  ) {
     sections.push({
       id: "avatar",
       label: "AI Practice",
@@ -744,17 +772,17 @@ const getEnhancedNavigationConfig = (user: any) => {
       description: "Practice with AI coaching",
       badge: "Beta",
       items: [
-        { 
-          to: "/avatar/practice", 
-          label: "AI Practice", 
+        {
+          to: "/avatar/practice",
+          label: "AI Practice",
           icon: BrainCircuit,
-          description: "Practice sessions with AI"
+          description: "Practice sessions with AI",
         },
-        { 
-          to: "/avatar/results", 
-          label: "Results", 
+        {
+          to: "/avatar/results",
+          label: "Results",
           icon: BookCheck,
-          description: "View your practice results"
+          description: "View your practice results",
         },
       ],
     });
@@ -781,109 +809,160 @@ export default function ModernDashboardLayout({
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
   // Get navigation configuration
-  const navSections = user?.isAdmin 
-    ? getAdminNavigationSections().map(section => ({
+  const navSections = user?.isAdmin
+    ? getAdminNavigationSections().map((section) => ({
         ...section,
-        description: getEnhancedNavigationConfig(user).find(s => s.id === section.id)?.description
+        description: getEnhancedNavigationConfig(user).find(
+          (s) => s.id === section.id,
+        )?.description,
       }))
-    : (customNavSections || getEnhancedNavigationConfig(user));
+    : customNavSections || getEnhancedNavigationConfig(user);
 
   // Determine active section
   const getActiveSectionFromPath = (pathname: string): string => {
     if (pathname === "/" || pathname === "") return "dashboard";
-    
+
     const searchParams = new URLSearchParams(location.search);
     const tabParam = searchParams.get("tab");
-    
+
     if (tabParam) {
-      if (tabParam === 'clients' || tabParam === 'engagements' || tabParam === 'invoices' || tabParam === 'setup') {
+      if (
+        tabParam === "clients" ||
+        tabParam === "engagements" ||
+        tabParam === "invoices" ||
+        tabParam === "payment-gateways" ||
+        tabParam === "setup"
+      ) {
         return "engagements";
       }
-      if (tabParam === 'coachees' || tabParam === 'sessions' || tabParam === 'availability') {
+      if (
+        tabParam === "coachees" ||
+        tabParam === "sessions" ||
+        tabParam === "availability"
+      ) {
         return "coaching";
       }
-      if (tabParam === 'assessments' || tabParam === 'content' || tabParam === 'learning-paths') {
+      if (
+        tabParam === "assessments" ||
+        tabParam === "content" ||
+        tabParam === "learning-paths"
+      ) {
         return "learning";
       }
-      if (tabParam === 'notes' || tabParam === 'actions') {
+      if (tabParam === "notes" || tabParam === "actions") {
         return "notes";
       }
-      if (tabParam === 'coaches' || tabParam === 'invitations' || tabParam === 'coachees') {
+      if (
+        tabParam === "coaches" ||
+        tabParam === "invitations" ||
+        tabParam === "coachees"
+      ) {
         return "coaches";
       }
-      if (tabParam === 'overview') {
+      if (tabParam === "overview") {
         return "overview";
       }
-      if (tabParam === 'payment-gateways' || tabParam === 'invoices') {
+       if (tabParam === "payment-gateways" || tabParam === "invoices") {
         return "financial";
       }
       return tabParam;
     }
 
     // Handle specific coaching routes first (before general admin routes)
-    if (pathname.startsWith('/coaching/')) {
+    if (pathname.startsWith("/coaching/")) {
       return "coaching";
     }
 
     // Handle coaching company dashboard routes
-    if (pathname.startsWith('/coaching-company/dashboard')) {
+    if (pathname.startsWith("/coaching-company/dashboard")) {
       return "overview";
     }
-    
-
 
     // Handle coaching company detail pages (should use learning section)
-    if (user?.userType === 'coaching_company') {
-      if (pathname.startsWith('/courses/') || pathname.startsWith('/webinars/') || 
-          pathname.startsWith('/assessments/') || pathname.startsWith('/learning-paths/')) {
+    if (user?.userType === "coaching_company") {
+      if (
+        pathname.startsWith("/courses/") ||
+        pathname.startsWith("/webinars/") ||
+        pathname.startsWith("/assessments/") ||
+        pathname.startsWith("/learning-paths/")
+      ) {
         return "learning";
       }
     }
 
     // Handle admin-specific routes
     if (user?.isAdmin) {
-      if (pathname.startsWith('/admin/dashboard') || pathname === '/admin/dashboard') {
+      if (
+        pathname.startsWith("/admin/dashboard") ||
+        pathname === "/admin/dashboard"
+      ) {
         return "dashboard";
       }
-      if (pathname.startsWith('/courses') || pathname.startsWith('/webinars') || pathname.startsWith('/learning-paths')) {
+      if (
+        pathname.startsWith("/courses") ||
+        pathname.startsWith("/webinars") ||
+        pathname.startsWith("/learning-paths")
+      ) {
         return "learning";
       }
-      if (pathname.startsWith('/assessments') || pathname.startsWith('/development-plan')) {
+      if (
+        pathname.startsWith("/assessments") ||
+        pathname.startsWith("/development-plan")
+      ) {
         return "development";
       }
-      if (pathname.startsWith('/admin/employees') || pathname.startsWith('/employee-cohorts')) {
+      if (
+        pathname.startsWith("/admin/employees") ||
+        pathname.startsWith("/employee-cohorts")
+      ) {
         return "management";
       }
-      if (pathname.startsWith('/admin/reports') || pathname.startsWith('/reports')) {
+      if (
+        pathname.startsWith("/admin/reports") ||
+        pathname.startsWith("/reports")
+      ) {
         return "reports";
       }
-      if (pathname.startsWith('/admin/engagement-management')) {
+      if (pathname.startsWith("/admin/engagement-management")) {
         return "engagement-management";
       }
     }
 
     // Handle other route patterns
-    if (pathname.startsWith('/my-assessments') || pathname.startsWith('/assessment-analysis')) {
+    if (
+      pathname.startsWith("/my-assessments") ||
+      pathname.startsWith("/assessment-analysis")
+    ) {
       return "assessments";
     }
-    if (pathname.startsWith('/learning-paths') || pathname.startsWith('/courses') || pathname.startsWith('/webinars')) {
+    if (
+      pathname.startsWith("/learning-paths") ||
+      pathname.startsWith("/courses") ||
+      pathname.startsWith("/webinars")
+    ) {
       return "learning";
     }
-    if (pathname.startsWith('/user-profile') || pathname.startsWith('/development-plan')) {
+    if (
+      pathname.startsWith("/user-profile") ||
+      pathname.startsWith("/development-plan")
+    ) {
       return "dashboard";
     }
-    if (pathname.startsWith('/avatar/')) {
+    if (pathname.startsWith("/avatar/")) {
       return "avatar";
     }
-    if (pathname.startsWith('/notes')) {
+    if (pathname.startsWith("/notes")) {
       return "notes";
     }
 
     for (const section of navSections) {
-      if (section.items?.some(item => 
-        pathname === item.to || 
-        (item.to !== "/" && pathname.startsWith(item.to))
-      )) {
+      if (
+        section.items?.some(
+          (item) =>
+            pathname === item.to ||
+            (item.to !== "/" && pathname.startsWith(item.to)),
+        )
+      ) {
         return section.id;
       }
     }
@@ -894,21 +973,22 @@ export default function ModernDashboardLayout({
   const [activeSection, setActiveSection] = useState(() => {
     return initialActiveSection || getActiveSectionFromPath(location.pathname);
   });
-
+  // const [currentSection, setCurrentSection] = useState([]);
   useEffect(() => {
     const newActiveSection = getActiveSectionFromPath(location.pathname);
+    console.log({newActiveSection})
     setActiveSection(newActiveSection);
   }, [location, user, navSections]);
-  
+
   // Also listen to changes in initialActiveSection prop
   useEffect(() => {
+    console.log({initialActiveSection})
     if (initialActiveSection) {
       setActiveSection(initialActiveSection);
     }
   }, [initialActiveSection]);
-
-  const currentSection = navSections.find(s => s.id === activeSection);
-
+   const currentSection = navSections.find((s) => s.id === activeSection);
+  console.log("currentSection", currentSection, { activeSection });
   return (
     <div className="min-h-screen bg-slate-50 flex">
       {/* Mobile Navigation */}
@@ -919,7 +999,7 @@ export default function ModernDashboardLayout({
           </Button>
         </SheetTrigger>
         <SheetContent side="left" className="w-[300px] p-0">
-          <MobileNavigation 
+          <MobileNavigation
             navSections={navSections}
             activeSection={activeSection}
             onSectionChange={setActiveSection}
@@ -940,11 +1020,11 @@ export default function ModernDashboardLayout({
       </div>
 
       {/* Secondary Navigation (Left Sidebar - Always visible when section has items) */}
-      {currentSection?.items && currentSection.items.length > 0 && (
+      {currentSection?.items && currentSection?.items?.length > 0 && (
         <div className="hidden lg:flex">
           <SecondaryNavigation
             currentSection={currentSection}
-            isCollapsed={isPrimaryCollapsed}
+            isCollapsed={false}
           />
         </div>
       )}
@@ -956,10 +1036,10 @@ export default function ModernDashboardLayout({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <div className="lg:hidden">
-                <img 
-                  src="https://lh3.googleusercontent.com/pw/AP1GczP-ahdR0Q9C85hXU9Lb8V3MB5jE68GCdyaBZJweYfO8BtEHXmz_19914AXHUxU-4Ey3atLxwP9DpB3ZCVpBbAWzIuzK5Q2BHs4Cm8eCE-i2e4cBbTd5=w2400" 
-                  alt="A3CEND" 
-                  className="h-8" 
+                <img
+                  src="https://lh3.googleusercontent.com/pw/AP1GczP-ahdR0Q9C85hXU9Lb8V3MB5jE68GCdyaBZJweYfO8BtEHXmz_19914AXHUxU-4Ey3atLxwP9DpB3ZCVpBbAWzIuzK5Q2BHs4Cm8eCE-i2e4cBbTd5=w2400"
+                  alt="A3CEND"
+                  className="h-8"
                 />
               </div>
               <div>
@@ -973,7 +1053,7 @@ export default function ModernDashboardLayout({
                 )}
               </div>
             </div>
-            
+
             <div className="flex items-center gap-4">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" />
@@ -985,23 +1065,22 @@ export default function ModernDashboardLayout({
               <Button variant="ghost" size="sm" className="text-slate-600">
                 <Bell className="h-5 w-5" />
               </Button>
-              
+
               {/* User Profile and Logout */}
               <div className="flex items-center gap-3 ml-4 pl-4 border-l border-slate-200">
                 <div className="flex items-center gap-2">
                   <Avatar className="h-8 w-8">
                     <AvatarImage src={user?.profilePicture} />
                     <AvatarFallback className="bg-[#fa6793] text-white text-sm">
-                      {user?.firstName?.[0]}{user?.lastName?.[0]}
+                      {user?.firstName?.[0]}
+                      {user?.lastName?.[0]}
                     </AvatarFallback>
                   </Avatar>
                   <div className="text-sm">
                     <p className="font-medium text-gray-900">
                       {user?.firstName} {user?.lastName}
                     </p>
-                    <p className="text-xs text-gray-500">
-                      {user?.email}
-                    </p>
+                    <p className="text-xs text-gray-500">{user?.email}</p>
                   </div>
                 </div>
                 <Button
@@ -1009,7 +1088,7 @@ export default function ModernDashboardLayout({
                   size="sm"
                   onClick={() => {
                     logout();
-                    navigate('/auth');
+                    navigate("/auth");
                   }}
                   className="text-gray-600 hover:text-gray-900 hover:bg-gray-100"
                 >
@@ -1024,9 +1103,7 @@ export default function ModernDashboardLayout({
         <div className="flex-1">
           {/* Main Content */}
           <main className="h-full p-6 overflow-auto">
-            <div className="max-w-7xl mx-auto">
-              {children}
-            </div>
+            <div className="max-w-7xl mx-auto">{children}</div>
           </main>
         </div>
       </div>

@@ -37,7 +37,7 @@ export default function LearningPathsPage() {
       const endpoint = user?.isAdmin 
         ? '/api/learning-paths'
         : `/api/learning-paths/assigned/${user?.id}`;
-      return apiRequest(endpoint);
+      return await apiRequest(endpoint);
     },
     enabled: !!user?.id,
   });
@@ -102,6 +102,7 @@ export default function LearningPathsPage() {
     );
   }
 
+console.log(error)
   if (error) {
     return (
       <ModernDashboardLayout>

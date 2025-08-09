@@ -8,7 +8,7 @@ import { formatDateForDateTimeInput } from "@shared/timezone";
 import { useCoachCheck } from "@/components/coaching/coach-check";
 import { CancelSessionButton } from "@/components/coaching/CancelSessionButton";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
-import { Badge } from "@/components/ui/badge";// Define User interface for client-side operations
+import { Badge } from "@/components/ui/badge"; // Define User interface for client-side operations
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 interface User {
   id: number;
@@ -1008,13 +1008,14 @@ export function ScheduleSessionForm({
       });
       return;
     }
-
+    console.log(data);
+    return;
     // The userId is now handled in the JSON.stringify of the request body
     createMutation.mutate(data);
   };
 
-  if(loadingAvailability||loadingCoaches || loadingAssignedCoaches){
-    return <Skeleton className="h-10 w-full" />
+  if (loadingAvailability || loadingCoaches || loadingAssignedCoaches) {
+    return <Skeleton className="h-10 w-full" />;
   }
 
   return (
@@ -1626,6 +1627,7 @@ export function EditSessionForm({
       });
       return;
     }
+ 
     updateMutation.mutate(data);
   };
 
@@ -1978,7 +1980,7 @@ export default function CoachingSessionsPage({
     ? "sessions"
     : coachId
       ? "coaching"
-      : "sessions";
+      :user?.userType === "learner"?'coaching' :"sessions";
 
   if (loadingSessions) {
     return (
@@ -2264,10 +2266,16 @@ export default function CoachingSessionsPage({
             </p>
           </div>
 
-          <Link to={isAdmin?`/coaching/sessions/${session.id}`:`/coaching/sessions/${session.id}/meeting`}>
+          <Link
+            to={
+              isAdmin
+                ? `/coaching/sessions/${session.id}`
+                : `/coaching/sessions/${session.id}/meeting`
+            }
+          >
             <Button variant="ghost" size="sm">
               <Eye className="h-4 w-4 mr-1" />
-              {isAdmin?"Details":"Open Meeting"}
+              {isAdmin ? "Details" : "Open Meeting"}
             </Button>
           </Link>
         </div>
@@ -2277,7 +2285,11 @@ export default function CoachingSessionsPage({
             <Avatar className="h-6 w-6">
               <AvatarImage
                 src={session.user?.profileImage || ""}
-                alt={session.user?.displayName || session?.user?.username || "Learner"}
+                alt={
+                  session.user?.displayName ||
+                  session?.user?.username ||
+                  "Learner"
+                }
               />
               <AvatarFallback>
                 {session.user?.displayName

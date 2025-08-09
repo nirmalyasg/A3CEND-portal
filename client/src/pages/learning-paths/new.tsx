@@ -33,7 +33,11 @@ export default function NewLearningPathPage() {
 
   const { mutate: createLearningPath, isPending } = useMutation({
     mutationFn: async (data: z.infer<typeof insertLearningPathSchema>) => {
-      const result = await apiRequest("POST", "/api/learning-paths", data);
+      const result = await apiRequest("/api/learning-paths", {
+        method: "POST",
+        body: JSON.stringify(data)
+      });
+      // const result = await apiRequest("POST", "/api/learning-paths", data);
       if (!result.ok) {
         throw new Error(result.error || "Failed to create learning path");
       }

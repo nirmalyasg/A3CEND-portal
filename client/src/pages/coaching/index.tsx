@@ -317,7 +317,7 @@ function SessionCard({
                 {session.meetingUrl.length > 40
                   ? `${session.meetingUrl.substring(0, 40)}...`
                   : session.meetingUrl}
-              </p>
+               </p>
             </div>
           )}
 

@@ -540,14 +540,14 @@ export default function DevelopmentPlanPage() {
 
   return (
     <ModernDashboardLayout>
-      <div className="container mx-auto py-6">
+      <div className="p-6">
+        {" "}
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-3xl font-bold">My Development Plans</h1>
           <Button onClick={() => setIsCreatePlanOpen(true)}>
             <Plus className="mr-2 h-4 w-4" /> Create New Plan
           </Button>
         </div>
-
         {isLoading ? (
           <div className="flex justify-center items-center h-64">
             <Spinner size="lg" />

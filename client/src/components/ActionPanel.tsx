@@ -22,6 +22,7 @@ import { Calendar, Loader2, Save, X, Target, User } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import CourseBrowser from "./CourseBrowser";
 import { SelectedResource } from "@/pages/coaching-session";
+import { useAuth } from "@/hooks/use-auth";
 
 interface DevelopmentPlan {
   id: number;
@@ -71,15 +72,22 @@ const ActionPanel: React.FC<ActionPanelProps> = ({
 }) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  
+  const { user } = useAuth();
+  const isLearner = user?.userType === "learner";
+
   const [actionContent, setActionContent] = useState("");
-  const [selectedCoacheeId, setSelectedCoacheeId] = useState<number | null>(null);
+  const [selectedCoacheeId, setSelectedCoacheeId] = useState<number | null>(
+    null,
+  );
   const [selectedPlanId, setSelectedPlanId] = useState<number | null>(null);
   const [selectedGoalId, setSelectedGoalId] = useState<number | null>(null);
   const [actionDueDate, setActionDueDate] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
-  const [selectedResource, setSelectedResource] = useState<SelectedResource | null>(null);
-  const [developmentPlans, setDevelopmentPlans] = useState<DevelopmentPlan[]>([]);
+  const [selectedResource, setSelectedResource] =
+    useState<SelectedResource | null>(null);
+  const [developmentPlans, setDevelopmentPlans] = useState<DevelopmentPlan[]>(
+    [],
+  );
   const [availableGoals, setAvailableGoals] = useState<DevelopmentGoal[]>([]);
 
   // Load existing action data when editing
@@ -88,7 +96,11 @@ const ActionPanel: React.FC<ActionPanelProps> = ({
       setActionContent(selectedAction.content || "");
       setSelectedCoacheeId(selectedAction.learnerId || null);
       setSelectedGoalId(selectedAction.goalId || null);
-      setActionDueDate(selectedAction.actionDueDate ? selectedAction.actionDueDate.split('T')[0] : "");
+      setActionDueDate(
+        selectedAction.actionDueDate
+          ? selectedAction.actionDueDate.split("T")[0]
+          : "",
+      );
       setIsPrivate(selectedAction.isPrivate || false);
       if (selectedAction.resourceLink) {
         setSelectedResource({
@@ -96,7 +108,7 @@ const ActionPanel: React.FC<ActionPanelProps> = ({
           title: "Linked Resource",
           url: selectedAction.resourceLink,
           courseName: "Unknown Course",
-          contentType: "unknown"
+          contentType: "unknown",
         });
       } else {
         setSelectedResource(null);
@@ -104,7 +116,7 @@ const ActionPanel: React.FC<ActionPanelProps> = ({
     } else {
       // Reset form for new action
       setActionContent("");
-      setSelectedCoacheeId(null);
+      setSelectedCoacheeId(isLearner ? user.id :null);
       setSelectedPlanId(null);
       setSelectedGoalId(null);
       setActionDueDate("");
@@ -115,10 +127,12 @@ const ActionPanel: React.FC<ActionPanelProps> = ({
 
   // Fetch coachees
   const { data: coacheesData } = useQuery({
-    queryKey: ['/api/coach-learner-assignments/my-learners'],
+    queryKey: ["/api/coach-learner-assignments/my-learners"],
     queryFn: async () => {
-      const response = await fetch('/api/coach-learner-assignments/my-learners');
-      if (!response.ok) throw new Error('Failed to fetch coachees');
+      const response = await fetch(
+        "/api/coach-learner-assignments/my-learners",
+      );
+      if (!response.ok) throw new Error("Failed to fetch coachees");
       return response.json();
     },
   });
@@ -162,7 +176,9 @@ const ActionPanel: React.FC<ActionPanelProps> = ({
   // Update available goals when plan is selected
   useEffect(() => {
     if (selectedPlanId) {
-      const selectedPlan = developmentPlans.find(plan => plan.id === selectedPlanId);
+      const selectedPlan = developmentPlans.find(
+        (plan) => plan.id === selectedPlanId,
+      );
       if (selectedPlan) {
         setAvailableGoals(selectedPlan.goals || []);
       }
@@ -174,14 +190,14 @@ const ActionPanel: React.FC<ActionPanelProps> = ({
 
   const createActionMutation = useMutation({
     mutationFn: async (actionData: ActionFormData) => {
-      const response = await fetch('/api/coach/notes', {
-        method: 'POST',
+      const response = await fetch("/api/coach/notes", {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
           content: actionData.content,
-          noteType: 'action_item',
+          noteType: "action_item",
           isPrivate: actionData.isPrivate,
           learnerId: actionData.coacheeId,
           goalId: actionData.goalId,
@@ -190,7 +206,7 @@ const ActionPanel: React.FC<ActionPanelProps> = ({
           isAction: true,
         }),
       });
-      if (!response.ok) throw new Error('Failed to create action');
+      if (!response.ok) throw new Error("Failed to create action");
       return response.json();
     },
     onSuccess: () => {
@@ -198,8 +214,8 @@ const ActionPanel: React.FC<ActionPanelProps> = ({
         title: "Success",
         description: "Action item created successfully",
       });
-      queryClient.invalidateQueries({ queryKey: ['/api/coach/notes'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/direct-notes'] });
+      queryClient.invalidateQueries({ queryKey: ["/api/coach/notes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/direct-notes"] });
       onRefresh?.();
       onClose();
     },
@@ -215,13 +231,13 @@ const ActionPanel: React.FC<ActionPanelProps> = ({
   const updateActionMutation = useMutation({
     mutationFn: async (actionData: ActionFormData & { id: number }) => {
       const response = await fetch(`/api/coach/notes/${actionData.id}`, {
-        method: 'PUT',
+        method: "PUT",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
           content: actionData.content,
-          noteType: 'action_item',
+          noteType: "action_item",
           isPrivate: actionData.isPrivate,
           learnerId: actionData.coacheeId,
           goalId: actionData.goalId,
@@ -230,7 +246,7 @@ const ActionPanel: React.FC<ActionPanelProps> = ({
           isAction: true,
         }),
       });
-      if (!response.ok) throw new Error('Failed to update action');
+      if (!response.ok) throw new Error("Failed to update action");
       return response.json();
     },
     onSuccess: () => {
@@ -238,8 +254,8 @@ const ActionPanel: React.FC<ActionPanelProps> = ({
         title: "Success",
         description: "Action item updated successfully",
       });
-      queryClient.invalidateQueries({ queryKey: ['/api/coach/notes'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/direct-notes'] });
+      queryClient.invalidateQueries({ queryKey: ["/api/coach/notes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/direct-notes"] });
       onRefresh?.();
       onClose();
     },
@@ -262,7 +278,7 @@ const ActionPanel: React.FC<ActionPanelProps> = ({
       return;
     }
 
-    if (!selectedCoacheeId) {
+    if (!isLearner && !selectedCoacheeId) {
       toast({
         title: "Error",
         description: "Please select a coachee",
@@ -271,7 +287,7 @@ const ActionPanel: React.FC<ActionPanelProps> = ({
       return;
     }
 
-    if (!selectedGoalId) {
+    if (!isLearner &&!selectedGoalId) {
       toast({
         title: "Error",
         description: "Please select a development goal",
@@ -291,7 +307,7 @@ const ActionPanel: React.FC<ActionPanelProps> = ({
 
     const actionData: ActionFormData = {
       content: actionContent,
-      coacheeId: selectedCoacheeId,
+      coacheeId: selectedCoacheeId || user.id,
       goalId: selectedGoalId,
       actionDueDate: actionDueDate,
       isPrivate,
@@ -305,7 +321,9 @@ const ActionPanel: React.FC<ActionPanelProps> = ({
     }
   };
 
-  const selectedGoal = availableGoals.find(goal => goal.id === selectedGoalId);
+  const selectedGoal = availableGoals.find(
+    (goal) => goal.id === selectedGoalId,
+  );
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -316,10 +334,10 @@ const ActionPanel: React.FC<ActionPanelProps> = ({
             {selectedAction ? "Edit Action Item" : "Create New Action Item"}
           </DialogTitle>
         </DialogHeader>
-        
+
         <div className="flex-1 flex flex-col">
           <ScrollArea className="h-[50vh]">
-            <div className="space-y-4">
+            <div className="space-y-4 p-4">
               {/* Private checkbox */}
               <div className="flex items-center space-x-2">
                 <input
@@ -335,32 +353,46 @@ const ActionPanel: React.FC<ActionPanelProps> = ({
               </div>
 
               {/* Coachee Selection */}
-              <div className="space-y-2">
-                <Label htmlFor="coachee">Select Coachee *</Label>
-                <Select value={selectedCoacheeId?.toString() || ""} onValueChange={(value) => setSelectedCoacheeId(parseInt(value))}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a coachee" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {coachees.map((coachee: any) => (
-                      <SelectItem key={coachee.id} value={coachee.learnerId.toString()}>
-                        <div className="flex items-center gap-2">
-                          <User className="h-4 w-4" />
-                          {coachee.learner?.displayName || coachee.learner?.email || `Learner ${coachee.learnerId}`}
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              {!isLearner && (
+                <div className="space-y-2">
+                  <Label htmlFor="coachee">Select Coachee *</Label>
+                  <Select
+                    value={selectedCoacheeId?.toString() || ""}
+                    onValueChange={(value) =>
+                      setSelectedCoacheeId(parseInt(value))
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a coachee" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {coachees.map((coachee: any) => (
+                        <SelectItem
+                          key={coachee.id}
+                          value={coachee.learnerId.toString()}
+                        >
+                          <div className="flex items-center gap-2">
+                            <User className="h-4 w-4" />
+                            {coachee.learner?.displayName ||
+                              coachee.learner?.email ||
+                              `Learner ${coachee.learnerId}`}
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
 
               {/* Development Plan Selection */}
               {selectedCoacheeId && (
                 <div className="space-y-2">
                   <Label htmlFor="plan">Select Development Plan *</Label>
-                  <Select 
-                    value={selectedPlanId?.toString() || ""} 
-                    onValueChange={(value) => setSelectedPlanId(parseInt(value))}
+                  <Select
+                    value={selectedPlanId?.toString() || ""}
+                    onValueChange={(value) =>
+                      setSelectedPlanId(parseInt(value))
+                    }
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select a development plan" />
@@ -371,7 +403,9 @@ const ActionPanel: React.FC<ActionPanelProps> = ({
                           <div className="flex flex-col">
                             <span className="font-medium">{plan.title}</span>
                             {plan.description && (
-                              <span className="text-xs text-muted-foreground">{plan.description}</span>
+                              <span className="text-xs text-muted-foreground">
+                                {plan.description}
+                              </span>
                             )}
                           </div>
                         </SelectItem>
@@ -385,34 +419,41 @@ const ActionPanel: React.FC<ActionPanelProps> = ({
               {selectedPlanId && (
                 <div className="space-y-2">
                   <Label htmlFor="goal">Select Development Goal *</Label>
-                  <Select 
-                    value={selectedGoalId?.toString() || ""} 
-                    onValueChange={(value) => setSelectedGoalId(parseInt(value))}
+                  <Select
+                    value={selectedGoalId?.toString() || ""}
+                    onValueChange={(value) =>
+                      setSelectedGoalId(parseInt(value))
+                    }
                   >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a development goal" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {availableGoals.map((goal) => (
-                      <SelectItem key={goal.id} value={goal.id.toString()}>
-                        <div className="flex flex-col">
-                          <span className="font-medium">{goal.title}</span>
-                          {goal.description && (
-                            <span className="text-xs text-muted-foreground">{goal.description}</span>
-                          )}
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {selectedGoal && (
-                  <div className="mt-2 p-3 bg-blue-50 rounded-lg">
-                    <div className="text-sm font-medium">Selected Goal: {selectedGoal.title}</div>
-                    <div className="text-xs text-muted-foreground">
-                      Priority: {selectedGoal.priority} | Status: {selectedGoal.status}
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a development goal" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availableGoals.map((goal) => (
+                        <SelectItem key={goal.id} value={goal.id.toString()}>
+                          <div className="flex flex-col">
+                            <span className="font-medium">{goal.title}</span>
+                            {goal.description && (
+                              <span className="text-xs text-muted-foreground">
+                                {goal.description}
+                              </span>
+                            )}
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {selectedGoal && (
+                    <div className="mt-2 p-3 bg-blue-50 rounded-lg">
+                      <div className="text-sm font-medium">
+                        Selected Goal: {selectedGoal.title}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        Priority: {selectedGoal.priority} | Status:{" "}
+                        {selectedGoal.status}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
                 </div>
               )}
 
@@ -439,7 +480,9 @@ const ActionPanel: React.FC<ActionPanelProps> = ({
                   <div className="mt-2 p-3 bg-muted rounded-lg">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="font-medium text-sm">{selectedResource.title}</p>
+                        <p className="font-medium text-sm">
+                          {selectedResource.title}
+                        </p>
                         <p className="text-xs text-muted-foreground">
                           From: {selectedResource.courseName}
                         </p>
@@ -475,11 +518,14 @@ const ActionPanel: React.FC<ActionPanelProps> = ({
             <Button variant="outline" onClick={onClose}>
               Cancel
             </Button>
-            <Button 
+            <Button
               onClick={handleSubmit}
-              disabled={createActionMutation.isPending || updateActionMutation.isPending}
+              disabled={
+                createActionMutation.isPending || updateActionMutation.isPending
+              }
             >
-              {createActionMutation.isPending || updateActionMutation.isPending ? (
+              {createActionMutation.isPending ||
+              updateActionMutation.isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                   Saving...
@@ -487,7 +533,7 @@ const ActionPanel: React.FC<ActionPanelProps> = ({
               ) : (
                 <>
                   <Save className="h-4 w-4 mr-2" />
-                  {selectedAction ? 'Update Action' : 'Create Action'}
+                  {selectedAction ? "Update Action" : "Create Action"}
                 </>
               )}
             </Button>

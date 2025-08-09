@@ -262,8 +262,11 @@ export default function CoachingAdmin() {
             "Content-Type": "application/json",
           },
         });
+        console.log("Response:", response);
         if (!response.ok) {
-          const errorText = await response.text();
+          const res = await response.json();
+          const errorText = res?.message ||res?.error;
+          console.log("Error response:", res)
           throw new Error(errorText || "Failed to create cohort");
         }
 

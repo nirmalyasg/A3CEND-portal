@@ -216,7 +216,8 @@ export default function CourseCreatePage(props: any) {
   // Course creation mutation
   const createCourse = useMutation({
     mutationFn: async (data: z.infer<typeof courseCreateSchema>) => {
-      return await apiRequest("/api/courses", {
+      // return await apiRequest("POST", "/api/courses", data);
+return await apiRequest("/api/courses", {
         method: "POST",
         body: JSON.stringify(data),
       });
@@ -238,6 +239,7 @@ export default function CourseCreatePage(props: any) {
       }
     },
     onError: (error: Error) => {
+      console.error("Error creating course:", error);
       toast({
         title: "Error",
         description: `Failed to create course: ${error.message}`,

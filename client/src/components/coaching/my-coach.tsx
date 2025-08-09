@@ -51,7 +51,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/hooks/use-auth";
 
 // Interface for scheduling form values
 interface ScheduleSessionFormValues {
@@ -246,6 +246,7 @@ export default function MyCoach({ userId }: MyCoachProps) {
       console.error("[Schedule Session] Missing required data:", {
         hasCoach: !!selectedCoach,
         hasUserId: !!user?.id,
+        selectedCoach,
       });
 
       let errorMessage = "Missing required information. ";
@@ -276,11 +277,13 @@ export default function MyCoach({ userId }: MyCoachProps) {
 
     try {
       // Split the timeSlot value which should be in format "YYYY-MM-DD:HH:MM-HH:MM"
-      const [date, timeRange] = values.timeSlot.split(":");
+      const [date, ...timeRange] = values.timeSlot.split(":");
       if (!date || !timeRange) {
-        console.error(
+        console.log(
           "[Schedule Session] Invalid time slot format:",
           values.timeSlot,
+          date,
+          timeRange,
         );
         toast({
           title: "Invalid Format",
@@ -291,11 +294,14 @@ export default function MyCoach({ userId }: MyCoachProps) {
         return;
       }
 
-      const [startTime, endTime] = timeRange.split("-");
+      const [startTime, endTime] = timeRange.join(":").split("-");
       if (!startTime || !endTime) {
-        console.error(
+        console.log(
           "[Schedule Session] Invalid time range format:",
+          values.timeSlot,
           timeRange,
+          startTime,
+          endTime,
         );
         toast({
           title: "Invalid Format",
@@ -330,19 +336,20 @@ export default function MyCoach({ userId }: MyCoachProps) {
         // Create a date object assuming input is in IST timezone
         // Since the date and time are already in IST format (from coach's availability),
         // we don't need to do any timezone conversion
-        const scheduledDate = new Date(`${date}T${startTime}`);
+        // const scheduledDate = new Date(`${date}T${startTime}`);
+        const scheduledDate = `${date}T${startTime}`;
         console.log("[Schedule Session] Parsed IST date:", scheduledDate);
 
         // Use the date directly in ISO format without timezone conversion
         // This preserves the IST time without any automatic browser timezone adjustments
-        const isoDate = scheduledDate.toISOString();
-        console.log("[Schedule Session] ISO date (raw):", isoDate);
+        // const isoDate = scheduledDate.toISOString();
+        // console.log("[Schedule Session] ISO date (raw):", isoDate);
 
         // Create the session data with properly validated types
         const sessionData = {
           coachId,
           userId,
-          scheduledAt: isoDate, // Use ISO format for consistent parsing
+          scheduledAt: scheduledDate, // Use ISO format for consistent parsing
           duration: Number(values.duration),
           topic: values.topic?.trim() || "Coaching Session",
           notes: values.notes?.trim() || "",
@@ -351,6 +358,7 @@ export default function MyCoach({ userId }: MyCoachProps) {
         };
 
         console.log("[Schedule Session] Submitting session data:", sessionData);
+         
         createSessionMutation.mutate(sessionData);
       } catch (dateError) {
         console.error("[Schedule Session] Error parsing date:", dateError);
@@ -430,13 +438,13 @@ export default function MyCoach({ userId }: MyCoachProps) {
                   <div className="w-2 h-2 bg-white rounded-full"></div>
                 </div>
               </div>
-              
+
               <div className="space-y-2">
                 <h3 className="text-2xl font-bold text-gray-800">
                   {coach.name || `Coach ${coach.userId}`}
                 </h3>
                 <p className="text-[#04aac4] font-medium">Professional Coach</p>
-                
+
                 {coach.expertiseAreas && coach.expertiseAreas.length > 0 && (
                   <div className="flex flex-wrap gap-2 justify-center mt-3">
                     {coach.expertiseAreas.slice(0, 3).map((area, index) => (
@@ -454,7 +462,7 @@ export default function MyCoach({ userId }: MyCoachProps) {
                     )}
                   </div>
                 )}
-                
+
                 {coach.bio && (
                   <p className="text-gray-600 text-sm leading-relaxed max-w-md line-clamp-2">
                     {coach.bio}
@@ -471,26 +479,36 @@ export default function MyCoach({ userId }: MyCoachProps) {
               <h4 className="font-semibold text-gray-800 text-base border-b border-gray-200 pb-2">
                 Professional Details
               </h4>
-              
+
               <div className="grid grid-cols-1 gap-3 text-sm">
                 {coach.languages && coach.languages.length > 0 && (
                   <div className="flex items-center gap-2">
                     <div className="w-2 h-2 bg-[#04aac4] rounded-full flex-shrink-0"></div>
-                    <span className="font-medium text-gray-700">Languages:</span>
-                    <span className="text-gray-600">{coach.languages.join(", ")}</span>
+                    <span className="font-medium text-gray-700">
+                      Languages:
+                    </span>
+                    <span className="text-gray-600">
+                      {coach.languages.join(", ")}
+                    </span>
                   </div>
                 )}
 
                 {coach.certifications && (
                   <div className="flex items-center gap-2">
                     <div className="w-2 h-2 bg-[#04aac4] rounded-full flex-shrink-0"></div>
-                    <span className="font-medium text-gray-700">Certifications:</span>
+                    <span className="font-medium text-gray-700">
+                      Certifications:
+                    </span>
                     <span className="text-gray-600">
                       {Array.isArray(coach.certifications)
                         ? coach.certifications
                             .map((cert) => {
                               if (typeof cert === "string") return cert;
-                              if (cert && typeof cert === "object" && "name" in cert) {
+                              if (
+                                cert &&
+                                typeof cert === "object" &&
+                                "name" in cert
+                              ) {
                                 return cert.name || "Unknown Certification";
                               }
                               return "";
@@ -505,7 +523,9 @@ export default function MyCoach({ userId }: MyCoachProps) {
                 <div className="flex items-center gap-2">
                   <div className="w-2 h-2 bg-[#04aac4] rounded-full flex-shrink-0"></div>
                   <span className="font-medium text-gray-700">Experience:</span>
-                  <span className="text-gray-600">{coach.briefProfile || "Professional Coach"}</span>
+                  <span className="text-gray-600">
+                    {coach.briefProfile || "Professional Coach"}
+                  </span>
                 </div>
               </div>
             </div>
@@ -524,7 +544,7 @@ export default function MyCoach({ userId }: MyCoachProps) {
                   <CalendarDays className="mr-2 h-5 w-5" />
                   Schedule Session
                 </Button>
-                
+
                 <div className="grid grid-cols-2 gap-3">
                   <Button
                     variant="outline"
@@ -537,7 +557,7 @@ export default function MyCoach({ userId }: MyCoachProps) {
                     <Eye className="mr-2 h-4 w-4" />
                     Profile
                   </Button>
-                  
+
                   <Button
                     variant="outline"
                     className="justify-center h-10 border-gray-300 text-gray-700 hover:bg-gray-50 transition-all duration-200"
@@ -615,6 +635,7 @@ export default function MyCoach({ userId }: MyCoachProps) {
 
                             // Format slot value for form submission
                             const slotValue = `${slot.date}:${slot.startTime}-${slot.endTime}`;
+                            const date = `${slot.date}T${slot.startTime}`;
 
                             return (
                               <SelectItem key={slotValue} value={slotValue}>

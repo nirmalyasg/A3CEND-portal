@@ -1890,7 +1890,7 @@ export default function CoachingProfilePage({
       <AssignLearnersDialog
         open={isAssignLearnersDialogOpen}
         onOpenChange={setIsAssignLearnersDialogOpen}
-        coachId={Number(coachId)}
+        coach={coach}
       />
 
       {/* Dialog for editing coach profile */}

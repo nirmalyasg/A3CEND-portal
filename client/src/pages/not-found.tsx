@@ -1,6 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { AlertCircle } from "lucide-react";
-
+import { Button } from '@/components/ui/button';
+import { Link } from 'react-router-dom';
 export default function NotFound() {
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-gray-50">
@@ -15,6 +16,9 @@ export default function NotFound() {
             {/* Did you forget to add the page to the router? */}
             We couldn’t find what you were looking for.
           </p>
+          <Link to="/">
+          <Button variant={"outline"} className="text-center mt-2">Go Home</Button>
+          </Link>
         </CardContent>
       </Card>
     </div>

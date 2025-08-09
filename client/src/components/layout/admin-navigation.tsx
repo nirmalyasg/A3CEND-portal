@@ -83,6 +83,7 @@ export const getAdminNavigationSections = (): NavSection[] => {
         { to: "/courses", label: "Manage Courses", icon: BookOpen },
         { to: "/webinars", label: "Manage Webinars", icon: Video },
         { to: "/learning-paths", label: "Learning Paths", icon: BookText },
+       
       ],
       to: "/courses",
     },

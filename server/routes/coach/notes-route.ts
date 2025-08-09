@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { storage } from "../../storage";
 import { requireCoach } from "../../middleware/coach-auth";
+import { requireAuth } from "../../middleware/auth";
 import { eq, and, or } from "drizzle-orm";
 import { coachingSessions, sessionNotes, users } from "@shared/schema";
 import { db } from "../../db";
@@ -121,20 +122,31 @@ router.get("/notes", requireCoach, async (req, res) => {
 });
 
 // POST endpoint for creating coach notes
-router.post("/notes", requireCoach, async (req, res) => {
+router.post("/notes", requireAuth, async (req, res) => {
   try {
     const userId = req.user!.id;
-    const coach = await storage.getCoachByUserId(userId);
+    const isCoach = req.user!.userType === "coach";
+    if (isCoach) {
+      const coach = await storage.getCoachByUserId(userId);
 
-    if (!coach) {
-      return res.status(404).json({
-        success: false,
-        message: "Coach profile not found",
-      });
+      if (!coach) {
+        return res.status(404).json({
+          success: false,
+          message: "Coach profile not found",
+        });
+      }
     }
 
     // Validate request body
-    const { content, noteType, isPrivate, sessionId, goalId, coacheeId, resourceLink } = req.body;
+    const {
+      content,
+      noteType,
+      isPrivate,
+      sessionId,
+      goalId,
+      coacheeId,
+      resourceLink,
+    } = req.body;
 
     if (!content || !content.trim()) {
       return res.status(400).json({
@@ -160,7 +172,7 @@ router.post("/notes", requireCoach, async (req, res) => {
       ) VALUES (
         ${userId},
         ${content},
-        ${noteType || 'note'},
+        ${noteType || "note"},
         ${isPrivate || false},
         ${sessionId || null},
         ${goalId || null},
@@ -205,21 +217,32 @@ router.post("/notes", requireCoach, async (req, res) => {
 });
 
 // PUT endpoint for updating coach notes
-router.put("/notes/:id", requireCoach, async (req, res) => {
+router.put("/notes/:id", requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user!.id;
-    const coach = await storage.getCoachByUserId(userId);
+    const isCoach = req.user!.userType === "coach";
+    if (isCoach) {
+      const coach = await storage.getCoachByUserId(userId);
 
-    if (!coach) {
-      return res.status(404).json({
-        success: false,
-        message: "Coach profile not found",
-      });
+      if (!coach) {
+        return res.status(404).json({
+          success: false,
+          message: "Coach profile not found",
+        });
+      }
     }
 
     // Validate request body
-    const { content, noteType, isPrivate, sessionId, goalId, coacheeId, resourceLink } = req.body;
+    const {
+      content,
+      noteType,
+      isPrivate,
+      sessionId,
+      goalId,
+      coacheeId,
+      resourceLink,
+    } = req.body;
 
     if (!content || !content.trim()) {
       return res.status(400).json({
@@ -253,7 +276,7 @@ router.put("/notes/:id", requireCoach, async (req, res) => {
       UPDATE session_notes 
       SET 
         content = ${content},
-        note_type = ${noteType || 'note'},
+        note_type = ${noteType || "note"},
         is_private = ${isPrivate || false},
         session_id = ${sessionId || null},
         goal_id = ${goalId || null},
@@ -344,7 +367,7 @@ router.patch("/notes/:id/toggle-complete", requireCoach, async (req, res) => {
 
     return res.json({
       success: true,
-      message: `Action item ${completed ? 'marked as completed' : 'marked as incomplete'}`,
+      message: `Action item ${completed ? "marked as completed" : "marked as incomplete"}`,
       data: {
         id: updatedNote.id,
         actionCompleted: updatedNote.action_completed,

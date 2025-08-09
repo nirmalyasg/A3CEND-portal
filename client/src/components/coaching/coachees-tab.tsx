@@ -7,6 +7,8 @@ import { User } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { NotesAndActions } from "@/pages/coaching/notes-and-actions";
 import { CourseCards } from "@/pages/courses-page";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+
 import {
   Navigate,
   Link,
@@ -20,18 +22,18 @@ import { AssessmentReportLibrary } from "@/pages/assessment-analysis.tsx";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { 
-  User as UserIcon, 
-  Target, 
-  FileText, 
-  Calendar, 
-  BookOpen, 
-  ClipboardList, 
+import {
+  User as UserIcon,
+  Target,
+  FileText,
+  Calendar,
+  BookOpen,
+  ClipboardList,
   FolderOpen,
   ArrowLeft,
   Users,
   Clock,
-  Brain
+  Brain,
 } from "lucide-react";
 interface ApiResponse<T> {
   success: boolean;
@@ -174,7 +176,10 @@ export default function CoacheesTab({
             <Button
               variant="default"
               onClick={() => {
-                window.open(`/simple-ai-coach?coachee=${selectedLearnerId}`, '_blank');
+                window.open(
+                  `/simple-ai-coach?coachee=${selectedLearnerId}`,
+                  "_blank",
+                );
               }}
               className="flex items-center gap-2"
             >
@@ -239,17 +244,52 @@ const CoacheeDetailedView = ({
   const [activeTab, setActiveTab] = useState("overview");
 
   // Quick stats for the overview
-  const filteredSessions = coachSessions?.filter(s => s.userId === selectedLearnerId) || [];
-  const completedSessions = filteredSessions.filter(s => s.status === "completed").length;
-  const upcomingSessions = filteredSessions.filter(s => s.status === "scheduled").length;
+  const filteredSessions =
+    coachSessions?.filter((s) => s.userId === selectedLearnerId) || [];
+  const completedSessions = filteredSessions.filter(
+    (s) => s.status === "completed",
+  ).length;
+  const upcomingSessions = filteredSessions.filter(
+    (s) => s.status === "scheduled",
+  ).length;
 
   const navigationSections = [
-    { id: "overview", label: "Profile & Goals", icon: UserIcon, description: "View profile and linked goals" },
-    { id: "sessions", label: "Sessions", icon: Calendar, description: "Coaching sessions history" },
-    { id: "notes", label: "Notes & Actions", icon: FileText, description: "Session notes and action items" },
-    { id: "courses", label: "Assigned Courses", icon: BookOpen, description: "Learning content and progress" },
-    { id: "assessments", label: "Assessments", icon: ClipboardList, description: "Skill assessments and feedback" },
-    { id: "reports", label: "Report Library", icon: FolderOpen, description: "Assessment reports and documents" }
+    {
+      id: "overview",
+      label: "Profile & Goals",
+      icon: UserIcon,
+      description: "View profile and linked goals",
+    },
+    {
+      id: "sessions",
+      label: "Sessions",
+      icon: Calendar,
+      description: "Coaching sessions history",
+    },
+    {
+      id: "notes",
+      label: "Notes & Actions",
+      icon: FileText,
+      description: "Session notes and action items",
+    },
+    {
+      id: "courses",
+      label: "Assigned Courses",
+      icon: BookOpen,
+      description: "Learning content and progress",
+    },
+    {
+      id: "assessments",
+      label: "Assessments",
+      icon: ClipboardList,
+      description: "Skill assessments and feedback",
+    },
+    {
+      id: "reports",
+      label: "Report Library",
+      icon: FolderOpen,
+      description: "Assessment reports and documents",
+    },
   ];
 
   return (
@@ -263,7 +303,9 @@ const CoacheeDetailedView = ({
                 <Calendar className="h-6 w-6 text-primary" />
               </div>
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Total Sessions</p>
+                <p className="text-sm font-medium text-muted-foreground">
+                  Total Sessions
+                </p>
                 <p className="text-3xl font-bold">{filteredSessions.length}</p>
               </div>
             </div>
@@ -277,8 +319,12 @@ const CoacheeDetailedView = ({
                 <Target className="h-6 w-6 text-green-600" />
               </div>
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Completed</p>
-                <p className="text-3xl font-bold text-green-600">{completedSessions}</p>
+                <p className="text-sm font-medium text-muted-foreground">
+                  Completed
+                </p>
+                <p className="text-3xl font-bold text-green-600">
+                  {completedSessions}
+                </p>
               </div>
             </div>
           </CardContent>
@@ -291,8 +337,12 @@ const CoacheeDetailedView = ({
                 <Clock className="h-6 w-6 text-blue-600" />
               </div>
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Upcoming</p>
-                <p className="text-3xl font-bold text-blue-600">{upcomingSessions}</p>
+                <p className="text-sm font-medium text-muted-foreground">
+                  Upcoming
+                </p>
+                <p className="text-3xl font-bold text-blue-600">
+                  {upcomingSessions}
+                </p>
               </div>
             </div>
           </CardContent>
@@ -300,7 +350,7 @@ const CoacheeDetailedView = ({
       </div>
 
       {/* Mobile Tab Navigation */}
-      <div className="lg:hidden">
+      <div className="hidden">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-3 md:grid-cols-6 mb-6">
             <TabsTrigger value="overview" className="flex items-center gap-2">
@@ -319,7 +369,10 @@ const CoacheeDetailedView = ({
               <BookOpen className="h-4 w-4" />
               <span className="hidden sm:inline">Courses</span>
             </TabsTrigger>
-            <TabsTrigger value="assessments" className="flex items-center gap-2">
+            <TabsTrigger
+              value="assessments"
+              className="flex items-center gap-2"
+            >
               <ClipboardList className="h-4 w-4" />
               <span className="hidden sm:inline">Tests</span>
             </TabsTrigger>
@@ -338,7 +391,10 @@ const CoacheeDetailedView = ({
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-6">
-                <CoacheeDetails coachId={coachId} selectedLearnerId={selectedLearnerId} />
+                <CoacheeDetails
+                  coachId={coachId}
+                  selectedLearnerId={selectedLearnerId}
+                />
               </CardContent>
             </Card>
           </TabsContent>
@@ -355,7 +411,9 @@ const CoacheeDetailedView = ({
                 <CoacheeSessionsList
                   coachId={coachId}
                   sessions={filteredSessions}
-                  assignments={assignments?.filter(a => a.learnerId === selectedLearnerId)}
+                  assignments={assignments?.filter(
+                    (a) => a.learnerId === selectedLearnerId,
+                  )}
                   isLoading={assignmentsLoading}
                   error={assignmentsError}
                   selectedLearnerId={selectedLearnerId}
@@ -423,9 +481,9 @@ const CoacheeDetailedView = ({
       </div>
 
       {/* Desktop Layout */}
-      <div className="hidden lg:grid grid-cols-1 lg:grid-cols-4 gap-8">
+      <div className="">
         {/* Left Sidebar Navigation */}
-        <div className="lg:col-span-1">
+        {/* <div className="">
           <Card className="sticky top-6">
             <CardHeader>
               <CardTitle className="text-lg">Coachee Information</CardTitle>
@@ -457,14 +515,51 @@ const CoacheeDetailedView = ({
             </CardContent>
           </Card>
         </div>
-
+ */}
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <Card className="sticky top-6 border-0 bg-transparent">
+            <CardHeader className="pb-0">
+              <CardTitle className="text-lg">Coachee Information</CardTitle>
+            </CardHeader>
+            <CardContent className="p-4 border-0">
+              <ScrollArea className="scrollbar-hidden">
+                <div className="w-full relative h-10">
+                {/* Scrollable horizontal tabs */}
+                <TabsList className="flex absolute h-10">
+                  {navigationSections.map((section) => {
+                    const IconComponent = section.icon;
+                    return (
+                      <TabsTrigger
+                        key={section.id}
+                        value={section.id}
+                        className="flex items-center gap-2"
+                      >
+                        <IconComponent className="h-5 w-5 shrink-0" />
+                        <div className="">
+                          <div className="font-medium">{section.label}</div>
+                          {/* <div className="text-xs text-muted-foreground mt-1">
+                          {section.description}
+                        </div> */}
+                        </div>
+                      </TabsTrigger>
+                    );
+                  })}
+                </TabsList>
+                </div>
+                <ScrollBar orientation="horizontal" className="scrollbar-hidden"/>
+              </ScrollArea>
+            </CardContent>
+          </Card>
+        </Tabs>
         {/* Main Content Area */}
-        <div className="lg:col-span-3">
+        <div className="">
           <Card className="min-h-[600px]">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 {(() => {
-                  const section = navigationSections.find(s => s.id === activeTab);
+                  const section = navigationSections.find(
+                    (s) => s.id === activeTab,
+                  );
                   if (!section) return null;
                   const IconComponent = section.icon;
                   return (
@@ -491,7 +586,9 @@ const CoacheeDetailedView = ({
                   <CoacheeSessionsList
                     coachId={coachId}
                     sessions={filteredSessions}
-                    assignments={assignments?.filter(a => a.learnerId === selectedLearnerId)}
+                    assignments={assignments?.filter(
+                      (a) => a.learnerId === selectedLearnerId,
+                    )}
                     isLoading={assignmentsLoading}
                     error={assignmentsError}
                     selectedLearnerId={selectedLearnerId}
@@ -513,7 +610,9 @@ const CoacheeDetailedView = ({
 
               {activeTab === "assessments" && (
                 <div className="space-y-6">
-                  <AssessmentsAssignedToCoachees learnerId={selectedLearnerId} />
+                  <AssessmentsAssignedToCoachees
+                    learnerId={selectedLearnerId}
+                  />
                 </div>
               )}
 

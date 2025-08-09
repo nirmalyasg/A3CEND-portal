@@ -824,6 +824,16 @@ function AppRoutes() {
         }
       />
       <Route
+        path="/admin"
+        element={
+          <ProtectedRoute>
+            <AdminProtectedRoute>
+              <AdminDashboard />
+            </AdminProtectedRoute>
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/admin/engagement-management"
         element={
           <ProtectedRoute>

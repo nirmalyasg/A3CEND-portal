@@ -40,7 +40,7 @@ import { SessionNote } from "@shared/schema";
 import { getInitials } from "@/lib/utils";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Progress } from "@/components/ui/progress";
-
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 // Type definitions based on shared schema
 interface DevelopmentPlan {
   id: number;
@@ -570,17 +570,17 @@ export default function DevelopmentPlanDetailsPage() {
 
   if (isLoading) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="container mx-auto py-6">
           <div className="flex justify-center items-center h-64">
             <Spinner size="lg" />
           </div>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   } else if (isError) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="container mx-auto py-6">
           <Alert variant="destructive" className="mb-6">
             <AlertCircle className="h-4 w-4" />
@@ -591,13 +591,13 @@ export default function DevelopmentPlanDetailsPage() {
             </AlertDescription>
           </Alert>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   } 
 
   if (!plans || plans.length === 0) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="container mx-auto py-6">
           <Alert className="mb-6">
             <AlertCircle className="h-4 w-4" />
@@ -607,7 +607,7 @@ export default function DevelopmentPlanDetailsPage() {
             </AlertDescription>
           </Alert>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
   const plan = plans[0]
@@ -629,7 +629,7 @@ export default function DevelopmentPlanDetailsPage() {
   // }
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="container mx-auto py-6">
         <div className="mb-4">
           <nav className="flex mb-6 text-sm" aria-label="Breadcrumb">
@@ -1088,6 +1088,6 @@ export default function DevelopmentPlanDetailsPage() {
         description="Are you sure you want to delete this goal? This action cannot be undone."
         onConfirm={handleDeleteGoal}
       />
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

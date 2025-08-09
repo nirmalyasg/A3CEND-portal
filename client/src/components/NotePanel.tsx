@@ -62,6 +62,7 @@ import {
 } from "@/components/ui/select";
 import { SessionWithGoals } from "@/pages/coaching/notes-and-actions";
 import { NoteTemplateSelector } from "@/components/NoteTemplateSelector";
+import { useAuth } from "@/hooks/use-auth";
 
 interface CourseContent {
   id: number;
@@ -102,6 +103,8 @@ const NotePanel: React.FC<NotePanelProps> = ({
   onRefresh,
 }) => {
   const { toast } = useToast();
+  const { user } = useAuth();
+  const isLearner = user?.userType === "learner";
   const queryClient = useQueryClient();
   
   const [noteContent, setNoteContent] = useState("");
@@ -248,7 +251,7 @@ const NotePanel: React.FC<NotePanelProps> = ({
       isPrivate,
       sessionId: sessionId || undefined,
       goalId: goalId || undefined,
-      coacheeId: coacheeId || undefined,
+      coacheeId: coacheeId||user?.id || undefined,
       resourceLink: selectedResource?.url || undefined,
     };
 
@@ -298,7 +301,7 @@ const NotePanel: React.FC<NotePanelProps> = ({
         
         <div className="flex-1 flex flex-col">
           <ScrollArea className="h-[50vh]">
-            <div className="space-y-4">
+            <div className="space-y-4 p-4">
               {/* Private checkbox */}
               <div className="flex items-center space-x-2">
                 <input
@@ -331,7 +334,7 @@ const NotePanel: React.FC<NotePanelProps> = ({
               </div>
 
               {/* Coachee Selection */}
-              <div className="space-y-2">
+            {!isLearner&&  <div className="space-y-2">
                 <Label htmlFor="coachee">Assign to Coachee (Optional)</Label>
                 <Select value={coacheeId?.toString() || "no-coachee"} onValueChange={(value) => setCoacheeId(value === "no-coachee" ? null : parseInt(value))}>
                   <SelectTrigger>
@@ -346,7 +349,7 @@ const NotePanel: React.FC<NotePanelProps> = ({
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </div>}
 
               {/* Session Selection */}
               <div className="space-y-2">

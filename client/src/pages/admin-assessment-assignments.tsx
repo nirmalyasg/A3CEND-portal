@@ -38,7 +38,7 @@ import {
 } from "@/components/ui/select";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { useAuth } from "@/hooks/use-auth";
-
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 // Define types for our assessment data
 type AssessmentAssignment = {
   id: number;
@@ -69,9 +69,9 @@ type AssessmentAssignment = {
 
 const AdminAssessmentsAssignments: React.FC = () => {
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <AssessmentsAssignedToCoachees />
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 };
 
