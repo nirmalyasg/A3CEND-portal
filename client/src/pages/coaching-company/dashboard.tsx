@@ -597,6 +597,11 @@ export default function CoachingCompanyDashboard() {
 
   const { data: company, isLoading: companyLoading, error: companyError, refetch: refetchCompany } = useQuery({
     queryKey: ['/api/coaching-companies/profile/me'],
+    queryFn: async () => {
+      const response = await apiRequest('/api/coaching-companies/profile/me');
+      console.log('Raw company API response:', response);
+      return response;
+    },
     retry: 3,
     staleTime: 5 * 60 * 1000, // 5 minutes
     refetchOnWindowFocus: true,
@@ -608,9 +613,13 @@ export default function CoachingCompanyDashboard() {
     loading: companyLoading,
     hasData: !!company?.data,
     error: companyError,
-    company: company?.data,
+    rawCompany: company,
+    companyData: company?.data,
     user: user,
-    userType: user?.userType
+    userType: user?.userType,
+    condition: `!company?.data && !companyLoading = ${!company?.data && !companyLoading}`,
+    companyExists: !!company,
+    companyDataExists: !!company?.data
   });
 
   const { data: coaches, isLoading: coachesLoading, error: coachesError } = useQuery({
