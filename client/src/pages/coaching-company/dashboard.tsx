@@ -595,35 +595,29 @@ export default function CoachingCompanyDashboard() {
   ];
   }, [activeTab, handleTabChange]);
 
-  const { data: company, isLoading: companyLoading, error: companyError, refetch: refetchCompany, isFetching } = useQuery({
+  const { data: company, isLoading: companyLoading, error: companyError, refetch: refetchCompany, isFetching, isStale } = useQuery({
     queryKey: ['/api/coaching-companies/profile/me'],
     queryFn: async () => {
       const response = await apiRequest('/api/coaching-companies/profile/me');
       return response;
     },
     retry: 3,
-    staleTime: 10 * 60 * 1000, // 10 minutes - increased for better persistence
-    gcTime: 15 * 60 * 1000, // 15 minutes - keep in cache longer
+    staleTime: 15 * 60 * 1000, // 15 minutes - much longer stale time
+    gcTime: 30 * 60 * 1000, // 30 minutes - keep in cache much longer
     refetchOnWindowFocus: false, // Reduce unnecessary refetches
-    refetchOnMount: true,
+    refetchOnMount: false, // Disable refetch on mount to prevent data loss
+    refetchInterval: false, // Disable automatic refetching
     enabled: !!user, // Only fetch when user is authenticated
     retryOnMount: true, // Retry on mount if initial fetch failed
-    notifyOnChangeProps: ['data', 'error'], // Only re-render on data/error changes
+    structuralSharing: false, // Prevent React Query from mutating cached data
+    notifyOnChangeProps: ['data', 'error', 'isLoading'], // Essential changes only
   });
 
   // Extract company data early so it can be used in other queries
   const companyData = company?.data;
   
-  // Debug: Check if company data exists at the top level
-  console.log('Company Query Debug:', {
-    hasCompany: !!company,
-    hasCompanyData: !!companyData,
-    companyLoading,
-    isFetching,
-    companyError: !!companyError,
-    user: !!user,
-    isLoading
-  });
+  // Enhanced data validation with fallback
+  const hasValidCompanyData = (company?.success && company?.data) || companyData;
 
   const { data: coaches, isLoading: coachesLoading, error: coachesError } = useQuery({
     queryKey: [`/api/coaching-companies/${companyData?.id}/coaches`],
@@ -736,14 +730,14 @@ export default function CoachingCompanyDashboard() {
     );
   }
 
-  // More robust condition checking
-  const hasCompanyData = company?.success && company?.data;
+  // Robust condition checking with enhanced validation
+  const hasCompanyData = hasValidCompanyData;
   const isAuthError = companyError && (companyError as any)?.status === 401;
   
-  // Comprehensive condition check to prevent premature error display
+  // Enhanced error condition that accounts for temporary cache invalidation
+  const shouldShowError = !hasCompanyData && !companyLoading && !isLoading && !isFetching && !!user && !isStale;
   
-  // Don't show error if still loading user, company, or if fetching
-  if (!hasCompanyData && !companyLoading && !isLoading && !isFetching && !!user) {
+  if (shouldShowError) {
     // Check if it's a session issue vs a data issue
     if (isAuthError) {
       // Authentication issue - redirect to login
