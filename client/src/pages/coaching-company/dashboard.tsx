@@ -44,7 +44,6 @@ import {
   GraduationCap
 } from "lucide-react";
 import { useLocation } from "wouter";
-import { useEffect as useReactEffect } from "react";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { useAuth } from "@/hooks/use-auth";
 import { Label } from "@/components/ui/label";
@@ -308,7 +307,7 @@ export default function CoachingCompanyDashboard() {
   }, [location.search, location.pathname, activeTab]); // Include activeTab to ensure proper comparison
 
   // Also listen to window.location changes (for external navigation)
-  useReactEffect(() => {
+  useEffect(() => {
     const handleLocationChange = () => {
       const urlParams = new URLSearchParams(window.location.search);
       const currentTab = urlParams.get('tab');
@@ -626,7 +625,7 @@ export default function CoachingCompanyDashboard() {
     gcTime: 10 * 60 * 1000, // 10 minutes
     refetchOnWindowFocus: false,
     refetchOnMount: true, // Re-enable to ensure fresh data
-    enabled: !!user && user.userType === 'coaching_company', // More specific condition
+    enabled: !!user, // Simplified condition - rely on server-side auth checks
     retryOnMount: true,
     structuralSharing: false,
   });
@@ -735,7 +734,8 @@ export default function CoachingCompanyDashboard() {
     }
   };
 
-  if (companyLoading) {
+  // Show loading state for company loading OR if we don't have company data yet (initial load)
+  if (companyLoading || (isLoading) || (!hasCompanyData && !companyError)) {
     return (
       <ModernDashboardLayout
         navSections={coachingCompanyNavSections}
@@ -752,14 +752,14 @@ export default function CoachingCompanyDashboard() {
   const hasCompanyData = hasValidCompanyData;
   const isAuthError = companyError && (companyError as any)?.status === 401;
   
-  // Enhanced error handling
-  const shouldShowError = !hasCompanyData && !companyLoading && !isLoading && !isFetching && !!user && !isStale;
+  // Enhanced error handling with grace period for initial loads
+  const shouldShowError = !hasCompanyData && !companyLoading && !isLoading && !isFetching && !!user && !isStale && companyError;
   
   if (shouldShowError) {
     // Check if it's a session issue vs a data issue
     if (isAuthError) {
-      // Authentication issue - redirect to login
-      window.location.href = '/login';
+      // Authentication issue - redirect to auth page
+      window.location.href = '/auth';
       return null;
     }
     
