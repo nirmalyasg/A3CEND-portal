@@ -734,6 +734,10 @@ export default function CoachingCompanyDashboard() {
     }
   };
 
+  // Robust condition checking with enhanced validation - moved before usage
+  const hasCompanyData = hasValidCompanyData;
+  const isAuthError = companyError && (companyError as any)?.status === 401;
+
   // Show loading state for company loading OR if we don't have company data yet (initial load)
   if (companyLoading || (isLoading) || (!hasCompanyData && !companyError)) {
     return (
@@ -747,10 +751,6 @@ export default function CoachingCompanyDashboard() {
       </ModernDashboardLayout>
     );
   }
-
-  // Robust condition checking with enhanced validation
-  const hasCompanyData = hasValidCompanyData;
-  const isAuthError = companyError && (companyError as any)?.status === 401;
   
   // Enhanced error handling with grace period for initial loads
   const shouldShowError = !hasCompanyData && !companyLoading && !isLoading && !isFetching && !!user && !isStale && companyError;
