@@ -613,6 +613,17 @@ export default function CoachingCompanyDashboard() {
 
   // Extract company data early so it can be used in other queries
   const companyData = company?.data;
+  
+  // Debug: Check if company data exists at the top level
+  console.log('Company Query Debug:', {
+    hasCompany: !!company,
+    hasCompanyData: !!companyData,
+    companyLoading,
+    isFetching,
+    companyError: !!companyError,
+    user: !!user,
+    isLoading
+  });
 
   const { data: coaches, isLoading: coachesLoading, error: coachesError } = useQuery({
     queryKey: [`/api/coaching-companies/${companyData?.id}/coaches`],

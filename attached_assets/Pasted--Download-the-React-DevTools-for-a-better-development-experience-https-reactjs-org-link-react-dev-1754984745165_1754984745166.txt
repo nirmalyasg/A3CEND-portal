@@ -1,0 +1,243 @@
+ Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+ Fetching /api/user
+ Successfully fetched JSON from /api/user
+ window.location.search: ?tab=engagements
+ currentPath: /coaching-company/dashboard
+ lastSegment: dashboard
+ tabFromUrl: engagements
+ finalTab: engagements
+ URL parameters: Object
+ Creating navigation sections with activeTab: engagements
+ window.location.search: ?tab=engagements
+ currentPath: /coaching-company/dashboard
+ lastSegment: dashboard
+ tabFromUrl: engagements
+ finalTab: engagements
+ URL parameters: Object
+ Creating navigation sections with activeTab: engagements
+ currentSection Object Object
+ currentSection Object Object
+ Object
+ Object
+ useEffect running - window.location.search: ?tab=engagements
+ useEffect running - currentPath: /coaching-company/dashboard
+ useEffect running - lastSegment: dashboard
+ useEffect running - Current tab from URL: engagements
+ useEffect running - Full window.location.href: https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/coaching-company/dashboard?tab=engagements
+ useEffect - Setting activeTab to: engagements Previous tab was: engagements
+ useEffect - Tab unchanged, staying at engagements
+ /api/coaching-companies/profile/me method GET
+ Object
+ Object
+ useEffect running - window.location.search: ?tab=engagements
+ useEffect running - currentPath: /coaching-company/dashboard
+ useEffect running - lastSegment: dashboard
+ useEffect running - Current tab from URL: engagements
+ useEffect running - Full window.location.href: https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/coaching-company/dashboard?tab=engagements
+ useEffect - Setting activeTab to: engagements Previous tab was: engagements
+ useEffect - Tab unchanged, staying at engagements
+ window.location.search: ?tab=engagements
+ currentPath: /coaching-company/dashboard
+ lastSegment: dashboard
+ tabFromUrl: engagements
+ finalTab: engagements
+ URL parameters: Object
+ renderTabContent called with activeTab: engagements
+ Rendering engagements tab
+ window.location.search: ?tab=engagements
+ currentPath: /coaching-company/dashboard
+ lastSegment: dashboard
+ tabFromUrl: engagements
+ finalTab: engagements
+ URL parameters: Object
+ renderTabContent called with activeTab: engagements
+ Rendering engagements tab
+ currentSection Object Object
+ currentSection Object Object
+ 🔵 RENDERING EngagementsOnly component
+ 🔵 RENDERING EngagementsOnly component
+ GET method GET
+ Fetching /api/engagement/client-companies
+ Fetching /api/engagement/engagements
+ Fetching /api/coaching-companies/1/coaches
+ Fetching /api/coaching-companies
+ Fetching /api/coaching-company/sessions
+ Fetching /api/coaching-company/engagements
+ Fetching /api/coaching-company/invoices
+ Fetching /api/coaching-company/coachees
+ window.location.search: ?tab=engagements
+ currentPath: /coaching-company/dashboard
+ lastSegment: dashboard
+ tabFromUrl: engagements
+ finalTab: engagements
+ URL parameters: Object
+ renderTabContent called with activeTab: engagements
+ Rendering engagements tab
+ window.location.search: ?tab=engagements
+ currentPath: /coaching-company/dashboard
+ lastSegment: dashboard
+ tabFromUrl: engagements
+ finalTab: engagements
+ URL parameters: Object
+dashboard.tsx:1226 renderTabContent called with activeTab: engagements
+dashboard.tsx:1238 Rendering engagements tab
+modern-dashboard-layout.tsx:991 currentSection Object Object
+modern-dashboard-layout.tsx:991 currentSection Object Object
+engagements-only.tsx:69 🔵 RENDERING EngagementsOnly component
+engagements-only.tsx:69 🔵 RENDERING EngagementsOnly component
+modern-dashboard-layout.tsx:991 currentSection Object Object
+modern-dashboard-layout.tsx:991 currentSection Object Object
+queryClient.ts:112 Successfully fetched JSON from /api/engagement/client-companies
+engagements-only.tsx:69 🔵 RENDERING EngagementsOnly component
+engagements-only.tsx:69 🔵 RENDERING EngagementsOnly component
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: Object
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: Object
+modern-dashboard-layout.tsx:991 currentSection Object Object
+modern-dashboard-layout.tsx:991 currentSection Object Object
+queryClient.ts:112 Successfully fetched JSON from /api/coaching-companies
+queryClient.ts:112 Successfully fetched JSON from /api/coaching-companies/1/coaches
+queryClient.ts:112 Successfully fetched JSON from /api/engagement/engagements
+queryClient.ts:112 Successfully fetched JSON from /api/coaching-company/sessions
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: Object
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: Object
+modern-dashboard-layout.tsx:991 currentSection Object Object
+modern-dashboard-layout.tsx:991 currentSection Object Object
+queryClient.ts:112 Successfully fetched JSON from /api/coaching-company/engagements
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: Object
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: Object
+modern-dashboard-layout.tsx:991 currentSection Object Object
+modern-dashboard-layout.tsx:991 currentSection Object Object
+queryClient.ts:112 Successfully fetched JSON from /api/coaching-company/coachees
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: Object
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: Object
+modern-dashboard-layout.tsx:991 currentSection Object Object
+modern-dashboard-layout.tsx:991 currentSection Object Object
+queryClient.ts:112 Successfully fetched JSON from /api/coaching-company/invoices
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: Object
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: Object
+modern-dashboard-layout.tsx:991 currentSection Object Object
+modern-dashboard-layout.tsx:991 currentSection Object Object
+queryClient.ts:92 Fetching /api/user
+queryClient.ts:112 Successfully fetched JSON from /api/user
+queryClient.ts:44 /api/coaching-companies/profile/me method GET
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+dashboard.tsx:1226 renderTabContent called with activeTab: engagements
+dashboard.tsx:1238 Rendering engagements tab
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+dashboard.tsx:1226 renderTabContent called with activeTab: engagements
+dashboard.tsx:1238 Rendering engagements tab
+modern-dashboard-layout.tsx:991 currentSection {id: 'engagements', label: 'Business Center', icon: {…}, active: true, items: Array(5)} {activeSection: 'engagements'}
+modern-dashboard-layout.tsx:991 currentSection {id: 'engagements', label: 'Business Center', icon: {…}, active: true, items: Array(5)} {activeSection: 'engagements'}
+engagements-only.tsx:69 🔵 RENDERING EngagementsOnly component
+engagements-only.tsx:69 🔵 RENDERING EngagementsOnly component
+queryClient.ts:44 GET method GET
+queryClient.ts:92 Fetching /api/engagement/client-companies
+queryClient.ts:92 Fetching /api/engagement/engagements
+queryClient.ts:92 Fetching /api/coaching-companies/1/coaches
+queryClient.ts:92 Fetching /api/coaching-companies
+queryClient.ts:92 Fetching /api/coaching-company/sessions
+queryClient.ts:92 Fetching /api/coaching-company/engagements
+queryClient.ts:92 Fetching /api/coaching-company/invoices
+queryClient.ts:92 Fetching /api/coaching-company/coachees
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+dashboard.tsx:1226 renderTabContent called with activeTab: engagements
+dashboard.tsx:1238 Rendering engagements tab
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+dashboard.tsx:1226 renderTabContent called with activeTab: engagements
+dashboard.tsx:1238 Rendering engagements tab
+modern-dashboard-layout.tsx:991 currentSection {id: 'engagements', label: 'Business Center', icon: {…}, active: true, items: Array(5)} {activeSection: 'engagements'}
+modern-dashboard-layout.tsx:991 currentSection {id: 'engagements', label: 'Business Center', icon: {…}, active: true, items: Array(5)} {activeSection: 'engagements'}
+engagements-only.tsx:69 🔵 RENDERING EngagementsOnly component
+engagements-only.tsx:69 🔵 RENDERING EngagementsOnly component
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+modern-dashboard-layout.tsx:991 currentSection {id: 'engagements', label: 'Business Center', icon: {…}, active: true, items: Array(5)} {activeSection: 'engagements'}
+modern-dashboard-layout.tsx:991 currentSection {id: 'engagements', label: 'Business Center', icon: {…}, active: true, items: Array(5)} {activeSection: 'engagements'}
+queryClient.ts:112 Successfully fetched JSON from /api/coaching-companies/1/coaches
+queryClient.ts:112 Successfully fetched JSON from /api/engagement/client-companies
+queryClient.ts:112 Successfully fetched JSON from /api/engagement/engagements
+queryClient.ts:112 Successfully fetched JSON from /api/coaching-companies
+queryClient.ts:112 Successfully fetched JSON from /api/coaching-company/sessions
+queryClient.ts:112 Successfully fetched JSON from /api/coaching-company/coachees
+queryClient.ts:112 Successfully fetched JSON from /api/coaching-company/engagements
+queryClient.ts:112 Successfully fetched JSON from /api/coaching-company/invoices
