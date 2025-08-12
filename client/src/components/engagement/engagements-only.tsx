@@ -97,8 +97,8 @@ export default function EngagementsOnly() {
 
   // Queries with proper configuration to prevent infinite loading
   const { data: companiesResponse, isLoading: companiesLoading } = useQuery<{ success: boolean; data: ClientCompany[] }>({
-    queryKey: ['/api/engagement/client-companies'],
-    enabled: !!user,
+    queryKey: ['/api/coaching-company/client-companies'],
+    enabled: !!user && isCoachingCompany,
     staleTime: 5 * 60 * 1000, // 5 minutes
     gcTime: 10 * 60 * 1000, // 10 minutes
     refetchOnWindowFocus: false,
@@ -106,8 +106,8 @@ export default function EngagementsOnly() {
   });
 
   const { data: engagementsResponse, isLoading: engagementsLoading } = useQuery<{ success: boolean; data: Engagement[] }>({
-    queryKey: ['/api/engagement/engagements'],
-    enabled: !!user,
+    queryKey: ['/api/coaching-company/engagements'],
+    enabled: !!user && isCoachingCompany,
     staleTime: 5 * 60 * 1000, // 5 minutes
     gcTime: 10 * 60 * 1000, // 10 minutes
     refetchOnWindowFocus: false,

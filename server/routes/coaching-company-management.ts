@@ -40,6 +40,17 @@ router.get("/engagements", requireAuth, requireCoachingCompany, async (req, res)
   }
 });
 
+// Get client companies associated with this coaching company's engagements
+router.get("/client-companies", requireAuth, requireCoachingCompany, async (req, res) => {
+  try {
+    const clientCompanies = await storage.getCoachingCompanyClientCompanies(req.user!.id);
+    res.json({ success: true, data: clientCompanies });
+  } catch (error) {
+    console.error("Error getting coaching company client companies:", error);
+    res.status(500).json({ success: false, error: "Failed to get client companies" });
+  }
+});
+
 // Add a coachee to an engagement
 router.post("/engagements/:engagementId/coachees", requireAuth, requireCoachingCompany, async (req, res) => {
   try {

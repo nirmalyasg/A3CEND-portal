@@ -3665,13 +3665,22 @@ GROUP BY u.id
         startDate: engagements.startDate,
         endDate: engagements.endDate,
         coachId: engagements.coachId,
+        clientType: engagements.clientType,
+        clientCompanyId: engagements.clientCompanyId,
+        clientUserId: engagements.clientUserId,
         // Coach details
         coachName: coaches.name,
         coachEmail: coaches.email,
+        // Client company details (when applicable)
+        clientCompanyName: clientCompanies.name,
+        // Client user details (when applicable)
+        clientUserName: users.displayName,
       })
       .from(engagements)
       .innerJoin(coaches, eq(engagements.coachId, coaches.id))
       .innerJoin(companyCoaches, eq(coaches.id, companyCoaches.coachId))
+      .leftJoin(clientCompanies, eq(engagements.clientCompanyId, clientCompanies.id))
+      .leftJoin(users, eq(engagements.clientUserId, users.id))
       .where(eq(companyCoaches.companyId, company.id));
 
     return result.map(row => ({
@@ -3683,10 +3692,21 @@ GROUP BY u.id
       startDate: row.startDate,
       endDate: row.endDate,
       coachId: row.coachId,
+      clientType: row.clientType,
+      clientCompanyId: row.clientCompanyId,
+      clientUserId: row.clientUserId,
       coach: {
         name: row.coachName,
         email: row.coachEmail,
       },
+      clientCompany: row.clientCompanyId ? {
+        id: row.clientCompanyId,
+        name: row.clientCompanyName,
+      } : null,
+      clientUser: row.clientUserId ? {
+        id: row.clientUserId,
+        name: row.clientUserName,
+      } : null,
     }));
   }
 
@@ -3726,6 +3746,36 @@ GROUP BY u.id
       console.error("Error getting coaching company by coach ID:", error);
       throw error;
     }
+  }
+
+  async getCoachingCompanyClientCompanies(userId: number): Promise<any[]> {
+    // Get coaching company by userId
+    const company = await this.getCoachingCompanyByUserId(userId);
+    if (!company) {
+      return [];
+    }
+
+    // Get unique client companies from engagements associated with this coaching company
+    const result = await db
+      .select({
+        id: clientCompanies.id,
+        name: clientCompanies.name,
+        description: clientCompanies.description,
+        industry: clientCompanies.industry,
+        website: clientCompanies.website,
+        logo: clientCompanies.logo,
+        status: clientCompanies.status,
+        createdAt: clientCompanies.createdAt,
+      })
+      .from(clientCompanies)
+      .innerJoin(engagements, eq(clientCompanies.id, engagements.clientCompanyId))
+      .innerJoin(coaches, eq(engagements.coachId, coaches.id))
+      .innerJoin(companyCoaches, eq(coaches.id, companyCoaches.coachId))
+      .where(eq(companyCoaches.companyId, company.id))
+      .groupBy(clientCompanies.id)
+      .orderBy(clientCompanies.name);
+
+    return result;
   }
 
   async getAllUsers(): Promise<any[]> {
