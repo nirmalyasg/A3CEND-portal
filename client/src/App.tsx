@@ -34,6 +34,7 @@ const withRouteParams = (Component: React.ComponentType<any>) => {
 };
 import { ProtectedRoute } from "@/lib/protected-route";
 import { AdminProtectedRoute } from "@/lib/admin-protected-route";
+import { CoachingCompanyProtectedRoute } from "@/lib/coaching-company-protected-route";
 
 // Import all page components
 import AuthPage from "@/pages/auth-page";
@@ -233,17 +234,17 @@ function AppRoutes() {
       <Route
         path="/coaching-company/dashboard"
         element={
-          <ProtectedRoute>
+          <CoachingCompanyProtectedRoute>
             <CoachingCompanyDashboard />
-          </ProtectedRoute>
+          </CoachingCompanyProtectedRoute>
         }
       />
       <Route
         path="/coaching-company/dashboard/invoices"
         element={
-          <ProtectedRoute>
+          <CoachingCompanyProtectedRoute>
             <CoachingCompanyDashboard />
-          </ProtectedRoute>
+          </CoachingCompanyProtectedRoute>
         }
       />
       <Route path="/invite/coach/:token" element={<CoachInvitationAccept />} />
