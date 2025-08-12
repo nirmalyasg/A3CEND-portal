@@ -618,6 +618,19 @@ export default function CoachingCompanyDashboard() {
   
   // Enhanced data validation with fallback
   const hasValidCompanyData = (company?.success && company?.data) || companyData;
+  
+  // Debug: Track the exact state when error shows
+  console.log('🔴 DASHBOARD DEBUG:', {
+    company: company,
+    companyData: companyData,
+    hasValidCompanyData: hasValidCompanyData,
+    companyLoading: companyLoading,
+    isFetching: isFetching,
+    isStale: isStale,
+    user: user,
+    isLoading: isLoading,
+    companyError: companyError
+  });
 
   const { data: coaches, isLoading: coachesLoading, error: coachesError } = useQuery({
     queryKey: [`/api/coaching-companies/${companyData?.id}/coaches`],
@@ -736,6 +749,16 @@ export default function CoachingCompanyDashboard() {
   
   // Enhanced error condition that accounts for temporary cache invalidation
   const shouldShowError = !hasCompanyData && !companyLoading && !isLoading && !isFetching && !!user && !isStale;
+  
+  console.log('🔴 ERROR CONDITION DEBUG:', {
+    hasCompanyData: hasCompanyData,
+    companyLoading: companyLoading,
+    isLoading: isLoading,
+    isFetching: isFetching,
+    user: !!user,
+    isStale: isStale,
+    shouldShowError: shouldShowError
+  });
   
   if (shouldShowError) {
     // Check if it's a session issue vs a data issue
