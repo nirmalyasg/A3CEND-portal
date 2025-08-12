@@ -1,15 +1,15 @@
-import React, { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useToast } from '@/hooks/use-toast';
-import { useAuth } from '@/hooks/use-auth';
-import { useNavigate } from 'react-router-dom';
+import React, { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
+import { useNavigate } from "react-router-dom";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
+} from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -17,15 +17,15 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { 
-  Loader2, 
-  Building2, 
-  Briefcase, 
-  FileText, 
-  Plus, 
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  Loader2,
+  Building2,
+  Briefcase,
+  FileText,
+  Plus,
   Edit,
   Users,
   Eye,
@@ -33,11 +33,11 @@ import {
   Mail,
   Phone,
   Globe,
-  MapPin
-} from 'lucide-react';
-import { apiRequest } from '@/lib/queryClient';
-import SimpleEngagementForm from '@/components/engagement/simple-engagement-form';
-import CoachingCompanyEngagementWizard from '@/components/engagement/coaching-company-engagement-wizard';
+  MapPin,
+} from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
+import SimpleEngagementForm from "@/components/engagement/simple-engagement-form";
+import CoachingCompanyEngagementWizard from "@/components/engagement/coaching-company-engagement-wizard";
 
 // Types
 interface Address {
@@ -55,7 +55,7 @@ interface ClientCompany {
   phone?: string;
   website?: string;
   address?: string | Address;
-  type: 'company' | 'individual';
+  type: "company" | "individual";
 }
 
 export default function ClientsOnly() {
@@ -64,23 +64,30 @@ export default function ClientsOnly() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [showAddClientDialog, setShowAddClientDialog] = useState(false);
-  const [editingClient, setEditingClient] = useState<ClientCompany | null>(null);
+  const [editingClient, setEditingClient] = useState<ClientCompany | null>(
+    null,
+  );
   const [editClientOpen, setEditClientOpen] = useState(false);
   const [showEngagementWizard, setShowEngagementWizard] = useState(false);
 
   // Get coaching company profile first
   const { data: coachingCompany } = useQuery({
-    queryKey: ['/api/coaching-companies/profile/me'],
-    queryFn: () => apiRequest('/api/coaching-companies/profile/me'),
-    enabled: !!user && user.userType === 'coaching_company',
+    queryKey: ["/api/coaching-companies/profile/me"],
+    queryFn: () => apiRequest("/api/coaching-companies/profile/me"),
+    enabled: !!user && user.userType === "coaching_company",
   });
 
   // Queries - use coaching company specific endpoints for filtered data
-  const { data: companiesResponse, isLoading: companiesLoading } = useQuery<{ success: boolean; data: ClientCompany[] }>({
-    queryKey: ['/api/coaching-companies/clients', coachingCompany?.id],
+  const { data: companiesResponse, isLoading: companiesLoading } = useQuery<{
+    success: boolean;
+    data: ClientCompany[];
+  }>({
+    queryKey: ["/api/coaching-companies/clients", coachingCompany?.id],
     queryFn: () => {
       if (!coachingCompany?.id) return { success: true, data: [] };
-      return apiRequest(`/api/coaching-companies/${coachingCompany.id}/clients`);
+      return apiRequest(
+        `/api/coaching-companies/${coachingCompany.id}/clients`,
+      );
     },
     enabled: !!user && !!coachingCompany?.id,
   });
@@ -88,20 +95,26 @@ export default function ClientsOnly() {
   const companies = companiesResponse?.data || [];
 
   const getTypeIcon = (type: string) => {
-    return type === 'company' ? <Building2 className="h-4 w-4" /> : <User className="h-4 w-4" />;
+    return type === "company" ? (
+      <Building2 className="h-4 w-4" />
+    ) : (
+      <User className="h-4 w-4" />
+    );
   };
 
   const getTypeBadge = (type: string) => {
-    return type === 'company' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800';
+    return type === "company"
+      ? "bg-blue-100 text-blue-800"
+      : "bg-green-100 text-green-800";
   };
 
   const formatAddress = (address: string | Address | undefined) => {
-    if (!address) return '';
-    
-    if (typeof address === 'string') {
+    if (!address) return "";
+
+    if (typeof address === "string") {
       return address;
     }
-    
+
     // If it's an object, format it as a readable string
     const parts = [];
     if (address.street) parts.push(address.street);
@@ -109,8 +122,8 @@ export default function ClientsOnly() {
     if (address.state) parts.push(address.state);
     if (address.zipCode) parts.push(address.zipCode);
     if (address.country) parts.push(address.country);
-    
-    return parts.join(', ');
+
+    return parts.join(", ");
   };
 
   const handleViewClientDetails = (client: ClientCompany) => {
@@ -124,41 +137,60 @@ export default function ClientsOnly() {
 
   const addClientMutation = useMutation({
     mutationFn: async (data: Partial<ClientCompany>) => {
-      return apiRequest('/api/engagement/client-companies', {
-        method: 'POST',
+      return apiRequest("/api/engagement/client-companies", {
+        method: "POST",
         body: data,
       });
     },
     onSuccess: () => {
       // Invalidate both old and new query keys for consistency
-      queryClient.invalidateQueries({ queryKey: ['/api/engagement/client-companies'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/coaching-companies/clients', coachingCompany?.id] });
+      queryClient.invalidateQueries({
+        queryKey: ["/api/engagement/client-companies"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["/api/coaching-companies/clients", coachingCompany?.id],
+      });
       setEditClientOpen(false);
       setEditingClient(null);
-      toast({ title: 'Client company added successfully' });
+      toast({ title: "Client company added successfully" });
     },
     onError: (error: any) => {
-      toast({ title: 'Error adding client company', description: error.message, variant: 'destructive' });
+      toast({
+        title: "Error adding client company",
+        description: error.message,
+        variant: "destructive",
+      });
     },
   });
 
   const editClientMutation = useMutation({
-    mutationFn: async (data: { id: number; updates: Partial<ClientCompany> }) => {
+    mutationFn: async (data: {
+      id: number;
+      updates: Partial<ClientCompany>;
+    }) => {
       return apiRequest(`/api/engagement/client-companies/${data.id}`, {
-        method: 'PUT',
+        method: "PUT",
         body: data.updates,
       });
     },
     onSuccess: () => {
       // Invalidate both old and new query keys for consistency
-      queryClient.invalidateQueries({ queryKey: ['/api/engagement/client-companies'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/coaching-companies/clients', coachingCompany?.id] });
+      queryClient.invalidateQueries({
+        queryKey: ["/api/engagement/client-companies"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["/api/coaching-companies/clients", coachingCompany?.id],
+      });
       setEditClientOpen(false);
       setEditingClient(null);
-      toast({ title: 'Client company updated successfully' });
+      toast({ title: "Client company updated successfully" });
     },
     onError: (error: any) => {
-      toast({ title: 'Error updating client company', description: error.message, variant: 'destructive' });
+      toast({
+        title: "Error updating client company",
+        description: error.message,
+        variant: "destructive",
+      });
     },
   });
 
@@ -167,27 +199,32 @@ export default function ClientsOnly() {
       {/* Header Actions */}
       <div className="flex justify-between items-center">
         <div className="flex gap-4">
-          <Button onClick={() => navigate('/coach-dashboard?tab=engagements')}>
+          <Button onClick={() => navigate("/coach-dashboard?tab=engagements")}>
             <Briefcase className="h-4 w-4 mr-2" />
             Manage Engagements
           </Button>
-          <Button onClick={() => navigate('/coach-dashboard?tab=invoices')}>
+          <Button onClick={() => navigate("/coach-dashboard?tab=invoices")}>
             <FileText className="h-4 w-4 mr-2" />
             Manage Invoices
           </Button>
         </div>
         <div className="flex gap-2">
-          <Button 
-            variant="outline"
-            onClick={() => setShowEngagementWizard(true)}
+          {(user.userType === "coaching_company" ||
+            user.userType === "admin" )&& (
+              <Button
+                variant="outline"
+                onClick={() => setShowEngagementWizard(true)}
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Create Engagement
+              </Button>
+            )}
+           <Button
+            onClick={() => {
+              console.log("Opening Add Client Dialog");
+              setShowAddClientDialog(true);
+            }}
           >
-            <Plus className="h-4 w-4 mr-2" />
-            Create Engagement
-          </Button>
-          <Button onClick={() => {
-            console.log('Opening Add Client Dialog');
-            setShowAddClientDialog(true);
-          }}>
             <Plus className="h-4 w-4 mr-2" />
             Add Client
           </Button>
@@ -210,22 +247,24 @@ export default function ClientsOnly() {
                       {getTypeIcon(company.type)}
                       {company.name}
                     </CardTitle>
-                    <CardDescription>
-                      {company.email}
-                    </CardDescription>
+                    <CardDescription>{company.email}</CardDescription>
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge className={getTypeBadge(company.type)}>
                       {company.type}
                     </Badge>
-                    <Button 
-                      variant="ghost" 
+                    <Button
+                      variant="ghost"
                       size="sm"
                       onClick={() => handleViewClientDetails(company)}
                     >
                       <Eye className="h-4 w-4" />
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={() => handleEditClient(company)}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleEditClient(company)}
+                    >
                       <Edit className="h-4 w-4" />
                     </Button>
                   </div>
@@ -261,19 +300,30 @@ export default function ClientsOnly() {
       )}
 
       {/* Engagement Creation Wizard */}
-      <Dialog open={showEngagementWizard} onOpenChange={setShowEngagementWizard}>
+      <Dialog
+        open={showEngagementWizard}
+        onOpenChange={setShowEngagementWizard}
+      >
         <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Create New Engagement</DialogTitle>
             <DialogDescription>
-              Use our guided wizard to create a comprehensive engagement with coach assignments
+              Use our guided wizard to create a comprehensive engagement with
+              coach assignments
             </DialogDescription>
           </DialogHeader>
-          <CoachingCompanyEngagementWizard 
+          <CoachingCompanyEngagementWizard
             onComplete={() => {
               setShowEngagementWizard(false);
-              queryClient.invalidateQueries({ queryKey: ['/api/engagement/client-companies'] });
-              queryClient.invalidateQueries({ queryKey: ['/api/coaching-companies/clients', coachingCompany?.id] });
+              queryClient.invalidateQueries({
+                queryKey: ["/api/engagement/client-companies"],
+              });
+              queryClient.invalidateQueries({
+                queryKey: [
+                  "/api/coaching-companies/clients",
+                  coachingCompany?.id,
+                ],
+              });
             }}
             onCancel={() => setShowEngagementWizard(false)}
           />
@@ -289,12 +339,14 @@ export default function ClientsOnly() {
               Add a new client company or individual to your engagement list
             </DialogDescription>
           </DialogHeader>
-          {console.log('Rendering SimpleEngagementForm in dialog')}
-          <SimpleEngagementForm 
+          {console.log("Rendering SimpleEngagementForm in dialog")}
+          <SimpleEngagementForm
             onComplete={() => {
-              console.log('SimpleEngagementForm onComplete called');
+              console.log("SimpleEngagementForm onComplete called");
               setShowAddClientDialog(false);
-              queryClient.invalidateQueries({ queryKey: ['/api/engagement/client-companies'] });
+              queryClient.invalidateQueries({
+                queryKey: ["/api/engagement/client-companies"],
+              });
             }}
           />
         </DialogContent>
