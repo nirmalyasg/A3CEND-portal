@@ -66,7 +66,6 @@ interface Engagement {
 }
 
 export default function EngagementsOnly() {
-  console.log('🔵 RENDERING EngagementsOnly component');
   
   const { user } = useAuth();
   const { toast } = useToast();
@@ -117,20 +116,6 @@ export default function EngagementsOnly() {
 
   const companies = companiesResponse?.data || [];
   const allEngagements = engagementsResponse?.data || [];
-
-  // Debug logging
-  console.log('🔍 EngagementsOnly Debug:', {
-    user: !!user,
-    userType: user?.userType,
-    companiesLoading,
-    engagementsLoading,
-    companiesResponse: !!companiesResponse,
-    engagementsResponse: !!engagementsResponse,
-    companiesCount: companies.length,
-    engagementsCount: allEngagements.length,
-    companiesData: companiesResponse?.data?.length || 0,
-    engagementsData: engagementsResponse?.data?.length || 0
-  });
 
   // Filter engagements based on current filters
   const filteredEngagements = allEngagements.filter(engagement => {
