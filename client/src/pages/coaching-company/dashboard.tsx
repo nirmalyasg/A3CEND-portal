@@ -603,10 +603,15 @@ export default function CoachingCompanyDashboard() {
       return response;
     },
     retry: 3,
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    refetchOnWindowFocus: true,
+    staleTime: 10 * 60 * 1000, // 10 minutes - increased for better persistence
+    gcTime: 15 * 60 * 1000, // 15 minutes - keep in cache longer
+    refetchOnWindowFocus: false, // Reduce unnecessary refetches
     refetchOnMount: true,
+    enabled: !!user, // Only fetch when user is authenticated
   });
+
+  // Extract company data early so it can be used in other queries
+  const companyData = company?.data;
 
   // Debug logging for company data
   console.log('Company query state:', {
@@ -614,7 +619,7 @@ export default function CoachingCompanyDashboard() {
     hasData: !!company?.data,
     error: companyError,
     rawCompany: company,
-    companyData: company?.data,
+    companyData: companyData,
     user: user,
     userType: user?.userType,
     condition: `!company?.data && !companyLoading = ${!company?.data && !companyLoading}`,
@@ -623,8 +628,8 @@ export default function CoachingCompanyDashboard() {
   });
 
   const { data: coaches, isLoading: coachesLoading, error: coachesError } = useQuery({
-    queryKey: [`/api/coaching-companies/${company?.data?.id}/coaches`],
-    enabled: !!company?.data?.id,
+    queryKey: [`/api/coaching-companies/${companyData?.id}/coaches`],
+    enabled: !!companyData?.id,
   });
 
   // Debug logging
@@ -634,28 +639,28 @@ export default function CoachingCompanyDashboard() {
   console.log('Company data:', company?.data);
 
   const { data: invites, isLoading: invitesLoading } = useQuery({
-    queryKey: ['/api/coaching-companies', company?.data?.id, 'invites'],
-    enabled: !!company?.data?.id,
+    queryKey: ['/api/coaching-companies', companyData?.id, 'invites'],
+    enabled: !!companyData?.id,
   });
 
   const { data: sessions, isLoading: sessionsLoading } = useQuery({
     queryKey: ['/api/coaching-company/sessions'],
-    enabled: !!company?.data?.id,
+    enabled: !!companyData?.id,
   });
 
   const { data: engagements, isLoading: engagementsLoading } = useQuery({
     queryKey: ['/api/coaching-company/engagements'],
-    enabled: !!company?.data?.id,
+    enabled: !!companyData?.id,
   });
 
   const { data: invoices, isLoading: invoicesLoading } = useQuery({
     queryKey: ['/api/coaching-company/invoices'],
-    enabled: !!company?.data?.id,
+    enabled: !!companyData?.id,
   });
 
   const { data: coachees, isLoading: coacheesLoading } = useQuery({
     queryKey: ['/api/coaching-company/coachees'],
-    enabled: !!company?.data?.id,
+    enabled: !!companyData?.id,
   });
 
   const inviteForm = useForm<InviteFormData>({
@@ -669,7 +674,7 @@ export default function CoachingCompanyDashboard() {
 
   const inviteMutation = useMutation({
     mutationFn: async (data: InviteFormData) => {
-      return apiRequest(`/api/coaching-companies/${company?.data?.id}/invite-coach`, {
+      return apiRequest(`/api/coaching-companies/${companyData?.id}/invite-coach`, {
         method: "POST",
         body: data,
       });
@@ -739,9 +744,13 @@ export default function CoachingCompanyDashboard() {
     );
   }
 
-  if (!company?.data && !companyLoading) {
+  // More robust condition checking
+  const hasCompanyData = company?.success && company?.data;
+  const isAuthError = companyError && (companyError as any)?.status === 401;
+  
+  if (!hasCompanyData && !companyLoading && !isLoading) {
     // Check if it's a session issue vs a data issue
-    if (companyError && (companyError as any)?.status === 401) {
+    if (isAuthError) {
       // Authentication issue - redirect to login
       window.location.href = '/login';
       return null;
@@ -777,8 +786,6 @@ export default function CoachingCompanyDashboard() {
       </ModernDashboardLayout>
     );
   }
-
-  const companyData = company.data;
 
   const renderOverviewTab = () => (
     <div className="space-y-6">
