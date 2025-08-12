@@ -595,11 +595,10 @@ export default function CoachingCompanyDashboard() {
   ];
   }, [activeTab, handleTabChange]);
 
-  const { data: company, isLoading: companyLoading, error: companyError, refetch: refetchCompany } = useQuery({
+  const { data: company, isLoading: companyLoading, error: companyError, refetch: refetchCompany, isFetching } = useQuery({
     queryKey: ['/api/coaching-companies/profile/me'],
     queryFn: async () => {
       const response = await apiRequest('/api/coaching-companies/profile/me');
-      console.log('Raw company API response:', response);
       return response;
     },
     retry: 3,
@@ -608,35 +607,17 @@ export default function CoachingCompanyDashboard() {
     refetchOnWindowFocus: false, // Reduce unnecessary refetches
     refetchOnMount: true,
     enabled: !!user, // Only fetch when user is authenticated
+    retryOnMount: true, // Retry on mount if initial fetch failed
+    notifyOnChangeProps: ['data', 'error'], // Only re-render on data/error changes
   });
 
   // Extract company data early so it can be used in other queries
   const companyData = company?.data;
 
-  // Debug logging for company data
-  console.log('Company query state:', {
-    loading: companyLoading,
-    hasData: !!company?.data,
-    error: companyError,
-    rawCompany: company,
-    companyData: companyData,
-    user: user,
-    userType: user?.userType,
-    condition: `!company?.data && !companyLoading = ${!company?.data && !companyLoading}`,
-    companyExists: !!company,
-    companyDataExists: !!company?.data
-  });
-
   const { data: coaches, isLoading: coachesLoading, error: coachesError } = useQuery({
     queryKey: [`/api/coaching-companies/${companyData?.id}/coaches`],
     enabled: !!companyData?.id,
   });
-
-  // Debug logging
-  console.log('Coaches query data:', coaches);
-  console.log('Coaches loading:', coachesLoading);
-  console.log('Coaches error:', coachesError);
-  console.log('Company data:', company?.data);
 
   const { data: invites, isLoading: invitesLoading } = useQuery({
     queryKey: ['/api/coaching-companies', companyData?.id, 'invites'],
@@ -748,7 +729,10 @@ export default function CoachingCompanyDashboard() {
   const hasCompanyData = company?.success && company?.data;
   const isAuthError = companyError && (companyError as any)?.status === 401;
   
-  if (!hasCompanyData && !companyLoading && !isLoading) {
+  // Comprehensive condition check to prevent premature error display
+  
+  // Don't show error if still loading user, company, or if fetching
+  if (!hasCompanyData && !companyLoading && !isLoading && !isFetching && !!user) {
     // Check if it's a session issue vs a data issue
     if (isAuthError) {
       // Authentication issue - redirect to login
