@@ -602,7 +602,9 @@ export default function CoachingCompanyDashboard() {
         const response = await apiRequest('/api/coaching-companies/profile/me');
         // Validate response structure
         if (typeof response === 'string' && response.includes('<!DOCTYPE html>')) {
-          throw new Error('Authentication failed - received HTML response');
+          // Redirect to login for authentication issues
+          window.location.href = '/login';
+          return null;
         }
         
         if (!response || typeof response !== 'object') {
@@ -751,15 +753,8 @@ export default function CoachingCompanyDashboard() {
   const hasCompanyData = hasValidCompanyData;
   const isAuthError = companyError && (companyError as any)?.status === 401;
   
-  // Enhanced error handling - check for authentication errors specifically
-  const isHTMLError = typeof company === 'string' && company.includes('<!DOCTYPE html>');
-  const shouldShowError = (!hasCompanyData && !companyLoading && !isLoading && !isFetching && !!user && !isStale) && !isHTMLError;
-  
-  // If we get HTML response, it's an authentication issue - redirect to login
-  if (isHTMLError) {
-    window.location.href = '/login';
-    return null;
-  }
+  // Enhanced error handling
+  const shouldShowError = !hasCompanyData && !companyLoading && !isLoading && !isFetching && !!user && !isStale;
   
   if (shouldShowError) {
     // Check if it's a session issue vs a data issue
