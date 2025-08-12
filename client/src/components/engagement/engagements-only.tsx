@@ -109,6 +109,16 @@ export default function EngagementsOnly() {
   const companies = companiesResponse?.data || [];
   const allEngagements = engagementsResponse?.data || [];
 
+  // Debug logging
+  console.log('🔍 EngagementsOnly Debug:', {
+    companiesLoading,
+    engagementsLoading,
+    companiesResponse: !!companiesResponse,
+    engagementsResponse: !!engagementsResponse,
+    companiesCount: companies.length,
+    engagementsCount: allEngagements.length
+  });
+
   // Filter engagements based on current filters
   const filteredEngagements = allEngagements.filter(engagement => {
     if (filters.client && engagement.clientCompanyId.toString() !== filters.client) return false;
