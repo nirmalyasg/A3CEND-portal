@@ -229,7 +229,7 @@ function IndividualCoacheeProfile({ learnerId }: { learnerId: string }) {
 }
 
 export default function CoachingCompanyDashboard() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, refetchUser } = useAuth();
   const { toast } = useToast();
   const [location, navigate] = useLocation();
   const pathname = location;
@@ -267,6 +267,14 @@ export default function CoachingCompanyDashboard() {
   const [activeTab, setActiveTab] = useState(finalTab);
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
   
+  // Auto-refresh session if user data is missing but we're authenticated
+  useEffect(() => {
+    if (!user && !isLoading) {
+      console.log('User data missing, attempting session refresh...');
+      refetchUser();
+    }
+  }, [user, isLoading, refetchUser]);
+
   // Update active tab when URL changes
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
@@ -587,8 +595,22 @@ export default function CoachingCompanyDashboard() {
   ];
   }, [activeTab, handleTabChange]);
 
-  const { data: company, isLoading: companyLoading } = useQuery({
+  const { data: company, isLoading: companyLoading, error: companyError, refetch: refetchCompany } = useQuery({
     queryKey: ['/api/coaching-companies/profile/me'],
+    retry: 3,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchOnWindowFocus: true,
+    refetchOnMount: true,
+  });
+
+  // Debug logging for company data
+  console.log('Company query state:', {
+    loading: companyLoading,
+    hasData: !!company?.data,
+    error: companyError,
+    company: company?.data,
+    user: user,
+    userType: user?.userType
   });
 
   const { data: coaches, isLoading: coachesLoading, error: coachesError } = useQuery({
@@ -708,16 +730,39 @@ export default function CoachingCompanyDashboard() {
     );
   }
 
-  if (!company?.data) {
+  if (!company?.data && !companyLoading) {
+    // Check if it's a session issue vs a data issue
+    if (companyError && (companyError as any)?.status === 401) {
+      // Authentication issue - redirect to login
+      window.location.href = '/login';
+      return null;
+    }
+    
     return (
       <ModernDashboardLayout
         navSections={coachingCompanyNavSections}
         initialActiveSection={activeTab}
       >
         <div className="flex items-center justify-center h-64">
-          <div className="text-center">
+          <div className="text-center space-y-4">
             <h3 className="text-lg font-semibold text-gray-900">Company profile not found</h3>
-            <p className="text-gray-600">Please contact support if this error persists.</p>
+            <p className="text-gray-600">There was an issue loading your company profile.</p>
+            <div className="flex gap-2 justify-center">
+              <Button 
+                onClick={() => refetchCompany()}
+                variant="outline"
+              >
+                Try Again
+              </Button>
+              <Button 
+                onClick={() => {
+                  refetchUser().then(() => refetchCompany());
+                }}
+                variant="default"
+              >
+                Refresh Session
+              </Button>
+            </div>
           </div>
         </div>
       </ModernDashboardLayout>

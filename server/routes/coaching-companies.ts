@@ -39,16 +39,27 @@ router.get("/:id", requireAuth, async (req, res) => {
 // Get coaching company profile (for authenticated company users)
 router.get("/profile/me", requireCoachingCompany, async (req, res) => {
   try {
+    console.log(`[Company Profile] Fetching profile for user ID: ${req.user!.id}`);
     const company = await storage.getCoachingCompanyByUserId(req.user!.id);
     
     if (!company) {
-      return res.status(404).json({ success: false, message: "Coaching company profile not found" });
+      console.log(`[Company Profile] No company found for user ID: ${req.user!.id}`);
+      return res.status(404).json({ 
+        success: false, 
+        message: "Coaching company profile not found",
+        debug: { userId: req.user!.id, timestamp: new Date().toISOString() }
+      });
     }
     
+    console.log(`[Company Profile] Found company: ${company.companyName} (ID: ${company.id})`);
     res.json({ success: true, data: company });
   } catch (error) {
     console.error("Error fetching coaching company profile:", error);
-    res.status(500).json({ success: false, message: "Failed to fetch coaching company profile" });
+    res.status(500).json({ 
+      success: false, 
+      message: "Failed to fetch coaching company profile",
+      debug: { error: error instanceof Error ? error.message : 'Unknown error' }
+    });
   }
 });
 
