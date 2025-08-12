@@ -89,21 +89,30 @@ export default function EngagementsOnly() {
   // Get coaching company profile first
   const { data: coachingCompany } = useQuery({
     queryKey: ['/api/coaching-companies/profile/me'],
-    queryFn: () => apiRequest('GET', '/api/coaching-companies/profile/me'),
     enabled: !!user && user.userType === 'coaching_company',
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 10 * 60 * 1000, // 10 minutes
   });
 
   const isCoachingCompany = user?.userType === 'coaching_company';
 
-  // Queries
+  // Queries with proper configuration to prevent infinite loading
   const { data: companiesResponse, isLoading: companiesLoading } = useQuery<{ success: boolean; data: ClientCompany[] }>({
     queryKey: ['/api/engagement/client-companies'],
     enabled: !!user,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 10 * 60 * 1000, // 10 minutes
+    refetchOnWindowFocus: false,
+    retry: 3,
   });
 
   const { data: engagementsResponse, isLoading: engagementsLoading } = useQuery<{ success: boolean; data: Engagement[] }>({
     queryKey: ['/api/engagement/engagements'],
     enabled: !!user,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 10 * 60 * 1000, // 10 minutes
+    refetchOnWindowFocus: false,
+    retry: 3,
   });
 
   const companies = companiesResponse?.data || [];
@@ -111,12 +120,16 @@ export default function EngagementsOnly() {
 
   // Debug logging
   console.log('🔍 EngagementsOnly Debug:', {
+    user: !!user,
+    userType: user?.userType,
     companiesLoading,
     engagementsLoading,
     companiesResponse: !!companiesResponse,
     engagementsResponse: !!engagementsResponse,
     companiesCount: companies.length,
-    engagementsCount: allEngagements.length
+    engagementsCount: allEngagements.length,
+    companiesData: companiesResponse?.data?.length || 0,
+    engagementsData: engagementsResponse?.data?.length || 0
   });
 
   // Filter engagements based on current filters
