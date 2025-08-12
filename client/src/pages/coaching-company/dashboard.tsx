@@ -600,11 +600,9 @@ export default function CoachingCompanyDashboard() {
     queryFn: async () => {
       try {
         const response = await apiRequest('/api/coaching-companies/profile/me');
-        // Validate response structure
+        // Validate response structure - HTML responses indicate auth issues
         if (typeof response === 'string' && response.includes('<!DOCTYPE html>')) {
-          // Redirect to login for authentication issues
-          window.location.href = '/login';
-          return null;
+          throw new Error('Authentication failed - received HTML response');
         }
         
         if (!response || typeof response !== 'object') {
@@ -617,8 +615,9 @@ export default function CoachingCompanyDashboard() {
       }
     },
     retry: (failureCount, error) => {
-      // Don't retry authentication errors
+      // Don't retry authentication errors - redirect to auth page instead
       if (error?.message?.includes('authentication') || error?.message?.includes('HTML response')) {
+        window.location.href = '/auth';
         return false;
       }
       return failureCount < 3;
