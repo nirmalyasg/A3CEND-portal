@@ -598,19 +598,36 @@ export default function CoachingCompanyDashboard() {
   const { data: company, isLoading: companyLoading, error: companyError, refetch: refetchCompany, isFetching, isStale } = useQuery({
     queryKey: ['/api/coaching-companies/profile/me'],
     queryFn: async () => {
-      const response = await apiRequest('/api/coaching-companies/profile/me');
-      return response;
+      try {
+        const response = await apiRequest('/api/coaching-companies/profile/me');
+        // Validate response structure
+        if (typeof response === 'string' && response.includes('<!DOCTYPE html>')) {
+          throw new Error('Authentication failed - received HTML response');
+        }
+        
+        if (!response || typeof response !== 'object') {
+          throw new Error('Invalid response format');
+        }
+        
+        return response;
+      } catch (error) {
+        throw error;
+      }
     },
-    retry: 3,
-    staleTime: 15 * 60 * 1000, // 15 minutes - much longer stale time
-    gcTime: 30 * 60 * 1000, // 30 minutes - keep in cache much longer
-    refetchOnWindowFocus: false, // Reduce unnecessary refetches
-    refetchOnMount: false, // Disable refetch on mount to prevent data loss
-    refetchInterval: false, // Disable automatic refetching
-    enabled: !!user, // Only fetch when user is authenticated
-    retryOnMount: true, // Retry on mount if initial fetch failed
-    structuralSharing: false, // Prevent React Query from mutating cached data
-    notifyOnChangeProps: ['data', 'error', 'isLoading'], // Essential changes only
+    retry: (failureCount, error) => {
+      // Don't retry authentication errors
+      if (error?.message?.includes('authentication') || error?.message?.includes('HTML response')) {
+        return false;
+      }
+      return failureCount < 3;
+    },
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 10 * 60 * 1000, // 10 minutes
+    refetchOnWindowFocus: false,
+    refetchOnMount: true, // Re-enable to ensure fresh data
+    enabled: !!user && user.userType === 'coaching_company', // More specific condition
+    retryOnMount: true,
+    structuralSharing: false,
   });
 
   // Extract company data early so it can be used in other queries
@@ -618,19 +635,6 @@ export default function CoachingCompanyDashboard() {
   
   // Enhanced data validation with fallback
   const hasValidCompanyData = (company?.success && company?.data) || companyData;
-  
-  // Debug: Track the exact state when error shows
-  console.log('🔴 DASHBOARD DEBUG:', {
-    company: company,
-    companyData: companyData,
-    hasValidCompanyData: hasValidCompanyData,
-    companyLoading: companyLoading,
-    isFetching: isFetching,
-    isStale: isStale,
-    user: user,
-    isLoading: isLoading,
-    companyError: companyError
-  });
 
   const { data: coaches, isLoading: coachesLoading, error: coachesError } = useQuery({
     queryKey: [`/api/coaching-companies/${companyData?.id}/coaches`],
@@ -747,18 +751,15 @@ export default function CoachingCompanyDashboard() {
   const hasCompanyData = hasValidCompanyData;
   const isAuthError = companyError && (companyError as any)?.status === 401;
   
-  // Enhanced error condition that accounts for temporary cache invalidation
-  const shouldShowError = !hasCompanyData && !companyLoading && !isLoading && !isFetching && !!user && !isStale;
+  // Enhanced error handling - check for authentication errors specifically
+  const isHTMLError = typeof company === 'string' && company.includes('<!DOCTYPE html>');
+  const shouldShowError = (!hasCompanyData && !companyLoading && !isLoading && !isFetching && !!user && !isStale) && !isHTMLError;
   
-  console.log('🔴 ERROR CONDITION DEBUG:', {
-    hasCompanyData: hasCompanyData,
-    companyLoading: companyLoading,
-    isLoading: isLoading,
-    isFetching: isFetching,
-    user: !!user,
-    isStale: isStale,
-    shouldShowError: shouldShowError
-  });
+  // If we get HTML response, it's an authentication issue - redirect to login
+  if (isHTMLError) {
+    window.location.href = '/login';
+    return null;
+  }
   
   if (shouldShowError) {
     // Check if it's a session issue vs a data issue

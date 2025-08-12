@@ -1,0 +1,283 @@
+chunk-RPCDYKBN.js?v=2e54852a:21551 Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+queryClient.ts:92 Fetching /api/user
+ Successfully fetched JSON from /api/user
+ window.location.search: ?tab=engagements
+ currentPath: /coaching-company/dashboard
+ lastSegment: dashboard
+ tabFromUrl: engagements
+ finalTab: engagements
+ URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+ Creating navigation sections with activeTab: engagements
+ 🔴 DASHBOARD DEBUG: {company: undefined, companyData: undefined, hasValidCompanyData: undefined, companyLoading: true, isFetching: true, …}
+ window.location.search: ?tab=engagements
+ currentPath: /coaching-company/dashboard
+ lastSegment: dashboard
+ tabFromUrl: engagements
+ finalTab: engagements
+ URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+ Creating navigation sections with activeTab: engagements
+ 🔴 DASHBOARD DEBUG: {company: undefined, companyData: undefined, hasValidCompanyData: undefined, companyLoading: true, isFetching: true, …}
+ currentSection {id: 'engagements', label: 'Business Center', icon: {…}, active: true, items: Array(5)} {activeSection: 'engagements'}
+ currentSection {id: 'engagements', label: 'Business Center', icon: {…}, active: true, items: Array(5)} {activeSection: 'engagements'}
+ {newActiveSection: 'engagements'}
+ {initialActiveSection: 'engagements'}
+ useEffect running - window.location.search: ?tab=engagements
+ useEffect running - currentPath: /coaching-company/dashboard
+ useEffect running - lastSegment: dashboard
+ useEffect running - Current tab from URL: engagements
+ useEffect running - Full window.location.href: https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/coaching-company/dashboard?tab=engagements
+ useEffect - Setting activeTab to: engagements Previous tab was: engagements
+ useEffect - Tab unchanged, staying at engagements
+ /api/coaching-companies/profile/me method GET
+ {newActiveSection: 'engagements'}
+ {initialActiveSection: 'engagements'}
+ useEffect running - window.location.search: ?tab=engagements
+ useEffect running - currentPath: /coaching-company/dashboard
+ useEffect running - lastSegment: dashboard
+ useEffect running - Current tab from URL: engagements
+ useEffect running - Full window.location.href: https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/coaching-company/dashboard?tab=engagements
+ useEffect - Setting activeTab to: engagements Previous tab was: engagements
+ useEffect - Tab unchanged, staying at engagements
+ window.location.search: ?tab=engagements
+ currentPath: /coaching-company/dashboard
+ lastSegment: dashboard
+ tabFromUrl: engagements
+ finalTab: engagements
+ URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+ 🔴 DASHBOARD DEBUG: {company: {…}, companyData: {…}, hasValidCompanyData: {…}, companyLoading: false, isFetching: false, …}
+ 🔴 ERROR CONDITION DEBUG: {hasCompanyData: {…}, companyLoading: false, isLoading: false, isFetching: false, user: true, …}
+ renderTabContent called with activeTab: engagements
+ Rendering engagements tab
+ window.location.search: ?tab=engagements
+ currentPath: /coaching-company/dashboard
+ lastSegment: dashboard
+ tabFromUrl: engagements
+ finalTab: engagements
+ URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+ 🔴 DASHBOARD DEBUG: {company: {…}, companyData: {…}, hasValidCompanyData: {…}, companyLoading: false, isFetching: false, …}
+dashboard.tsx:753 🔴 ERROR CONDITION DEBUG: {hasCompanyData: {…}, companyLoading: false, isLoading: false, isFetching: false, user: true, …}
+dashboard.tsx:1254 renderTabContent called with activeTab: engagements
+dashboard.tsx:1266 Rendering engagements tab
+modern-dashboard-layout.tsx:991 currentSection {id: 'engagements', label: 'Business Center', icon: {…}, active: true, items: Array(5)} {activeSection: 'engagements'}
+modern-dashboard-layout.tsx:991 currentSection {id: 'engagements', label: 'Business Center', icon: {…}, active: true, items: Array(5)} {activeSection: 'engagements'}
+engagements-only.tsx:69 🔵 RENDERING EngagementsOnly component
+engagements-only.tsx:69 🔵 RENDERING EngagementsOnly component
+queryClient.ts:44 GET method GET
+queryClient.ts:92 Fetching /api/engagement/client-companies
+queryClient.ts:92 Fetching /api/engagement/engagements
+queryClient.ts:92 Fetching /api/coaching-companies/1/coaches
+queryClient.ts:92 Fetching /api/coaching-companies
+queryClient.ts:92 Fetching /api/coaching-company/sessions
+queryClient.ts:92 Fetching /api/coaching-company/engagements
+queryClient.ts:92 Fetching /api/coaching-company/invoices
+queryClient.ts:92 Fetching /api/coaching-company/coachees
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+dashboard.tsx:623 🔴 DASHBOARD DEBUG: {company: {…}, companyData: {…}, hasValidCompanyData: {…}, companyLoading: false, isFetching: true, …}
+dashboard.tsx:753 🔴 ERROR CONDITION DEBUG: {hasCompanyData: {…}, companyLoading: false, isLoading: false, isFetching: true, user: true, …}
+dashboard.tsx:1254 renderTabContent called with activeTab: engagements
+dashboard.tsx:1266 Rendering engagements tab
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+dashboard.tsx:623 🔴 DASHBOARD DEBUG: {company: {…}, companyData: {…}, hasValidCompanyData: {…}, companyLoading: false, isFetching: true, …}
+dashboard.tsx:753 🔴 ERROR CONDITION DEBUG: {hasCompanyData: {…}, companyLoading: false, isLoading: false, isFetching: true, user: true, …}
+dashboard.tsx:1254 renderTabContent called with activeTab: engagements
+dashboard.tsx:1266 Rendering engagements tab
+modern-dashboard-layout.tsx:991 currentSection {id: 'engagements', label: 'Business Center', icon: {…}, active: true, items: Array(5)} {activeSection: 'engagements'}
+modern-dashboard-layout.tsx:991 currentSection {id: 'engagements', label: 'Business Center', icon: {…}, active: true, items: Array(5)} {activeSection: 'engagements'}
+engagements-only.tsx:69 🔵 RENDERING EngagementsOnly component
+engagements-only.tsx:69 🔵 RENDERING EngagementsOnly component
+modern-dashboard-layout.tsx:991 currentSection {id: 'engagements', label: 'Business Center', icon: {…}, active: true, items: Array(5)} {activeSection: 'engagements'}
+modern-dashboard-layout.tsx:991 currentSection {id: 'engagements', label: 'Business Center', icon: {…}, active: true, items: Array(5)} {activeSection: 'engagements'}
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+dashboard.tsx:623 🔴 DASHBOARD DEBUG: {company: '<!DOCTYPE html>\n<html lang="en">\n  <head>\n    <sty…Yrq1Lxcl6FFG4ITQhd43">\x3C/script>\n  </body>\n</html>', companyData: undefined, hasValidCompanyData: undefined, companyLoading: false, isFetching: false, …}
+dashboard.tsx:753 🔴 ERROR CONDITION DEBUG: {hasCompanyData: undefined, companyLoading: false, isLoading: false, isFetching: false, user: true, …}
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+dashboard.tsx:623 🔴 DASHBOARD DEBUG: {company: '<!DOCTYPE html>\n<html lang="en">\n  <head>\n    <sty…Yrq1Lxcl6FFG4ITQhd43">\x3C/script>\n  </body>\n</html>', companyData: undefined, hasValidCompanyData: undefined, companyLoading: false, isFetching: false, …}
+dashboard.tsx:753 🔴 ERROR CONDITION DEBUG: {hasCompanyData: undefined, companyLoading: false, isLoading: false, isFetching: false, user: true, …}
+modern-dashboard-layout.tsx:991 currentSection {id: 'engagements', label: 'Business Center', icon: {…}, active: true, items: Array(5)} {activeSection: 'engagements'}
+modern-dashboard-layout.tsx:991 currentSection {id: 'engagements', label: 'Business Center', icon: {…}, active: true, items: Array(5)} {activeSection: 'engagements'}
+queryClient.ts:112 Successfully fetched JSON from /api/engagement/client-companies
+queryClient.ts:112 Successfully fetched JSON from /api/engagement/engagements
+queryClient.ts:112 Successfully fetched JSON from /api/coaching-company/sessions
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+dashboard.tsx:623 🔴 DASHBOARD DEBUG: {company: '<!DOCTYPE html>\n<html lang="en">\n  <head>\n    <sty…Yrq1Lxcl6FFG4ITQhd43">\x3C/script>\n  </body>\n</html>', companyData: undefined, hasValidCompanyData: undefined, companyLoading: false, isFetching: false, …}
+dashboard.tsx:753 🔴 ERROR CONDITION DEBUG: {hasCompanyData: undefined, companyLoading: false, isLoading: false, isFetching: false, user: true, …}
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+dashboard.tsx:623 🔴 DASHBOARD DEBUG: {company: '<!DOCTYPE html>\n<html lang="en">\n  <head>\n    <sty…Yrq1Lxcl6FFG4ITQhd43">\x3C/script>\n  </body>\n</html>', companyData: undefined, hasValidCompanyData: undefined, companyLoading: false, isFetching: false, …}
+dashboard.tsx:753 🔴 ERROR CONDITION DEBUG: {hasCompanyData: undefined, companyLoading: false, isLoading: false, isFetching: false, user: true, …}
+modern-dashboard-layout.tsx:991 currentSection {id: 'engagements', label: 'Business Center', icon: {…}, active: true, items: Array(5)} {activeSection: 'engagements'}
+modern-dashboard-layout.tsx:991 currentSection {id: 'engagements', label: 'Business Center', icon: {…}, active: true, items: Array(5)} {activeSection: 'engagements'}
+queryClient.ts:112 Successfully fetched JSON from /api/coaching-companies/1/coaches
+queryClient.ts:112 Successfully fetched JSON from /api/coaching-companies
+queryClient.ts:112 Successfully fetched JSON from /api/coaching-company/engagements
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+dashboard.tsx:623 🔴 DASHBOARD DEBUG: {company: '<!DOCTYPE html>\n<html lang="en">\n  <head>\n    <sty…Yrq1Lxcl6FFG4ITQhd43">\x3C/script>\n  </body>\n</html>', companyData: undefined, hasValidCompanyData: undefined, companyLoading: false, isFetching: false, …}
+dashboard.tsx:753 🔴 ERROR CONDITION DEBUG: {hasCompanyData: undefined, companyLoading: false, isLoading: false, isFetching: false, user: true, …}
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+dashboard.tsx:623 🔴 DASHBOARD DEBUG: {company: '<!DOCTYPE html>\n<html lang="en">\n  <head>\n    <sty…Yrq1Lxcl6FFG4ITQhd43">\x3C/script>\n  </body>\n</html>', companyData: undefined, hasValidCompanyData: undefined, companyLoading: false, isFetching: false, …}
+dashboard.tsx:753 🔴 ERROR CONDITION DEBUG: {hasCompanyData: undefined, companyLoading: false, isLoading: false, isFetching: false, user: true, …}
+modern-dashboard-layout.tsx:991 currentSection {id: 'engagements', label: 'Business Center', icon: {…}, active: true, items: Array(5)} {activeSection: 'engagements'}
+modern-dashboard-layout.tsx:991 currentSection {id: 'engagements', label: 'Business Center', icon: {…}, active: true, items: Array(5)} {activeSection: 'engagements'}
+queryClient.ts:112 Successfully fetched JSON from /api/coaching-company/invoices
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+dashboard.tsx:623 🔴 DASHBOARD DEBUG: {company: '<!DOCTYPE html>\n<html lang="en">\n  <head>\n    <sty…Yrq1Lxcl6FFG4ITQhd43">\x3C/script>\n  </body>\n</html>', companyData: undefined, hasValidCompanyData: undefined, companyLoading: false, isFetching: false, …}
+dashboard.tsx:753 🔴 ERROR CONDITION DEBUG: {hasCompanyData: undefined, companyLoading: false, isLoading: false, isFetching: false, user: true, …}
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+dashboard.tsx:623 🔴 DASHBOARD DEBUG: {company: '<!DOCTYPE html>\n<html lang="en">\n  <head>\n    <sty…Yrq1Lxcl6FFG4ITQhd43">\x3C/script>\n  </body>\n</html>', companyData: undefined, hasValidCompanyData: undefined, companyLoading: false, isFetching: false, …}
+dashboard.tsx:753 🔴 ERROR CONDITION DEBUG: {hasCompanyData: undefined, companyLoading: false, isLoading: false, isFetching: false, user: true, …}
+modern-dashboard-layout.tsx:991 currentSection {id: 'engagements', label: 'Business Center', icon: {…}, active: true, items: Array(5)} {activeSection: 'engagements'}
+modern-dashboard-layout.tsx:991 currentSection {id: 'engagements', label: 'Business Center', icon: {…}, active: true, items: Array(5)} {activeSection: 'engagements'}
+queryClient.ts:112 Successfully fetched JSON from /api/coaching-company/coachees
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+dashboard.tsx:623 🔴 DASHBOARD DEBUG: {company: '<!DOCTYPE html>\n<html lang="en">\n  <head>\n    <sty…Yrq1Lxcl6FFG4ITQhd43">\x3C/script>\n  </body>\n</html>', companyData: undefined, hasValidCompanyData: undefined, companyLoading: false, isFetching: false, …}
+dashboard.tsx:753 🔴 ERROR CONDITION DEBUG: {hasCompanyData: undefined, companyLoading: false, isLoading: false, isFetching: false, user: true, …}
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+dashboard.tsx:623 🔴 DASHBOARD DEBUG: {company: '<!DOCTYPE html>\n<html lang="en">\n  <head>\n    <sty…Yrq1Lxcl6FFG4ITQhd43">\x3C/script>\n  </body>\n</html>', companyData: undefined, hasValidCompanyData: undefined, companyLoading: false, isFetching: false, …}
+dashboard.tsx:753 🔴 ERROR CONDITION DEBUG: {hasCompanyData: undefined, companyLoading: false, isLoading: false, isFetching: false, user: true, …}
+modern-dashboard-layout.tsx:991 currentSection {id: 'engagements', label: 'Business Center', icon: {…}, active: true, items: Array(5)} {activeSection: 'engagements'}
+modern-dashboard-layout.tsx:991 currentSection {id: 'engagements', label: 'Business Center', icon: {…}, active: true, items: Array(5)} {activeSection: 'engagements'}
+queryClient.ts:92 Fetching /api/user
+queryClient.ts:112 Successfully fetched JSON from /api/user
+queryClient.ts:44 /api/coaching-companies/profile/me method GET
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+dashboard.tsx:623 🔴 DASHBOARD DEBUG: {company: {…}, companyData: {…}, hasValidCompanyData: {…}, companyLoading: false, isFetching: false, …}
+dashboard.tsx:753 🔴 ERROR CONDITION DEBUG: {hasCompanyData: {…}, companyLoading: false, isLoading: false, isFetching: false, user: true, …}
+dashboard.tsx:1254 renderTabContent called with activeTab: engagements
+dashboard.tsx:1266 Rendering engagements tab
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+dashboard.tsx:623 🔴 DASHBOARD DEBUG: {company: {…}, companyData: {…}, hasValidCompanyData: {…}, companyLoading: false, isFetching: false, …}
+dashboard.tsx:753 🔴 ERROR CONDITION DEBUG: {hasCompanyData: {…}, companyLoading: false, isLoading: false, isFetching: false, user: true, …}
+dashboard.tsx:1254 renderTabContent called with activeTab: engagements
+dashboard.tsx:1266 Rendering engagements tab
+modern-dashboard-layout.tsx:991 currentSection {id: 'engagements', label: 'Business Center', icon: {…}, active: true, items: Array(5)} {activeSection: 'engagements'}
+modern-dashboard-layout.tsx:991 currentSection {id: 'engagements', label: 'Business Center', icon: {…}, active: true, items: Array(5)} {activeSection: 'engagements'}
+engagements-only.tsx:69 🔵 RENDERING EngagementsOnly component
+engagements-only.tsx:69 🔵 RENDERING EngagementsOnly component
+queryClient.ts:44 GET method GET
+queryClient.ts:92 Fetching /api/engagement/client-companies
+queryClient.ts:92 Fetching /api/engagement/engagements
+queryClient.ts:92 Fetching /api/coaching-companies/1/coaches
+queryClient.ts:92 Fetching /api/coaching-companies
+queryClient.ts:92 Fetching /api/coaching-company/sessions
+queryClient.ts:92 Fetching /api/coaching-company/engagements
+queryClient.ts:92 Fetching /api/coaching-company/invoices
+queryClient.ts:92 Fetching /api/coaching-company/coachees
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+dashboard.tsx:623 🔴 DASHBOARD DEBUG: {company: {…}, companyData: {…}, hasValidCompanyData: {…}, companyLoading: false, isFetching: true, …}
+dashboard.tsx:753 🔴 ERROR CONDITION DEBUG: {hasCompanyData: {…}, companyLoading: false, isLoading: false, isFetching: true, user: true, …}
+dashboard.tsx:1254 renderTabContent called with activeTab: engagements
+dashboard.tsx:1266 Rendering engagements tab
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+dashboard.tsx:623 🔴 DASHBOARD DEBUG: {company: {…}, companyData: {…}, hasValidCompanyData: {…}, companyLoading: false, isFetching: true, …}
+dashboard.tsx:753 🔴 ERROR CONDITION DEBUG: {hasCompanyData: {…}, companyLoading: false, isLoading: false, isFetching: true, user: true, …}
+dashboard.tsx:1254 renderTabContent called with activeTab: engagements
+dashboard.tsx:1266 Rendering engagements tab
+modern-dashboard-layout.tsx:991 currentSection {id: 'engagements', label: 'Business Center', icon: {…}, active: true, items: Array(5)} {activeSection: 'engagements'}
+modern-dashboard-layout.tsx:991 currentSection {id: 'engagements', label: 'Business Center', icon: {…}, active: true, items: Array(5)} {activeSection: 'engagements'}
+engagements-only.tsx:69 🔵 RENDERING EngagementsOnly component
+engagements-only.tsx:69 🔵 RENDERING EngagementsOnly component
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+dashboard.tsx:623 🔴 DASHBOARD DEBUG: {company: '<!DOCTYPE html>\n<html lang="en">\n  <head>\n    <sty…ZbFPwGTuwEPWc2fDIfqy">\x3C/script>\n  </body>\n</html>', companyData: undefined, hasValidCompanyData: undefined, companyLoading: false, isFetching: false, …}
+dashboard.tsx:753 🔴 ERROR CONDITION DEBUG: {hasCompanyData: undefined, companyLoading: false, isLoading: false, isFetching: false, user: true, …}
+dashboard.tsx:259 window.location.search: ?tab=engagements
+dashboard.tsx:260 currentPath: /coaching-company/dashboard
+dashboard.tsx:261 lastSegment: dashboard
+dashboard.tsx:262 tabFromUrl: engagements
+dashboard.tsx:263 finalTab: engagements
+dashboard.tsx:264 URL parameters: {engagement: null, learner: null, coachee: null, client: null}
+dashboard.tsx:623 🔴 DASHBOARD DEBUG: {company: '<!DOCTYPE html>\n<html lang="en">\n  <head>\n    <sty…ZbFPwGTuwEPWc2fDIfqy">\x3C/script>\n  </body>\n</html>', companyData: undefined, hasValidCompanyData: undefined, companyLoading: false, isFetching: false, …}
+dashboard.tsx:753 🔴 ERROR CONDITION DEBUG: {hasCompanyData: undefined, companyLoading: false, isLoading: false, isFetching: false, user: true, …}
+modern-dashboard-layout.tsx:991 currentSection {id: 'engagements', label: 'Business Center', icon: {…}, active: true, items: Array(5)} {activeSection: 'engagements'}
+modern-dashboard-layout.tsx:991 currentSection {id: 'engagements', label: 'Business Center', icon: {…}, active: true, items: Array(5)} {activeSection: 'engagements'}
+queryClient.ts:112 Successfully fetched JSON from /api/coaching-company/engagements
+queryClient.ts:112 Successfully fetched JSON from /api/coaching-company/invoices
+queryClient.ts:112 Successfully fetched JSON from /api/coaching-company/coachees
+queryClient.ts:112 Successfully fetched JSON from /api/coaching-companies/1/coaches
+queryClient.ts:112 Successfully fetched JSON from /api/engagement/engagements
+queryClient.ts:112 Successfully fetched JSON from /api/coaching-companies
+queryClient.ts:112 Successfully fetched JSON from /api/engagement/client-companies
+queryClient.ts:112 Successfully fetched JSON from /api/coaching-company/sessions
