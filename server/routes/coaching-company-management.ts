@@ -51,6 +51,21 @@ router.get("/client-companies", requireAuth, requireCoachingCompany, async (req,
   }
 });
 
+// Get a specific client company by ID (only if it's associated with this coaching company)
+router.get("/client-companies/:id", requireAuth, requireCoachingCompany, async (req, res) => {
+  try {
+    const clientCompanyId = parseInt(req.params.id);
+    const clientCompany = await storage.getCoachingCompanyClientCompany(req.user!.id, clientCompanyId);
+    if (!clientCompany) {
+      return res.status(404).json({ success: false, error: "Client company not found or not associated with your coaching company" });
+    }
+    res.json({ success: true, data: clientCompany });
+  } catch (error) {
+    console.error("Error getting coaching company client company:", error);
+    res.status(500).json({ success: false, error: "Failed to get client company" });
+  }
+});
+
 // Add a coachee to an engagement
 router.post("/engagements/:engagementId/coachees", requireAuth, requireCoachingCompany, async (req, res) => {
   try {

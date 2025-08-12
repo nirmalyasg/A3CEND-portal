@@ -384,7 +384,12 @@ export default function EngagementDetailsPage() {
     queryFn: async () => {
       console.log(`[Client Details] Fetching client company ${engagement?.clientCompanyId}`);
       try {
-        const response = await fetch(`/api/engagement/client-companies/${engagement?.clientCompanyId}`, {
+        // Use coaching company endpoint if user is a coaching company, otherwise use global endpoint
+        const endpoint = userType === 'coaching_company' 
+          ? `/api/coaching-company/client-companies/${engagement?.clientCompanyId}`
+          : `/api/engagement/client-companies/${engagement?.clientCompanyId}`;
+        
+        const response = await fetch(endpoint, {
           credentials: 'include',
           headers: {
             'Accept': 'application/json',

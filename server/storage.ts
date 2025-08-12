@@ -3778,6 +3778,40 @@ GROUP BY u.id
     return result;
   }
 
+  async getCoachingCompanyClientCompany(userId: number, clientCompanyId: number): Promise<any | undefined> {
+    // Get coaching company by userId
+    const company = await this.getCoachingCompanyByUserId(userId);
+    if (!company) {
+      return undefined;
+    }
+
+    // Get specific client company only if it has engagements with this coaching company
+    const result = await db
+      .select({
+        id: clientCompanies.id,
+        name: clientCompanies.name,
+        description: clientCompanies.description,
+        industry: clientCompanies.industry,
+        website: clientCompanies.website,
+        logo: clientCompanies.logo,
+        status: clientCompanies.status,
+        createdAt: clientCompanies.createdAt,
+      })
+      .from(clientCompanies)
+      .innerJoin(engagements, eq(clientCompanies.id, engagements.clientCompanyId))
+      .innerJoin(coaches, eq(engagements.coachId, coaches.id))
+      .innerJoin(companyCoaches, eq(coaches.id, companyCoaches.coachId))
+      .where(
+        and(
+          eq(companyCoaches.companyId, company.id),
+          eq(clientCompanies.id, clientCompanyId)
+        )
+      )
+      .limit(1);
+
+    return result[0];
+  }
+
   async getAllUsers(): Promise<any[]> {
     const result = await db
       .select({
