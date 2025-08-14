@@ -186,7 +186,7 @@ const AdminEngagementManagement: React.FC = () => {
   const filteredEngagements = engagements.filter(engagement => {
     const matchesSearch = engagement.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          engagement.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         companies.find(c => c.id === engagement.clientCompanyId)?.name.toLowerCase().includes(searchTerm.toLowerCase();
+                         companies.find(c => c.id === engagement.clientCompanyId)?.name.toLowerCase().includes(searchTerm.toLowerCase());
     
     const matchesStatus = statusFilter === 'all' || engagement.status === statusFilter;
     

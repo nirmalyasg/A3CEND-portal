@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
-import { useLocation } from "wouter";
+import { useNavigate } from 'react-router-dom';
 import {
   Card,
   CardContent,
@@ -553,7 +553,7 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
 
   // Edit dialog states
   const [editClientOpen, setEditClientOpen] = useState(false);
@@ -581,7 +581,7 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
     }
   };
 
-  const [selectedTab, setSelectedTab] = useState(getEngagementTab(initialTab);
+  const [selectedTab, setSelectedTab] = useState(getEngagementTab(initialTab));
 
   // Update selected tab when initialTab changes
   useEffect(() => {
@@ -715,13 +715,13 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
 
   // Handlers for detailed views - now using navigation
   const handleViewClientDetails = (client: ClientCompany) => {
-    setLocation(`/client-details/${client.id}`);
+    navigate(`/client-details/${client.id}`);
   };
 
   const handleViewEngagementDetails = (engagement: Engagement) => {
     // Set context for navigation routing
     sessionStorage.setItem('navigationContext', 'coach-dashboard');
-    setLocation(`/engagement-details/${engagement.id}`);
+    navigate(`/engagement-details/${engagement.id}`);
   };
 
   // Helper functions for engagement data
@@ -990,7 +990,7 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
                               const invoiceRoute = user?.userType === 'coaching_company' 
                                 ? `/coaching-company/dashboard/invoice-details/${invoice.id}`
                                 : `/coach-dashboard/invoice-details/${invoice.id}`;
-                              setLocation(invoiceRoute);
+                              navigate(invoiceRoute);
                             }}
                             className="text-blue-600 hover:text-blue-800 hover:underline"
                           >
@@ -1009,7 +1009,7 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
                           const invoiceRoute = user?.userType === 'coaching_company' 
                             ? `/coaching-company/dashboard/invoice-details/${invoice.id}`
                             : `/coach-dashboard/invoice-details/${invoice.id}`;
-                          setLocation(invoiceRoute);
+                          navigate(invoiceRoute);
                         }}>
                           <Eye className="h-4 w-4" />
                         </Button>

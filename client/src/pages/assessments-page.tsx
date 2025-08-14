@@ -58,7 +58,7 @@ import {
   Link as LinkIcon,
   ExternalLink,
 } from "lucide-react";
-import { useLocation } from "wouter";
+import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { Switch } from "@/components/ui/switch";
@@ -143,7 +143,7 @@ export default function AssessmentsPage() {
 }
 
 export function AssessmentsList({ coachId }: { coachId?: number }) {
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const isAllowed = user?.isAdmin || user?.userType === "coach";
   const { toast } = useToast();
@@ -571,7 +571,7 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                     key={`standard-${assessment.id}`}
                     className="w-full max-w-full overflow-hidden"
                     onClick={() =>
-                      setLocation(
+                      navigate(
                         `/assessments/${assessment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
                       )
                     }
@@ -624,7 +624,7 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                           ) {
                             window.open(assessment.externalLink, "_blank");
                           } else {
-                            setLocation(
+                            navigate(
                               `/assessments/${assessment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
                             );
                           }
@@ -659,7 +659,7 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                         ) {
                           window.open(assessment.externalLink, "_blank");
                         } else {
-                          setLocation(
+                          navigate(
                             `/assessments/${assessment.id}?tab=assessments${coachId ? "&cid=" + coachId : ""}`,
                           );
                         }
@@ -715,7 +715,7 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                             ) {
                               window.open(assessment.externalLink, "_blank");
                             } else {
-                              setLocation(
+                              navigate(
                                 `/assessments/${assessment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
                               );
                             }
@@ -812,7 +812,7 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                               assignment.assessment?.externalLink
                             )
                           ) {
-                            setLocation(
+                            navigate(
                               `/assessment-assignments/${assignment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
                             );
                           }
@@ -900,7 +900,7 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                               assignment.assessment?.externalLink
                             )
                           ) {
-                            setLocation(
+                            navigate(
                               `/assessment-assignments/${assignment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
                             );
                           }
@@ -986,7 +986,7 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                               pseudoAssignment.assessment?.externalLink
                             )
                           ) {
-                            setLocation(
+                            navigate(
                               `/assessment-details/${assessment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
                             );
                           }
@@ -1043,7 +1043,7 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                                   "_blank",
                                 );
                               } else {
-                                setLocation(
+                                navigate(
                                   `/assessment-details/${assessment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
                                 );
                               }

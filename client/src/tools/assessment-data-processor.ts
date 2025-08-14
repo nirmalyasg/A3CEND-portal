@@ -10,13 +10,13 @@ export function parseCSVText(csvText: string) {
   try {
     // Simple CSV parser
     const lines = csvText.split('\n');
-    const headers = lines[0].split(',').map(h => h.trim();
+    const headers = lines[0].split(',').map(h => h.trim());
     
     const results = [];
     for (let i = 1; i < lines.length; i++) {
       if (lines[i].trim() === '') continue;
       
-      const values = lines[i].split(',').map(v => v.trim();
+      const values = lines[i].split(',').map(v => v.trim());
       const row: Record<string, string> = {};
       
       headers.forEach((header, index) => {
@@ -55,7 +55,7 @@ export function generateAssessmentQuestions(parsedData: Record<string, string>[]
     type: "likert-scale",
     options: ["1", "2", "3", "4", "5"],
     points: 5
-  });
+  }));
 }
 
 /**

@@ -98,13 +98,13 @@ export function TranscriptViewer({ sessionId }: TranscriptViewerProps) {
   const hasAuthError = transcriptCheck.error && 
     (transcriptCheck.error.message?.includes('Authentication') || 
      transcriptCheck.error.message?.includes('Azure AD') ||
-     transcriptCheck.error.message?.includes('credential');
+     transcriptCheck.error.message?.includes('credential'));
      
   // Check for permission-related errors
   const hasPermissionError = transcriptCheck.error && 
     (transcriptCheck.error.message?.includes('permission') || 
      transcriptCheck.error.message?.includes('Forbidden') ||
-     transcriptCheck.error.message?.includes('OnlineMeetingTranscript');
+     transcriptCheck.error.message?.includes('OnlineMeetingTranscript'));
 
   // Loading states
   if (transcriptCheck.isLoading) {

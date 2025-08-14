@@ -59,7 +59,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import { useParams, useLocation } from "wouter";
+import { useParams, useNavigate } from "react-router-dom";
 import { z } from "zod";
 
 const WEBINAR_FORMATS = ["live", "recorded", "hybrid"] as const;
@@ -107,7 +107,7 @@ const webinarUpdateSchema = z.object({
 type WebinarUpdateInput = z.infer<typeof webinarUpdateSchema>;
 
 export default function WebinarDetailsPage() {
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const params = useParams();
   const { user } = useAuth();
   const { toast } = useToast();
@@ -402,7 +402,7 @@ export default function WebinarDetailsPage() {
       items: [
         {
           to: "/coaching-company/dashboard?tab=overview",
-          onClick: () => setLocation("/coaching-company/dashboard?tab=overview"),
+          onClick: () => navigate("/coaching-company/dashboard?tab=overview"),
           label: "Company Overview",
           icon: Home,
           active: false,
@@ -416,21 +416,21 @@ export default function WebinarDetailsPage() {
       items: [
         {
           to: "/coaching-company/dashboard?tab=coaches",
-          onClick: () => setLocation("/coaching-company/dashboard?tab=coaches"),
+          onClick: () => navigate("/coaching-company/dashboard?tab=coaches"),
           label: "My Coaches",
           icon: Users,
           active: false,
         },
         {
           to: "/coaching-company/dashboard?tab=invitations",
-          onClick: () => setLocation("/coaching-company/dashboard?tab=invitations"),
+          onClick: () => navigate("/coaching-company/dashboard?tab=invitations"),
           label: "Invitations",
           icon: Mail,
           active: false,
         },
         {
           to: "/coaching-company/dashboard?tab=coachees",
-          onClick: () => setLocation("/coaching-company/dashboard?tab=coachees"),
+          onClick: () => navigate("/coaching-company/dashboard?tab=coachees"),
           label: "My Coachees",
           icon: UserPlus,
           active: false,
@@ -444,21 +444,21 @@ export default function WebinarDetailsPage() {
       items: [
         {
           to: "/coaching-company/dashboard?tab=engagements",
-          onClick: () => setLocation("/coaching-company/dashboard?tab=engagements"),
+          onClick: () => navigate("/coaching-company/dashboard?tab=engagements"),
           label: "Engagements",
           icon: Briefcase,
           active: false,
         },
         {
           to: "/coaching-company/dashboard?tab=clients",
-          onClick: () => setLocation("/coaching-company/dashboard?tab=clients"),
+          onClick: () => navigate("/coaching-company/dashboard?tab=clients"),
           label: "Clients",
           icon: Users,
           active: false,
         },
         {
           to: "/coaching-company/dashboard?tab=invoices",
-          onClick: () => setLocation("/coaching-company/dashboard?tab=invoices"),
+          onClick: () => navigate("/coaching-company/dashboard?tab=invoices"),
           label: "Invoices",
           icon: Settings,
           active: false,
@@ -490,21 +490,21 @@ export default function WebinarDetailsPage() {
       items: [
         {
           to: "/coaching-company/dashboard?tab=learning-paths",
-          onClick: () => setLocation("/coaching-company/dashboard?tab=learning-paths"),
+          onClick: () => navigate("/coaching-company/dashboard?tab=learning-paths"),
           label: "Learning Paths",
           icon: BookOpen,
           active: false,
         },
         {
           to: "/coaching-company/dashboard?tab=content",
-          onClick: () => setLocation("/coaching-company/dashboard?tab=content"),
+          onClick: () => navigate("/coaching-company/dashboard?tab=content"),
           label: "Content Library",
           icon: Video,
           active: true,
         },
         {
           to: "/coaching-company/dashboard?tab=assessments",
-          onClick: () => setLocation("/coaching-company/dashboard?tab=assessments"),
+          onClick: () => navigate("/coaching-company/dashboard?tab=assessments"),
           label: "Assessments",
           icon: ClipboardList,
           active: false,
@@ -537,7 +537,7 @@ export default function WebinarDetailsPage() {
         <div className="p-6">
           <Button
             variant="ghost"
-            onClick={() => setLocation("/webinars")}
+            onClick={() => navigate("/webinars")}
             className="mb-4"
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
@@ -561,14 +561,14 @@ export default function WebinarDetailsPage() {
         <nav className="flex mb-6 text-sm" aria-label="Breadcrumb">
           <ol className="inline-flex items-center space-x-1 md:space-x-3">
             <li className="inline-flex items-center">
-              <Button variant="link" className="p-0 h-auto text-gray-700 hover:text-primary" onClick={() => setLocation("/dashboard")}>
+              <Button variant="link" className="p-0 h-auto text-gray-700 hover:text-primary" onClick={() => navigate("/dashboard")}>
                 Dashboard
               </Button>
             </li>
             <li>
               <div className="flex items-center">
                 <ChevronRight className="h-4 w-4 text-gray-400" />
-                <Button variant="link" className="p-0 ml-1 h-auto text-gray-700 hover:text-primary" onClick={() => setLocation("/webinars")}>
+                <Button variant="link" className="p-0 ml-1 h-auto text-gray-700 hover:text-primary" onClick={() => navigate("/webinars")}>
                   Webinars
                 </Button>
               </div>

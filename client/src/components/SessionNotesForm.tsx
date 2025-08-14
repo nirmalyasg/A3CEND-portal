@@ -139,7 +139,7 @@ export default function SessionNotesForm({ sessionId, onSuccess }: SessionNotesF
       }
       
       if (selectedCourse) {
-        params.append('courseId', selectedCourse.toString();
+        params.append('courseId', selectedCourse.toString());
       }
       
       if (params.toString()) {
@@ -148,7 +148,7 @@ export default function SessionNotesForm({ sessionId, onSuccess }: SessionNotesF
       
       const response = await fetch(url);
       if (!response.ok) {
-        console.error('Failed to fetch course content:', await response.text();
+        console.error('Failed to fetch course content:', await response.text());
         throw new Error('Failed to fetch course content');
       }
       const data = await response.json();

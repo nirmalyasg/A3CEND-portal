@@ -21,7 +21,7 @@ interface AssignLearnersDialogProps {
 }
 
 export default function AssignLearnersDialog({ open, onOpenChange, coach }: AssignLearnersDialogProps) {
-  console.log("[AssignLearnersDialog] Coach prop received:", JSON.stringify(coach);
+  console.log("[AssignLearnersDialog] Coach prop received:", JSON.stringify(coach));
   
   // Extract and validate coachId from coach object
   // Force conversion to number and validate
@@ -203,7 +203,7 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
           learnerIds: learnerIds.map(id => Number(id))
         };
         
-        console.log("[AssignLearnersDialog] Sending assignment data:", JSON.stringify(assignmentData);
+        console.log("[AssignLearnersDialog] Sending assignment data:", JSON.stringify(assignmentData));
         console.log("[AssignLearnersDialog] coachId type:", typeof assignmentData.coachId);
         console.log("[AssignLearnersDialog] coachId value:", assignmentData.coachId);
         console.log("[AssignLearnersDialog] learnerIds:", assignmentData.learnerIds);

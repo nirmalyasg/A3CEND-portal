@@ -48,7 +48,7 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Plus, Trash, Users } from "lucide-react";
-import { useLocation } from "wouter";
+import { useNavigate } from "react-router-dom";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -105,7 +105,7 @@ export default function EmployeeManagementPage() {
   const [skillFilter, setSkillFilter] = useState<string>("all");
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<number[]>([]);
   const [createCohortOpen, setCreateCohortOpen] = useState(false);
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const { toast } = useToast();
 
   const { data: employees, isLoading: employeesLoading } = useQuery<
@@ -366,7 +366,7 @@ export default function EmployeeManagementPage() {
   ];
 
   const handleRowClick = (row: any) => {
-    setLocation(`/admin/employees/${row.original.id}`);
+    navigate(`/admin/employees/${row.original.id}`);
   };
 
   const onSubmit = async (data: UpdateCohortInput) => {
@@ -493,7 +493,7 @@ export default function EmployeeManagementPage() {
                 )}
                 <Button
                   variant="outline"
-                  onClick={() => setLocation("/employee-cohorts")}
+                  onClick={() => navigate("/employee-cohorts")}
                 >
                   <Users className="mr-2 h-4 w-4" />
                   View Cohorts

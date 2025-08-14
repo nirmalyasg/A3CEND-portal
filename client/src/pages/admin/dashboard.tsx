@@ -1,6 +1,6 @@
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "wouter";
+import { Link } from "react-router-dom";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import {
   Card,

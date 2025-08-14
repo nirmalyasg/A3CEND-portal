@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useLocation } from "wouter";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 
 export default function AssessmentsLibrary() {
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedType, setSelectedType] = useState("all");
 
@@ -33,7 +33,7 @@ export default function AssessmentsLibrary() {
   // Filter and search assessments
   const filteredAssessments = assessments.filter((assessment: any) => {
     const matchesSearch = assessment.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         assessment.description.toLowerCase().includes(searchTerm.toLowerCase();
+                         assessment.description.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesType = selectedType === "all" || assessment.type === selectedType;
     return matchesSearch && matchesType;
   });
@@ -204,7 +204,7 @@ export default function AssessmentsLibrary() {
             <Card 
               key={assessment.id} 
               className="hover:shadow-md transition-shadow cursor-pointer" 
-              onClick={() => setLocation(`/assessments/${assessment.id}`)}
+              onClick={() => navigate(`/assessments/${assessment.id}`)}
             >
               <CardHeader>
                 <div className="flex items-start justify-between">
@@ -266,7 +266,7 @@ export default function AssessmentsLibrary() {
                       variant="outline"
                       onClick={(e) => {
                         e.stopPropagation();
-                        setLocation(`/assessments/${assessment.id}`);
+                        navigate(`/assessments/${assessment.id}`);
                       }}
                     >
                       <Eye className="h-4 w-4 mr-1" />

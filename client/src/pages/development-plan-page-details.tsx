@@ -38,7 +38,7 @@ import ConfirmDialog from "@/components/ui/confirm-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { SessionNote } from "@shared/schema";
 import { getInitials } from "@/lib/utils";
-import { Link, useLocation, useParams } from "wouter";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { Progress } from "@/components/ui/progress";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 // Type definitions based on shared schema
@@ -131,7 +131,7 @@ export default function DevelopmentPlanDetailsPage() {
     null,
   );
   const [activeTab, setActiveTab] = useState("all");
-  const navigate =  useLocation()
+  const navigate =  useNavigate()
 
   // Fetch development plans
   const {
@@ -284,7 +284,7 @@ export default function DevelopmentPlanDetailsPage() {
         );
         
       }
-      setLocation('/development-plan')
+      navigate('/development-plan')
     },
     onError: (err: any) => {
       console.error(`[DELETE] Error deleting plan:`, err);
@@ -635,14 +635,14 @@ export default function DevelopmentPlanDetailsPage() {
           <nav className="flex mb-6 text-sm" aria-label="Breadcrumb">
             <ol className="inline-flex items-center space-x-1 md:space-x-3">
               <li className="inline-flex items-center">
-                <Button variant="link" className="p-0 h-auto text-gray-700 hover:text-primary" onClick={() => setLocation("/dashboard")}>
+                <Button variant="link" className="p-0 h-auto text-gray-700 hover:text-primary" onClick={() => navigate("/dashboard")}>
                   Dashboard
                 </Button>
               </li>
               <li>
                 <div className="flex items-center">
                   <ChevronRight className="h-4 w-4 text-gray-400" />
-                  <Button variant="link" className="p-0 ml-1 h-auto text-gray-700 hover:text-primary" onClick={() => setLocation("/development-plan")}>
+                  <Button variant="link" className="p-0 ml-1 h-auto text-gray-700 hover:text-primary" onClick={() => navigate("/development-plan")}>
                     Development Plans
                   </Button>
                 </div>

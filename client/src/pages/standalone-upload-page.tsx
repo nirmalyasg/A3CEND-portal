@@ -62,7 +62,7 @@ const StandaloneUploadPage: React.FC = () => {
         console.error('Error parsing response:', parseError);
         const text = await response.text();
         console.log('Raw response text:', text);
-        throw new Error('Failed to parse server response: ' + (text?.substring(0, 100) || 'Empty response');
+        throw new Error('Failed to parse server response: ' + (text?.substring(0, 100) || 'Empty response'));
       }
       
       setUploadResult(data);

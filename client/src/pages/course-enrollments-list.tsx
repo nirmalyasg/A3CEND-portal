@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useParams, useLocation } from "wouter";
+import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
@@ -77,7 +77,7 @@ function getStatusBadge(status: string) {
 export default function CourseEnrollmentsList() {
   const params = useParams<{ id: string }>();
   const courseId = params.id ? parseInt(params.id) : 0;
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
   const [enrollments, setEnrollments] = useState<CourseEnrollment[]>([]);
@@ -120,7 +120,7 @@ export default function CourseEnrollmentsList() {
         <div className="p-6">
           <Button
             variant="ghost"
-            onClick={() => setLocation("/courses")}
+            onClick={() => navigate("/courses")}
             className="mb-4"
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
@@ -140,7 +140,7 @@ export default function CourseEnrollmentsList() {
         <div className="flex justify-between items-center mb-6">
           <Button
             variant="ghost"
-            onClick={() => setLocation(`/courses/${courseId}`)}
+            onClick={() => navigate(`/courses/${courseId}`)}
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Course

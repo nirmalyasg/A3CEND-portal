@@ -239,7 +239,7 @@ export default function EngagementSetupFlow() {
     }),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ['/api/engagement/client-companies'] });
-      setFlowState(prev => ({ ...prev, clientId: result.data.id, clientType: 'company' });
+      setFlowState(prev => ({ ...prev, clientId: result.data.id, clientType: 'company' }));
       toast({ title: "Client created successfully" });
     },
     onError: (error: any) => {
@@ -254,7 +254,7 @@ export default function EngagementSetupFlow() {
     }),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ['/api/engagement/engagements'] });
-      setFlowState(prev => ({ ...prev, engagementId: result.data.id });
+      setFlowState(prev => ({ ...prev, engagementId: result.data.id }));
       toast({ title: "Engagement created successfully" });
     },
     onError: (error: any) => {
@@ -269,7 +269,7 @@ export default function EngagementSetupFlow() {
     }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/engagement/engagements', flowState.engagementId, 'coachees'] });
-      setFlowState(prev => ({ ...prev, coachees: [...prev.coachees, coacheeData] });
+      setFlowState(prev => ({ ...prev, coachees: [...prev.coachees, coacheeData] }));
       setCoacheeData({
         name: '',
         email: '',
@@ -291,13 +291,13 @@ export default function EngagementSetupFlow() {
 
   const nextStep = () => {
     if (flowState.step < FLOW_STEPS.length) {
-      setFlowState(prev => ({ ...prev, step: prev.step + 1 });
+      setFlowState(prev => ({ ...prev, step: prev.step + 1 }));
     }
   };
 
   const prevStep = () => {
     if (flowState.step > 1) {
-      setFlowState(prev => ({ ...prev, step: prev.step - 1 });
+      setFlowState(prev => ({ ...prev, step: prev.step - 1 }));
     }
   };
 
@@ -306,7 +306,7 @@ export default function EngagementSetupFlow() {
   };
 
   const handleExistingClientSelection = (clientId: number, clientType: 'company' | 'individual') => {
-    setFlowState(prev => ({ ...prev, clientId, clientType });
+    setFlowState(prev => ({ ...prev, clientId, clientType }));
     setSelectedExistingClient(clientId);
   };
 

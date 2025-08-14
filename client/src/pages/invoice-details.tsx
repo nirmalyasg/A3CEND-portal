@@ -1,5 +1,5 @@
 import React from 'react';
-import { useParams, useLocation } from "wouter";
+import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/use-auth';
 import {
@@ -120,7 +120,7 @@ interface EnhancedInvoice {
 
 export default function InvoiceDetailsPage() {
   const { id } = useParams<{ id: string }>();
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
 
@@ -270,7 +270,7 @@ export default function InvoiceDetailsPage() {
               const backRoute = user?.userType === 'coaching_company' 
                 ? '/coaching-company/dashboard?tab=invoices'
                 : '/coach-dashboard?tab=invoices';
-              setLocation(backRoute);
+              navigate(backRoute);
             }} variant="outline">
               <ArrowLeft className="h-4 w-4 mr-2" />
               Back to Invoices
@@ -288,7 +288,7 @@ export default function InvoiceDetailsPage() {
         <div className="mb-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
-              <Button onClick={() => setLocation(-1)} variant="outline" size="sm">
+              <Button onClick={() => navigate(-1)} variant="outline" size="sm">
                 <ArrowLeft className="h-4 w-4 mr-2" />
                 Back
               </Button>

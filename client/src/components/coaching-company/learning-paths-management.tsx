@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useLocation } from "wouter";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -32,7 +32,7 @@ type FormData = z.infer<typeof insertLearningPathSchema>;
 export default function LearningPathsManagement() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [selectedPath, setSelectedPath] = useState<any>(null);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
@@ -289,7 +289,7 @@ export default function LearningPathsManagement() {
             <Card 
               key={path.id} 
               className="hover:shadow-md transition-shadow cursor-pointer" 
-              onClick={() => setLocation(`/learning-paths/${path.id}`)}
+              onClick={() => navigate(`/learning-paths/${path.id}`)}
             >
               <CardHeader>
                 <div className="flex items-start justify-between">

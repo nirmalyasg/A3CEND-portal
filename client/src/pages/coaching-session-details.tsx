@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useParams, Link, useLocation } from "wouter";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -88,7 +88,7 @@ export default function CoachingSessionDetailsPage() {
   );
 
   const { user } = useAuth();
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("overview");
 
   // Fetch session details

@@ -194,7 +194,7 @@ export default function ClientsManagement() {
   const filteredCompanies = enhancedCompanies.filter(company => {
     const matchesSearch = company.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          company.contactName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         company.industry.toLowerCase().includes(searchTerm.toLowerCase();
+                         company.industry.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = statusFilter === "all" || company.status === statusFilter;
     const matchesType = clientTypeFilter === "all" || clientTypeFilter === "company";
     
@@ -204,7 +204,7 @@ export default function ClientsManagement() {
   const filteredIndividuals = enhancedIndividuals.filter(client => {
     const matchesSearch = client.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          client.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         (client.company && client.company.toLowerCase().includes(searchTerm.toLowerCase());
+                         (client.company && client.company.toLowerCase().includes(searchTerm.toLowerCase()));
     const matchesStatus = statusFilter === "all" || client.status === statusFilter;
     const matchesType = clientTypeFilter === "all" || clientTypeFilter === "individual";
     

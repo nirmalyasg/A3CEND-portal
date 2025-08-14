@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useLocation } from "wouter";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 
 export default function ContentLibrary() {
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedFormat, setSelectedFormat] = useState("all");
@@ -46,7 +46,7 @@ export default function ContentLibrary() {
   // Filter and search content
   const filteredCourses = courses.filter((course: any) => {
     const matchesSearch = course.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         course.description.toLowerCase().includes(searchTerm.toLowerCase();
+                         course.description.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesCategory = selectedCategory === "all" || course.category === selectedCategory;
     const matchesFormat = selectedFormat === "all" || course.format === selectedFormat;
     return matchesSearch && matchesCategory && matchesFormat;
@@ -54,14 +54,14 @@ export default function ContentLibrary() {
 
   const filteredWebinars = webinars.filter((webinar: any) => {
     const matchesSearch = webinar.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         webinar.description.toLowerCase().includes(searchTerm.toLowerCase();
+                         webinar.description.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesFormat = selectedFormat === "all" || selectedFormat === "webinar";
     return matchesSearch && matchesFormat;
   });
 
   const filteredElearning = elearningCourses.filter((course: any) => {
     const matchesSearch = course.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         course.description.toLowerCase().includes(searchTerm.toLowerCase();
+                         course.description.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesFormat = selectedFormat === "all" || course.format === selectedFormat;
     return matchesSearch && matchesFormat;
   });
@@ -195,9 +195,9 @@ export default function ContentLibrary() {
 
     const handleCardClick = () => {
       if (type === 'webinar') {
-        setLocation(`/webinars/${content.id}`);
+        navigate(`/webinars/${content.id}`);
       } else {
-        setLocation(`/courses/${content.id}`);
+        navigate(`/courses/${content.id}`);
       }
     };
 

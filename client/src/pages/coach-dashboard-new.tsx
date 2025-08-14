@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -372,7 +372,7 @@ export default function CoachDashboard() {
   
   // Get the tab from URL query parameters if exists
   const searchParams = new URLSearchParams(location.search);
-  const tabFromUrl = null);
+  const tabFromUrl = searchParams.get('tab');
   
   // State for tabs and forms
   const [activeTab, setActiveTab] = useState(tabFromUrl || "dashboard");
@@ -740,7 +740,7 @@ export default function CoachDashboard() {
         sessionDate.getMonth() === today.getMonth() && 
         sessionDate.getFullYear() === today.getFullYear();
     }
-  ).sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime();
+  ).sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
   
   const tomorrowSessions = coachSessions?.filter(
     session => {
@@ -748,7 +748,7 @@ export default function CoachDashboard() {
       sessionDate.setHours(0, 0, 0, 0); // Compare only the date part
       return sessionDate.getTime() === tomorrow.getTime();
     }
-  ).sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime();
+  ).sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
   
   const thisWeekSessions = coachSessions?.filter(
     session => {
@@ -756,7 +756,7 @@ export default function CoachDashboard() {
       sessionDate.setHours(0, 0, 0, 0); // Compare only the date part
       return sessionDate > tomorrow && sessionDate < nextWeek;
     }
-  ).sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime();
+  ).sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
   
   const laterSessions = coachSessions?.filter(
     session => {
@@ -764,12 +764,12 @@ export default function CoachDashboard() {
       sessionDate.setHours(0, 0, 0, 0); // Compare only the date part
       return sessionDate >= nextWeek;
     }
-  ).sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime();
+  ).sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
   
   // All upcoming sessions
   const upcomingSessions = coachSessions?.filter(
     session => new Date(session.scheduledAt) >= now
-  ).sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime();
+  ).sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
   
   // Categorize past sessions
   const recentSessions = coachSessions?.filter(
@@ -778,7 +778,7 @@ export default function CoachDashboard() {
       sessionDate.setHours(0, 0, 0, 0);
       return sessionDate < today && sessionDate >= lastWeek;
     }
-  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime();
+  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime());
   
   const olderSessions = coachSessions?.filter(
     session => {
@@ -786,7 +786,7 @@ export default function CoachDashboard() {
       sessionDate.setHours(0, 0, 0, 0);
       return sessionDate < lastWeek && sessionDate >= lastMonth;
     }
-  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime();
+  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime());
   
   const archivedSessions = coachSessions?.filter(
     session => {
@@ -794,21 +794,21 @@ export default function CoachDashboard() {
       sessionDate.setHours(0, 0, 0, 0);
       return sessionDate < lastMonth;
     }
-  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime();
+  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime());
   
   // All past sessions  
   const pastSessions = coachSessions?.filter(
     session => new Date(session.scheduledAt) < now
-  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime();
+  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime());
   
   // Filter by status
   const completedSessions = coachSessions?.filter(
     session => session.status === 'completed'
-  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime();
+  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime());
   
   const cancelledSessions = coachSessions?.filter(
     session => session.status === 'cancelled'
-  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime();
+  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime());
 
 
 
@@ -1266,7 +1266,7 @@ export default function CoachDashboard() {
     const [editedDueDate, setEditedDueDate] = useState<Date | undefined>(undefined);
     const { toast } = useToast();
     const queryClient = useQueryClient();
-    const [, setLocation] = useLocation();
+    const navigate = useNavigate();
     const isCoach = user?.userType === 'coach' || user?.isAdmin;
     
     // Helper function to determine if a date is within 7 days
@@ -1337,7 +1337,7 @@ export default function CoachDashboard() {
     // Filter non-action notes
     const regularNotes = allNotes
       .filter(note => !(note.noteType === 'action_item' || note.isAction))
-      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
+      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
     
     // Filter upcoming sessions
     const upcomingSessions = coachSessions 
@@ -1552,7 +1552,7 @@ export default function CoachDashboard() {
                               className="border-l-4 border-l-blue-500 cursor-pointer hover:bg-gray-50 transition-colors"
                               onClick={() => {
                                 // Update to use coach-dashboard with tab parameter for consistent layout
-                                setLocation(`/coaching/actions/${action.id}`);
+                                navigate(`/coaching/actions/${action.id}`);
                               }}
                             >
                               <CardHeader className="pb-2">
@@ -1623,7 +1623,7 @@ export default function CoachDashboard() {
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         // Navigate to action-details page with edit mode
-                                        setLocation(`/coaching/actions/${action.id}?edit=true`);
+                                        navigate(`/coaching/actions/${action.id}?edit=true`);
                                       }}
                                     >
                                       <PencilIcon className="h-4 w-4 mr-1" />
@@ -1649,7 +1649,7 @@ export default function CoachDashboard() {
                               className="border-l-4 border-l-green-500 cursor-pointer hover:bg-gray-50 transition-colors"
                               onClick={() => {
                                 // Update to use coach-dashboard with tab parameter for consistent layout
-                                setLocation(`/coaching/actions/${action.id}`);
+                                navigate(`/coaching/actions/${action.id}`);
                               }}
                             >
                               <CardHeader className="pb-2">
@@ -1712,7 +1712,7 @@ export default function CoachDashboard() {
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         // Navigate to action-details page with edit mode
-                                        setLocation(`/coaching/actions/${action.id}?edit=true`);
+                                        navigate(`/coaching/actions/${action.id}?edit=true`);
                                       }}
                                     >
                                       <PencilIcon className="h-4 w-4 mr-1" />

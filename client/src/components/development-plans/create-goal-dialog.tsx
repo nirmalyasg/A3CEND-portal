@@ -157,7 +157,7 @@ export default function CreateGoalDialog({
   }, [planStartDate, planEndDate, planId]);
 
   // Utilize useState to create a unique timestamp each time the dialog opens
-  const [timestamp, setTimestamp] = useState(() => Date.now();
+  const [timestamp, setTimestamp] = useState(() => Date.now());
 
   // Update the timestamp whenever the dialog opens or the plan ID changes
   useEffect(() => {

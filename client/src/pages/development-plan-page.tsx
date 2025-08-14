@@ -37,7 +37,7 @@ import ConfirmDialog from "@/components/ui/confirm-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { SessionNote } from "@shared/schema";
 import { getInitials } from "@/lib/utils";
-import { Link, useLocation } from "wouter";
+import { Link, useNavigate } from "react-router-dom";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Progress } from "@/components/ui/progress";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";

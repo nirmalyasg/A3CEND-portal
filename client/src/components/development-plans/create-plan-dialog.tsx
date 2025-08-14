@@ -363,7 +363,7 @@ export default function CreatePlanDialog({ open, onOpenChange, onSubmit }: Creat
                               label: learningPaths.find((p: LearningPath) => p.id === id)?.title || id.toString()
                             })) || []}
                             onChange={(selected) => {
-                              field.onChange(selected.map(option => parseInt(option.value));
+                              field.onChange(selected.map(option => parseInt(option.value)));
                             }}
                             placeholder="Select learning paths"
                             className="w-full"
@@ -434,7 +434,7 @@ export default function CreatePlanDialog({ open, onOpenChange, onSubmit }: Creat
                               label: area
                             })) || []}
                             onChange={(selected) => {
-                              field.onChange(selected.map(option => option.value);
+                              field.onChange(selected.map(option => option.value));
                             }}
                             placeholder="Select or add skills as focus areas"
                             className="w-full"

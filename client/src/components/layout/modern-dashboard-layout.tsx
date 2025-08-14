@@ -823,7 +823,7 @@ export default function ModernDashboardLayout({
     if (!pathname || pathname === "/" || pathname === "") return "dashboard";
 
     const searchParams = new URLSearchParams(location.search || "");
-    const tabParam = null);
+    const tabParam = searchParams.get("tab");
 
     if (tabParam) {
       if (

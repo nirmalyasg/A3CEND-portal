@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useLocation, useRoute } from 'wouter';
+import { useLocation, useRoute, useNavigate } from 'wouter';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
 import DashboardLayout from '@/layouts/dashboard-layout';
@@ -166,14 +166,14 @@ const createCoachNavSections = (activeTab: string, onTabChange: (tab: string) =>
 // Coach Dashboard
 export default function CoachDashboard() {
   const { user, isAuthenticated } = useAuth();
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const [location] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   
   // Extract the active tab from the URL parameters or default to "overview"
   const searchParams = new URLSearchParams(location.search);
-  const defaultTab = null) || 'overview';
+  const defaultTab = searchParams.get('tab') || 'overview';
   
   // State
   const [activeTab, setActiveTab] = useState(defaultTab);
@@ -364,7 +364,7 @@ export default function CoachDashboard() {
     // Update the URL with the new tab parameter
     const newSearchParams = new URLSearchParams(location.search);
     newSearchParams.set('tab', tab);
-    setLocation({ search: newSearchParams.toString() });
+    navigate({ search: newSearchParams.toString() });
   };
   
   // Create the coach navigation sections with activeTab and our tab change handler
@@ -580,7 +580,7 @@ export default function CoachDashboard() {
   
   // If the user isn't a coach and not an admin, redirect to the coaching landing page
   if (!user?.isAdmin && user?.userType !== 'coach') {
-    setLocation('/coaching');
+    navigate('/coaching');
     return null;
   }
   
@@ -590,7 +590,7 @@ export default function CoachDashboard() {
         {/* Back button */}
         <Button
           variant="ghost"
-          onClick={() => setLocation('/coaching')}
+          onClick={() => navigate('/coaching')}
           className="mb-4"
         >
           <ArrowLeft className="mr-2 h-4 w-4" />
@@ -632,7 +632,7 @@ export default function CoachDashboard() {
           </div>
           
           <div className="flex space-x-2">
-            <Button variant="outline" onClick={() => setLocation(`/coaching/profile/${coachProfile?.id}`)}>
+            <Button variant="outline" onClick={() => navigate(`/coaching/profile/${coachProfile?.id}`)}>
               View Public Profile
             </Button>
           </div>

@@ -109,7 +109,7 @@ export default function AiAssistantPage() {
   const currentSettings = settingsData?.settings || settings;
 
   const handleSettingChange = (key: keyof AiSettings, value: any) => {
-    setSettings(prev => ({ ...prev, [key]: value });
+    setSettings(prev => ({ ...prev, [key]: value }));
   };
 
   const handlePreferenceChange = (key: string, value: any) => {
@@ -119,7 +119,7 @@ export default function AiAssistantPage() {
         ...prev.preferences,
         [key]: value
       }
-    });
+    }));
   };
 
   const saveSettings = () => {

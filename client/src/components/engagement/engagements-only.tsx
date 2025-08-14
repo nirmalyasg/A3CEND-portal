@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
-import { useLocation } from "wouter";
+import { useNavigate } from 'react-router-dom';
 import {
   Card,
   CardContent,
@@ -69,7 +69,7 @@ export default function EngagementsOnly() {
   
   const { user } = useAuth();
   const { toast } = useToast();
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const [selectedEngagementForInvoice, setSelectedEngagementForInvoice] = useState<Engagement | null>(null);
@@ -162,7 +162,7 @@ export default function EngagementsOnly() {
   const handleViewEngagementDetails = (engagement: Engagement) => {
     // Set context for navigation routing
     sessionStorage.setItem('navigationContext', 'coaching-company');
-    setLocation(`/engagement-details/${engagement.id}`);
+    navigate(`/engagement-details/${engagement.id}`);
   };
 
   const handleEditEngagement = (engagement: Engagement) => {
@@ -220,7 +220,7 @@ export default function EngagementsOnly() {
           <p className="text-muted-foreground">View and manage all your engagements</p>
         </div>
         {isCoachingCompany && (
-          <Button onClick={() => setLocation('/coaching-company/dashboard?tab=setup')}>
+          <Button onClick={() => navigate('/coaching-company/dashboard?tab=setup')}>
             <Plus className="h-4 w-4 mr-2" />
             Create New Engagement
           </Button>
@@ -308,7 +308,7 @@ export default function EngagementsOnly() {
                 : "No engagements match your current filters."}
             </p>
             {isCoachingCompany && allEngagements.length === 0 && (
-              <Button onClick={() => setLocation('/coaching-company/dashboard?tab=setup')}>
+              <Button onClick={() => navigate('/coaching-company/dashboard?tab=setup')}>
                 <Plus className="h-4 w-4 mr-2" />
                 Create Your First Engagement
               </Button>

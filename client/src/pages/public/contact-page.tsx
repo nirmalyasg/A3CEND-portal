@@ -9,7 +9,7 @@ import {
   ArrowRight, Mail, Phone, MapPin, Clock, MessageCircle, 
   Users, Building, Zap, Calendar, CheckCircle, Globe
 } from "lucide-react";
-import { Link } from "wouter";
+import { Link } from "react-router-dom";
 import { useState } from "react";
 
 const ContactPage = () => {
@@ -111,7 +111,7 @@ const ContactPage = () => {
   ];
 
   const handleInputChange = (field: string, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value });
+    setFormData(prev => ({ ...prev, [field]: value }));
   };
 
   const handleSubmit = (e: React.FormEvent) => {

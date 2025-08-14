@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useLocation } from "wouter";
+import { useNavigate } from 'react-router-dom';
 import { apiRequest } from '@/lib/queryClient';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -140,7 +140,7 @@ export default function EnhancedInvoiceManagement({
 }: EnhancedInvoiceManagementProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [editingInvoice, setEditingInvoice] = useState<EnhancedInvoice | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -219,7 +219,7 @@ export default function EnhancedInvoiceManagement({
   const filteredInvoices = invoices.filter((invoice: EnhancedInvoice) => {
     const matchesSearch = invoice.invoiceNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          invoice.businessName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         invoice.description?.toLowerCase().includes(searchTerm.toLowerCase();
+                         invoice.description?.toLowerCase().includes(searchTerm.toLowerCase());
     
     const matchesStatus = statusFilter === 'all' || invoice.status === statusFilter;
     
@@ -388,7 +388,7 @@ export default function EnhancedInvoiceManagement({
     const invoiceRoute = user?.userType === 'coaching_company' 
       ? `/coaching-company/dashboard/invoice-details/${invoiceId}`
       : `/coach-dashboard/invoice-details/${invoiceId}`;
-    setLocation(invoiceRoute);
+    navigate(invoiceRoute);
   };
 
   return (

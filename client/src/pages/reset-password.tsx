@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useLocation } from "wouter";
+import { useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -28,7 +28,7 @@ const resetPasswordSchema = z.object({
 type FormData = z.infer<typeof resetPasswordSchema>;
 
 const ResetPasswordPage = () => {
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -87,7 +87,7 @@ const ResetPasswordPage = () => {
         
         // Redirect to login page after 3 seconds
         setTimeout(() => {
-          setLocation('/auth');
+          navigate('/auth');
         }, 3000);
       } else {
         setError(response.message || 'An error occurred while resetting your password.');
@@ -111,7 +111,7 @@ const ResetPasswordPage = () => {
             </CardDescription>
           </CardHeader>
           <CardFooter>
-            <Button className="w-full" onClick={() => setLocation('/auth')}>
+            <Button className="w-full" onClick={() => navigate('/auth')}>
               Return to Login
             </Button>
           </CardFooter>
@@ -135,7 +135,7 @@ const ResetPasswordPage = () => {
               <p className="text-green-600 mb-4">
                 Your password has been reset successfully! Redirecting to login page...
               </p>
-              <Button onClick={() => setLocation('/auth')}>
+              <Button onClick={() => navigate('/auth')}>
                 Go to Login Now
               </Button>
             </div>
@@ -191,7 +191,7 @@ const ResetPasswordPage = () => {
           )}
         </CardContent>
         <CardFooter className="flex justify-center">
-          <Button variant="link" onClick={() => setLocation('/auth')}>
+          <Button variant="link" onClick={() => navigate('/auth')}>
             Return to Login
           </Button>
         </CardFooter>

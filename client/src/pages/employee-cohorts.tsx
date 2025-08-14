@@ -13,7 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
-import { useLocation } from "wouter";
+import { useNavigate } from "react-router-dom";
 import {
   Dialog,
   DialogTrigger,
@@ -44,7 +44,7 @@ import { useToast } from "@/hooks/use-toast";
 const LOCATION_PREFERENCES = ["remote", "in-person", "hybrid"] as const;
 
 export default function EmployeeCohortsPage() {
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const { toast } = useToast();
   const [addCohortOpen, setAddCohortOpen] = useState(false);
 
@@ -118,7 +118,7 @@ export default function EmployeeCohortsPage() {
           size="sm"
           onClick={(e) => {
             e.stopPropagation(); // Prevent row click when clicking the button
-            setLocation(`/employee-cohorts/${row.original.id}`);
+            navigate(`/employee-cohorts/${row.original.id}`);
           }}
         >
           View Details
@@ -128,7 +128,7 @@ export default function EmployeeCohortsPage() {
   ];
 
   const handleRowClick = (row: any) => {
-    setLocation(`/employee-cohorts/${row.original.id}`);
+    navigate(`/employee-cohorts/${row.original.id}`);
   };
 
   if (cohortsLoading) {

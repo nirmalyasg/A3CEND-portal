@@ -16,7 +16,7 @@ export function CoachProtectedRoute({ children }: CoachProtectedRouteProps) {
       const isCoachOrAdmin = user.userType === 'coach' || user.isAdmin;
       
       if (!isCoachOrAdmin) {
-        setLocation('/');
+        navigate('/');
       }
     }
   }, [user, loading, navigate]);
@@ -32,7 +32,7 @@ export function CoachProtectedRoute({ children }: CoachProtectedRouteProps) {
 
   // Redirect if not authenticated
   if (!user) {
-    setLocation('/auth');
+    navigate('/auth');
     return null;
   }
 

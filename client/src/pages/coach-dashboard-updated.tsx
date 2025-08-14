@@ -9,9 +9,12 @@ import { useAuth } from "@/hooks/use-auth";
 import { useCompanyCoach } from "@/hooks/use-company-coach";
 import { useToast } from "@/hooks/use-toast";
 import {
+  Navigate,
   Link,
   useLocation,
-} from "wouter";;
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -733,9 +736,10 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const coverImageInputRef = React.useRef<HTMLInputElement>(null);
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const [publicView, setPublicView] = useState(!showAction);
-  const showRecommendSection = null) === "true";
+  const [searchParams] = useSearchParams();
+  const showRecommendSection = searchParams.get("recommend") === "true";
   // States for leads form
   const [leadForm, setLeadForm] = useState({
     name: "",
@@ -988,7 +992,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
   // Handle adding a new availability slot
   const handleAddAvailabilitySlot = () => {
     if (publicView) return;
-    setLocation("/coach-dashboard?tab=availability");
+    navigate("/coach-dashboard?tab=availability");
     return;
     if (!selectedDate) {
       toast({
@@ -3223,7 +3227,7 @@ const SessionsTab: React.FC<{
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(
     new Date(),
   );
-  const [selectedMonth, setSelectedMonth] = useState<Date>(new Date();
+  const [selectedMonth, setSelectedMonth] = useState<Date>(new Date());
 
   // Transform sessions and availability slots into event objects for the calendar
   const createCalendarEvents = () => {
@@ -3858,7 +3862,7 @@ const NotesTab: React.FC<{
   const [search, setSearch] = useState("");
   const [selectedLearner, setSelectedLearner] = useState<string>("all");
   const [selectedTab, setSelectedTab] = useState("pending");
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
 
   // Helper function to determine if a date is within 7 days
   const isDateSoon = (date: Date): boolean => {
@@ -4294,7 +4298,7 @@ const NotesTab: React.FC<{
                                     key={action.id}
                                     className="border-l-4 border-l-blue-500 cursor-pointer hover:bg-gray-50 transition-colors"
                                     onClick={() =>
-                                      setLocation(
+                                      navigate(
                                         `/coaching/actions/${action.id}?tab=notes`,
                                       )
                                     }
@@ -4421,7 +4425,7 @@ const NotesTab: React.FC<{
                               key={action.id}
                               className="border-l-4 border-l-red-500 cursor-pointer hover:bg-gray-50 transition-colors"
                               onClick={() =>
-                                setLocation(
+                                navigate(
                                   `/coaching/actions/${action.id}?tab=notes`,
                                 )
                               }
@@ -4591,7 +4595,7 @@ const NotesTab: React.FC<{
                               key={action.id}
                               className="border-l-4 border-l-blue-500 cursor-pointer hover:bg-gray-50 transition-colors"
                               onClick={() =>
-                                setLocation(
+                                navigate(
                                   `/coaching/actions/${action.id}?tab=notes`,
                                 )
                               }
@@ -4762,7 +4766,7 @@ const NotesTab: React.FC<{
                       key={action.id}
                       className="border-l-4 border-l-green-500 opacity-80 cursor-pointer hover:bg-gray-50 transition-colors"
                       onClick={() =>
-                        setLocation(`/coaching/actions/${action.id}?tab=notes`)
+                        navigate(`/coaching/actions/${action.id}?tab=notes`)
                       }
                     >
                       <CardHeader className="pb-2">
@@ -5113,10 +5117,10 @@ const AvailabilityTab: React.FC<{
 }) => {
   // Add toast to component
   const { toast } = useToast();
-  
+  const [searchParams, setSearchParams] = useSearchParams();
 
   useEffect(() => {
-    if (null) === "connected") {
+    if (searchParams.get("calendar") === "connected") {
       setShowEditProfile(true);
     }
   }, [searchParams]);
@@ -5563,14 +5567,14 @@ export default function CoachDashboard() {
   const { isCompanyCoach, isLoading: companyCheckLoading } = useCompanyCoach();
   const { toast } = useToast();
   const location = useLocation();
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   // Get the tab from URL query parameters or detect from path
-  
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const tabFromUrl = null);
-  const transcriptId = null);
+  const tabFromUrl = searchParams.get("tab");
+  const transcriptId = searchParams.get("id");
 
   // Check if we're on a specific dashboard route (like /coach-dashboard/invoices)
   const currentPath = location.pathname;
@@ -5593,7 +5597,7 @@ export default function CoachDashboard() {
 
   // Keep activeTab synchronized with URL changes
   useEffect(() => {
-    const newTab = null);
+    const newTab = searchParams.get("tab");
     
     // Check for path-based routing
     const currentPath = location.pathname;
@@ -5857,7 +5861,7 @@ export default function CoachDashboard() {
   // Set up mutation for adding availability slot
   const addAvailabilityMutation = useMutation({
     mutationFn: async (newAvailability: Partial<CoachProfile>) => {
-      console.log("Sending update to server:", JSON.stringify(newAvailability);
+      console.log("Sending update to server:", JSON.stringify(newAvailability));
       const response = await fetch(`/api/coaches/${coachProfile?.id}`, {
         method: "PATCH",
         headers: {
@@ -5924,12 +5928,12 @@ export default function CoachDashboard() {
     // newSearchParams.set("tab", tab);
     // newSearchParams.set("calendar", 'connected');
     setSearchParams({ tab });
-    // setLocation({ search: newSearchParams.toString() });
+    // navigate({ search: newSearchParams.toString() });
   }, [setSearchParams]);
 
   // Create the coach navigation sections with activeTab and our tab change handler
-  const section = null);
-  const learner = null);
+  const section = searchParams.get("section");
+  const learner = searchParams.get("learner");
 
   // Determine the initial active section based on current tab
   const getInitialActiveSection = (tab: string) => {
@@ -6035,12 +6039,12 @@ export default function CoachDashboard() {
 
   // Redirect if not authenticated or not a coach
   if (!isLoading && !user) {
-    return <Redirect to="/auth" />;
+    return <Navigate to="/auth" />;
   }
 
   // Handle coach access redirection
   if (!isLoading && user && user?.userType !== "coach" && !user?.isAdmin) {
-    return <Redirect to="/" />;
+    return <Navigate to="/" />;
   }
 
   // Format dates for display

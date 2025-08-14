@@ -81,7 +81,7 @@ export const NoteTemplateSelector: React.FC<NoteTemplateSelectorProps> = ({
 
   const filteredTemplates = templates.filter((template: NoteTemplate) => {
     const matchesSearch = template.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         template.description?.toLowerCase().includes(searchTerm.toLowerCase();
+                         template.description?.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesCategory = selectedCategory === 'all' || template.category === selectedCategory;
     return matchesSearch && matchesCategory && template.isActive;
   });
@@ -117,7 +117,7 @@ export const NoteTemplateSelector: React.FC<NoteTemplateSelectorProps> = ({
     setFilledData((prev: any) => ({
       ...prev,
       [fieldId]: value
-    });
+    }));
   };
 
   const handleUseTemplate = async () => {

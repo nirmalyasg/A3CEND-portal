@@ -10,9 +10,12 @@ import { CourseCards } from "@/pages/courses-page";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 
 import {
+  Navigate,
   Link,
   useLocation,
-} from "wouter";
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 import { createCoachNavSections } from "@/pages/coach-dashboard-updated";
 import { AssessmentsAssignedToCoachees } from "@/pages/admin-assessment-assignments.tsx";
 import { AssessmentReportLibrary } from "@/pages/assessment-analysis.tsx";
@@ -95,6 +98,7 @@ export default function CoacheesTab({
   coachProfile,
   coachSessions,
 }: CoacheesTabProps) {
+  const [searchParams, setSearchParams] = useSearchParams();
 
   // If coach profile isn't loaded, we can't get the coach ID
   if (!coachProfile) {
@@ -137,8 +141,8 @@ export default function CoacheesTab({
     ? assignments.find((a) => a.learnerId === selectedLearnerId)?.learner
         ?.displayName
     : undefined;
-  const section = null);
-  const learner = null);
+  const section = searchParams.get("section");
+  const learner = searchParams.get("learner");
 
   // Scroll into view when `section` changes
   useEffect(() => {

@@ -52,7 +52,7 @@ const CoachingCompanySessionsManagement: React.FC<CoachingCompanySessionsManagem
       if (engagementId) params.append('engagement', engagementId);
       if (coacheeId) params.append('coachee', coacheeId);
       if (params.toString()) url += '?' + params.toString();
-      return fetch(url).then(res => res.json();
+      return fetch(url).then(res => res.json());
     }
   });
 
@@ -61,7 +61,7 @@ const CoachingCompanySessionsManagement: React.FC<CoachingCompanySessionsManagem
   const filteredSessions = sessions.filter(session => {
     const matchesSearch = !searchTerm || 
       session.coachName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      session.learnerName?.toLowerCase().includes(searchTerm.toLowerCase();
+      session.learnerName?.toLowerCase().includes(searchTerm.toLowerCase());
     
     const matchesStatus = statusFilter === "all" || session.status === statusFilter;
     

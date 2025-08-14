@@ -157,21 +157,21 @@ export default function EngagementSetupFlow({ coachId, onSuccess, onCancel }: En
     setFlowData(prev => ({
       ...prev,
       [section]: { ...prev[section as keyof FlowData], ...data }
-    });
+    }));
   };
 
   const addParticipant = () => {
     setFlowData(prev => ({
       ...prev,
       participants: [...prev.participants, { name: '', email: '', role: 'participant' }]
-    });
+    }));
   };
 
   const removeParticipant = (index: number) => {
     setFlowData(prev => ({
       ...prev,
       participants: prev.participants.filter((_, i) => i !== index)
-    });
+    }));
   };
 
   const updateParticipant = (index: number, field: string, value: string) => {
@@ -180,7 +180,7 @@ export default function EngagementSetupFlow({ coachId, onSuccess, onCancel }: En
       participants: prev.participants.map((p, i) => 
         i === index ? { ...p, [field]: value } : p
       )
-    });
+    }));
   };
 
   const handleSubmit = async () => {
@@ -418,8 +418,8 @@ export default function EngagementSetupFlow({ coachId, onSuccess, onCancel }: En
                   <Select 
                     value={flowData.selectedClient?.id.toString() || ""} 
                     onValueChange={(value) => {
-                      const client = companies.find(c => c.id === parseInt(value);
-                      setFlowData(prev => ({ ...prev, selectedClient: client });
+                      const client = companies.find(c => c.id === parseInt(value));
+                      setFlowData(prev => ({ ...prev, selectedClient: client }));
                     }}
                   >
                     <SelectTrigger>

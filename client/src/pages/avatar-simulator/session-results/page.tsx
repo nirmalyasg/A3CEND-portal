@@ -4,6 +4,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 
 export default function SessionResultsPage() {
@@ -21,8 +22,8 @@ export const SessionAnalysisResults = () => {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [, setLocation] = useLocation();
-  
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [transcriptId, setTranscriptId] = useState<string | null>(null);
 
   // Get transcript ID from URL or localStorage
@@ -35,7 +36,7 @@ export const SessionAnalysisResults = () => {
     } else if (storedTranscriptId) {
       setTranscriptId(storedTranscriptId);
       // Update URL with transcript ID
-      setLocation(`/avatar/session-results?id=${storedTranscriptId}`);
+      navigate(`/avatar/session-results?id=${storedTranscriptId}`);
     }
   }, [searchParams, navigate]);
 
@@ -159,7 +160,7 @@ export const SessionAnalysisResults = () => {
         <div className="flex-grow">
           <Card className="p-6 shadow-xl bg-white text-black">
             <div className="flex items-center justify-between mb-8 bg-gray-50 p-4 rounded-xl">
-              <Button onClick={() => setLocation(-1)}>
+              <Button onClick={() => navigate(-1)}>
                 <ArrowLeft size={18} className="mr-2" />
                 Back
               </Button>
@@ -201,7 +202,7 @@ export const SessionAnalysisResults = () => {
               <Button
                 color="primary"
                 className="flex-1"
-                onClick={() => setLocation("/avatar/practice")}
+                onClick={() => navigate("/avatar/practice")}
               >
                 Start New Session
               </Button>

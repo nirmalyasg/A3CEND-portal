@@ -49,9 +49,9 @@ export default function SkillsPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [, navigate] = useLocation();
-  const [location] = useLocation();
-  const searchParams = new URLSearchParams(location.split('?')[1] || '');
-  const queryParams = queryString.parse(location.split('?')[1] || '');
+  const location = useLocation();
+  const searchParams = new URLSearchParams(location[0].split('?')[1] || '');
+  const queryParams = queryString.parse(searchParams.toString() || '');
 
 
   useEffect(() => {
@@ -406,7 +406,7 @@ export default function SkillsPage() {
           <Card className="hover:shadow-lg transition-all cursor-pointer"
                 onClick={() => {
                   if (profile.roleId) {
-                    setLocation(`/admin/roles/${profile.roleId}`);
+                    navigate(`/admin/roles/${profile.roleId}`);
                   } else {
                     toast({
                       title: "Error",

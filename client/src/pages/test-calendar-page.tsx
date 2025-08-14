@@ -34,7 +34,7 @@ export default function TestCalendarPage() {
       return;
     }
     
-    setLoading(prev => ({ ...prev, invite: true });
+    setLoading(prev => ({ ...prev, invite: true }));
     
     try {
       const response = await fetch('/api/test-calendar/invite', {
@@ -71,7 +71,7 @@ export default function TestCalendarPage() {
         variant: 'destructive'
       });
     } finally {
-      setLoading(prev => ({ ...prev, invite: false });
+      setLoading(prev => ({ ...prev, invite: false }));
     }
   };
 
@@ -86,7 +86,7 @@ export default function TestCalendarPage() {
       return;
     }
     
-    setLoading(prev => ({ ...prev, update: true });
+    setLoading(prev => ({ ...prev, update: true }));
     
     try {
       const response = await fetch('/api/test-calendar/update', {
@@ -123,7 +123,7 @@ export default function TestCalendarPage() {
         variant: 'destructive'
       });
     } finally {
-      setLoading(prev => ({ ...prev, update: false });
+      setLoading(prev => ({ ...prev, update: false }));
     }
   };
 
@@ -138,7 +138,7 @@ export default function TestCalendarPage() {
       return;
     }
     
-    setLoading(prev => ({ ...prev, cancel: true });
+    setLoading(prev => ({ ...prev, cancel: true }));
     
     try {
       const response = await fetch('/api/test-calendar/cancel', {
@@ -176,7 +176,7 @@ export default function TestCalendarPage() {
         variant: 'destructive'
       });
     } finally {
-      setLoading(prev => ({ ...prev, cancel: false });
+      setLoading(prev => ({ ...prev, cancel: false }));
     }
   };
 
@@ -191,7 +191,7 @@ export default function TestCalendarPage() {
       return;
     }
     
-    setLoading(prev => ({ ...prev, sequence: true });
+    setLoading(prev => ({ ...prev, sequence: true }));
     
     try {
       const response = await fetch('/api/test-calendar/sequence', {
@@ -228,7 +228,7 @@ export default function TestCalendarPage() {
         variant: 'destructive'
       });
     } finally {
-      setLoading(prev => ({ ...prev, sequence: false });
+      setLoading(prev => ({ ...prev, sequence: false }));
     }
   };
 

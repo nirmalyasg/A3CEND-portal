@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useParams, useLocation } from "wouter";
+import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -12,7 +12,7 @@ export default function AssessmentDownloadDemo() {
   const { toast } = useToast();
   const { id } = useParams();
   const assignmentId = parseInt(id || "0");
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   
   // The fixed download mutation with improved handling
   const downloadReportMutation = useMutation({
@@ -92,7 +92,7 @@ export default function AssessmentDownloadDemo() {
         <div className="flex space-x-4">
           <Button 
             variant="outline"
-            onClick={() => setLocation(-1)}
+            onClick={() => navigate(-1)}
           >
             Go Back
           </Button>

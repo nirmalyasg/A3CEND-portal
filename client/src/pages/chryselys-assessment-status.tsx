@@ -31,7 +31,7 @@ import {
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
-import { Link } from "wouter";
+import { Link } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -746,7 +746,7 @@ const ChrysleysAssessmentStatus: React.FC = () => {
                                 </div>
                               </TableCell>
                             </TableRow>
-                          );
+                          ));
                       },
                     )}
                   </TableBody>

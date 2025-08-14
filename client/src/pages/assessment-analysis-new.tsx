@@ -66,10 +66,10 @@ export default function AssessmentAnalysisPage() {
   const getQueryParams = () => {
     const searchParams = new URLSearchParams(window.location.search);
     return {
-      assessmentId: null),
-      assessmentTitle: null),
-      documentType: null) || 'assessment',
-      source: null) || 'external'
+      assessmentId: searchParams.get('assessmentId'),
+      assessmentTitle: searchParams.get('assessmentTitle'),
+      documentType: searchParams.get('documentType') || 'assessment',
+      source: searchParams.get('source') || 'external'
     };
   };
 
@@ -135,7 +135,7 @@ export default function AssessmentAnalysisPage() {
         });
         
         // Convert back to array
-        return Array.from(titleMap.values();
+        return Array.from(titleMap.values());
       })()
     : [];
   
@@ -173,7 +173,7 @@ export default function AssessmentAnalysisPage() {
       if (!Array.isArray(items)) {
         // If it's an object, try to convert to array
         if (typeof items === 'object') {
-          return Object.entries(items).map(([key, value]) => mapper({ key, value });
+          return Object.entries(items).map(([key, value]) => mapper({ key, value }));
         }
         return [];
       }
@@ -596,7 +596,7 @@ export default function AssessmentAnalysisPage() {
     setIsExpanded(prev => ({
       ...prev,
       [section]: !prev[section]
-    });
+    }));
   };
   
   // Get download URL for a document 

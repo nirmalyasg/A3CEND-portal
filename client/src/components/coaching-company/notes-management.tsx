@@ -55,7 +55,7 @@ const CoachingCompanyNotesManagement: React.FC<CoachingCompanyNotesManagementPro
       if (engagementId) params.append('engagement', engagementId);
       if (coacheeId) params.append('coachee', coacheeId);
       if (params.toString()) url += '?' + params.toString();
-      return fetch(url).then(res => res.json();
+      return fetch(url).then(res => res.json());
     }
   });
 
@@ -66,7 +66,7 @@ const CoachingCompanyNotesManagement: React.FC<CoachingCompanyNotesManagementPro
       note.content?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       note.userName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       note.coachName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      note.learnerName?.toLowerCase().includes(searchTerm.toLowerCase();
+      note.learnerName?.toLowerCase().includes(searchTerm.toLowerCase());
     
     const matchesType = noteTypeFilter === "all" || note.noteType === noteTypeFilter;
     

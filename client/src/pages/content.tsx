@@ -218,7 +218,7 @@ export default function ContentPage() {
               <Card
                 key={content.id}
                 className="cursor-pointer hover:shadow-lg transition-all border border-primary/10 overflow-hidden group bg-white relative"
-                onClick={() => setLocation(`/courses/${content.id}`)}
+                onClick={() => navigate(`/courses/${content.id}`)}
               >
                 <div className="h-2 bg-gradient-to-r from-primary to-blue-500"></div>
                 {user?.isAdmin && (

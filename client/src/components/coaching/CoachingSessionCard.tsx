@@ -1,5 +1,5 @@
 import React from "react";
-import { Link } from "wouter";
+import { Link } from "react-router-dom";
 import { differenceInMinutes, format, addMinutes, isFuture, isPast } from "date-fns";
 import {
   Card,
@@ -327,8 +327,8 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
 
 //   const isAdminScheduled = session.creator?.userType === "admin";
 //   // Only show edit/cancel options for upcoming sessions
-//   const isUpcoming = isFuture(new Date(session.scheduledAt);
-//   const isPastSession = isPast(new Date(session.scheduledAt);
+//   const isUpcoming = isFuture(new Date(session.scheduledAt));
+//   const isPastSession = isPast(new Date(session.scheduledAt));
 //   const isCancelled = session.status === "cancelled";
 //   const isCompleted = session.status === "completed";
 
@@ -346,11 +346,11 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
 //     if (!isUpcoming) return null;
 
 //     const diffMs = sessionDate.getTime() - now.getTime();
-//     const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24);
+//     const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
 //     const diffHours = Math.floor(
 //       (diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60),
 //     );
-//     const diffMinutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60);
+//     const diffMinutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
 
 //     if (diffDays > 0) {
 //       return `${diffDays} day${diffDays > 1 ? "s" : ""} ${diffHours} hr${diffHours > 1 ? "s" : ""} remaining`;

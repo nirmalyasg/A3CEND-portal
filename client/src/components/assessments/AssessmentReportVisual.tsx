@@ -78,7 +78,7 @@ export function AssessmentReportVisual({ report, onDownload, isDownloading }: As
       question: q.question.length > 40 ? q.question.substring(0, 40) + '...' : q.question,
       Self: q.selfRating || 0,
       Others: q.averageRating,
-    });
+    }));
   };
   
   // Process relationship breakdown data for the chart
@@ -98,7 +98,7 @@ export function AssessmentReportVisual({ report, onDownload, isDownloading }: As
       relationship: formatRelationship(r.relationship),
       averageScore: r.averageScore,
       count: r.count
-    });
+    }));
     
     return selfData ? [selfData, ...relationshipData] : relationshipData;
   };
@@ -109,7 +109,7 @@ export function AssessmentReportVisual({ report, onDownload, isDownloading }: As
       category: cat.category,
       Self: cat.selfScore,
       Others: cat.othersScore,
-    });
+    }));
   };
   
   // Format relationship string for display

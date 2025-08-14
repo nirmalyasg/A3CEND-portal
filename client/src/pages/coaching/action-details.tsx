@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, Link, useLocation } from "wouter";
+import { useParams, Link, useNavigate, useLocation } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import {
@@ -114,7 +114,7 @@ interface SessionNote {
 function extractYouTubeUrl(content: string): string | null {
   // Check for explicit YouTube URL markers in the content (especially from resources)
   const resourceUrlMatch = content.match(
-    /URL:\s*(https?:\/\/(www\.)?youtu(be\.com\/watch\?v=|\.be\/)([\w\-_]*)(&(amp;?[\w?=]*)?)/i,
+    /URL:\s*(https?:\/\/(www\.)?youtu(be\.com\/watch\?v=|\.be\/)([\w\-_]*)(&(amp;)?[\w?=]*)?)/i,
   );
   if (resourceUrlMatch && resourceUrlMatch[1]) {
     return resourceUrlMatch[1];
@@ -122,7 +122,7 @@ function extractYouTubeUrl(content: string): string | null {
 
   // Otherwise, look for any YouTube URL in the content
   const youtubeUrlRegex =
-    /https?:\/\/(www\.)?youtu(be\.com\/watch\?v=|\.be\/)([\w\-_]*)(&(amp;?[\w?=]*)?/i;
+    /https?:\/\/(www\.)?youtu(be\.com\/watch\?v=|\.be\/)([\w\-_]*)(&(amp;)?[\w?=]*)?/i;
   const match = content.match(youtubeUrlRegex);
   return match ? match[0] : null;
 }
@@ -441,7 +441,7 @@ export default function ActionDetailsPage() {
   const isCoach = user?.userType === "coach";
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const [additionalContent, setAdditionalContent] = useState("");
   const [showAddContentForm, setShowAddContentForm] = useState(false);
 
@@ -553,9 +553,9 @@ export default function ActionDetailsPage() {
     // For coaches, direct back to coach dashboard notes tab
     // For regular users, go to the coaching notes and actions page
     if (isCoach) {
-      setLocation("/coach-dashboard?tab=notes");
+      navigate("/coach-dashboard?tab=notes");
     } else {
-      setLocation("/coaching/notes-and-actions");
+      navigate("/coaching/notes-and-actions");
     }
   };
 
@@ -564,7 +564,7 @@ export default function ActionDetailsPage() {
   const initialActiveSection = isCoach ? "sessions" : "coaching";
 
   const handleTabChange = (tab: string) => {
-    setLocation(`/coach-dashboard?tab=${tab}`);
+    navigate(`/coach-dashboard?tab=${tab}`);
   }
   // Create the appropriate nav sections for coach users to ensure consistent navigation
   const coachNavSections = isCoach
@@ -1084,7 +1084,7 @@ const ActionNoteButton = ({ note }: { note: SessionWithGoals }) => {
   const { toast } = useToast();
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const [noteContent, setNoteContent] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
   const [isAction, setIsAction] = useState(true);
@@ -1123,7 +1123,7 @@ const ActionNoteButton = ({ note }: { note: SessionWithGoals }) => {
     onSuccess: () => {
       toast({ title: "Note Deleted successfully" });
       clearState();
-      setLocation(-1);
+      navigate(-1);
     },
     onError: (error: Error) => {
       toast({

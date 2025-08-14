@@ -61,6 +61,7 @@ const AssignAssessmentForm = ({
   const { toast } = useToast();
   const [, setLocation] = useLocation();
 
+  const [searchParams] = useSearchParams();
   const isAllowed = user?.isAdmin || user?.userType === "coach";
   const isCoach = user?.userType === "coach";
   const coachId = searchParams?.get("cid");

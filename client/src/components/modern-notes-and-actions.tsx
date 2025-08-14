@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { format } from "date-fns";
-import { useLocation, Link } from "wouter";
+import { useNavigate, Link } from "react-router-dom";
 import {
   Calendar,
   Clock,
@@ -108,7 +108,7 @@ export default function ModernNotesAndActions() {
 function ModernNotesAndActionsOld() {
   const { user } = useAuth();
   const { toast } = useToast();
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   
   const [searchTerm, setSearchTerm] = useState("");

@@ -229,7 +229,7 @@ export default function ProfilePage() {
         // Get the raw response for debugging
         const responseText = await response.text();
         console.log(`Response status: ${response.status}, response text sample:`, 
-          responseText.substring(0, 150) + (responseText.length > 150 ? "..." : "");
+          responseText.substring(0, 150) + (responseText.length > 150 ? "..." : ""));
         
         // Parse the response text back to JSON
         let responseData;
@@ -329,7 +329,7 @@ export default function ProfilePage() {
         // Get the raw response for debugging
         const responseText = await response.text();
         console.log(`Response status: ${response.status}, response text sample:`, 
-          responseText.substring(0, 150) + (responseText.length > 150 ? "..." : "");
+          responseText.substring(0, 150) + (responseText.length > 150 ? "..." : ""));
         
         // Parse the response text back to JSON
         let responseData;
@@ -411,7 +411,7 @@ export default function ProfilePage() {
   });
 
   const handleSubmit = () => {
-    const skills = formData.skills.split(',').map(skill => skill.trim();
+    const skills = formData.skills.split(',').map(skill => skill.trim());
     updateMutation.mutate({
       skills,
       careerAspirations: formData.careerAspirations,

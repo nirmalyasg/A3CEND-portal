@@ -47,7 +47,7 @@ import {
   Tags,
   UserPlus,
 } from "lucide-react";
-import { useLocation, useParams } from "wouter";
+import { useNavigate, useParams } from "react-router-dom";
 import { useState, useRef, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import {
@@ -165,7 +165,7 @@ export default function CoachingProfilePage({
 }: {
   params?: { id: string };
 }) {
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
   const routeParams = useParams<{ id: string }>();
@@ -662,7 +662,7 @@ export default function CoachingProfilePage({
         <div className="p-6">
           <Button
             variant="ghost"
-            onClick={() => setLocation("/coaching")}
+            onClick={() => navigate("/coaching")}
             className="mb-4"
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
@@ -677,7 +677,7 @@ export default function CoachingProfilePage({
                   The coach profile you're looking for doesn't exist or you
                   don't have permission to view it.
                 </p>
-                <Button onClick={() => setLocation("/coaching")} className="mt-4">
+                <Button onClick={() => navigate("/coaching")} className="mt-4">
                   Go Back to Coaching
                 </Button>
               </div>
@@ -694,7 +694,7 @@ export default function CoachingProfilePage({
         {/* Back button with improved spacing */}
         <Button
           variant="ghost"
-          onClick={() => setLocation("/coaching")}
+          onClick={() => navigate("/coaching")}
           className="mb-6 group"
           size="sm"
         >

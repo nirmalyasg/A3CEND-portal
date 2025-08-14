@@ -66,6 +66,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useSearchParams } from "react-router-dom";
 
 // Type definitions for assessment items
 type CompetencyItem = {
@@ -115,10 +116,10 @@ export default function AssessmentAnalysisPage() {
   const getQueryParams = () => {
     const searchParams = new URLSearchParams(window.location.search);
     return {
-      assessmentId: null,
-      assessmentTitle: null,
-      documentType: null || "assessment",
-      source: null || "external",
+      assessmentId: searchParams.get("assessmentId"),
+      assessmentTitle: searchParams.get("assessmentTitle"),
+      documentType: searchParams.get("documentType") || "assessment",
+      source: searchParams.get("source") || "external",
     };
   };
 
@@ -144,7 +145,7 @@ export default function AssessmentAnalysisPage() {
     hiddenStrengths: false,
   });
   const [share, setShare] = useState(false);
-  
+  const [searchParams, setSearchParams] = useSearchParams();
   // Assessment processing state
   const [file, setFile] = useState<File | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -155,8 +156,8 @@ export default function AssessmentAnalysisPage() {
   const [currentDocumentId, setCurrentDocumentId] = useState<number | null>(
     null,
   );
-  const assignmentId = null
-    ? parseInt(null, 10)
+  const assignmentId = searchParams.get("assignmentId")
+    ? parseInt(searchParams.get("assignmentId"), 10)
     : undefined;
 
   console.log(assignmentId);
@@ -2005,7 +2006,7 @@ export function AssessmentReportLibrary({
     useState<string>("");
   const [selectedDocumentInsights, setSelectedDocumentInsights] = useState<
     any | null
-  >(null;
+  >(null);
 
   // View document insights handler - now directly opens the insights dialog
   const viewDocumentInsights = (docId: number) => {
@@ -2483,7 +2484,7 @@ export function ShareReportDialog({ documentId }) {
           <Button
             type="submit"
             onClick={() => {
-              if (selectedCoachId !== null {
+              if (selectedCoachId !== null) {
                 onSubmit(selectedCoachId);
               }
             }}

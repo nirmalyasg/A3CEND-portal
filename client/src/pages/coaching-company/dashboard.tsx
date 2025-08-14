@@ -236,11 +236,11 @@ export default function CoachingCompanyDashboard() {
 
   // Get the tab from URL query parameters or detect from path
   const searchParams = new URLSearchParams(window.location.search);
-  const tabFromUrl = null);
-  const engagementParam = null);
-  const learnerParam = null);
-  const coacheeParam = null);
-  const clientParam = null);
+  const tabFromUrl = searchParams.get('tab');
+  const engagementParam = searchParams.get('engagement');
+  const learnerParam = searchParams.get('learner');
+  const coacheeParam = searchParams.get('coachee');
+  const clientParam = searchParams.get('client');
   
   // Check if we're on a specific dashboard route (like /coaching-company/dashboard/invoices)
   const currentPath = window.location.pathname;
@@ -334,7 +334,7 @@ export default function CoachingCompanyDashboard() {
     
     // Update the URL first, then set the state
     const newUrl = `/coaching-company/dashboard?tab=${tab}`;
-    setLocation(newUrl);
+    navigate(newUrl);
     setActiveTab(tab);
     
     console.log('Navigation completed for tab:', tab);
@@ -781,7 +781,7 @@ export default function CoachingCompanyDashboard() {
               </Button>
               <Button 
                 onClick={() => {
-                  refetchUser().then(() => refetchCompany();
+                  refetchUser().then(() => refetchCompany());
                 }}
                 variant="default"
               >

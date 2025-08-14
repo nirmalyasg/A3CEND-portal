@@ -75,14 +75,14 @@ export function ComponentSequenceBuilder({
             id: course.id,
             title: course.title,
             description: course.description || ''
-          });
+          }));
         } else if (isValidArray(courses)) {
           // If courses is a direct array
           return courses.map((course: any) => ({
             id: course.id,
             title: course.title,
             description: course.description || ''
-          });
+          }));
         }
         console.log('Courses structure:', courses);
         return [];
@@ -93,7 +93,7 @@ export function ComponentSequenceBuilder({
             id: webinar.id,
             title: webinar.title,
             description: webinar.description || ''
-          });
+          }));
         }
         console.log('Webinars structure:', webinars);
         return [];
@@ -104,7 +104,7 @@ export function ComponentSequenceBuilder({
             id: assessment.id,
             title: assessment.title,
             description: assessment.description || ''
-          });
+          }));
         }
         console.log('Assessments structure:', assessments);
         return [];
@@ -115,7 +115,7 @@ export function ComponentSequenceBuilder({
             id: cohort.id,
             name: cohort.name,
             description: cohort.description || ''
-          });
+          }));
         }
         console.log('Coach cohorts structure:', coachCohorts);
         return [];

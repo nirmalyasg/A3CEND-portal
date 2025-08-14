@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import { useParams, useLocation } from 'wouter';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useLocation } from 'wouter';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
@@ -231,7 +232,7 @@ function InviteCoacheeDialog({ engagementId }: { engagementId: number }) {
 
 export default function EngagementDetailsPage() {
   const { id } = useParams<{ id: string }>();
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const [location] = useLocation();
   const { user } = useAuth();
   
@@ -274,7 +275,7 @@ export default function EngagementDetailsPage() {
           params.set(key, value.toString());
         });
       }
-      setLocation(`/coach-dashboard?${params.toString()}`);
+      navigate(`/coach-dashboard?${params.toString()}`);
     } else {
       // For coaching company dashboard, use the existing behavior
       const params = new URLSearchParams({ tab });
@@ -283,7 +284,7 @@ export default function EngagementDetailsPage() {
           params.set(key, value.toString());
         });
       }
-      setLocation(`/coaching-company/dashboard?${params.toString()}`);
+      navigate(`/coaching-company/dashboard?${params.toString()}`);
     }
   };
   
@@ -307,7 +308,7 @@ export default function EngagementDetailsPage() {
   // If not authenticated, redirect to login
   if (!user) {
     console.log('[Engagement Details] User not authenticated, redirecting to login');
-    setLocation('/login');
+    navigate('/login');
     return null;
   }
 
@@ -318,14 +319,14 @@ export default function EngagementDetailsPage() {
   // If a coach is trying to access coaching company dashboard routes, redirect to coach dashboard
   if (userType === 'coach' && currentPath.includes('/coaching-company/')) {
     console.log('[Engagement Details] Coach accessing coaching company route, redirecting to coach dashboard');
-    setLocation('/coach-dashboard');
+    navigate('/coach-dashboard');
     return null;
   }
   
   // If a coaching company is trying to access coach routes, redirect to coaching company dashboard
   if (userType === 'coaching_company' && currentPath.includes('/coach/')) {
     console.log('[Engagement Details] Coaching company accessing coach route, redirecting to coaching company dashboard');
-    setLocation('/coaching-company/dashboard');
+    navigate('/coaching-company/dashboard');
     return null;
   }
 
@@ -359,11 +360,11 @@ export default function EngagementDetailsPage() {
         
         // Get response as text first to debug
         const responseText = await response.text();
-        console.log(`[Engagement Details] Raw response text (first 300 chars):`, responseText.substring(0, 300);
+        console.log(`[Engagement Details] Raw response text (first 300 chars):`, responseText.substring(0, 300));
         
         // Check if response looks like JSON
         if (!responseText.trim().startsWith('{') && !responseText.trim().startsWith('[')) {
-          console.error(`[Engagement Details] Response is not JSON:`, responseText.substring(0, 200);
+          console.error(`[Engagement Details] Response is not JSON:`, responseText.substring(0, 200));
           throw new Error(`Server returned HTML instead of JSON. Response: ${responseText.substring(0, 100)}...`);
         }
         
@@ -407,10 +408,10 @@ export default function EngagementDetailsPage() {
         }
         
         const responseText = await response.text();
-        console.log(`[Client Details] Raw response text (first 200 chars):`, responseText.substring(0, 200);
+        console.log(`[Client Details] Raw response text (first 200 chars):`, responseText.substring(0, 200));
         
         if (!responseText.trim().startsWith('{') && !responseText.trim().startsWith('[')) {
-          console.error(`[Client Details] Response is not JSON:`, responseText.substring(0, 200);
+          console.error(`[Client Details] Response is not JSON:`, responseText.substring(0, 200));
           throw new Error(`Server returned HTML instead of JSON. Response: ${responseText.substring(0, 100)}...`);
         }
         
@@ -454,10 +455,10 @@ export default function EngagementDetailsPage() {
         }
         
         const responseText = await response.text();
-        console.log(`[Coachees] Raw response text (first 200 chars):`, responseText.substring(0, 200);
+        console.log(`[Coachees] Raw response text (first 200 chars):`, responseText.substring(0, 200));
         
         if (!responseText.trim().startsWith('{') && !responseText.trim().startsWith('[')) {
-          console.error(`[Coachees] Response is not JSON:`, responseText.substring(0, 200);
+          console.error(`[Coachees] Response is not JSON:`, responseText.substring(0, 200));
           throw new Error(`Server returned HTML instead of JSON. Response: ${responseText.substring(0, 100)}...`);
         }
         
@@ -516,10 +517,10 @@ export default function EngagementDetailsPage() {
         }
         
         const responseText = await response.text();
-        console.log(`[Sessions] Raw response text (first 200 chars):`, responseText.substring(0, 200);
+        console.log(`[Sessions] Raw response text (first 200 chars):`, responseText.substring(0, 200));
         
         if (!responseText.trim().startsWith('{') && !responseText.trim().startsWith('[')) {
-          console.error(`[Sessions] Response is not JSON:`, responseText.substring(0, 200);
+          console.error(`[Sessions] Response is not JSON:`, responseText.substring(0, 200));
           throw new Error(`Server returned HTML instead of JSON. Response: ${responseText.substring(0, 100)}...`);
         }
         
@@ -563,10 +564,10 @@ export default function EngagementDetailsPage() {
         }
         
         const responseText = await response.text();
-        console.log(`[Invoices] Raw response text (first 200 chars):`, responseText.substring(0, 200);
+        console.log(`[Invoices] Raw response text (first 200 chars):`, responseText.substring(0, 200));
         
         if (!responseText.trim().startsWith('{') && !responseText.trim().startsWith('[')) {
-          console.error(`[Invoices] Response is not JSON:`, responseText.substring(0, 200);
+          console.error(`[Invoices] Response is not JSON:`, responseText.substring(0, 200));
           throw new Error(`Server returned HTML instead of JSON. Response: ${responseText.substring(0, 100)}...`);
         }
         
@@ -642,14 +643,14 @@ export default function EngagementDetailsPage() {
         <Button 
           size="sm" 
           variant="outline" 
-          onClick={() => setLocation(`/coach-dashboard?tab=sessions&session=${session.id}`)}
+          onClick={() => navigate(`/coach-dashboard?tab=sessions&session=${session.id}`)}
         >
           View Session
         </Button>
         <Button 
           size="sm" 
           variant="outline" 
-          onClick={() => setLocation(`/session-notes/${session.id}`)}
+          onClick={() => navigate(`/session-notes/${session.id}`)}
         >
           Session Notes
         </Button>
@@ -657,7 +658,7 @@ export default function EngagementDetailsPage() {
           <Button 
             size="sm" 
             variant="outline" 
-            onClick={() => setLocation(`/coaching-session/${session.id}`)}
+            onClick={() => navigate(`/coaching-session/${session.id}`)}
           >
             Join Session
           </Button>
@@ -805,7 +806,7 @@ export default function EngagementDetailsPage() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => setLocation(`/client-details/${client.id}`)}
+                        onClick={() => navigate(`/client-details/${client.id}`)}
                       >
                         View Client
                       </Button>
@@ -1080,7 +1081,7 @@ export default function EngagementDetailsPage() {
                           <Button 
                             size="sm" 
                             variant="ghost" 
-                            onClick={() => setLocation(`/coach-dashboard?tab=sessions&engagement=${engagement.id}&filter=past`)}
+                            onClick={() => navigate(`/coach-dashboard?tab=sessions&engagement=${engagement.id}&filter=past`)}
                           >
                             View All {categorizedSessions.past.length} Past Sessions
                           </Button>
@@ -1255,7 +1256,7 @@ export default function EngagementDetailsPage() {
                   variant="ghost"
                   size="sm"
                   className="w-full"
-                  onClick={() => setLocation(`/coaching-company/dashboard?tab=clients&client=${client.id}`)}
+                  onClick={() => navigate(`/coaching-company/dashboard?tab=clients&client=${client.id}`)}
                 >
                   View Client Details
                 </Button>

@@ -901,7 +901,7 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
       (errorMessage.includes("not allowed to join") ||
         errorMessage.includes("Authentication failed") ||
         errorMessage.includes("not-allowed") ||
-        errorMessage.includes("authentication");
+        errorMessage.includes("authentication"));
 
     if (isAuthError && jwt) {
       console.log(

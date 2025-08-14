@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useParams, useLocation } from "wouter";
+import { useParams, useNavigate } from "react-router-dom";
 import { useMemo, useEffect, useState } from "react";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,7 @@ export default function LearningPathDetails() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const params = useParams<{ id: string }>();
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const pathId = params?.id ? parseInt(params.id) : null;
 
   const isCoach = user?.userType === "coach";
@@ -41,7 +41,7 @@ export default function LearningPathDetails() {
       items: [
         {
           to: "/coaching-company/dashboard?tab=overview",
-          onClick: () => setLocation("/coaching-company/dashboard?tab=overview"),
+          onClick: () => navigate("/coaching-company/dashboard?tab=overview"),
           label: "Company Overview",
           icon: Home,
           active: false,
@@ -55,21 +55,21 @@ export default function LearningPathDetails() {
       items: [
         {
           to: "/coaching-company/dashboard?tab=coaches",
-          onClick: () => setLocation("/coaching-company/dashboard?tab=coaches"),
+          onClick: () => navigate("/coaching-company/dashboard?tab=coaches"),
           label: "My Coaches",
           icon: Users,
           active: false,
         },
         {
           to: "/coaching-company/dashboard?tab=invitations",
-          onClick: () => setLocation("/coaching-company/dashboard?tab=invitations"),
+          onClick: () => navigate("/coaching-company/dashboard?tab=invitations"),
           label: "Invitations",
           icon: Mail,
           active: false,
         },
         {
           to: "/coaching-company/dashboard?tab=coachees",
-          onClick: () => setLocation("/coaching-company/dashboard?tab=coachees"),
+          onClick: () => navigate("/coaching-company/dashboard?tab=coachees"),
           label: "My Coachees",
           icon: UserPlus,
           active: false,
@@ -83,21 +83,21 @@ export default function LearningPathDetails() {
       items: [
         {
           to: "/coaching-company/dashboard?tab=engagements",
-          onClick: () => setLocation("/coaching-company/dashboard?tab=engagements"),
+          onClick: () => navigate("/coaching-company/dashboard?tab=engagements"),
           label: "Engagements",
           icon: Briefcase,
           active: false,
         },
         {
           to: "/coaching-company/dashboard?tab=clients",
-          onClick: () => setLocation("/coaching-company/dashboard?tab=clients"),
+          onClick: () => navigate("/coaching-company/dashboard?tab=clients"),
           label: "Clients",
           icon: Users,
           active: false,
         },
         {
           to: "/coaching-company/dashboard?tab=invoices",
-          onClick: () => setLocation("/coaching-company/dashboard?tab=invoices"),
+          onClick: () => navigate("/coaching-company/dashboard?tab=invoices"),
           label: "Invoices",
           icon: Settings,
           active: false,
@@ -129,21 +129,21 @@ export default function LearningPathDetails() {
       items: [
         {
           to: "/coaching-company/dashboard?tab=learning-paths",
-          onClick: () => setLocation("/coaching-company/dashboard?tab=learning-paths"),
+          onClick: () => navigate("/coaching-company/dashboard?tab=learning-paths"),
           label: "Learning Paths",
           icon: BookOpen,
           active: true,
         },
         {
           to: "/coaching-company/dashboard?tab=content",
-          onClick: () => setLocation("/coaching-company/dashboard?tab=content"),
+          onClick: () => navigate("/coaching-company/dashboard?tab=content"),
           label: "Content Library",
           icon: BookOpen,
           active: false,
         },
         {
           to: "/coaching-company/dashboard?tab=assessments",
-          onClick: () => setLocation("/coaching-company/dashboard?tab=assessments"),
+          onClick: () => navigate("/coaching-company/dashboard?tab=assessments"),
           label: "Assessments",
           icon: GraduationCap,
           active: false,
@@ -462,7 +462,7 @@ export default function LearningPathDetails() {
           <div className="text-center">
             <h1 className="text-2xl font-bold">Learning Path Not Found</h1>
             <p className="text-muted-foreground mt-2">The requested learning path could not be found.</p>
-            <Button onClick={() => setLocation("/learning-paths")} className="mt-4">
+            <Button onClick={() => navigate("/learning-paths")} className="mt-4">
               <ArrowLeft className="mr-2 h-4 w-4" />
               Back to Learning Paths
             </Button>
@@ -483,14 +483,14 @@ export default function LearningPathDetails() {
         <nav className="flex mb-6 text-sm" aria-label="Breadcrumb">
           <ol className="inline-flex items-center space-x-1 md:space-x-3">
             <li className="inline-flex items-center">
-              <Button variant="link" className="p-0 h-auto text-gray-700 hover:text-primary" onClick={() => setLocation("/dashboard")}>
+              <Button variant="link" className="p-0 h-auto text-gray-700 hover:text-primary" onClick={() => navigate("/dashboard")}>
                 Dashboard
               </Button>
             </li>
             <li>
               <div className="flex items-center">
                 <ChevronRight className="h-4 w-4 text-gray-400" />
-                <Button variant="link" className="p-0 ml-1 h-auto text-gray-700 hover:text-primary" onClick={() => setLocation("/learning-paths")}>
+                <Button variant="link" className="p-0 ml-1 h-auto text-gray-700 hover:text-primary" onClick={() => navigate("/learning-paths")}>
                   Learning Paths
                 </Button>
               </div>
@@ -540,7 +540,7 @@ export default function LearningPathDetails() {
                 <>
                   <Button 
                     variant="secondary"
-                    onClick={() => setLocation(`/learning-paths/edit/${path.id}`)}
+                    onClick={() => navigate(`/learning-paths/edit/${path.id}`)}
                   >
                     <Edit className="h-4 w-4 mr-2" />
                     Edit
@@ -678,7 +678,7 @@ export default function LearningPathDetails() {
                                 variant="outline" 
                                 size="sm"
                                 className="gap-1"
-                                onClick={() => linkPath && setLocation(linkPath)}
+                                onClick={() => linkPath && navigate(linkPath)}
                               >
                                 <ExternalLink className="h-4 w-4" />
                                 View Details

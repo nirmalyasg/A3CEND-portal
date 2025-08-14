@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useLocation } from "wouter";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -62,7 +62,7 @@ const AssignWebinarForm = ({ webinarId, onAssignmentSuccess }: AssignWebinarForm
   const [assignmentType, setAssignmentType] = useState<"individual" | "multiple" | "cohort">("individual");
   const { user } = useAuth();
   const { toast } = useToast();
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const [selectedEmployees, setSelectedEmployees] = useState<string[]>([]);
 
   // Fetch all employees to select from

@@ -9,7 +9,7 @@ import {
   Clock, Star, Award, Smartphone, Monitor, Database,
   Lock, Workflow, PieChart, LineChart
 } from "lucide-react";
-import { Link } from "wouter";
+import { Link } from "react-router-dom";
 
 const FeaturesPage = () => {
   const featureCategories = [
