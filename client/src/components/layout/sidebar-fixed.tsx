@@ -75,6 +75,11 @@ const navItems: NavItemType[] = [
     href: "/",
   },
   {
+    title: "Learning Journey",
+    icon: BookOpen,
+    href: "/learning-journey",
+  },
+  {
     title: "My Profile",
     icon: User,
     href: "/user-profile",

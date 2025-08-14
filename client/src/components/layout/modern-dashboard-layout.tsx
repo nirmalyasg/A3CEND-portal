@@ -1,7 +1,7 @@
 import { ReactNode, useState, useEffect } from "react";
 import { useAuth } from "../../hooks/use-auth";
 import { isFeatureLive } from "@/lib/utils";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "wouter";
 import Logo from "@/components/ui/logo";
 import {
   Home,
@@ -111,11 +111,11 @@ const PrimaryNavigation = ({
   onToggleCollapse: () => void;
 }) => {
   const { user, logout } = useAuth();
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
 
   const handleLogout = () => {
     logout();
-    navigate("/auth");
+    setLocation("/auth");
   };
 
   return (
@@ -161,13 +161,13 @@ const PrimaryNavigation = ({
                 // For coaching company dashboard, navigate to the first item automatically
                 if (section.items?.[0]?.to) {
                   console.log("Navigating to first item:", section.items[0].to);
-                  navigate(section.items[0].to);
+                  setLocation(section.items[0].to);
                   // Also trigger onClick if available
                   if (section.items[0].onClick) {
                     section.items[0].onClick();
                   }
                 } else if (section.to) {
-                  navigate(section.to);
+                  setLocation(section.to);
                 }
               }}
               className={cn(
@@ -803,8 +803,7 @@ export default function ModernDashboardLayout({
   hideTopMenu,
 }: DashboardLayoutProps) {
   const { user, logout } = useAuth();
-  const location = useLocation();
-  const navigate = useNavigate();
+  const [location, setLocation] = useLocation();
   const [isPrimaryCollapsed, setIsPrimaryCollapsed] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
@@ -1088,7 +1087,7 @@ export default function ModernDashboardLayout({
                   size="sm"
                   onClick={() => {
                     logout();
-                    navigate("/auth");
+                    setLocation("/auth");
                   }}
                   className="text-gray-600 hover:text-gray-900 hover:bg-gray-100"
                 >

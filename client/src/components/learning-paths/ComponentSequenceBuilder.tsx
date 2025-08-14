@@ -7,7 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { GripVertical, ExternalLink } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link } from "wouter";
 
 type ComponentType = 'course' | 'webinar' | 'assessment' | 'coaching_cohort';
 
