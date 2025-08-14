@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useNavigate } from "react-router-dom";
+import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import {
   Card,
@@ -64,7 +64,7 @@ type ResponseFormValues = z.infer<typeof responseSchema>;
 
 export default function PaginatedSelfAssessmentForm({ assessmentId, assignmentId, status }: SelfAssessmentFormProps) {
   const { toast } = useToast();
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const [isSaved, setIsSaved] = useState(false);
   const [existingResponse, setExistingResponse] = useState<any>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
@@ -400,7 +400,7 @@ export default function PaginatedSelfAssessmentForm({ assessmentId, assignmentId
       console.log("External assessment detected, redirecting to external assessment handler");
       
       // Use the navigate hook to redirect to the external assessment redirect component
-      navigate(`/external-assessment/${assignmentId}`);
+      setLocation(`/external-assessment/${assignmentId}`);
       
     }, [navigate, assignmentId]); // Include all dependencies
 

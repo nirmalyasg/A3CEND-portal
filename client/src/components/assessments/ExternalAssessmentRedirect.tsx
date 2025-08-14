@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation } from "wouter";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Loader2, ExternalLink } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -12,7 +12,7 @@ interface ExternalAssessmentRedirectProps {
 }
 
 export default function ExternalAssessmentRedirect({ params }: ExternalAssessmentRedirectProps) {
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [externalUrl, setExternalUrl] = useState<string | null>(null);
@@ -126,7 +126,7 @@ export default function ExternalAssessmentRedirect({ params }: ExternalAssessmen
           <h2 className="text-xl font-semibold text-red-700 mb-2">Error</h2>
           <p className="text-gray-700 mb-4">{errorMessage}</p>
           <Button
-            onClick={() => navigate("/assessments")}
+            onClick={() => setLocation("/assessments")}
             variant="default"
           >
             Go back to assessments
@@ -157,7 +157,7 @@ export default function ExternalAssessmentRedirect({ params }: ExternalAssessmen
             </Button>
             
             <Button
-              onClick={() => navigate("/assessments")}
+              onClick={() => setLocation("/assessments")}
               variant="outline"
             >
               Return to Assessments
@@ -178,7 +178,7 @@ export default function ExternalAssessmentRedirect({ params }: ExternalAssessmen
           If it doesn't open automatically, please check your browser's popup settings.
         </p>
         <Button
-          onClick={() => navigate("/assessments")}
+          onClick={() => setLocation("/assessments")}
           variant="outline"
         >
           Go back to assessments
