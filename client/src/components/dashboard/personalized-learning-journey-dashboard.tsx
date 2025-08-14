@@ -224,7 +224,7 @@ export function PersonalizedLearningJourneyDashboard() {
   // Generate AI Insights mutation
   const generateAIInsightsMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest("/api/generate-ai-insights", {
+      const response = await apiRequest("/api/ai-insights/comprehensive", {
         method: "POST",
       });
       return response;

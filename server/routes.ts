@@ -1022,8 +1022,8 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Enhanced AI Insights API - Summarizes profile, assessments, and goals
-  app.post("/api/generate-ai-insights", requireAuth, async (req, res) => {
+  // Enhanced AI Insights API - Comprehensive analysis using existing assessment insights
+  app.post("/api/ai-insights/comprehensive", requireAuth, async (req, res) => {
     try {
       const userId = req.user?.id;
       console.log(`[AI Insights] Generating comprehensive insights for user ${userId}`);
@@ -1040,19 +1040,23 @@ export function registerRoutes(app: Express): Server {
         .where(eq(users.id, userId))
         .limit(1);
 
-      // 3. Get assessment insights (existing AI insights functionality)
+      // 3. Get assessment insights (using existing storage method)
       const assessmentInsights = await storage.getUserAssessmentInsights(userId);
 
       // 4. Get development plans and goals
-      const developmentPlans = await db.select()
+      const userDevelopmentPlans = await db.select()
         .from(developmentPlans)
         .where(eq(developmentPlans.userId, userId));
 
+      // Get goals from development plans
+      const planIds = userDevelopmentPlans.map(plan => plan.id);
+      const allGoals = planIds.length > 0 ? await db.select()
+        .from(developmentGoals)
+        .where(inArray(developmentGoals.planId, planIds)) : [];
+
       // Create comprehensive summary using OpenAI
       const profileData = learnerProfile[0] || userProfile[0];
-      const goals = developmentPlans.flatMap(plan => 
-        plan.goals ? (typeof plan.goals === 'string' ? [plan.goals] : plan.goals) : []
-      );
+      const goals = allGoals.map(goal => goal.title || goal.description);
 
       const prompt = `
 Create a comprehensive AI insights summary for personalized learning based on these 3 key inputs:

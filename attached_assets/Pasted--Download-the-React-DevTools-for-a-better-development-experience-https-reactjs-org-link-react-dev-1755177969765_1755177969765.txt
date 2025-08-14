@@ -1,0 +1,160 @@
+ Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+ Fetching /api/user
+ Successfully fetched JSON from /api/user
+ currentSection Object Object
+ currentSection Object Object
+ LearnerWelcomeDashboard rendering
+ Learning paths loaded: Array(0)
+ Coaching sessions loaded: Array(0)
+ LearnerWelcomeDashboard rendering
+ Learning paths loaded: Array(0)
+ Coaching sessions loaded: Array(0)
+ Fetching /api/learner-profiles
+ Fetching /api/assessments/user
+ Fetching /api/development-plans
+ Fetching /api/personalized-learning-paths
+ Fetching /api/learning-recommendations
+ Fetching /api/profiles
+ Fetching /api/assessments/user
+ Fetching /api/development-plans
+ Fetching /api/learning-paths/assigned
+ Fetching /api/coaching-sessions/user
+ Fetching /api/learning-paths-assigned
+ Fetching /api/courses/enrolled
+ Fetching /api/coaching-sessions/user
+ Fetching /api/webinars/enrolled
+ Object
+ Object
+ Object
+ Object
+ Non-JSON response from /api/learner-profiles (text/html; charset=utf-8): <!DOCTYPE html>
+<html lang="en">
+  <head>
+    <style data-vite-theme="" data-inject-first="">:root {
+      --background: 0 0% 100%;
+--foreground: 20 14.3% 4.1%;
+--muted: 60 4.8% 95.9%;
+--muted-foregro...
+(anonymous) @ src/lib/queryClient.ts:63
+ Error in query function for /api/learner-profiles: Error: Failed to fetch data from /api/learner-profiles
+    at provideDefaultResponse (src/lib/queryClient.ts:124:9)
+    at src/lib/queryClient.ts:66:14
+(anonymous) @ src/lib/queryClient.ts:69
+ Successfully fetched JSON from /api/learning-recommendations
+ Successfully fetched JSON from /api/personalized-learning-paths
+ Non-JSON response from /api/profiles (text/html; charset=utf-8): <!DOCTYPE html>
+<html lang="en">
+  <head>
+    <style data-vite-theme="" data-inject-first="">:root {
+      --background: 0 0% 100%;
+--foreground: 20 14.3% 4.1%;
+--muted: 60 4.8% 95.9%;
+--muted-foregro...
+(anonymous) @ src/lib/queryClient.ts:63
+ Returning fallback empty profiles array for /api/profiles
+provideDefaultResponse @ src/lib/queryClient.ts:99
+ currentSection Object Object
+ currentSection Object Object
+ LearnerWelcomeDashboard rendering
+ Learning paths loaded: Array(0)
+ Coaching sessions loaded: Array(0)
+ LearnerWelcomeDashboard rendering
+ Learning paths loaded: Array(0)
+ Coaching sessions loaded: Array(0)
+ Object
+ Successfully fetched JSON from /api/development-plans
+ currentSection Object Object
+ currentSection Object Object
+ Successfully fetched JSON from /api/assessments/user
+ LearnerWelcomeDashboard rendering
+ Learning paths loaded: Array(0)
+ Coaching sessions loaded: Array(0)
+ LearnerWelcomeDashboard rendering
+ Learning paths loaded: Array(0)
+ Coaching sessions loaded: Array(0)
+api/coaching-sessions/user:1  Failed to load resource: the server responded with a status of 400 (Bad Request)
+ Error in query function for /api/coaching-sessions/user: Error: 400: {"success":false,"message":"Invalid session ID"}
+    at throwIfResNotOk (src/lib/queryClient.ts:5:11)
+    at async src/lib/queryClient.ts:49:5
+(anonymous) @ src/lib/queryClient.ts:69
+ Returning fallback empty coaching sessions array for /api/coaching-sessions/user
+provideDefaultResponse @ src/lib/queryClient.ts:103
+api/learning-paths/assigned:1  Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+ Error in query function for /api/learning-paths/assigned: Error: 500: {"message":"Failed to fetch learning path details","error":"invalid input syntax for type integer: \"NaN\""}
+    at throwIfResNotOk (src/lib/queryClient.ts:5:11)
+    at async src/lib/queryClient.ts:49:5
+(anonymous) @ src/lib/queryClient.ts:69
+ Returning fallback empty assigned learning paths array for /api/learning-paths/assigned
+provideDefaultResponse @ src/lib/queryClient.ts:93
+ Successfully fetched JSON from /api/learning-paths-assigned
+ LearnerWelcomeDashboard rendering
+ Learning paths loaded: Array(2)
+ Coaching sessions loaded: Array(0)
+ LearnerWelcomeDashboard rendering
+ Learning paths loaded: Array(2)
+ Coaching sessions loaded: Array(0)
+ Successfully fetched JSON from /api/courses/enrolled
+ Successfully fetched JSON from /api/webinars/enrolled
+ LearnerWelcomeDashboard rendering
+ Learning paths loaded: Array(2)
+ Coaching sessions loaded: Array(0)
+ LearnerWelcomeDashboard rendering
+ Learning paths loaded: Array(2)
+ Coaching sessions loaded: Array(0)
+api/coaching-sessions/user:1  Failed to load resource: the server responded with a status of 400 (Bad Request)
+ Error in query function for /api/coaching-sessions/user: Error: 400: {"success":false,"message":"Invalid session ID"}
+    at throwIfResNotOk (src/lib/queryClient.ts:5:11)
+    at async src/lib/queryClient.ts:49:5
+(anonymous) @ src/lib/queryClient.ts:69
+ Returning fallback empty coaching sessions array for /api/coaching-sessions/user
+provideDefaultResponse @ src/lib/queryClient.ts:103
+ LearnerWelcomeDashboard rendering
+ Learning paths loaded: Array(2)
+ Coaching sessions loaded: Array(0)
+ LearnerWelcomeDashboard rendering
+ Learning paths loaded: Array(2)
+ Coaching sessions loaded: Array(0)
+ Successfully fetched JSON from /api/assessments/user
+ Successfully fetched JSON from /api/development-plans
+ LearnerWelcomeDashboard rendering
+ Learning paths loaded: Array(2)
+ Coaching sessions loaded: Array(0)
+ LearnerWelcomeDashboard rendering
+ Learning paths loaded: Array(2)
+ Coaching sessions loaded: Array(0)
+ /api/generate-ai-insights method POST
+api/generate-ai-insights:1  Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+ Error generating AI insights: Error: 500: {"success":false,"message":"Failed to generate AI insights","error":"Cannot access 'developmentPlans2' before initialization"}
+    at throwIfResNotOk (src/lib/queryClient.ts:5:11)
+    at async apiRequest (src/lib/queryClient.ts:25:3)
+    at async Object.mutationFn (src/components/dashboard/personalized-learning-journey-dashboard.tsx:119:24)
+onError @ src/components/dashb…y-dashboard.tsx:129
+ Failed to generate AI insights: Error: 500: {"success":false,"message":"Failed to generate AI insights","error":"Cannot access 'developmentPlans2' before initialization"}
+    at throwIfResNotOk (src/lib/queryClient.ts:5:11)
+    at async apiRequest (src/lib/queryClient.ts:25:3)
+    at async Object.mutationFn (src/components/dashboard/personalized-learning-journey-dashboard.tsx:119:24)
+handleEnhancedGeneration @ src/components/dashb…y-dashboard.tsx:151
+ /api/generate-ai-insights method POST
+api/generate-ai-insights:1  Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+ Error generating AI insights: Error: 500: {"success":false,"message":"Failed to generate AI insights","error":"Cannot access 'developmentPlans2' before initialization"}
+    at throwIfResNotOk (src/lib/queryClient.ts:5:11)
+    at async apiRequest (src/lib/queryClient.ts:25:3)
+    at async Object.mutationFn (src/components/dashboard/personalized-learning-journey-dashboard.tsx:119:24)
+onError @ src/components/dashb…y-dashboard.tsx:129
+ Failed to generate AI insights: Error: 500: {"success":false,"message":"Failed to generate AI insights","error":"Cannot access 'developmentPlans2' before initialization"}
+    at throwIfResNotOk (src/lib/queryClient.ts:5:11)
+    at async apiRequest (src/lib/queryClient.ts:25:3)
+    at async Object.mutationFn (src/components/dashboard/personalized-learning-journey-dashboard.tsx:119:24)
+handleEnhancedGeneration @ src/components/dashb…y-dashboard.tsx:151
+ /api/generate-ai-insights method POST
+api/generate-ai-insights:1  Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+ Error generating AI insights: Error: 500: {"success":false,"message":"Failed to generate AI insights","error":"Cannot access 'developmentPlans2' before initialization"}
+    at throwIfResNotOk (src/lib/queryClient.ts:5:11)
+    at async apiRequest (src/lib/queryClient.ts:25:3)
+    at async Object.mutationFn (src/components/dashboard/personalized-learning-journey-dashboard.tsx:119:24)
+onError @ src/components/dashb…y-dashboard.tsx:129
+ Failed to generate AI insights: Error: 500: {"success":false,"message":"Failed to generate AI insights","error":"Cannot access 'developmentPlans2' before initialization"}
+    at throwIfResNotOk (src/lib/queryClient.ts:5:11)
+    at async apiRequest (src/lib/queryClient.ts:25:3)
+    at async Object.mutationFn (src/components/dashboard/personalized-learning-journey-dashboard.tsx:119:24)
+handleEnhancedGeneration @ src/components/dashb…y-dashboard.tsx:151
