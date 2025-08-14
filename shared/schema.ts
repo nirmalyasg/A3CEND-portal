@@ -2886,6 +2886,410 @@ export type PaymentWebhookEvent = typeof paymentWebhookEvents.$inferSelect;
 // Currency Types
 export type CurrencyPreference = typeof currencyPreferences.$inferSelect;
 
+// Enhanced Learner Profile Types
+export type LearnerProfile = typeof learnerProfiles.$inferSelect;
+export type LearnerProfileInsert = z.infer<typeof insertLearnerProfileSchema>;
+export type PersonalizedLearningPath = typeof personalizedLearningPaths.$inferSelect;
+export type PersonalizedLearningPathInsert = z.infer<typeof insertPersonalizedLearningPathSchema>;
+export type LearningRecommendation = typeof learningRecommendations.$inferSelect;
+export type LearningRecommendationInsert = z.infer<typeof insertLearningRecommendationSchema>;
+export type LearningJourneyAnalytics = typeof learningJourneyAnalytics.$inferSelect;
+export type OnboardingProgress = typeof onboardingProgress.$inferSelect;
+export type OnboardingProgressInsert = z.infer<typeof insertOnboardingProgressSchema>;
+
+// =====================
+// Enhanced Learner Profile and Personalized Learning
+// =====================
+
+// Learner Profiles for enhanced onboarding
+export const learnerProfiles = pgTable("learner_profiles", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id)
+    .unique(),
+  
+  // Basic Profile Information
+  careerStage: text("career_stage").$type<"entry_level" | "mid_level" | "senior_level" | "executive" | "career_change">(),
+  currentRole: text("current_role"),
+  industry: text("industry"),
+  yearsOfExperience: integer("years_of_experience"),
+  
+  // Learning Preferences
+  learningStyle: text("learning_style").$type<"visual" | "auditory" | "kinesthetic" | "reading_writing">(),
+  preferredPace: text("preferred_pace").$type<"self_paced" | "structured" | "intensive">(),
+  timeAvailability: text("time_availability").$type<"low" | "medium" | "high">(), // Hours per week
+  learningGoals: text("learning_goals").array().default([]),
+  
+  // Professional Aspirations
+  careerGoals: text("career_goals").array().default([]),
+  targetRoles: text("target_roles").array().default([]),
+  skillGaps: text("skill_gaps").array().default([]),
+  
+  // Interests and Motivations
+  interests: text("interests").array().default([]),
+  motivations: text("motivations").array().default([]),
+  challenges: text("challenges").array().default([]),
+  
+  // Profile Completion Status
+  isComplete: boolean("is_complete").default(false),
+  completedSections: text("completed_sections").array().default([]),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// Personalized Learning Paths
+export const personalizedLearningPaths = pgTable("personalized_learning_paths", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id),
+  
+  // AI-Generated Path Information
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  generatedBy: text("generated_by").default("ai"), // 'ai', 'admin', 'self'
+  
+  // Personalization Metadata
+  basedOnAssessment: integer("based_on_assessment").references(() => assessmentAssignments.id),
+  basedOnProfile: boolean("based_on_profile").default(true),
+  basedOnGoals: boolean("based_on_goals").default(true),
+  
+  // Path Structure
+  pathData: jsonb("path_data").$type<{
+    sequence: {
+      type: "course" | "webinar" | "assessment" | "coaching_topic" | "practice";
+      componentId: number;
+      componentTitle: string;
+      description: string;
+      requiredForCompletion: boolean;
+      estimatedDuration: number;
+      difficulty: string;
+      skills: string[];
+      reasoning: string; // AI explanation for why this was recommended
+    }[];
+    totalDuration: number;
+    difficultyProgression: string;
+    adaptiveRules: {
+      passThreshold: number;
+      skipConditions: string[];
+      retryConditions: string[];
+    };
+  }>(),
+  
+  // Progress and Status
+  status: text("status").$type<"draft" | "active" | "completed" | "paused" | "archived">().default("draft"),
+  progress: integer("progress").default(0), // Percentage completion
+  currentStep: integer("current_step").default(0),
+  
+  // Adaptation and Updates
+  lastAdaptation: timestamp("last_adaptation"),
+  adaptationReason: text("adaptation_reason"),
+  isAdaptive: boolean("is_adaptive").default(true),
+  
+  // Recommendations and Insights
+  aiInsights: jsonb("ai_insights").$type<{
+    strengths: string[];
+    improvementAreas: string[];
+    recommendedFocus: string[];
+    learningTips: string[];
+    estimatedCompletion: string;
+  }>(),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// AI-Powered Learning Recommendations
+export const learningRecommendations = pgTable("learning_recommendations", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id),
+  
+  // Recommendation Details
+  type: text("type").$type<"content" | "skill" | "assessment" | "coaching" | "practice">().notNull(),
+  contentType: text("content_type").$type<"course" | "webinar" | "coaching_topic" | "assessment" | "article" | "video">(),
+  contentId: integer("content_id"),
+  title: text("title").notNull(),
+  description: text("description"),
+  
+  // AI Reasoning
+  reasoning: text("reasoning").notNull(), // AI explanation for the recommendation
+  confidence: integer("confidence"), // Confidence score 0-100
+  priority: text("priority").$type<"low" | "medium" | "high" | "urgent">().default("medium"),
+  
+  // Context and Triggers
+  basedOn: jsonb("based_on").$type<{
+    assessmentResults?: number[];
+    skillGaps?: string[];
+    learningProgress?: {
+      courseId: number;
+      completion: number;
+    }[];
+    profileData?: string[];
+    goals?: string[];
+  }>(),
+  
+  // Recommendation Metadata
+  estimatedBenefit: text("estimated_benefit"),
+  estimatedDuration: integer("estimated_duration"), // in minutes
+  difficulty: text("difficulty").$type<"beginner" | "intermediate" | "advanced">(),
+  skills: text("skills").array().default([]),
+  
+  // Status and Interaction
+  status: text("status").$type<"pending" | "viewed" | "accepted" | "dismissed" | "completed">().default("pending"),
+  viewedAt: timestamp("viewed_at"),
+  actionTakenAt: timestamp("action_taken_at"),
+  feedback: text("feedback"), // User feedback on the recommendation
+  
+  // Expiry and Refresh
+  expiresAt: timestamp("expires_at"),
+  isActive: boolean("is_active").default(true),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// Learning Journey Analytics
+export const learningJourneyAnalytics = pgTable("learning_journey_analytics", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id),
+  
+  // Journey Overview
+  journeyStartDate: timestamp("journey_start_date"),
+  totalLearningTime: integer("total_learning_time"), // in minutes
+  activeLearningDays: integer("active_learning_days"),
+  
+  // Progress Metrics
+  completedCourses: integer("completed_courses").default(0),
+  completedAssessments: integer("completed_assessments").default(0),
+  attendedWebinars: integer("attended_webinars").default(0),
+  coachingSessions: integer("coaching_sessions").default(0),
+  
+  // Skill Development
+  skillsAcquired: text("skills_acquired").array().default([]),
+  skillsInProgress: text("skills_in_progress").array().default([]),
+  competencyScores: jsonb("competency_scores").$type<{
+    competency: string;
+    initialScore: number;
+    currentScore: number;
+    targetScore: number;
+    lastAssessed: string;
+  }[]>(),
+  
+  // Learning Patterns
+  preferredLearningTimes: jsonb("preferred_learning_times").$type<{
+    dayOfWeek: number[];
+    hourOfDay: number[];
+  }>(),
+  averageSessionDuration: integer("average_session_duration"),
+  completionRate: integer("completion_rate"), // Percentage
+  
+  // Engagement Metrics
+  loginStreak: integer("login_streak").default(0),
+  maxLoginStreak: integer("max_login_streak").default(0),
+  lastActiveDate: timestamp("last_active_date"),
+  
+  // Adaptive Learning Data
+  adaptationsMade: integer("adaptations_made").default(0),
+  lastAdaptationDate: timestamp("last_adaptation_date"),
+  learningVelocity: integer("learning_velocity"), // Content completed per week
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// Onboarding Progress Tracking
+export const onboardingProgress = pgTable("onboarding_progress", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id)
+    .unique(),
+  
+  // Step Completion
+  currentStep: integer("current_step").default(1),
+  totalSteps: integer("total_steps").default(5),
+  
+  // Step Details
+  stepProgress: jsonb("step_progress").$type<{
+    stepNumber: number;
+    stepName: string;
+    isCompleted: boolean;
+    completedAt?: string;
+    data?: Record<string, any>;
+  }[]>(),
+  
+  // Onboarding Flow Configuration
+  flowType: text("flow_type").default("learner"), // 'learner', 'coach', 'admin'
+  isCustomFlow: boolean("is_custom_flow").default(false),
+  
+  // Completion Status
+  isCompleted: boolean("is_completed").default(false),
+  completedAt: timestamp("completed_at"),
+  skippedSteps: text("skipped_steps").array().default([]),
+  
+  // Onboarding Insights
+  timeToComplete: integer("time_to_complete"), // in minutes
+  dropOffStep: integer("drop_off_step"), // Step where user stopped
+  needsAssistance: boolean("needs_assistance").default(false),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// =====================
+// Relations for Enhanced Learner Features
+// =====================
+
+export const learnerProfilesRelations = relations(learnerProfiles, ({ one }) => ({
+  user: one(users, {
+    fields: [learnerProfiles.userId],
+    references: [users.id],
+  }),
+}));
+
+export const personalizedLearningPathsRelations = relations(
+  personalizedLearningPaths,
+  ({ one }) => ({
+    user: one(users, {
+      fields: [personalizedLearningPaths.userId],
+      references: [users.id],
+    }),
+    basedOnAssessmentAssignment: one(assessmentAssignments, {
+      fields: [personalizedLearningPaths.basedOnAssessment],
+      references: [assessmentAssignments.id],
+    }),
+  }),
+);
+
+export const learningRecommendationsRelations = relations(
+  learningRecommendations,
+  ({ one }) => ({
+    user: one(users, {
+      fields: [learningRecommendations.userId],
+      references: [users.id],
+    }),
+  }),
+);
+
+export const learningJourneyAnalyticsRelations = relations(
+  learningJourneyAnalytics,
+  ({ one }) => ({
+    user: one(users, {
+      fields: [learningJourneyAnalytics.userId],
+      references: [users.id],
+    }),
+  }),
+);
+
+export const onboardingProgressRelations = relations(
+  onboardingProgress,
+  ({ one }) => ({
+    user: one(users, {
+      fields: [onboardingProgress.userId],
+      references: [users.id],
+    }),
+  }),
+);
+
+// Update users relations to include new tables
+export const usersRelationsUpdate = relations(users, ({ many, one }) => ({
+  enrollments: many(enrollments),
+  coachingSessions: many(coachingSessions),
+  eventRegistrations: many(eventRegistrations),
+  userAchievements: many(userAchievements),
+  hrmsProfile: one(hrmsProfiles, {
+    fields: [users.id],
+    references: [hrmsProfiles.userId],
+  }),
+  documents: many(userDocuments),
+  goals: many(userGoals),
+  assignedCoaches: many(coachLearnerAssignments, {
+    relationName: "learnerCoachAssignments",
+  }),
+  assignedLearners: many(coachLearnerAssignments, {
+    relationName: "assignedCoachLearnerRelations",
+  }),
+  // Enhanced learner profile relations
+  learnerProfile: one(learnerProfiles, {
+    fields: [users.id],
+    references: [learnerProfiles.userId],
+  }),
+  personalizedLearningPaths: many(personalizedLearningPaths),
+  learningRecommendations: many(learningRecommendations),
+  learningJourneyAnalytics: one(learningJourneyAnalytics, {
+    fields: [users.id],
+    references: [learningJourneyAnalytics.userId],
+  }),
+  onboardingProgress: one(onboardingProgress, {
+    fields: [users.id],
+    references: [onboardingProgress.userId],
+  }),
+}));
+
+// =====================
+// Insert Schemas for Enhanced Features
+// =====================
+
+export const insertLearnerProfileSchema = createInsertSchema(learnerProfiles).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  careerStage: z.enum(["entry_level", "mid_level", "senior_level", "executive", "career_change"]).optional(),
+  learningStyle: z.enum(["visual", "auditory", "kinesthetic", "reading_writing"]).optional(),
+  preferredPace: z.enum(["self_paced", "structured", "intensive"]).optional(),
+  timeAvailability: z.enum(["low", "medium", "high"]).optional(),
+  learningGoals: z.array(z.string()).default([]),
+  careerGoals: z.array(z.string()).default([]),
+  targetRoles: z.array(z.string()).default([]),
+  skillGaps: z.array(z.string()).default([]),
+  interests: z.array(z.string()).default([]),
+  motivations: z.array(z.string()).default([]),
+  challenges: z.array(z.string()).default([]),
+  completedSections: z.array(z.string()).default([]),
+});
+
+export const insertPersonalizedLearningPathSchema = createInsertSchema(personalizedLearningPaths).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  title: z.string().min(1, "Title is required"),
+  description: z.string().min(1, "Description is required"),
+  generatedBy: z.enum(["ai", "admin", "self"]).default("ai"),
+  status: z.enum(["draft", "active", "completed", "paused", "archived"]).default("draft"),
+});
+
+export const insertLearningRecommendationSchema = createInsertSchema(learningRecommendations).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  type: z.enum(["content", "skill", "assessment", "coaching", "practice"]),
+  contentType: z.enum(["course", "webinar", "coaching_topic", "assessment", "article", "video"]).optional(),
+  title: z.string().min(1, "Title is required"),
+  reasoning: z.string().min(1, "Reasoning is required"),
+  priority: z.enum(["low", "medium", "high", "urgent"]).default("medium"),
+  difficulty: z.enum(["beginner", "intermediate", "advanced"]).optional(),
+  status: z.enum(["pending", "viewed", "accepted", "dismissed", "completed"]).default("pending"),
+  skills: z.array(z.string()).default([]),
+});
+
+export const insertOnboardingProgressSchema = createInsertSchema(onboardingProgress).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  flowType: z.enum(["learner", "coach", "admin"]).default("learner"),
+  skippedSteps: z.array(z.string()).default([]),
+});
+
 // =====================
 // Insert Schemas
 // =====================

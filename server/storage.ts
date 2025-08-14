@@ -123,6 +123,21 @@ import {
   engagementInvoices,
   EngagementInvoice,
   coachLearnerReports,
+  // Enhanced learner profile imports
+  learnerProfiles,
+  LearnerProfile,
+  LearnerProfileInsert,
+  personalizedLearningPaths,
+  PersonalizedLearningPath,
+  PersonalizedLearningPathInsert,
+  learningRecommendations,
+  LearningRecommendation,
+  LearningRecommendationInsert,
+  learningJourneyAnalytics,
+  LearningJourneyAnalytics,
+  onboardingProgress,
+  OnboardingProgress,
+  OnboardingProgressInsert,
   // Payment Gateway imports
   paymentGatewayAccounts,
   PaymentGatewayAccount,
@@ -185,6 +200,36 @@ export interface IStorage {
     recommendations?: string[];
     reportsCount: number;
   } | null>;
+
+  // Enhanced Learner Profile Management
+  createLearnerProfile(profile: LearnerProfileInsert): Promise<LearnerProfile>;
+  getLearnerProfile(userId: number): Promise<LearnerProfile | undefined>;
+  updateLearnerProfile(userId: number, data: Partial<LearnerProfileInsert>): Promise<LearnerProfile>;
+  
+  // Personalized Learning Paths
+  createPersonalizedLearningPath(path: PersonalizedLearningPathInsert): Promise<PersonalizedLearningPath>;
+  getPersonalizedLearningPath(id: number): Promise<PersonalizedLearningPath | undefined>;
+  getUserPersonalizedLearningPaths(userId: number): Promise<PersonalizedLearningPath[]>;
+  updatePersonalizedLearningPath(id: number, data: Partial<PersonalizedLearningPathInsert>): Promise<PersonalizedLearningPath>;
+  activatePersonalizedLearningPath(id: number): Promise<PersonalizedLearningPath>;
+  updateLearningPathProgress(id: number, progress: number, currentStep: number): Promise<PersonalizedLearningPath>;
+  
+  // Learning Recommendations
+  createLearningRecommendation(recommendation: LearningRecommendationInsert): Promise<LearningRecommendation>;
+  getUserLearningRecommendations(userId: number, status?: string): Promise<LearningRecommendation[]>;
+  updateLearningRecommendationStatus(id: number, status: string, feedback?: string): Promise<LearningRecommendation>;
+  generatePersonalizedRecommendations(userId: number): Promise<LearningRecommendation[]>;
+  
+  // Learning Journey Analytics
+  getLearningJourneyAnalytics(userId: number): Promise<LearningJourneyAnalytics | undefined>;
+  updateLearningJourneyAnalytics(userId: number, data: Partial<LearningJourneyAnalytics>): Promise<LearningJourneyAnalytics>;
+  initializeLearningJourneyAnalytics(userId: number): Promise<LearningJourneyAnalytics>;
+  
+  // Onboarding Progress
+  getOnboardingProgress(userId: number): Promise<OnboardingProgress | undefined>;
+  updateOnboardingProgress(userId: number, data: Partial<OnboardingProgressInsert>): Promise<OnboardingProgress>;
+  completeOnboardingStep(userId: number, stepNumber: number, stepData?: any): Promise<OnboardingProgress>;
+  initializeOnboardingProgress(userId: number, flowType?: string): Promise<OnboardingProgress>;
 
   // User management
   getUser(id: number): Promise<User | undefined>;
@@ -14158,6 +14203,288 @@ Format your response as a structured JSON with the following fields:
       console.error('Error getting learner upcoming session:', error);
       return undefined;
     }
+  }
+
+  // ===============================
+  // Enhanced Learner Profile Methods
+  // ===============================
+
+  async createLearnerProfile(profile: LearnerProfileInsert): Promise<LearnerProfile> {
+    const [created] = await db.insert(learnerProfiles).values(profile).returning();
+    return created;
+  }
+
+  async getLearnerProfile(userId: number): Promise<LearnerProfile | undefined> {
+    const [profile] = await db
+      .select()
+      .from(learnerProfiles)
+      .where(eq(learnerProfiles.userId, userId));
+    return profile;
+  }
+
+  async updateLearnerProfile(userId: number, data: Partial<LearnerProfileInsert>): Promise<LearnerProfile> {
+    const [updated] = await db
+      .update(learnerProfiles)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(learnerProfiles.userId, userId))
+      .returning();
+    return updated;
+  }
+
+  // ===============================
+  // Personalized Learning Paths Methods
+  // ===============================
+
+  async createPersonalizedLearningPath(path: PersonalizedLearningPathInsert): Promise<PersonalizedLearningPath> {
+    const [created] = await db.insert(personalizedLearningPaths).values(path).returning();
+    return created;
+  }
+
+  async getPersonalizedLearningPath(id: number): Promise<PersonalizedLearningPath | undefined> {
+    const [path] = await db
+      .select()
+      .from(personalizedLearningPaths)
+      .where(eq(personalizedLearningPaths.id, id));
+    return path;
+  }
+
+  async getUserPersonalizedLearningPaths(userId: number): Promise<PersonalizedLearningPath[]> {
+    return db
+      .select()
+      .from(personalizedLearningPaths)
+      .where(eq(personalizedLearningPaths.userId, userId))
+      .orderBy(desc(personalizedLearningPaths.createdAt));
+  }
+
+  async updatePersonalizedLearningPath(id: number, data: Partial<PersonalizedLearningPathInsert>): Promise<PersonalizedLearningPath> {
+    const [updated] = await db
+      .update(personalizedLearningPaths)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(personalizedLearningPaths.id, id))
+      .returning();
+    return updated;
+  }
+
+  async activatePersonalizedLearningPath(id: number): Promise<PersonalizedLearningPath> {
+    // Deactivate other paths for the same user first
+    const path = await this.getPersonalizedLearningPath(id);
+    if (path) {
+      await db
+        .update(personalizedLearningPaths)
+        .set({ status: 'paused', updatedAt: new Date() })
+        .where(
+          and(
+            eq(personalizedLearningPaths.userId, path.userId),
+            eq(personalizedLearningPaths.status, 'active')
+          )
+        );
+    }
+
+    // Activate the selected path
+    const [activated] = await db
+      .update(personalizedLearningPaths)
+      .set({ status: 'active', updatedAt: new Date() })
+      .where(eq(personalizedLearningPaths.id, id))
+      .returning();
+    return activated;
+  }
+
+  async updateLearningPathProgress(id: number, progress: number, currentStep: number): Promise<PersonalizedLearningPath> {
+    const [updated] = await db
+      .update(personalizedLearningPaths)
+      .set({ 
+        progress, 
+        currentStep, 
+        updatedAt: new Date(),
+        status: progress >= 100 ? 'completed' : 'active'
+      })
+      .where(eq(personalizedLearningPaths.id, id))
+      .returning();
+    return updated;
+  }
+
+  // ===============================
+  // Learning Recommendations Methods
+  // ===============================
+
+  async createLearningRecommendation(recommendation: LearningRecommendationInsert): Promise<LearningRecommendation> {
+    const [created] = await db.insert(learningRecommendations).values(recommendation).returning();
+    return created;
+  }
+
+  async getUserLearningRecommendations(userId: number, status?: string): Promise<LearningRecommendation[]> {
+    const query = db
+      .select()
+      .from(learningRecommendations)
+      .where(
+        and(
+          eq(learningRecommendations.userId, userId),
+          eq(learningRecommendations.isActive, true),
+          status ? eq(learningRecommendations.status, status) : undefined
+        )
+      )
+      .orderBy(desc(learningRecommendations.priority), desc(learningRecommendations.createdAt));
+
+    return query;
+  }
+
+  async updateLearningRecommendationStatus(id: number, status: string, feedback?: string): Promise<LearningRecommendation> {
+    const updateData: any = { 
+      status, 
+      updatedAt: new Date(),
+      actionTakenAt: new Date()
+    };
+    
+    if (feedback) {
+      updateData.feedback = feedback;
+    }
+
+    if (status === 'viewed' && !feedback) {
+      updateData.viewedAt = new Date();
+      delete updateData.actionTakenAt;
+    }
+
+    const [updated] = await db
+      .update(learningRecommendations)
+      .set(updateData)
+      .where(eq(learningRecommendations.id, id))
+      .returning();
+    return updated;
+  }
+
+  async generatePersonalizedRecommendations(userId: number): Promise<LearningRecommendation[]> {
+    // This would be enhanced with AI logic - for now return empty array
+    // In a full implementation, this would analyze user profile, assessment results, and progress
+    return [];
+  }
+
+  // ===============================
+  // Learning Journey Analytics Methods
+  // ===============================
+
+  async getLearningJourneyAnalytics(userId: number): Promise<LearningJourneyAnalytics | undefined> {
+    const [analytics] = await db
+      .select()
+      .from(learningJourneyAnalytics)
+      .where(eq(learningJourneyAnalytics.userId, userId));
+    return analytics;
+  }
+
+  async updateLearningJourneyAnalytics(userId: number, data: Partial<LearningJourneyAnalytics>): Promise<LearningJourneyAnalytics> {
+    const [updated] = await db
+      .update(learningJourneyAnalytics)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(learningJourneyAnalytics.userId, userId))
+      .returning();
+    return updated;
+  }
+
+  async initializeLearningJourneyAnalytics(userId: number): Promise<LearningJourneyAnalytics> {
+    const existing = await this.getLearningJourneyAnalytics(userId);
+    if (existing) {
+      return existing;
+    }
+
+    const [created] = await db.insert(learningJourneyAnalytics).values({
+      userId,
+      journeyStartDate: new Date(),
+      totalLearningTime: 0,
+      activeLearningDays: 0,
+      completedCourses: 0,
+      completedAssessments: 0,
+      attendedWebinars: 0,
+      coachingSessions: 0,
+      skillsAcquired: [],
+      skillsInProgress: [],
+      competencyScores: [],
+      averageSessionDuration: 0,
+      completionRate: 0,
+      loginStreak: 0,
+      maxLoginStreak: 0,
+      lastActiveDate: new Date(),
+      adaptationsMade: 0,
+      learningVelocity: 0,
+    }).returning();
+    return created;
+  }
+
+  // ===============================
+  // Onboarding Progress Methods
+  // ===============================
+
+  async getOnboardingProgress(userId: number): Promise<OnboardingProgress | undefined> {
+    const [progress] = await db
+      .select()
+      .from(onboardingProgress)
+      .where(eq(onboardingProgress.userId, userId));
+    return progress;
+  }
+
+  async updateOnboardingProgress(userId: number, data: Partial<OnboardingProgressInsert>): Promise<OnboardingProgress> {
+    const [updated] = await db
+      .update(onboardingProgress)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(onboardingProgress.userId, userId))
+      .returning();
+    return updated;
+  }
+
+  async completeOnboardingStep(userId: number, stepNumber: number, stepData?: any): Promise<OnboardingProgress> {
+    const existing = await this.getOnboardingProgress(userId);
+    if (!existing) {
+      throw new Error('Onboarding progress not found');
+    }
+
+    const currentStepProgress = existing.stepProgress as any[] || [];
+    const updatedStepProgress = currentStepProgress.map(step => 
+      step.stepNumber === stepNumber 
+        ? { ...step, isCompleted: true, completedAt: new Date().toISOString(), data: stepData }
+        : step
+    );
+
+    const allStepsCompleted = updatedStepProgress.every(step => step.isCompleted);
+    const nextStep = allStepsCompleted ? existing.totalSteps : stepNumber + 1;
+
+    const [updated] = await db
+      .update(onboardingProgress)
+      .set({
+        currentStep: nextStep,
+        stepProgress: updatedStepProgress,
+        isCompleted: allStepsCompleted,
+        completedAt: allStepsCompleted ? new Date() : undefined,
+        updatedAt: new Date(),
+      })
+      .where(eq(onboardingProgress.userId, userId))
+      .returning();
+    return updated;
+  }
+
+  async initializeOnboardingProgress(userId: number, flowType: string = 'learner'): Promise<OnboardingProgress> {
+    const existing = await this.getOnboardingProgress(userId);
+    if (existing) {
+      return existing;
+    }
+
+    const defaultSteps = [
+      { stepNumber: 1, stepName: 'Welcome & Profile Setup', isCompleted: false },
+      { stepNumber: 2, stepName: 'Learning Preferences', isCompleted: false },
+      { stepNumber: 3, stepName: 'Career Goals', isCompleted: false },
+      { stepNumber: 4, stepName: 'Skill Assessment', isCompleted: false },
+      { stepNumber: 5, stepName: 'Personalized Learning Path', isCompleted: false },
+    ];
+
+    const [created] = await db.insert(onboardingProgress).values({
+      userId,
+      currentStep: 1,
+      totalSteps: 5,
+      stepProgress: defaultSteps,
+      flowType,
+      isCustomFlow: false,
+      isCompleted: false,
+      skippedSteps: [],
+      needsAssistance: false,
+    }).returning();
+    return created;
   }
 }
 

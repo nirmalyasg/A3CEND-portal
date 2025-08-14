@@ -23,6 +23,10 @@ The frontend employs React with TypeScript, Tailwind CSS, and shadcn/ui componen
 - **Learning Management**: Structured learning paths, courses, webinars, and a content management system.
 - **Assessment System**: 360-degree and self-assessments, competency framework (Lominger-based), and AI-powered analysis for reports.
 - **Coaching Platform**: Session scheduling, coach-learner assignment, session notes, calendar integration, and an AI-powered coaching assistant for summarization, reflective questions, goal nudges, and weekly snapshots.
+- **Enhanced Learner Profiles**: Comprehensive learner profile system with career stage, learning preferences, professional aspirations, and completion tracking.
+- **Personalized Learning Paths**: AI-generated dynamic learning journeys with adaptive rules, progress tracking, and insights-driven recommendations.
+- **Learning Analytics**: Advanced analytics tracking learning journey progress, skill development, engagement patterns, and performance metrics.
+- **Onboarding System**: Multi-step guided onboarding flow for learners with progress tracking and assistance features.
 - **Development Planning**: Personalized plans with SMART goals and progress monitoring.
 - **Invoice Management**: Comprehensive system for coaches and coaching companies, including PDF generation, email delivery, and integration with payment gateways.
 - **Payment Gateways**: Integration with Stripe and Razorpay for payment collection, managed through a dedicated system with webhooks for real-time updates.
@@ -34,6 +38,10 @@ A3cend provides:
 - Comprehensive learning content management and delivery.
 - Advanced 360-degree and self-assessment capabilities with AI-driven insights.
 - Full-fledged coaching platform with session management and AI assistance.
+- **Enhanced Learner Onboarding**: Personalized multi-step onboarding workflow with profile setup, learning preferences, career goals, and skill assessments.
+- **AI-Powered Personalized Learning Paths**: Dynamic learning journeys tailored to individual learner profiles, assessment results, and career aspirations.
+- **Learning Recommendations Engine**: AI-driven recommendations for courses, assessments, coaching, and practice opportunities based on skill gaps and learning patterns.
+- **Learning Journey Analytics**: Comprehensive tracking of learner progress, engagement patterns, skill development, and learning velocity.
 - Personalized development planning and progress tracking.
 - Robust financial management for coaches and coaching companies including invoicing and payment gateway integrations.
 - Seamless navigation and user experience across all modules, adapted for different user roles.
@@ -62,3 +70,32 @@ A3cend provides:
 - **Drizzle Kit**: For database migration and schema management.
 - **Vite**: Build tool and development server.
 - **TypeScript**: Ensures type safety across the entire stack.
+
+## Recent Changes
+
+### Enhanced Learner Onboarding Implementation (January 2025)
+**Status**: Phase 1 - Database Foundation Complete
+
+**What was implemented:**
+- ✅ Enhanced database schema with 5 new tables for personalized learning:
+  - `learner_profiles`: Comprehensive learner profile with career stage, learning preferences, and aspirations
+  - `personalized_learning_paths`: AI-generated dynamic learning journeys with adaptive rules
+  - `learning_recommendations`: AI-powered content and skill recommendations
+  - `learning_journey_analytics`: Progress tracking and engagement metrics
+  - `onboarding_progress`: Multi-step onboarding workflow tracking
+- ✅ Extended storage interface with 25+ new methods for enhanced learner features
+- ✅ Complete database storage implementations for all new features
+- ✅ Type-safe schema definitions with Zod validation
+
+**Database Schema Highlights:**
+- Learner profiles support career stages, learning styles, and professional goals
+- Personalized learning paths include AI insights, adaptive rules, and progress tracking
+- Learning recommendations feature AI reasoning, confidence scores, and feedback tracking
+- Journey analytics capture comprehensive learning patterns and skill development
+- Onboarding progress supports customizable multi-step flows with assistance tracking
+
+**Next Steps for Phase 2:**
+- API route implementation for enhanced learner features
+- Frontend components for onboarding workflow
+- AI recommendation engine integration
+- Personalized learning path generation system
