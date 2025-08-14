@@ -98,6 +98,13 @@ export default function PersonalizedLearningPathDetails() {
   const { data: pathResponse, isLoading, error } = useQuery<{ success: boolean; data: PersonalizedLearningPath }>({
     queryKey: ["/api/personalized-learning-paths", pathId],
     enabled: !!pathId,
+    retry: 3,
+    onError: (err) => {
+      console.error("Error fetching personalized learning path:", err);
+    },
+    onSuccess: (data) => {
+      console.log("Successfully fetched personalized learning path:", data);
+    }
   });
 
   const path = pathResponse?.success ? pathResponse.data : null;
