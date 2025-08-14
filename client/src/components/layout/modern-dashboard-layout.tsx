@@ -253,7 +253,7 @@ const SecondaryNavigation = ({
       const [currentPath, currentQuery] = currentUrl.split("?");
 
       // Check if paths match and query parameters match
-      if (itemPath === currentPath || itemPath === location.pathname) {
+      if (itemPath === currentPath || itemPath === (location.pathname || "/")) {
         const itemParams = new URLSearchParams(itemQuery);
         const currentParams = new URLSearchParams(currentQuery || "");
 
@@ -269,8 +269,8 @@ const SecondaryNavigation = ({
 
     // Fall back to pathname checking for route-based navigation
     return (
-      location.pathname === item.to ||
-      (item.to !== "/" && location.pathname.startsWith(item.to))
+      (location.pathname || "/") === item.to ||
+      (item.to !== "/" && (location.pathname || "/").startsWith(item.to))
     );
   };
 
@@ -416,7 +416,7 @@ const MobileNavigation = ({
       const [currentPath, currentQuery] = currentUrl.split("?");
 
       // Check if paths match and query parameters match
-      if (itemPath === currentPath || itemPath === location.pathname) {
+      if (itemPath === currentPath || itemPath === (location.pathname || "/")) {
         const itemParams = new URLSearchParams(itemQuery);
         const currentParams = new URLSearchParams(currentQuery || "");
 
@@ -432,8 +432,8 @@ const MobileNavigation = ({
 
     // Fall back to pathname checking for route-based navigation
     return (
-      location.pathname === item.to ||
-      (item.to !== "/" && location.pathname.startsWith(item.to))
+      (location.pathname || "/") === item.to ||
+      (item.to !== "/" && (location.pathname || "/").startsWith(item.to))
     );
   };
 
