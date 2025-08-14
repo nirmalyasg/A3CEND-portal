@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useLocation } from "wouter";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import {
@@ -137,7 +137,7 @@ export default function UserProfilePage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
 
   const { data: documents, isLoading: isLoadingDocuments } = useQuery<
     Document[]
@@ -281,7 +281,7 @@ export default function UserProfilePage() {
                           <Button
                             variant="default"
                             className="flex items-center"
-                            onClick={() => setLocation("/assessment-analysis")}
+                            onClick={() => navigate("/assessment-analysis")}
                           >
                             <ArrowRight className="h-4 w-4 mr-2" />
                             Go to Assessment Analysis
@@ -335,7 +335,7 @@ export default function UserProfilePage() {
                               variant="outline"
                               size="sm"
                               className="flex items-center"
-                              onClick={() => setLocation("/assessment-analysis")}
+                              onClick={() => navigate("/assessment-analysis")}
                             >
                               <ExternalLink className="h-3.5 w-3.5 mr-1.5 text-primary/70" />
                               View Full Analysis
@@ -362,7 +362,7 @@ export default function UserProfilePage() {
                   <Button
                     variant="outline"
                     className="w-full justify-start text-left font-normal"
-                    onClick={() => setLocation("/assessment-analysis")}
+                    onClick={() => navigate("/assessment-analysis")}
                   >
                     <BarChart3 className="h-4 w-4 mr-2 text-primary/70" />
                     View Assessment Analysis
@@ -371,7 +371,7 @@ export default function UserProfilePage() {
                   <Button
                     variant="outline"
                     className="w-full justify-start text-left font-normal"
-                    onClick={() => setLocation("/skills-objectives")}
+                    onClick={() => navigate("/skills-objectives")}
                   >
                     <Target className="h-4 w-4 mr-2 text-primary/70" />
                     Set New Goals
@@ -380,7 +380,7 @@ export default function UserProfilePage() {
                   <Button
                     variant="outline"
                     className="w-full justify-start text-left font-normal"
-                    onClick={() => setLocation("/learning-paths")}
+                    onClick={() => navigate("/learning-paths")}
                   >
                     <GraduationCap className="h-4 w-4 mr-2 text-primary/70" />
                     Explore Learning Paths
@@ -446,7 +446,7 @@ export const UserProfileCard = ({
   }, []);
 
   // Get navigation function from react-router
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const location = useLocation();
 
   // Get the profile ID from the URL if provided, otherwise use the logged-in user's ID

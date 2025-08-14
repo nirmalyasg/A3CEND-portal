@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { ExternalLink, FileText } from "lucide-react";
-import { useLocation } from "wouter";
+import { useNavigate } from "react-router-dom";
 
 interface AssessmentButtonProps {
   assignment: {
@@ -17,7 +17,7 @@ interface AssessmentButtonProps {
 }
 
 export default function AssessmentButton({ assignment }: AssessmentButtonProps) {
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   
   // Retrieve assessment details directly if available
   const assessmentId = assignment.assessment?.id;
@@ -39,7 +39,7 @@ export default function AssessmentButton({ assignment }: AssessmentButtonProps) 
   const handleExternalClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     console.log("Navigating to external assessment:", assignment.id);
-    setLocation(`/assessment-assignments/${assignment.id}`);
+    navigate(`/assessment-assignments/${assignment.id}`);
   };
   
   const isCompleted = assignment.status === "completed";
@@ -47,7 +47,7 @@ export default function AssessmentButton({ assignment }: AssessmentButtonProps) 
   // For non-external assessments, we still use the original handleClick logic
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
-    setLocation(`/assessment-assignments/${assignment.id}`);
+    navigate(`/assessment-assignments/${assignment.id}`);
   };
   
   return (

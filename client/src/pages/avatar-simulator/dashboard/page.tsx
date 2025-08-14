@@ -18,7 +18,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Progress } from "@/components/ui/progress";
-import { Link } from "wouter";
+import { Link } from "react-router-dom";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { useQuery } from "@tanstack/react-query";
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "wouter";
+import { useNavigate, Link,useSearchParams,useLocation } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,11 +30,10 @@ import {
 } from "lucide-react";
 
 export default function AuthPage() {
-  const [location, setLocation] = useLocation();
-  
-  // Extract query params manually from location
-  const urlParams = new URLSearchParams(location.split('?')[1] || '');
-  const redirectTo = urlParams.get("redirect");
+  const location = useLocation();
+const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirectTo = searchParams.get("redirect");
   const { user, loginMutation, registerMutation } = useAuth();
   const [loginError, setLoginError] = useState<string | null>(null);
   const [registerError, setRegisterError] = useState<string | null>(null);
@@ -68,33 +67,33 @@ export default function AuthPage() {
     // Check for login success
     if (user) {
       if(redirectTo && user.userType==='learner'){
-        setLocation(redirectTo);
+        navigate(redirectTo);
         return
       }
       // Check if there's a redirect path stored from login
-      const redirectPath = sessionStorage.getItem("loginRedirectPath");
+      const redirectPath = location?.state?.from?.pathname ||sessionStorage.getItem("loginRedirectPath");
       if (redirectPath) {
         // Clear the stored path
         sessionStorage.removeItem("loginRedirectPath");
         // Navigate to the stored path
-        setLocation(redirectPath);
+        navigate(redirectPath);
       } else {
         // Redirect to appropriate dashboard based on user type
         switch (user.userType) {
           case 'learner':
-            setLocation("/dashboard");
+            navigate("/dashboard");
             break;
           case 'coach':
-            setLocation("/coach-dashboard");
+            navigate("/coach-dashboard");
             break;
           case 'admin':
-            setLocation("/admin");
+            navigate("/admin");
             break;
           case 'coaching_company':
-            setLocation("/coaching-company/dashboard");
+            navigate("/coaching-company/dashboard");
             break;
           default:
-            setLocation("/dashboard");
+            navigate("/dashboard");
         }
       }
     }
@@ -106,7 +105,7 @@ export default function AuthPage() {
       sessionStorage.removeItem("logoutSuccess");
       sessionStorage.removeItem("logoutError");
     }
-  }, [user, setLocation]);
+  }, [user, navigate]);
 
   const handleLogin = async (data: { username: string; password: string }) => {
     setLoginError(null); // Clear previous errors

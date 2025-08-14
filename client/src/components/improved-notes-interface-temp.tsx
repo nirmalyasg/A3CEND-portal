@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { format } from "date-fns";
-import { Link } from "wouter";
+import { useNavigate, Link } from "react-router-dom";
 import {
   Calendar,
   Clock,
@@ -99,7 +99,7 @@ interface ImprovedNotesInterfaceProps {
 export default function ImprovedNotesInterface({ userType, showOnlyNotes, showOnlyActions }: ImprovedNotesInterfaceProps) {
   const { user } = useAuth();
   const { toast } = useToast();
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   
   const [searchTerm, setSearchTerm] = useState("");

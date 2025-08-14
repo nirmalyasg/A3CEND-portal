@@ -18,7 +18,7 @@ import {
   WebinarEnrollmentWithType
 } from "@shared/schema";
 import { Progress } from "@/components/ui/progress";
-import { Link } from "wouter";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";

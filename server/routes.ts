@@ -76,7 +76,6 @@ import coachRecommendationsRouter from "./routes/coach-recommendations"; // Coac
 // Enhanced learner functionality integrated into existing routes
 import { personalizedLearningRouter } from "./routes/personalized-learning"; // AI-powered personalized learning recommendations
 import userPreferencesRouter from "./routes/user-preferences"; // User preferences management
-import learningComponentsRouter from "./routes/learning-components"; // Learning components API
 import dashboardApiRouter from "./routes/dashboard-api"; // Dashboard API routes for learner onboarding
 import adminDashboardMetricsRouter from "./routes/admin-dashboard-metrics"; // Admin dashboard metrics API
 import testFocusAreasRouter from "./routes/test-focus-areas"; // Test focus areas router
@@ -929,9 +928,6 @@ export function registerRoutes(app: Express): Server {
 
   // Register user preferences routes
   app.use("/api/users", userPreferencesRouter);
-  
-  // Register learning components routes
-  app.use("/api/learning-components", learningComponentsRouter);
   
   // Register coach-learner assignment routes
   app.use("/api/coach-learner-assignments", coachLearnerAssignmentsRouter);

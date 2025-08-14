@@ -11,7 +11,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { format } from "date-fns";
-import { Link } from "wouter";
+import { useNavigate, Link } from "react-router-dom";
 import {
   Calendar,
   Clock,
@@ -119,7 +119,7 @@ export default function CoachModernNotesAndActions({ showOnlyNotes, showOnlyActi
 function CoachModernNotesAndActionsOld() {
   const { user } = useAuth();
   const { toast } = useToast();
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   
   const [searchTerm, setSearchTerm] = useState("");

@@ -58,7 +58,7 @@ import {
   Link as LinkIcon,
   ExternalLink,
 } from "lucide-react";
-import { useLocation } from "wouter";
+import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { Switch } from "@/components/ui/switch";
@@ -143,7 +143,7 @@ export default function AssessmentsPage() {
 }
 
 export function AssessmentsList({ coachId }: { coachId?: number }) {
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const isAllowed = user?.isAdmin || user?.userType === "coach";
   const { toast } = useToast();

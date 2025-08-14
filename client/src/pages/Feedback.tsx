@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { useLocation } from "wouter";
+import { useLocation } from "react-router-dom";
 import { useMutation,useQuery } from "@tanstack/react-query";
 import { InsertSessionFeedback } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";

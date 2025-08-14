@@ -7,7 +7,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ExternalLink, AlertCircle, Loader2, CheckCircle, Upload } from "lucide-react";
-import { useLocation } from "wouter";
+import { useNavigate } from "react-router-dom";
 import PaginatedSelfAssessmentForm from "./PaginatedSelfAssessmentForm";
 
 interface AssessmentTypeHandlerProps {
@@ -56,7 +56,7 @@ export default function AssessmentTypeHandler({ assessmentId, assignmentId, stat
   const { toast } = useToast();
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [isMarkingComplete, setIsMarkingComplete] = useState(false);
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   
   // Fetch assessment data
   const { data: assessmentResponse, isLoading, error } = useQuery<ApiResponse<AssessmentData>>({
@@ -133,7 +133,7 @@ export default function AssessmentTypeHandler({ assessmentId, assignmentId, stat
     
     try {
       // Use our centralized redirect mechanism
-      setLocation(`/external-assessment/${assignmentId}`);
+      navigate(`/external-assessment/${assignmentId}`);
     } catch (error) {
       console.error("Error navigating to external assessment redirect:", error);
       setIsRedirecting(false);
@@ -161,7 +161,7 @@ export default function AssessmentTypeHandler({ assessmentId, assignmentId, stat
 
   // Navigate to assessment analysis page for document upload
   const handleNavigateToUpload = () => {
-    setLocation('/assessment-analysis');
+    navigate('/assessment-analysis');
   };
 
   if (isLoading) {

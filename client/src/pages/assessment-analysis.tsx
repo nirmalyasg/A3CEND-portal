@@ -66,7 +66,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useSearchParams } from "wouter";
+import { useSearchParams } from "react-router-dom";
 
 // Type definitions for assessment items
 type CompetencyItem = {

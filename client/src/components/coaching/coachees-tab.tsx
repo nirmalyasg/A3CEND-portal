@@ -13,9 +13,9 @@ import {
   Navigate,
   Link,
   useLocation,
-  useLocation,
+  useNavigate,
   useSearchParams,
-} from "wouter";
+} from "react-router-dom";
 import { createCoachNavSections } from "@/pages/coach-dashboard-updated";
 import { AssessmentsAssignedToCoachees } from "@/pages/admin-assessment-assignments.tsx";
 import { AssessmentReportLibrary } from "@/pages/assessment-analysis.tsx";

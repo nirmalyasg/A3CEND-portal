@@ -1,5 +1,5 @@
 import React from "react";
-import { useParams } from "wouter";
+import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import {
@@ -84,7 +84,7 @@ interface AssessmentReport {
 const AssessmentReportPage: React.FC = () => {
   let { reportId } = useParams<{ reportId: string }>();
   reportId = parseInt(reportId);
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["/api/assessment-reports", reportId],

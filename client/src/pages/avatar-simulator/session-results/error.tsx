@@ -3,10 +3,10 @@
 import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'wouter';
-import { useLocation } from 'wouter';
+import { useNavigate } from 'react-router-dom';
 
 export default function Error() {
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
 
   return (
     <div className="container mx-auto p-8 text-center">

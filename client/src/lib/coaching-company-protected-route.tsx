@@ -1,6 +1,6 @@
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
-import { Redirect } from "wouter";
+import { Navigate, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 
 interface CoachingCompanyProtectedRouteProps {
@@ -29,7 +29,7 @@ export function CoachingCompanyProtectedRoute({ children }: CoachingCompanyProte
 
     // After a maximum number of retries, we'll redirect to the auth page
     if (authRetries > 10) {
-      return <Redirect to="/auth" replace state={{ from: location }}/>;
+      return <Navigate to="/auth" replace state={{ from: location }}/>;
     }
 
     // Increment retry counter and force re-render after a short delay
@@ -53,7 +53,7 @@ export function CoachingCompanyProtectedRoute({ children }: CoachingCompanyProte
 
   // If no user is authenticated, redirect to auth page
   if (!authUser) {
-    return <Redirect to="/auth" replace state={{ from: location }} />;
+    return <Navigate to="/auth" replace state={{ from: location }} />;
   }
 
   // Check if user is a coaching company
@@ -61,13 +61,13 @@ export function CoachingCompanyProtectedRoute({ children }: CoachingCompanyProte
     // Redirect to their appropriate dashboard based on user type
     switch (authUser.userType) {
       case 'learner':
-        return <Redirect to="/dashboard" replace />;
+        return <Navigate to="/dashboard" replace />;
       case 'coach':
-        return <Redirect to="/coach-dashboard" replace />;
+        return <Navigate to="/coach-dashboard" replace />;
       case 'admin':
-        return <Redirect to="/admin" replace />;
+        return <Navigate to="/admin" replace />;
       default:
-        return <Redirect to="/dashboard" replace />;
+        return <Navigate to="/dashboard" replace />;
     }
   }
 

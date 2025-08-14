@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
-import { Link } from 'wouter';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -1266,7 +1266,7 @@ export default function CoachDashboard() {
     const [editedDueDate, setEditedDueDate] = useState<Date | undefined>(undefined);
     const { toast } = useToast();
     const queryClient = useQueryClient();
-    const [, setLocation] = useLocation();
+    const navigate = useNavigate();
     const isCoach = user?.userType === 'coach' || user?.isAdmin;
     
     // Helper function to determine if a date is within 7 days
@@ -1552,7 +1552,7 @@ export default function CoachDashboard() {
                               className="border-l-4 border-l-blue-500 cursor-pointer hover:bg-gray-50 transition-colors"
                               onClick={() => {
                                 // Update to use coach-dashboard with tab parameter for consistent layout
-                                setLocation(`/coaching/actions/${action.id}`);
+                                navigate(`/coaching/actions/${action.id}`);
                               }}
                             >
                               <CardHeader className="pb-2">
@@ -1623,7 +1623,7 @@ export default function CoachDashboard() {
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         // Navigate to action-details page with edit mode
-                                        setLocation(`/coaching/actions/${action.id}?edit=true`);
+                                        navigate(`/coaching/actions/${action.id}?edit=true`);
                                       }}
                                     >
                                       <PencilIcon className="h-4 w-4 mr-1" />
@@ -1649,7 +1649,7 @@ export default function CoachDashboard() {
                               className="border-l-4 border-l-green-500 cursor-pointer hover:bg-gray-50 transition-colors"
                               onClick={() => {
                                 // Update to use coach-dashboard with tab parameter for consistent layout
-                                setLocation(`/coaching/actions/${action.id}`);
+                                navigate(`/coaching/actions/${action.id}`);
                               }}
                             >
                               <CardHeader className="pb-2">
@@ -1712,7 +1712,7 @@ export default function CoachDashboard() {
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         // Navigate to action-details page with edit mode
-                                        setLocation(`/coaching/actions/${action.id}?edit=true`);
+                                        navigate(`/coaching/actions/${action.id}?edit=true`);
                                       }}
                                     >
                                       <PencilIcon className="h-4 w-4 mr-1" />

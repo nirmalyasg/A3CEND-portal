@@ -9,7 +9,7 @@ import StreamingAvatar, {
 } from "@heygen/streaming-avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
-import { useSearchParams } from "wouter";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
 import { Input } from "@/components/ui/input";
@@ -81,7 +81,7 @@ export default function InteractiveAvatar({
   const transcriptRef = useRef<TranscriptLine[]>([]);
   const [transcriptUrl, setTranscriptUrl] = useState<string | null>(null);
 
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   // Sentence collection buffers
   const [currentAvatarSentence, setCurrentAvatarSentence] =
     useState<string>("");
@@ -413,7 +413,7 @@ export default function InteractiveAvatar({
           localStorage.setItem("last_transcript_id", transcriptId);
 
           // Use router for navigation
-          setLocation(`/avatar/session-results?id=${transcriptId}`);
+          navigate(`/avatar/session-results?id=${transcriptId}`);
           // Clear state
           setStream(undefined);
         } else {

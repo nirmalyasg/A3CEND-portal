@@ -7,7 +7,7 @@ import {
 import { User } from "@shared/schema";
 import { getQueryFn, queryClient } from "../lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { useLocation } from "wouter";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 type LoginData = {
   username: string;
@@ -42,11 +42,10 @@ export const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
-  const [location, setLocation] = useLocation();
-  
-  // Extract query params manually from location
-  const urlParams = new URLSearchParams(location.split('?')[1] || '');
-  const redirectTo = urlParams.get("redirect");
+  const [searchParams] = useSearchParams();
+  const redirectTo = searchParams.get("redirect");
+
+  const navigate = useNavigate();
   const {
     data: user,
     error,
@@ -178,8 +177,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // } catch (e) {
       //   console.log(e);
       // }
-      // Use wouter for navigation within the SPA
-      setLocation(redirectPath);
+      // Use React Router for navigation within the SPA
+      navigate(redirectPath);
     },
     onError: (error: Error) => {
       toast({
@@ -196,7 +195,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         console.log("Attempting to logout...");
         // Navigate to auth page first, then perform the server logout
         // This prevents the dashboard flicker issue
-        setLocation("/auth");
+        navigate("/auth");
 
         const response = await fetch("/api/logout", {
           method: "POST",

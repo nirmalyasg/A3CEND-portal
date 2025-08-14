@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useLocation } from "wouter";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -120,7 +120,7 @@ function calculateOverallProgress(assessments: Assessment[] = [], learningPaths:
 }
 
 export function LearnerWelcomeDashboard() {
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState("overview");
   
@@ -200,25 +200,25 @@ export function LearnerWelcomeDashboard() {
                 icon={User} 
                 label="My Profile"
                 description="View and update your profile"
-                onClick={() => setLocation("/user-profile")}
+                onClick={() => navigate("/user-profile")}
               />
               <QuickAccessItem 
                 icon={Target} 
                 label="Development Plan"
                 description="Set your professional goals"
-                onClick={() => setLocation("/development-plan")}
+                onClick={() => navigate("/development-plan")}
               />
               <QuickAccessItem 
                 icon={ClipboardCheck} 
                 label="Assessments"
                 description="Discover your strengths"
-                onClick={() => setLocation("/assessments")}
+                onClick={() => navigate("/assessments")}
               />
               <QuickAccessItem 
                 icon={Users} 
                 label="Coaching"
                 description="Connect with coaches"
-                onClick={() => setLocation("/coaching")}
+                onClick={() => navigate("/coaching")}
               />
             </div>
           </CardContent>
@@ -388,7 +388,7 @@ export function LearnerWelcomeDashboard() {
                       <Button 
                         variant="link" 
                         className="mt-1"
-                        onClick={() => setLocation("/assessments")}
+                        onClick={() => navigate("/assessments")}
                       >
                         Try again
                       </Button>
@@ -423,7 +423,7 @@ export function LearnerWelcomeDashboard() {
                       <Button 
                         variant="link" 
                         className="mt-1"
-                        onClick={() => setLocation("/assessments")}
+                        onClick={() => navigate("/assessments")}
                       >
                         View available assessments
                       </Button>
@@ -435,7 +435,7 @@ export function LearnerWelcomeDashboard() {
                 <Button 
                   variant="outline" 
                   className="w-full hover:bg-[#ff97a6]/10 hover:text-[#fa6793] hover:border-[#fa6793]" 
-                  onClick={() => setLocation("/assessments")}
+                  onClick={() => navigate("/assessments")}
                 >
                   View All Assessments
                 </Button>
@@ -473,7 +473,7 @@ export function LearnerWelcomeDashboard() {
                       <Button 
                         variant="link" 
                         className="mt-1"
-                        onClick={() => setLocation("/learning-paths")}
+                        onClick={() => navigate("/learning-paths")}
                       >
                         Try again
                       </Button>
@@ -499,7 +499,7 @@ export function LearnerWelcomeDashboard() {
                       <Button 
                         variant="link" 
                         className="mt-1"
-                        onClick={() => setLocation("/learning-paths")}
+                        onClick={() => navigate("/learning-paths")}
                       >
                         Explore learning paths
                       </Button>
@@ -511,7 +511,7 @@ export function LearnerWelcomeDashboard() {
                 <Button 
                   variant="outline" 
                   className="w-full hover:bg-[#ff97a6]/10 hover:text-[#fa6793] hover:border-[#fa6793]" 
-                  onClick={() => setLocation("/learning-paths")}
+                  onClick={() => navigate("/learning-paths")}
                 >
                   View All Learning Paths
                 </Button>
@@ -550,14 +550,14 @@ export function LearnerWelcomeDashboard() {
                         <Button 
                           variant="link" 
                           size="sm"
-                          onClick={() => setLocation("/coaching")}
+                          onClick={() => navigate("/coaching")}
                         >
                           Find a coach
                         </Button>
                         <Button 
                           variant="link" 
                           size="sm"
-                          onClick={() => setLocation("/webinars")}
+                          onClick={() => navigate("/webinars")}
                         >
                           Browse webinars
                         </Button>
@@ -584,7 +584,7 @@ export function LearnerWelcomeDashboard() {
                                 variant="ghost" 
                                 size="sm" 
                                 className="text-[#fa6793] hover:bg-[#ff97a6]/10"
-                                onClick={() => setLocation(`/coaching/sessions/${session.id}`)}
+                                onClick={() => navigate(`/coaching/sessions/${session.id}`)}
                               >
                                 View
                               </Button>
@@ -611,7 +611,7 @@ export function LearnerWelcomeDashboard() {
                                     variant="ghost" 
                                     size="sm" 
                                     className="text-[#fa6793] hover:bg-[#ff97a6]/10"
-                                    onClick={() => setLocation(`/webinars/${webinar.id}`)}
+                                    onClick={() => navigate(`/webinars/${webinar.id}`)}
                                   >
                                     View
                                   </Button>
@@ -626,7 +626,7 @@ export function LearnerWelcomeDashboard() {
                                   variant="link" 
                                   size="sm"
                                   className="text-[#fa6793] hover:underline"
-                                  onClick={() => setLocation("/coaching")}
+                                  onClick={() => navigate("/coaching")}
                                 >
                                   Find a coach
                                 </Button>
@@ -634,7 +634,7 @@ export function LearnerWelcomeDashboard() {
                                   variant="link" 
                                   size="sm"
                                   className="text-[#fa6793] hover:underline"
-                                  onClick={() => setLocation("/webinars")}
+                                  onClick={() => navigate("/webinars")}
                                 >
                                   Browse webinars
                                 </Button>
@@ -651,14 +651,14 @@ export function LearnerWelcomeDashboard() {
                 <Button 
                   variant="outline" 
                   className="hover:bg-[#ff97a6]/10 hover:text-[#fa6793] hover:border-[#fa6793]" 
-                  onClick={() => setLocation("/coaching/sessions")}
+                  onClick={() => navigate("/coaching/sessions")}
                 >
                   Coaching Sessions
                 </Button>
                 <Button 
                   variant="outline" 
                   className="hover:bg-[#ff97a6]/10 hover:text-[#fa6793] hover:border-[#fa6793]" 
-                  onClick={() => setLocation("/webinars")}
+                  onClick={() => navigate("/webinars")}
                 >
                   Webinars
                 </Button>
@@ -705,14 +705,14 @@ export function LearnerWelcomeDashboard() {
                     <div className="text-center py-8 text-muted-foreground">
                       <AlertCircle className="h-12 w-12 mx-auto mb-3 opacity-40 text-destructive" />
                       <p className="mb-2">Could not load course recommendations</p>
-                      <Button onClick={() => setLocation("/courses")}>
+                      <Button onClick={() => navigate("/courses")}>
                         Browse All Courses
                       </Button>
                     </div>
                   ) : courses && courses.length > 0 ? (
                     // Data available
                     courses.slice(0, 3).map((course, index) => (
-                      <Card key={index} className="cursor-pointer hover:bg-secondary/5" onClick={() => setLocation(`/courses/${course.id}`)}>
+                      <Card key={index} className="cursor-pointer hover:bg-secondary/5" onClick={() => navigate(`/courses/${course.id}`)}>
                         <CardHeader className="p-4">
                           <CardTitle className="text-base">{course.title}</CardTitle>
                           <CardDescription className="line-clamp-2">
@@ -737,7 +737,7 @@ export function LearnerWelcomeDashboard() {
                       <p className="mb-2">Create a development plan to get course recommendations</p>
                       <Button 
                         className="bg-[#fa6793] hover:bg-[#ff97a6] text-white border-none"
-                        onClick={() => setLocation("/development-plan")}
+                        onClick={() => navigate("/development-plan")}
                       >
                         Set Development Goals
                       </Button>
@@ -750,7 +750,7 @@ export function LearnerWelcomeDashboard() {
                   <Button 
                     variant="outline" 
                     className="w-full hover:bg-[#ff97a6]/10 hover:text-[#fa6793] hover:border-[#fa6793]" 
-                    onClick={() => setLocation("/courses")}
+                    onClick={() => navigate("/courses")}
                   >
                     Browse All Content
                   </Button>

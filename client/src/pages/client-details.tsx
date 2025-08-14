@@ -1,5 +1,5 @@
 import React from 'react';
-import { useParams } from 'wouter';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/use-auth';
 import { apiRequest } from '@/lib/queryClient';
@@ -70,7 +70,7 @@ interface EngagementInvoice {
 
 export default function ClientDetailsPage() {
   const { id } = useParams<{ id: string }>();
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const { user } = useAuth();
 
   const { data: client, isLoading: clientLoading, error: clientError } = useQuery<ClientCompany>({
@@ -281,7 +281,7 @@ export default function ClientDetailsPage() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => setLocation(`/engagement-details/${engagement.id}`)}
+                            onClick={() => navigate(`/engagement-details/${engagement.id}`)}
                           >
                             View Details
                           </Button>
@@ -331,7 +331,7 @@ export default function ClientDetailsPage() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => setLocation(`/engagement-details/${engagement.id}`)}
+                            onClick={() => navigate(`/engagement-details/${engagement.id}`)}
                           >
                             View Details
                           </Button>

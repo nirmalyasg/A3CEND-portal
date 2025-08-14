@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
-import { useLocation } from 'wouter';
+import { useNavigate } from 'react-router-dom';
 import {
   Card,
   CardContent,
@@ -69,7 +69,7 @@ interface ClientCompany {
 export default function InvoicesOnly() {
   const { user } = useAuth();
   const { toast } = useToast();
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [editingInvoice, setEditingInvoice] = useState<EngagementInvoice | null>(null);
   const [editInvoiceOpen, setEditInvoiceOpen] = useState(false);

@@ -5,7 +5,7 @@ import {
   ArrowRight, Users, Calendar, TrendingUp, BarChart3, Shield, Zap, 
   Play, Star, CheckCircle, Brain, Target, Lightbulb, Globe
 } from "lucide-react";
-import { Link } from "wouter";
+import { Link } from "react-router-dom";
 
 const LandingPage = () => {
   const features = [

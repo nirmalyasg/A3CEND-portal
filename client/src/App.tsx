@@ -1,7 +1,13 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "./lib/queryClient";
 import { Toaster } from "@/components/ui/toaster";
-import { Router, Route, Switch } from "wouter";
+import {
+  BrowserRouter as Router,
+  Routes,
+  Route,
+  Navigate,
+  useParams,
+} from "react-router-dom";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { StrictMode, Suspense } from "react";
 import React from "react";
@@ -17,10 +23,11 @@ const LoadingFallback = () => (
 
 // Helper component to pass route params with proper error handling
 const withRouteParams = (Component: React.ComponentType<any>) => {
-  return (props: any) => {
+  return () => {
+    const params = useParams();
     return (
       <Suspense fallback={<LoadingFallback />}>
-        <Component {...props} />
+        <Component params={params} />
       </Suspense>
     );
   };
@@ -65,7 +72,6 @@ import ActionDetailsPage from "@/pages/coaching/action-details";
 import NotFound from "@/pages/not-found";
 import UserProfile from "@/pages/user-profile";
 import DevelopmentPlanPage from "@/pages/development-plan-page";
-import LearningJourneyPage from "@/pages/learning-journey";
 import EmployeeManagementPage from "@/pages/employee-management";
 import EmployeeCohorts from "@/pages/employee-cohorts";
 import EmployeeCohortDetails from "@/pages/employee-cohort-details";
@@ -150,98 +156,91 @@ import ContactPage from "@/pages/public/contact-page";
 // Component to handle default route redirects based on auth status
 function DefaultRedirect() {
   const { user, isLoading } = useAuth();
-  const [, setLocation] = useLocation();
 
-  React.useEffect(() => {
-    if (isLoading) return;
-    
-    if (!user) {
-      setLocation("/public");
-      return;
-    }
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin text-border" />
+      </div>
+    );
+  }
 
-    // Redirect authenticated users to their appropriate dashboard
-    switch (user.userType) {
-      case 'learner':
-        setLocation("/dashboard");
-        break;
-      case 'coach':
-        setLocation("/coach-dashboard");
-        break;
-      case 'admin':
-        setLocation("/admin");
-        break;
-      case 'coaching_company':
-        setLocation("/coaching-company/dashboard");
-        break;
-      default:
-        setLocation("/dashboard");
-        break;
-    }
-  }, [user, isLoading, setLocation]);
+  if (!user) {
+    return <Navigate to="/public" replace />;
+  }
 
-  return (
-    <div className="flex items-center justify-center min-h-screen">
-      <Loader2 className="h-8 w-8 animate-spin text-border" />
-    </div>
-  );
+  // Redirect authenticated users to their appropriate dashboard
+  switch (user.userType) {
+    case 'learner':
+      return <Navigate to="/dashboard" replace />;
+    case 'coach':
+      return <Navigate to="/coach-dashboard" replace />;
+    case 'admin':
+      return <Navigate to="/admin" replace />;
+    case 'coaching_company':
+      return <Navigate to="/coaching-company/dashboard" replace />;
+    default:
+      return <Navigate to="/dashboard" replace />;
+  }
 }
 
 function AppRoutes() {
   // Removed debug log
 
   return (
-    <Switch>
+    <Routes>
       {/* Public Routes */}
-      <Route path="/public" component={LandingPage} />
-      <Route path="/public/features" component={FeaturesPage} />
-      <Route path="/public/pricing" component={PricingPage} />
-      <Route path="/public/about" component={AboutPage} />
-      <Route path="/public/contact" component={ContactPage} />
+      <Route path="/public" element={<LandingPage />} />
+      <Route path="/public/features" element={<FeaturesPage />} />
+      <Route path="/public/pricing" element={<PricingPage />} />
+      <Route path="/public/about" element={<AboutPage />} />
+      <Route path="/public/contact" element={<ContactPage />} />
       
       {/* Auth Routes */}
-      <Route path="/auth" component={AuthPage} />
-      <Route path="/forgot-password" component={ForgotPasswordPage} />
-      <Route path="/reset-password" component={ResetPasswordPage} />
+      <Route path="/auth" element={<AuthPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       
       {/* Enhanced learner features integrated into existing routes */}
       
       {/* Default route - redirect based on auth status */}
-      <Route path="/" component={DefaultRedirect} />
+      <Route path="/" element={<DefaultRedirect />} />
       
       {/* Dashboard route for authenticated users */}
       <Route
         path="/dashboard"
-        component={() => (
+        element={
           <ProtectedRoute>
             <LearnerHomePage />
           </ProtectedRoute>
-        )}
+        }
       />
-      
-      {/* Learning Journey Route */}
+      {/* Add dashboard route that maps to the learner home page */}
       <Route
-        path="/learning-journey"
-        component={() => (
+        path="/dashboard"
+        element={
           <ProtectedRoute>
-            <LearningJourneyPage />
+            <LearnerHomePage />
           </ProtectedRoute>
-        )}
+        }
       />
-
       <Route
         path="/learner/invite/:inviteId"
-        component={LearnerInvitedPage}
+        element={
+          <>
+            <LearnerInvitedPage />
+          </>
+        }
       />
       {/* Coaching Company Routes */}
-      <Route path="/coaching-company/register" component={CoachingCompanyRegister} />
+      <Route path="/coaching-company/register" element={<CoachingCompanyRegister />} />
       <Route
         path="/coaching-company/dashboard"
-        component={() => (
+        element={
           <CoachingCompanyProtectedRoute>
             <CoachingCompanyDashboard />
           </CoachingCompanyProtectedRoute>
-        )}
+        }
       />
       <Route
         path="/coaching-company/dashboard/invoices"
@@ -585,14 +584,6 @@ function AppRoutes() {
         path="/profile/:id"
         element={
           <ProtectedRoute>{withRouteParams(UserProfile)()}</ProtectedRoute>
-        }
-      />
-      <Route
-        path="/learning-journey"
-        element={
-          <ProtectedRoute>
-            <LearningJourneyPage />
-          </ProtectedRoute>
         }
       />
       <Route
@@ -1201,7 +1192,7 @@ function AppRoutes() {
 
       <Route path="/avatar/tables" element={<TablesPage />} />
       <Route path="*" element={<NotFound />} />
-    </Switch>
+    </Routes>
   );
 }
 

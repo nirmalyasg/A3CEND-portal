@@ -1,7 +1,7 @@
 import { ReactNode, useState, useEffect } from "react";
 import { useAuth } from "../../hooks/use-auth";
 import { isFeatureLive } from "@/lib/utils";
-import { Link } from "wouter";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import Logo from "@/components/ui/logo";
 import {
   Home,
@@ -111,11 +111,11 @@ const PrimaryNavigation = ({
   onToggleCollapse: () => void;
 }) => {
   const { user, logout } = useAuth();
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
 
   const handleLogout = () => {
     logout();
-    setLocation("/auth");
+    navigate("/auth");
   };
 
   return (
@@ -158,16 +158,16 @@ const PrimaryNavigation = ({
               onClick={() => {
                 console.log("Primary sidebar clicked, section:", section.id);
                 onSectionChange(section.id);
-                // Only auto-navigate for coaching company sections, not for regular learner navigation
-                if (user?.userType === "coaching_company" && section.items?.[0]?.to) {
-                  console.log("Navigating to first item for coaching company:", section.items[0].to);
-                  setLocation(section.items[0].to);
+                // For coaching company dashboard, navigate to the first item automatically
+                if (section.items?.[0]?.to) {
+                  console.log("Navigating to first item:", section.items[0].to);
+                  navigate(section.items[0].to);
                   // Also trigger onClick if available
                   if (section.items[0].onClick) {
                     section.items[0].onClick();
                   }
                 } else if (section.to) {
-                  setLocation(section.to);
+                  navigate(section.to);
                 }
               }}
               className={cn(
@@ -253,7 +253,7 @@ const SecondaryNavigation = ({
       const [currentPath, currentQuery] = currentUrl.split("?");
 
       // Check if paths match and query parameters match
-      if (itemPath === currentPath || itemPath === (location.pathname || "/")) {
+      if (itemPath === currentPath || itemPath === location.pathname) {
         const itemParams = new URLSearchParams(itemQuery);
         const currentParams = new URLSearchParams(currentQuery || "");
 
@@ -269,8 +269,8 @@ const SecondaryNavigation = ({
 
     // Fall back to pathname checking for route-based navigation
     return (
-      (location.pathname || "/") === item.to ||
-      (item.to !== "/" && (location.pathname || "/").startsWith(item.to))
+      location.pathname === item.to ||
+      (item.to !== "/" && location.pathname.startsWith(item.to))
     );
   };
 
@@ -416,7 +416,7 @@ const MobileNavigation = ({
       const [currentPath, currentQuery] = currentUrl.split("?");
 
       // Check if paths match and query parameters match
-      if (itemPath === currentPath || itemPath === (location.pathname || "/")) {
+      if (itemPath === currentPath || itemPath === location.pathname) {
         const itemParams = new URLSearchParams(itemQuery);
         const currentParams = new URLSearchParams(currentQuery || "");
 
@@ -432,8 +432,8 @@ const MobileNavigation = ({
 
     // Fall back to pathname checking for route-based navigation
     return (
-      (location.pathname || "/") === item.to ||
-      (item.to !== "/" && (location.pathname || "/").startsWith(item.to))
+      location.pathname === item.to ||
+      (item.to !== "/" && location.pathname.startsWith(item.to))
     );
   };
 
@@ -803,7 +803,8 @@ export default function ModernDashboardLayout({
   hideTopMenu,
 }: DashboardLayoutProps) {
   const { user, logout } = useAuth();
-  const [location, setLocation] = useLocation();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [isPrimaryCollapsed, setIsPrimaryCollapsed] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
@@ -819,10 +820,9 @@ export default function ModernDashboardLayout({
 
   // Determine active section
   const getActiveSectionFromPath = (pathname: string): string => {
-    // Safety check for pathname
-    if (!pathname || pathname === "/" || pathname === "") return "dashboard";
+    if (pathname === "/" || pathname === "") return "dashboard";
 
-    const searchParams = new URLSearchParams(location.search || "");
+    const searchParams = new URLSearchParams(location.search);
     const tabParam = searchParams.get("tab");
 
     if (tabParam) {
@@ -971,11 +971,11 @@ export default function ModernDashboardLayout({
   };
 
   const [activeSection, setActiveSection] = useState(() => {
-    return initialActiveSection || getActiveSectionFromPath(location.pathname || "/");
+    return initialActiveSection || getActiveSectionFromPath(location.pathname);
   });
   // const [currentSection, setCurrentSection] = useState([]);
   useEffect(() => {
-    const newActiveSection = getActiveSectionFromPath(location.pathname || "/");
+    const newActiveSection = getActiveSectionFromPath(location.pathname);
     console.log({newActiveSection})
     setActiveSection(newActiveSection);
   }, [location, user, navSections]);
@@ -1088,7 +1088,7 @@ export default function ModernDashboardLayout({
                   size="sm"
                   onClick={() => {
                     logout();
-                    setLocation("/auth");
+                    navigate("/auth");
                   }}
                   className="text-gray-600 hover:text-gray-900 hover:bg-gray-100"
                 >

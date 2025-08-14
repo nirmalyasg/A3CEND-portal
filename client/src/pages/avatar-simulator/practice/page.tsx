@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { Link, useSearchParams } from "wouter";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import img from "/images/scenarios/default-scenario.png";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";

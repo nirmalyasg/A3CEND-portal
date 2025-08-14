@@ -1,6 +1,6 @@
 import { ReactNode, useState, useEffect } from "react";
 import { useAuth } from "../../hooks/use-auth";
-import { Link } from "wouter";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import Logo from "../../components/ui/logo";
 import {
   Home,
@@ -277,7 +277,7 @@ export default function DashboardLayout({
   const { user, logout, logoutMutation } = useAuth();
 
   const location = useLocation();
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   
   // Get navigation configuration based on user role
@@ -406,7 +406,7 @@ export default function DashboardLayout({
   const handleLogout = () => {
     logout();
     // Redirect will be handled in the useAuth hook via sessionStorage
-    setLocation('/auth');
+    navigate('/auth');
   };
   
   // Create dashboard items based on user role
@@ -515,7 +515,7 @@ export default function DashboardLayout({
                     firstItem.onClick();
                   } else {
                     // Navigate with the updated query parameter
-                    setLocation(`/?${newSearchParams.toString()}`);
+                    navigate(`/?${newSearchParams.toString()}`);
                   }
                 }}
               />
@@ -546,7 +546,7 @@ export default function DashboardLayout({
                         const targetUrl = hasQuery 
                           ? `${baseUrl}&${newSearchParams.toString()}`
                           : `${baseUrl}?${newSearchParams.toString()}`;
-                        setLocation(targetUrl);
+                        navigate(targetUrl);
                       }
                     }
                   }}

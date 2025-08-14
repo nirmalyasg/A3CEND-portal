@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { useLocation } from "wouter";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -21,7 +21,7 @@ type FormData = z.infer<typeof insertLearningPathSchema>;
 
 export function CreateLearningPath() {
   const { toast } = useToast();
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("basic");
 
   const form = useForm<FormData>({
@@ -122,7 +122,7 @@ export function CreateLearningPath() {
         title: "Success",
         description: "Learning path created successfully"
       });
-      setLocation("/learning-paths");
+      navigate("/learning-paths");
     } catch (error) {
       console.error("Error creating learning path:", error);
       toast({
@@ -265,7 +265,7 @@ export function CreateLearningPath() {
             </Tabs>
 
             <div className="flex justify-end gap-4">
-              <Button type="button" variant="outline" onClick={() => setLocation("/learning-paths")}>
+              <Button type="button" variant="outline" onClick={() => navigate("/learning-paths")}>
                 Cancel
               </Button>
               <Button type="submit">Create Learning Path</Button>

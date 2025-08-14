@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { Link, useSearchParams } from "wouter";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 
 interface Scenario {
@@ -16,7 +16,7 @@ interface Scenario {
 }
 
 export default function PreSessionPage() {
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const scenarioId = searchParams.get("scenarioId");
   const avatarId = searchParams.get("avatarId");

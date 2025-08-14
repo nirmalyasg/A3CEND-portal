@@ -1,4 +1,4 @@
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import { 
   BookOpen, 
@@ -73,11 +73,6 @@ const navItems: NavItemType[] = [
     title: "My Dashboard",
     icon: Home,
     href: "/",
-  },
-  {
-    title: "Learning Journey",
-    icon: BookOpen,
-    href: "/learning-journey",
   },
   {
     title: "My Profile",

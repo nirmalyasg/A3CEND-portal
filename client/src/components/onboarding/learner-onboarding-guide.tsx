@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useLocation } from "wouter";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import {
   Card,
@@ -86,7 +86,7 @@ interface OnboardingStep {
 }
 
 export function LearnerOnboardingGuide() {
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [currentStep, setCurrentStep] = useState<string>("profile");
 
@@ -260,7 +260,7 @@ export function LearnerOnboardingGuide() {
                       <Button 
                         variant={isCompleted ? "outline" : "default"} 
                         size="sm"
-                        onClick={() => setLocation(step.path)}
+                        onClick={() => navigate(step.path)}
                         className="min-w-20"
                       >
                         {isCompleted ? (
@@ -286,7 +286,7 @@ export function LearnerOnboardingGuide() {
                           </span>
                           <Button 
                             size="sm" 
-                            onClick={() => setLocation(step.path)}
+                            onClick={() => navigate(step.path)}
                             className="mt-2"
                           >
                             Continue
@@ -306,7 +306,7 @@ export function LearnerOnboardingGuide() {
         <p className="text-sm text-muted-foreground">
           Your progress is automatically tracked as you use the platform
         </p>
-        <Button variant="ghost" size="sm" onClick={() => setLocation("/user-profile")}>
+        <Button variant="ghost" size="sm" onClick={() => navigate("/user-profile")}>
           View Full Profile
         </Button>
       </CardFooter>

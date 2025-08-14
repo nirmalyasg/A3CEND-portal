@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useRoute } from "wouter";
+import { useRoute, useLocation } from "wouter";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { Coach, CoachCohort } from "@shared/schema";
 import { useQuery, useMutation } from "@tanstack/react-query";

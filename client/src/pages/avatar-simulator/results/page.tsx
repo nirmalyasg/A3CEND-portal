@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { Link } from "wouter";
+import { useNavigate, Link } from "react-router-dom";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
@@ -41,7 +41,7 @@ export const SessionResults = ({ userId }: { userId?: number }) => {
   const [analysis, setAnalysis] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const fetchTranscripts = async () => {
     const res = await fetch(
@@ -93,7 +93,7 @@ export const SessionResults = ({ userId }: { userId?: number }) => {
 
   const handleNewSession = () => {
     localStorage.removeItem("conversation_transcript");
-    setLocation("/avatar/practice");
+    navigate("/avatar/practice");
   };
   return (
     <>

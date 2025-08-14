@@ -80,7 +80,7 @@ import AssignAssessmentForm from "@/components/assessments/AssignAssessmentForm"
 import CSVImportForm from "@/components/assessments/CSVImportForm";
 import LikertScaleQuestionnaire from "@/components/assessments/LikertScaleQuestionnaire";
 import ExternalAssessmentRedirect from "@/components/assessments/ExternalAssessmentRedirect";
-import { useParams, useSearchParams } from "wouter";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -129,7 +129,7 @@ const assessmentFormSchema = z.object({
 type AssessmentFormValues = z.infer<typeof assessmentFormSchema>;
 
 export default function AssessmentDetailsPage() {
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const params = useParams<{ id: string }>();
   const { user } = useAuth();
   const { toast } = useToast();
@@ -146,7 +146,7 @@ export default function AssessmentDetailsPage() {
       items: [
         {
           to: "/coaching-company/dashboard?tab=overview",
-          onClick: () => setLocation("/coaching-company/dashboard?tab=overview"),
+          onClick: () => navigate("/coaching-company/dashboard?tab=overview"),
           label: "Company Overview",
           icon: Home,
           active: false,
@@ -160,21 +160,21 @@ export default function AssessmentDetailsPage() {
       items: [
         {
           to: "/coaching-company/dashboard?tab=coaches",
-          onClick: () => setLocation("/coaching-company/dashboard?tab=coaches"),
+          onClick: () => navigate("/coaching-company/dashboard?tab=coaches"),
           label: "My Coaches",
           icon: Users,
           active: false,
         },
         {
           to: "/coaching-company/dashboard?tab=invitations",
-          onClick: () => setLocation("/coaching-company/dashboard?tab=invitations"),
+          onClick: () => navigate("/coaching-company/dashboard?tab=invitations"),
           label: "Invitations",
           icon: Mail,
           active: false,
         },
         {
           to: "/coaching-company/dashboard?tab=coachees",
-          onClick: () => setLocation("/coaching-company/dashboard?tab=coachees"),
+          onClick: () => navigate("/coaching-company/dashboard?tab=coachees"),
           label: "My Coachees",
           icon: UserPlus,
           active: false,
@@ -188,21 +188,21 @@ export default function AssessmentDetailsPage() {
       items: [
         {
           to: "/coaching-company/dashboard?tab=engagements",
-          onClick: () => setLocation("/coaching-company/dashboard?tab=engagements"),
+          onClick: () => navigate("/coaching-company/dashboard?tab=engagements"),
           label: "Engagements",
           icon: Briefcase,
           active: false,
         },
         {
           to: "/coaching-company/dashboard?tab=clients",
-          onClick: () => setLocation("/coaching-company/dashboard?tab=clients"),
+          onClick: () => navigate("/coaching-company/dashboard?tab=clients"),
           label: "Clients",
           icon: Users,
           active: false,
         },
         {
           to: "/coaching-company/dashboard?tab=invoices",
-          onClick: () => setLocation("/coaching-company/dashboard?tab=invoices"),
+          onClick: () => navigate("/coaching-company/dashboard?tab=invoices"),
           label: "Invoices",
           icon: Settings,
           active: false,
@@ -234,21 +234,21 @@ export default function AssessmentDetailsPage() {
       items: [
         {
           to: "/coaching-company/dashboard?tab=learning-paths",
-          onClick: () => setLocation("/coaching-company/dashboard?tab=learning-paths"),
+          onClick: () => navigate("/coaching-company/dashboard?tab=learning-paths"),
           label: "Learning Paths",
           icon: BookOpen,
           active: false,
         },
         {
           to: "/coaching-company/dashboard?tab=content",
-          onClick: () => setLocation("/coaching-company/dashboard?tab=content"),
+          onClick: () => navigate("/coaching-company/dashboard?tab=content"),
           label: "Content Library",
           icon: BookOpen,
           active: false,
         },
         {
           to: "/coaching-company/dashboard?tab=assessments",
-          onClick: () => setLocation("/coaching-company/dashboard?tab=assessments"),
+          onClick: () => navigate("/coaching-company/dashboard?tab=assessments"),
           label: "Assessments",
           icon: ClipboardList,
           active: true,
@@ -258,7 +258,7 @@ export default function AssessmentDetailsPage() {
   ];
 
   const handleTabChange = (tab: string) => {
-    setLocation(`/coach-dashboard?tab=${tab}`);
+    navigate(`/coach-dashboard?tab=${tab}`);
   };
 
   const navSections =
@@ -565,7 +565,7 @@ export default function AssessmentDetailsPage() {
       // After status is updated, use the centralized external assessment redirect
       if (assessment?.type === "external") {
         // Use our centralized redirection mechanism
-        setLocation(`/external-assessment/${assignmentId}`);
+        navigate(`/external-assessment/${assignmentId}`);
       }
     },
     onError: (error: Error) => {
@@ -599,7 +599,7 @@ export default function AssessmentDetailsPage() {
         <div className="p-6">
           <Button
             variant="ghost"
-            onClick={() => setLocation("/assessments?tab=assessments")}
+            onClick={() => navigate("/assessments?tab=assessments")}
             className="mb-4"
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
@@ -620,7 +620,7 @@ export default function AssessmentDetailsPage() {
       console.log(
         "Redirecting to external assessment via central redirect component",
       );
-      setLocation(`/external-assessment/${assignmentId}`);
+      navigate(`/external-assessment/${assignmentId}`);
     }, [assignmentId, navigate]);
 
     return (
@@ -658,7 +658,7 @@ export default function AssessmentDetailsPage() {
           <Button
             variant="ghost"
             onClick={() => {
-              // setLocation("/assessments?tab=assessments")
+              // navigate("/assessments?tab=assessments")
               navigate(-1);
             }}
           >
@@ -1025,7 +1025,7 @@ export default function AssessmentDetailsPage() {
                           variant="outline"
                           size="sm"
                           onClick={() =>
-                            setLocation(`/assessment-assignments/${assessment.id}`)
+                            navigate(`/assessment-assignments/${assessment.id}`)
                           }
                         >
                           <UserPlus className="mr-2 h-4 w-4" />
@@ -1262,7 +1262,7 @@ export default function AssessmentDetailsPage() {
                           response.data.length > 0
                         ) {
                           const assignment = response.data[0]; // Use the first available assignment
-                          setLocation(`/external-assessment/${assignment.id}`);
+                          navigate(`/external-assessment/${assignment.id}`);
                         } else {
                           // Fallback if no assignment exists
                           toast({
@@ -1371,7 +1371,7 @@ export default function AssessmentDetailsPage() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => setLocation(`/learning-paths/${path.id}`)}
+                        onClick={() => navigate(`/learning-paths/${path.id}`)}
                       >
                         View
                       </Button>
@@ -1427,7 +1427,7 @@ export default function AssessmentDetailsPage() {
                       <Button
                         variant="outline"
                         onClick={() =>
-                          setLocation(`/assessment-assignments/${assessment.id}`)
+                          navigate(`/assessment-assignments/${assessment.id}`)
                         }
                       >
                         <UserPlus className="mr-2 h-4 w-4" />

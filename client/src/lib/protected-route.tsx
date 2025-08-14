@@ -3,9 +3,8 @@
 
   import { useAuth } from "@/hooks/use-auth";
   import { Loader2 } from "lucide-react";
-  import { useLocation } from "wouter";
+  import { Navigate, useLocation } from "react-router-dom";
   import { useEffect, useState } from "react";
-  import React from "react";
 
   interface ProtectedRouteProps {
     children: React.ReactNode;
@@ -14,7 +13,7 @@
   export function ProtectedRoute({ children }: ProtectedRouteProps) {
     // States to manage auth context readiness
     const [authRetries, setAuthRetries] = useState(0);
-    const [location, setLocation] = useLocation();
+    const location = useLocation();
 
     // This is safe since it's at the top level of the component
     let authUser = null;
@@ -33,14 +32,7 @@
 
       // After a maximum number of retries, we'll redirect to the auth page
       if (authRetries > 10) {
-        React.useEffect(() => {
-          setLocation("/auth");
-        }, [setLocation]);
-        return (
-          <div className="flex items-center justify-center min-h-screen">
-            <Loader2 className="h-8 w-8 animate-spin text-border" />
-          </div>
-        );
+        return <Navigate to="/auth" replace state={{ from: location }}/>;
       }
 
       // Increment retry counter and force re-render after a short delay
@@ -64,14 +56,7 @@
 
     // If no user is authenticated, redirect to auth page
     if (!authUser) {
-      React.useEffect(() => {
-        setLocation("/auth");
-      }, [setLocation]);
-      return (
-        <div className="flex items-center justify-center min-h-screen">
-          <Loader2 className="h-8 w-8 animate-spin text-border" />
-        </div>
-      );
+      return <Navigate to="/auth" replace state={{ from: location }} />;
     }
 
     // User is authenticated, render children

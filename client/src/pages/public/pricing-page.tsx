@@ -5,7 +5,7 @@ import {
   Check, X, Star, ArrowRight, Users, Building, 
   Globe, Shield, Zap, BarChart3, Clock, Award
 } from "lucide-react";
-import { Link } from "wouter";
+import { Link } from "react-router-dom";
 
 const PricingPage = () => {
   const plans = [

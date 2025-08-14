@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import {
-  useLocation,
+  useNavigate,
   Link,
   useSearchParams,
   useParams,
-} from "wouter";
+} from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,7 +42,7 @@ function isUUID(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 export default function LearnerInvitedPage() {
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const params = useParams();
   const { user, isLoading: userLoading } = useAuth();
   const [searchParams] = useSearchParams();
@@ -76,7 +76,7 @@ export default function LearnerInvitedPage() {
         description: data?.error || data?.message ||"",
         variant: "destructive",
       });
-      setLocation("/");
+      navigate("/");
       throw new Error(invitedData?.error ||invitedData?.message || "Failed to fetch invited data");
     }
     return data.data;
@@ -94,7 +94,7 @@ export default function LearnerInvitedPage() {
   useEffect(() => {
     if (userLoading) return;
     if (!user) {
-      setLocation(`/auth?redirect=${window.location.pathname}`);
+      navigate(`/auth?redirect=${window.location.pathname}`);
       return;
     }
     if (invitedData) {
@@ -105,7 +105,7 @@ export default function LearnerInvitedPage() {
           description: "This invite is not for you",
           variant: "destructive",
         });
-        setLocation("/");
+        navigate("/");
         return;
       }
       form.setValue("email", invitedData?.email || "");
@@ -141,7 +141,7 @@ export default function LearnerInvitedPage() {
             description: updatedData?.message || "",
             variant: "default",
           });
-          setLocation("/");
+          navigate("/");
         } else {
           toast({
             title: "Failed to accept invite",
@@ -186,7 +186,7 @@ export default function LearnerInvitedPage() {
             <div
               className="mb-4 cursor-pointer"
               onClick={() => {
-                setLocation("/");
+                navigate("/");
               }}
             >
               <img
@@ -309,7 +309,7 @@ export default function LearnerInvitedPage() {
                   </p>
                   <Button
                     className="font-medium"
-                    onClick={() => setLocation("/")}
+                    onClick={() => navigate("/")}
                     variant="secondary"
                   >
                     Go Home

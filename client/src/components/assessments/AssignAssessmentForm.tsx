@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useLocation } from "wouter";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -59,7 +59,7 @@ const AssignAssessmentForm = ({
   const [open, setOpen] = useState(false);
   const { user } = useAuth();
   const { toast } = useToast();
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
 
   const [searchParams] = useSearchParams();
   const isAllowed = user?.isAdmin || user?.userType === "coach";
@@ -135,11 +135,11 @@ const AssignAssessmentForm = ({
       // Navigate to the assignment page with the correct assignment ID from the response
       const newAssignmentId = data?.data?.id;
       if (newAssignmentId && !isCoach) {
-        setLocation(`/assessment-assignments/${newAssignmentId}`);
+        navigate(`/assessment-assignments/${newAssignmentId}`);
       } else {
         console.error("No assignment ID in response:", data);
         // Fallback to showing all assignments
-        setLocation(-1);
+        navigate(-1);
       }
     },
     onError: (error: Error) => {

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useRoute } from 'wouter';
+import { useLocation, useRoute, useNavigate } from 'wouter';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
 import DashboardLayout from '@/layouts/dashboard-layout';
@@ -166,7 +166,7 @@ const createCoachNavSections = (activeTab: string, onTabChange: (tab: string) =>
 // Coach Dashboard
 export default function CoachDashboard() {
   const { user, isAuthenticated } = useAuth();
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const [location] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -632,7 +632,7 @@ export default function CoachDashboard() {
           </div>
           
           <div className="flex space-x-2">
-            <Button variant="outline" onClick={() => setLocation(`/coaching/profile/${coachProfile?.id}`)}>
+            <Button variant="outline" onClick={() => navigate(`/coaching/profile/${coachProfile?.id}`)}>
               View Public Profile
             </Button>
           </div>
