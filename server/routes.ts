@@ -75,6 +75,7 @@ import coachLeadsRouter from "./routes/coach-leads"; // Coach-leads
 import coachRecommendationsRouter from "./routes/coach-recommendations"; // Coach-recommendations
 // Enhanced learner functionality integrated into existing routes
 import { personalizedLearningRouter } from "./routes/personalized-learning"; // AI-powered personalized learning recommendations
+import userPreferencesRouter from "./routes/user-preferences"; // User preferences management
 import dashboardApiRouter from "./routes/dashboard-api"; // Dashboard API routes for learner onboarding
 import adminDashboardMetricsRouter from "./routes/admin-dashboard-metrics"; // Admin dashboard metrics API
 import testFocusAreasRouter from "./routes/test-focus-areas"; // Test focus areas router
@@ -926,7 +927,6 @@ export function registerRoutes(app: Express): Server {
   app.use("/api/personalized-learning", personalizedLearningRouter);
 
   // Register user preferences routes
-  import userPreferencesRouter from "./routes/user-preferences";
   app.use("/api/users", userPreferencesRouter);
   
   // Register coach-learner assignment routes
