@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Progress } from "@/components/ui/progress";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "wouter";
 import DashboardLayout from '@/components/layout/dashboard-layout';
 const avatarData = [
   {
@@ -35,7 +35,7 @@ const avatarData = [
 ];
 
 export default function AvatarSelectPage() {
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const [searchParams] = useSearchParams();
   const scenarioId = searchParams.get('scenarioId');
   const [selectedAvatar, setSelectedAvatar] = useState(null);
@@ -46,7 +46,7 @@ export default function AvatarSelectPage() {
 
   const continueToPreSession = () => {
     if (selectedAvatar) {
-      navigate(`/avatar/practice/pre-session?scenarioId=${scenarioId}&avatarId=${selectedAvatar}`);
+      setLocation(`/avatar/practice/pre-session?scenarioId=${scenarioId}&avatarId=${selectedAvatar}`);
     }
   };
 

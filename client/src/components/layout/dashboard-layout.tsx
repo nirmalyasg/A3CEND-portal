@@ -1,7 +1,7 @@
 import { ReactNode, useState, useEffect } from "react";
 import { useAuth } from "../../hooks/use-auth";
 import { isFeatureLive } from "@/lib/utils";
-import { Link, useLocation } from "wouter";
+import { Link } from "wouter";
 import Logo from "@/components/ui/logo";
 import {
   Home,

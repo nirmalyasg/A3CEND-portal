@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Plus, Search, Filter, BookOpen, Trash2, Edit } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
-import { Link, useLocation } from "wouter";
+import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import {
@@ -218,7 +218,7 @@ export default function ContentPage() {
               <Card
                 key={content.id}
                 className="cursor-pointer hover:shadow-lg transition-all border border-primary/10 overflow-hidden group bg-white relative"
-                onClick={() => navigate(`/courses/${content.id}`)}
+                onClick={() => setLocation(`/courses/${content.id}`)}
               >
                 <div className="h-2 bg-gradient-to-r from-primary to-blue-500"></div>
                 {user?.isAdmin && (

@@ -33,7 +33,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "wouter";
 import {
   Loader2,
   ArrowLeft,
@@ -110,7 +110,7 @@ type Respondent = {
 };
 
 export default function AssessmentAssignmentPage() {
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const params = useParams<{ id: string }>();
   const { user } = useAuth();
   const { toast } = useToast();
@@ -411,7 +411,7 @@ export default function AssessmentAssignmentPage() {
         <div className="p-6">
           <Button
             variant="ghost"
-            onClick={() => navigate("/assessments?tab=assessments")}
+            onClick={() => setLocation("/assessments?tab=assessments")}
             className="mb-4"
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
@@ -468,7 +468,7 @@ export default function AssessmentAssignmentPage() {
         <div className="flex justify-between items-center mb-6">
           <Button
             variant="ghost"
-            onClick={() => navigate("/assessments?tab=assessments")}
+            onClick={() => setLocation("/assessments?tab=assessments")}
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Assessments

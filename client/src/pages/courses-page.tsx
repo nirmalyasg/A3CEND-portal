@@ -22,7 +22,7 @@ import {
   Trash,
   Clock,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import {
   AlertDialog,
@@ -46,7 +46,7 @@ export default function CoursesPage() {
 }
 
 export const CourseCards = ({ learnerId }: { learnerId?: number }) => {
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const { user } = useAuth();
   const isAdmin = user?.isAdmin;
   const isCoach = user?.userType === "coach";
@@ -204,7 +204,7 @@ export const CourseCards = ({ learnerId }: { learnerId?: number }) => {
             </p>
           </div>
           {isAdmin && (
-            <Button onClick={() => navigate("/courses/create")}>
+            <Button onClick={() => setLocation("/courses/create")}>
               <Plus className="h-4 w-4 mr-2" />
               Create Course
             </Button>
@@ -236,7 +236,7 @@ export const CourseCards = ({ learnerId }: { learnerId?: number }) => {
               <Card
                 key={course.id}
                 className="cursor-pointer hover:shadow-lg transition-all relative pb-10 overflow-hidden"
-                onClick={() => navigate(`/courses/${course.id}?tab=coachees`)}
+                onClick={() => setLocation(`/courses/${course.id}?tab=coachees`)}
               >
                 {isAdmin && (
                   <div
@@ -249,7 +249,7 @@ export const CourseCards = ({ learnerId }: { learnerId?: number }) => {
                       className="rounded-full h-9 w-9 bg-white shadow-sm hover:bg-[#e6f7fa] p-0"
                       onClick={(e) => {
                         e.stopPropagation();
-                        navigate(`/courses/${course.id}/edit`);
+                        setLocation(`/courses/${course.id}/edit`);
                       }}
                       title="Edit course"
                     >

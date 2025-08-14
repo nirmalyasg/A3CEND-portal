@@ -48,7 +48,7 @@ import {
   UserPlus,
   AlertCircle,
 } from "lucide-react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "wouter";
 import { useState, useRef, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import {
@@ -178,7 +178,7 @@ export default function CoachingProfilePage({
 }: {
   params?: { id: string };
 }) {
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const { user } = useAuth();
   const { toast } = useToast();
   const routeParams = useParams<{ id: string }>();
@@ -816,7 +816,7 @@ export default function CoachingProfilePage({
         <div className="p-6">
           <Button
             variant="ghost"
-            onClick={() => navigate("/coaching")}
+            onClick={() => setLocation("/coaching")}
             className="mb-4"
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
@@ -831,7 +831,7 @@ export default function CoachingProfilePage({
                   The coach profile you're looking for doesn't exist or you
                   don't have permission to view it.
                 </p>
-                <Button onClick={() => navigate("/coaching")} className="mt-4">
+                <Button onClick={() => setLocation("/coaching")} className="mt-4">
                   Go Back to Coaching
                 </Button>
               </div>
@@ -848,7 +848,7 @@ export default function CoachingProfilePage({
         {/* Back button with improved spacing */}
         <Button
           variant="ghost"
-          onClick={() => navigate("/coaching")}
+          onClick={() => setLocation("/coaching")}
           className="mb-6 group"
           size="sm"
         >
@@ -937,7 +937,7 @@ export default function CoachingProfilePage({
                       <Button
                         className="w-full bg-[#fa6793] hover:bg-[#fa6793]/90 text-white"
                         disabled={!canScheduleSessions}
-                        onClick={() => navigate("/coaching/sessions")}
+                        onClick={() => setLocation("/coaching/sessions")}
                       >
                         <CalendarDays className="mr-2 h-4 w-4" />
                         Schedule Session

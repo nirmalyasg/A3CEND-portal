@@ -2,7 +2,7 @@ import React from "react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Link } from "react-router-dom";
+import { Link } from "wouter";
 import { BarChart, FileCheck, GraduationCap } from "lucide-react";
 
 export default function DevelopmentPage() {

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { useLocation } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 
 export default function ContentLibrary() {
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedFormat, setSelectedFormat] = useState("all");
@@ -195,9 +195,9 @@ export default function ContentLibrary() {
 
     const handleCardClick = () => {
       if (type === 'webinar') {
-        navigate(`/webinars/${content.id}`);
+        setLocation(`/webinars/${content.id}`);
       } else {
-        navigate(`/courses/${content.id}`);
+        setLocation(`/courses/${content.id}`);
       }
     };
 

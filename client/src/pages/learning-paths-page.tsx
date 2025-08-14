@@ -3,7 +3,7 @@ import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { LearningPath } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
-import { useNavigate } from "react-router-dom";
+import { useLocation } from "wouter";
 import { Plus, Users, Award, Clock, Trash2, Edit } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
@@ -24,7 +24,7 @@ import {
 
 export default function LearningPathsPage() {
   const { user } = useAuth();
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [deletingPathId, setDeletingPathId] = useState<number | null>(null);
@@ -75,7 +75,7 @@ export default function LearningPathsPage() {
 
   const handleCardClick = (id: number) => {
     console.log(`Navigating to learning path details for ID: ${id}`);
-    navigate(`/learning-paths/${id}`);
+    setLocation(`/learning-paths/${id}`);
   };
   
   const handleDeleteClick = (e: React.MouseEvent, pathId: number) => {
@@ -112,7 +112,7 @@ console.log(error)
             <p className="text-muted-foreground mt-2">
               {error instanceof Error ? error.message : "Please try again later"}
             </p>
-            <Button onClick={() => navigate("/learning-paths")} className="mt-4">
+            <Button onClick={() => setLocation("/learning-paths")} className="mt-4">
               Try Again
             </Button>
           </div>
@@ -135,7 +135,7 @@ console.log(error)
             </p>
           </div>
           {user?.isAdmin && (
-            <Button onClick={() => navigate("/learning-paths/create")}>
+            <Button onClick={() => setLocation("/learning-paths/create")}>
               <Plus className="mr-2 h-4 w-4" />
               Create Path
             </Button>
@@ -197,7 +197,7 @@ console.log(error)
                       className="rounded-full h-8 w-8 p-0"
                       onClick={(e) => {
                         e.stopPropagation();
-                        navigate(`/learning-paths/edit/${path.id}`);
+                        setLocation(`/learning-paths/edit/${path.id}`);
                       }}
                     >
                       <Edit className="h-4 w-4" />

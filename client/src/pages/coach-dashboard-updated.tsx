@@ -12,9 +12,9 @@ import {
   Navigate,
   Link,
   useLocation,
-  useNavigate,
+  useLocation,
   useSearchParams,
-} from "react-router-dom";
+} from "wouter";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -736,7 +736,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const coverImageInputRef = React.useRef<HTMLInputElement>(null);
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const [publicView, setPublicView] = useState(!showAction);
   const [searchParams] = useSearchParams();
   const showRecommendSection = searchParams.get("recommend") === "true";
@@ -992,7 +992,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
   // Handle adding a new availability slot
   const handleAddAvailabilitySlot = () => {
     if (publicView) return;
-    navigate("/coach-dashboard?tab=availability");
+    setLocation("/coach-dashboard?tab=availability");
     return;
     if (!selectedDate) {
       toast({
@@ -3862,7 +3862,7 @@ const NotesTab: React.FC<{
   const [search, setSearch] = useState("");
   const [selectedLearner, setSelectedLearner] = useState<string>("all");
   const [selectedTab, setSelectedTab] = useState("pending");
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
 
   // Helper function to determine if a date is within 7 days
   const isDateSoon = (date: Date): boolean => {
@@ -4766,7 +4766,7 @@ const NotesTab: React.FC<{
                       key={action.id}
                       className="border-l-4 border-l-green-500 opacity-80 cursor-pointer hover:bg-gray-50 transition-colors"
                       onClick={() =>
-                        navigate(`/coaching/actions/${action.id}?tab=notes`)
+                        setLocation(`/coaching/actions/${action.id}?tab=notes`)
                       }
                     >
                       <CardHeader className="pb-2">
@@ -5567,7 +5567,7 @@ export default function CoachDashboard() {
   const { isCompanyCoach, isLoading: companyCheckLoading } = useCompanyCoach();
   const { toast } = useToast();
   const location = useLocation();
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
 
   // Get the tab from URL query parameters or detect from path
@@ -6039,12 +6039,12 @@ export default function CoachDashboard() {
 
   // Redirect if not authenticated or not a coach
   if (!isLoading && !user) {
-    return <Navigate to="/auth" />;
+    return <Redirect to="/auth" />;
   }
 
   // Handle coach access redirection
   if (!isLoading && user && user?.userType !== "coach" && !user?.isAdmin) {
-    return <Navigate to="/" />;
+    return <Redirect to="/" />;
   }
 
   // Format dates for display

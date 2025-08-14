@@ -236,7 +236,7 @@ export function AssignedLearningPaths({
               <Button 
                 variant="outline" 
                 size="sm" 
-                onClick={() => navigate(`/learning-paths/${path.id}`)}
+                onClick={() => setLocation(`/learning-paths/${path.id}`)}
                 className="text-xs"
               >
                 View Path <ArrowRight className="ml-1 h-3 w-3" />

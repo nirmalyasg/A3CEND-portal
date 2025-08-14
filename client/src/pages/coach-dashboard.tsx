@@ -2,7 +2,7 @@ import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
-import { Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
+import { Redirect, Link } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -821,7 +821,7 @@ export default function CoachDashboard() {
   const { user, isLoading } = useAuth();
   const { toast } = useToast();
   const location = useLocation();
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   
   // Get the tab from URL query parameters if exists
@@ -1050,7 +1050,7 @@ export default function CoachDashboard() {
     
     // Update the browser URL without reloading the page
     // The useEffect will handle setting the activeTab, so we don't need to call setActiveTab here
-    navigate(`${location.pathname}?${searchParams.toString()}`);
+    setLocation(`${location.pathname}?${searchParams.toString()}`);
   }, [location.search, navigate]);
 
   // Create the coach navigation sections with activeTab and handleTopMenuClick using useMemo for proper re-rendering
@@ -1077,12 +1077,12 @@ export default function CoachDashboard() {
 
   // Redirect if not authenticated or not a coach
   if (!isLoading && !user) {
-    return <Navigate to="/auth" />;
+    return <Redirect to="/auth" />;
   }
 
   // Handle coach access redirection
   if (!isLoading && user && user?.userType !== 'coach' && !user?.isAdmin) {
-    return <Navigate to="/" />;
+    return <Redirect to="/" />;
   }
 
   // Format dates for display
@@ -1458,7 +1458,7 @@ export default function CoachDashboard() {
     const [statusFilter, setStatusFilter] = useState("all_statuses");
     const [timeFilter, setTimeFilter] = useState("recent");
     const [searchTerm, setSearchTerm] = useState("");
-    const navigate = useNavigate();
+    const [, setLocation] = useLocation();
     
     // Function to format the date in a user-friendly way
     const formatDate = (dateString: string) => {

@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'wouter';
 import { useLocation } from 'wouter';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/use-auth';
@@ -232,7 +232,7 @@ function InviteCoacheeDialog({ engagementId }: { engagementId: number }) {
 
 export default function EngagementDetailsPage() {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const [location] = useLocation();
   const { user } = useAuth();
   
@@ -275,7 +275,7 @@ export default function EngagementDetailsPage() {
           params.set(key, value.toString());
         });
       }
-      navigate(`/coach-dashboard?${params.toString()}`);
+      setLocation(`/coach-dashboard?${params.toString()}`);
     } else {
       // For coaching company dashboard, use the existing behavior
       const params = new URLSearchParams({ tab });
@@ -284,7 +284,7 @@ export default function EngagementDetailsPage() {
           params.set(key, value.toString());
         });
       }
-      navigate(`/coaching-company/dashboard?${params.toString()}`);
+      setLocation(`/coaching-company/dashboard?${params.toString()}`);
     }
   };
   
@@ -643,14 +643,14 @@ export default function EngagementDetailsPage() {
         <Button 
           size="sm" 
           variant="outline" 
-          onClick={() => navigate(`/coach-dashboard?tab=sessions&session=${session.id}`)}
+          onClick={() => setLocation(`/coach-dashboard?tab=sessions&session=${session.id}`)}
         >
           View Session
         </Button>
         <Button 
           size="sm" 
           variant="outline" 
-          onClick={() => navigate(`/session-notes/${session.id}`)}
+          onClick={() => setLocation(`/session-notes/${session.id}`)}
         >
           Session Notes
         </Button>
@@ -658,7 +658,7 @@ export default function EngagementDetailsPage() {
           <Button 
             size="sm" 
             variant="outline" 
-            onClick={() => navigate(`/coaching-session/${session.id}`)}
+            onClick={() => setLocation(`/coaching-session/${session.id}`)}
           >
             Join Session
           </Button>
@@ -806,7 +806,7 @@ export default function EngagementDetailsPage() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => navigate(`/client-details/${client.id}`)}
+                        onClick={() => setLocation(`/client-details/${client.id}`)}
                       >
                         View Client
                       </Button>
@@ -1081,7 +1081,7 @@ export default function EngagementDetailsPage() {
                           <Button 
                             size="sm" 
                             variant="ghost" 
-                            onClick={() => navigate(`/coach-dashboard?tab=sessions&engagement=${engagement.id}&filter=past`)}
+                            onClick={() => setLocation(`/coach-dashboard?tab=sessions&engagement=${engagement.id}&filter=past`)}
                           >
                             View All {categorizedSessions.past.length} Past Sessions
                           </Button>
@@ -1256,7 +1256,7 @@ export default function EngagementDetailsPage() {
                   variant="ghost"
                   size="sm"
                   className="w-full"
-                  onClick={() => navigate(`/coaching-company/dashboard?tab=clients&client=${client.id}`)}
+                  onClick={() => setLocation(`/coaching-company/dashboard?tab=clients&client=${client.id}`)}
                 >
                   View Client Details
                 </Button>

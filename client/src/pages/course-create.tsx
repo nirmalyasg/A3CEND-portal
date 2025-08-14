@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "wouter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { Button } from "@/components/ui/button";
@@ -73,7 +73,7 @@ const defaultValues = {
 
 // Course creation/edit form component
 export default function CourseCreatePage(props: any) {
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   // Get course ID from either URL params or props (for route with params)
   const urlParams = useParams();
   const paramId = props?.params?.id || urlParams?.id;
@@ -232,10 +232,10 @@ return await apiRequest("/api/courses", {
 
       // Navigate to course details if we got a course ID back
       if (data && data.data && data.data.id) {
-        navigate(`/courses/${data.data.id}`);
+        setLocation(`/courses/${data.data.id}`);
       } else {
         // Otherwise navigate back to courses page
-        navigate("/courses");
+        setLocation("/courses");
       }
     },
     onError: (error: Error) => {
@@ -295,7 +295,7 @@ return await apiRequest("/api/courses", {
       }
 
       // Navigate back to course details
-      navigate(`/courses/${id}`);
+      setLocation(`/courses/${id}`);
     },
     onError: (error: Error) => {
       toast({
@@ -379,7 +379,7 @@ return await apiRequest("/api/courses", {
           <Button
             variant="ghost"
             className="mr-4"
-            onClick={() => navigate("/courses")}
+            onClick={() => setLocation("/courses")}
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Courses
@@ -788,7 +788,7 @@ return await apiRequest("/api/courses", {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => navigate("/courses")}
+                onClick={() => setLocation("/courses")}
               >
                 Cancel
               </Button>

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { useLocation } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 
 export default function AssessmentsLibrary() {
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedType, setSelectedType] = useState("all");
 
@@ -204,7 +204,7 @@ export default function AssessmentsLibrary() {
             <Card 
               key={assessment.id} 
               className="hover:shadow-md transition-shadow cursor-pointer" 
-              onClick={() => navigate(`/assessments/${assessment.id}`)}
+              onClick={() => setLocation(`/assessments/${assessment.id}`)}
             >
               <CardHeader>
                 <div className="flex items-start justify-between">
@@ -266,7 +266,7 @@ export default function AssessmentsLibrary() {
                       variant="outline"
                       onClick={(e) => {
                         e.stopPropagation();
-                        navigate(`/assessments/${assessment.id}`);
+                        setLocation(`/assessments/${assessment.id}`);
                       }}
                     >
                       <Eye className="h-4 w-4 mr-1" />

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Loader2, UserIcon, Calendar, ExternalLink } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "wouter";
 
 export default function MyAssignedCoaches() {
   const { toast } = useToast();

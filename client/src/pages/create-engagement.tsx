@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation } from 'wouter';
 import { useAuth } from '@/hooks/use-auth';
 import ModernDashboardLayout from '@/components/layout/modern-dashboard-layout';
 import CoachingCompanyEngagementWizard from '@/components/engagement/coaching-company-engagement-wizard';
@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 
 export default function CreateEngagementPage() {
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const { user } = useAuth();
   const isCoachingCompany = user?.userType === 'coaching_company';
 

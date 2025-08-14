@@ -1,6 +1,6 @@
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
-import { Navigate, useLocation } from "react-router-dom";
+import { Redirect } from "wouter";
 import { useEffect, useState } from "react";
 
 interface ProtectedRouteProps {
@@ -35,7 +35,7 @@ export function LearnerProtectedRoute({ children }: ProtectedRouteProps) {
   }
     // If user is not an admin, redirect to unauthorized page
    if (authUser?.userType !== "learner"){
-     return <Navigate to="/" replace state={{ from: location }} />;
+     return <Redirect to="/" replace state={{ from: location }} />;
    }
 
   // User is authenticated, render children

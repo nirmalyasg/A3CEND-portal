@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation } from "wouter";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import {
@@ -119,7 +119,7 @@ type ExpertiseArea = (typeof EXPERTISE_AREAS)[number];
 type LocationPreference = (typeof LOCATION_PREFERENCES)[number];
 
 export default function CoachingAdmin() {
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const { user } = useAuth();
   const { toast } = useToast();
   const [addCoachOpen, setAddCoachOpen] = useState(false);
@@ -383,11 +383,11 @@ export default function CoachingAdmin() {
   };
 
   const handleCohortClick = (cohort: CoachCohort) => {
-    navigate(`/coaching/cohorts/${cohort.id}`);
+    setLocation(`/coaching/cohorts/${cohort.id}`);
   };
 
   const handleCoachClick = (coach: Coach) => {
-    navigate(`/coaching/profile/${coach.id}`);
+    setLocation(`/coaching/profile/${coach.id}`);
     console.log("Navigating to coach profile:", coach.id);
   };
 

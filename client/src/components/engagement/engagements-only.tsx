@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
-import { useNavigate } from 'react-router-dom';
+import { useLocation } from 'wouter';
 import {
   Card,
   CardContent,
@@ -69,7 +69,7 @@ export default function EngagementsOnly() {
   
   const { user } = useAuth();
   const { toast } = useToast();
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
 
   const [selectedEngagementForInvoice, setSelectedEngagementForInvoice] = useState<Engagement | null>(null);
@@ -162,7 +162,7 @@ export default function EngagementsOnly() {
   const handleViewEngagementDetails = (engagement: Engagement) => {
     // Set context for navigation routing
     sessionStorage.setItem('navigationContext', 'coaching-company');
-    navigate(`/engagement-details/${engagement.id}`);
+    setLocation(`/engagement-details/${engagement.id}`);
   };
 
   const handleEditEngagement = (engagement: Engagement) => {

@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef, useMemo, useCallback } from "react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
-import { Navigate, Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Redirect, Link, useSearchParams } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -273,7 +273,7 @@ export default function CompanyCoachDashboard() {
   const { user, isLoading } = useAuth();
   const { toast } = useToast();
   const location = useLocation();
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
 
   // Get the tab from URL query parameters if exists
@@ -311,7 +311,7 @@ export default function CompanyCoachDashboard() {
   }
 
   if (!user) {
-    return <Navigate to="/auth" replace />;
+    return <Redirect to="/auth" replace />;
   }
 
   if (user.userType !== "coach") {
@@ -320,7 +320,7 @@ export default function CompanyCoachDashboard() {
       description: "This dashboard is only accessible to coaches.",
       variant: "destructive",
     });
-    return <Navigate to="/" replace />;
+    return <Redirect to="/" replace />;
   }
 
   // Query to get coach's assigned engagements

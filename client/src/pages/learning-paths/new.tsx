@@ -49,7 +49,7 @@ export default function NewLearningPathPage() {
         title: "Success",
         description: "Learning path created successfully"
       });
-      navigate("/learning-paths");
+      setLocation("/learning-paths");
     },
     onError: (error: Error) => {
       console.error("Error creating learning path:", error);

@@ -57,7 +57,7 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { z } from "zod";
-import { useNavigate } from "react-router-dom";
+import { useLocation } from "wouter";
 import { Badge } from "@/components/ui/badge";
 import {
   Popover,
@@ -124,7 +124,7 @@ const createWebinarSchema = insertWebinarSchema.extend({
 });
 
 export default function WebinarsPage() {
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const { user } = useAuth();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -915,7 +915,7 @@ export default function WebinarsPage() {
                 <Card
                   key={webinar.id}
                   className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow overflow-hidden"
-                  onClick={() => navigate(`/webinars/${webinar.id}`)}
+                  onClick={() => setLocation(`/webinars/${webinar.id}`)}
                 >
                   <div className="bg-[#04aac4] p-4 mb-2">
                     <h3

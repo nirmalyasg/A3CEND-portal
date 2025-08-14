@@ -78,7 +78,7 @@ import { Loader2, X } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "wouter";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
@@ -193,7 +193,7 @@ interface CourseDetailsPageStatic {
 const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
   const { id: courseId } = useParams();
   const numericCourseId = Number(courseId);
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const { user } = useAuth();
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const queryClient = useQueryClient();
@@ -260,7 +260,7 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
     enabled: !!courseId,
   });
   const handleTabChange = (tab: string) => {
-    navigate(`/coach-dashboard?tab=${tab}`);
+    setLocation(`/coach-dashboard?tab=${tab}`);
   };
   const isCoach = user?.userType === "coach";
   const isCoachingCompany = user?.userType === "coaching_company";
@@ -274,7 +274,7 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
       items: [
         {
           to: "/coaching-company/dashboard?tab=overview",
-          onClick: () => navigate("/coaching-company/dashboard?tab=overview"),
+          onClick: () => setLocation("/coaching-company/dashboard?tab=overview"),
           label: "Company Overview",
           icon: Home,
           active: false,
@@ -288,21 +288,21 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
       items: [
         {
           to: "/coaching-company/dashboard?tab=coaches",
-          onClick: () => navigate("/coaching-company/dashboard?tab=coaches"),
+          onClick: () => setLocation("/coaching-company/dashboard?tab=coaches"),
           label: "My Coaches",
           icon: Users,
           active: false,
         },
         {
           to: "/coaching-company/dashboard?tab=invitations",
-          onClick: () => navigate("/coaching-company/dashboard?tab=invitations"),
+          onClick: () => setLocation("/coaching-company/dashboard?tab=invitations"),
           label: "Invitations",
           icon: Mail,
           active: false,
         },
         {
           to: "/coaching-company/dashboard?tab=coachees",
-          onClick: () => navigate("/coaching-company/dashboard?tab=coachees"),
+          onClick: () => setLocation("/coaching-company/dashboard?tab=coachees"),
           label: "My Coachees",
           icon: UserPlus,
           active: false,
@@ -316,21 +316,21 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
       items: [
         {
           to: "/coaching-company/dashboard?tab=engagements",
-          onClick: () => navigate("/coaching-company/dashboard?tab=engagements"),
+          onClick: () => setLocation("/coaching-company/dashboard?tab=engagements"),
           label: "Engagements",
           icon: Briefcase,
           active: false,
         },
         {
           to: "/coaching-company/dashboard?tab=clients",
-          onClick: () => navigate("/coaching-company/dashboard?tab=clients"),
+          onClick: () => setLocation("/coaching-company/dashboard?tab=clients"),
           label: "Clients",
           icon: Users,
           active: false,
         },
         {
           to: "/coaching-company/dashboard?tab=invoices",
-          onClick: () => navigate("/coaching-company/dashboard?tab=invoices"),
+          onClick: () => setLocation("/coaching-company/dashboard?tab=invoices"),
           label: "Invoices",
           icon: Settings,
           active: false,
@@ -362,21 +362,21 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
       items: [
         {
           to: "/coaching-company/dashboard?tab=learning-paths",
-          onClick: () => navigate("/coaching-company/dashboard?tab=learning-paths"),
+          onClick: () => setLocation("/coaching-company/dashboard?tab=learning-paths"),
           label: "Learning Paths",
           icon: BookOpen,
           active: false,
         },
         {
           to: "/coaching-company/dashboard?tab=content",
-          onClick: () => navigate("/coaching-company/dashboard?tab=content"),
+          onClick: () => setLocation("/coaching-company/dashboard?tab=content"),
           label: "Content Library",
           icon: BookOpen,
           active: true,
         },
         {
           to: "/coaching-company/dashboard?tab=assessments",
-          onClick: () => navigate("/coaching-company/dashboard?tab=assessments"),
+          onClick: () => setLocation("/coaching-company/dashboard?tab=assessments"),
           label: "Assessments",
           icon: ClipboardList,
           active: false,
@@ -414,7 +414,7 @@ const navSections =
         <div className="p-6">
           <Button
             variant="ghost"
-            onClick={() => navigate("/courses")}
+            onClick={() => setLocation("/courses")}
             className="mb-4"
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
@@ -446,7 +446,7 @@ const navSections =
                 <Button
                   variant="link"
                   className="p-0 h-auto text-gray-700 hover:text-primary"
-                  onClick={() => navigate("/dashboard")}
+                  onClick={() => setLocation("/dashboard")}
                 >
                   Dashboard
                 </Button>
@@ -457,7 +457,7 @@ const navSections =
                   <Button
                     variant="link"
                     className="p-0 ml-1 h-auto text-gray-700 hover:text-primary"
-                    onClick={() => navigate("/courses")}
+                    onClick={() => setLocation("/courses")}
                   >
                     Courses
                   </Button>
@@ -591,7 +591,7 @@ const navSections =
               variant="outline"
               size="sm"
               className="bg-white"
-              onClick={() => navigate(`/courses/${courseId}/enrollments`)}
+              onClick={() => setLocation(`/courses/${courseId}/enrollments`)}
             >
               <Users className="h-4 w-4 mr-2" />
               Enrollments

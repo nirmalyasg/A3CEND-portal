@@ -1,7 +1,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertLearningPathSchema, LearningPath } from "@shared/schema";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams } from "wouter";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { LearningPathForm } from "@/components/learning-paths/LearningPathForm";
@@ -15,7 +15,7 @@ import { ArrowLeft } from "lucide-react";
 type FormData = z.infer<typeof insertLearningPathSchema>;
 
 export default function EditLearningPathPage() {
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const params = useParams<{ id: string }>();
   const { toast } = useToast();
   const pathId = params?.id ? parseInt(params.id) : null;
@@ -108,7 +108,7 @@ export default function EditLearningPathPage() {
         title: "Success",
         description: "Learning path updated successfully"
       });
-      navigate("/learning-paths");
+      setLocation("/learning-paths");
     },
     onError: (error: Error) => {
       console.error("Error updating learning path:", error);
@@ -156,7 +156,7 @@ export default function EditLearningPathPage() {
           <Button 
             variant="ghost" 
             className="mr-4"
-            onClick={() => navigate(`/learning-paths/${pathId}`)}
+            onClick={() => setLocation(`/learning-paths/${pathId}`)}
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back

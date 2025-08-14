@@ -1,7 +1,7 @@
 import { ReactNode, useState, useEffect } from "react";
 import { useAuth } from "../../hooks/use-auth";
 import { isFeatureLive } from "@/lib/utils";
-import { Link, useLocation } from "wouter";
+import { Link } from "wouter";
 import Logo from "@/components/ui/logo";
 import {
   Home,
@@ -158,9 +158,9 @@ const PrimaryNavigation = ({
               onClick={() => {
                 console.log("Primary sidebar clicked, section:", section.id);
                 onSectionChange(section.id);
-                // For coaching company dashboard, navigate to the first item automatically
-                if (section.items?.[0]?.to) {
-                  console.log("Navigating to first item:", section.items[0].to);
+                // Only auto-navigate for coaching company sections, not for regular learner navigation
+                if (user?.userType === "coaching_company" && section.items?.[0]?.to) {
+                  console.log("Navigating to first item for coaching company:", section.items[0].to);
                   setLocation(section.items[0].to);
                   // Also trigger onClick if available
                   if (section.items[0].onClick) {

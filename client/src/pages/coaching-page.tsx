@@ -7,7 +7,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { useNavigate } from "react-router-dom";
+import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -32,7 +32,7 @@ interface LearningPathComponents {
 export default function CoachingPage() {
   const { user } = useAuth();
   const { toast } = useToast();
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const [selectedSkill, setSelectedSkill] = useState<string>("all");
   const [selectedCoach, setSelectedCoach] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
@@ -240,7 +240,7 @@ No coaches are currently available in the system
                     className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
                     onClick={(e) => {
                       e.stopPropagation();
-                      navigate(`/coaching/profile/${coach.id}`);
+                      setLocation(`/coaching/profile/${coach.id}`);
                     }}
                   >
                     <CardHeader className="flex flex-col items-center sm:items-start sm:flex-row sm:gap-4">
