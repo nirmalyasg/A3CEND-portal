@@ -144,7 +144,7 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
         <Button
           variant="ghost"
           className="flex items-center gap-2"
-          onClick={() => navigate("/admin/roles")}
+          onClick={() => setLocation("/admin/roles")}
         >
           <ArrowLeft className="h-4 w-4" />
           Back to Roles

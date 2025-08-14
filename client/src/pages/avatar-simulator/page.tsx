@@ -6,7 +6,7 @@ import React, { useState, useEffect } from 'react';
 // import SessionCleanup from "@/components/avatar-simulator/SessionCleanup";
 // import { Input } from '@/components/ui/input';
 // import { Button } from '@/components/ui/button';
-import { useNavigate } from 'react-router-dom';
+import { useLocation } from "wouter";
 
 const avatarData = [
   {
@@ -101,9 +101,9 @@ const avatarData = [
 
 
 export default function AvatarHomePage() {
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   useEffect(()=>{
-  navigate('/avatar/dashboard');
+  setLocation('/avatar/dashboard');
     
   },[navigate])
   return null

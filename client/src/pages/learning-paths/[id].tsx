@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useParams, useNavigate } from "wouter";
+import { useParams, useLocation } from "wouter";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -15,7 +15,7 @@ import { Progress } from "@/components/ui/progress";
 export default function LearningPathDetails() {
   const { user } = useAuth();
   const params = useParams();
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const pathId = params?.id ? parseInt(params.id) : null;
 
   const { data: pathData, isLoading } = useQuery({
@@ -123,7 +123,7 @@ export default function LearningPathDetails() {
           <div className="text-center">
             <h1 className="text-2xl font-bold">Learning Path Not Found</h1>
             <p className="text-muted-foreground mt-2">The requested learning path could not be found.</p>
-            <Button onClick={() => navigate("/learning-paths")} className="mt-4">
+            <Button onClick={() => setLocation("/learning-paths")} className="mt-4">
               <ArrowLeft className="mr-2 h-4 w-4" />
               Back to Learning Paths
             </Button>
@@ -140,7 +140,7 @@ export default function LearningPathDetails() {
         {/* Header Area */}
         <div className="flex justify-between items-start mb-4">
           <div className="flex items-center">
-            <Button variant="ghost" onClick={() => navigate("/learning-paths")} className="mr-4">
+            <Button variant="ghost" onClick={() => setLocation("/learning-paths")} className="mr-4">
               <ArrowLeft className="mr-2 h-4 w-4" />
               Back
             </Button>

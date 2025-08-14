@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
-import { useNavigate } from 'react-router-dom';
+import { useLocation } from "wouter";
 import {
   Card,
   CardContent,
@@ -69,7 +69,7 @@ interface ClientCompany {
 export default function InvoicesOnly() {
   const { user } = useAuth();
   const { toast } = useToast();
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const [editingInvoice, setEditingInvoice] = useState<EngagementInvoice | null>(null);
   const [editInvoiceOpen, setEditInvoiceOpen] = useState(false);
@@ -180,11 +180,11 @@ export default function InvoicesOnly() {
       {/* Header Actions */}
       <div className="flex justify-between items-center">
         <div className="flex gap-4">
-          <Button onClick={() => navigate('/coach-dashboard?tab=engagements')}>
+          <Button onClick={() => setLocation('/coach-dashboard?tab=engagements')}>
             <Briefcase className="h-4 w-4 mr-2" />
             Manage Engagements
           </Button>
-          <Button onClick={() => navigate('/coach-dashboard?tab=clients')}>
+          <Button onClick={() => setLocation('/coach-dashboard?tab=clients')}>
             <Building2 className="h-4 w-4 mr-2" />
             Manage Clients
           </Button>
@@ -229,7 +229,7 @@ export default function InvoicesOnly() {
                           const invoiceRoute = user?.userType === 'coaching_company' 
                             ? `/coaching-company/dashboard/invoice-details/${invoice.id}`
                             : `/coach-dashboard/invoice-details/${invoice.id}`;
-                          navigate(invoiceRoute);
+                          setLocation(invoiceRoute);
                         }}
                         className="text-blue-600 hover:text-blue-800 hover:underline"
                       >
@@ -249,7 +249,7 @@ export default function InvoicesOnly() {
                       const invoiceRoute = user?.userType === 'coaching_company' 
                         ? `/coaching-company/dashboard/invoice-details/${invoice.id}`
                         : `/coach-dashboard/invoice-details/${invoice.id}`;
-                      navigate(invoiceRoute);
+                      setLocation(invoiceRoute);
                     }}>
                       <Eye className="h-4 w-4" />
                     </Button>

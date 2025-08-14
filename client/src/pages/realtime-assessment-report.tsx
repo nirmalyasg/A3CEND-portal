@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useParams, useLocation, Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { SimpleAssessmentReport } from "@/components/assessments/SimpleAssessmentReport";
@@ -56,7 +56,7 @@ interface ReportData {
 const RealTimeAssessmentReportPage: React.FC = () => {
   const params = useParams<{ assignmentId: string }>();
   const assignmentId = params?.assignmentId;
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const [isDownloading, setIsDownloading] = useState(false);
 
   const parsedAssignmentId = assignmentId ? parseInt(assignmentId) : NaN;
@@ -144,7 +144,7 @@ const RealTimeAssessmentReportPage: React.FC = () => {
             <Button
               variant="outline"
               className="w-full"
-              onClick={() => navigate("/dashboard")}
+              onClick={() => setLocation("/dashboard")}
             >
               Return to Dashboard
             </Button>
@@ -172,7 +172,7 @@ const RealTimeAssessmentReportPage: React.FC = () => {
         <Button
           variant="ghost"
           className="flex items-center space-x-2 mb-4"
-          onClick={() => navigate("/dashboard")}
+          onClick={() => setLocation("/dashboard")}
         >
           <ArrowLeft className="h-4 w-4 mr-2" />
           Back to Dashboard

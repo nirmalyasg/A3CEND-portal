@@ -94,7 +94,7 @@ import {
 } from "lucide-react";
 import { format, parseISO, isFuture, isPast } from "date-fns";
 import { z } from "zod";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams } from "wouter";
 import { cn } from "@/lib/utils";
 
 export function getStatusColor(status: string) {

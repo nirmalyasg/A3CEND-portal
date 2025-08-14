@@ -172,7 +172,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       //       redirectTo,
       //       type: registeredUser.userType,
       //     });
-      //     navigate(redirectTo);
+      //     setLocation(redirectTo);
       //     return;
       //   }
       // } catch (e) {

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "wouter";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 
 interface Scenario {
@@ -16,7 +16,7 @@ interface Scenario {
 }
 
 export default function PreSessionPage() {
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const [searchParams] = useSearchParams();
   const scenarioId = searchParams.get("scenarioId");
   const avatarId = searchParams.get("avatarId");
@@ -46,7 +46,7 @@ export default function PreSessionPage() {
   }, [scenarioId]);
 
   const startSession = () => {
-    navigate(
+    setLocation(
       `/avatar/practice/session?scenarioId=${scenarioId}&avatarId=${avatarId}&autostart=true`,
     );
   };

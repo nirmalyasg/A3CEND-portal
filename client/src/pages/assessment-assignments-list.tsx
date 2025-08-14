@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useParams } from "wouter";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -73,7 +73,7 @@ function getStatusBadge(status: string) {
 export default function AssessmentAssignmentsList() {
   const params = useParams<{ id: string }>();
   const assessmentId = params.id ? parseInt(params.id) : 0;
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const { user } = useAuth();
   const { toast } = useToast();
   const [assignments, setAssignments] = useState<AssessmentAssignment[]>([]);
@@ -151,7 +151,7 @@ export default function AssessmentAssignmentsList() {
         <div className="p-6">
           <Button
             variant="ghost"
-            onClick={() => navigate("/assessments")}
+            onClick={() => setLocation("/assessments")}
             className="mb-4"
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
@@ -171,7 +171,7 @@ export default function AssessmentAssignmentsList() {
         <div className="flex justify-between items-center mb-6">
           <Button
             variant="ghost"
-            onClick={() => navigate(`/assessments/${assessmentId}`)}
+            onClick={() => setLocation(`/assessments/${assessmentId}`)}
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Assessment
@@ -271,7 +271,7 @@ export default function AssessmentAssignmentsList() {
                     <Button 
                       variant="outline" 
                       className="w-full"
-                      onClick={() => navigate(`/assessment-assignments/${assignment.id}`)}
+                      onClick={() => setLocation(`/assessment-assignments/${assignment.id}`)}
                     >
                       Manage Assessment
                     </Button>

@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import ModernNotesAndActions from "@/components/modern-notes-and-actions";
@@ -356,7 +356,7 @@ export const NotesAndActions = ({ learnerId }: { learnerId?: number }) => {
   const isCoach = user?.userType === "coach";
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
 
   // Get user's coaching sessions
   const { data: sessionsData, isLoading: loadingSessions } = useQuery<{
@@ -756,7 +756,7 @@ export const NotesAndActions = ({ learnerId }: { learnerId?: number }) => {
                               className="border-l-4 border-l-blue-500 cursor-pointer hover:bg-gray-50 transition-colors"
                               onClick={() => {
                                 if (!isCoach)
-                                  navigate(`/coaching/actions/${action.id}`);
+                                  setLocation(`/coaching/actions/${action.id}`);
                               }}
                             >
                               <CardHeader className="pb-2">
@@ -1026,7 +1026,7 @@ export const NotesAndActions = ({ learnerId }: { learnerId?: number }) => {
                                 className="border-l-4 border-l-green-500 opacity-80 cursor-pointer hover:bg-gray-50 transition-colors"
                                 onClick={() => {
                                   if (!isCoach)
-                                    navigate(`/coaching/actions/${action.id}`);
+                                    setLocation(`/coaching/actions/${action.id}`);
                                 }}
                               >
                                 <CardHeader className="pb-2">

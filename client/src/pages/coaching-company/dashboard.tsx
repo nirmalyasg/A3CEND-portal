@@ -334,7 +334,7 @@ export default function CoachingCompanyDashboard() {
     
     // Update the URL first, then set the state
     const newUrl = `/coaching-company/dashboard?tab=${tab}`;
-    navigate(newUrl);
+    setLocation(newUrl);
     setActiveTab(tab);
     
     console.log('Navigation completed for tab:', tab);

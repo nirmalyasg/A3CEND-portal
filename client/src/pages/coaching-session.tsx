@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useParams } from "react-router-dom";
+import { useParams } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { CoachingSession, InsertSessionNote } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
@@ -55,7 +55,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Link } from "react-router-dom";
+import { Link } from "wouter";
 import EmbeddedTeamsMeeting from "@/components/EmbeddedTeamsMeeting";
 import JitsiMeeting from "@/components/JitsiMeeting";
 import { TranscriptViewer } from "@/components/meeting/TranscriptViewer";

@@ -7,7 +7,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ExternalLink, AlertCircle, Loader2, CheckCircle, Upload, ArrowUpCircle } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useLocation } from "wouter";
 
 interface ExternalAssessmentHandlerProps {
   assessmentId: number;
@@ -48,7 +48,7 @@ export default function ExternalAssessmentHandler({
   const [isExternalPartCompleted, setIsExternalPartCompleted] = useState(false);
   const [isManuallyMarkingDocumentComplete, setIsManuallyMarkingDocumentComplete] = useState(false);
   const [isDocumentPartCompleted, setIsDocumentPartCompleted] = useState(false);
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   
   // Fetch document data for external assessments with specific assessment ID
   const { data: documentResponse, isLoading: isLoadingDocument, refetch: refetchDocuments } = useQuery<AssessmentDocumentResponse>({
@@ -332,7 +332,7 @@ export default function ExternalAssessmentHandler({
     params.append('assessmentTitle', title || 'External Assessment');
     params.append('documentType', 'assessment');
     params.append('source', 'external');
-    navigate(`/assessment-analysis?${params.toString()}`);
+    setLocation(`/assessment-analysis?${params.toString()}`);
     
     // Also refetch document status after a delay to check if documents were uploaded
     setTimeout(() => {

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams } from "wouter";
 import { useLocation } from 'wouter';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -59,7 +59,7 @@ export default function CoachInvitationAccept() {
         title: "Invitation Accepted",
         description: "Welcome to the coaching company! You can now access your coach dashboard.",
       });
-      navigate('/coach-dashboard');
+      setLocation('/coach-dashboard');
     },
     onError: (error: any) => {
       toast({
@@ -82,7 +82,7 @@ export default function CoachInvitationAccept() {
         title: "Invitation Rejected",
         description: "You have declined the coaching company invitation.",
       });
-      navigate('/');
+      setLocation('/');
     },
     onError: (error: any) => {
       toast({
@@ -100,7 +100,7 @@ export default function CoachInvitationAccept() {
         description: "Please log in to accept this invitation.",
         variant: "destructive",
       });
-      navigate('/auth');
+      setLocation('/auth');
       return;
     }
     acceptInviteMutation.mutate();
@@ -136,7 +136,7 @@ export default function CoachInvitationAccept() {
               This invitation link is invalid or has expired.
             </p>
             <Button 
-              onClick={() => navigate('/')}
+              onClick={() => setLocation('/')}
               className="w-full"
             >
               Go to Home
@@ -292,7 +292,7 @@ export default function CoachInvitationAccept() {
               
               {(isExpired || isProcessed) && (
                 <Button 
-                  onClick={() => navigate('/')}
+                  onClick={() => setLocation('/')}
                   variant="outline"
                   className="flex-1"
                 >

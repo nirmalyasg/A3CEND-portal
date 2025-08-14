@@ -1,6 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { useLocation } from 'wouter';
+import { useParams, useLocation } from 'wouter';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
@@ -232,7 +231,7 @@ function InviteCoacheeDialog({ engagementId }: { engagementId: number }) {
 
 export default function EngagementDetailsPage() {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const [location] = useLocation();
   const { user } = useAuth();
   
@@ -275,7 +274,7 @@ export default function EngagementDetailsPage() {
           params.set(key, value.toString());
         });
       }
-      navigate(`/coach-dashboard?${params.toString()}`);
+      setLocation(`/coach-dashboard?${params.toString()}`);
     } else {
       // For coaching company dashboard, use the existing behavior
       const params = new URLSearchParams({ tab });
@@ -284,7 +283,7 @@ export default function EngagementDetailsPage() {
           params.set(key, value.toString());
         });
       }
-      navigate(`/coaching-company/dashboard?${params.toString()}`);
+      setLocation(`/coaching-company/dashboard?${params.toString()}`);
     }
   };
   
@@ -308,7 +307,7 @@ export default function EngagementDetailsPage() {
   // If not authenticated, redirect to login
   if (!user) {
     console.log('[Engagement Details] User not authenticated, redirecting to login');
-    navigate('/login');
+    setLocation('/login');
     return null;
   }
 
@@ -319,14 +318,14 @@ export default function EngagementDetailsPage() {
   // If a coach is trying to access coaching company dashboard routes, redirect to coach dashboard
   if (userType === 'coach' && currentPath.includes('/coaching-company/')) {
     console.log('[Engagement Details] Coach accessing coaching company route, redirecting to coach dashboard');
-    navigate('/coach-dashboard');
+    setLocation('/coach-dashboard');
     return null;
   }
   
   // If a coaching company is trying to access coach routes, redirect to coaching company dashboard
   if (userType === 'coaching_company' && currentPath.includes('/coach/')) {
     console.log('[Engagement Details] Coaching company accessing coach route, redirecting to coaching company dashboard');
-    navigate('/coaching-company/dashboard');
+    setLocation('/coaching-company/dashboard');
     return null;
   }
 
@@ -643,14 +642,14 @@ export default function EngagementDetailsPage() {
         <Button 
           size="sm" 
           variant="outline" 
-          onClick={() => navigate(`/coach-dashboard?tab=sessions&session=${session.id}`)}
+          onClick={() => setLocation(`/coach-dashboard?tab=sessions&session=${session.id}`)}
         >
           View Session
         </Button>
         <Button 
           size="sm" 
           variant="outline" 
-          onClick={() => navigate(`/session-notes/${session.id}`)}
+          onClick={() => setLocation(`/session-notes/${session.id}`)}
         >
           Session Notes
         </Button>
@@ -658,7 +657,7 @@ export default function EngagementDetailsPage() {
           <Button 
             size="sm" 
             variant="outline" 
-            onClick={() => navigate(`/coaching-session/${session.id}`)}
+            onClick={() => setLocation(`/coaching-session/${session.id}`)}
           >
             Join Session
           </Button>
@@ -806,7 +805,7 @@ export default function EngagementDetailsPage() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => navigate(`/client-details/${client.id}`)}
+                        onClick={() => setLocation(`/client-details/${client.id}`)}
                       >
                         View Client
                       </Button>
@@ -1081,7 +1080,7 @@ export default function EngagementDetailsPage() {
                           <Button 
                             size="sm" 
                             variant="ghost" 
-                            onClick={() => navigate(`/coach-dashboard?tab=sessions&engagement=${engagement.id}&filter=past`)}
+                            onClick={() => setLocation(`/coach-dashboard?tab=sessions&engagement=${engagement.id}&filter=past`)}
                           >
                             View All {categorizedSessions.past.length} Past Sessions
                           </Button>
@@ -1256,7 +1255,7 @@ export default function EngagementDetailsPage() {
                   variant="ghost"
                   size="sm"
                   className="w-full"
-                  onClick={() => navigate(`/coaching-company/dashboard?tab=clients&client=${client.id}`)}
+                  onClick={() => setLocation(`/coaching-company/dashboard?tab=clients&client=${client.id}`)}
                 >
                   View Client Details
                 </Button>

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
-import { useNavigate } from "react-router-dom";
+import { useLocation } from "wouter";
 import {
   Card,
   CardContent,
@@ -61,7 +61,7 @@ interface ClientCompany {
 export default function ClientsOnly() {
   const { user } = useAuth();
   const { toast } = useToast();
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const [showAddClientDialog, setShowAddClientDialog] = useState(false);
   const [editingClient, setEditingClient] = useState<ClientCompany | null>(
@@ -127,7 +127,7 @@ export default function ClientsOnly() {
   };
 
   const handleViewClientDetails = (client: ClientCompany) => {
-    navigate(`/client-details/${client.id}`);
+    setLocation(`/client-details/${client.id}`);
   };
 
   const handleEditClient = (client: ClientCompany) => {
@@ -199,11 +199,11 @@ export default function ClientsOnly() {
       {/* Header Actions */}
       <div className="flex justify-between items-center">
         <div className="flex gap-4">
-          <Button onClick={() => navigate("/coach-dashboard?tab=engagements")}>
+          <Button onClick={() => setLocation("/coach-dashboard?tab=engagements")}>
             <Briefcase className="h-4 w-4 mr-2" />
             Manage Engagements
           </Button>
-          <Button onClick={() => navigate("/coach-dashboard?tab=invoices")}>
+          <Button onClick={() => setLocation("/coach-dashboard?tab=invoices")}>
             <FileText className="h-4 w-4 mr-2" />
             Manage Invoices
           </Button>

@@ -1,6 +1,6 @@
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
-import { Navigate, useLocation } from "react-router-dom";
+import { Navigate, useLocation } from "wouter";
 import { useEffect, useState } from "react";
 
 interface ProtectedRouteProps {

@@ -19,7 +19,7 @@ import {
   Clock,
   CalendarIcon,
 } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "wouter";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import {
   Dialog,
@@ -409,7 +409,7 @@ export default function MyCoach({ userId }: MyCoachProps) {
     })
     .filter(Boolean) as { assignment: CoachLearnerAssignment; coach: Coach }[];
 
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   return (
     <div className="grid gap-6 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-2 2xl:grid-cols-3">
       {assignedCoaches.map(({ coach }) => (
@@ -551,7 +551,7 @@ export default function MyCoach({ userId }: MyCoachProps) {
                     className="justify-center h-10 border-[#04aac4]/30 text-[#04aac4] hover:bg-[#04aac4]/10 hover:border-[#04aac4] transition-all duration-200"
                     onClick={(e) => {
                       e.stopPropagation();
-                      navigate(`/coaching/profile/${coach.id}`);
+                      setLocation(`/coaching/profile/${coach.id}`);
                     }}
                   >
                     <Eye className="mr-2 h-4 w-4" />
@@ -563,7 +563,7 @@ export default function MyCoach({ userId }: MyCoachProps) {
                     className="justify-center h-10 border-gray-300 text-gray-700 hover:bg-gray-50 transition-all duration-200"
                     onClick={(e) => {
                       e.stopPropagation();
-                      navigate(`/coaching/sessions`);
+                      setLocation(`/coaching/sessions`);
                     }}
                   >
                     <Clock className="mr-2 h-4 w-4" />

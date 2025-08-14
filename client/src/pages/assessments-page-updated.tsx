@@ -15,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, Plus, ClipboardList, Clock, Target, Lightbulb, AlertCircle, CheckCircle, Timer, Link as LinkIcon, ExternalLink } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useLocation } from "wouter";
 import { Badge } from "@/components/ui/badge";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { Switch } from "@/components/ui/switch";
@@ -73,7 +73,7 @@ function formatDate(dateString: string | null) {
 }
 
 export default function AssessmentsPage() {
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const { user } = useAuth();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -444,7 +444,7 @@ export default function AssessmentsPage() {
                   <Card 
                     key={`standard-${assessment.id}`}
                     className="cursor-pointer hover:shadow-lg transition-shadow"
-                    onClick={() => navigate(`/assessments/${assessment.id}`)}
+                    onClick={() => setLocation(`/assessments/${assessment.id}`)}
                   >
                     <CardHeader>
                       <div className="flex items-center justify-between">
@@ -479,7 +479,7 @@ export default function AssessmentsPage() {
                           if (assessment.type === "external" && assessment.externalLink) {
                             window.open(assessment.externalLink, "_blank");
                           } else {
-                            navigate(`/assessments/${assessment.id}`);
+                            setLocation(`/assessments/${assessment.id}`);
                           }
                         }}
                       >
@@ -504,7 +504,7 @@ export default function AssessmentsPage() {
                       if (assessment.type === "external" && assessment.externalLink) {
                         window.open(assessment.externalLink, "_blank");
                       } else {
-                        navigate(`/assessments/${assessment.id}`);
+                        setLocation(`/assessments/${assessment.id}`);
                       }
                     }}
                   >
@@ -546,7 +546,7 @@ export default function AssessmentsPage() {
                           if (assessment.type === "external" && assessment.externalLink) {
                             window.open(assessment.externalLink, "_blank");
                           } else {
-                            navigate(`/assessments/${assessment.id}`);
+                            setLocation(`/assessments/${assessment.id}`);
                           }
                         }}
                       >
@@ -604,7 +604,7 @@ export default function AssessmentsPage() {
                       onClick={() => {
                         // Only navigate if not external, otherwise let the button handle it
                         if (!(assignment.assessment?.type === "external" && assignment.assessment?.externalLink)) {
-                          navigate(`/assessment-assignments/${assignment.id}`);
+                          setLocation(`/assessment-assignments/${assignment.id}`);
                         }
                       }}
                     >
@@ -665,7 +665,7 @@ export default function AssessmentsPage() {
                       onClick={() => {
                         // Only navigate if not external, otherwise let the button handle it
                         if (!(assignment.assessment?.type === "external" && assignment.assessment?.externalLink)) {
-                          navigate(`/assessment-assignments/${assignment.id}`);
+                          setLocation(`/assessment-assignments/${assignment.id}`);
                         }
                       }}
                     >
@@ -728,7 +728,7 @@ export default function AssessmentsPage() {
                       onClick={() => {
                         // Only navigate if not external, otherwise let the button handle it
                         if (!(assessment.type === "external" && pseudoAssignment.assessment?.externalLink)) {
-                          navigate(`/assessment-details/${assessment.id}`);
+                          setLocation(`/assessment-details/${assessment.id}`);
                         }
                       }}
                     >
@@ -765,7 +765,7 @@ export default function AssessmentsPage() {
                             if (assessment.type === "external" && pseudoAssignment.assessment?.externalLink) {
                               window.open(pseudoAssignment.assessment.externalLink, "_blank");
                             } else {
-                              navigate(`/assessment-details/${assessment.id}`);
+                              setLocation(`/assessment-details/${assessment.id}`);
                             }
                           }}
                         >

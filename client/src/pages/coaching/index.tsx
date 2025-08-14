@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Coach, CoachingSession, Skill } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useNavigate } from "react-router-dom";
+import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import {
   Loader2,
@@ -31,7 +31,7 @@ import { EditSessionForm } from "../coaching-sessions";
 // SessionsList component to display coaching sessions
 function SessionsList() {
   const { user } = useAuth();
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const [selectedSession, setSelectedSession] =
     useState<CoachingSession | null>(null);
 
@@ -77,7 +77,7 @@ function SessionsList() {
 
   // Handle edit session click
   const handleEditSession = (session: CoachingSession) => {
-    // navigate(`/coaching/sessions/${session.id}/edit`);
+    // setLocation(`/coaching/sessions/${session.id}/edit`);
     setSelectedSession(session);
   };
 
@@ -99,7 +99,7 @@ function SessionsList() {
         <Button
           variant="outline"
           className="border-[#04aac4] text-[#04aac4] hover:bg-[#04aac4]/10 hover:border-[#04aac4] transition-all duration-200"
-          onClick={() => navigate("/coaching/sessions")}
+          onClick={() => setLocation("/coaching/sessions")}
         >
           View All Sessions
         </Button>
@@ -228,7 +228,7 @@ function SessionCard({
   session: CoachingSession;
   onEditSession?: (session: CoachingSession) => void;
 }) {
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const { user } = useAuth();
   const isUpcoming = isFuture(new Date(session.scheduledAt));
   const isCancelled = session.status === "cancelled";
@@ -348,7 +348,7 @@ function SessionCard({
             variant="secondary"
             size="sm"
             className="flex-1 bg-[#04aac4] hover:bg-[#04aac4]/90 text-white"
-            onClick={() => navigate(`/coaching/sessions/${session.id}`)}
+            onClick={() => setLocation(`/coaching/sessions/${session.id}`)}
           >
             <Eye className="mr-2 h-4 w-4" />
             View Details
@@ -372,7 +372,7 @@ function SessionCard({
 
 export default function CoachingPage() {
   const { user } = useAuth();
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
 
   // Use the coach check hook to determine if user has assigned coaches
   const { hasAssignedCoach, isLoading: checkingCoach } = useCoachCheck();
@@ -455,7 +455,7 @@ export default function CoachingPage() {
                   <Button 
                     variant="outline" 
                     className="border-[#04aac4] text-[#04aac4] hover:bg-[#04aac4] hover:text-white"
-                    onClick={() => navigate("/help")}
+                    onClick={() => setLocation("/help")}
                   >
                     Get Help
                   </Button>

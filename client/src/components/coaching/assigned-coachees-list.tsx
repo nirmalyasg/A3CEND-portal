@@ -24,7 +24,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Target, Calendar, Clock, Brain } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useLocation } from "wouter";
 import { Badge } from "@/components/ui/badge";
 import { User } from "@shared/schema";
 import { UserProfileCard } from "@/pages/user-profile";
@@ -71,7 +71,7 @@ export default function AssignedCoacheesList({
   onSelectLearner,
   selectedLearnerId,
 }: AssignedCoacheesListProps) {
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const [selectedLearnerForGoals, setSelectedLearnerForGoals] = useState<
     number | null
   >(null); 
@@ -165,7 +165,7 @@ export default function AssignedCoacheesList({
   // Handle AI Insights navigation
   const handleViewAIInsights = (e: React.MouseEvent, learnerId: number) => {
     e.stopPropagation(); // Prevent selecting the learner
-    navigate(`/simple-ai-coach?coachee=${learnerId}`);
+    setLocation(`/simple-ai-coach?coachee=${learnerId}`);
   };
 
   

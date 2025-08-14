@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useLocation } from "wouter";
 import { apiRequest } from '@/lib/queryClient';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -140,7 +140,7 @@ export default function EnhancedInvoiceManagement({
 }: EnhancedInvoiceManagementProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [editingInvoice, setEditingInvoice] = useState<EnhancedInvoice | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -388,7 +388,7 @@ export default function EnhancedInvoiceManagement({
     const invoiceRoute = user?.userType === 'coaching_company' 
       ? `/coaching-company/dashboard/invoice-details/${invoiceId}`
       : `/coach-dashboard/invoice-details/${invoiceId}`;
-    navigate(invoiceRoute);
+    setLocation(invoiceRoute);
   };
 
   return (

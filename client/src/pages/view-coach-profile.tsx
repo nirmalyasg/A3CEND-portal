@@ -3,7 +3,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useParams } from "wouter";
 import { useState, useRef, useEffect } from "react";
 
 import { useCoachCheck } from "@/components/coaching/coach-check";
@@ -16,7 +16,7 @@ import { Loader2 } from "lucide-react";
  */
 
 export default function ViewCoachProfilePage() {
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   // const { user } = useAuth();
   const { toast } = useToast();
   const routeParams = useParams<{ id: string }>();

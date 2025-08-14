@@ -5,7 +5,7 @@ import {
   ArrowRight, Users, Globe, Award, Target, Heart, 
   Lightbulb, TrendingUp, Brain, CheckCircle, Star
 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link } from "wouter";
 
 const AboutPage = () => {
   const values = [

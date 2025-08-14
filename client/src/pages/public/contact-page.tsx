@@ -9,7 +9,7 @@ import {
   ArrowRight, Mail, Phone, MapPin, Clock, MessageCircle, 
   Users, Building, Zap, Calendar, CheckCircle, Globe
 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link } from "wouter";
 import { useState } from "react";
 
 const ContactPage = () => {

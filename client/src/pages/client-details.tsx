@@ -1,5 +1,5 @@
 import React from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useLocation } from "wouter";
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/use-auth';
 import { apiRequest } from '@/lib/queryClient';
@@ -70,7 +70,7 @@ interface EngagementInvoice {
 
 export default function ClientDetailsPage() {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const { user } = useAuth();
 
   const { data: client, isLoading: clientLoading, error: clientError } = useQuery<ClientCompany>({
@@ -169,7 +169,7 @@ export default function ClientDetailsPage() {
           <p className="text-muted-foreground mb-4">
             {clientError?.message || engagementsError?.message}
           </p>
-          <Button onClick={() => navigate('/coach-dashboard?tab=clients')}>
+          <Button onClick={() => setLocation('/coach-dashboard?tab=clients')}>
             Back to Clients
           </Button>
         </div>
@@ -182,7 +182,7 @@ export default function ClientDetailsPage() {
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
           <h2 className="text-2xl font-bold mb-4">Client Not Found</h2>
-          <Button onClick={() => navigate('/coach-dashboard?tab=clients')}>
+          <Button onClick={() => setLocation('/coach-dashboard?tab=clients')}>
             Back to Clients
           </Button>
         </div>
@@ -197,7 +197,7 @@ export default function ClientDetailsPage() {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => navigate('/coach-dashboard?tab=clients')}
+          onClick={() => setLocation('/coach-dashboard?tab=clients')}
         >
           <ArrowLeft className="h-4 w-4 mr-2" />
           Back to Clients
@@ -281,7 +281,7 @@ export default function ClientDetailsPage() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => navigate(`/engagement-details/${engagement.id}`)}
+                            onClick={() => setLocation(`/engagement-details/${engagement.id}`)}
                           >
                             View Details
                           </Button>
@@ -331,7 +331,7 @@ export default function ClientDetailsPage() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => navigate(`/engagement-details/${engagement.id}`)}
+                            onClick={() => setLocation(`/engagement-details/${engagement.id}`)}
                           >
                             View Details
                           </Button>
@@ -407,7 +407,7 @@ export default function ClientDetailsPage() {
                               const invoiceRoute = user?.userType === 'coaching_company' 
                                 ? `/coaching-company/dashboard/invoice-details/${invoice.id}`
                                 : `/coach-dashboard/invoice-details/${invoice.id}`;
-                              navigate(invoiceRoute);
+                              setLocation(invoiceRoute);
                             }}
                             className="text-sm font-medium text-blue-600 hover:text-blue-800 hover:underline"
                           >
@@ -426,7 +426,7 @@ export default function ClientDetailsPage() {
                               const invoiceRoute = user?.userType === 'coaching_company' 
                                 ? `/coaching-company/dashboard/invoice-details/${invoice.id}`
                                 : `/coach-dashboard/invoice-details/${invoice.id}`;
-                              navigate(invoiceRoute);
+                              setLocation(invoiceRoute);
                             }}
                             className="h-6 w-6 p-0"
                           >
@@ -451,7 +451,7 @@ export default function ClientDetailsPage() {
                       variant="ghost" 
                       size="sm" 
                       className="w-full"
-                      onClick={() => navigate('/coach-dashboard?tab=invoices')}
+                      onClick={() => setLocation('/coach-dashboard?tab=invoices')}
                     >
                       View All Invoices
                     </Button>

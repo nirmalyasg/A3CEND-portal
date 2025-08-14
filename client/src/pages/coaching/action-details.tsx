@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, Link, useNavigate, useLocation } from "react-router-dom";
+import { useParams, Link, useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import {
@@ -441,7 +441,7 @@ export default function ActionDetailsPage() {
   const isCoach = user?.userType === "coach";
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const [additionalContent, setAdditionalContent] = useState("");
   const [showAddContentForm, setShowAddContentForm] = useState(false);
 
@@ -553,9 +553,9 @@ export default function ActionDetailsPage() {
     // For coaches, direct back to coach dashboard notes tab
     // For regular users, go to the coaching notes and actions page
     if (isCoach) {
-      navigate("/coach-dashboard?tab=notes");
+      setLocation("/coach-dashboard?tab=notes");
     } else {
-      navigate("/coaching/notes-and-actions");
+      setLocation("/coaching/notes-and-actions");
     }
   };
 
@@ -564,7 +564,7 @@ export default function ActionDetailsPage() {
   const initialActiveSection = isCoach ? "sessions" : "coaching";
 
   const handleTabChange = (tab: string) => {
-    navigate(`/coach-dashboard?tab=${tab}`);
+    setLocation(`/coach-dashboard?tab=${tab}`);
   }
   // Create the appropriate nav sections for coach users to ensure consistent navigation
   const coachNavSections = isCoach
@@ -1084,7 +1084,7 @@ const ActionNoteButton = ({ note }: { note: SessionWithGoals }) => {
   const { toast } = useToast();
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const [noteContent, setNoteContent] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
   const [isAction, setIsAction] = useState(true);
@@ -1123,7 +1123,7 @@ const ActionNoteButton = ({ note }: { note: SessionWithGoals }) => {
     onSuccess: () => {
       toast({ title: "Note Deleted successfully" });
       clearState();
-      navigate(-1);
+      setLocation(-1);
     },
     onError: (error: Error) => {
       toast({

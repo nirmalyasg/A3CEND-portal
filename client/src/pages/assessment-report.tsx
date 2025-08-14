@@ -1,5 +1,5 @@
 import React from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import {
@@ -84,7 +84,7 @@ interface AssessmentReport {
 const AssessmentReportPage: React.FC = () => {
   let { reportId } = useParams<{ reportId: string }>();
   reportId = parseInt(reportId);
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["/api/assessment-reports", reportId],
@@ -134,7 +134,7 @@ const AssessmentReportPage: React.FC = () => {
         </p>
         <Button
            className="flex items-center space-x-2 mt-2"
-          onClick={() => navigate(-1)}
+          onClick={() => setLocation(-1)}
         >
           <>
             <ArrowLeft className="h-4 w-4" />
@@ -163,7 +163,7 @@ const AssessmentReportPage: React.FC = () => {
         <Button
           variant="ghost"
           className="flex items-center space-x-2"
-          onClick={() => navigate(-1)}
+          onClick={() => setLocation(-1)}
         >
           <>
             <ArrowLeft className="h-4 w-4" />

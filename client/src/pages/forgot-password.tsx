@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation } from "wouter";
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -19,7 +19,7 @@ const forgotPasswordSchema = z.object({
 type FormData = z.infer<typeof forgotPasswordSchema>;
 
 const ForgotPasswordPage = () => {
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -104,7 +104,7 @@ const ForgotPasswordPage = () => {
               <p className="text-gray-500 mb-4">
                 The reset link will expire in 24 hours.
               </p>
-              <Button onClick={() => navigate('/auth')}>
+              <Button onClick={() => setLocation('/auth')}>
                 Return to Login
               </Button>
             </div>
@@ -149,7 +149,7 @@ const ForgotPasswordPage = () => {
           )}
         </CardContent>
         <CardFooter className="flex justify-center">
-          <Button variant="link" onClick={() => navigate('/auth')}>
+          <Button variant="link" onClick={() => setLocation('/auth')}>
             Return to Login
           </Button>
         </CardFooter>

@@ -1,14 +1,14 @@
 
 import { useEffect, useState } from 'react';
 import { Button } from "@/components/ui/button"; 
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "wouter";
 import InteractiveAvatar from '@/components/avatar-simulator/InteractiveAvatar';
 import DashboardLayout from '@/components/layout/dashboard-layout';
 
 
 export default function SessionPage() {
   const [searchParams,setSearchParams] = useSearchParams();
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const [scenario, setScenario] = useState(null);
   const [error, setError] = useState('');
   const [sessionStarted, setSessionStarted] = useState(false);
