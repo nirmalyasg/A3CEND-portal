@@ -80,7 +80,6 @@ import AssignAssessmentForm from "@/components/assessments/AssignAssessmentForm"
 import CSVImportForm from "@/components/assessments/CSVImportForm";
 import LikertScaleQuestionnaire from "@/components/assessments/LikertScaleQuestionnaire";
 import ExternalAssessmentRedirect from "@/components/assessments/ExternalAssessmentRedirect";
-import { useLocation, useParams, useSearchParams } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -274,10 +273,8 @@ export default function AssessmentDetailsPage() {
   const [showAllQuestions, setShowAllQuestions] = useState(false);
   const assessmentId = params.id ? parseInt(params.id) : NaN;
   const [is360Assessment, setIs360Assessment] = useState(false);
-  const [searchParams, setSearchParams] = useSearchParams();
-  const assignmentId = searchParams.get("assignmentId")
-    ? parseInt(searchParams.get("assignmentId")!)
-    : null;
+  
+  const assignmentId = null;
 
   // First try to fetch standard assessment
   const {
@@ -357,7 +354,7 @@ export default function AssessmentDetailsPage() {
   React.useEffect(() => {
     if (assessment?.questions) {
       console.log(`Assessment has ${assessment.questions.length} questions`);
-      console.log("First few questions:", assessment.questions.slice(0, 3));
+      console.log("First few questions:", assessment.questions.slice(0, 3);
     }
   }, [assessment]);
 

@@ -219,7 +219,7 @@ export default function EnhancedInvoiceManagement({
   const filteredInvoices = invoices.filter((invoice: EnhancedInvoice) => {
     const matchesSearch = invoice.invoiceNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          invoice.businessName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         invoice.description?.toLowerCase().includes(searchTerm.toLowerCase());
+                         invoice.description?.toLowerCase().includes(searchTerm.toLowerCase();
     
     const matchesStatus = statusFilter === 'all' || invoice.status === statusFilter;
     

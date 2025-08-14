@@ -230,7 +230,7 @@ function SessionCard({
 }) {
   const [, setLocation] = useLocation();
   const { user } = useAuth();
-  const isUpcoming = isFuture(new Date(session.scheduledAt));
+  const isUpcoming = isFuture(new Date(session.scheduledAt);
   const isCancelled = session.status === "cancelled";
   const isCompleted = session.status === "completed";
 
@@ -242,7 +242,7 @@ function SessionCard({
   const now = new Date();
   const sessionTime = new Date(session.scheduledAt);
   const diffMs = sessionTime.getTime() - now.getTime();
-  const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+  const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24);
 
   // Determine status badge color and text
   let statusBadge = null;

@@ -111,7 +111,7 @@ const ContactPage = () => {
   ];
 
   const handleInputChange = (field: string, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
+    setFormData(prev => ({ ...prev, [field]: value });
   };
 
   const handleSubmit = (e: React.FormEvent) => {

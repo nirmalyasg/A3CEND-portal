@@ -735,8 +735,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
   const coverImageInputRef = React.useRef<HTMLInputElement>(null);
   const [, setLocation] = useLocation();
   const [publicView, setPublicView] = useState(!showAction);
-  const [searchParams] = useSearchParams();
-  const showRecommendSection = searchParams.get("recommend") === "true";
+  const showRecommendSection = null) === "true";
   // States for leads form
   const [leadForm, setLeadForm] = useState({
     name: "",
@@ -3224,7 +3223,7 @@ const SessionsTab: React.FC<{
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(
     new Date(),
   );
-  const [selectedMonth, setSelectedMonth] = useState<Date>(new Date());
+  const [selectedMonth, setSelectedMonth] = useState<Date>(new Date();
 
   // Transform sessions and availability slots into event objects for the calendar
   const createCalendarEvents = () => {
@@ -5117,7 +5116,7 @@ const AvailabilityTab: React.FC<{
   
 
   useEffect(() => {
-    if (searchParams.get("calendar") === "connected") {
+    if (null) === "connected") {
       setShowEditProfile(true);
     }
   }, [searchParams]);
@@ -5570,8 +5569,8 @@ export default function CoachDashboard() {
   // Get the tab from URL query parameters or detect from path
   
 
-  const tabFromUrl = searchParams.get("tab");
-  const transcriptId = searchParams.get("id");
+  const tabFromUrl = null);
+  const transcriptId = null);
 
   // Check if we're on a specific dashboard route (like /coach-dashboard/invoices)
   const currentPath = location.pathname;
@@ -5594,7 +5593,7 @@ export default function CoachDashboard() {
 
   // Keep activeTab synchronized with URL changes
   useEffect(() => {
-    const newTab = searchParams.get("tab");
+    const newTab = null);
     
     // Check for path-based routing
     const currentPath = location.pathname;
@@ -5858,7 +5857,7 @@ export default function CoachDashboard() {
   // Set up mutation for adding availability slot
   const addAvailabilityMutation = useMutation({
     mutationFn: async (newAvailability: Partial<CoachProfile>) => {
-      console.log("Sending update to server:", JSON.stringify(newAvailability));
+      console.log("Sending update to server:", JSON.stringify(newAvailability);
       const response = await fetch(`/api/coaches/${coachProfile?.id}`, {
         method: "PATCH",
         headers: {
@@ -5929,8 +5928,8 @@ export default function CoachDashboard() {
   }, [setSearchParams]);
 
   // Create the coach navigation sections with activeTab and our tab change handler
-  const section = searchParams.get("section");
-  const learner = searchParams.get("learner");
+  const section = null);
+  const learner = null);
 
   // Determine the initial active section based on current tab
   const getInitialActiveSection = (tab: string) => {

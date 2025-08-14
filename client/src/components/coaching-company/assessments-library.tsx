@@ -33,7 +33,7 @@ export default function AssessmentsLibrary() {
   // Filter and search assessments
   const filteredAssessments = assessments.filter((assessment: any) => {
     const matchesSearch = assessment.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         assessment.description.toLowerCase().includes(searchTerm.toLowerCase());
+                         assessment.description.toLowerCase().includes(searchTerm.toLowerCase();
     const matchesType = selectedType === "all" || assessment.type === selectedType;
     return matchesSearch && matchesType;
   });

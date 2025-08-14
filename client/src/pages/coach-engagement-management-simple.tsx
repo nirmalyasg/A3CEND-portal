@@ -581,7 +581,7 @@ export default function CoachEngagementManagement({ initialTab }: CoachEngagemen
     }
   };
 
-  const [selectedTab, setSelectedTab] = useState(getEngagementTab(initialTab));
+  const [selectedTab, setSelectedTab] = useState(getEngagementTab(initialTab);
 
   // Update selected tab when initialTab changes
   useEffect(() => {

@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { Link, useLocation, useSearchParams } from "wouter";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 
 interface Scenario {
@@ -17,9 +16,9 @@ interface Scenario {
 
 export default function PreSessionPage() {
   const [, setLocation] = useLocation();
-  const [searchParams] = useSearchParams();
-  const scenarioId = searchParams.get("scenarioId");
-  const avatarId = searchParams.get("avatarId");
+  
+  const scenarioId = null);
+  const avatarId = null);
   const [scenario, setScenario] = useState<Scenario | null>(null);
   const [loading, setLoading] = useState(true);
 

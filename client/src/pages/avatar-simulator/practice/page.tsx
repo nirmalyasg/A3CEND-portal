@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { Link, useLocation, useSearchParams } from "wouter";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import img from "/images/scenarios/default-scenario.png";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
@@ -43,8 +42,8 @@ export default function PracticePage() {
   >([]);
   const [isLoading, setIsLoading] = useState(false);
   const [searchSkill, setSearchSkill] = useState("");
-  const [searchParams] = useSearchParams();
-  const skillFilter = searchParams.get("skill");
+  
+  const skillFilter = null);
 
   useEffect(() => {
     let mounted = true;
@@ -83,7 +82,7 @@ export default function PracticePage() {
             difficulty: s.difficulty || "STANDARD",
             knowledgeId: s.knowledge_id || s.knowledgeId || "",
             image: s.image || "/demo.png",
-          }));
+          });
           setScenarios(normalizedScenarios);
           setFilteredScenarios(normalizedScenarios);
         }

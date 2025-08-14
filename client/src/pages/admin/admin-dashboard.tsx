@@ -205,7 +205,7 @@ export default function AdminDashboard() {
       if (data && data.success) {
         console.log("API success flag is true");
         if (data.data) {
-          console.log("API data structure:", Object.keys(data.data));
+          console.log("API data structure:", Object.keys(data.data);
           // Check for specific keys
           if (data.data.coaches !== undefined) {
             console.log("Coaches count found:", data.data.coaches);

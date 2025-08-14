@@ -82,7 +82,7 @@ export default function CSVImportForm({ onDataPrepared, isLoading = false }: CSV
       }
       
       // Count unique competencies
-      const competencies = new Set(parsedData.map(row => row.Competency));
+      const competencies = new Set(parsedData.map(row => row.Competency);
       setCompetencyCount(competencies.size);
       setQuestionCount(parsedData.length);
       

@@ -245,8 +245,8 @@ function SessionCard({
   };
 
   // Only show edit/cancel options for upcoming sessions
-  const isUpcoming = isFuture(new Date(session.scheduledAt));
-  const isPastSession = isPast(new Date(session.scheduledAt));
+  const isUpcoming = isFuture(new Date(session.scheduledAt);
+  const isPastSession = isPast(new Date(session.scheduledAt);
   const isCancelled = session.status === "cancelled";
   const isCompleted = session.status === "completed";
 
@@ -265,11 +265,11 @@ function SessionCard({
     if (!isUpcoming) return null;
 
     const diffMs = sessionDate.getTime() - now.getTime();
-    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24);
     const diffHours = Math.floor(
       (diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60),
     );
-    const diffMinutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+    const diffMinutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60);
 
     if (diffDays > 0) {
       return `${diffDays} day${diffDays > 1 ? "s" : ""} ${diffHours} hr${diffHours > 1 ? "s" : ""} remaining`;
@@ -1873,7 +1873,7 @@ export default function CoachingSessionsPage({
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(
     new Date(),
   );
-  const [selectedMonth, setSelectedMonth] = useState<Date>(new Date());
+  const [selectedMonth, setSelectedMonth] = useState<Date>(new Date();
 
   // Fetch user's coaching sessions
   const { data: sessionsResponse, isLoading: loadingSessions } = useQuery<{

@@ -4,7 +4,6 @@ import { Spinner } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft } from "lucide-react";
-import { useLocation, useSearchParams } from "wouter";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 
 export default function SessionResultsPage() {
@@ -23,7 +22,7 @@ export const SessionAnalysisResults = () => {
   const [error, setError] = useState<string | null>(null);
 
   const [, setLocation] = useLocation();
-  const [searchParams] = useSearchParams();
+  
   const [transcriptId, setTranscriptId] = useState<string | null>(null);
 
   // Get transcript ID from URL or localStorage

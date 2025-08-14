@@ -372,7 +372,7 @@ export default function CoachDashboard() {
   
   // Get the tab from URL query parameters if exists
   const searchParams = new URLSearchParams(location.search);
-  const tabFromUrl = searchParams.get('tab');
+  const tabFromUrl = null);
   
   // State for tabs and forms
   const [activeTab, setActiveTab] = useState(tabFromUrl || "dashboard");
@@ -740,7 +740,7 @@ export default function CoachDashboard() {
         sessionDate.getMonth() === today.getMonth() && 
         sessionDate.getFullYear() === today.getFullYear();
     }
-  ).sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
+  ).sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime();
   
   const tomorrowSessions = coachSessions?.filter(
     session => {
@@ -748,7 +748,7 @@ export default function CoachDashboard() {
       sessionDate.setHours(0, 0, 0, 0); // Compare only the date part
       return sessionDate.getTime() === tomorrow.getTime();
     }
-  ).sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
+  ).sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime();
   
   const thisWeekSessions = coachSessions?.filter(
     session => {
@@ -756,7 +756,7 @@ export default function CoachDashboard() {
       sessionDate.setHours(0, 0, 0, 0); // Compare only the date part
       return sessionDate > tomorrow && sessionDate < nextWeek;
     }
-  ).sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
+  ).sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime();
   
   const laterSessions = coachSessions?.filter(
     session => {
@@ -764,12 +764,12 @@ export default function CoachDashboard() {
       sessionDate.setHours(0, 0, 0, 0); // Compare only the date part
       return sessionDate >= nextWeek;
     }
-  ).sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
+  ).sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime();
   
   // All upcoming sessions
   const upcomingSessions = coachSessions?.filter(
     session => new Date(session.scheduledAt) >= now
-  ).sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
+  ).sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime();
   
   // Categorize past sessions
   const recentSessions = coachSessions?.filter(
@@ -778,7 +778,7 @@ export default function CoachDashboard() {
       sessionDate.setHours(0, 0, 0, 0);
       return sessionDate < today && sessionDate >= lastWeek;
     }
-  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime());
+  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime();
   
   const olderSessions = coachSessions?.filter(
     session => {
@@ -786,7 +786,7 @@ export default function CoachDashboard() {
       sessionDate.setHours(0, 0, 0, 0);
       return sessionDate < lastWeek && sessionDate >= lastMonth;
     }
-  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime());
+  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime();
   
   const archivedSessions = coachSessions?.filter(
     session => {
@@ -794,21 +794,21 @@ export default function CoachDashboard() {
       sessionDate.setHours(0, 0, 0, 0);
       return sessionDate < lastMonth;
     }
-  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime());
+  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime();
   
   // All past sessions  
   const pastSessions = coachSessions?.filter(
     session => new Date(session.scheduledAt) < now
-  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime());
+  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime();
   
   // Filter by status
   const completedSessions = coachSessions?.filter(
     session => session.status === 'completed'
-  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime());
+  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime();
   
   const cancelledSessions = coachSessions?.filter(
     session => session.status === 'cancelled'
-  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime());
+  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime();
 
 
 
@@ -1337,7 +1337,7 @@ export default function CoachDashboard() {
     // Filter non-action notes
     const regularNotes = allNotes
       .filter(note => !(note.noteType === 'action_item' || note.isAction))
-      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
     
     // Filter upcoming sessions
     const upcomingSessions = coachSessions 

@@ -171,7 +171,7 @@ export default function CoachingPage() {
     if (selectedSkill === "all") return true;
     const coachSkills = coachTopics
       ?.filter((topic) => topic.coachId === coach.id)
-      ?.map((topic) => topic.topicId.toString());
+      ?.map((topic) => topic.topicId.toString();
     return coachSkills?.includes(selectedSkill);
   });
 

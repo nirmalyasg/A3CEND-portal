@@ -140,7 +140,7 @@ export default function LearningJourneyFlow() {
     
     // Set current step to first incomplete step
     const stepOrder = ['profile', 'assessments', 'development', 'ai-insights', 'recommendations'];
-    const nextStep = stepOrder.find(step => !completed.includes(step));
+    const nextStep = stepOrder.find(step => !completed.includes(step);
     if (nextStep) {
       setCurrentStep(nextStep);
     }

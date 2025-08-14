@@ -112,7 +112,7 @@ export default function AssessmentAnalysisPage() {
         });
         
         // Convert back to array
-        return Array.from(titleMap.values());
+        return Array.from(titleMap.values();
       })()
     : [];
   

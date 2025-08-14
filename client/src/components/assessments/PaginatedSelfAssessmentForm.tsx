@@ -132,7 +132,7 @@ export default function PaginatedSelfAssessmentForm({ assessmentId, assignmentId
         questionId: question.id,
         rating: "",
         comments: "",
-      }));
+      });
       
       form.reset({ responses: initialResponses });
     }
@@ -233,7 +233,7 @@ export default function PaginatedSelfAssessmentForm({ assessmentId, assignmentId
   const saveDraftMutation = useMutation({
     mutationFn: async (data: ResponseFormValues) => {
       // Log the complete form data before submitting
-      console.log("Saving draft:", JSON.stringify(data, null, 2));
+      console.log("Saving draft:", JSON.stringify(data, null, 2);
       
       return apiRequest('/api/assessments-360/assignments/' + assignmentId + '/self-assessment', {
         method: 'POST',
@@ -273,7 +273,7 @@ export default function PaginatedSelfAssessmentForm({ assessmentId, assignmentId
   const submitFinalMutation = useMutation({
     mutationFn: async (data: ResponseFormValues) => {
       // Log the complete form data before submitting
-      console.log("Submitting final assessment:", JSON.stringify(data, null, 2));
+      console.log("Submitting final assessment:", JSON.stringify(data, null, 2);
       
       // Validate that we have enough responses
       const answeredQuestions = data.responses.filter(r => r.rating && r.rating !== "").length;
@@ -295,7 +295,7 @@ export default function PaginatedSelfAssessmentForm({ assessmentId, assignmentId
         isDraft: false // Explicitly set isDraft to false for final submission
       };
       
-      console.log("Final submission payload with isDraft=false:", JSON.stringify(payload, null, 2));
+      console.log("Final submission payload with isDraft=false:", JSON.stringify(payload, null, 2);
       
       return apiRequest('/api/assessments-360/assignments/' + assignmentId + '/self-assessment', {
         method: 'POST',

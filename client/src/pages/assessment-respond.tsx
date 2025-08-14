@@ -86,7 +86,7 @@ export default function AssessmentRespondPage() {
             questionId: question.id,
             rating: "",
             comments: "",
-          }));
+          });
           
           form.reset({ responses: initialResponses });
           
@@ -239,7 +239,7 @@ export default function AssessmentRespondPage() {
       setSubmitting(true);
       
       // Log the values being submitted
-      console.log("Submitting assessment responses:", JSON.stringify(values, null, 2));
+      console.log("Submitting assessment responses:", JSON.stringify(values, null, 2);
       
       // Get the current host URL (including port)
       const host = window.location.origin;

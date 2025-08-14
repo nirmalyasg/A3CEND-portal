@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import {
   useLocation,
   Link,
-  useSearchParams,
   useParams,
 } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
@@ -45,7 +44,6 @@ export default function LearnerInvitedPage() {
   const [, setLocation] = useLocation();
   const params = useParams();
   const { user, isLoading: userLoading } = useAuth();
-  const [searchParams] = useSearchParams();
   const inviteId = params?.inviteId;
  
   const InviteSchema = z.object({

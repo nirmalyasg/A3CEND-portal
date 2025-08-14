@@ -49,9 +49,9 @@ export default function SkillsPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [, navigate] = useLocation();
-  const location = useLocation();
-  const searchParams = new URLSearchParams(location[0].split('?')[1] || '');
-  const queryParams = queryString.parse(searchParams.toString() || '');
+  const [location] = useLocation();
+  const searchParams = new URLSearchParams(location.split('?')[1] || '');
+  const queryParams = queryString.parse(location.split('?')[1] || '');
 
 
   useEffect(() => {

@@ -243,7 +243,7 @@ export default function WebinarsPage() {
           return res.json();
         })
         .then((data) => console.log("Enrollments fetch result:", data))
-        .catch((err) => console.error("Enrollments fetch error:", err));
+        .catch((err) => console.error("Enrollments fetch error:", err);
     }
   }, [enrollments, enrollmentsError, user]);
 
@@ -270,7 +270,7 @@ export default function WebinarsPage() {
     return employees.map((employee) => ({
       value: employee.id.toString(),
       label: `${employee.firstName} ${employee.lastName} (${employee.jobTitle})`,
-    }));
+    });
   }, [employees]);
 
   // Format cohorts for multi-select
@@ -279,7 +279,7 @@ export default function WebinarsPage() {
     return cohorts.map((cohort) => ({
       value: cohort.id.toString(),
       label: cohort.name,
-    }));
+    });
   }, [cohorts]);
 
   // Get unique categories and competency areas from skills
@@ -405,7 +405,7 @@ export default function WebinarsPage() {
       }
     });
 
-    return Array.from(webinarMap.values());
+    return Array.from(webinarMap.values();
   }, [webinars]);
 
   const isLoading = user?.isAdmin
@@ -462,14 +462,14 @@ export default function WebinarsPage() {
   const createMutation = useMutation({
     mutationFn: async (data: WebinarFormData) => {
       // Convert string IDs to numbers for the API
-      const attendeeIds = data.attendees.map((id) => parseInt(id));
-      const cohortIds = data.cohorts.map((id) => parseInt(id));
+      const attendeeIds = data.attendees.map((id) => parseInt(id);
+      const cohortIds = data.cohorts.map((id) => parseInt(id);
 
       // Parse the date from input and convert from IST to UTC for storage
       const parsedDate = parseDateFromDateTimeInput(data.scheduledAt, true);
       console.log("Creating webinar with IST date:", data.scheduledAt);
       console.log("Parsed and converted to UTC:", parsedDate);
-      console.log("ISO string for API:", parsedDate.toISOString());
+      console.log("ISO string for API:", parsedDate.toISOString();
 
       const postData = {
         ...data,
@@ -1171,8 +1171,8 @@ function EditWebinarForm({
   const updateMutation = useMutation({
     mutationFn: async (data: WebinarUpdateInput) => {
       // Convert string IDs to numbers for the API
-      const attendeeIds = data.attendees.map((id) => parseInt(id));
-      const cohortIds = data.cohorts.map((id) => parseInt(id));
+      const attendeeIds = data.attendees.map((id) => parseInt(id);
+      const cohortIds = data.cohorts.map((id) => parseInt(id);
 
       // Log what we're sending to the API
       console.log("Sending data to API:", {
@@ -1413,7 +1413,7 @@ function EditWebinarForm({
                         };
                       })}
                       onChange={(values) => {
-                        field.onChange(values.map((v) => parseInt(v.value)));
+                        field.onChange(values.map((v) => parseInt(v.value));
                       }}
                     />
                   </FormControl>

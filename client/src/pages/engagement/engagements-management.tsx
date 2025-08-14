@@ -155,7 +155,7 @@ export default function EngagementsManagement() {
   // Filter engagements
   const filteredEngagements = engagements.filter((engagement: Engagement) => {
     const matchesSearch = engagement.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         engagement.description.toLowerCase().includes(searchTerm.toLowerCase());
+                         engagement.description.toLowerCase().includes(searchTerm.toLowerCase();
     const matchesStatus = statusFilter === "all" || engagement.status === statusFilter;
     const matchesType = typeFilter === "all" || engagement.offerings?.includes(typeFilter);
     

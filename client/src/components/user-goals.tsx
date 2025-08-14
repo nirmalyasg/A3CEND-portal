@@ -57,7 +57,7 @@ function StatusBadge({ status }: { status: string }) {
       break;
   }
   
-  const label = status.replace('_', ' ').replace(/\b\w/g, char => char.toUpperCase());
+  const label = status.replace('_', ' ').replace(/\b\w/g, char => char.toUpperCase();
   
   return <Badge variant={variant}>{label}</Badge>;
 }

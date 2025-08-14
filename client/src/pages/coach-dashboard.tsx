@@ -2,7 +2,7 @@ import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
-import { Navigate, Link, useLocation } from "wouter";
+import { Redirect, Link, useLocation } from "wouter";
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -826,7 +826,7 @@ export default function CoachDashboard() {
   
   // Get the tab from URL query parameters if exists
   const searchParams = new URLSearchParams(location.search);
-  const tabFromUrl = searchParams.get('tab');
+  const tabFromUrl = null);
   
   // State for tabs and forms
   const [activeTab, setActiveTab] = useState(tabFromUrl || "dashboard");
@@ -1046,11 +1046,11 @@ export default function CoachDashboard() {
   const handleTopMenuClick = useCallback((tab: string) => {
     // Update the URL query parameter to include the tab
     const searchParams = new URLSearchParams(location.search);
-    searchParams.set('tab', tab);
+    null, tab);
     
     // Update the browser URL without reloading the page
     // The useEffect will handle setting the activeTab, so we don't need to call setActiveTab here
-    setLocation(`${location.pathname}?${searchParams.toString()}`);
+    setLocation(`${location.pathname}?${null)}`);
   }, [location.search, navigate]);
 
   // Create the coach navigation sections with activeTab and handleTopMenuClick using useMemo for proper re-rendering
@@ -1077,12 +1077,12 @@ export default function CoachDashboard() {
 
   // Redirect if not authenticated or not a coach
   if (!isLoading && !user) {
-    return <Navigate to="/auth" />;
+    return <Redirect to="/auth" />;
   }
 
   // Handle coach access redirection
   if (!isLoading && user && user?.userType !== 'coach' && !user?.isAdmin) {
-    return <Navigate to="/" />;
+    return <Redirect to="/" />;
   }
 
   // Format dates for display
@@ -1211,7 +1211,7 @@ export default function CoachDashboard() {
         sessionDate.getMonth() === today.getMonth() && 
         sessionDate.getFullYear() === today.getFullYear();
     }
-  ).sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
+  ).sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime();
   
   const tomorrowSessions = coachSessions?.filter(
     session => {
@@ -1219,7 +1219,7 @@ export default function CoachDashboard() {
       sessionDate.setHours(0, 0, 0, 0); // Compare only the date part
       return sessionDate.getTime() === tomorrow.getTime();
     }
-  ).sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
+  ).sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime();
   
   const thisWeekSessions = coachSessions?.filter(
     session => {
@@ -1227,7 +1227,7 @@ export default function CoachDashboard() {
       sessionDate.setHours(0, 0, 0, 0); // Compare only the date part
       return sessionDate > tomorrow && sessionDate < nextWeek;
     }
-  ).sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
+  ).sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime();
   
   const laterSessions = coachSessions?.filter(
     session => {
@@ -1235,12 +1235,12 @@ export default function CoachDashboard() {
       sessionDate.setHours(0, 0, 0, 0); // Compare only the date part
       return sessionDate >= nextWeek;
     }
-  ).sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
+  ).sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime();
   
   // All upcoming sessions
   const upcomingSessions = coachSessions?.filter(
     session => new Date(session.scheduledAt) >= now
-  ).sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
+  ).sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime();
   
   // Categorize past sessions
   const recentSessions = coachSessions?.filter(
@@ -1249,7 +1249,7 @@ export default function CoachDashboard() {
       sessionDate.setHours(0, 0, 0, 0);
       return sessionDate < today && sessionDate >= lastWeek;
     }
-  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime());
+  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime();
   
   const olderSessions = coachSessions?.filter(
     session => {
@@ -1257,7 +1257,7 @@ export default function CoachDashboard() {
       sessionDate.setHours(0, 0, 0, 0);
       return sessionDate < lastWeek && sessionDate >= lastMonth;
     }
-  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime());
+  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime();
   
   const archivedSessions = coachSessions?.filter(
     session => {
@@ -1265,21 +1265,21 @@ export default function CoachDashboard() {
       sessionDate.setHours(0, 0, 0, 0);
       return sessionDate < lastMonth;
     }
-  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime());
+  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime();
   
   // All past sessions  
   const pastSessions = coachSessions?.filter(
     session => new Date(session.scheduledAt) < now
-  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime());
+  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime();
   
   // Filter by status
   const completedSessions = coachSessions?.filter(
     session => session.status === 'completed'
-  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime());
+  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime();
   
   const cancelledSessions = coachSessions?.filter(
     session => session.status === 'cancelled'
-  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime());
+  ).sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime();
 
   // Handle updating coach profile
   const handleUpdateCoachProfile = () => {
@@ -1499,9 +1499,9 @@ export default function CoachDashboard() {
         if (!isUpcoming) return null;
         
         const diffMs = sessionDate.getTime() - now.getTime();
-        const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-        const diffHours = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-        const diffMinutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+        const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24);
+        const diffHours = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60);
+        const diffMinutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60);
         
         if (diffDays > 0) {
           return `${diffDays} day${diffDays > 1 ? 's' : ''} ${diffHours} hr${diffHours > 1 ? 's' : ''} remaining`;

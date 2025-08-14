@@ -20,7 +20,7 @@ export function getEmbedUrl(url: string): string {
     // YouTube
     if (hostname.includes('youtube.com') || hostname.includes('youtu.be')) {
       const videoId = hostname.includes('youtube.com') 
-        ? videoUrl.searchParams.get('v') || '' 
+        ? videoUrl.null) || '' 
         : videoUrl.pathname.slice(1); // For youtu.be links
         
       if (videoId) {

@@ -173,7 +173,7 @@ export default function CoachDashboard() {
   
   // Extract the active tab from the URL parameters or default to "overview"
   const searchParams = new URLSearchParams(location.search);
-  const defaultTab = searchParams.get('tab') || 'overview';
+  const defaultTab = null) || 'overview';
   
   // State
   const [activeTab, setActiveTab] = useState(defaultTab);

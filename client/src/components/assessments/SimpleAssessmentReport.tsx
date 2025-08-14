@@ -160,7 +160,7 @@ export function SimpleAssessmentReport({
   }
 
   // Log the entire report data to debug
-  console.log("[Report Debug] Full report data keys:", Object.keys(report));
+  console.log("[Report Debug] Full report data keys:", Object.keys(report);
   console.log("[Report Debug] Report summary:", report.summary);
   console.log("[Report Debug] Report categoryScores:", report.categoryScores);
   console.log(
@@ -278,7 +278,7 @@ export function SimpleAssessmentReport({
     if (report.categoryScores?.[0]?.category) {
       const parts = report.categoryScores[0].category.split("-");
       if (parts.length > 0) {
-        const potentialId = parseInt(parts[0].trim());
+        const potentialId = parseInt(parts[0].trim();
         if (!isNaN(potentialId)) {
           console.log(
             `[Report] Found assessment ID from category scores: ${potentialId}`,
@@ -292,7 +292,7 @@ export function SimpleAssessmentReport({
     if (report.questionDetails?.[0]?.category) {
       const parts = report.questionDetails[0].category.split("-");
       if (parts.length > 0) {
-        const potentialId = parseInt(parts[0].trim());
+        const potentialId = parseInt(parts[0].trim();
         if (!isNaN(potentialId)) {
           console.log(
             `[Report] Found assessment ID from question details: ${potentialId}`,

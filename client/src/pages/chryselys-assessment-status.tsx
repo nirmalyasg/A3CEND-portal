@@ -746,7 +746,7 @@ const ChrysleysAssessmentStatus: React.FC = () => {
                                 </div>
                               </TableCell>
                             </TableRow>
-                          ));
+                          );
                       },
                     )}
                   </TableBody>

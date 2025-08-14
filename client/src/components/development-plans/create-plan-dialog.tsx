@@ -140,7 +140,7 @@ export default function CreatePlanDialog({ open, onOpenChange, onSubmit }: Creat
       
       // Log each skill to verify all skills are available
       if (skillsResponse.skills?.length > 0) {
-        console.log('[Create Plan Dialog] Skills sample:', skillsResponse.skills.slice(0, 3));
+        console.log('[Create Plan Dialog] Skills sample:', skillsResponse.skills.slice(0, 3);
       }
     } else if (isSkillsError) {
       console.error('[Create Plan Dialog] Skills error:', skillsErrorDetails);
@@ -363,7 +363,7 @@ export default function CreatePlanDialog({ open, onOpenChange, onSubmit }: Creat
                               label: learningPaths.find((p: LearningPath) => p.id === id)?.title || id.toString()
                             })) || []}
                             onChange={(selected) => {
-                              field.onChange(selected.map(option => parseInt(option.value)));
+                              field.onChange(selected.map(option => parseInt(option.value));
                             }}
                             placeholder="Select learning paths"
                             className="w-full"
@@ -434,7 +434,7 @@ export default function CreatePlanDialog({ open, onOpenChange, onSubmit }: Creat
                               label: area
                             })) || []}
                             onChange={(selected) => {
-                              field.onChange(selected.map(option => option.value));
+                              field.onChange(selected.map(option => option.value);
                             }}
                             placeholder="Select or add skills as focus areas"
                             className="w-full"

@@ -2,7 +2,6 @@ import React, { useEffect, useState, useRef, useMemo, useCallback } from "react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
-import { Navigate, Link, useLocation, useSearchParams } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -277,9 +276,9 @@ export default function CompanyCoachDashboard() {
   const queryClient = useQueryClient();
 
   // Get the tab from URL query parameters if exists
-  const [searchParams, setSearchParams] = useSearchParams();
-  const tabFromUrl = searchParams.get("tab");
-  const transcriptId = searchParams.get("id");
+  
+  const tabFromUrl = null);
+  const transcriptId = null);
 
   // State for tabs and forms
   const [activeTab, setActiveTab] = useState(tabFromUrl || "dashboard");
@@ -292,7 +291,7 @@ export default function CompanyCoachDashboard() {
 
   // Keep activeTab synchronized with URL changes
   useEffect(() => {
-    const newTab = searchParams.get("tab");
+    const newTab = null);
     if (newTab && newTab !== activeTab) {
       setActiveTab(newTab);
     }
@@ -311,7 +310,7 @@ export default function CompanyCoachDashboard() {
   }
 
   if (!user) {
-    return <Navigate to="/auth" replace />;
+    return <Redirect to="/auth" replace />;
   }
 
   if (user.userType !== "coach") {
@@ -320,7 +319,7 @@ export default function CompanyCoachDashboard() {
       description: "This dashboard is only accessible to coaches.",
       variant: "destructive",
     });
-    return <Navigate to="/" replace />;
+    return <Redirect to="/" replace />;
   }
 
   // Query to get coach's assigned engagements

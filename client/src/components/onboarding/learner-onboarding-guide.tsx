@@ -198,7 +198,7 @@ export function LearnerOnboardingGuide() {
 
   // Determine current step based on which step is not completed yet
   useEffect(() => {
-    const notCompletedStep = onboardingSteps.find(step => !step.completionCheck());
+    const notCompletedStep = onboardingSteps.find(step => !step.completionCheck();
     if (notCompletedStep) {
       setCurrentStep(notCompletedStep.id);
     }
@@ -228,7 +228,7 @@ export function LearnerOnboardingGuide() {
           {onboardingSteps.map((step, index) => {
             const isCompleted = step.completionCheck();
             const isActive = currentStep === step.id;
-            const isNext = !isCompleted && !onboardingSteps.slice(0, index).some(s => !s.completionCheck());
+            const isNext = !isCompleted && !onboardingSteps.slice(0, index).some(s => !s.completionCheck();
 
             return (
               <div key={step.id} className={`relative ${index !== onboardingSteps.length - 1 ? 'pb-4' : ''}`}>

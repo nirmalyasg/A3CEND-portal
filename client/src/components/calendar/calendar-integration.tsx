@@ -809,7 +809,7 @@ export function CalendarIntegration({
         setSettings((prev) => ({
           ...prev,
           [field]: parseInt(e.target.value) || 0,
-        }));
+        });
       };
 
     const handleSave = async () => {
@@ -885,7 +885,7 @@ export function CalendarIntegration({
                         setSettings((prev) => ({
                           ...prev,
                           startTime: value,
-                        }));
+                        });
                       }}
                     >
                       <SelectTrigger id="start-time">
@@ -918,7 +918,7 @@ export function CalendarIntegration({
                         setSettings((prev) => ({
                           ...prev,
                           endTime: value,
-                        }));
+                        });
                       }}
                     >
                       <SelectTrigger id="end-time">

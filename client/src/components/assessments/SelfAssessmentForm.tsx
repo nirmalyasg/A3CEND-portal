@@ -149,7 +149,7 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
         questionId: question.id,
         rating: "",
         comments: "",
-      }));
+      });
       
       form.reset({ responses: initialResponses });
     }
@@ -184,7 +184,7 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
         }
         
         // Debug the actual structure
-        console.log("Existing response structure:", JSON.stringify(existingResponseData.data, null, 2));
+        console.log("Existing response structure:", JSON.stringify(existingResponseData.data, null, 2);
         
         // Only proceed if we have the assessment data and questions
         if (assessmentData?.success && assessmentData?.data?.questions) {
@@ -242,7 +242,7 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
   const submitMutation = useMutation({
     mutationFn: async (data: ResponseFormValues) => {
       // Log the complete form data before submitting
-      console.log("Form data to be submitted:", JSON.stringify(data, null, 2));
+      console.log("Form data to be submitted:", JSON.stringify(data, null, 2);
       
       // Validate that we have at least one answered question
       const hasRatings = data.responses.some(r => r.rating && r.rating !== "");

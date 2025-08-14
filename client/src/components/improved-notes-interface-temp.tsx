@@ -175,7 +175,7 @@ export default function ImprovedNotesInterface({ userType, showOnlyNotes, showOn
       }
     });
     
-    return Array.from(learners.values());
+    return Array.from(learners.values();
   }, [allNotes, isCoach]);
 
   // Separate notes and actions

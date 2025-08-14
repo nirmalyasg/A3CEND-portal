@@ -38,7 +38,7 @@ export default function TestAssessmentReportPage() {
       console.log('Fetched real-time assessment report:', response);
       
       // Log the full response to see its structure
-      console.log('Full API response structure:', Object.keys(response.data));
+      console.log('Full API response structure:', Object.keys(response.data);
       
       // Extract the report data from the response
       // The API might return different structures, so we need to handle all cases
@@ -152,7 +152,7 @@ export default function TestAssessmentReportPage() {
     
     try {
       // For now, we'll just create a JSON download since the PDF endpoint may not exist
-      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(reportData, null, 2));
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(reportData, null, 2);
       const downloadAnchorNode = document.createElement('a');
       downloadAnchorNode.setAttribute("href", dataStr);
       downloadAnchorNode.setAttribute("download", "assessment-report.json");

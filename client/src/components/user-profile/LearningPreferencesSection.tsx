@@ -89,7 +89,7 @@ export function LearningPreferencesSection({
       setPreferences(prev => ({
         ...prev,
         careerGoals: [...(prev.careerGoals || []), newCareerGoal.trim()]
-      }));
+      });
       setNewCareerGoal("");
     }
   };
@@ -98,7 +98,7 @@ export function LearningPreferencesSection({
     setPreferences(prev => ({
       ...prev,
       careerGoals: prev.careerGoals?.filter((_, i) => i !== index)
-    }));
+    });
   };
 
   const toggleContentFormat = (format: string) => {

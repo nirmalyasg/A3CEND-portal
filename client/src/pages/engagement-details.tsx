@@ -359,11 +359,11 @@ export default function EngagementDetailsPage() {
         
         // Get response as text first to debug
         const responseText = await response.text();
-        console.log(`[Engagement Details] Raw response text (first 300 chars):`, responseText.substring(0, 300));
+        console.log(`[Engagement Details] Raw response text (first 300 chars):`, responseText.substring(0, 300);
         
         // Check if response looks like JSON
         if (!responseText.trim().startsWith('{') && !responseText.trim().startsWith('[')) {
-          console.error(`[Engagement Details] Response is not JSON:`, responseText.substring(0, 200));
+          console.error(`[Engagement Details] Response is not JSON:`, responseText.substring(0, 200);
           throw new Error(`Server returned HTML instead of JSON. Response: ${responseText.substring(0, 100)}...`);
         }
         
@@ -407,10 +407,10 @@ export default function EngagementDetailsPage() {
         }
         
         const responseText = await response.text();
-        console.log(`[Client Details] Raw response text (first 200 chars):`, responseText.substring(0, 200));
+        console.log(`[Client Details] Raw response text (first 200 chars):`, responseText.substring(0, 200);
         
         if (!responseText.trim().startsWith('{') && !responseText.trim().startsWith('[')) {
-          console.error(`[Client Details] Response is not JSON:`, responseText.substring(0, 200));
+          console.error(`[Client Details] Response is not JSON:`, responseText.substring(0, 200);
           throw new Error(`Server returned HTML instead of JSON. Response: ${responseText.substring(0, 100)}...`);
         }
         
@@ -454,10 +454,10 @@ export default function EngagementDetailsPage() {
         }
         
         const responseText = await response.text();
-        console.log(`[Coachees] Raw response text (first 200 chars):`, responseText.substring(0, 200));
+        console.log(`[Coachees] Raw response text (first 200 chars):`, responseText.substring(0, 200);
         
         if (!responseText.trim().startsWith('{') && !responseText.trim().startsWith('[')) {
-          console.error(`[Coachees] Response is not JSON:`, responseText.substring(0, 200));
+          console.error(`[Coachees] Response is not JSON:`, responseText.substring(0, 200);
           throw new Error(`Server returned HTML instead of JSON. Response: ${responseText.substring(0, 100)}...`);
         }
         
@@ -516,10 +516,10 @@ export default function EngagementDetailsPage() {
         }
         
         const responseText = await response.text();
-        console.log(`[Sessions] Raw response text (first 200 chars):`, responseText.substring(0, 200));
+        console.log(`[Sessions] Raw response text (first 200 chars):`, responseText.substring(0, 200);
         
         if (!responseText.trim().startsWith('{') && !responseText.trim().startsWith('[')) {
-          console.error(`[Sessions] Response is not JSON:`, responseText.substring(0, 200));
+          console.error(`[Sessions] Response is not JSON:`, responseText.substring(0, 200);
           throw new Error(`Server returned HTML instead of JSON. Response: ${responseText.substring(0, 100)}...`);
         }
         
@@ -563,10 +563,10 @@ export default function EngagementDetailsPage() {
         }
         
         const responseText = await response.text();
-        console.log(`[Invoices] Raw response text (first 200 chars):`, responseText.substring(0, 200));
+        console.log(`[Invoices] Raw response text (first 200 chars):`, responseText.substring(0, 200);
         
         if (!responseText.trim().startsWith('{') && !responseText.trim().startsWith('[')) {
-          console.error(`[Invoices] Response is not JSON:`, responseText.substring(0, 200));
+          console.error(`[Invoices] Response is not JSON:`, responseText.substring(0, 200);
           throw new Error(`Server returned HTML instead of JSON. Response: ${responseText.substring(0, 100)}...`);
         }
         

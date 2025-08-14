@@ -101,7 +101,7 @@ export function AssignLearningPathDialog({ pathId }: { pathId: number }) {
       
       if (assignType === "multiEmployee") {
         // Convert string IDs to numbers
-        const numericEmployeeIds = selectedEmployeeIds.map(id => parseInt(id));
+        const numericEmployeeIds = selectedEmployeeIds.map(id => parseInt(id);
         
         // Log the request details for debugging
         console.log(`Sending multiple employees assignment request with:`, {

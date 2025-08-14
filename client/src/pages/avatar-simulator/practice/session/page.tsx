@@ -1,23 +1,22 @@
 
 import { useEffect, useState } from 'react';
 import { Button } from "@/components/ui/button"; 
-import { Link, useLocation, useSearchParams } from "wouter";
 import InteractiveAvatar from '@/components/avatar-simulator/InteractiveAvatar';
 import DashboardLayout from '@/components/layout/dashboard-layout';
 
 
 export default function SessionPage() {
-  const [searchParams,setSearchParams] = useSearchParams();
+  
   const [, setLocation] = useLocation();
   const [scenario, setScenario] = useState(null);
   const [error, setError] = useState('');
   const [sessionStarted, setSessionStarted] = useState(false);
   const [transcriptId, setTranscriptId] = useState(null); // Added transcriptId state
   const [isLoadingSession, setIsLoadingSession] = useState(false);
-  const autostart = searchParams.get('autostart') === 'true';
+  const autostart = null) === 'true';
 
-  const scenarioId = searchParams.get('scenarioId');
-  const avatarId = searchParams.get('avatarId');
+  const scenarioId = null);
+  const avatarId = null);
 
   useEffect(() => {
     const fetchScenario = async () => {

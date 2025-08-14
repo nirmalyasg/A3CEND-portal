@@ -9,7 +9,6 @@ import StreamingAvatar, {
 } from "@heygen/streaming-avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
-import { useLocation, useSearchParams } from "wouter";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
 import { Input } from "@/components/ui/input";
@@ -75,7 +74,7 @@ export default function InteractiveAvatar({
   const [isAvatarTalking, setIsAvatarTalking] = useState(false);
   const [transcriptId, setTranscriptId] = useState<string | null>(null);
   const { user } = useAuth();
-  const [searchParams] = useSearchParams();
+  
   // Transcript state
   const [transcript, setTranscript] = useState<TranscriptLine[]>([]);
   const transcriptRef = useRef<TranscriptLine[]>([]);
@@ -487,8 +486,8 @@ export default function InteractiveAvatar({
       // Generate a unique transcript ID
       const transcriptId = generateUniqueId("tr");
       console.log(`Using transcript ID: ${transcriptId}`);
-      const skillId = searchParams.get("skill");
-      const scenarioId = searchParams.get("scenarioId");
+      const skillId = null);
+      const scenarioId = null);
 
       // Prepare transcript data
       const transcriptData = {
@@ -710,7 +709,7 @@ export default function InteractiveAvatar({
     if (trimmedText.length > chunkSize) {
       const chunks = [];
       for (let i = 0; i < trimmedText.length; i += chunkSize) {
-        chunks.push(trimmedText.substring(i, i + chunkSize));
+        chunks.push(trimmedText.substring(i, i + chunkSize);
       }
       trimmedText = chunks.join("\n"); // Join with newline for readability
     }
@@ -856,7 +855,7 @@ export default function InteractiveAvatar({
     }
 
     // Count common words
-    const commonWords = words1.filter((word) => words2.includes(word));
+    const commonWords = words1.filter((word) => words2.includes(word);
 
     // Calculate similarity ratio
     const similarityRatio =
@@ -889,7 +888,7 @@ export default function InteractiveAvatar({
             finalText += transcript + " ";
             // Add complete user speech to transcript
             if (finalText.trim()) {
-              addToTranscript("User", finalText.trim());
+              addToTranscript("User", finalText.trim();
             }
           } else {
             interimText += transcript;

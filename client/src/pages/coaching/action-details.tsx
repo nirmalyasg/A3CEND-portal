@@ -114,7 +114,7 @@ interface SessionNote {
 function extractYouTubeUrl(content: string): string | null {
   // Check for explicit YouTube URL markers in the content (especially from resources)
   const resourceUrlMatch = content.match(
-    /URL:\s*(https?:\/\/(www\.)?youtu(be\.com\/watch\?v=|\.be\/)([\w\-_]*)(&(amp;)?[\w?=]*)?)/i,
+    /URL:\s*(https?:\/\/(www\.)?youtu(be\.com\/watch\?v=|\.be\/)([\w\-_]*)(&(amp;?[\w?=]*)?)/i,
   );
   if (resourceUrlMatch && resourceUrlMatch[1]) {
     return resourceUrlMatch[1];
@@ -122,7 +122,7 @@ function extractYouTubeUrl(content: string): string | null {
 
   // Otherwise, look for any YouTube URL in the content
   const youtubeUrlRegex =
-    /https?:\/\/(www\.)?youtu(be\.com\/watch\?v=|\.be\/)([\w\-_]*)(&(amp;)?[\w?=]*)?/i;
+    /https?:\/\/(www\.)?youtu(be\.com\/watch\?v=|\.be\/)([\w\-_]*)(&(amp;?[\w?=]*)?/i;
   const match = content.match(youtubeUrlRegex);
   return match ? match[0] : null;
 }

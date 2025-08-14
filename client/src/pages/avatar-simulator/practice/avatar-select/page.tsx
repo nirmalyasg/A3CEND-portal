@@ -5,7 +5,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Progress } from "@/components/ui/progress";
-import { Link, useLocation, useSearchParams } from "wouter";
 import DashboardLayout from '@/components/layout/dashboard-layout';
 const avatarData = [
   {
@@ -36,8 +35,8 @@ const avatarData = [
 
 export default function AvatarSelectPage() {
   const [, setLocation] = useLocation();
-  const [searchParams] = useSearchParams();
-  const scenarioId = searchParams.get('scenarioId');
+  
+  const scenarioId = null);
   const [selectedAvatar, setSelectedAvatar] = useState(null);
 
   const selectAvatar = (avatarId: string) => {

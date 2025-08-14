@@ -62,8 +62,8 @@ export function AssignWebinarForm({
   const assignMutation = useMutation({
     mutationFn: async (data: AssignWebinarFormData) => {
       // Convert string IDs to numbers for the API
-      const attendeeIds = data.attendees.map(id => parseInt(id));
-      const cohortIds = data.cohorts.map(id => parseInt(id));
+      const attendeeIds = data.attendees.map(id => parseInt(id);
+      const cohortIds = data.cohorts.map(id => parseInt(id);
       
       const response = await fetch(`/api/webinars/${webinarId}/assign`, {
         method: "POST",

@@ -50,7 +50,7 @@ const TEXT = `
     // Instantiate the Interactive Avatar api using your access token
     const avatar = useRef(new StreamingAvatarApi(
         new Configuration({accessToken: '<REPLACE_WITH_ACCESS_TOKEN>'})
-        ));
+        );
 
     // State holding Interactive Avatar session data
     const [sessionData, setSessionData] = useState<NewSessionData>();

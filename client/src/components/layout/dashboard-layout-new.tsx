@@ -88,7 +88,7 @@ const MenuLink = ({ item, depth = 0 }: { item: NavItem; depth?: number }) => {
   const location = useLocation();
   const isActive =
     location.pathname === item.to ||
-    (item.to !== "/" && location.pathname.startsWith(item.to));
+    (item.to !== "/" && location.pathname.startsWith(item.to);
 
   return (
     <Link
@@ -284,7 +284,7 @@ export default function DashboardLayout({
   // For admin users, always use the consistent admin navigation regardless of customNavSections
   const navSections = user?.isAdmin 
     ? getAdminNavigationSections() 
-    : (customNavSections || getNavigationConfig(user));
+    : (customNavSections || getNavigationConfig(user);
   
   // Determine active section based on current path
   const getActiveSectionFromPath = (pathname: string): string => {
@@ -331,7 +331,7 @@ export default function DashboardLayout({
   const [activeSection, setActiveSection] = useState(() => {
     // First check for tab parameter in URL (highest priority)
     const searchParams = new URLSearchParams(location.search);
-    const tabParam = searchParams.get('tab');
+    const tabParam = null);
     if (tabParam) {
       return tabParam;
     }
@@ -358,7 +358,7 @@ export default function DashboardLayout({
   useEffect(() => {
     // Check for tab URL parameter first on all pages
     const searchParams = new URLSearchParams(location.search);
-    const tabParam = searchParams.get('tab');
+    const tabParam = null);
     
     // If a tab parameter exists in the URL, use it (highest priority)
     if (tabParam) {
@@ -438,7 +438,7 @@ export default function DashboardLayout({
   
   // Get the tab from URL query parameters if exists - this overrides initialActiveSection
   const searchParams = new URLSearchParams(location.search);
-  const tabFromUrl = searchParams.get('tab');
+  const tabFromUrl = null);
   
   // Use URL parameter or fall back to activeSection state
   const effectiveActiveSection = tabFromUrl || activeSection;
