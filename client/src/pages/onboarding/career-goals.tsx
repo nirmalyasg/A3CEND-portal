@@ -116,15 +116,15 @@ export default function CareerGoals({ onNext, onBack, profileData }: CareerGoals
         body: JSON.stringify({
           userId: user.id,
           ...profileData,
-          professionalGoals: data.careerDirection,
-          careerAspiration: data.longTermGoals.join("; "),
-          skillInterests: data.desiredSkills,
-          careerGoals: {
+          careerGoals: [...data.shortTermGoals, ...data.longTermGoals],
+          motivations: data.motivations,
+          skillGaps: data.desiredSkills,
+          careerGoalsData: {
             shortTermGoals: data.shortTermGoals,
             longTermGoals: data.longTermGoals,
             desiredSkills: data.desiredSkills,
             timelineForGoals: data.timelineForGoals,
-            motivations: data.motivations,
+            careerDirection: data.careerDirection,
           },
         }),
       });
