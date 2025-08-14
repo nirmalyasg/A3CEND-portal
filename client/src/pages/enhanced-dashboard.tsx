@@ -331,12 +331,12 @@ export default function EnhancedDashboard() {
               </CardHeader>
               <CardContent className="space-y-2">
                 <Button 
-                  variant="outline" 
+                  variant={!isOnboardingComplete ? "default" : "outline"}
                   className="w-full justify-start" 
                   onClick={handleStartOnboarding}
                 >
                   <Sparkles className="w-4 h-4 mr-2" />
-                  {isOnboardingComplete ? "Review Profile" : "Complete Onboarding"}
+                  {isOnboardingComplete ? "Review 5-Step Profile Setup" : "Start 5-Step Onboarding"}
                 </Button>
                 <Button variant="outline" className="w-full justify-start">
                   <BookOpen className="w-4 h-4 mr-2" />

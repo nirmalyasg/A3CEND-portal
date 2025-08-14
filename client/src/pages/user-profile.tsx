@@ -136,6 +136,7 @@ export default function UserProfilePage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   const { data: documents, isLoading: isLoadingDocuments } = useQuery<
     Document[]
