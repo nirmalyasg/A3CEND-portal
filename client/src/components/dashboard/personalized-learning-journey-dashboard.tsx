@@ -216,6 +216,28 @@ export function PersonalizedLearningJourneyDashboard() {
 
   const recommendations = recommendationsResponse?.success ? recommendationsResponse.data : [];
 
+  // State for AI insights and learning path generation
+  const [isGeneratingInsights, setIsGeneratingInsights] = useState(false);
+  const [aiInsights, setAiInsights] = useState<any>(null);
+  const [showInsightsPreview, setShowInsightsPreview] = useState(false);
+
+  // Generate AI Insights mutation
+  const generateAIInsightsMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("/api/generate-ai-insights", {
+        method: "POST",
+      });
+      return response;
+    },
+    onSuccess: (data) => {
+      setAiInsights(data.data);
+      setShowInsightsPreview(true);
+    },
+    onError: (error) => {
+      console.error("Error generating AI insights:", error);
+    },
+  });
+
   // Generate AI Learning Path mutation
   const generateLearningPathMutation = useMutation({
     mutationFn: async () => {
@@ -228,8 +250,21 @@ export function PersonalizedLearningJourneyDashboard() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/personalized-learning-paths"] });
       queryClient.invalidateQueries({ queryKey: ["/api/learning-recommendations"] });
+      setShowInsightsPreview(false); // Hide insights after generating path
     },
   });
+
+  // Enhanced generation process: Generate insights first, then learning path
+  const handleEnhancedGeneration = async () => {
+    try {
+      setIsGeneratingInsights(true);
+      await generateAIInsightsMutation.mutateAsync();
+    } catch (error) {
+      console.error("Failed to generate AI insights:", error);
+    } finally {
+      setIsGeneratingInsights(false);
+    }
+  };
 
   const { 
     step1Complete, 
@@ -446,20 +481,114 @@ export function PersonalizedLearningJourneyDashboard() {
         </TabsList>
 
         <TabsContent value="journey" className="space-y-6">
+          {/* AI Insights Preview */}
+          {showInsightsPreview && aiInsights && (
+            <Card className="border-green-200 bg-green-50/50">
+              <CardHeader>
+                <CardTitle className="flex items-center text-green-700">
+                  <Lightbulb className="w-5 h-5 mr-2" />
+                  AI Insights Summary - Ready to Generate Learning Path
+                </CardTitle>
+                <CardDescription>
+                  Comprehensive analysis of your profile, assessments, and goals
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {aiInsights.summary && (
+                  <>
+                    {/* Focus Areas */}
+                    {aiInsights.summary.synthesizedRecommendations?.focusAreas && (
+                      <div className="grid md:grid-cols-3 gap-4">
+                        <div>
+                          <h4 className="font-medium text-sm text-green-700 mb-2">Recommended Focus Areas</h4>
+                          <div className="space-y-1">
+                            {aiInsights.summary.synthesizedRecommendations.focusAreas.map((area: string, idx: number) => (
+                              <Badge key={idx} variant="outline" className="bg-white">
+                                {area}
+                              </Badge>
+                            ))}
+                          </div>
+                        </div>
+                        <div>
+                          <h4 className="font-medium text-sm text-green-700 mb-2">Key Strengths</h4>
+                          <div className="space-y-1">
+                            {aiInsights.summary.assessmentInsights?.strengthsToLeverage?.map((strength: string, idx: number) => (
+                              <div key={idx} className="text-sm text-green-600">• {strength}</div>
+                            ))}
+                          </div>
+                        </div>
+                        <div>
+                          <h4 className="font-medium text-sm text-green-700 mb-2">Development Areas</h4>
+                          <div className="space-y-1">
+                            {aiInsights.summary.profileSummary?.developmentNeeds?.map((need: string, idx: number) => (
+                              <div key={idx} className="text-sm text-green-600">• {need}</div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                    
+                    {/* Learning Approach */}
+                    {aiInsights.summary.synthesizedRecommendations?.learningApproach && (
+                      <div className="bg-white p-3 rounded-md border">
+                        <h4 className="font-medium text-sm text-green-700 mb-1">Recommended Learning Approach</h4>
+                        <p className="text-sm text-green-600">{aiInsights.summary.synthesizedRecommendations.learningApproach}</p>
+                      </div>
+                    )}
+                  </>
+                )}
+                
+                <div className="flex items-center justify-between pt-2">
+                  <div className="text-sm text-green-600">
+                    Ready to create your personalized learning path based on these insights
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowInsightsPreview(false)}
+                    >
+                      Close Preview
+                    </Button>
+                    <Button
+                      onClick={() => generateLearningPathMutation.mutate()}
+                      disabled={generateLearningPathMutation.isPending}
+                      className="bg-green-600 hover:bg-green-700"
+                    >
+                      <Zap className="w-4 h-4 mr-2" />
+                      {generateLearningPathMutation.isPending ? "Creating Path..." : "Generate Learning Path"}
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
           {/* Personalized Learning Paths */}
           {personalizedPaths.length > 0 ? (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-lg font-semibold">Your AI-Generated Learning Paths</h3>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => generateLearningPathMutation.mutate()}
-                  disabled={generateLearningPathMutation.isPending}
-                >
-                  <Zap className="w-4 h-4 mr-2" />
-                  {generateLearningPathMutation.isPending ? "Generating..." : "Regenerate Path"}
-                </Button>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleEnhancedGeneration}
+                    disabled={isGeneratingInsights || generateLearningPathMutation.isPending}
+                  >
+                    <Brain className="w-4 h-4 mr-2" />
+                    {isGeneratingInsights ? "Analyzing..." : "Enhanced AI Generation"}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => generateLearningPathMutation.mutate()}
+                    disabled={generateLearningPathMutation.isPending}
+                  >
+                    <Zap className="w-4 h-4 mr-2" />
+                    {generateLearningPathMutation.isPending ? "Generating..." : "Quick Generate"}
+                  </Button>
+                </div>
               </div>
               
               <div className="grid gap-4">
@@ -490,13 +619,23 @@ export function PersonalizedLearningJourneyDashboard() {
                     </Button>
                   )}
                   {step2Complete && (
-                    <Button
-                      onClick={() => generateLearningPathMutation.mutate()}
-                      disabled={generateLearningPathMutation.isPending}
-                    >
-                      <Zap className="w-4 h-4 mr-2" />
-                      {generateLearningPathMutation.isPending ? "Generating..." : "Generate Learning Path"}
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button
+                        onClick={handleEnhancedGeneration}
+                        disabled={isGeneratingInsights || generateLearningPathMutation.isPending}
+                      >
+                        <Brain className="w-4 h-4 mr-2" />
+                        {isGeneratingInsights ? "Analyzing Profile..." : "Enhanced AI Generation"}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => generateLearningPathMutation.mutate()}
+                        disabled={generateLearningPathMutation.isPending}
+                      >
+                        <Zap className="w-4 h-4 mr-2" />
+                        {generateLearningPathMutation.isPending ? "Generating..." : "Quick Generate"}
+                      </Button>
+                    </div>
                   )}
                 </div>
               </CardContent>
