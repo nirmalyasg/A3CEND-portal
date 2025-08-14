@@ -1013,27 +1013,40 @@ export function registerRoutes(app: Express): Server {
         .from(assessments)
         .where(eq(assessments.userId, finalUserId));
 
-      // Get development goals for relevance
-      const developmentGoals = await db.select()
+      // Get development goals for relevance - join with development_plans to get user's goals
+      const developmentGoals = await db.select({
+        id: developmentGoals.id,
+        title: developmentGoals.title,
+        description: developmentGoals.description,
+        relatedSkill: developmentGoals.relatedSkill,
+        status: developmentGoals.status,
+        progress: developmentGoals.progress
+      })
         .from(developmentGoals)
-        .where(eq(developmentGoals.userId, finalUserId));
+        .innerJoin(developmentPlans, eq(developmentGoals.planId, developmentPlans.id))
+        .where(eq(developmentPlans.userId, finalUserId));
 
-      // Get available learning resources from your existing library
+      // Get available learning resources from your existing library (using correct schema)
       const availableCourses = await db.select()
         .from(courses)
-        .where(eq(courses.isActive, true))
+        .where(eq(courses.is_active, true))
         .limit(15);
 
       const availableWebinars = await db.select()
         .from(webinars)
-        .where(eq(webinars.isActive, true))
         .limit(8);
 
       // Get AI practice scenarios if available
       const aiPracticeScenarios = await db.select()
         .from(courses)
-        .where(eq(courses.courseType, 'ai_practice'))
+        .where(and(
+          eq(courses.is_active, true),
+          eq(courses.category, 'ai_practice')
+        ))
         .limit(5);
+
+      console.log(`[AI Learning Path] Found ${availableCourses.length} courses, ${availableWebinars.length} webinars`);
+      console.log(`[AI Learning Path] User has ${developmentGoals.length} development goals, ${userAssessments.length} assessments`);
 
       // Generate AI-powered learning sequence using real data from your library
       const learningSequence = [];
@@ -1053,7 +1066,7 @@ export function registerRoutes(app: Express): Server {
         return true; // Include all if no specific goals
       }).slice(0, 4);
 
-      // Add prioritized courses
+      // Add prioritized courses using actual database data
       prioritizedCourses.forEach((course, index) => {
         learningSequence.push({
           type: "course",
@@ -1061,9 +1074,9 @@ export function registerRoutes(app: Express): Server {
           componentTitle: course.title,
           description: course.description || "Comprehensive course to enhance your professional skills",
           requiredForCompletion: index < 2, // First two courses are required
-          estimatedDuration: course.duration || 60,
+          estimatedDuration: course.estimated_duration || 60,
           difficulty: course.difficulty || "intermediate",
-          skills: course.skills || ["professional development"],
+          skills: course.skill_ids || ["professional development"],
           reasoning: index === 0 ? 
             "Foundation course aligned with your development goals" : 
             index === 1 ? "Core skills course to build expertise" :
@@ -1085,8 +1098,8 @@ export function registerRoutes(app: Express): Server {
           componentTitle: relevantWebinar.title,
           description: relevantWebinar.description || "Interactive webinar with expert insights and Q&A session",
           requiredForCompletion: false,
-          estimatedDuration: relevantWebinar.duration || 90,
-          difficulty: relevantWebinar.difficulty || "intermediate",
+          estimatedDuration: 90, // Standard webinar duration
+          difficulty: "intermediate",
           skills: ["collaboration", "industry insights"],
           reasoning: "Interactive session to discuss practical applications and network with peers"
         });
