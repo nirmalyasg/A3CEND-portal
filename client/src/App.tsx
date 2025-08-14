@@ -151,8 +151,7 @@ import FeaturesPage from "@/pages/public/features-page";
 import PricingPage from "@/pages/public/pricing-page";
 import AboutPage from "@/pages/public/about-page";
 import ContactPage from "@/pages/public/contact-page";
-import OnboardingFlow from "@/pages/onboarding/onboarding-flow";
-import EnhancedDashboard from "@/pages/enhanced-dashboard";
+// Enhanced learner functionality integrated into existing components
 
 // Component to handle default route redirects based on auth status
 function DefaultRedirect() {
@@ -202,25 +201,7 @@ function AppRoutes() {
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       
-      {/* Onboarding Route */}
-      <Route
-        path="/onboarding"
-        element={
-          <ProtectedRoute>
-            <OnboardingFlow />
-          </ProtectedRoute>
-        }
-      />
-      
-      {/* Enhanced Dashboard Route */}
-      <Route
-        path="/enhanced-dashboard"
-        element={
-          <ProtectedRoute>
-            <EnhancedDashboard />
-          </ProtectedRoute>
-        }
-      />
+      {/* Enhanced learner features integrated into existing routes */}
       
       {/* Default route - redirect based on auth status */}
       <Route path="/" element={<DefaultRedirect />} />

@@ -65,8 +65,9 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 
-import { AssessmentInsightsCard } from "@/components/assessment-insights";
+import { AssessmentInsightsCard, PersonalizedLearningRecommendations } from "@/components/assessment-insights";
 import { apiRequest } from "@/lib/queryClient";
+import { LearningPreferencesSection } from "@/components/user-profile/LearningPreferencesSection";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 // Define combined profile interface
@@ -1315,6 +1316,47 @@ export const UserProfileCard = ({
           )}
         </CardContent>
       </Card>
+
+      {/* Section 2: Learning Preferences for AI Personalization */}
+      {profileId === user?.id && (
+        <LearningPreferencesSection 
+          userId={user?.id}
+          currentPreferences={user?.preferences || {}}
+        />
+      )}
+
+      {/* Section 3: AI-Powered Personalized Learning Recommendations */}
+      <PersonalizedLearningRecommendations 
+        userId={profileId}
+        assessmentInsights={profile?.assessmentData}
+        onRecommendationSelect={(recommendation) => {
+          // Navigate to the recommended content
+          const { type, id } = recommendation;
+          if (type === "course") {
+            window.location.href = `/courses/${id}`;
+          } else if (type === "webinar") {
+            window.location.href = `/webinars/${id}`;
+          } else if (type === "learning_path") {
+            window.location.href = `/learning-paths/${id}`;
+          }
+        }}
+      />
+
+      {/* Section 4: Assessment Insights (existing) */}
+      {profile?.assessmentData?.hasAssessmentReports && (
+        <AssessmentInsightsCard
+          assessmentId={profile?.assessmentData?.reportId}
+          insights={{
+            summary: "Assessment insights based on your recent evaluations",
+            strengths: profile?.assessmentData?.topStrengths || [],
+            developmentAreas: profile?.assessmentData?.topDevelopmentAreas || [],
+            blindSpots: profile?.assessmentData?.blindSpots || [],
+            hiddenStrengths: profile?.assessmentData?.hiddenStrengths || [],
+            recommendations: profile?.assessmentData?.recommendations || []
+          }}
+          documentTitle="Your Assessment Report"
+        />
+      )}
     </>
   );
 };

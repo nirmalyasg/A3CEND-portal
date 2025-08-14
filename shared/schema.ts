@@ -87,6 +87,13 @@ export const users = pgTable("users", {
     emailUpdates: boolean;
     language: string;
     timezone: string;
+    // Enhanced learning preferences for AI-powered personalization
+    learningStyle?: "visual" | "auditory" | "kinesthetic" | "reading" | "mixed";
+    preferredPace?: "self-paced" | "structured" | "intensive" | "mixed";
+    careerGoals?: string[];
+    learningTime?: "morning" | "afternoon" | "evening" | "flexible";
+    contentFormat?: ("video" | "text" | "interactive" | "audio")[];
+    difficultyPreference?: "beginner" | "intermediate" | "advanced" | "adaptive";
   }>(),
   isAdmin: boolean("is_admin").notNull().default(false),
   isActive: boolean("is_active").notNull().default(true),
@@ -1989,6 +1996,20 @@ export const developmentPlans = pgTable("development_plans", {
   targetCompletionDate: timestamp("target_completion_date"),
   duration: integer("duration"), // Duration in days
   focusAreas: text("focus_areas").array().default([]), // Primary skill/competency focus areas
+  // AI-powered personalization fields
+  aiRecommendations: jsonb("ai_recommendations").$type<{
+    recommendedLearningPaths?: number[];
+    suggestedSkills?: string[];
+    personalizationReason?: string;
+    confidenceScore?: number;
+    generatedAt?: string;
+  }>(),
+  personalizedContent: jsonb("personalized_content").$type<{
+    courses?: number[];
+    webinars?: number[];
+    assessments?: number[];
+    coachingTopics?: string[];
+  }>(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
 });

@@ -73,7 +73,8 @@ import coachLearnerAssignmentsRouter from "./routes/coach-learner-assignments"; 
 import coachLearnerInvitesRouter from "./routes/coach-learner-invites"; // Coach-learner invites
 import coachLeadsRouter from "./routes/coach-leads"; // Coach-leads
 import coachRecommendationsRouter from "./routes/coach-recommendations"; // Coach-recommendations
-import { enhancedLearnerRouter } from "./routes/enhanced-learner"; // Enhanced learner onboarding and personalization
+// Enhanced learner functionality integrated into existing routes
+import { personalizedLearningRouter } from "./routes/personalized-learning"; // AI-powered personalized learning recommendations
 import dashboardApiRouter from "./routes/dashboard-api"; // Dashboard API routes for learner onboarding
 import adminDashboardMetricsRouter from "./routes/admin-dashboard-metrics"; // Admin dashboard metrics API
 import testFocusAreasRouter from "./routes/test-focus-areas"; // Test focus areas router
@@ -921,8 +922,12 @@ export function registerRoutes(app: Express): Server {
   app.use("/api/coach-leads", coachLeadsRouter);
   app.use("/api/coach-recommendations", coachRecommendationsRouter);
   
-  // Register enhanced learner onboarding and personalization routes
-  app.use("/api/enhanced-learner", enhancedLearnerRouter);
+  // Register personalized learning recommendations
+  app.use("/api/personalized-learning", personalizedLearningRouter);
+
+  // Register user preferences routes
+  import userPreferencesRouter from "./routes/user-preferences";
+  app.use("/api/users", userPreferencesRouter);
   
   // Register coach-learner assignment routes
   app.use("/api/coach-learner-assignments", coachLearnerAssignmentsRouter);
