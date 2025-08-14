@@ -132,13 +132,41 @@ interface LearningRecommendation {
   priority?: string;
 }
 
-// Step completion helper
-const getStepCompletion = (profile: LearnerProfile | null, assessments: Assessment[], developmentPlans: DevelopmentPlan[]) => {
-  const step1Complete = profile?.isComplete || false;
-  const step2Complete = assessments.some(a => a.status === "completed");
-  const step3Complete = developmentPlans.some(p => p.status !== "draft");
+// Step completion helper with more detailed analysis
+const getStepCompletion = (profile: any, assessments: Assessment[], developmentPlans: DevelopmentPlan[]) => {
+  // Step 1: Profile completion - check for key profile fields
+  const hasBasicProfile = profile?.displayName && profile?.bio;
+  const hasJobTitle = profile?.jobTitle;
+  const hasSkills = profile?.skills && profile?.skills.length > 0;
+  const profileComplete = hasBasicProfile && hasJobTitle && hasSkills;
   
-  return { step1Complete, step2Complete, step3Complete };
+  // Step 2: Assessment completion - check for completed assessments
+  const completedAssessments = assessments.filter(a => a.status === "completed");
+  const hasCompletedAssessment = completedAssessments.length > 0;
+  
+  // Step 3: Development plans - check for active goals
+  const hasActivePlans = developmentPlans.some(p => p.status === "in_progress" || p.status === "completed");
+  
+  return { 
+    step1Complete: profileComplete, 
+    step2Complete: hasCompletedAssessment, 
+    step3Complete: hasActivePlans,
+    profileMissing: {
+      basicInfo: !hasBasicProfile,
+      jobTitle: !hasJobTitle,
+      skills: !hasSkills
+    },
+    assessmentSummary: {
+      completed: completedAssessments.length,
+      total: assessments.length,
+      pending: assessments.filter(a => a.status === "not_started" || a.status === "in_progress").length
+    },
+    plansSummary: {
+      total: developmentPlans.length,
+      active: developmentPlans.filter(p => p.status === "in_progress").length,
+      completed: developmentPlans.filter(p => p.status === "completed").length
+    }
+  };
 };
 
 export function PersonalizedLearningJourneyDashboard() {
@@ -146,8 +174,8 @@ export function PersonalizedLearningJourneyDashboard() {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState("journey");
 
-  // Fetch learner profile
-  const { data: profileResponse, isLoading: profileLoading } = useQuery<{ success: boolean; data: LearnerProfile }>({
+  // Fetch user profile (using learner-profiles endpoint)
+  const { data: profileResponse, isLoading: profileLoading } = useQuery<{ success: boolean; data: any }>({
     queryKey: ["/api/learner-profiles", user?.id],
     enabled: !!user?.id,
   });
@@ -201,7 +229,14 @@ export function PersonalizedLearningJourneyDashboard() {
     },
   });
 
-  const { step1Complete, step2Complete, step3Complete } = getStepCompletion(profile, assessments, developmentPlans);
+  const { 
+    step1Complete, 
+    step2Complete, 
+    step3Complete, 
+    profileMissing, 
+    assessmentSummary, 
+    plansSummary 
+  } = getStepCompletion(profile, assessments, developmentPlans);
   const overallProgress = [step1Complete, step2Complete, step3Complete].filter(Boolean).length * 33.33;
 
   const isLoading = profileLoading || assessmentsLoading || plansLoading || pathsLoading;
@@ -245,33 +280,157 @@ export function PersonalizedLearningJourneyDashboard() {
           
           {/* 3-Step Progress Flow */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
-            <StepCard
-              step={1}
-              title="Profile Setup"
-              description="Define your background, skills & preferences"
-              icon={User}
-              completed={step1Complete}
-              onClick={() => navigate("/user-profile")}
-              status={step1Complete ? "completed" : "pending"}
-            />
-            <StepCard
-              step={2}
-              title="Skills Assessment"
-              description="Discover your strengths & development areas"
-              icon={Brain}
-              completed={step2Complete}
-              onClick={() => navigate("/assessments")}
-              status={step1Complete ? (step2Complete ? "completed" : "active") : "locked"}
-            />
-            <StepCard
-              step={3}
-              title="Learning Goals"
-              description="Set development plans & career objectives"
-              icon={Target}
-              completed={step3Complete}
-              onClick={() => navigate("/development-plan")}
-              status={step2Complete ? (step3Complete ? "completed" : "active") : "locked"}
-            />
+            {/* Step 1: Profile Setup */}
+            <Card className={`cursor-pointer transition-colors ${
+              step1Complete ? 'border-green-200 bg-green-50/50' : 'border-yellow-200 bg-yellow-50/50'
+            }`} onClick={() => navigate("/profile")}>
+              <CardContent className="pt-6">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                    step1Complete ? "bg-green-100 text-green-600" : "bg-yellow-100 text-yellow-600"
+                  }`}>
+                    <User className="h-4 w-4" />
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="font-semibold">Profile Setup</h3>
+                    <p className="text-sm text-muted-foreground">Complete your information</p>
+                  </div>
+                  <div className="text-xs text-center">
+                    <div className={`font-semibold ${step1Complete ? 'text-green-600' : 'text-yellow-600'}`}>
+                      Step 1
+                    </div>
+                  </div>
+                </div>
+                {step1Complete ? (
+                  <div className="space-y-2">
+                    <p className="text-sm text-green-600 font-medium">✓ Profile completed</p>
+                    <div className="text-xs text-muted-foreground space-y-1">
+                      <p>✓ Basic information</p>
+                      <p>✓ Job title and role</p>
+                      <p>✓ Skills and expertise</p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <p className="text-sm text-yellow-600 font-medium">Profile incomplete</p>
+                    <div className="text-xs space-y-1">
+                      {profileMissing.basicInfo && (
+                        <p className="text-red-600">• Missing: Basic information</p>
+                      )}
+                      {profileMissing.jobTitle && (
+                        <p className="text-red-600">• Missing: Job title</p>
+                      )}
+                      {profileMissing.skills && (
+                        <p className="text-red-600">• Missing: Skills and expertise</p>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Step 2: Skills Assessment */}
+            <Card className={`cursor-pointer transition-colors ${
+              step2Complete ? 'border-green-200 bg-green-50/50' : 
+              step1Complete ? 'border-blue-200 bg-blue-50/50' : 'border-gray-200 bg-gray-50/50 opacity-60'
+            }`} onClick={() => step1Complete && navigate("/assessments")}>
+              <CardContent className="pt-6">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                    step2Complete ? "bg-green-100 text-green-600" : 
+                    step1Complete ? "bg-blue-100 text-blue-600" : "bg-gray-100 text-gray-400"
+                  }`}>
+                    <Brain className="h-4 w-4" />
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="font-semibold">Skills Assessment</h3>
+                    <p className="text-sm text-muted-foreground">Identify strengths & gaps</p>
+                  </div>
+                  <div className="text-xs text-center">
+                    <div className={`font-semibold ${
+                      step2Complete ? 'text-green-600' : step1Complete ? 'text-blue-600' : 'text-gray-400'
+                    }`}>
+                      Step 2
+                    </div>
+                  </div>
+                </div>
+                {step2Complete ? (
+                  <div className="space-y-2">
+                    <p className="text-sm text-green-600 font-medium">✓ {assessmentSummary.completed} assessment{assessmentSummary.completed !== 1 ? 's' : ''} completed</p>
+                    <div className="text-xs text-muted-foreground">
+                      <p>Ready for personalized recommendations</p>
+                    </div>
+                  </div>
+                ) : step1Complete ? (
+                  <div className="space-y-2">
+                    <p className="text-sm text-blue-600 font-medium">Ready to assess skills</p>
+                    <div className="text-xs space-y-1">
+                      <p>{assessmentSummary.total} assessment{assessmentSummary.total !== 1 ? 's' : ''} available</p>
+                      {assessmentSummary.pending > 0 && (
+                        <p className="text-orange-600">• {assessmentSummary.pending} pending</p>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <p className="text-sm text-gray-500">Complete profile first</p>
+                    <div className="text-xs text-gray-400">
+                      <p>Locked until Step 1 is done</p>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Step 3: Learning Goals */}
+            <Card className={`cursor-pointer transition-colors ${
+              step3Complete ? 'border-green-200 bg-green-50/50' : 
+              step2Complete ? 'border-blue-200 bg-blue-50/50' : 'border-gray-200 bg-gray-50/50 opacity-60'
+            }`} onClick={() => step2Complete && navigate("/development-plan")}>
+              <CardContent className="pt-6">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                    step3Complete ? "bg-green-100 text-green-600" : 
+                    step2Complete ? "bg-blue-100 text-blue-600" : "bg-gray-100 text-gray-400"
+                  }`}>
+                    <Target className="h-4 w-4" />
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="font-semibold">Learning Goals</h3>
+                    <p className="text-sm text-muted-foreground">Set development objectives</p>
+                  </div>
+                  <div className="text-xs text-center">
+                    <div className={`font-semibold ${
+                      step3Complete ? 'text-green-600' : step2Complete ? 'text-blue-600' : 'text-gray-400'
+                    }`}>
+                      Step 3
+                    </div>
+                  </div>
+                </div>
+                {step3Complete ? (
+                  <div className="space-y-2">
+                    <p className="text-sm text-green-600 font-medium">✓ {plansSummary.active} active goal{plansSummary.active !== 1 ? 's' : ''}</p>
+                    <div className="text-xs text-muted-foreground">
+                      <p>{plansSummary.completed} completed • {plansSummary.total} total</p>
+                    </div>
+                  </div>
+                ) : step2Complete ? (
+                  <div className="space-y-2">
+                    <p className="text-sm text-blue-600 font-medium">Ready to set goals</p>
+                    <div className="text-xs text-blue-600">
+                      <p>Create your development plan</p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <p className="text-sm text-gray-500">Complete assessment first</p>
+                    <div className="text-xs text-gray-400">
+                      <p>Locked until Step 2 is done</p>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </div>
         </CardContent>
       </Card>

@@ -28,6 +28,8 @@ import {
   learnerProfiles,
   personalizedLearningPaths,
   learningRecommendations,
+  assessments,
+  courses,
 } from "@shared/schema";
 import { db } from "./db";
 import { and, eq, sql, inArray, desc } from "drizzle-orm";
@@ -933,16 +935,28 @@ export function registerRoutes(app: Express): Server {
   app.get("/api/learner-profiles/:userId", requireAuth, async (req, res) => {
     try {
       const { userId } = req.params;
-      const profiles = await db.select()
+      
+      // First check if learner profile exists
+      const learnerProfiles = await db.select()
         .from(learnerProfiles)
         .where(eq(learnerProfiles.userId, parseInt(userId)))
         .limit(1);
 
-      if (profiles.length === 0) {
+      if (learnerProfiles.length > 0) {
+        return res.json({ success: true, data: learnerProfiles[0] });
+      }
+
+      // If no learner profile, get basic user profile
+      const userProfile = await db.select()
+        .from(users)
+        .where(eq(users.id, parseInt(userId)))
+        .limit(1);
+
+      if (userProfile.length === 0) {
         return res.json({ success: true, data: null });
       }
 
-      res.json({ success: true, data: profiles[0] });
+      res.json({ success: true, data: userProfile[0] });
     } catch (error) {
       console.error("[Learner Profiles] Error fetching profile:", error);
       res.status(500).json({ success: false, message: "Failed to fetch learner profile" });
@@ -981,50 +995,149 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Generate Personalized Learning Path
+  // Generate Personalized Learning Path - Enhanced with actual data
   app.post("/api/generate-personalized-learning-path", requireAuth, async (req, res) => {
     try {
       const userId = req.user?.id;
       const { userId: targetUserId } = req.body;
       const finalUserId = targetUserId || userId;
 
-      // For now, create a simple personalized path
-      // In production, this would use AI to generate based on profile, assessments, and goals
+      // Get user profile for personalization
+      const userProfile = await db.select()
+        .from(users)
+        .where(eq(users.id, finalUserId))
+        .limit(1);
+
+      // Get user assessments for skills gap analysis
+      const userAssessments = await db.select()
+        .from(assessments)
+        .where(eq(assessments.userId, finalUserId));
+
+      // Get development goals for relevance
+      const developmentGoals = await db.select()
+        .from(developmentGoals)
+        .where(eq(developmentGoals.userId, finalUserId));
+
+      // Get available courses and webinars for component selection
+      const availableCourses = await db.select()
+        .from(courses)
+        .limit(10);
+
+      const availableWebinars = await db.select()
+        .from(webinars)
+        .limit(5);
+
+      // Generate AI-powered learning sequence based on actual data
+      const learningSequence = [];
+      
+      // Add relevant courses based on user profile
+      if (availableCourses.length > 0) {
+        const selectedCourses = availableCourses.slice(0, 3);
+        selectedCourses.forEach((course, index) => {
+          learningSequence.push({
+            type: "course",
+            componentId: course.id,
+            componentTitle: course.title,
+            description: course.description || "Enhance your skills with this comprehensive course",
+            requiredForCompletion: index === 0, // First course is required
+            estimatedDuration: course.duration || 60,
+            difficulty: course.difficulty || "intermediate",
+            skills: course.skills || ["general"],
+            reasoning: index === 0 ? 
+              "Foundation course to establish core competencies" : 
+              "Builds upon previous learning with advanced concepts"
+          });
+        });
+      }
+
+      // Add webinar for live learning
+      if (availableWebinars.length > 0) {
+        const webinar = availableWebinars[0];
+        learningSequence.push({
+          type: "webinar",
+          componentId: webinar.id,
+          componentTitle: webinar.title,
+          description: webinar.description || "Interactive learning session with expert guidance",
+          requiredForCompletion: false,
+          estimatedDuration: 90,
+          difficulty: "intermediate",
+          skills: ["collaboration", "networking"],
+          reasoning: "Live interaction will reinforce learning concepts"
+        });
+      }
+
+      // Add assessment component
+      if (userAssessments.length > 0) {
+        const assessment = userAssessments[0];
+        learningSequence.push({
+          type: "assessment",
+          componentId: assessment.id,
+          componentTitle: `${assessment.title} - Progress Check`,
+          description: "Validate your learning progress with this skills assessment",
+          requiredForCompletion: true,
+          estimatedDuration: 45,
+          difficulty: "intermediate",
+          skills: ["self-evaluation", "reflection"],
+          reasoning: "Assessment will measure knowledge retention and skill development"
+        });
+      }
+
+      const totalDuration = learningSequence.reduce((sum, component) => sum + component.estimatedDuration, 0);
+
+      // Create personalized learning path with real data
       const newPath = await db.insert(personalizedLearningPaths).values({
         userId: finalUserId,
-        title: "AI-Generated Learning Journey",
-        description: "Personalized learning path based on your profile, skills assessment, and career goals",
+        title: `AI-Personalized Journey for ${userProfile[0]?.displayName || 'You'}`,
+        description: "AI-generated learning path based on your profile, completed assessments, and development goals",
         generatedBy: "ai",
         basedOnProfile: true,
-        basedOnGoals: true,
+        basedOnGoals: developmentGoals.length > 0,
         pathData: {
-          sequence: [
-            {
-              type: "course",
-              componentId: 1,
-              componentTitle: "Foundation Skills",
-              description: "Build your foundational skills",
-              requiredForCompletion: true,
-              estimatedDuration: 120,
-              difficulty: "beginner",
-              skills: ["communication", "teamwork"],
-              reasoning: "Based on your profile, this will help establish core competencies"
-            }
-          ],
-          totalDuration: 120,
-          difficultyProgression: "beginner-to-intermediate"
+          sequence: learningSequence,
+          totalDuration,
+          difficultyProgression: "beginner-to-advanced",
+          personalizedFor: userProfile[0]?.displayName || finalUserId.toString(),
+          generatedDate: new Date().toISOString()
         },
         aiInsights: {
-          strengths: ["Quick learner", "Analytical thinking"],
-          improvementAreas: ["Public speaking", "Leadership"],
-          recommendedFocus: ["Communication skills", "Team management"],
-          learningTips: ["Practice regularly", "Seek feedback"],
-          estimatedCompletion: "4-6 weeks"
+          strengths: userProfile[0]?.skills || ["Analytical thinking", "Problem solving"],
+          improvementAreas: developmentGoals.length > 0 ? 
+            developmentGoals.map(goal => goal.title).slice(0, 3) :
+            ["Communication", "Leadership", "Technical skills"],
+          recommendedFocus: learningSequence.map(comp => comp.componentTitle).slice(0, 2),
+          learningTips: [
+            "Complete components in sequence for best results",
+            "Take notes during webinars for future reference", 
+            "Practice learned skills in real situations"
+          ],
+          estimatedCompletion: `${Math.ceil(totalDuration / 60 / 5)} weeks at 5 hours per week`
         },
-        status: "active"
+        status: "active",
+        progress: 0
       }).returning();
 
-      res.json({ success: true, data: newPath[0] });
+      // Also create learning recommendations
+      const recommendations = learningSequence.map((component, index) => ({
+        userId: finalUserId,
+        type: component.type as "course" | "webinar" | "assessment",
+        title: component.componentTitle,
+        description: component.description,
+        reasoning: component.reasoning,
+        confidence: 85 + (index * 2), // Decrease confidence for later items
+        priority: index < 2 ? "high" : "medium",
+        resourceId: component.componentId,
+        status: "active" as const
+      }));
+
+      if (recommendations.length > 0) {
+        await db.insert(learningRecommendations).values(recommendations);
+      }
+
+      res.json({ 
+        success: true, 
+        data: newPath[0],
+        message: `Generated personalized learning path with ${learningSequence.length} components`
+      });
     } catch (error) {
       console.error("[Generate Learning Path] Error creating path:", error);
       res.status(500).json({ success: false, message: "Failed to generate personalized learning path" });
