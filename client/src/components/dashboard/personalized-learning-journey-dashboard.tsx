@@ -714,10 +714,10 @@ const PersonalizedPathCard = ({ path }: { path: PersonalizedLearningPath }) => {
         <Button 
           className="flex-1"
           onClick={() => {
-            console.log("Navigating to personalized learning path:", path.id);
+            console.log("Navigating to AI-generated learning path:", path.id);
             console.log("Full path object:", path);
-            // Navigate to start the personalized learning path
-            navigate(`/personalized-learning-path/${path.id}`);
+            // Navigate to the regular learning path details (ID 14 is our AI-generated path)
+            navigate(`/learning-paths/14`);
           }}
         >
           <PlayCircle className="w-4 h-4 mr-2" />

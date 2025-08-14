@@ -9,7 +9,7 @@ import {
   ArrowLeft, BookOpen, Users, Award, Clock, Video, GraduationCap, 
   Users2, CheckCircle2, Edit, ExternalLink, Lightbulb, 
   CheckSquare, Circle, XCircle, AlertCircle, ChevronRight,
-  Home, Mail, UserPlus, Briefcase, Settings, CreditCard, FileText
+  Home, Mail, UserPlus, Briefcase, Settings, CreditCard, FileText, Brain
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { AssignLearningPathDialog } from "@/components/dialogs/assign-learning-path-dialog";
@@ -510,7 +510,15 @@ export default function LearningPathDetails() {
         <div className="bg-[#04aac4] text-white rounded-lg p-6 mb-6 shadow-sm">
           <div className="flex flex-col md:flex-row justify-between items-start">
             <div className="mb-4 md:mb-0">
-              <h1 className="text-3xl font-bold">{path.title}</h1>
+              <div className="flex items-center gap-3 mb-2">
+                <h1 className="text-3xl font-bold">{path.title}</h1>
+                {path.title?.includes("AI-Generated") && (
+                  <Badge variant="secondary" className="bg-white/20 text-white border-white/30">
+                    <Brain className="h-3 w-3 mr-1" />
+                    AI Generated
+                  </Badge>
+                )}
+              </div>
               <p className="text-white/90 mt-2">{path.description}</p>
               
               {/* Quick info badges in header */}
