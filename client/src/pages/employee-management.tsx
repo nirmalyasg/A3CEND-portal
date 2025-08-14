@@ -189,7 +189,7 @@ export default function EmployeeManagementPage() {
       employee.firstName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       employee.lastName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       employee.employeeId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      employee.email.toLowerCase().includes(searchTerm.toLowerCase();
+      employee.email.toLowerCase().includes(searchTerm.toLowerCase());
 
     const matchesDepartment =
       departmentFilter === "all" || employee.department === departmentFilter;
@@ -197,7 +197,7 @@ export default function EmployeeManagementPage() {
     const matchesPerformance =
       performanceFilter === "all" ||
       (employee.performanceRating !== null &&
-        employee.performanceRating >= Number(performanceFilter);
+        employee.performanceRating >= Number(performanceFilter));
 
     const matchesSkill =
       skillFilter === "all" ||

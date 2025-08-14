@@ -123,7 +123,7 @@ export default function CoacheeSessionsList({
   const formatSessionDate = (dateString: string) => {
     try {
       const date = new Date(dateString);
-      return formatRelative(date, new Date();
+      return formatRelative(date, new Date());
     } catch (e) {
       return dateString;
     }

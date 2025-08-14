@@ -192,7 +192,7 @@ export default function CoachingSessionDetailsPage() {
   const isValidUrl =
     sessionData.meetingUrl &&
     (sessionData.meetingUrl.startsWith("http://") ||
-      sessionData.meetingUrl.startsWith("https://");
+      sessionData.meetingUrl.startsWith("https://"));
 
   // Always use the internal meeting URL for navigation
   const effectiveMeetingUrl = internalMeetingUrl;
@@ -223,7 +223,7 @@ export default function CoachingSessionDetailsPage() {
     // For coaches: Always allow joining for future sessions regardless of time
     (isCoach ||
       // For regular users: Use the standard window logic
-      (!isCoach && isTimeWindowActive);
+      (!isCoach && isTimeWindowActive));
 
   return (
     <DashboardLayout initialActiveSection="sessions">

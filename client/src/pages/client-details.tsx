@@ -147,7 +147,7 @@ export default function ClientDetailsPage() {
   const getAllClientInvoices = () => {
     if (!engagements || !invoices || !Array.isArray(invoices)) return [];
     const engagementIds = engagements.map(e => e.id);
-    return invoices.filter(invoice => engagementIds.includes(invoice.engagementId);
+    return invoices.filter(invoice => engagementIds.includes(invoice.engagementId));
   };
 
   if (clientLoading || engagementsLoading || invoicesLoading) {

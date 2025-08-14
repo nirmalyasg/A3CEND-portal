@@ -511,11 +511,11 @@ export default function DevelopmentPlanPage() {
   }
 
   function handleCreatePlan(plan: any) {
-    createPlanMutation.mutate(formatPlanDates(plan);
+    createPlanMutation.mutate(formatPlanDates(plan));
   }
 
   function handleUpdatePlan(plan: any) {
-    updatePlanMutation.mutate(formatPlanDates(plan);
+    updatePlanMutation.mutate(formatPlanDates(plan));
   }
 
   function handleDeletePlan() {
@@ -525,11 +525,11 @@ export default function DevelopmentPlanPage() {
   }
 
   function handleCreateGoal(goal: any) {
-    createGoalMutation.mutate(formatGoalDates(goal);
+    createGoalMutation.mutate(formatGoalDates(goal));
   }
 
   function handleUpdateGoal(goal: any) {
-    updateGoalMutation.mutate(formatGoalDates(goal);
+    updateGoalMutation.mutate(formatGoalDates(goal));
   }
 
   function handleDeleteGoal() {

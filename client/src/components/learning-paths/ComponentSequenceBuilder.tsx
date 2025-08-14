@@ -127,7 +127,7 @@ export function ComponentSequenceBuilder({
 
   const handleItemSelect = (index: number, itemId: string, type: ComponentType) => {
     const items = getItemsByType(type);
-    const selectedItem = items.find(item => item.id === parseInt(itemId);
+    const selectedItem = items.find(item => item.id === parseInt(itemId));
     if (selectedItem) {
       // Use setValue to update form values
       setValue(`components.sequence.${index}.componentId`, selectedItem.id);
@@ -233,8 +233,8 @@ export function ComponentSequenceBuilder({
                       <FormLabel>{labelText}</FormLabel>
                       <Select 
                         onValueChange={(value) => {
-                          field.onChange(parseInt(value);
-                          handleItemSelect(index, value, getValues(`components.sequence.${index}.type`);
+                          field.onChange(parseInt(value));
+                          handleItemSelect(index, value, getValues(`components.sequence.${index}.type`));
                         }}
                         value={field.value?.toString()}
                         disabled={!componentType}

@@ -203,7 +203,7 @@ export default function AssessmentAnalysisPage() {
         });
 
         // Convert back to array
-        return Array.from(titleMap.values();
+        return Array.from(titleMap.values());
       })()
     : [];
 
@@ -477,7 +477,7 @@ export default function AssessmentAnalysisPage() {
       const formData = new FormData();
 
       // Add the documentId for reference
-      formData.append("documentId", documentId.toString();
+      formData.append("documentId", documentId.toString());
       formData.append("documentUrl", documentUrl);
 
       console.log("Using the improved analysis endpoint...");
@@ -1511,7 +1511,7 @@ export default function AssessmentAnalysisPage() {
 
                         <Button
                           variant="outline"
-                          onClick={() => setAnalysisResults(null}
+                          onClick={() => setAnalysisResults(null)}
                         >
                           Clear Results
                         </Button>

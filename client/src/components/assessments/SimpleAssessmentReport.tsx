@@ -278,7 +278,7 @@ export function SimpleAssessmentReport({
     if (report.categoryScores?.[0]?.category) {
       const parts = report.categoryScores[0].category.split("-");
       if (parts.length > 0) {
-        const potentialId = parseInt(parts[0].trim();
+        const potentialId = parseInt(parts[0].trim());
         if (!isNaN(potentialId)) {
           console.log(
             `[Report] Found assessment ID from category scores: ${potentialId}`,
@@ -292,7 +292,7 @@ export function SimpleAssessmentReport({
     if (report.questionDetails?.[0]?.category) {
       const parts = report.questionDetails[0].category.split("-");
       if (parts.length > 0) {
-        const potentialId = parseInt(parts[0].trim();
+        const potentialId = parseInt(parts[0].trim());
         if (!isNaN(potentialId)) {
           console.log(
             `[Report] Found assessment ID from question details: ${potentialId}`,

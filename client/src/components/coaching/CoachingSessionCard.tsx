@@ -117,7 +117,7 @@ const CoachingSessionCard: React.FC<CoachingSessionCardProps> = ({
     ? `/coaching/sessions/${session.id}`
     : `/coaching-session-details/${session.id}`;
 
-  const isUpcoming = isFuture(new Date(session.scheduledAt);
+  const isUpcoming = isFuture(new Date(session.scheduledAt));
   return (
     <Card
       className={cn(

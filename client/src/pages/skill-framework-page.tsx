@@ -70,7 +70,7 @@ export default function SkillFrameworkPage() {
   }
 
   // Process framework data
-  const departments = Array.from(new Set(framework?.map(f => f.department.name) || []);
+  const departments = Array.from(new Set(framework?.map(f => f.department.name) || []));
 
   const roles = Array.from(
     new Set(

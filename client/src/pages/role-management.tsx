@@ -268,7 +268,7 @@ export default function RoleManagementPage() {
 
   const filteredDepartments = selectedDepartment === "all"
     ? departments
-    : departments?.filter(dept => dept.id === parseInt(selectedDepartment);
+    : departments?.filter(dept => dept.id === parseInt(selectedDepartment));
 
   return (
     <ModernDashboardLayout>
