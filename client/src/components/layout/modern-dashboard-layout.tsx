@@ -819,9 +819,10 @@ export default function ModernDashboardLayout({
 
   // Determine active section
   const getActiveSectionFromPath = (pathname: string): string => {
-    if (pathname === "/" || pathname === "") return "dashboard";
+    // Safety check for pathname
+    if (!pathname || pathname === "/" || pathname === "") return "dashboard";
 
-    const searchParams = new URLSearchParams(location.search);
+    const searchParams = new URLSearchParams(location.search || "");
     const tabParam = searchParams.get("tab");
 
     if (tabParam) {
@@ -970,11 +971,11 @@ export default function ModernDashboardLayout({
   };
 
   const [activeSection, setActiveSection] = useState(() => {
-    return initialActiveSection || getActiveSectionFromPath(location.pathname);
+    return initialActiveSection || getActiveSectionFromPath(location.pathname || "/");
   });
   // const [currentSection, setCurrentSection] = useState([]);
   useEffect(() => {
-    const newActiveSection = getActiveSectionFromPath(location.pathname);
+    const newActiveSection = getActiveSectionFromPath(location.pathname || "/");
     console.log({newActiveSection})
     setActiveSection(newActiveSection);
   }, [location, user, navSections]);
