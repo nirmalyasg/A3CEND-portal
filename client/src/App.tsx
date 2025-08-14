@@ -151,6 +151,7 @@ import FeaturesPage from "@/pages/public/features-page";
 import PricingPage from "@/pages/public/pricing-page";
 import AboutPage from "@/pages/public/about-page";
 import ContactPage from "@/pages/public/contact-page";
+import PersonalizedLearningPathDetails from "@/pages/personalized-learning-path-details";
 // Enhanced learner functionality integrated into existing components
 
 // Component to handle default route redirects based on auth status
@@ -537,6 +538,14 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             {withRouteParams(LearningPathDetails)()}
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/personalized-learning-path/:pathId"
+        element={
+          <ProtectedRoute>
+            {withRouteParams(PersonalizedLearningPathDetails)()}
           </ProtectedRoute>
         }
       />

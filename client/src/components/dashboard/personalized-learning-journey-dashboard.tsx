@@ -714,8 +714,8 @@ const PersonalizedPathCard = ({ path }: { path: PersonalizedLearningPath }) => {
         <Button 
           className="flex-1"
           onClick={() => {
-            // Navigate to start the learning path
-            navigate(`/learning-paths/${path.id}`);
+            // Navigate to start the personalized learning path
+            navigate(`/personalized-learning-path/${path.id}`);
           }}
         >
           <PlayCircle className="w-4 h-4 mr-2" />

@@ -979,6 +979,33 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Get specific personalized learning path
+  app.get("/api/personalized-learning-paths/:pathId", requireAuth, async (req, res) => {
+    try {
+      const { pathId } = req.params;
+      const userId = req.user?.id;
+      
+      const path = await db.select()
+        .from(personalizedLearningPaths)
+        .where(
+          and(
+            eq(personalizedLearningPaths.id, parseInt(pathId)),
+            eq(personalizedLearningPaths.userId, userId)
+          )
+        )
+        .limit(1);
+
+      if (path.length === 0) {
+        return res.status(404).json({ success: false, message: "Learning path not found" });
+      }
+
+      res.json({ success: true, data: path[0] });
+    } catch (error) {
+      console.error("[Personalized Learning Path] Error fetching path:", error);
+      res.status(500).json({ success: false, message: "Failed to fetch personalized learning path" });
+    }
+  });
+
   // Learning Recommendations routes
   app.get("/api/learning-recommendations", requireAuth, async (req, res) => {
     try {
