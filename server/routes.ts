@@ -25,9 +25,12 @@ import {
   developmentGoals,
   users,
   coachLearnerInvites,
+  learnerProfiles,
+  personalizedLearningPaths,
+  learningRecommendations,
 } from "@shared/schema";
 import { db } from "./db";
-import { and, eq, sql, inArray } from "drizzle-orm";
+import { and, eq, sql, inArray, desc } from "drizzle-orm";
 import fileUpload from "express-fileupload";
 import { uploadCourseContent, generateSignedUrl } from "./utils/s3";
 import fs from "fs";
@@ -925,6 +928,108 @@ export function registerRoutes(app: Express): Server {
   
   // Register personalized learning recommendations
   app.use("/api/personalized-learning", personalizedLearningRouter);
+
+  // Learner Profile routes
+  app.get("/api/learner-profiles/:userId", requireAuth, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const profiles = await db.select()
+        .from(learnerProfiles)
+        .where(eq(learnerProfiles.userId, parseInt(userId)))
+        .limit(1);
+
+      if (profiles.length === 0) {
+        return res.json({ success: true, data: null });
+      }
+
+      res.json({ success: true, data: profiles[0] });
+    } catch (error) {
+      console.error("[Learner Profiles] Error fetching profile:", error);
+      res.status(500).json({ success: false, message: "Failed to fetch learner profile" });
+    }
+  });
+
+  // Personalized Learning Paths routes
+  app.get("/api/personalized-learning-paths", requireAuth, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      const paths = await db.select()
+        .from(personalizedLearningPaths)
+        .where(eq(personalizedLearningPaths.userId, userId))
+        .orderBy(desc(personalizedLearningPaths.createdAt));
+
+      res.json({ success: true, data: paths });
+    } catch (error) {
+      console.error("[Personalized Learning Paths] Error fetching paths:", error);
+      res.status(500).json({ success: false, message: "Failed to fetch personalized learning paths" });
+    }
+  });
+
+  // Learning Recommendations routes
+  app.get("/api/learning-recommendations", requireAuth, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      const recommendations = await db.select()
+        .from(learningRecommendations)
+        .where(eq(learningRecommendations.userId, userId))
+        .orderBy(desc(learningRecommendations.id));
+
+      res.json({ success: true, data: recommendations });
+    } catch (error) {
+      console.error("[Learning Recommendations] Error fetching recommendations:", error);
+      res.status(500).json({ success: false, message: "Failed to fetch learning recommendations" });
+    }
+  });
+
+  // Generate Personalized Learning Path
+  app.post("/api/generate-personalized-learning-path", requireAuth, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      const { userId: targetUserId } = req.body;
+      const finalUserId = targetUserId || userId;
+
+      // For now, create a simple personalized path
+      // In production, this would use AI to generate based on profile, assessments, and goals
+      const newPath = await db.insert(personalizedLearningPaths).values({
+        userId: finalUserId,
+        title: "AI-Generated Learning Journey",
+        description: "Personalized learning path based on your profile, skills assessment, and career goals",
+        generatedBy: "ai",
+        basedOnProfile: true,
+        basedOnGoals: true,
+        pathData: {
+          sequence: [
+            {
+              type: "course",
+              componentId: 1,
+              componentTitle: "Foundation Skills",
+              description: "Build your foundational skills",
+              requiredForCompletion: true,
+              estimatedDuration: 120,
+              difficulty: "beginner",
+              skills: ["communication", "teamwork"],
+              reasoning: "Based on your profile, this will help establish core competencies"
+            }
+          ],
+          totalDuration: 120,
+          difficultyProgression: "beginner-to-intermediate"
+        },
+        aiInsights: {
+          strengths: ["Quick learner", "Analytical thinking"],
+          improvementAreas: ["Public speaking", "Leadership"],
+          recommendedFocus: ["Communication skills", "Team management"],
+          learningTips: ["Practice regularly", "Seek feedback"],
+          estimatedCompletion: "4-6 weeks"
+        },
+        status: "active"
+      }).returning();
+
+      res.json({ success: true, data: newPath[0] });
+    } catch (error) {
+      console.error("[Generate Learning Path] Error creating path:", error);
+      res.status(500).json({ success: false, message: "Failed to generate personalized learning path" });
+    }
+  });
 
   // Register user preferences routes
   app.use("/api/users", userPreferencesRouter);

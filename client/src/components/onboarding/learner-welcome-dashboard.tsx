@@ -19,6 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { LearnerOnboardingGuide } from "./learner-onboarding-guide";
+import { PersonalizedLearningJourneyDashboard } from "@/components/dashboard/personalized-learning-journey-dashboard";
 import {
   AlertCircle,
   BookOpen,
@@ -185,45 +186,44 @@ export function LearnerWelcomeDashboard() {
   
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        {/* Welcome Card */}
-        <Card className="col-span-2 overflow-hidden border-none bg-gradient-to-r from-primary/20 to-primary/5">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-2xl">Welcome back, {profile?.displayName || user?.username}</CardTitle>
-            <CardDescription className="text-base text-primary/80">
-              Your learning journey towards professional development continues
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-2">
-              <QuickAccessItem 
-                icon={User} 
-                label="My Profile"
-                description="View and update your profile"
-                onClick={() => navigate("/user-profile")}
-              />
-              <QuickAccessItem 
-                icon={Target} 
-                label="Development Plan"
-                description="Set your professional goals"
-                onClick={() => navigate("/development-plan")}
-              />
-              <QuickAccessItem 
-                icon={ClipboardCheck} 
-                label="Assessments"
-                description="Discover your strengths"
-                onClick={() => navigate("/assessments")}
-              />
-              <QuickAccessItem 
-                icon={Users} 
-                label="Coaching"
-                description="Connect with coaches"
-                onClick={() => navigate("/coaching")}
-              />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      {/* New Personalized Learning Journey Dashboard */}
+      <PersonalizedLearningJourneyDashboard />
+      
+      {/* Legacy quick access preserved for navigation */}
+      <Card className="mt-8">
+        <CardHeader>
+          <CardTitle className="text-lg">Quick Access</CardTitle>
+          <CardDescription>Direct navigation to key features</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <QuickAccessItem 
+              icon={User} 
+              label="My Profile"
+              description="View and update your profile"
+              onClick={() => navigate("/user-profile")}
+            />
+            <QuickAccessItem 
+              icon={Target} 
+              label="Development Plan"
+              description="Set your professional goals"
+              onClick={() => navigate("/development-plan")}
+            />
+            <QuickAccessItem 
+              icon={ClipboardCheck} 
+              label="Assessments"
+              description="Discover your strengths"
+              onClick={() => navigate("/assessments")}
+            />
+            <QuickAccessItem 
+              icon={Users} 
+              label="Coaching"
+              description="Connect with coaches"
+              onClick={() => navigate("/coaching")}
+            />
+          </div>
+        </CardContent>
+      </Card>
       
       {/* Main Dashboard Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
