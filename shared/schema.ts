@@ -2916,8 +2916,8 @@ export const learnerProfiles = pgTable("learner_profiles", {
   yearsOfExperience: integer("years_of_experience"),
   
   // Learning Preferences
-  learningStyle: text("learning_style").$type<"visual" | "auditory" | "kinesthetic" | "reading_writing">(),
-  preferredPace: text("preferred_pace").$type<"self_paced" | "structured" | "intensive">(),
+  learningStyle: text("learning_style").$type<"visual" | "auditory" | "kinesthetic" | "reading_writing" | "mixed">(),
+  preferredPace: text("preferred_pace").$type<"self_paced" | "structured" | "intensive" | "mixed">(),
   timeAvailability: text("time_availability").$type<"low" | "medium" | "high">(), // Hours per week
   learningGoals: text("learning_goals").array().default([]),
   
@@ -3242,8 +3242,8 @@ export const insertLearnerProfileSchema = createInsertSchema(learnerProfiles).om
   updatedAt: true,
 }).extend({
   careerStage: z.enum(["entry_level", "mid_level", "senior_level", "executive", "career_change"]).optional(),
-  learningStyle: z.enum(["visual", "auditory", "kinesthetic", "reading_writing"]).optional(),
-  preferredPace: z.enum(["self_paced", "structured", "intensive"]).optional(),
+  learningStyle: z.enum(["visual", "auditory", "kinesthetic", "reading_writing", "mixed"]).optional(),
+  preferredPace: z.enum(["self_paced", "structured", "intensive", "mixed"]).optional(),
   timeAvailability: z.enum(["low", "medium", "high"]).optional(),
   learningGoals: z.array(z.string()).default([]),
   careerGoals: z.array(z.string()).default([]),

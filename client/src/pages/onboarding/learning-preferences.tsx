@@ -71,13 +71,13 @@ export default function LearningPreferences({ onNext, onBack, profileData }: Lea
           userId: user.id,
           ...profileData,
           learningStyle: data.learningStyle,
+          preferredPace: data.learningPace,
           learningPreferences: {
             preferredContentTypes: data.preferredContentTypes,
             availableHoursPerWeek: data.availableHoursPerWeek,
             preferredLearningTimes: data.preferredLearningTimes,
             mentorshipInterest: data.mentorshipInterest,
             groupLearningPreference: data.groupLearningPreference,
-            learningPace: data.learningPace,
           },
         }),
       });
