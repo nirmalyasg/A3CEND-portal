@@ -108,6 +108,11 @@ import {
   requireCoach,
   requireCurrentUser,
 } from "./middleware/auth";
+
+// Initialize OpenAI client for AI insights
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY
+});
 // Use the getFileContentFromS3 helper from s3.ts instead of implementing it here
 import { getFileContentFromS3 } from "./utils/s3";
 import { feedbackRouter } from "./routes/feedback";

@@ -1,0 +1,45 @@
+rror generating AI insights: Error: 500: {"success":false,"message":"Failed to generate AI insights","error":"openai is not defined"}
+    at throwIfResNotOk (queryClient.ts:6:11)
+    at async apiRequest (queryClient.ts:63:3)
+    at async Object.mutationFn (personalized-learning-journey-dashboard.tsx:227:24)
+onError @ personalized-learning-journey-dashboard.tsx:237
+execute @ @tanstack_react-query.js?v=2e54852a:1254
+await in execute
+mutate @ @tanstack_react-query.js?v=2e54852a:2630
+handleEnhancedGeneration @ personalized-learning-journey-dashboard.tsx:261
+callCallback2 @ chunk-RPCDYKBN.js?v=2e54852a:3674
+invokeGuardedCallbackDev @ chunk-RPCDYKBN.js?v=2e54852a:3699
+invokeGuardedCallback @ chunk-RPCDYKBN.js?v=2e54852a:3733
+invokeGuardedCallbackAndCatchFirstError @ chunk-RPCDYKBN.js?v=2e54852a:3736
+executeDispatch @ chunk-RPCDYKBN.js?v=2e54852a:7014
+processDispatchQueueItemsInOrder @ chunk-RPCDYKBN.js?v=2e54852a:7034
+processDispatchQueue @ chunk-RPCDYKBN.js?v=2e54852a:7043
+dispatchEventsForPlugins @ chunk-RPCDYKBN.js?v=2e54852a:7051
+(anonymous) @ chunk-RPCDYKBN.js?v=2e54852a:7174
+batchedUpdates$1 @ chunk-RPCDYKBN.js?v=2e54852a:18913
+batchedUpdates @ chunk-RPCDYKBN.js?v=2e54852a:3579
+dispatchEventForPluginEventSystem @ chunk-RPCDYKBN.js?v=2e54852a:7173
+dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ chunk-RPCDYKBN.js?v=2e54852a:5478
+dispatchEvent @ chunk-RPCDYKBN.js?v=2e54852a:5472
+dispatchDiscreteEvent @ chunk-RPCDYKBN.js?v=2e54852a:5449Understand this error
+personalized-learning-journey-dashboard.tsx:263 Failed to generate AI insights: Error: 500: {"success":false,"message":"Failed to generate AI insights","error":"openai is not defined"}
+    at throwIfResNotOk (queryClient.ts:6:11)
+    at async apiRequest (queryClient.ts:63:3)
+    at async Object.mutationFn (personalized-learning-journey-dashboard.tsx:227:24)
+handleEnhancedGeneration @ personalized-learning-journey-dashboard.tsx:263
+await in handleEnhancedGeneration
+callCallback2 @ chunk-RPCDYKBN.js?v=2e54852a:3674
+invokeGuardedCallbackDev @ chunk-RPCDYKBN.js?v=2e54852a:3699
+invokeGuardedCallback @ chunk-RPCDYKBN.js?v=2e54852a:3733
+invokeGuardedCallbackAndCatchFirstError @ chunk-RPCDYKBN.js?v=2e54852a:3736
+executeDispatch @ chunk-RPCDYKBN.js?v=2e54852a:7014
+processDispatchQueueItemsInOrder @ chunk-RPCDYKBN.js?v=2e54852a:7034
+processDispatchQueue @ chunk-RPCDYKBN.js?v=2e54852a:7043
+dispatchEventsForPlugins @ chunk-RPCDYKBN.js?v=2e54852a:7051
+(anonymous) @ chunk-RPCDYKBN.js?v=2e54852a:7174
+batchedUpdates$1 @ chunk-RPCDYKBN.js?v=2e54852a:18913
+batchedUpdates @ chunk-RPCDYKBN.js?v=2e54852a:3579
+dispatchEventForPluginEventSystem @ chunk-RPCDYKBN.js?v=2e54852a:7173
+dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ chunk-RPCDYKBN.js?v=2e54852a:5478
+dispatchEvent @ chunk-RPCDYKBN.js?v=2e54852a:5472
+dispatchDiscreteEvent @ chunk-RPCDYKBN.js?v=2e54852a:5449Understand this error
