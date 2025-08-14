@@ -25,6 +25,7 @@ import {
   Award, 
   TrendingUp,
   ChevronRight,
+  ChevronDown,
   Plus,
   CheckCircle,
   Clock,
@@ -38,7 +39,8 @@ import {
   Video,
   MessageSquare,
   ClipboardList,
-  Star
+  Star,
+  Settings
 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
@@ -593,6 +595,9 @@ const StepCard = ({
 
 // Personalized Path Card Component
 const PersonalizedPathCard = ({ path }: { path: PersonalizedLearningPath }) => {
+  const navigate = useNavigate();
+  const [showAllComponents, setShowAllComponents] = useState(false);
+  
   return (
     <Card className="hover:shadow-md transition-shadow">
       <CardHeader>
@@ -618,36 +623,103 @@ const PersonalizedPathCard = ({ path }: { path: PersonalizedLearningPath }) => {
               <Progress value={path.progress} />
             </div>
 
-            {/* Learning Components Preview */}
+            {/* Learning Components Preview - Interactive */}
             <div>
-              <h5 className="font-medium mb-3">Learning Components</h5>
-              <div className="grid gap-2">
-                {path.pathData.sequence.slice(0, 3).map((component, index) => (
-                  <div key={index} className="flex items-center space-x-3 p-2 bg-gray-50 rounded">
-                    {component.type === "course" && <BookOpen className="w-4 h-4 text-blue-600" />}
-                    {component.type === "webinar" && <Video className="w-4 h-4 text-green-600" />}
-                    {component.type === "assessment" && <ClipboardList className="w-4 h-4 text-orange-600" />}
-                    {component.type === "coaching_topic" && <MessageSquare className="w-4 h-4 text-purple-600" />}
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">{component.componentTitle}</p>
-                      <p className="text-xs text-gray-600">{component.estimatedDuration}min • {component.difficulty}</p>
+              <div className="flex items-center justify-between mb-3">
+                <h5 className="font-medium">Learning Components</h5>
+                <Button variant="ghost" size="sm" onClick={() => setShowAllComponents(!showAllComponents)}>
+                  {showAllComponents ? "Show Less" : "View All"}
+                  <ChevronDown className={`w-4 h-4 ml-1 transition-transform ${showAllComponents ? "rotate-180" : ""}`} />
+                </Button>
+              </div>
+              <div className="space-y-2">
+                {(showAllComponents ? path.pathData.sequence : path.pathData.sequence.slice(0, 3)).map((component, index) => (
+                  <div key={index} 
+                       className="flex items-center justify-between p-3 bg-white rounded-lg border hover:shadow-sm transition-all cursor-pointer group"
+                       onClick={() => {
+                         // Navigate to actual component
+                         if (component.type === "course") {
+                           navigate(`/courses/${component.componentId}`);
+                         } else if (component.type === "webinar") {
+                           navigate(`/webinars/${component.componentId}`);
+                         } else if (component.type === "assessment") {
+                           navigate(`/assessments/${component.componentId}`);
+                         } else if (component.type === "coaching_topic") {
+                           navigate(`/coaching-topics/${component.componentId}`);
+                         } else if (component.type === "ai_practice") {
+                           navigate(`/ai-practice/${component.componentId}`);
+                         }
+                       }}>
+                    <div className="flex items-center space-x-3">
+                      <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs font-medium">
+                        {index + 1}
+                      </div>
+                      <div className="flex items-center space-x-3">
+                        {component.type === "course" && <BookOpen className="w-4 h-4 text-blue-600" />}
+                        {component.type === "webinar" && <Video className="w-4 h-4 text-green-600" />}
+                        {component.type === "assessment" && <ClipboardList className="w-4 h-4 text-orange-600" />}
+                        {component.type === "coaching_topic" && <MessageSquare className="w-4 h-4 text-purple-600" />}
+                        {component.type === "ai_practice" && <Brain className="w-4 h-4 text-indigo-600" />}
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-left">{component.componentTitle}</p>
+                          <div className="flex items-center gap-2 mt-1">
+                            <Badge variant="outline" className="text-xs">
+                              {component.type}
+                            </Badge>
+                            <span className="text-xs text-muted-foreground">
+                              {component.estimatedDuration}min
+                            </span>
+                            {component.difficulty && (
+                              <Badge variant="secondary" className="text-xs">
+                                {component.difficulty}
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      {component.requiredForCompletion && (
+                        <Badge variant="outline" className="text-xs text-orange-600 border-orange-200">
+                          Required
+                        </Badge>
+                      )}
+                      <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-blue-600 transition-colors" />
                     </div>
                   </div>
                 ))}
-                {path.pathData.sequence.length > 3 && (
-                  <p className="text-sm text-gray-600 text-center py-2">
-                    +{path.pathData.sequence.length - 3} more components
-                  </p>
+                {!showAllComponents && path.pathData.sequence.length > 3 && (
+                  <div className="text-center py-2">
+                    <Button variant="ghost" size="sm" onClick={() => setShowAllComponents(true)}>
+                      +{path.pathData.sequence.length - 3} more components
+                    </Button>
+                  </div>
                 )}
               </div>
             </div>
           </div>
         )}
       </CardContent>
-      <CardFooter>
-        <Button className="w-full">
+      <CardFooter className="flex gap-2">
+        <Button 
+          variant="outline"
+          onClick={() => {
+            // TODO: Add path customization functionality
+            console.log("Customize path:", path.id);
+          }}
+        >
+          <User className="w-4 h-4 mr-2" />
+          Customize Path
+        </Button>
+        <Button 
+          className="flex-1"
+          onClick={() => {
+            // Navigate to start the learning path
+            navigate(`/learning-paths/${path.id}`);
+          }}
+        >
           <PlayCircle className="w-4 h-4 mr-2" />
-          Continue Learning
+          Start Learning Path
         </Button>
       </CardFooter>
     </Card>

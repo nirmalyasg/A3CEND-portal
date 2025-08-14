@@ -1018,67 +1018,112 @@ export function registerRoutes(app: Express): Server {
         .from(developmentGoals)
         .where(eq(developmentGoals.userId, finalUserId));
 
-      // Get available courses and webinars for component selection
+      // Get available learning resources from your existing library
       const availableCourses = await db.select()
         .from(courses)
-        .limit(10);
+        .where(eq(courses.isActive, true))
+        .limit(15);
 
       const availableWebinars = await db.select()
         .from(webinars)
+        .where(eq(webinars.isActive, true))
+        .limit(8);
+
+      // Get AI practice scenarios if available
+      const aiPracticeScenarios = await db.select()
+        .from(courses)
+        .where(eq(courses.courseType, 'ai_practice'))
         .limit(5);
 
-      // Generate AI-powered learning sequence based on actual data
+      // Generate AI-powered learning sequence using real data from your library
       const learningSequence = [];
       
-      // Add relevant courses based on user profile
-      if (availableCourses.length > 0) {
-        const selectedCourses = availableCourses.slice(0, 3);
-        selectedCourses.forEach((course, index) => {
-          learningSequence.push({
-            type: "course",
-            componentId: course.id,
-            componentTitle: course.title,
-            description: course.description || "Enhance your skills with this comprehensive course",
-            requiredForCompletion: index === 0, // First course is required
-            estimatedDuration: course.duration || 60,
-            difficulty: course.difficulty || "intermediate",
-            skills: course.skills || ["general"],
-            reasoning: index === 0 ? 
-              "Foundation course to establish core competencies" : 
-              "Builds upon previous learning with advanced concepts"
-          });
-        });
-      }
+      // Prioritize courses based on user's development goals and assessment gaps
+      const prioritizedCourses = availableCourses.filter(course => {
+        // Match courses to user's development goals
+        if (developmentGoals.length > 0) {
+          const goalKeywords = developmentGoals.flatMap(goal => 
+            [goal.title, goal.description, goal.relatedSkill].filter(Boolean).join(' ').toLowerCase().split(' ')
+          );
+          return goalKeywords.some(keyword => 
+            course.title.toLowerCase().includes(keyword) ||
+            (course.description && course.description.toLowerCase().includes(keyword))
+          );
+        }
+        return true; // Include all if no specific goals
+      }).slice(0, 4);
 
-      // Add webinar for live learning
+      // Add prioritized courses
+      prioritizedCourses.forEach((course, index) => {
+        learningSequence.push({
+          type: "course",
+          componentId: course.id,
+          componentTitle: course.title,
+          description: course.description || "Comprehensive course to enhance your professional skills",
+          requiredForCompletion: index < 2, // First two courses are required
+          estimatedDuration: course.duration || 60,
+          difficulty: course.difficulty || "intermediate",
+          skills: course.skills || ["professional development"],
+          reasoning: index === 0 ? 
+            "Foundation course aligned with your development goals" : 
+            index === 1 ? "Core skills course to build expertise" :
+            "Advanced concepts to expand your knowledge base"
+        });
+      });
+
+      // Add relevant webinar for interactive learning
       if (availableWebinars.length > 0) {
-        const webinar = availableWebinars[0];
+        const relevantWebinar = availableWebinars.find(webinar => 
+          developmentGoals.some(goal => 
+            webinar.title.toLowerCase().includes(goal.title.toLowerCase().split(' ')[0])
+          )
+        ) || availableWebinars[0];
+        
         learningSequence.push({
           type: "webinar",
-          componentId: webinar.id,
-          componentTitle: webinar.title,
-          description: webinar.description || "Interactive learning session with expert guidance",
+          componentId: relevantWebinar.id,
+          componentTitle: relevantWebinar.title,
+          description: relevantWebinar.description || "Interactive webinar with expert insights and Q&A session",
           requiredForCompletion: false,
-          estimatedDuration: 90,
-          difficulty: "intermediate",
-          skills: ["collaboration", "networking"],
-          reasoning: "Live interaction will reinforce learning concepts"
+          estimatedDuration: relevantWebinar.duration || 90,
+          difficulty: relevantWebinar.difficulty || "intermediate",
+          skills: ["collaboration", "industry insights"],
+          reasoning: "Interactive session to discuss practical applications and network with peers"
         });
       }
 
-      // Add assessment component
+      // Add AI practice scenarios if available
+      if (aiPracticeScenarios.length > 0) {
+        const practiceScenario = aiPracticeScenarios[0];
+        learningSequence.push({
+          type: "ai_practice",
+          componentId: practiceScenario.id,
+          componentTitle: `AI Practice: ${practiceScenario.title}`,
+          description: "AI-powered practice session to apply learning in realistic scenarios",
+          requiredForCompletion: false,
+          estimatedDuration: 30,
+          difficulty: "intermediate",
+          skills: ["practical application", "scenario analysis"],
+          reasoning: "Hands-on practice to reinforce learning through AI-guided scenarios"
+        });
+      }
+
+      // Add progress assessment based on user's completed assessments
       if (userAssessments.length > 0) {
-        const assessment = userAssessments[0];
+        const relevantAssessment = userAssessments.find(assessment => 
+          assessment.status === "completed"
+        ) || userAssessments[0];
+        
         learningSequence.push({
           type: "assessment",
-          componentId: assessment.id,
-          componentTitle: `${assessment.title} - Progress Check`,
-          description: "Validate your learning progress with this skills assessment",
+          componentId: relevantAssessment.id,
+          componentTitle: `Progress Assessment: ${relevantAssessment.title}`,
+          description: "Comprehensive assessment to validate your learning progress and identify next steps",
           requiredForCompletion: true,
-          estimatedDuration: 45,
-          difficulty: "intermediate",
-          skills: ["self-evaluation", "reflection"],
-          reasoning: "Assessment will measure knowledge retention and skill development"
+          estimatedDuration: relevantAssessment.estimatedTime || 45,
+          difficulty: relevantAssessment.difficulty || "intermediate",
+          skills: ["self-evaluation", "knowledge validation"],
+          reasoning: "Final assessment to measure knowledge retention and skill development progress"
         });
       }
 
