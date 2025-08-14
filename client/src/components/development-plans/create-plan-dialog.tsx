@@ -140,7 +140,7 @@ export default function CreatePlanDialog({ open, onOpenChange, onSubmit }: Creat
       
       // Log each skill to verify all skills are available
       if (skillsResponse.skills?.length > 0) {
-        console.log('[Create Plan Dialog] Skills sample:', skillsResponse.skills.slice(0, 3);
+        console.log('[Create Plan Dialog] Skills sample:', skillsResponse.skills.slice(0, 3));
       }
     } else if (isSkillsError) {
       console.error('[Create Plan Dialog] Skills error:', skillsErrorDetails);

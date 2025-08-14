@@ -960,7 +960,7 @@ export default function WebinarDetailsPage() {
                                         className="cursor-pointer"
                                         onClick={() => {
                                           const currentCohorts = Array.isArray(field.value) ? field.value : [];
-                                          field.onChange(currentCohorts.filter((id) => id !== cohortId);
+                                          field.onChange(currentCohorts.filter((id) => id !== cohortId));
                                         }}
                                       >
                                         {cohort.name} ×

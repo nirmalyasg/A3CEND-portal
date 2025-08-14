@@ -354,7 +354,7 @@ export default function AssessmentDetailsPage() {
   React.useEffect(() => {
     if (assessment?.questions) {
       console.log(`Assessment has ${assessment.questions.length} questions`);
-      console.log("First few questions:", assessment.questions.slice(0, 3);
+      console.log("First few questions:", assessment.questions.slice(0, 3));
     }
   }, [assessment]);
 
