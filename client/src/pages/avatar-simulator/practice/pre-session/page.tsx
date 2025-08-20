@@ -29,7 +29,9 @@ export default function PreSessionPage() {
   const avatarId = searchParams.get("avatarId");
   const [scenario, setScenario] = useState<Scenario | null>(null);
   const [loading, setLoading] = useState(true);
-  const [selection, setSelection] = useState<string>("/avatar/practice/pre-session");
+  const [selection, setSelection] = useState<string>(
+    "/avatar/practice/session",
+  );
 
   useEffect(() => {
     const fetchScenario = async () => {
@@ -55,7 +57,7 @@ export default function PreSessionPage() {
 
   const startSession = () => {
     navigate(
-      `/avatar/practice/session?scenarioId=${scenarioId}&avatarId=${avatarId}&autostart=true`,
+      `${selection}?scenarioId=${scenarioId}&avatarId=${avatarId}&autostart=true`,
     );
   };
 
@@ -78,14 +80,31 @@ export default function PreSessionPage() {
         <div className="min-h-screen bg-white flex items-center justify-center">
           <div className="text-center max-w-md">
             <div className="w-16 h-16 mx-auto mb-6 bg-red-100 rounded-full flex items-center justify-center">
-              <svg className="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
+              <svg
+                className="w-8 h-8 text-red-600"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"
+                />
               </svg>
             </div>
-            <h1 className="text-2xl font-bold text-gray-900 mb-3">Scenario Not Found</h1>
-            <p className="text-gray-600 mb-6">The practice scenario you're looking for doesn't exist or may have been removed.</p>
+            <h1 className="text-2xl font-bold text-gray-900 mb-3">
+              Scenario Not Found
+            </h1>
+            <p className="text-gray-600 mb-6">
+              The practice scenario you're looking for doesn't exist or may have
+              been removed.
+            </p>
             <Link to="/avatar/practice">
-              <Button color="primary" size="lg">← Return to Practice</Button>
+              <Button color="primary" size="lg">
+                ← Return to Practice
+              </Button>
             </Link>
           </div>
         </div>
@@ -105,8 +124,13 @@ export default function PreSessionPage() {
             >
               ← Back to Avatar Selection
             </Link>
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">Ready to Practice?</h1>
-            <p className="text-lg text-gray-600">Review the scenario details below, then start your practice session.</p>
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">
+              Ready to Practice?
+            </h1>
+            <p className="text-lg text-gray-600">
+              Review the scenario details below, then start your practice
+              session.
+            </p>
           </div>
 
           {/* Streamlined Scenario Card */}
@@ -115,14 +139,26 @@ export default function PreSessionPage() {
               {/* Scenario Header */}
               <div className="flex items-start justify-between mb-6">
                 <div className="flex-1">
-                  <h2 className="text-2xl font-bold text-gray-900 mb-3">{scenario.name}</h2>
+                  <h2 className="text-2xl font-bold text-gray-900 mb-3">
+                    {scenario.name}
+                  </h2>
                   <Badge variant="outline" className="text-sm px-3 py-1">
                     {scenario.difficulty || "Beginner"} Level
                   </Badge>
                 </div>
                 <div className="ml-6 p-4 bg-blue-50 rounded-xl">
-                  <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                  <svg
+                    className="w-8 h-8 text-blue-600"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+                    />
                   </svg>
                 </div>
               </div>
@@ -132,24 +168,48 @@ export default function PreSessionPage() {
                 {scenario.description && (
                   <div className="bg-gray-50 rounded-lg p-6">
                     <h3 className="font-semibold text-gray-900 mb-3 flex items-center">
-                      <svg className="w-5 h-5 text-blue-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      <svg
+                        className="w-5 h-5 text-blue-600 mr-2"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                        />
                       </svg>
                       What You'll Practice
                     </h3>
-                    <p className="text-gray-700 leading-relaxed">{scenario.description}</p>
+                    <p className="text-gray-700 leading-relaxed">
+                      {scenario.description}
+                    </p>
                   </div>
                 )}
-                
+
                 {scenario.context && (
                   <div className="bg-amber-50 rounded-lg p-6">
                     <h3 className="font-semibold text-gray-900 mb-3 flex items-center">
-                      <svg className="w-5 h-5 text-amber-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                      <svg
+                        className="w-5 h-5 text-amber-600 mr-2"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"
+                        />
                       </svg>
                       The Scenario
                     </h3>
-                    <p className="text-gray-700 leading-relaxed">{scenario.context}</p>
+                    <p className="text-gray-700 leading-relaxed">
+                      {scenario.context}
+                    </p>
                   </div>
                 )}
               </div>
@@ -159,11 +219,36 @@ export default function PreSessionPage() {
           {/* Enhanced Action Section */}
           <div className="text-center">
             <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl p-8">
-              <h3 className="text-xl font-semibold text-gray-900 mb-3">Ready to Begin?</h3>
-              <p className="text-gray-600 mb-6">Your practice session will start immediately. Take your time and remember there's no wrong answer.</p>
-              <Button 
-                color="primary" 
-                size="lg" 
+              <h3 className="text-xl font-semibold text-gray-900 mb-3">
+                Ready to Begin?
+              </h3>
+              <p className="text-gray-600 mb-6">
+                Your practice session will start immediately. Take your time and
+                remember there's no wrong answer.
+              </p>
+              <div>
+                <Select defaultValue={selection} onValueChange={setSelection}>
+                  {" "}
+                  <SelectTrigger className="w-full">
+                    {" "}
+                    <SelectValue placeholder="Choose a mode" />{" "}
+                  </SelectTrigger>{" "}
+                  <SelectContent>
+                    {" "}
+                    <SelectItem value="/avatar/practice/session">
+                      {" "}
+                      Streaming Avatar{" "}
+                    </SelectItem>{" "}
+                    <SelectItem value="/avatar/roleplay/practice">
+                      {" "}
+                      Audio Role Play{" "}
+                    </SelectItem>{" "}
+                  </SelectContent>{" "}
+                </Select>
+              </div>
+              <Button
+                color="primary"
+                size="lg"
                 onClick={startSession}
                 className="px-10 py-4 text-lg font-semibold min-w-[250px]"
               >

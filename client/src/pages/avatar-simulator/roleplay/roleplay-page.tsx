@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams,useLocation } from "react-router-dom";
 import { v4 as uuidv4 } from "uuid";
 
 // UI components
@@ -46,7 +46,7 @@ export default AvatarRoleplayPracticePage;
 const AvatarRoleplayPractice = () => {
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
-
+const location = useLocation()
   // ---------------------------------------------------------------------
   // Codec selector – lets you toggle between wide-band Opus (48 kHz)
   // and narrow-band PCMU/PCMA (8 kHz) to hear what the agent sounds like on
@@ -404,14 +404,34 @@ const AvatarRoleplayPractice = () => {
   }, [sessionStatus]);
 
   // Cleanup effect to disconnect session when component unmounts
+  // useEffect(() => {
+  //   return () => {
+  //     if (sessionStatus === "CONNECTED" || sessionStatus === "CONNECTING") {
+  //       disconnectFromRealtime();
+  //       setSessionStatus("DISCONNECTED");
+  //     }
+  //   };
+  // }, []);
   useEffect(() => {
+    // This effect runs when the component mounts and when location.pathname changes
+    console.log("Location changed:", location.pathname);
+
+    // Return cleanup function that will run on unmount OR when location.pathname changes
     return () => {
-      if (sessionStatus === "CONNECTED" || sessionStatus === "CONNECTING") {
-        disconnectFromRealtime();
+      console.log("Cleaning up - current sessionStatus:", sessionStatus);
+
+      // Always try to disconnect and stop recording, regardless of current state
+      // because the state might be stale in the cleanup function
+      try {
+        disconnect(); // Use the SDK disconnect directly
+        stopRecording();
         setSessionStatus("DISCONNECTED");
+        setIsPTTUserSpeaking(false);
+      } catch (error) {
+        console.error("Error during cleanup:", error);
       }
     };
-  }, []);
+  }, [location.pathname]);
    return (
     <ModernDashboardLayout>
       <div className="text-base flex flex-col h-[80vh] bg-gray-100 text-gray-800 relative">
