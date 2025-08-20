@@ -423,7 +423,7 @@ const location = useLocation()
       // Always try to disconnect and stop recording, regardless of current state
       // because the state might be stale in the cleanup function
       try {
-        disconnect(); // Use the SDK disconnect directly
+        disconnect();
         stopRecording();
         setSessionStatus("DISCONNECTED");
         setIsPTTUserSpeaking(false);

@@ -206,9 +206,9 @@ export const SessionResults = ({
 
   // Calculate stats
   const totalSessions = filteredData.length;
-  const totalDuration = filteredData.reduce((sum: number, item: TranscriptData) => sum + (item.duration || 0), 0);
-  const totalMessages = filteredData.reduce((sum: number, item: TranscriptData) => sum + (item.message_count || 0), 0);
-  const uniqueSkills = new Set(filteredData.map((item: TranscriptData) => item.skill_name)).size;
+  const totalDuration = filteredData.reduce((sum: number, item: TranscriptData) => sum + (Number(item.duration) || 0), 0);
+  const totalMessages = filteredData.reduce((sum: number, item: TranscriptData) => sum + (Number(item.message_count) || 0), 0);
+  const uniqueSkills = new Set(filteredData.map((item: TranscriptData) => item.skill_name).filter(Boolean)).size;
   const avgDuration = totalSessions > 0 ? Math.round(totalDuration / totalSessions) : 0;
 
   const timeGroupOrder = ["Today", "Yesterday", "This Week", "This Month", "Older"];

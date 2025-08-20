@@ -226,7 +226,7 @@ export default function PreSessionPage() {
                 Your practice session will start immediately. Take your time and
                 remember there's no wrong answer.
               </p>
-              <div>
+              <div className="w-fit flex justify-center">
                 <Select defaultValue={selection} onValueChange={setSelection}>
                   {" "}
                   <SelectTrigger className="w-full">
