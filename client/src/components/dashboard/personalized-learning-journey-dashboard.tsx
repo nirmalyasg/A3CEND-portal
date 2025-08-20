@@ -601,7 +601,7 @@ export function PersonalizedLearningJourneyDashboard() {
               
               <div className="grid gap-4">
                 {personalizedPaths.map((path) => (
-                  <PersonalizedPathCard key={path.id} path={path} />
+                  <PersonalizedPathCard key={path.id} path={path} assignedPaths={assignedPaths} />
                 ))}
               </div>
             </div>
@@ -741,7 +741,7 @@ const StepCard = ({
 };
 
 // Personalized Path Card Component
-const PersonalizedPathCard = ({ path }: { path: PersonalizedLearningPath }) => {
+const PersonalizedPathCard = ({ path, assignedPaths }: { path: PersonalizedLearningPath; assignedPaths: any[] }) => {
   const navigate = useNavigate();
   const [showAllComponents, setShowAllComponents] = useState(false);
   
