@@ -4,8 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 import { LearnerWelcomeDashboard } from "@/components/onboarding";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { useNavigate } from "react-router-dom";
-import AvatarSimulatorDashboard from "./avatar-simulator/dashboard/page";
-import { isFeatureLive } from "@/lib/utils";
 
 export default function LearnerHomePage() {
   const { user } = useAuth();
@@ -41,7 +39,6 @@ export default function LearnerHomePage() {
     <ModernDashboardLayout>
       <div className="container p-4 mx-auto">
         <LearnerWelcomeDashboard />
-        {isFeatureLive() && <AvatarSimulatorDashboard />}
       </div>
     </ModernDashboardLayout>
   );

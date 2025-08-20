@@ -250,7 +250,10 @@ export function LearnerWelcomeDashboard() {
         
         {/* Overview Tab */}
         <TabsContent value="overview" className="space-y-6">
-          <LearnerOnboardingGuide />
+          <div className="text-center py-8">
+            <p className="text-lg text-muted-foreground">Welcome to your learning dashboard!</p>
+            <p className="text-sm text-muted-foreground mt-2">Use the tabs above to explore your progress and recommended content.</p>
+          </div>
         </TabsContent>
         
         {/* Progress Tab */}
