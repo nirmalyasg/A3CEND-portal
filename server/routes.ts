@@ -1348,10 +1348,10 @@ Provide a comprehensive JSON analysis with the following structure:
         availableCoaches = [];
       }
 
-      // Get AI practice scenarios from database (avatar-based practice)
+      // Get AI practice scenarios from database (avatar-based practice) - filtered by focus areas
       let aiPracticeScenarios = [];
       try {
-        const scenariosQuery = `
+        let scenariosQuery = `
           SELECT 
             scenarios.id, 
             scenarios.name as title, 
@@ -1360,10 +1360,25 @@ Provide a comprehensive JSON analysis with the following structure:
             skills.name as skill_name
           FROM scenarios
           LEFT JOIN skills ON scenarios.skill_id = skills.id
-          ORDER BY scenarios.name
-          LIMIT 10
         `;
-        const scenariosResult = await pool.query(scenariosQuery);
+        
+        let queryParams = [];
+        
+        // If we have AI insights with focus areas, filter scenarios by relevant skills
+        if (aiInsights && aiInsights.recommendedFocusAreas) {
+          const focusAreas = aiInsights.recommendedFocusAreas;
+          const skillPatterns = focusAreas.map(() => 'LOWER(skills.name) LIKE LOWER($' + (queryParams.length + 1) + ')').join(' OR ');
+          
+          if (skillPatterns) {
+            scenariosQuery += ` WHERE ${skillPatterns}`;
+            // Add focus areas as wildcard patterns for matching
+            queryParams.push(...focusAreas.map(area => `%${area}%`));
+          }
+        }
+        
+        scenariosQuery += ` ORDER BY scenarios.name LIMIT 10`;
+        
+        const scenariosResult = await pool.query(scenariosQuery, queryParams);
         aiPracticeScenarios = scenariosResult.rows.map(row => ({
           id: row.id,
           title: row.title,
@@ -1371,7 +1386,36 @@ Provide a comprehensive JSON analysis with the following structure:
           difficulty: row.difficulty || 'intermediate',
           skills: [row.skill_name || 'Practice'].filter(Boolean)
         }));
+        
         console.log(`[AI Learning Path] Found ${aiPracticeScenarios.length} practice scenarios from database`);
+        if (aiInsights && aiInsights.recommendedFocusAreas) {
+          console.log(`[AI Learning Path] Filtered scenarios by focus areas: ${aiInsights.recommendedFocusAreas.join(', ')}`);
+        }
+        
+        // If no scenarios match the focus areas, get some general scenarios
+        if (aiPracticeScenarios.length === 0) {
+          const fallbackQuery = `
+            SELECT 
+              scenarios.id, 
+              scenarios.name as title, 
+              scenarios.description, 
+              scenarios.difficulty,
+              skills.name as skill_name
+            FROM scenarios
+            LEFT JOIN skills ON scenarios.skill_id = skills.id
+            ORDER BY scenarios.name
+            LIMIT 5
+          `;
+          const fallbackResult = await pool.query(fallbackQuery);
+          aiPracticeScenarios = fallbackResult.rows.map(row => ({
+            id: row.id,
+            title: row.title,
+            description: row.description,
+            difficulty: row.difficulty || 'intermediate',
+            skills: [row.skill_name || 'Practice'].filter(Boolean)
+          }));
+          console.log(`[AI Learning Path] Using ${aiPracticeScenarios.length} fallback scenarios`);
+        }
       } catch (error) {
         console.log("[AI Learning Path] Error fetching scenarios, using empty array:", error);
         aiPracticeScenarios = [];
@@ -1572,6 +1616,37 @@ Select 6-8 total components that create a comprehensive learning journey.`;
       }
 
       const totalDuration = learningSequence.reduce((sum, component) => sum + component.estimatedDuration, 0);
+
+      // Store AI insights in database for reuse and tracking
+      if (aiInsights) {
+        try {
+          const insightsData = {
+            user_id: finalUserId,
+            insights: aiInsights,
+            generated_at: new Date().toISOString(),
+            focus_areas: aiInsights.recommendedFocusAreas || [],
+            development_areas: aiInsights.developmentAreas || [],
+            confidence_level: aiInsights.confidenceLevel || 0.8
+          };
+          
+          // Store in a simple table structure using raw query for now
+          await pool.query(
+            `INSERT INTO user_ai_insights (user_id, insights, generated_at, focus_areas, development_areas, confidence_level)
+             VALUES ($1, $2, $3, $4, $5, $6)
+             ON CONFLICT (user_id) 
+             DO UPDATE SET 
+               insights = $2, 
+               generated_at = $3, 
+               focus_areas = $4, 
+               development_areas = $5, 
+               confidence_level = $6`,
+            [finalUserId, JSON.stringify(aiInsights), insightsData.generated_at, JSON.stringify(insightsData.focus_areas), JSON.stringify(insightsData.development_areas), insightsData.confidence_level]
+          );
+          console.log(`[AI Insights] Stored AI insights for user ${finalUserId}`);
+        } catch (error) {
+          console.log(`[AI Insights] Error storing insights (table may not exist):`, error);
+        }
+      }
 
       // Delete any existing AI-generated personalized learning paths for this user first
       await db.delete(personalizedLearningPaths)
