@@ -42,7 +42,6 @@ export default function PracticePage() {
     Record<string, any>[]
   >([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [searchSkill, setSearchSkill] = useState("");
   const [searchParams] = useSearchParams();
   const skillFilter = searchParams.get("skill");
 
@@ -112,49 +111,53 @@ export default function PracticePage() {
           <LoadingSpinner />
         </div>
       ) : (
-        <div className="min-h-screen bg-gray-50">
-          <div className="container mx-auto px-4 py-8">
-            <div className="flex items-center gap-4 mb-6">
+        <div className="min-h-screen bg-white">
+          <div className="container mx-auto px-6 py-8 max-w-7xl">
+            {/* Simplified Header */}
+            <div className="mb-8">
               <Link
                 to="/avatar/dashboard"
-                className="text-gray-500 hover:text-gray-700"
+                className="inline-flex items-center text-blue-600 hover:text-blue-700 mb-4 font-medium"
               >
-                ← Back
+                ← Back to Dashboard
               </Link>
-              <h1 className="text-2xl font-bold">
+              <h1 className="text-3xl font-bold text-gray-900 mb-2">
                 {skillFilter && currentSkill
-                  ? `${currentSkill.name} Scenarios`
-                  : "All Practice Scenarios"}
+                  ? `${currentSkill.name} Practice`
+                  : "Practice Scenarios"}
               </h1>
+              <p className="text-lg text-gray-600">
+                {skillFilter && currentSkill
+                  ? `Improve your ${currentSkill.name.toLowerCase()} skills with interactive scenarios`
+                  : "Choose a scenario to practice your communication skills"}
+              </p>
             </div>
 
-            <p className="text-gray-600 mb-8">
-              Browse our communication practice scenarios by category or view
-              all scenarios below.
-            </p>
-
+            {/* Simplified Categories - Only show when no skill filter */}
             {!skillFilter && (
-              <div className="mb-12">
-                <h2 className="text-xl font-semibold mb-6">Categories</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="mb-10">
+                <div className="flex items-center justify-between mb-6">
+                  <h2 className="text-xl font-semibold text-gray-900">Choose a Category</h2>
+                  <span className="text-sm text-gray-500">{skills.length} categories available</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   {skills.map((skill) => (
                     <Link
                       key={skill.id}
                       to={`/avatar/practice?skill=${skill.id}`}
+                      className="group"
                     >
-                      <Card className="p-4 hover:bg-gray-50 cursor-pointer">
-                        <div className="flex items-center gap-3">
-                          <div className="p-2 rounded-lg bg-blue-100">
-                            <span className="text-2xl">
-                              {skill.icon || "📝"}
+                      <Card className="p-6 hover:shadow-lg transition-all duration-200 group-hover:-translate-y-1 border-2 hover:border-blue-200">
+                        <div className="text-center">
+                          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gradient-to-br from-blue-100 to-blue-200 flex items-center justify-center">
+                            <span className="text-3xl">
+                              {skill.icon || "💼"}
                             </span>
                           </div>
-                          <div>
-                            <h3 className="font-medium">{skill.name}</h3>
-                            <p className="text-sm text-gray-500">
-                              {skill.scenario_count || "0"} scenarios
-                            </p>
-                          </div>
+                          <h3 className="font-semibold text-gray-900 mb-2">{skill.name}</h3>
+                          <p className="text-sm text-gray-500">
+                            {skill.scenario_count || "0"} scenarios
+                          </p>
                         </div>
                       </Card>
                     </Link>
@@ -163,43 +166,65 @@ export default function PracticePage() {
               </div>
             )}
 
+            {/* Simplified Scenarios Section */}
             <div>
-              <h2 className="text-xl font-semibold mb-6">
-                {skillFilter && currentSkill
-                  ? `${currentSkill.name} Scenarios`
-                  : "All Scenarios"}
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filteredScenarios.map((scenario) => (
-                  <Card key={scenario.id} className="overflow-hidden">
-                    <div className="aspect-video relative bg-gray-200">
-                      <img
-                        src="/images/scenarios/default-scenario.png"
-                        alt={scenario.name}
-                        className="object-cover"
-                      />
-                    </div>
-                    <div className="p-4">
-                      <h3 className="text-lg font-medium mb-2">
-                        {scenario.name}
-                      </h3>
-                      <Badge className="mb-3">
-                        {scenario.difficulty || "Beginner"}
-                      </Badge>
-                      <p className="text-gray-600 text-sm mb-4">
-                        {scenario.description}
-                      </p>
-                      <Link
-                        to={`/avatar/practice/avatar-select?scenarioId=${scenario.id}`}
-                      >
-                        <Button color="primary" className="w-full">
-                          Start Practice
-                        </Button>
-                      </Link>
-                    </div>
-                  </Card>
-                ))}
-              </div>
+              {filteredScenarios.length > 0 && (
+                <div className="flex items-center justify-between mb-6">
+                  <h2 className="text-xl font-semibold text-gray-900">
+                    {skillFilter && currentSkill ? 'Available Scenarios' : 'All Scenarios'}
+                  </h2>
+                  <span className="text-sm text-gray-500">
+                    {filteredScenarios.length} scenario{filteredScenarios.length !== 1 ? 's' : ''}
+                  </span>
+                </div>
+              )}
+              
+              {filteredScenarios.length === 0 ? (
+                <div className="text-center py-12">
+                  <div className="text-gray-400 mb-4">
+                    <svg className="w-16 h-16 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                  </div>
+                  <h3 className="text-lg font-medium text-gray-900 mb-2">No scenarios available</h3>
+                  <p className="text-gray-500">Check back later for new practice scenarios.</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                  {filteredScenarios.map((scenario) => (
+                    <Card key={scenario.id} className="group hover:shadow-xl transition-all duration-200 border-2 hover:border-blue-200">
+                      <div className="aspect-[4/3] relative bg-gradient-to-br from-blue-50 to-blue-100 overflow-hidden">
+                        <img
+                          src="/images/scenarios/default-scenario.png"
+                          alt={scenario.name}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                        />
+                        <div className="absolute top-4 right-4">
+                          <Badge variant="secondary" className="bg-white/90 text-gray-700">
+                            {scenario.difficulty || "Beginner"}
+                          </Badge>
+                        </div>
+                      </div>
+                      <div className="p-6">
+                        <h3 className="text-lg font-semibold text-gray-900 mb-3 line-clamp-2">
+                          {scenario.name}
+                        </h3>
+                        <p className="text-gray-600 text-sm mb-6 line-clamp-2">
+                          {scenario.description}
+                        </p>
+                        <Link
+                          to={`/avatar/practice/avatar-select?scenarioId=${scenario.id}`}
+                          className="block"
+                        >
+                          <Button color="primary" size="lg" className="w-full font-semibold">
+                            Start Practice →
+                          </Button>
+                        </Link>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>

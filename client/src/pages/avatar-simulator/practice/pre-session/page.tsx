@@ -53,20 +53,31 @@ export default function PreSessionPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">Loading scenario details...</div>
-      </div>
+      <DashboardLayout>
+        <div className="min-h-screen bg-white flex items-center justify-center">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+            <p className="text-lg text-gray-600">Loading scenario details...</p>
+          </div>
+        </div>
+      </DashboardLayout>
     );
   }
 
   if (!scenario) {
     return (
       <DashboardLayout>
-        <div className="min-h-screen bg-gray-50">
-          <div className="container mx-auto px-4 py-8">
-            <h1 className="text-2xl font-bold mb-4">Scenario not found</h1>
+        <div className="min-h-screen bg-white flex items-center justify-center">
+          <div className="text-center max-w-md">
+            <div className="w-16 h-16 mx-auto mb-6 bg-red-100 rounded-full flex items-center justify-center">
+              <svg className="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
+              </svg>
+            </div>
+            <h1 className="text-2xl font-bold text-gray-900 mb-3">Scenario Not Found</h1>
+            <p className="text-gray-600 mb-6">The practice scenario you're looking for doesn't exist or may have been removed.</p>
             <Link to="/avatar/practice">
-              <Button color="primary">Return to Practice</Button>
+              <Button color="primary" size="lg">← Return to Practice</Button>
             </Link>
           </div>
         </div>
@@ -76,39 +87,81 @@ export default function PreSessionPage() {
 
   return (
     <DashboardLayout>
-      <div className="min-h-screen bg-gray-50">
-        <div className="container mx-auto px-4 py-8">
-          <div className="flex items-center gap-4 mb-6">
+      <div className="min-h-screen bg-white">
+        <div className="container mx-auto px-6 py-8 max-w-4xl">
+          {/* Simplified Header */}
+          <div className="mb-8">
             <Link
               to="/avatar/practice/avatar-select"
-              className="text-gray-500 hover:text-gray-700"
+              className="inline-flex items-center text-blue-600 hover:text-blue-700 mb-4 font-medium"
             >
-              ← Back
+              ← Back to Avatar Selection
             </Link>
-            <h1 className="text-2xl font-bold">Prepare for Session</h1>
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">Ready to Practice?</h1>
+            <p className="text-lg text-gray-600">Review the scenario details below, then start your practice session.</p>
           </div>
 
-          <Card className="p-6 mb-8">
-            <h2 className="text-xl font-semibold mb-4">{scenario.name}</h2>
-            <Badge className="mb-4" color="primary">
-              {scenario.difficulty || "Beginner"}
-            </Badge>
-            <div className="space-y-4">
-              <div>
-                <h3 className="font-medium mb-2">Description</h3>
-                <p className="text-gray-600">{scenario.description}</p>
+          {/* Streamlined Scenario Card */}
+          <Card className="mb-8 border-2 border-gray-100">
+            <div className="p-8">
+              {/* Scenario Header */}
+              <div className="flex items-start justify-between mb-6">
+                <div className="flex-1">
+                  <h2 className="text-2xl font-bold text-gray-900 mb-3">{scenario.name}</h2>
+                  <Badge variant="outline" className="text-sm px-3 py-1">
+                    {scenario.difficulty || "Beginner"} Level
+                  </Badge>
+                </div>
+                <div className="ml-6 p-4 bg-blue-50 rounded-xl">
+                  <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                  </svg>
+                </div>
               </div>
-              <div>
-                <h3 className="font-medium mb-2">Context</h3>
-                <p className="text-gray-600">{scenario.context}</p>
+
+              {/* Scenario Content */}
+              <div className="space-y-6">
+                {scenario.description && (
+                  <div className="bg-gray-50 rounded-lg p-6">
+                    <h3 className="font-semibold text-gray-900 mb-3 flex items-center">
+                      <svg className="w-5 h-5 text-blue-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      What You'll Practice
+                    </h3>
+                    <p className="text-gray-700 leading-relaxed">{scenario.description}</p>
+                  </div>
+                )}
+                
+                {scenario.context && (
+                  <div className="bg-amber-50 rounded-lg p-6">
+                    <h3 className="font-semibold text-gray-900 mb-3 flex items-center">
+                      <svg className="w-5 h-5 text-amber-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                      </svg>
+                      The Scenario
+                    </h3>
+                    <p className="text-gray-700 leading-relaxed">{scenario.context}</p>
+                  </div>
+                )}
               </div>
             </div>
           </Card>
 
-          <div className="flex justify-end">
-            <Button color="primary" size="lg" onClick={startSession}>
-              Start Session
-            </Button>
+          {/* Enhanced Action Section */}
+          <div className="text-center">
+            <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl p-8">
+              <h3 className="text-xl font-semibold text-gray-900 mb-3">Ready to Begin?</h3>
+              <p className="text-gray-600 mb-6">Your practice session will start immediately. Take your time and remember there's no wrong answer.</p>
+              <Button 
+                color="primary" 
+                size="lg" 
+                onClick={startSession}
+                className="px-10 py-4 text-lg font-semibold min-w-[250px]"
+              >
+                Start Practice Session →
+              </Button>
+            </div>
           </div>
         </div>
       </div>

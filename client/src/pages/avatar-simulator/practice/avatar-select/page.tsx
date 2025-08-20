@@ -52,23 +52,29 @@ export default function AvatarSelectPage() {
 
   return (
     <DashboardLayout>
-    <div className="min-h-screen bg-gray-50">
-      <div className="container mx-auto px-4 py-8">
-        <div className="flex items-center gap-4 mb-6">
-          <Link to="/avatar/practice" className="text-gray-500 hover:text-gray-700">
-            ← Back
+    <div className="min-h-screen bg-white">
+      <div className="container mx-auto px-6 py-8 max-w-6xl">
+        {/* Improved Header */}
+        <div className="mb-8">
+          <Link 
+            to="/avatar/practice" 
+            className="inline-flex items-center text-blue-600 hover:text-blue-700 mb-4 font-medium"
+          >
+            ← Back to Scenarios
           </Link>
-          <h1 className="text-2xl font-bold">Select an Avatar</h1>
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">Choose Your Practice Partner</h1>
+          <p className="text-lg text-gray-600">Select an avatar to practice with. Each has a unique personality and communication style.</p>
         </div>
         
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {/* Improved Avatar Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
           {avatarData.map((avatar) => (
             <Card 
-              key={avatar.id} 
-              draggable={true}
-              
-              className={`p-4 cursor-pointer transition-shadow ${
-                selectedAvatar === avatar.id ? 'border-2 border-primary bg-primary/10' : ''
+              key={avatar.id}
+              className={`group cursor-pointer transition-all duration-200 overflow-hidden ${
+                selectedAvatar === avatar.id 
+                  ? 'border-3 border-blue-500 shadow-xl scale-105 bg-blue-50' 
+                  : 'border-2 border-gray-200 hover:border-blue-300 hover:shadow-lg hover:-translate-y-1'
               }`}
               onClick={() => {
                 console.log('Avatar selected:', avatar.id);
@@ -77,33 +83,70 @@ export default function AvatarSelectPage() {
               role="button"
               tabIndex={0}
             >
-              <div className="aspect-square relative mb-4">
+              {/* Avatar Image */}
+              <div className="aspect-[3/4] relative bg-gradient-to-br from-gray-50 to-gray-100">
                 <img
                   src={avatar.image}
                   alt={avatar.name}
-                  
-                  className="object-cover rounded-lg"
+                  className="w-full h-full object-cover"
                 />
+                {selectedAvatar === avatar.id && (
+                  <div className="absolute top-4 right-4 w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
+                    <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                    </svg>
+                  </div>
+                )}
               </div>
-              <h3 className="text-lg font-medium">{avatar.name}</h3>
-              <p className="text-sm text-gray-600 mb-2">Role: {avatar.role}</p>
-              <p className="text-sm text-gray-600 mb-4">
-                {avatar.gender} • {avatar.ethnicity}
-              </p>
+              
+              {/* Avatar Info */}
+              <div className="p-6">
+                <h3 className="text-xl font-semibold text-gray-900 mb-2">{avatar.name}</h3>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-sm text-gray-600">
+                    <span className="w-2 h-2 bg-blue-400 rounded-full"></span>
+                    <span>{avatar.role}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-sm text-gray-600">
+                    <span className="w-2 h-2 bg-green-400 rounded-full"></span>
+                    <span>{avatar.gender} • {avatar.ethnicity}</span>
+                  </div>
+                </div>
+                
+                {selectedAvatar === avatar.id && (
+                  <div className="mt-4 px-3 py-2 bg-blue-100 rounded-lg">
+                    <p className="text-sm font-medium text-blue-800">✓ Selected</p>
+                  </div>
+                )}
+              </div>
             </Card>
           ))}
         </div>
 
-        <div className="mt-8 flex justify-end">
-          <Button 
-            color="primary"
-            size="lg"
-            onClick={continueToPreSession}
-            disabled={!selectedAvatar}
-            className={!selectedAvatar ? 'opacity-50' : ''}
-          >
-            Continue
-          </Button>
+        {/* Improved Action Button */}
+        <div className="flex justify-center">
+          {selectedAvatar ? (
+            <Button 
+              color="primary"
+              size="lg"
+              onClick={continueToPreSession}
+              className="px-8 py-4 text-lg font-semibold min-w-[200px]"
+            >
+              Continue to Setup →
+            </Button>
+          ) : (
+            <div className="text-center">
+              <p className="text-gray-500 mb-4">Please select an avatar to continue</p>
+              <Button 
+                color="primary"
+                size="lg"
+                disabled
+                className="px-8 py-4 text-lg font-semibold min-w-[200px] opacity-50"
+              >
+                Continue to Setup
+              </Button>
+            </div>
+          )}
         </div>
       </div>
     </div>
