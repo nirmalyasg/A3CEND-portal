@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Progress } from "@/components/ui/progress";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import DashboardLayout from '@/components/layout/dashboard-layout';
+import ModernDashboardLayout from '@/components/layout/modern-dashboard-layout';
 const avatarData = [
   {
     id: 'Dexter_Lawyer_Sitting_public',
@@ -51,7 +51,7 @@ export default function AvatarSelectPage() {
   };
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
     <div className="min-h-screen bg-white">
       <div className="container mx-auto px-6 py-8 max-w-6xl">
         {/* Improved Header */}
@@ -150,6 +150,6 @@ export default function AvatarSelectPage() {
         </div>
       </div>
     </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

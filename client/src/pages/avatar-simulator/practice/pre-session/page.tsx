@@ -5,7 +5,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 
 interface Scenario {
   id: string;
@@ -53,20 +53,20 @@ export default function PreSessionPage() {
 
   if (loading) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="min-h-screen bg-white flex items-center justify-center">
           <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
             <p className="text-lg text-gray-600">Loading scenario details...</p>
           </div>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   if (!scenario) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="min-h-screen bg-white flex items-center justify-center">
           <div className="text-center max-w-md">
             <div className="w-16 h-16 mx-auto mb-6 bg-red-100 rounded-full flex items-center justify-center">
@@ -81,12 +81,12 @@ export default function PreSessionPage() {
             </Link>
           </div>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="min-h-screen bg-white">
         <div className="container mx-auto px-6 py-8 max-w-4xl">
           {/* Simplified Header */}
@@ -165,6 +165,6 @@ export default function PreSessionPage() {
           </div>
         </div>
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

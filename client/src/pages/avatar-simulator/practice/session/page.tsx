@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Button } from "@/components/ui/button"; 
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import InteractiveAvatar from '@/components/avatar-simulator/InteractiveAvatar';
-import DashboardLayout from '@/components/layout/dashboard-layout';
+import ModernDashboardLayout from '@/components/layout/modern-dashboard-layout';
 
 export default function SessionPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -105,7 +105,7 @@ export default function SessionPage() {
   // Simplified error handling
   if (!scenarioId || !avatarId) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="min-h-screen bg-white flex items-center justify-center">
           <div className="text-center max-w-md">
             <div className="w-16 h-16 mx-auto mb-6 bg-red-100 rounded-full flex items-center justify-center">
@@ -120,14 +120,14 @@ export default function SessionPage() {
             </Link>
           </div>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   // Loading state
   if (isInitializing) {
     return (
-      <DashboardLayout>
+      <ModernDashboardLayout>
         <div className="min-h-screen bg-white flex items-center justify-center">
           <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
@@ -135,12 +135,12 @@ export default function SessionPage() {
             <p className="text-gray-600">Setting up your practice scenario...</p>
           </div>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <div className="min-h-screen bg-white">
         <div className="container mx-auto px-6 py-8 max-w-7xl">
           {/* Simplified Header */}
@@ -206,6 +206,6 @@ export default function SessionPage() {
           )}
         </div>
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }
