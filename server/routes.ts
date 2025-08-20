@@ -31,7 +31,7 @@ import {
   assessments,
   courses,
 } from "@shared/schema";
-import { db } from "./db";
+import { db, pool } from "./db";
 import { and, eq, sql, inArray, desc } from "drizzle-orm";
 import fileUpload from "express-fileupload";
 import { uploadCourseContent, generateSignedUrl } from "./utils/s3";
@@ -1367,13 +1367,23 @@ Provide a comprehensive JSON analysis with the following structure:
         // If we have AI insights with focus areas, filter scenarios by relevant skills
         if (aiInsights && aiInsights.recommendedFocusAreas) {
           const focusAreas = aiInsights.recommendedFocusAreas;
-          const skillPatterns = focusAreas.map(() => 'LOWER(skills.name) LIKE LOWER($' + (queryParams.length + 1) + ')').join(' OR ');
+          console.log(`[AI Learning Path] AI insights focus areas:`, focusAreas);
+          
+          // Build proper SQL parameters for each focus area
+          const skillPatterns = focusAreas.map((_, index) => 
+            'LOWER(skills.name) LIKE LOWER($' + (queryParams.length + index + 1) + ')'
+          ).join(' OR ');
           
           if (skillPatterns) {
             scenariosQuery += ` WHERE ${skillPatterns}`;
             // Add focus areas as wildcard patterns for matching
             queryParams.push(...focusAreas.map(area => `%${area}%`));
+            console.log(`[AI Learning Path] Scenario query with focus areas:`, scenariosQuery);
+            console.log(`[AI Learning Path] Query parameters:`, queryParams);
           }
+        } else {
+          console.log(`[AI Learning Path] No AI insights or focus areas found, using all scenarios`);
+          console.log(`[AI Learning Path] aiInsights:`, aiInsights);
         }
         
         scenariosQuery += ` ORDER BY scenarios.name LIMIT 10`;
@@ -1732,6 +1742,7 @@ Select 6-8 total components that create a comprehensive learning journey.`;
 
   // Register test focus areas endpoint for debugging
   app.use("/api/test-focus-areas", testFocusAreasRouter);
+  
 
   // Direct endpoint for accessing notes - simplified query
   app.get("/api/direct-notes", async (req, res) => {
