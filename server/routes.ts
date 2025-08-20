@@ -1286,7 +1286,7 @@ Provide a comprehensive JSON analysis with the following structure:
         .limit(1);
 
       // Get development goals for relevance - join with development_plans to get user's goals
-      const developmentGoals = await db.select({
+      const userDevelopmentGoals = await db.select({
         id: developmentGoals.id,
         title: developmentGoals.title,
         description: developmentGoals.description,
@@ -1330,7 +1330,7 @@ Provide a comprehensive JSON analysis with the following structure:
       ];
 
       console.log(`[AI Learning Path] Found ${availableCourses.length} courses, ${availableWebinars.length} webinars`);
-      console.log(`[AI Learning Path] User has ${developmentGoals.length} development goals`);
+      console.log(`[AI Learning Path] User has ${userDevelopmentGoals.length} development goals`);
       
       // STEP 3: Use AI insights to create intelligent learning path
       let learningSequence = [];
@@ -1363,7 +1363,7 @@ ${availableCoachingTitles}
 ${availablePracticeTitles}
 
 **USER GOALS:**
-${developmentGoals.map(goal => `- ${goal.title}: ${goal.description}`).join('\n')}
+${userDevelopmentGoals.map(goal => `- ${goal.title}: ${goal.description}`).join('\n')}
 
 Create a comprehensive JSON learning sequence that includes a mix of courses, webinars, coaching sessions, and AI avatar practice. Format:
 {
@@ -1413,8 +1413,8 @@ Select 6-8 total components that create a comprehensive learning journey.`;
       if (learningSequence.length === 0) {
         console.log(`[AI Learning Path] Using fallback manual selection`);
         const prioritizedCourses = availableCourses.filter(course => {
-          if (developmentGoals.length > 0) {
-            const goalKeywords = developmentGoals.flatMap(goal => 
+          if (userDevelopmentGoals.length > 0) {
+            const goalKeywords = userDevelopmentGoals.flatMap(goal => 
               [goal.title, goal.description, goal.relatedSkill].filter(Boolean).join(' ').toLowerCase().split(' ')
             );
             return goalKeywords.some(keyword => 
@@ -1441,7 +1441,7 @@ Select 6-8 total components that create a comprehensive learning journey.`;
         // Add relevant webinar for interactive learning
         if (availableWebinars.length > 0) {
           const relevantWebinar = availableWebinars.find(webinar => 
-            developmentGoals.some(goal => 
+            userDevelopmentGoals.some(goal => 
               webinar.title.toLowerCase().includes(goal.title.toLowerCase().split(' ')[0])
             )
           ) || availableWebinars[0];
@@ -1462,7 +1462,7 @@ Select 6-8 total components that create a comprehensive learning journey.`;
         // Add coaching session for personalized guidance
         if (availableCoachingTopics.length > 0) {
           const relevantCoaching = availableCoachingTopics.find(coaching => 
-            developmentGoals.some(goal => 
+            userDevelopmentGoals.some(goal => 
               coaching.title.toLowerCase().includes(goal.title.toLowerCase().split(' ')[0])
             )
           ) || availableCoachingTopics[0];
@@ -1532,7 +1532,7 @@ Select 6-8 total components that create a comprehensive learning journey.`;
         description: "AI-generated learning path based on your profile, completed assessments, and development goals",
         generatedBy: "ai",
         basedOnProfile: true,
-        basedOnGoals: developmentGoals.length > 0,
+        basedOnGoals: userDevelopmentGoals.length > 0,
         pathData: {
           sequence: learningSequence,
           totalDuration,
@@ -1542,8 +1542,8 @@ Select 6-8 total components that create a comprehensive learning journey.`;
         },
         aiInsights: aiInsights || {
           strengths: userProfile[0]?.skills || ["Analytical thinking", "Problem solving"],
-          improvementAreas: developmentGoals.length > 0 ? 
-            developmentGoals.map(goal => goal.title).slice(0, 3) :
+          improvementAreas: userDevelopmentGoals.length > 0 ? 
+            userDevelopmentGoals.map(goal => goal.title).slice(0, 3) :
             ["Communication", "Leadership", "Technical skills"],
           recommendedFocus: learningSequence.map(comp => comp.componentTitle).slice(0, 2),
           learningTips: [
