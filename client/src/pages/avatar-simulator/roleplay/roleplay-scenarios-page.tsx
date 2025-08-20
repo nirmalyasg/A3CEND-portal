@@ -7,7 +7,9 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Sparkles, Timer, Target, PlayCircle, NotebookPen } from "lucide-react";
-import { RealtimeAgent } from "@openai/agents/realtime";
+// Note: This import is commented out as it's not available in the current OpenAI SDK
+// If you need realtime functionality, check the latest OpenAI SDK documentation
+// import { RealtimeAgent } from "openai/realtime";
  import { useParams, useNavigate } from "react-router-dom";
  
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";

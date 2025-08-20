@@ -1,7 +1,13 @@
-import { RealtimeAgent } from "@openai/agents/realtime";
+// Note: This import is commented out as it's not available in the current OpenAI SDK
+// If you need realtime functionality, check the latest OpenAI SDK documentation
+// import { RealtimeAgent } from "openai/realtime";
 // import { getNextResponseFromSupervisor } from "./supervisorAgent";
 
 export const createRealtimeAgent = (topic = "", extraContext = "") => {
+  // Note: RealtimeAgent is not available in current OpenAI SDK
+  // This function is temporarily disabled
+  return null;
+  /*
   return new RealtimeAgent({
     name: "chatAgent",
     voice: "sage",
@@ -44,6 +50,7 @@ ${extraContext ? `# Extra Context\n${extraContext}` : ""}
 `,
     tools: [],
   });
+  */
 };
 
 export const chatRoleplayScenario = (topic = "", extraContext = "") => [

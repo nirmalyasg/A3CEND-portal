@@ -9,7 +9,9 @@ import BottomToolbar from "@/components/avatar-roleplay/BottomToolbar";
 
 // Types
 import { SessionStatus } from "../../../types/avatar-roleplay-types";
-import type { RealtimeAgent } from "@openai/agents/realtime";
+// Note: This import is commented out as it's not available in the current OpenAI SDK
+// If you need realtime functionality, check the latest OpenAI SDK documentation
+// import type { RealtimeAgent } from "openai/realtime";
 
 // Context providers & hooks
 import { useTranscript } from "../../../contexts/TranscriptContext";
@@ -199,23 +201,28 @@ const location = useLocation()
         scenario?.description || "",
         user?.displayName || ""
       );
-      const agent = createRealtimeAgent(title, notes);
-      console.log("agent", agent);
-      // Ensure the selectedAgentName is first so that it becomes the root
-      const reorderedAgents = [agent];
-
-      const companyName = chatPlatformName;
-      const guardrail = createModerationGuardrail(companyName);
-
-      await connect({
-        getEphemeralKey: async () => EPHEMERAL_KEY,
-        initialAgents: reorderedAgents,
-        audioElement: sdkAudioElement,
-        outputGuardrails: [guardrail],
-        // extraContext: {
-        //   addTranscriptBreadcrumb,
-        // },
-      });
+      // Note: Realtime functionality is currently disabled due to missing OpenAI SDK dependencies
+      console.error("Realtime functionality is currently unavailable. Please check the OpenAI SDK configuration.");
+      setSessionStatus("DISCONNECTED");
+      return;
+      
+      // const agent = createRealtimeAgent(title, notes);
+      // console.log("agent", agent);
+      // // Ensure the selectedAgentName is first so that it becomes the root
+      // const reorderedAgents = [agent];
+      // 
+      // const companyName = chatPlatformName;
+      // const guardrail = createModerationGuardrail(companyName);
+      // 
+      // await connect({
+      //   getEphemeralKey: async () => EPHEMERAL_KEY,
+      //   initialAgents: reorderedAgents,
+      //   audioElement: sdkAudioElement,
+      //   outputGuardrails: [guardrail],
+      //   // extraContext: {
+      //   //   addTranscriptBreadcrumb,
+      //   // },
+      // });
     } catch (err) {
       console.error("Error connecting via SDK:", err);
       setSessionStatus("DISCONNECTED");

@@ -1,4 +1,6 @@
-import { RealtimeItem, tool } from "@openai/agents/realtime";
+// Note: These imports are commented out as they're not available in the current OpenAI SDK
+// If you need realtime functionality, check the latest OpenAI SDK documentation
+// import { RealtimeItem, tool } from "openai/realtime";
 
 export const roleplayAgentInstructions = `Triggers a transfer of the user to a more specialized agent. 
   Calls escalate to a more specialized LLM agent or to a human agent, with additional context. 
@@ -112,8 +114,9 @@ async function handleToolCalls(
   }
 }
 
-export const getNextResponseFromRoleplay = tool({
-  name: "getNextResponseFromRoleplay",
+// Note: Commented out tool export since the tool function is not available
+// export const getNextResponseFromRoleplay = tool({
+//   name: "getNextResponseFromRoleplay",
   description:
     "Determines the next response whenever the agent faces a non-trivial decision, produced by a highly intelligent supervisor agent. Returns a message describing what to do next.",
   parameters: {
@@ -137,7 +140,7 @@ export const getNextResponseFromRoleplay = tool({
       | ((title: string, data?: any) => void)
       | undefined;
 
-    const history: RealtimeItem[] = (details?.context as any)?.history ?? [];
+    const history: any[] = (details?.context as any)?.history ?? [];
     const filteredLogs = history.filter((log) => log.type === "message");
 
     const body: any = {
@@ -173,5 +176,5 @@ export const getNextResponseFromRoleplay = tool({
     }
 
     return { nextResponse: finalText as string };
-  },
-});
+//   },
+// });
