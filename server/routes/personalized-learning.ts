@@ -9,7 +9,10 @@ import {
   courses, 
   webinars, 
   learningPaths,
-  userDocuments
+  userDocuments,
+  coachingTopics,
+  coachingSessions,
+  coaches
 } from "@shared/schema";
 import OpenAI from "openai";
 
@@ -38,7 +41,7 @@ interface AssessmentInsights {
 
 interface PersonalizedRecommendation {
   id: number;
-  type: "course" | "webinar" | "learning_path" | "coaching" | "assessment";
+  type: "course" | "webinar" | "learning_path" | "coaching" | "coaching_topic" | "practice" | "assessment";
   title: string;
   description: string;
   relevanceScore: number;
@@ -214,13 +217,24 @@ async function generatePersonalizedRecommendations(
   developmentPlans: any[]
 ): Promise<any> {
   try {
-    // Get available learning content
-    const [availableCourses, availableWebinars, availableLearningPaths, availableSkills] = await Promise.all([
+    // Get available learning content including coaching and practice components
+    const [availableCourses, availableWebinars, availableLearningPaths, availableSkills, availableCoachingTopics, availableCoaches] = await Promise.all([
       db.select().from(courses).where(eq(courses.isActive, true)).limit(20),
       db.select().from(webinars).where(eq(webinars.isActive, true)).limit(10),
       db.select().from(learningPaths).where(eq(learningPaths.isActive, true)).limit(15),
-      db.select().from(skills).where(eq(skills.isActive, true)).limit(50)
+      db.select().from(skills).where(eq(skills.isActive, true)).limit(50),
+      db.select().from(coachingTopics).where(eq(coachingTopics.isActive, true)).limit(15),
+      db.select().from(coaches).where(eq(coaches.isActive, true)).limit(10)
     ]);
+
+    // Get available practice components (avatar scenarios)
+    const practiceComponents = [
+      { id: 1, title: "Leadership Role-Play Scenarios", type: "avatar_practice", difficulty: "intermediate", skills: ["Leadership", "Communication"] },
+      { id: 2, title: "Conflict Resolution Practice", type: "avatar_practice", difficulty: "intermediate", skills: ["Conflict Resolution", "Emotional Intelligence"] },
+      { id: 3, title: "Presentation Skills Simulator", type: "avatar_practice", difficulty: "beginner", skills: ["Presentation", "Public Speaking"] },
+      { id: 4, title: "Negotiation Practice Sessions", type: "avatar_practice", difficulty: "advanced", skills: ["Negotiation", "Strategic Thinking"] },
+      { id: 5, title: "Team Management Scenarios", type: "avatar_practice", difficulty: "intermediate", skills: ["Team Management", "Decision Making"] }
+    ];
 
     // Prepare context for AI recommendations
     const userContext = {
@@ -247,26 +261,32 @@ Available Learning Content:
 Courses: ${availableCourses.map(c => `${c.id}: ${c.title} (${c.difficulty})`).join(", ")}
 Webinars: ${availableWebinars.map(w => `${w.id}: ${w.title}`).join(", ")}
 Learning Paths: ${availableLearningPaths.map(lp => `${lp.id}: ${lp.title}`).join(", ")}
+Coaching Topics: ${availableCoachingTopics.map(ct => `${ct.id}: ${ct.title}`).join(", ")}
+Available Coaches: ${availableCoaches.map(c => `${c.id}: ${c.name} (${c.expertise?.join(", ") || "General"})`).join(", ")}
+Practice Components (AI Avatar): ${practiceComponents.map(pc => `${pc.id}: ${pc.title} (${pc.difficulty})`).join(", ")}
 
 Please provide a JSON response with:
-1. Top 5 personalized recommendations with relevance scores (0-100)
+1. Top 8 personalized recommendations with relevance scores (0-100) including coaching sessions and practice components
 2. Suggested learning paths with personalization reasons
 3. Skill gap analysis with priority order
 4. Overall confidence score (0-1)
+
+IMPORTANT: Include coaching sessions and AI avatar practice components in your recommendations. These are essential for skill development and should be recommended when appropriate for the user's learning goals.
 
 Format your response as valid JSON matching this structure:
 {
   "assessmentBasedRecommendations": [
     {
       "id": number,
-      "type": "course" | "webinar" | "learning_path",
+      "type": "course" | "webinar" | "learning_path" | "coaching_topic" | "practice",
       "title": string,
       "description": string,
       "relevanceScore": number,
       "estimatedDuration": string,
       "difficultyLevel": "beginner" | "intermediate" | "advanced",
       "skills": string[],
-      "aiReason": string
+      "aiReason": string,
+      "coachId": number (only for coaching_topic type)
     }
   ],
   "suggestedLearningPaths": [
@@ -318,7 +338,9 @@ Format your response as valid JSON matching this structure:
       ...rec,
       url: rec.type === "course" ? `/courses/${rec.id}` : 
            rec.type === "webinar" ? `/webinars/${rec.id}` :
-           rec.type === "learning_path" ? `/learning-paths/${rec.id}` : undefined
+           rec.type === "learning_path" ? `/learning-paths/${rec.id}` :
+           rec.type === "coaching_topic" ? `/coaching-sessions/topics/${rec.id}` :
+           rec.type === "practice" ? `/avatar-simulator/practice/${rec.id}` : undefined
     }));
 
     // Add user profile context
@@ -344,14 +366,8 @@ Format your response as valid JSON matching this structure:
 
 // Fallback recommendations when AI fails
 function generateFallbackRecommendations(courses: any[], webinars: any[], assessmentInsights: AssessmentInsights | null) {
-  return {
-    userProfile: {
-      learningStyle: "mixed",
-      careerGoals: [],
-      currentSkillLevel: "intermediate",
-      preferredPace: "flexible"
-    },
-    assessmentBasedRecommendations: courses.slice(0, 3).map(course => ({
+  const fallbackRecommendations = [
+    ...courses.slice(0, 2).map(course => ({
       id: course.id,
       type: "course" as const,
       title: course.title,
@@ -363,6 +379,55 @@ function generateFallbackRecommendations(courses: any[], webinars: any[], assess
       aiReason: "Recommended based on popular learning content",
       url: `/courses/${course.id}`
     })),
+    ...webinars.slice(0, 1).map(webinar => ({
+      id: webinar.id,
+      type: "webinar" as const,
+      title: webinar.title,
+      description: webinar.description,
+      relevanceScore: 70,
+      estimatedDuration: "1-2 hours",
+      difficultyLevel: "intermediate" as const,
+      skills: [],
+      aiReason: "Webinar session for knowledge enhancement",
+      url: `/webinars/${webinar.id}`
+    })),
+    // Add fallback coaching recommendations
+    {
+      id: 1,
+      type: "coaching_topic" as const,
+      title: "Leadership Development Coaching",
+      description: "One-on-one coaching session focused on leadership skills",
+      relevanceScore: 85,
+      estimatedDuration: "1 hour",
+      difficultyLevel: "intermediate" as const,
+      skills: ["Leadership", "Communication"],
+      aiReason: "Personalized coaching recommended for skill development",
+      url: "/coaching-sessions/topics/1",
+      coachId: 1
+    },
+    // Add fallback practice recommendations
+    {
+      id: 1,
+      type: "practice" as const,
+      title: "Leadership Role-Play Scenarios",
+      description: "Interactive AI avatar practice for leadership situations",
+      relevanceScore: 80,
+      estimatedDuration: "30-45 minutes",
+      difficultyLevel: "intermediate" as const,
+      skills: ["Leadership", "Communication"],
+      aiReason: "Hands-on practice recommended for skill application",
+      url: "/avatar-simulator/practice/1"
+    }
+  ];
+
+  return {
+    userProfile: {
+      learningStyle: "mixed",
+      careerGoals: [],
+      currentSkillLevel: "intermediate",
+      preferredPace: "flexible"
+    },
+    assessmentBasedRecommendations: fallbackRecommendations,
     suggestedLearningPaths: [],
     skillGapAnalysis: {
       currentSkills: assessmentInsights?.strengths || [],
