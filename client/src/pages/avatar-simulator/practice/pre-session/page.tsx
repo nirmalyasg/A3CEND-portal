@@ -217,7 +217,7 @@ export default function PreSessionPage() {
           </Card>
 
           {/* Enhanced Action Section */}
-          <div className="text-center">
+          {/* <div className="text-center">
             <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl p-8">
               <h3 className="text-xl font-semibold text-gray-900 mb-3">
                 Ready to Begin?
@@ -254,6 +254,43 @@ export default function PreSessionPage() {
               >
                 Start Practice Session →
               </Button>
+            </div>
+          </div> */}
+          <div className="text-center">
+            <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl p-8">
+              <h3 className="text-xl font-semibold text-gray-900 mb-3">
+                Ready to Begin?
+              </h3>
+              <p className="text-gray-600 mb-6">
+                Your practice session will start immediately. Take your time and
+                remember there's no wrong answer.
+              </p>
+
+
+              <div className="flex flex-col items-center space-y-4">
+                <Select defaultValue={selection} onValueChange={setSelection}>
+                  <SelectTrigger className="w-[250px]">
+                    <SelectValue placeholder="Choose a mode" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="/avatar/practice/session">
+                      Streaming Avatar
+                    </SelectItem>
+                    <SelectItem value="/avatar/roleplay/practice">
+                      Audio Role Play
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+
+                <Button
+                  color="primary"
+                  size="lg"
+                  onClick={startSession}
+                  className="px-10 py-4 text-lg font-semibold min-w-[250px]"
+                >
+                  Start Practice Session →
+                </Button>
+              </div>
             </div>
           </div>
         </div>
