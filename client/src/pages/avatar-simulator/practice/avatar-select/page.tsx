@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Progress } from "@/components/ui/progress";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+
 import ModernDashboardLayout from '@/components/layout/modern-dashboard-layout';
-const avatarData = [
+export const avatarData = [
   {
     id: 'Dexter_Lawyer_Sitting_public',
     name: 'Dexter',

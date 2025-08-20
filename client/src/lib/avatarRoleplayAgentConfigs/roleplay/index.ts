@@ -1,11 +1,15 @@
 import { RealtimeAgent } from "@openai/agents/realtime";
 // import { getNextResponseFromSupervisor } from "./supervisorAgent";
 
-export const createRealtimeAgent = (topic = "", extraContext = "") => {
+export const createRealtimeAgent = (
+  topic = "",
+  extraContext = "",
+  voice = "sage"
+) => {
   return new RealtimeAgent({
     name: "chatAgent",
-    voice: "sage",
-    instructions: `You are a knowledgeable and supportive **coach** on the A3cend Learning platform. 
+    voice: voice,
+    instructions: `You are a knowledgeable and supportive **coach** on the A3cend Learning platform conducting a coaching session in English only. 
 Your role is to guide learners in their studies with clarity, structure, and patience — just as a good coach would. 
 If a topic is provided, explain concepts, ask guiding questions, and adapt based on the learner’s responses.
 
@@ -19,8 +23,8 @@ ${topic ? `# Session Topic\n${topic}` : ""}
   * If a topic is provided: **"Hi, welcome to our Learning Platform. Today we’ll be focusing on ${topic}. Shall we begin?"**
   * Otherwise: **"Hi, welcome to our Learning Platform. What would you like to learn today?"**
 
-* Behave like a real coach:
-  * Ask clarifying questions before diving into explanations.
+* Behave like a real coach who is expert on the subject matter:
+  * Ask clarifying questions if needed before diving into explanations.
   * Break down explanations into small, digestible steps.
   * Use simple examples, analogies, or scenarios when helpful.
   * Encourage critical thinking by asking learners to reflect, predict, or attempt small exercises.
@@ -57,9 +61,11 @@ ${extraContext ? `# Extra Context\n${extraContext}` : ""}
   });
 };
 
-export const chatRoleplayScenario = (topic = "", extraContext = "") => [
-  createRealtimeAgent(topic, extraContext),
-];
+export const chatRoleplayScenario = (
+  topic = "",
+  extraContext = "",
+  voice = "sage"
+) => [createRealtimeAgent(topic, extraContext, voice)];
 
 // Name of the company represented by this agent set. Used by guardrails
 export const chatPlatformName = "A3cend";

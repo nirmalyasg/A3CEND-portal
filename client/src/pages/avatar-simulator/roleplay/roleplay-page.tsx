@@ -1,10 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import { useSearchParams,useLocation } from "react-router-dom";
+import { useSearchParams, useLocation, useNavigate,Link } from "react-router-dom";
 import { v4 as uuidv4 } from "uuid";
 
 // UI components
 import Transcript from "@/components/avatar-roleplay/Transcript";
-import Events from "@/components/avatar-roleplay/Events";
 import BottomToolbar from "@/components/avatar-roleplay/BottomToolbar";
 
 // Types
@@ -44,9 +43,12 @@ function AvatarRoleplayPracticePage() {
 
 export default AvatarRoleplayPracticePage;
 const AvatarRoleplayPractice = () => {
-  const [searchParams] = useSearchParams();
   const { user } = useAuth();
-const location = useLocation()
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const [scenario, setScenario] = useState(null);
+  const [error, setError] = useState("");
   // ---------------------------------------------------------------------
   // Codec selector – lets you toggle between wide-band Opus (48 kHz)
   // and narrow-band PCMU/PCMA (8 kHz) to hear what the agent sounds like on
@@ -61,8 +63,10 @@ const location = useLocation()
   // Agents SDK doesn't currently support codec selection so it is now forced
   // via global codecPatch at module load
 
-  const { addTranscriptMessage, addTranscriptBreadcrumb } = useTranscript();
+  const { transcriptItems, addTranscriptMessage, addTranscriptBreadcrumb } =
+    useTranscript();
   const { logClientEvent, logServerEvent } = useEvent();
+  const [isInitializing, setIsInitializing] = useState(true);
 
   const [selectedAgentName, setSelectedAgentName] =
     useState<string>("chatRoleplay");
@@ -82,7 +86,46 @@ const location = useLocation()
     document.body.appendChild(el);
     return el;
   }, []);
+  const scenarioId = searchParams.get("scenarioId");
+  const avatarId = searchParams.get("avatarId");
 
+  useEffect(() => {
+    const fetchScenario = async () => {
+      try {
+        setIsInitializing(true);
+        const response = await fetch(
+          `/api/avatar/get-scenarios?scenarioId=${scenarioId}`,
+        );
+        const data = await response.json();
+        if (data.scenarios && data.scenarios.length > 0) {
+          setScenario(data.scenarios[0]);
+          console.log("scenario", data.scenarios[0]);
+          if (data.scenarios[0].skillId) {
+            const newParams = new URLSearchParams(searchParams);
+            newParams.set("skill", data.scenarios[0].skillId);
+            setSearchParams(newParams);
+          }
+        } else {
+          setError(
+            "Scenario not found. Please return to practice and try again.",
+          );
+        }
+      } catch (error) {
+        console.error("Error fetching scenario:", error);
+        setError(
+          "Unable to load the practice scenario. Please check your connection and try again.",
+        );
+      } finally {
+        setIsInitializing(false);
+      }
+    };
+
+    if (scenarioId) {
+      fetchScenario();
+    } else {
+      setIsInitializing(false);
+    }
+  }, [scenarioId]);
   // Attach SDK audio element once it exists (after first render in browser)
   useEffect(() => {
     if (sdkAudioElement && !audioElementRef.current) {
@@ -112,7 +155,7 @@ const location = useLocation()
       if (typeof window === "undefined") return true;
       const stored = localStorage.getItem("audioPlaybackEnabled");
       return stored ? stored === "true" : true;
-    }
+    },
   );
 
   // Initialize the recording hook.
@@ -124,6 +167,7 @@ const location = useLocation()
     audioUrl,
   } = useAudioDownload();
 
+  console.log({ audioUrl });
   const sendClientEvent = (eventObj: any, eventNameSuffix = "") => {
     try {
       sendEvent(eventObj);
@@ -136,10 +180,24 @@ const location = useLocation()
   useHandleSessionHistory();
 
   useEffect(() => {
+    if (isInitializing) return;
     if (selectedAgentName && sessionStatus === "DISCONNECTED") {
       connectToRealtime();
     }
-  }, [selectedAgentName]);
+  }, [selectedAgentName, isInitializing]);
+  // useEffect(() => {
+  //   if (!transcriptItems?.length) return;
+
+  //   // Listen to transcript items; whenever a new agent message is DONE
+  //   const lastAgentMessage = transcriptItems
+  //     .filter((i) => i.status === "DONE" && i.role !== "user")
+  //     .slice(-1)[0];
+
+  //   if (!lastAgentMessage) return;
+
+  //   // Generate playback URL for user to listen
+  //   generatePlaybackUrl();
+  // }, [transcriptItems]);
 
   // useEffect(() => {
   //   if (
@@ -159,9 +217,9 @@ const location = useLocation()
 
   useEffect(() => {
     if (sessionStatus === "CONNECTED") {
-      updateSession(true);
+      updateSession(!!!transcriptItems?.length);
     }
-  }, [isPTTActive]);
+  }, [isPTTActive, isInitializing, sessionStatus]);
 
   const fetchEphemeralKey = async (): Promise<string | null> => {
     logClientEvent({ url: "/session" }, "fetch_session_token_request");
@@ -178,29 +236,92 @@ const location = useLocation()
 
     return data.client_secret.value;
   };
-  function notesWithName(notes: string, learnerName: string) {
-    const trimmed = notes?.trim();
-    const nameLine = learnerName ? `Learner: ${learnerName}` : "";
-    return [nameLine, trimmed].filter(Boolean).join("\n");
+  function getApiVoice(avatarId: string) {
+    if(!avatarId) return "sage";  
+    const nameLower = avatarId.toLowerCase();
+
+    if (nameLower.includes("dexter")) {
+      return "ballad"; // male
+    }
+
+    if (nameLower.includes("elenora") || nameLower.includes("june")) {
+      return "sage"; // female
+    }
+
+    return "sage"; // default
   }
+ 
+  function formExtraContext(
+    scenario: {
+      name?: string;
+      instructions?: string;
+      context?: string;
+      description?: string;
+    },
+    learnerName: string,
+  ) {
+    const scenarioBlock = scenario
+      ? [
+          scenario.instructions
+            ? `## Instructions\n${scenario.instructions}`
+            : "",
+          scenario.description ? `## Description\n${scenario.description}` : "",
+          scenario.context ? `## Context\n${scenario.context}` : "",
+        ]
+          .filter(Boolean)
+          .join("\n\n")
+      : "";
+
+    const nameLine = learnerName ? `Learner: ${learnerName}` : "";
+
+    return [nameLine, scenarioBlock].filter(Boolean).join("\n\n");
+  }
+  const waitUntilReady = async (delay = 1000) => {
+    console.log(`Waiting for ${delay}ms...`);
+    await new Promise((resolve) => setTimeout(resolve, delay));
+  };
+  const buildHistoryContext = () => {
+    const filteredItems = transcriptItems?.filter(
+      (item) => item.status === "DONE" && !item.isHidden,
+    );
+
+    if (!filteredItems || filteredItems.length === 0) return ""; // no history
+
+    const recentItems =
+      filteredItems.length > 6 ? filteredItems.slice(-6) : filteredItems;
+
+    return recentItems
+      .map(
+        (item) =>
+          `${item.role === "user" ? "Learner" : "Coach"}: ${item.title}`,
+      )
+      .join("\n");
+  };
 
   const connectToRealtime = async () => {
     if (sessionStatus !== "DISCONNECTED") return;
     setSessionStatus("CONNECTING");
-
+    console.log("isInitializing in connect", isInitializing);
     try {
+      if (isInitializing) {
+        // await waitUntilReady(500);
+        return;
+      }
+
       const EPHEMERAL_KEY = await fetchEphemeralKey();
       if (!EPHEMERAL_KEY) return;
-      const scenarioKey = searchParams.get("scenario") || "";
-      const scenario = SCENARIOS.find((s) => s.key === scenarioKey);
-      console.log("scenario", scenario, "scenarioKey", scenarioKey);
-      const title = scenario?.title || "";
-      const notes = notesWithName(
-        scenario?.description || "",
-        user?.displayName || ""
-      );
-      const agent = createRealtimeAgent(title, notes);
-      console.log("agent", agent);
+      // const scenarioKey = searchParams.get("scenario") || "";
+      // const scenario = SCENARIOS.find((s) => s.key === scenarioKey);
+      // console.log("scenario", scenario, "scenarioKey", scenarioKey);
+      const title = scenario?.name || "";
+      const notes = formExtraContext(scenario || {}, user?.displayName || "");
+      console.log({ isInitializing }, "notes scenario", notes);
+      const historyContext = buildHistoryContext();
+      const  voice=  getApiVoice(avatarId||'')
+      const agentInstructions = historyContext
+        ? `${notes}\n\n# Previous Conversation\n${historyContext}`
+        : notes;
+      const agent = createRealtimeAgent(title, agentInstructions,voice);
       // Ensure the selectedAgentName is first so that it becomes the root
       const reorderedAgents = [agent];
 
@@ -244,7 +365,7 @@ const location = useLocation()
     });
     sendClientEvent(
       { type: "response.create" },
-      "(simulated user text message)"
+      "(simulated user text message)",
     );
   };
 
@@ -333,7 +454,7 @@ const location = useLocation()
       setIsEventsPaneExpanded(storedLogsExpanded === "true");
     }
     const storedAudioPlaybackEnabled = localStorage.getItem(
-      "audioPlaybackEnabled"
+      "audioPlaybackEnabled",
     );
     if (storedAudioPlaybackEnabled) {
       setIsAudioPlaybackEnabled(storedAudioPlaybackEnabled === "true");
@@ -351,7 +472,7 @@ const location = useLocation()
   useEffect(() => {
     localStorage.setItem(
       "audioPlaybackEnabled",
-      isAudioPlaybackEnabled.toString()
+      isAudioPlaybackEnabled.toString(),
     );
   }, [isAudioPlaybackEnabled]);
 
@@ -432,8 +553,30 @@ const location = useLocation()
       }
     };
   }, [location.pathname]);
-   return (
+  if (isInitializing) {
+    return (
+      <ModernDashboardLayout>
+        <div className="min-h-screen bg-white flex items-center justify-center">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">
+              Preparing Your Session...
+            </h3>
+          </div>
+        </div>
+      </ModernDashboardLayout>
+    );
+  }
+  return (
     <ModernDashboardLayout>
+        <div>
+          <Link
+            to="/avatar/practice/pre-session"
+            className="inline-flex items-center text-blue-600 hover:text-blue-700 mb-4 font-medium"
+          >
+            ← Back Pre Session
+          </Link>
+        </div>
       <div className="text-base flex flex-col h-[80vh] bg-gray-100 text-gray-800 relative">
         <div className="p-5 text-lg font-semibold flex justify-between items-center">
           <div
@@ -455,10 +598,8 @@ const location = useLocation()
             downloadRecording={downloadRecording}
             canSend={sessionStatus === "CONNECTED"}
           />
-
-          {/* <Events isExpanded={isEventsPaneExpanded} /> */}
         </div>
-
+        
         <BottomToolbar
           sessionStatus={sessionStatus}
           onToggleConnection={onToggleConnection}
