@@ -1487,11 +1487,11 @@ Create a comprehensive JSON learning sequence that includes a mix of courses, we
 
 IMPORTANT: Include a balanced mix of:
 - 2-3 courses for foundational knowledge
-- 1 webinar for expert insights
-- 1-2 coaching sessions for personalized guidance
-- 1-2 AI practice scenarios for hands-on application
+- 1 webinar for expert insights  
+- 2-3 coaching sessions for personalized guidance (match coaches with focus areas)
+- 2-3 AI practice scenarios for hands-on application (select scenarios matching focus areas)
 
-Select 6-8 total components that create a comprehensive learning journey.`;
+Select 8-12 total components that create a comprehensive learning journey with multiple practice opportunities and coaching sessions.`;
 
         try {
           const completion = await openai.chat.completions.create({
@@ -1561,41 +1561,94 @@ Select 6-8 total components that create a comprehensive learning journey.`;
           });
         }
 
-        // Add coaching session for personalized guidance
-        if (availableCoachingTopics.length > 0) {
-          const relevantCoaching = availableCoachingTopics.find(coaching => 
-            userDevelopmentGoals.some(goal => 
-              coaching.title.toLowerCase().includes(goal.title.toLowerCase().split(' ')[0])
-            )
-          ) || availableCoachingTopics[0];
+        // Add coaching sessions with coach recommendations based on focus areas
+        try {
+          // Get available coaches with their specialties
+          const availableCoaches = await db.select()
+            .from(coaches)
+            .where(eq(coaches.isActive, true))
+            .limit(10);
+
+          if (availableCoaches.length > 0) {
+            // Generate coaching sessions based on AI insights focus areas
+            const focusAreas = aiInsights?.recommendedFocusAreas || ["Communication", "Leadership"];
+            const coachingSessionsToAdd = Math.min(2, focusAreas.length); // Add 1-2 coaching sessions
+            
+            for (let i = 0; i < coachingSessionsToAdd; i++) {
+              const focusArea = focusAreas[i];
+              
+              // Find coach best suited for this focus area
+              const suitableCoach = availableCoaches.find(coach => 
+                coach.specialization?.toLowerCase().includes(focusArea.toLowerCase()) ||
+                coach.expertise?.toLowerCase().includes(focusArea.toLowerCase()) ||
+                coach.bio?.toLowerCase().includes(focusArea.toLowerCase())
+              ) || availableCoaches[i % availableCoaches.length];
+              
+              learningSequence.push({
+                type: "coaching_session",
+                componentId: suitableCoach.id,
+                componentTitle: `${focusArea} Coaching Session with ${suitableCoach.firstName} ${suitableCoach.lastName}`,
+                description: `Personalized 1-on-1 coaching focused on ${focusArea} development with ${suitableCoach.firstName} ${suitableCoach.lastName}. ${suitableCoach.specialization ? `Specialization: ${suitableCoach.specialization}` : ''}`,
+                requiredForCompletion: false,
+                estimatedDuration: 60,
+                difficulty: "intermediate",
+                skills: [focusArea.toLowerCase(), "personal development", "goal achievement"],
+                reasoning: `Targeted coaching session to address ${focusArea} development needs identified in AI insights`,
+                coachProfile: {
+                  coachId: suitableCoach.id,
+                  coachName: `${suitableCoach.firstName} ${suitableCoach.lastName}`,
+                  specialization: suitableCoach.specialization,
+                  expertise: suitableCoach.expertise,
+                  sessionTopic: focusArea
+                }
+              });
+            }
+            console.log(`[AI Learning Path] Added ${coachingSessionsToAdd} coaching sessions to learning path`);
+          }
+        } catch (error) {
+          console.log("[AI Learning Path] Error adding coaching sessions:", error);
           
-          learningSequence.push({
-            type: "coaching_topic",
-            componentId: relevantCoaching.id,
-            componentTitle: relevantCoaching.title,
-            description: relevantCoaching.description || "Personalized coaching session focused on your development areas",
-            requiredForCompletion: false,
-            estimatedDuration: 60,
-            difficulty: "intermediate",
-            skills: ["personal development", "goal achievement"],
-            reasoning: "One-on-one coaching to provide personalized guidance and support"
-          });
+          // Fallback: Add generic coaching topics if coaches table not accessible
+          if (availableCoachingTopics.length > 0) {
+            const relevantCoaching = availableCoachingTopics.find(coaching => 
+              userDevelopmentGoals.some(goal => 
+                coaching.title.toLowerCase().includes(goal.title.toLowerCase().split(' ')[0])
+              )
+            ) || availableCoachingTopics[0];
+            
+            learningSequence.push({
+              type: "coaching_topic",
+              componentId: relevantCoaching.id,
+              componentTitle: relevantCoaching.title,
+              description: relevantCoaching.description || "Personalized coaching session focused on your development areas",
+              requiredForCompletion: false,
+              estimatedDuration: 60,
+              difficulty: "intermediate",
+              skills: ["personal development", "goal achievement"],
+              reasoning: "One-on-one coaching to provide personalized guidance and support"
+            });
+          }
         }
 
-        // Add AI practice scenario for hands-on application
+        // Add multiple AI practice scenarios for hands-on application
         if (aiPracticeScenarios.length > 0) {
-          const practiceScenario = aiPracticeScenarios[0];
-          learningSequence.push({
-            type: "practice",
-            componentId: practiceScenario.id,
-            componentTitle: practiceScenario.title,
-            description: "AI-powered practice session to apply learning in realistic scenarios",
-            requiredForCompletion: false,
-            estimatedDuration: 30,
-            difficulty: practiceScenario.difficulty,
-            skills: practiceScenario.skills || ["practical application", "scenario analysis"],
-            reasoning: "Hands-on practice to reinforce learning through AI-guided scenarios"
-          });
+          // Add 2-3 relevant practice scenarios instead of just one
+          const practiceCount = Math.min(3, aiPracticeScenarios.length);
+          for (let i = 0; i < practiceCount; i++) {
+            const practiceScenario = aiPracticeScenarios[i];
+            learningSequence.push({
+              type: "practice",
+              componentId: practiceScenario.id,
+              componentTitle: practiceScenario.title,
+              description: `AI-powered practice session: ${practiceScenario.description || 'Apply learning in realistic scenarios'}`,
+              requiredForCompletion: i === 0, // First one required, others optional
+              estimatedDuration: 30,
+              difficulty: practiceScenario.difficulty,
+              skills: practiceScenario.skills || ["practical application", "scenario analysis"],
+              reasoning: `Hands-on practice to reinforce ${practiceScenario.skills?.[0] || 'key skills'} through AI-guided scenarios`
+            });
+          }
+          console.log(`[AI Learning Path] Added ${practiceCount} practice scenarios to learning path`);
         }
 
         // Add assessment if available
