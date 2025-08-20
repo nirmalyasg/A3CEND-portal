@@ -861,10 +861,13 @@ const PersonalizedPathCard = ({ path }: { path: PersonalizedLearningPath }) => {
         <Button 
           className="flex-1"
           onClick={() => {
-            console.log("Navigating to AI-generated learning path:", path.id);
-            console.log("Full path object:", path);
-            // Navigate to the actual learning path ID instead of hardcoded 14
-            navigate(`/learning-paths/${path.id}`);
+            console.log("Navigating to learning path:", path.id);
+            console.log("Assigned paths:", assignedPaths);
+            // Use the user's assigned learning path instead of the personalized path ID
+            // Find the first assigned path or fallback to the personalized path
+            const targetPathId = assignedPaths.length > 0 ? assignedPaths[0].id : path.id;
+            console.log("Using target path ID:", targetPathId);
+            navigate(`/learning-paths/${targetPathId}`);
           }}
         >
           <PlayCircle className="w-4 h-4 mr-2" />
