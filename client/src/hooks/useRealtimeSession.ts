@@ -1,11 +1,9 @@
 import { useCallback, useRef, useState, useEffect } from "react";
-// Note: These imports are commented out as they're not available in the current OpenAI SDK
-// If you need realtime functionality, check the latest OpenAI SDK documentation
-// import {
-//   RealtimeSession,
-//   RealtimeAgent,
-//   OpenAIRealtimeWebRTC,
-// } from "openai/realtime";
+import {
+  RealtimeSession,
+  RealtimeAgent,
+  OpenAIRealtimeWebRTC,
+} from "@openai/agents/realtime";
 
 import { audioFormatForCodec, applyCodecPreferences } from "../lib/codecUtils";
 import { useEvent } from "../contexts/EventContext";
