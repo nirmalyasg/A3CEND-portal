@@ -794,7 +794,7 @@ const PersonalizedPathCard = ({ path, assignedPaths }: { path: PersonalizedLearn
                          } else if (component.type === "coaching_topic") {
                            navigate(`/coaching-topics/${component.componentId}`);
                          } else if (component.type === "practice" || component.type === "ai_practice") {
-                           navigate(`/ai-practice/${component.componentId}`);
+                           navigate(`/avatar/practice/avatar-select?scenarioId=${component.componentId}`);
                          }
                        }}>
                     <div className="flex items-center space-x-3">

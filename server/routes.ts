@@ -1348,13 +1348,34 @@ Provide a comprehensive JSON analysis with the following structure:
         availableCoaches = [];
       }
 
-      // Define AI practice scenarios (avatar-based practice)
-      const aiPracticeScenarios = [
-        { id: 1, title: "Leadership Communication Practice", difficulty: "intermediate", skills: ["Leadership", "Communication"] },
-        { id: 2, title: "Conflict Resolution Scenarios", difficulty: "intermediate", skills: ["Conflict Resolution"] },
-        { id: 3, title: "Presentation Skills Simulator", difficulty: "beginner", skills: ["Presentation"] },
-        { id: 4, title: "Team Management Practice", difficulty: "advanced", skills: ["Team Management"] }
-      ];
+      // Get AI practice scenarios from database (avatar-based practice)
+      let aiPracticeScenarios = [];
+      try {
+        const scenariosQuery = `
+          SELECT 
+            scenarios.id, 
+            scenarios.name as title, 
+            scenarios.description, 
+            scenarios.difficulty,
+            skills.name as skill_name
+          FROM scenarios
+          LEFT JOIN skills ON scenarios.skill_id = skills.id
+          ORDER BY scenarios.name
+          LIMIT 10
+        `;
+        const scenariosResult = await pool.query(scenariosQuery);
+        aiPracticeScenarios = scenariosResult.rows.map(row => ({
+          id: row.id,
+          title: row.title,
+          description: row.description,
+          difficulty: row.difficulty || 'intermediate',
+          skills: [row.skill_name || 'Practice'].filter(Boolean)
+        }));
+        console.log(`[AI Learning Path] Found ${aiPracticeScenarios.length} practice scenarios from database`);
+      } catch (error) {
+        console.log("[AI Learning Path] Error fetching scenarios, using empty array:", error);
+        aiPracticeScenarios = [];
+      }
 
       console.log(`[AI Learning Path] Found ${availableCourses.length} courses, ${availableWebinars.length} webinars`);
       console.log(`[AI Learning Path] User has ${userDevelopmentGoals.length} development goals`);
