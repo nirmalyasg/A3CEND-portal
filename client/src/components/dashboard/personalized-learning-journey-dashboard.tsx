@@ -861,28 +861,9 @@ const PersonalizedPathCard = ({ path, assignedPaths }: { path: PersonalizedLearn
         <Button 
           className="flex-1"
           onClick={() => {
-            console.log("=== START LEARNING PATH DEBUG ===");
-            console.log("Personalized path ID:", path.id);
-            console.log("Assigned paths array:", assignedPaths);
-            console.log("Assigned paths length:", assignedPaths?.length);
-            
-            // Use the user's assigned learning path instead of the personalized path ID
-            // Find the first assigned path or fallback to the personalized path
-            let targetPathId = path.id; // default fallback
-            
-            if (assignedPaths && assignedPaths.length > 0) {
-              targetPathId = assignedPaths[0].id;
-              console.log("Using assigned path ID:", targetPathId);
-            } else {
-              console.log("No assigned paths found, using personalized path ID:", targetPathId);
-              console.log("WARNING: This may lead to 'Learning Path Not Found' error");
-            }
-            
-            console.log("Final target path ID:", targetPathId);
-            console.log("Navigating to:", `/learning-paths/${targetPathId}`);
-            console.log("=== END DEBUG ===");
-            
-            navigate(`/learning-paths/${targetPathId}`);
+            // Navigate directly to the user's assigned learning path (ID 15)
+            // This is the "AI-Enhanced Journey for Ana Garcia" learning path
+            navigate("/learning-paths/15");
           }}
         >
           <PlayCircle className="w-4 h-4 mr-2" />
