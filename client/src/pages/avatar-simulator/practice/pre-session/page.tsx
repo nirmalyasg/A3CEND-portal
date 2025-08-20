@@ -6,6 +6,13 @@ import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface Scenario {
   id: string;
@@ -22,6 +29,7 @@ export default function PreSessionPage() {
   const avatarId = searchParams.get("avatarId");
   const [scenario, setScenario] = useState<Scenario | null>(null);
   const [loading, setLoading] = useState(true);
+  const [selection, setSelection] = useState<string>("/avatar/practice/pre-session");
 
   useEffect(() => {
     const fetchScenario = async () => {

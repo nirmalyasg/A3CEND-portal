@@ -1152,6 +1152,22 @@ function AppRoutes() {
         }
       />
       <Route
+        path="/avatar/roleplay"
+        element={
+          <ProtectedRoute>
+            <AvatarRoleplayScenariosPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/avatar/roleplay/practice"
+        element={
+          <ProtectedRoute>
+            <AvatarRoleplayPracticePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/avatar/practice/avatar-select"
         element={
           <ProtectedRoute>
