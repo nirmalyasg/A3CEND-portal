@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -35,6 +35,7 @@ interface LearningPathComponent {
 
 const LearningPathComponentDetails: React.FC = () => {
   const params = useParams<{ pathId: string; componentIndex: string }>();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const { data: learningPathsData, isLoading } = useQuery({
@@ -77,11 +78,8 @@ const LearningPathComponentDetails: React.FC = () => {
 
   const handleBookSession = () => {
     if (component?.coachProfile) {
-      bookSessionMutation.mutate({
-        coachId: component.coachProfile.coachId,
-        topic: component.coachProfile.sessionTopic,
-        duration: component.estimatedDuration,
-      });
+      // Navigate to coaching schedule page with coach information
+      navigate(`/coaching/schedule/${component.coachProfile.coachId}?topic=${encodeURIComponent(component.coachProfile.sessionTopic)}&duration=${component.estimatedDuration}&context=learning-path`);
     }
   };
 
