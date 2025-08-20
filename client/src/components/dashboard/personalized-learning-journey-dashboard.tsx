@@ -793,7 +793,7 @@ const PersonalizedPathCard = ({ path, assignedPaths }: { path: PersonalizedLearn
                            navigate(`/assessments/${component.componentId}`);
                          } else if (component.type === "coaching_topic") {
                            navigate(`/coaching-topics/${component.componentId}`);
-                         } else if (component.type === "ai_practice") {
+                         } else if (component.type === "practice" || component.type === "ai_practice") {
                            navigate(`/ai-practice/${component.componentId}`);
                          }
                        }}>
@@ -806,7 +806,7 @@ const PersonalizedPathCard = ({ path, assignedPaths }: { path: PersonalizedLearn
                         {component.type === "webinar" && <Video className="w-4 h-4 text-green-600" />}
                         {component.type === "assessment" && <ClipboardList className="w-4 h-4 text-orange-600" />}
                         {component.type === "coaching_topic" && <MessageSquare className="w-4 h-4 text-purple-600" />}
-                        {component.type === "ai_practice" && <Brain className="w-4 h-4 text-indigo-600" />}
+                        {(component.type === "practice" || component.type === "ai_practice") && <Brain className="w-4 h-4 text-indigo-600" />}
                         <div className="min-w-0">
                           <p className="text-sm font-medium text-left">{component.componentTitle}</p>
                           <div className="flex items-center gap-2 mt-1">

@@ -1218,22 +1218,58 @@ Provide actionable, specific insights that can guide personalized learning path 
       
       console.log(`[Learning Path Generation] Starting enhanced AI generation for user ${finalUserId}`);
       
-      // STEP 1: Generate comprehensive AI insights summary first
-      const aiInsightsResponse = await fetch(`${req.protocol}://${req.get('host')}/api/generate-ai-insights`, {
-        method: 'POST',
-        headers: {
-          'Authorization': req.headers.authorization,
-          'Content-Type': 'application/json'
-        }
-      });
-      
+      // STEP 1: Generate comprehensive AI insights summary first (call internal function directly)
       let aiInsights = null;
-      if (aiInsightsResponse.ok) {
-        const insightsData = await aiInsightsResponse.json();
-        aiInsights = insightsData.data.summary;
-        console.log(`[Learning Path Generation] Generated AI insights successfully`);
-      } else {
-        console.log(`[Learning Path Generation] Failed to generate AI insights, proceeding without`);
+      try {
+        // Get user profile for insights generation
+        const profileData = await db.select()
+          .from(learnerProfiles)
+          .where(eq(learnerProfiles.userId, finalUserId))
+          .limit(1);
+
+        // Get assessment insights
+        const assessmentInsights = await storage.getUserAssessmentInsights(finalUserId);
+
+        // Get user goals for context
+        const goals = await db.select()
+          .from(developmentGoals)
+          .innerJoin(developmentPlans, eq(developmentGoals.planId, developmentPlans.id))
+          .where(eq(developmentPlans.userId, finalUserId));
+
+        if (profileData.length > 0 || assessmentInsights || goals.length > 0) {
+          // Generate insights using the same logic as the insights endpoint
+          const prompt = `
+You are an AI learning advisor analyzing a learner's comprehensive profile. Based on the data below, provide intelligent insights and recommendations.
+
+User Profile: ${JSON.stringify(profileData[0] || {}, null, 2)}
+Assessment Insights: ${JSON.stringify(assessmentInsights || {}, null, 2)}
+Development Goals: ${JSON.stringify(goals.map(g => ({ title: g.title, description: g.description })) || [], null, 2)}
+
+Provide a comprehensive JSON analysis with the following structure:
+{
+  "recommendedFocusAreas": ["area1", "area2", "area3"],
+  "keyStrengths": ["strength1", "strength2"],
+  "developmentAreas": ["area1", "area2", "area3"],
+  "recommendedLearningApproach": "description",
+  "suggestedLearningSequence": ["step1", "step2", "step3"],
+  "estimatedTimeframe": "timeframe",
+  "confidenceLevel": 0.85
+}`;
+
+          const completion = await openai.chat.completions.create({
+            model: "gpt-4",
+            messages: [{ role: "user", content: prompt }],
+            temperature: 0.3,
+          });
+
+          const response = completion.choices[0]?.message?.content;
+          if (response) {
+            aiInsights = JSON.parse(response);
+            console.log(`[Learning Path Generation] Generated AI insights successfully`);
+          }
+        }
+      } catch (error) {
+        console.log(`[Learning Path Generation] Failed to generate AI insights, proceeding without:`, error);
       }
 
       // STEP 2: Get data for learning path generation
@@ -1265,21 +1301,33 @@ Provide actionable, specific insights that can guide personalized learning path 
       // Get available learning resources from your existing library (using correct schema)
       const availableCourses = await db.select()
         .from(courses)
-        .where(eq(courses.is_active, true))
+        .where(eq(courses.isActive, true))
         .limit(15);
 
       const availableWebinars = await db.select()
         .from(webinars)
+        .where(eq(webinars.isActive, true))
         .limit(8);
 
-      // Get AI practice scenarios if available
-      const aiPracticeScenarios = await db.select()
-        .from(courses)
-        .where(and(
-          eq(courses.is_active, true),
-          eq(courses.category, 'ai_practice')
-        ))
-        .limit(5);
+      // Get coaching topics for personalized coaching recommendations
+      const availableCoachingTopics = await db.select()
+        .from(coachingTopics)
+        .where(eq(coachingTopics.isActive, true))
+        .limit(10);
+
+      // Get available coaches
+      const availableCoaches = await db.select()
+        .from(coaches)
+        .where(eq(coaches.isActive, true))
+        .limit(8);
+
+      // Define AI practice scenarios (avatar-based practice)
+      const aiPracticeScenarios = [
+        { id: 1, title: "Leadership Communication Practice", difficulty: "intermediate", skills: ["Leadership", "Communication"] },
+        { id: 2, title: "Conflict Resolution Scenarios", difficulty: "intermediate", skills: ["Conflict Resolution"] },
+        { id: 3, title: "Presentation Skills Simulator", difficulty: "beginner", skills: ["Presentation"] },
+        { id: 4, title: "Team Management Practice", difficulty: "advanced", skills: ["Team Management"] }
+      ];
 
       console.log(`[AI Learning Path] Found ${availableCourses.length} courses, ${availableWebinars.length} webinars`);
       console.log(`[AI Learning Path] User has ${developmentGoals.length} development goals`);
@@ -1293,9 +1341,11 @@ Provide actionable, specific insights that can guide personalized learning path 
         // Create OpenAI prompt using the AI insights summary and available content
         const availableCourseTitles = availableCourses.map(c => `ID:${c.id} - ${c.title}`).join('\n');
         const availableWebinarTitles = availableWebinars.map(w => `ID:${w.id} - ${w.title}`).join('\n');
+        const availableCoachingTitles = availableCoachingTopics.map(ct => `ID:${ct.id} - ${ct.title}`).join('\n');
+        const availablePracticeTitles = aiPracticeScenarios.map(ps => `ID:${ps.id} - ${ps.title} (${ps.difficulty})`).join('\n');
         
         const prompt = `
-Based on the comprehensive AI insights summary below, create a personalized learning path using the available course library.
+Based on the comprehensive AI insights summary below, create a personalized learning path using the available learning resources including coaching sessions and AI avatar practice.
 
 **AI INSIGHTS SUMMARY:**
 ${JSON.stringify(aiInsights, null, 2)}
@@ -1306,27 +1356,40 @@ ${availableCourseTitles}
 **AVAILABLE WEBINARS:**
 ${availableWebinarTitles}
 
+**AVAILABLE COACHING TOPICS:**
+${availableCoachingTitles}
+
+**AVAILABLE AI PRACTICE SCENARIOS:**
+${availablePracticeTitles}
+
 **USER GOALS:**
 ${developmentGoals.map(goal => `- ${goal.title}: ${goal.description}`).join('\n')}
 
-Create a JSON learning sequence that selects the most relevant content from the available library. Format:
+Create a comprehensive JSON learning sequence that includes a mix of courses, webinars, coaching sessions, and AI avatar practice. Format:
 {
   "sequence": [
     {
-      "type": "course",
+      "type": "course|webinar|coaching_topic|practice",
       "componentId": number,
       "componentTitle": "exact title from library",
       "description": "enhanced description based on AI insights",
       "requiredForCompletion": boolean,
       "estimatedDuration": number,
       "difficulty": "beginner|intermediate|advanced",
-      "reasoning": "specific reason based on AI insights why this is selected"
+      "reasoning": "specific reason based on AI insights why this is selected",
+      "skills": ["skill1", "skill2"] (for practice and coaching types)
     }
   ],
   "rationale": "overall explanation of learning path design based on insights"
 }
 
-Select 3-4 most relevant courses/webinars that align with the AI insights recommendations.`;
+IMPORTANT: Include a balanced mix of:
+- 2-3 courses for foundational knowledge
+- 1 webinar for expert insights
+- 1-2 coaching sessions for personalized guidance
+- 1-2 AI practice scenarios for hands-on application
+
+Select 6-8 total components that create a comprehensive learning journey.`;
 
         try {
           const completion = await openai.chat.completions.create({
@@ -1369,67 +1432,95 @@ Select 3-4 most relevant courses/webinars that align with the AI insights recomm
             componentTitle: course.title,
             description: course.description || "Comprehensive course to enhance your professional skills",
             requiredForCompletion: index < 2,
-            estimatedDuration: course.estimated_duration || 60,
+            estimatedDuration: course.estimatedDuration || 60,
             difficulty: course.difficulty || "intermediate",
             reasoning: "Selected based on development goal alignment"
           });
         });
-      }
 
-      // Add relevant webinar for interactive learning
-      if (availableWebinars.length > 0) {
-        const relevantWebinar = availableWebinars.find(webinar => 
-          developmentGoals.some(goal => 
-            webinar.title.toLowerCase().includes(goal.title.toLowerCase().split(' ')[0])
-          )
-        ) || availableWebinars[0];
-        
-        learningSequence.push({
-          type: "webinar",
-          componentId: relevantWebinar.id,
-          componentTitle: relevantWebinar.title,
-          description: relevantWebinar.description || "Interactive webinar with expert insights and Q&A session",
-          requiredForCompletion: false,
-          estimatedDuration: 90, // Standard webinar duration
-          difficulty: "intermediate",
-          skills: ["collaboration", "industry insights"],
-          reasoning: "Interactive session to discuss practical applications and network with peers"
-        });
-      }
+        // Add relevant webinar for interactive learning
+        if (availableWebinars.length > 0) {
+          const relevantWebinar = availableWebinars.find(webinar => 
+            developmentGoals.some(goal => 
+              webinar.title.toLowerCase().includes(goal.title.toLowerCase().split(' ')[0])
+            )
+          ) || availableWebinars[0];
+          
+          learningSequence.push({
+            type: "webinar",
+            componentId: relevantWebinar.id,
+            componentTitle: relevantWebinar.title,
+            description: relevantWebinar.description || "Interactive webinar with expert insights and Q&A session",
+            requiredForCompletion: false,
+            estimatedDuration: 90,
+            difficulty: "intermediate",
+            skills: ["collaboration", "industry insights"],
+            reasoning: "Interactive session to discuss practical applications and network with peers"
+          });
+        }
 
-      // Add AI practice scenarios if available
-      if (aiPracticeScenarios.length > 0) {
-        const practiceScenario = aiPracticeScenarios[0];
-        learningSequence.push({
-          type: "ai_practice",
-          componentId: practiceScenario.id,
-          componentTitle: `AI Practice: ${practiceScenario.title}`,
-          description: "AI-powered practice session to apply learning in realistic scenarios",
-          requiredForCompletion: false,
-          estimatedDuration: 30,
-          difficulty: "intermediate",
-          skills: ["practical application", "scenario analysis"],
-          reasoning: "Hands-on practice to reinforce learning through AI-guided scenarios"
-        });
-      }
+        // Add coaching session for personalized guidance
+        if (availableCoachingTopics.length > 0) {
+          const relevantCoaching = availableCoachingTopics.find(coaching => 
+            developmentGoals.some(goal => 
+              coaching.title.toLowerCase().includes(goal.title.toLowerCase().split(' ')[0])
+            )
+          ) || availableCoachingTopics[0];
+          
+          learningSequence.push({
+            type: "coaching_topic",
+            componentId: relevantCoaching.id,
+            componentTitle: relevantCoaching.title,
+            description: relevantCoaching.description || "Personalized coaching session focused on your development areas",
+            requiredForCompletion: false,
+            estimatedDuration: 60,
+            difficulty: "intermediate",
+            skills: ["personal development", "goal achievement"],
+            reasoning: "One-on-one coaching to provide personalized guidance and support"
+          });
+        }
 
-      // Add progress assessment based on user's completed assessments
-      if (userAssessments.length > 0) {
-        const relevantAssessment = userAssessments.find(assessment => 
-          assessment.status === "completed"
-        ) || userAssessments[0];
-        
-        learningSequence.push({
-          type: "assessment",
-          componentId: relevantAssessment.id,
-          componentTitle: `Progress Assessment: ${relevantAssessment.title}`,
-          description: "Comprehensive assessment to validate your learning progress and identify next steps",
-          requiredForCompletion: true,
-          estimatedDuration: relevantAssessment.estimatedTime || 45,
-          difficulty: relevantAssessment.difficulty || "intermediate",
-          skills: ["self-evaluation", "knowledge validation"],
-          reasoning: "Final assessment to measure knowledge retention and skill development progress"
-        });
+        // Add AI practice scenario for hands-on application
+        if (aiPracticeScenarios.length > 0) {
+          const practiceScenario = aiPracticeScenarios[0];
+          learningSequence.push({
+            type: "practice",
+            componentId: practiceScenario.id,
+            componentTitle: practiceScenario.title,
+            description: "AI-powered practice session to apply learning in realistic scenarios",
+            requiredForCompletion: false,
+            estimatedDuration: 30,
+            difficulty: practiceScenario.difficulty,
+            skills: practiceScenario.skills || ["practical application", "scenario analysis"],
+            reasoning: "Hands-on practice to reinforce learning through AI-guided scenarios"
+          });
+        }
+
+        // Add assessment if available
+        try {
+          const userAssessments = await db.select()
+            .from(assessments)
+            .where(eq(assessments.isActive, true))
+            .limit(3);
+
+          if (userAssessments.length > 0) {
+            const relevantAssessment = userAssessments[0];
+            
+            learningSequence.push({
+              type: "assessment",
+              componentId: relevantAssessment.id,
+              componentTitle: `Progress Assessment: ${relevantAssessment.title}`,
+              description: "Comprehensive assessment to validate your learning progress and identify next steps",
+              requiredForCompletion: true,
+              estimatedDuration: 45,
+              difficulty: "intermediate",
+              skills: ["self-evaluation", "knowledge validation"],
+              reasoning: "Final assessment to measure knowledge retention and skill development progress"
+            });
+          }
+        } catch (error) {
+          console.log("[AI Learning Path] Error adding assessment to fallback:", error);
+        }
       }
 
       const totalDuration = learningSequence.reduce((sum, component) => sum + component.estimatedDuration, 0);
