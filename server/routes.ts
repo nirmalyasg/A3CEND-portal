@@ -936,6 +936,70 @@ export function registerRoutes(app: Express): Server {
   // Register personalized learning recommendations
   app.use("/api/personalized-learning", personalizedLearningRouter);
 
+  // Add missing API endpoints for frontend compatibility
+  
+  // GET /api/learner-profiles - Get current user's learner profile (without userId parameter)
+  app.get("/api/learner-profiles", requireAuth, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      
+      if (!userId) {
+        return res.status(200).json({ success: true, data: null });
+      }
+      
+      // First check if learner profile exists
+      const learnerProfile = await db.select()
+        .from(learnerProfiles)
+        .where(eq(learnerProfiles.userId, userId))
+        .limit(1);
+
+      if (learnerProfile.length > 0) {
+        return res.json({ success: true, data: learnerProfile[0] });
+      }
+
+      // If no learner profile, get basic user profile
+      const userProfile = await db.select()
+        .from(users)
+        .where(eq(users.id, userId))
+        .limit(1);
+
+      if (userProfile.length === 0) {
+        return res.status(200).json({ success: true, data: null });
+      }
+
+      res.json({ success: true, data: userProfile[0] });
+    } catch (error) {
+      console.error("[Learner Profiles] Error fetching current user profile:", error);
+      res.status(200).json({ success: true, data: null });
+    }
+  });
+  
+  // GET /api/profiles - Get current user's profile (alias for learner-profiles)
+  app.get("/api/profiles", requireAuth, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      
+      if (!userId) {
+        return res.status(200).json({ success: true, data: null });
+      }
+      
+      // Get basic user profile
+      const userProfile = await db.select()
+        .from(users)
+        .where(eq(users.id, userId))
+        .limit(1);
+
+      if (userProfile.length === 0) {
+        return res.status(200).json({ success: true, data: null });
+      }
+
+      res.json({ success: true, data: userProfile[0] });
+    } catch (error) {
+      console.error("[Profiles] Error fetching current user profile:", error);
+      res.status(200).json({ success: true, data: null });
+    }
+  });
+
   // Learner Profile routes
   app.get("/api/learner-profiles/:userId", requireAuth, async (req, res) => {
     try {
