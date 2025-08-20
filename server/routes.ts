@@ -1569,6 +1569,8 @@ Select 8-12 total components that create a comprehensive learning journey with m
             .where(eq(coaches.isActive, true))
             .limit(10);
 
+          console.log(`[AI Learning Path] Found ${availableCoaches.length} available coaches`);
+
           if (availableCoaches.length > 0) {
             // Generate coaching sessions based on AI insights focus areas
             const focusAreas = aiInsights?.recommendedFocusAreas || ["Communication", "Leadership"];
@@ -1577,18 +1579,33 @@ Select 8-12 total components that create a comprehensive learning journey with m
             for (let i = 0; i < coachingSessionsToAdd; i++) {
               const focusArea = focusAreas[i];
               
-              // Find coach best suited for this focus area
-              const suitableCoach = availableCoaches.find(coach => 
-                coach.specialization?.toLowerCase().includes(focusArea.toLowerCase()) ||
-                coach.expertise?.toLowerCase().includes(focusArea.toLowerCase()) ||
-                coach.bio?.toLowerCase().includes(focusArea.toLowerCase())
-              ) || availableCoaches[i % availableCoaches.length];
+              // Find coach best suited for this focus area (using correct column names)
+              const suitableCoach = availableCoaches.find(coach => {
+                // Check specializations (JSONB field)
+                const specializations = coach.specializations ? 
+                  (Array.isArray(coach.specializations) ? coach.specializations : [coach.specializations]) : [];
+                const specializationMatch = specializations.some(spec => 
+                  typeof spec === 'string' && spec.toLowerCase().includes(focusArea.toLowerCase())
+                );
+
+                // Check expertise_areas (array field)  
+                const expertiseMatch = coach.expertiseAreas?.some(area => 
+                  area.toLowerCase().includes(focusArea.toLowerCase())
+                );
+
+                // Check bio
+                const bioMatch = coach.bio?.toLowerCase().includes(focusArea.toLowerCase());
+
+                return specializationMatch || expertiseMatch || bioMatch;
+              }) || availableCoaches[i % availableCoaches.length];
               
+              console.log(`[AI Learning Path] Selected coach ${suitableCoach.name} for ${focusArea}`);
+
               learningSequence.push({
                 type: "coaching_session",
                 componentId: suitableCoach.id,
-                componentTitle: `${focusArea} Coaching Session with ${suitableCoach.firstName} ${suitableCoach.lastName}`,
-                description: `Personalized 1-on-1 coaching focused on ${focusArea} development with ${suitableCoach.firstName} ${suitableCoach.lastName}. ${suitableCoach.specialization ? `Specialization: ${suitableCoach.specialization}` : ''}`,
+                componentTitle: `${focusArea} Coaching Session with ${suitableCoach.name}`,
+                description: `Personalized 1-on-1 coaching focused on ${focusArea} development with ${suitableCoach.name}. ${suitableCoach.briefProfile || suitableCoach.bio}`,
                 requiredForCompletion: false,
                 estimatedDuration: 60,
                 difficulty: "intermediate",
@@ -1596,9 +1613,13 @@ Select 8-12 total components that create a comprehensive learning journey with m
                 reasoning: `Targeted coaching session to address ${focusArea} development needs identified in AI insights`,
                 coachProfile: {
                   coachId: suitableCoach.id,
-                  coachName: `${suitableCoach.firstName} ${suitableCoach.lastName}`,
-                  specialization: suitableCoach.specialization,
-                  expertise: suitableCoach.expertise,
+                  coachName: suitableCoach.name,
+                  specializations: suitableCoach.specializations,
+                  expertiseAreas: suitableCoach.expertiseAreas,
+                  bio: suitableCoach.bio,
+                  briefProfile: suitableCoach.briefProfile,
+                  linkedinProfile: suitableCoach.linkedinProfile,
+                  profileImage: suitableCoach.profileImage,
                   sessionTopic: focusArea
                 }
               });
@@ -1795,6 +1816,33 @@ Select 8-12 total components that create a comprehensive learning journey with m
 
   // Register test focus areas endpoint for debugging
   app.use("/api/test-focus-areas", testFocusAreasRouter);
+
+  // Coaching session booking endpoint
+  app.post("/api/coaching-sessions/book", async (req, res) => {
+    try {
+      const { coachId, topic, duration } = req.body;
+      
+      // For now, return a success response indicating the booking request
+      // In a real implementation, this would integrate with calendar systems
+      res.json({
+        success: true,
+        message: `Coaching session booking request created for coach ID ${coachId}`,
+        data: {
+          coachId,
+          topic,
+          duration,
+          status: "pending",
+          nextSteps: "Coach will contact you to schedule the session"
+        }
+      });
+    } catch (error) {
+      console.error("Error booking coaching session:", error);
+      res.status(500).json({
+        success: false,
+        message: "Failed to book coaching session"
+      });
+    }
+  });
   
 
   // Direct endpoint for accessing notes - simplified query

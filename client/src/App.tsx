@@ -61,6 +61,7 @@ import LearningPathsPage from "@/pages/learning-paths-page";
 import { CreateLearningPath } from "@/pages/learning-paths/CreateLearningPath";
 import LearningPathDetails from "@/pages/learning-paths/LearningPathDetails";
 import EditLearningPathPage from "@/pages/learning-paths/edit";
+import LearningPathComponentDetails from "@/pages/LearningPathComponentDetails";
 import SkillsPage from "@/pages/skills-page";
 import AssessmentsPage from "@/pages/assessments-page";
 import WebinarsPage from "@/pages/webinars-page";
@@ -540,6 +541,14 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             {withRouteParams(LearningPathDetails)()}
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/learning-path/component/:pathId/:componentIndex"
+        element={
+          <ProtectedRoute>
+            <LearningPathComponentDetails />
           </ProtectedRoute>
         }
       />
