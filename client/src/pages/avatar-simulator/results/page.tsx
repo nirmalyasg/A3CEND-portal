@@ -7,42 +7,134 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 import { useNavigate, Link } from "react-router-dom";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { 
+  Calendar,
+  Clock,
+  MessageCircle,
+  TrendingUp,
+  Search,
+  Filter,
+  BarChart3,
+  User,
+  Target,
+  Star
+} from "lucide-react";
+import { format, isToday, isYesterday, isThisWeek, isThisMonth } from "date-fns";
+
+interface TranscriptData {
+  id: string;
+  skill_name: string;
+  skill_id: number;
+  scenario_name: string;
+  context: string;
+  instructions: string;
+  scenario_context: string;
+  scenario_instructions: string;
+  duration: number;
+  message_count: number;
+  created_at: string;
+  session_id: string;
+  avatar_id: string;
+}
+
+interface GroupedTranscripts {
+  [key: string]: {
+    [skillArea: string]: TranscriptData[];
+  };
+}
+
+const getTimeGroup = (dateString: string) => {
+  const date = new Date(dateString);
+  
+  if (isToday(date)) return "Today";
+  if (isYesterday(date)) return "Yesterday";
+  if (isThisWeek(date)) return "This Week";
+  if (isThisMonth(date)) return "This Month";
+  return "Older";
+};
+
+const formatDuration = (seconds: number) => {
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = seconds % 60;
+  return `${minutes}m ${remainingSeconds}s`;
+};
+
+const getSkillColor = (skillName: string) => {
+  const colors = [
+    "bg-blue-100 text-blue-800",
+    "bg-green-100 text-green-800", 
+    "bg-purple-100 text-purple-800",
+    "bg-pink-100 text-pink-800",
+    "bg-orange-100 text-orange-800",
+    "bg-teal-100 text-teal-800",
+    "bg-indigo-100 text-indigo-800",
+    "bg-red-100 text-red-800",
+  ];
+  
+  const index = skillName?.length ? skillName.length % colors.length : 0;
+  return colors[index];
+};
 
 export default function ResultsPage() {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedSkill, setSelectedSkill] = useState<string>("");
+
   return (
     <ModernDashboardLayout>
       <div className="container mx-auto p-8">
         <div className="flex items-center gap-4 mb-6">
           <Link
-            to="/avatar/dashboard"
+            to="/avatar/practice"
             className="text-gray-500 hover:text-gray-700"
           >
-            ← Back
+            ← Back to Practice
           </Link>
-          <h1 className="text-2xl font-bold">All Session Context</h1>
+          <h1 className="text-3xl font-bold">Practice Session Results</h1>
         </div>
-        <SessionResults />
+        
+        {/* Search and Filters */}
+        <div className="flex gap-4 mb-6">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+            <Input
+              placeholder="Search sessions by skill or scenario..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+          <Button variant="outline" className="flex items-center gap-2">
+            <Filter className="h-4 w-4" />
+            Filter by Skill
+          </Button>
+        </div>
+
+        <SessionResults searchTerm={searchTerm} selectedSkill={selectedSkill} />
       </div>
     </ModernDashboardLayout>
   );
 }
 
-export const SessionResults = ({ userId }: { userId?: number }) => {
-  const [transcript, setTranscript] = useState("");
-  const [structuredTranscript, setStructuredTranscript] = useState<
-    string | null
-  >(null);
-  const [analysis, setAnalysis] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
+export const SessionResults = ({ 
+  userId, 
+  searchTerm = "", 
+  selectedSkill = "" 
+}: { 
+  userId?: number;
+  searchTerm?: string;
+  selectedSkill?: string;
+}) => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  
   const fetchTranscripts = async () => {
     const res = await fetch(
       userId
@@ -53,6 +145,7 @@ export const SessionResults = ({ userId }: { userId?: number }) => {
     if (!data.success) throw new Error("Failed to fetch transcripts");
     return data.transcripts;
   };
+
   const { isLoading: loading, data } = useQuery({
     queryKey: userId
       ? ["/avatar/get-transcripts", userId]
@@ -60,139 +153,221 @@ export const SessionResults = ({ userId }: { userId?: number }) => {
     queryFn: fetchTranscripts,
     enabled: !!user?.id,
   });
-  //  useEffect(() => {
-  //    const processTranscript = async (rawTranscript: string) => {
-  //      try {
-  //        const response = await fetch("/api/avatar/process-transcript", {
-  //          method: "POST",
-  //          headers: {
-  //            "Content-Type": "application/json",
-  //          },
-  //          body: JSON.stringify({ transcript: rawTranscript }),
-  //        });
-  //        const data = await response.json();
-  //        setStructuredTranscript(data.structured_transcript);
-  //      } catch (error) {
-  //        console.error("Error processing transcript:", error);
-  //        setStructuredTranscript(rawTranscript); // Fallback to raw transcript
-  //      } finally {
-  //        setIsLoading(false);
-  //      }
-  //    };
 
-  //    const savedTranscript = localStorage.getItem("conversation_transcript");
-  //    if (!savedTranscript) {
-  //      setIsLoading(false)
-  //      setStructuredTranscript('')
-  // // navigate(-1);
-  //    } else {
-  //      setTranscript(savedTranscript);
-  //      processTranscript(savedTranscript);
-  //    }
-  //  }, [navigate]);
+  if (loading) {
+    return (
+      <div className="flex justify-center p-8">
+        <LoadingSpinner className="mr-2" />
+        <span>Loading session results...</span>
+      </div>
+    );
+  }
 
-  const handleNewSession = () => {
-    localStorage.removeItem("conversation_transcript");
-    navigate("/avatar/practice");
-  };
+  if (!data?.length) {
+    return (
+      <div className="text-center py-12">
+        <div className="bg-gray-50 rounded-2xl p-8 max-w-md mx-auto">
+          <Target className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+          <h3 className="text-lg font-semibold mb-2">No Practice Sessions Yet</h3>
+          <p className="text-gray-600 mb-4">
+            Start practicing your communication skills to see results here.
+          </p>
+          <Link to="/avatar/practice">
+            <Button>Start First Session</Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Filter data based on search term and selected skill
+  const filteredData = data.filter((item: TranscriptData) => {
+    const matchesSearch = !searchTerm || 
+      item.skill_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.scenario_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.context?.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    const matchesSkill = !selectedSkill || item.skill_name === selectedSkill;
+    
+    return matchesSearch && matchesSkill;
+  });
+
+  // Group transcripts by time periods and skill areas
+  const groupedTranscripts: GroupedTranscripts = filteredData.reduce((acc: GroupedTranscripts, transcript: TranscriptData) => {
+    const timeGroup = getTimeGroup(transcript.created_at);
+    const skillArea = transcript.skill_name || "General Practice";
+    
+    if (!acc[timeGroup]) acc[timeGroup] = {};
+    if (!acc[timeGroup][skillArea]) acc[timeGroup][skillArea] = [];
+    
+    acc[timeGroup][skillArea].push(transcript);
+    return acc;
+  }, {});
+
+  // Calculate stats
+  const totalSessions = filteredData.length;
+  const totalDuration = filteredData.reduce((sum: number, item: TranscriptData) => sum + (item.duration || 0), 0);
+  const totalMessages = filteredData.reduce((sum: number, item: TranscriptData) => sum + (item.message_count || 0), 0);
+  const uniqueSkills = new Set(filteredData.map((item: TranscriptData) => item.skill_name)).size;
+  const avgDuration = totalSessions > 0 ? Math.round(totalDuration / totalSessions) : 0;
+
+  const timeGroupOrder = ["Today", "Yesterday", "This Week", "This Month", "Older"];
+
   return (
-    <>
-      {/* <Card className="p-6">
-        <h1 className="text-2xl font-bold mb-4">Session Results</h1>
-        <div className="mb-6">
-          <h2 className="text-xl font-semibold mb-2">
-            Conversation Analysis
-          </h2>
-          {isLoading ? (
-            <div className="flex justify-center p-4">
-              <LoadingSpinner className="mr-2" /> Processing transcript...
+    <div className="space-y-6">
+      {/* Stats Overview */}
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2">
+              <BarChart3 className="h-4 w-4 text-blue-600" />
+              <div>
+                <p className="text-2xl font-bold">{totalSessions}</p>
+                <p className="text-xs text-gray-600">Total Sessions</p>
+              </div>
             </div>
-          ) : structuredTranscript ? (
-            <>
-              <pre className="bg-gray-100 p-4 rounded-lg whitespace-pre-wrap text-black">
-                {structuredTranscript}
-              </pre>
-              {isAnalyzing ? (
-                <div className="flex justify-center p-4 mt-4">
-                  <Spinner className="mr-2" /> Analyzing transcript...
-                </div>
-              ) : analysis ? (
-                <pre className="bg-gray-100 p-4 rounded-lg mt-4 whitespace-pre-wrap text-black">
-                  {JSON.stringify(analysis, null, 2)}
-                </pre>
-              ) : (
-                <p className="mt-4 text-gray-600">No analysis available.</p>
-              )}
-            </>
-          ) : (
-            <div className="bg-gray-100 p-4 rounded-lg text-gray-600">
-              No transcript available
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2">
+              <Clock className="h-4 w-4 text-green-600" />
+              <div>
+                <p className="text-2xl font-bold">{Math.round(totalDuration / 60)}m</p>
+                <p className="text-xs text-gray-600">Practice Time</p>
+              </div>
             </div>
-          )}
-        </div>
-        <Button
-          color="primary"
-          onClick={() => {
-            // Ensure any lingering sessions are properly closed before starting a new one
-            try {
-              // If you have access to the widget reference, you could close it here
-              window.sessionStorage.removeItem("heygen_session_data");
-            } catch (error) {
-              console.error("Error cleaning up before new session:", error);
-            }
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2">
+              <MessageCircle className="h-4 w-4 text-purple-600" />
+              <div>
+                <p className="text-2xl font-bold">{totalMessages}</p>
+                <p className="text-xs text-gray-600">Conversations</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2">
+              <Target className="h-4 w-4 text-orange-600" />
+              <div>
+                <p className="text-2xl font-bold">{uniqueSkills}</p>
+                <p className="text-xs text-gray-600">Skills Practiced</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2">
+              <TrendingUp className="h-4 w-4 text-teal-600" />
+              <div>
+                <p className="text-2xl font-bold">{formatDuration(avgDuration)}</p>
+                <p className="text-xs text-gray-600">Avg Duration</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
 
-            // Call the original handler
-            handleNewSession();
-          }}
-        >
-          Start New Session
-        </Button>
-      </Card>
-    */}
-      {loading ? (
-        <div className="flex justify-center p-4">
-          <LoadingSpinner className="mr-2" />
-        </div>
-      ) : data?.length ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <>
-            {data?.map((item: Record<string, any>, index: number) => (
-              <Card
-                key={index}
-                className="flex flex-col h-full rounded-2xl shadow-md"
-              >
-                <CardHeader>
-                  {/* <CardTitle className="text-base">Session Context</CardTitle> */}
-                </CardHeader>
-                <CardContent className="flex-1 ">
-                  <p className="text-base mb-4">
-                    {item?.context || item?.scenario_context}
-                  </p>
-                  <p className="text-muted-foreground">
-                    {item?.instructions || item?.scenario_instructions}
-                  </p>
-                </CardContent>
-                <CardFooter>
-                  <Link
-                    className="w-full"
-                    to={
-                      user?.userType === "coach"
-                        ? `/coach-dashboard?tab=avatar&id=${item?.id}`
-                        : `/avatar/session-results/?id=${item?.id}`
-                    }
-                  >
-                    <Button className="w-full">View Session Analysis</Button>
-                  </Link>
-                </CardFooter>
-              </Card>
-            ))}
-          </>
-        </div>
-      ) : (
-        <div>
-          <p className="text-center mt-10">No Session Found</p>
-        </div>
-      )}
-    </>
+      {/* Grouped Session Results */}
+      {timeGroupOrder.map((timeGroup) => {
+        if (!groupedTranscripts[timeGroup]) return null;
+        
+        const skillAreas = Object.keys(groupedTranscripts[timeGroup]);
+        const sessionCount = skillAreas.reduce((sum, skill) => 
+          sum + groupedTranscripts[timeGroup][skill].length, 0
+        );
+
+        return (
+          <div key={timeGroup} className="space-y-4">
+            <div className="flex items-center gap-3">
+              <Calendar className="h-5 w-5 text-gray-600" />
+              <h2 className="text-xl font-semibold">{timeGroup}</h2>
+              <Badge variant="secondary">{sessionCount} session{sessionCount !== 1 ? 's' : ''}</Badge>
+            </div>
+            
+            {skillAreas.map((skillArea) => {
+              const sessions = groupedTranscripts[timeGroup][skillArea];
+              
+              return (
+                <div key={`${timeGroup}-${skillArea}`} className="ml-8">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Badge className={getSkillColor(skillArea)}>{skillArea}</Badge>
+                    <span className="text-sm text-gray-500">
+                      {sessions.length} session{sessions.length !== 1 ? 's' : ''}
+                    </span>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {sessions.map((session: TranscriptData) => (
+                      <Card key={session.id} className="hover:shadow-lg transition-shadow">
+                        <CardHeader className="pb-3">
+                          <div className="flex items-start justify-between">
+                            <CardTitle className="text-sm font-medium line-clamp-2">
+                              {session.scenario_name || "Practice Session"}
+                            </CardTitle>
+                            <div className="flex items-center gap-1 text-xs text-gray-500">
+                              <Clock className="h-3 w-3" />
+                              {formatDuration(session.duration || 0)}
+                            </div>
+                          </div>
+                        </CardHeader>
+                        
+                        <CardContent className="py-2">
+                          <p className="text-sm text-gray-600 line-clamp-3 mb-3">
+                            {session.scenario_context || session.context}
+                          </p>
+                          
+                          <div className="flex items-center justify-between text-xs text-gray-500 mb-2">
+                            <div className="flex items-center gap-1">
+                              <MessageCircle className="h-3 w-3" />
+                              {session.message_count || 0} messages
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <User className="h-3 w-3" />
+                              {session.avatar_id?.split('_')[0] || 'Avatar'}
+                            </div>
+                          </div>
+                          
+                          <div className="text-xs text-gray-400">
+                            {format(new Date(session.created_at), 'MMM d, h:mm a')}
+                          </div>
+                        </CardContent>
+                        
+                        <CardFooter className="pt-3">
+                          <Link
+                            to={
+                              user?.userType === "coach"
+                                ? `/coach-dashboard?tab=avatar&id=${session.id}`
+                                : `/avatar/session-results/?id=${session.id}`
+                            }
+                            className="w-full"
+                          >
+                            <Button className="w-full" size="sm">
+                              View Analysis
+                            </Button>
+                          </Link>
+                        </CardFooter>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+            
+            {timeGroup !== "Older" && <Separator />}
+          </div>
+        );
+      })}
+    </div>
   );
 };
