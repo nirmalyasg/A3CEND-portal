@@ -216,6 +216,14 @@ export function PersonalizedLearningJourneyDashboard() {
 
   const recommendations = recommendationsResponse?.success ? recommendationsResponse.data : [];
 
+  // Fetch assigned learning paths to get the correct path to navigate to
+  const { data: assignedPathsResponse, isLoading: assignedPathsLoading } = useQuery<{ success: boolean; data: any[] }>({
+    queryKey: [`/api/learning-paths/assigned/${user?.id}`],
+    enabled: !!user?.id,
+  });
+
+  const assignedPaths = assignedPathsResponse?.success ? assignedPathsResponse.data : [];
+
   // State for AI insights and learning path generation
   const [isGeneratingInsights, setIsGeneratingInsights] = useState(false);
   const [aiInsights, setAiInsights] = useState<any>(null);
@@ -276,7 +284,7 @@ export function PersonalizedLearningJourneyDashboard() {
   } = getStepCompletion(profile, assessments, developmentPlans);
   const overallProgress = [step1Complete, step2Complete, step3Complete].filter(Boolean).length * 33.33;
 
-  const isLoading = profileLoading || assessmentsLoading || plansLoading || pathsLoading;
+  const isLoading = profileLoading || assessmentsLoading || plansLoading || pathsLoading || assignedPathsLoading;
 
   if (isLoading) {
     return (
@@ -855,8 +863,8 @@ const PersonalizedPathCard = ({ path }: { path: PersonalizedLearningPath }) => {
           onClick={() => {
             console.log("Navigating to AI-generated learning path:", path.id);
             console.log("Full path object:", path);
-            // Navigate to the regular learning path details (ID 14 is our AI-generated path)
-            navigate(`/learning-paths/14`);
+            // Navigate to the actual learning path ID instead of hardcoded 14
+            navigate(`/learning-paths/${path.id}`);
           }}
         >
           <PlayCircle className="w-4 h-4 mr-2" />
