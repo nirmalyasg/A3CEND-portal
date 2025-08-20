@@ -1264,8 +1264,23 @@ Provide a comprehensive JSON analysis with the following structure:
 
           const response = completion.choices[0]?.message?.content;
           if (response) {
-            aiInsights = JSON.parse(response);
-            console.log(`[Learning Path Generation] Generated AI insights successfully`);
+            try {
+              aiInsights = JSON.parse(response);
+              console.log(`[Learning Path Generation] Generated AI insights successfully`);
+            } catch (parseError) {
+              console.log(`[Learning Path Generation] Failed to parse AI insights JSON, using fallback`);
+              aiInsights = {
+                recommendedFocusAreas: ["Communication", "Leadership", "Problem Solving"],
+                keyStrengths: ["Analytical thinking", "Adaptability"],
+                developmentAreas: userDevelopmentGoals.length > 0 ? 
+                  userDevelopmentGoals.map(goal => goal.title).slice(0, 3) : 
+                  ["Time management", "Team collaboration"],
+                recommendedLearningApproach: "Structured learning with practical application",
+                suggestedLearningSequence: ["Foundation courses", "Skill practice", "Assessment"],
+                estimatedTimeframe: "4-6 weeks",
+                confidenceLevel: 0.7
+              };
+            }
           }
         }
       } catch (error) {
@@ -1310,16 +1325,28 @@ Provide a comprehensive JSON analysis with the following structure:
         .limit(8);
 
       // Get coaching topics for personalized coaching recommendations
-      const availableCoachingTopics = await db.select()
-        .from(coachingTopics)
-        .where(eq(coachingTopics.isActive, true))
-        .limit(10);
+      let availableCoachingTopics = [];
+      try {
+        availableCoachingTopics = await db.select()
+          .from(coachingTopics)
+          .where(eq(coachingTopics.isActive, true))
+          .limit(10);
+      } catch (error) {
+        console.log("[AI Learning Path] Coaching topics table not available, using empty array");
+        availableCoachingTopics = [];
+      }
 
       // Get available coaches
-      const availableCoaches = await db.select()
-        .from(coaches)
-        .where(eq(coaches.isActive, true))
-        .limit(8);
+      let availableCoaches = [];
+      try {
+        availableCoaches = await db.select()
+          .from(coaches)
+          .where(eq(coaches.isActive, true))
+          .limit(8);
+      } catch (error) {
+        console.log("[AI Learning Path] Coaches table not available, using empty array");
+        availableCoaches = [];
+      }
 
       // Define AI practice scenarios (avatar-based practice)
       const aiPracticeScenarios = [
@@ -1524,6 +1551,15 @@ Select 6-8 total components that create a comprehensive learning journey.`;
       }
 
       const totalDuration = learningSequence.reduce((sum, component) => sum + component.estimatedDuration, 0);
+
+      // Delete any existing AI-generated personalized learning paths for this user first
+      await db.delete(personalizedLearningPaths)
+        .where(and(
+          eq(personalizedLearningPaths.userId, finalUserId),
+          eq(personalizedLearningPaths.generatedBy, "ai")
+        ));
+
+      console.log(`[Learning Path Generation] Removed existing AI-generated paths, creating new path with ${learningSequence.length} components`);
 
       // Create personalized learning path with real data
       const newPath = await db.insert(personalizedLearningPaths).values({
