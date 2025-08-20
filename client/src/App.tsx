@@ -50,6 +50,8 @@ import WebinarDetailsPage from "@/pages/webinar-details";
 import WebinarEnrollmentsList from "@/pages/webinar-enrollments-list";
 import AssessmentDetailsPage from "@/pages/assessment-details";
 import AssessmentAssignmentPage from "@/pages/assessment-assignment";
+import AvatarRoleplayPracticePage from "@/pages/avatar-simulator/roleplay/roleplay-page";
+import AvatarRoleplayScenariosPage from "@/pages/avatar-simulator/roleplay/roleplay-scenarios-page";
 import AssessmentAssignmentsListPage from "@/pages/assessment-assignments-list";
 import ExternalAssessmentRedirect from "@/components/assessments/ExternalAssessmentRedirect";
 import AssessmentRespondPage from "@/pages/assessment-respond";
