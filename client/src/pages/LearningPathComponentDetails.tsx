@@ -37,14 +37,17 @@ const LearningPathComponentDetails: React.FC = () => {
   const params = useParams<{ pathId: string; componentIndex: string }>();
   const queryClient = useQueryClient();
 
-  const { data: learningPath, isLoading } = useQuery({
-    queryKey: ["/api/personalized-learning-paths", params?.pathId],
-    enabled: !!params?.pathId,
+  const { data: learningPathsData, isLoading } = useQuery({
+    queryKey: ["/api/personalized-learning-paths"],
   });
 
   const componentIndex = parseInt(params?.componentIndex || "0");
+  const pathId = parseInt(params?.pathId || "0");
+  
+  // Find the specific learning path by ID
+  const learningPath = learningPathsData?.data?.find((path: any) => path.id === pathId);
   const component: LearningPathComponent | null = 
-    learningPath?.data?.[0]?.components?.sequence?.[componentIndex] || null;
+    learningPath?.pathData?.sequence?.[componentIndex] || null;
 
   const bookSessionMutation = useMutation({
     mutationFn: async (sessionData: { coachId: number; topic: string; duration: number }) => {
