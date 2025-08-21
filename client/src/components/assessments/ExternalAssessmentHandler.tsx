@@ -542,7 +542,10 @@ export default function ExternalAssessmentHandler({
         </CardContent>
         <CardFooter className="pt-1 flex gap-2">
           <Button
-            onClick={handleNavigateToUpload}
+            onClick={isDocumentCompleted && documentResponse?.assessmentDocument?.url ? 
+              () => window.open(documentResponse.assessmentDocument.url, '_blank') : 
+              handleNavigateToUpload
+            }
             className={`flex-1 ${isDocumentCompleted ? "bg-blue-600 hover:bg-blue-700 text-white" : "bg-green-600 hover:bg-green-700 text-white"}`}
           >
             {isDocumentCompleted ? (
