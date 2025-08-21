@@ -49,6 +49,16 @@ const AvatarRoleplayPractice = () => {
   const navigate = useNavigate();
   const [scenario, setScenario] = useState(null);
   const [error, setError] = useState("");
+  const queryParams = new URLSearchParams(location.search);
+
+  // Convert to object
+  const paramsObj = Object.fromEntries(queryParams);
+
+  // Function to update / add query param
+  const setQueryParam = (key: string, value: string) => {
+    queryParams.set(key, value);
+    navigate(`${pathname}?${queryParams.toString()}`);
+  };
   // ---------------------------------------------------------------------
   // Codec selector – lets you toggle between wide-band Opus (48 kHz)
   // and narrow-band PCMU/PCMA (8 kHz) to hear what the agent sounds like on

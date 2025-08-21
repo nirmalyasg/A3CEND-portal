@@ -385,7 +385,9 @@ export default function LearningPathDetails() {
     if (componentType === 'course' || 
         componentType === 'webinar' || 
         componentType === 'assessment' || 
-        componentType === 'coaching_cohort') {
+        componentType === 'coaching_cohort' ||
+        componentType === 'practice_scenario' ||
+        componentType === 'coaching_session') {
       
       updateComponentProgressMutation.mutate({
         componentType: validType,
@@ -393,7 +395,7 @@ export default function LearningPathDetails() {
         completionStatus: status
       });
     } else {
-      console.error(`Invalid component type: ${componentType}. Valid types are: course, webinar, assessment, coaching_cohort`);
+      console.error(`Invalid component type: ${componentType}. Valid types are: course, webinar, assessment, coaching_cohort, practice_scenario, coaching_session`);
       toast({
         title: "Failed to update progress",
         description: `Invalid component type: ${componentType}`,
@@ -412,6 +414,10 @@ export default function LearningPathDetails() {
         return <GraduationCap className="h-5 w-5 text-primary" />;
       case 'coaching_cohort':
         return <Users2 className="h-5 w-5 text-primary" />;
+      case 'practice_scenario':
+        return <Brain className="h-5 w-5 text-primary" />;
+      case 'coaching_session':
+        return <Users className="h-5 w-5 text-primary" />;
       default:
         return <BookOpen className="h-5 w-5 text-primary" />;
     }
@@ -632,6 +638,12 @@ export default function LearningPathDetails() {
                             break;
                           case 'coaching_cohort':
                             linkPath = `/coaching-cohorts/${component.componentId}`;
+                            break;
+                          case 'practice_scenario':
+                            linkPath = `/avatar-simulator/scenarios/${component.componentId}`;
+                            break;
+                          case 'coaching_session':
+                            linkPath = `/coaching-sessions/${component.componentId}`;
                             break;
                           default:
                             linkPath = "";
