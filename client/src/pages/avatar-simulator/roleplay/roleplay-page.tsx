@@ -322,6 +322,7 @@ const AvatarRoleplayPractice = () => {
       const agentInstructions = historyContext
         ? `${notes}\n\n# Previous Conversation\n${historyContext}`
         : notes;
+      const role = scenario?.role
       const agent = createRealtimeAgent(title, agentInstructions,voice);
       // Ensure the selectedAgentName is first so that it becomes the root
       const reorderedAgents = [agent];
