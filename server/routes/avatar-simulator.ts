@@ -1472,16 +1472,16 @@ avatarSimulator.post("/pull-heygen-avatars", async (req, res) => {
         return res.json({ message: "No avatars to insert" });
       }
 
-    const result = await db
+    const [result] = await db
       .insert(avatars)
       .values(mappedAvatars)
-      .onConflictDoNothing();
+      .onConflictDoNothing().returning();
 
     // depending on driver, result may contain rowCount
     return res.json({
       message: "Insert complete",
       count: mappedAvatars.length,
-      inserted: result?.rowCount ?? mappedAvatars.length,
+      inserted: result?.length ?? mappedAvatars.length,
     });
   } catch (err: any) {
     console.error(err);

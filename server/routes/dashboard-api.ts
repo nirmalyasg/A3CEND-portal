@@ -32,22 +32,57 @@ router.get("/assessments/user", requireAuth, async (req: Request, res: Response)
     
     console.log(`Fetching assessments for user: ${userId}`);
     
-    // Get assessments from assessment_assignments table with report URLs
+    // Get assessments from assessment_assignments table (simplified query first)
     const result = await db.execute(
-      sql`SELECT a.*, aa.id as assignment_id, aa.status, aa.created_at as assigned_at, aa.completed_at,
-                 ar.report_url, ar.generated_at as report_generated_at
+      sql`SELECT 
+            a.id,
+            a.title,
+            a.description,
+            a.type,
+            aa.id as assignment_id, 
+            aa.status, 
+            aa.created_at as assigned_at, 
+            aa.completed_at
           FROM assessments a
           JOIN assessment_assignments aa ON a.id = aa.assessment_id
-          LEFT JOIN assessment_reports ar ON aa.id = ar.assessment_assignment_id
           WHERE aa.assigned_to_user_id = ${userId}
           ORDER BY aa.created_at DESC`
     );
     
     console.log(`Found ${result.rows?.length || 0} assessment assignments for user ${userId}`);
     
+    // Get report URLs for completed assessments
+    const assessments = result.rows || [];
+    const assessmentsWithReports = await Promise.all(
+      assessments.map(async (assessment: any) => {
+        try {
+          // Try to get report URL for this assignment
+          const reportResult = await db.execute(
+            sql`SELECT report_url, generated_at 
+                FROM assessment_reports 
+                WHERE assessment_assignment_id = ${assessment.assignment_id}
+                LIMIT 1`
+          );
+          
+          return {
+            ...assessment,
+            report_url: reportResult.rows?.[0]?.report_url || null,
+            report_generated_at: reportResult.rows?.[0]?.generated_at || null
+          };
+        } catch (error) {
+          console.log(`No report found for assignment ${assessment.assignment_id}`);
+          return {
+            ...assessment,
+            report_url: null,
+            report_generated_at: null
+          };
+        }
+      })
+    );
+    
     return res.status(200).json({
       success: true,
-      data: result.rows || []
+      data: assessmentsWithReports
     });
   } catch (error) {
     console.error("Error fetching assessments:", error);
