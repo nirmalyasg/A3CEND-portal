@@ -1456,32 +1456,31 @@ avatarSimulator.post("/pull-heygen-avatars", async (req, res) => {
     }
 
     const mappedAvatars = data.data.avatars
-        .filter(
-          (a: any) => !a.premium && a.previewImageUrl !== null
-        )
-        .map((a: any) => ({
-          avatarId: a.avatarId,
-          avatarName: a.avatarName,
-          gender: a.gender,
-          race: a.race,
-          language: a.language,
-          previewImageUrl: a.previewImageUrl,
-        }));
+      .filter((a: any) => !a.premium && a.preview_image_url !== null)
+      .map((a: any) => ({
+        id: a.avatar_id,
+        name: a.avatar_name,
+        gender: a.gender,
+        imageUrl: a.preview_image_url,
+      }));
 
-      if (mappedAvatars?.length === 0) {
-        return res.json({ message: "No avatars to insert" });
-      }
+    if (mappedAvatars?.length === 0) {
+      return res.json({ message: "No avatars to insert" });
+    }
 
-    const [result] = await db
+    const result = await db
       .insert(avatars)
       .values(mappedAvatars)
-      .onConflictDoNothing().returning();
+      .onConflictDoNothing()
+      .returning({
+        id: avatars.id,
+      });
 
-    // depending on driver, result may contain rowCount
     return res.json({
       message: "Insert complete",
       count: mappedAvatars.length,
       inserted: result?.length ?? mappedAvatars.length,
+      heygenCount:data?.data?.avatars?.length
     });
   } catch (err: any) {
     console.error(err);
