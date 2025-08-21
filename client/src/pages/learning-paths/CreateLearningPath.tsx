@@ -11,12 +11,15 @@ import type { z } from "zod";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { EnhancedComponentSequenceBuilder } from "@/components/learning-paths/EnhancedComponentSequenceBuilder";
 import { TimelineManager } from "@/components/learning-paths/TimelineManager";
 import { MultiSelect } from "@/components/ui/multi-select";
+import { Switch } from "@/components/ui/switch";
+import { Sparkles, Loader2, Brain } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useState } from "react";
 
 type FormData = z.infer<typeof insertLearningPathSchema>;
@@ -25,6 +28,88 @@ export function CreateLearningPath() {
   const { toast } = useToast();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("basic");
+  const [useAIGeneration, setUseAIGeneration] = useState(false);
+  const [isGeneratingAI, setIsGeneratingAI] = useState(false);
+  const [aiGeneratedData, setAiGeneratedData] = useState<any>(null);
+
+  // AI Learning Path Generation Mutation
+  const generateAIPathMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("/api/generate-personalized-learning-path", {
+        method: "POST",
+      });
+      return response;
+    },
+    onSuccess: (data) => {
+      console.log("AI Generated Path Data:", data);
+      
+      // Handle the AI-generated learning path response
+      if (data.success && data.data) {
+        const generatedPath = data.data;
+        setAiGeneratedData(generatedPath);
+        
+        // Auto-populate form fields with AI-generated data
+        form.setValue("title", generatedPath.title || "AI-Enhanced Learning Journey");
+        form.setValue("description", generatedPath.description || "AI-generated learning path based on your profile and goals");
+        form.setValue("difficulty", generatedPath.difficulty || "intermediate");
+        
+        // Set AI-generated components if available
+        if (generatedPath.pathData?.sequence) {
+          form.setValue("components", {
+            sequence: generatedPath.pathData.sequence.map((comp: any) => ({
+              type: comp.type,
+              componentId: comp.componentId,
+              componentTitle: comp.componentTitle,
+              description: comp.description || "",
+              estimatedDuration: comp.estimatedDuration || 60,
+              requiredForCompletion: comp.requiredForCompletion || false,
+              difficulty: comp.difficulty || "intermediate",
+              skills: comp.skills || [],
+              reasoning: comp.reasoning || "",
+              prerequisites: []
+            })),
+            adaptiveSettings: {
+              enableAdaptiveLearning: true,
+              adjustBasedOnPerformance: true,
+              recommendAlternativePaths: true
+            }
+          });
+        }
+        
+        // Set AI insights as additional metadata if available
+        if (generatedPath.aiInsights) {
+          form.setValue("aiInsights", generatedPath.aiInsights);
+        }
+        
+        // Switch to skills tab to continue customization
+        setActiveTab("skills");
+        
+        toast({
+          title: "AI Learning Path Generated!",
+          description: "Your personalized learning path has been created. Review and customize as needed.",
+        });
+      }
+    },
+    onError: (error: any) => {
+      console.error("AI Generation Error:", error);
+      toast({
+        title: "AI Generation Failed",
+        description: "Could not generate AI learning path. Please create manually.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleAIGeneration = async () => {
+    setIsGeneratingAI(true);
+    try {
+      await generateAIPathMutation.mutateAsync();
+    } catch (error) {
+      console.error("AI Generation failed:", error);
+    } finally {
+      setIsGeneratingAI(false);
+    }
+  };
 
   const form = useForm<FormData>({
     resolver: zodResolver(insertLearningPathSchema),
@@ -181,6 +266,46 @@ export function CreateLearningPath() {
             <h1 className="text-2xl font-bold">Create Learning Path</h1>
             <p className="text-muted-foreground">Define a new learning journey</p>
           </div>
+          
+          {/* AI Generation Toggle */}
+          <div className="flex items-center gap-4">
+            <div className="flex items-center space-x-2">
+              <Switch
+                id="ai-mode"
+                checked={useAIGeneration}
+                onCheckedChange={setUseAIGeneration}
+                disabled={isGeneratingAI}
+              />
+              <label
+                htmlFor="ai-mode"
+                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 flex items-center gap-2"
+              >
+                <Sparkles className="h-4 w-4 text-purple-500" />
+                AI-Powered Generation
+              </label>
+            </div>
+            
+            {useAIGeneration && (
+              <Button
+                type="button"
+                onClick={handleAIGeneration}
+                disabled={isGeneratingAI}
+                className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600"
+              >
+                {isGeneratingAI ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Generating...
+                  </>
+                ) : (
+                  <>
+                    <Brain className="h-4 w-4 mr-2" />
+                    Generate AI Path
+                  </>
+                )}
+              </Button>
+            )}
+          </div>
         </div>
 
         <Form {...form}>
@@ -196,7 +321,16 @@ export function CreateLearningPath() {
               <TabsContent value="basic">
                 <Card>
                   <CardHeader>
-                    <CardTitle>Create Learning Path</CardTitle>
+                    <CardTitle>Basic Information</CardTitle>
+                    {aiGeneratedData && (
+                      <Alert className="bg-gradient-to-r from-purple-50 to-pink-50 border-purple-200">
+                        <Brain className="h-4 w-4" />
+                        <AlertDescription>
+                          This learning path was generated using AI based on your profile, assessments, and goals. 
+                          You can customize any part as needed.
+                        </AlertDescription>
+                      </Alert>
+                    )}
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <FormField
