@@ -15,9 +15,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { EnhancedComponentSequenceBuilder } from "@/components/learning-paths/EnhancedComponentSequenceBuilder";
-import { PhasesManager } from "@/components/learning-paths/PhasesManager";
 import { TimelineManager } from "@/components/learning-paths/TimelineManager";
-import { MilestonesManager } from "@/components/learning-paths/MilestonesManager";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { useState } from "react";
 
@@ -188,13 +186,11 @@ export function CreateLearningPath() {
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
             <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
-              <TabsList className="grid w-full grid-cols-6">
+              <TabsList className="grid w-full grid-cols-4">
                 <TabsTrigger value="basic">Basic Info</TabsTrigger>
-                <TabsTrigger value="phases">Phases</TabsTrigger>
+                <TabsTrigger value="skills">Skills</TabsTrigger>
                 <TabsTrigger value="timeline">Timeline</TabsTrigger>
                 <TabsTrigger value="components">Components</TabsTrigger>
-                <TabsTrigger value="milestones">Milestones</TabsTrigger>
-                <TabsTrigger value="skills">Skills</TabsTrigger>
               </TabsList>
 
               <TabsContent value="basic">
@@ -301,7 +297,7 @@ export function CreateLearningPath() {
                         type="button"
                         onClick={() => handleTabChange("skills")}
                       >
-                        Next: Map Skills
+                        Next: Timeline
                       </Button>
                     </div>
                   </CardContent>
@@ -348,36 +344,6 @@ export function CreateLearningPath() {
                       </Button>
                       <Button
                         type="button"
-                        onClick={() => handleTabChange("phases")}
-                      >
-                        Next: Create Phases
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              </TabsContent>
-
-              <TabsContent value="phases">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Learning Plan Phases</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <PhasesManager
-                      phases={form.watch("phases") || []}
-                      onPhasesChange={(phases) => form.setValue("phases", phases)}
-                      disabled={false}
-                    />
-                    <div className="flex justify-between mt-6">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => handleTabChange("skills")}
-                      >
-                        Back
-                      </Button>
-                      <Button
-                        type="button"
                         onClick={() => handleTabChange("timeline")}
                       >
                         Next: Set Timeline
@@ -386,6 +352,7 @@ export function CreateLearningPath() {
                   </CardContent>
                 </Card>
               </TabsContent>
+
 
               <TabsContent value="timeline">
                 <Card>
@@ -396,16 +363,14 @@ export function CreateLearningPath() {
                     <TimelineManager
                       timeline={form.watch("timeline")}
                       onTimelineChange={(timeline) => form.setValue("timeline", timeline)}
-                      estimatedDuration={
-                        (form.watch("phases") || []).reduce((sum: number, phase: any) => sum + phase.estimatedDuration, 0)
-                      }
+                      estimatedDuration={0}
                       disabled={false}
                     />
                     <div className="flex justify-between mt-6">
                       <Button
                         type="button"
                         variant="outline"
-                        onClick={() => handleTabChange("phases")}
+                        onClick={() => handleTabChange("skills")}
                       >
                         Back
                       </Button>
@@ -435,10 +400,7 @@ export function CreateLearningPath() {
                         assessments,
                         coachCohorts
                       }}
-                      phases={(form.watch("phases") || []).map((phase: any) => ({
-                        id: phase.id,
-                        title: phase.title
-                      }))}
+                      phases={[]}
                       disabled={false}
                     />
                     <div className="flex justify-between mt-6">
@@ -449,45 +411,11 @@ export function CreateLearningPath() {
                       >
                         Back
                       </Button>
-                      <Button
-                        type="button"
-                        onClick={() => handleTabChange("milestones")}
-                      >
-                        Next: Set Milestones
-                      </Button>
                     </div>
                   </CardContent>
                 </Card>
               </TabsContent>
 
-              <TabsContent value="milestones">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Achievement Milestones</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <MilestonesManager
-                      milestones={form.watch("milestones") || []}
-                      onMilestonesChange={(milestones) => form.setValue("milestones", milestones)}
-                      components={(form.watch("components")?.sequence || []).map((comp: any) => ({
-                        type: comp.type,
-                        componentId: comp.componentId,
-                        componentTitle: comp.componentTitle,
-                      }))}
-                      disabled={false}
-                    />
-                    <div className="flex justify-between mt-6">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => handleTabChange("components")}
-                      >
-                        Back
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              </TabsContent>
             </Tabs>
 
             <div className="flex justify-end gap-4">
