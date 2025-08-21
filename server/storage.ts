@@ -8814,12 +8814,17 @@ Format your response as a structured JSON with the following fields:
       ]);
 
       // Fetch practice scenarios using SQL query (since they're not in Drizzle schema)
+      // Handle both "practice_scenario" and "practice" types (AI generates "practice")
       let practiceScenarios: any[] = [];
-      if (componentsByType["practice_scenario"]?.length > 0) {
+      const practiceIds = [
+        ...(componentsByType["practice_scenario"] || []),
+        ...(componentsByType["practice"] || [])
+      ];
+      
+      if (practiceIds.length > 0) {
         try {
-          const scenarioIds = componentsByType["practice_scenario"];
-          console.log("Fetching practice scenarios for IDs:", scenarioIds);
-          const placeholders = scenarioIds.map((_, index) => `$${index + 1}`).join(',');
+          console.log("Fetching practice scenarios for IDs:", practiceIds);
+          const placeholders = practiceIds.map((_, index) => `$${index + 1}`).join(',');
           const query = `
             SELECT 
               scenarios.id, 
@@ -8833,8 +8838,8 @@ Format your response as a structured JSON with the following fields:
             ORDER BY scenarios.name
           `;
           console.log("Practice scenarios query:", query);
-          console.log("Query parameters:", scenarioIds);
-          const result = await pool.query(query, scenarioIds);
+          console.log("Query parameters:", practiceIds);
+          const result = await pool.query(query, practiceIds);
           practiceScenarios = result.rows;
           console.log("Practice scenarios found:", practiceScenarios.length, practiceScenarios);
         } catch (error) {
@@ -8842,7 +8847,7 @@ Format your response as a structured JSON with the following fields:
           practiceScenarios = [];
         }
       } else {
-        console.log("No practice_scenario components found in componentsByType:", componentsByType);
+        console.log("No practice scenario components found. ComponentsByType:", componentsByType);
       }
 
       console.log("Retrieved learning path components:", {

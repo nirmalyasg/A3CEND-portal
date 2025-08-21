@@ -256,6 +256,7 @@ export default function LearningPathDetails() {
         result = path.componentDetails.coachingTopics?.find(c => c.id === component.componentId);
         break;
       case 'practice_scenario':
+      case 'practice':
         result = path.componentDetails.practiceScenarios?.find(ps => ps.id === component.componentId);
         break;
       case 'coaching_session':
@@ -393,6 +394,7 @@ export default function LearningPathDetails() {
         componentType === 'assessment' || 
         componentType === 'coaching_cohort' ||
         componentType === 'practice_scenario' ||
+        componentType === 'practice' ||
         componentType === 'coaching_session') {
       
       updateComponentProgressMutation.mutate({
@@ -421,6 +423,7 @@ export default function LearningPathDetails() {
       case 'coaching_cohort':
         return <Users2 className="h-5 w-5 text-primary" />;
       case 'practice_scenario':
+      case 'practice':
         return <Brain className="h-5 w-5 text-primary" />;
       case 'coaching_session':
         return <Users className="h-5 w-5 text-primary" />;
@@ -646,6 +649,7 @@ export default function LearningPathDetails() {
                             linkPath = `/coaching-cohorts/${component.componentId}`;
                             break;
                           case 'practice_scenario':
+                          case 'practice':
                             linkPath = `/avatar-simulator/scenarios/${component.componentId}`;
                             break;
                           case 'coaching_session':
