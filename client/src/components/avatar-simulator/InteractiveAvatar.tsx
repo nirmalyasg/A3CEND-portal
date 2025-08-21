@@ -2287,6 +2287,7 @@ export default function InteractiveAvatar({
     transcriptRef.current = transcript;
   }, [transcript]);
 
+  console.log({isSessionEnding})
   return (
     <div className="w-full h-screen bg-gray-50">
       <div className="flex flex-row gap-4 h-[calc(100vh-2rem)] max-w-[1800px] p-4">
