@@ -1492,32 +1492,28 @@ avatarSimulator.post("/pull-heygen-avatars", async (req, res) => {
 
 avatarSimulator.get("/list", async (req, res) => {
   try {
-    // Get query params for pagination
-    const page = parseInt(req.query.page as string) || 1; // default page 1
-    const limit = parseInt(req.query.limit as string) || 10; // default 10 per page
-    const offset = (page - 1) * limit;
+    const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 10;
+      const offset = (page - 1) * limit;
 
-    // Fetch total count
-    const totalCount = await db
-      .select({ count: db.raw("COUNT(*)") })
-      .from(avatars)
-      .then((rows: any) => parseInt(rows[0].count, 10));
+       const totalCountResult = await db.select().from(avatars).count();
+      const totalCount = totalCountResult[0]?.count ?? 0;
 
-    // Fetch paginated data
-    const paginatedAvatars = await db
-      .select()
-      .from(avatars)
-      .limit(limit)
-      .offset(offset);
+      // Fetch paginated data
+      const paginatedAvatars = await db
+        .select()
+        .from(avatars)
+        .limit(limit)
+        .offset(offset);
 
-    res.json({
-      success: true,
-      page,
-      limit,
-      total: totalCount,
-      totalPages: Math.ceil(totalCount / limit),
-      data: paginatedAvatars,
-    });
+      res.json({
+        success: true,
+        page,
+        limit,
+        total: totalCount,
+        totalPages: Math.ceil(totalCount / limit),
+        data: paginatedAvatars,
+      });
   } catch (error: any) {
     console.error("Error fetching avatars:", error);
     res.status(500).json({ success: false, error: error.message });
