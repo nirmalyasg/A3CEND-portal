@@ -650,7 +650,7 @@ export default function LearningPathDetails() {
                             break;
                           case 'practice_scenario':
                           case 'practice':
-                            linkPath = `/avatar-simulator/scenarios/${component.componentId}`;
+                            linkPath = `/avatar/practice/avatar-select?scenarioId=${component.componentId}`;
                             break;
                           case 'coaching_session':
                             linkPath = `/coaching-sessions/${component.componentId}`;
