@@ -1455,27 +1455,75 @@ avatarSimulator.post("/pull-heygen-avatars", async (req, res) => {
       return res.status(400).json({ error: "No avatars returned" });
     }
 
-    const mappedAvatars = data.data.avatars.filter((a: any) => !a.isPremium).map((a: any) => ({
-      id: a.avatar_id,
-      name: a.avatar_name || null,
-      ethnicity: null,
-      gender: a.gender || null,
-      role: null,
-      image_url: a.preview_image_url,
-      created_at: new Date(),
-      updated_at: new Date(),
-    }));
+    const mappedAvatars = data.data.avatars
+      .filter((a: any) => !a.premium && a.preview_image_url !== null)
+      .map((a: any) => ({
+        id: a.avatar_id,
+        name: a.avatar_name,
+        gender: a.gender,
+        imageUrl: a.preview_image_url,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }));
 
-    for (const avatar of mappedAvatars) {
-      await db.insert(avatars).values(avatar).onConflictDoNothing(); // prevent duplicate PK errors
+    if (mappedAvatars?.length === 0) {
+      return res.json({ message: "No avatars to insert" });
     }
 
-    res.json({ success: true, count: mappedAvatars.length });
+    const result = await db
+      .insert(avatars)
+      .values(mappedAvatars)
+      .onConflictDoNothing()
+      .returning({
+        id: avatars.id,
+      });
+
+    return res.json({
+      message: "Insert complete",
+      count: mappedAvatars.length,
+      inserted: result?.length ?? mappedAvatars.length,
+      heygenCount: data?.data?.avatars?.length,
+    });
   } catch (err: any) {
     console.error(err);
     res.status(500).json({ error: err.message || "Server error" });
   }
 });
+
+avatarSimulator.get("/list", async (req, res) => {
+  try {
+    // Get query params for pagination
+    const page = parseInt(req.query.page as string) || 1; // default page 1
+    const limit = parseInt(req.query.limit as string) || 10; // default 10 per page
+    const offset = (page - 1) * limit;
+
+    // Fetch total count
+    const totalCount = await db
+      .select({ count: db.raw("COUNT(*)") })
+      .from(avatars)
+      .then((rows: any) => parseInt(rows[0].count, 10));
+
+    // Fetch paginated data
+    const paginatedAvatars = await db
+      .select()
+      .from(avatars)
+      .limit(limit)
+      .offset(offset);
+
+    res.json({
+      success: true,
+      page,
+      limit,
+      total: totalCount,
+      totalPages: Math.ceil(totalCount / limit),
+      data: paginatedAvatars,
+    });
+  } catch (error: any) {
+    console.error("Error fetching avatars:", error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 export async function getTranscript(transcriptId: string) {
   if (!transcriptId) {
     throw new Error("transcriptId is required");

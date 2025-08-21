@@ -407,7 +407,7 @@ export function PersonalizedLearningJourneyDashboard() {
             <Card className={`cursor-pointer transition-colors ${
               step2Complete ? 'border-green-200 bg-green-50/50' : 
               step1Complete ? 'border-blue-200 bg-blue-50/50' : 'border-gray-200 bg-gray-50/50 opacity-60'
-            }`} onClick={() => step1Complete && navigate("/assessment-analysis")}>
+            }`} onClick={() => step1Complete && navigate("/assessments")}>
               <CardContent className="pt-6">
                 <div className="flex items-center gap-3 mb-3">
                   <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
@@ -650,7 +650,7 @@ export function PersonalizedLearningJourneyDashboard() {
                     </Button>
                   )}
                   {step1Complete && !step2Complete && (
-                    <Button onClick={() => navigate("/assessment-analysis")}>
+                    <Button onClick={() => navigate("/assessments")}>
                       <Brain className="w-4 h-4 mr-2" />
                       Take Assessment
                     </Button>

@@ -212,8 +212,8 @@ export function LearnerWelcomeDashboard() {
             <QuickAccessItem 
               icon={ClipboardCheck} 
               label="Assessments"
-              description="View your assessment results"
-              onClick={() => navigate("/assessment-analysis")}
+              description="Take your assessments"
+              onClick={() => navigate("/assessments")}
             />
             <QuickAccessItem 
               icon={Users} 
