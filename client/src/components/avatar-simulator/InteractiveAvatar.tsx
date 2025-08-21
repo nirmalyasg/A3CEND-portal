@@ -178,6 +178,14 @@ export default function InteractiveAvatar({
   };
 
   const endSession = async () => {
+    console.log({sessionStatus,isSessionEnding})
+   
+
+      // Prevent multiple concurrent ends
+      if (isSessionEnding) {
+        console.log("Session already ending");
+        return;
+      }
     try {
       setUploadStatus("Ending session and saving transcript...");
       setSessionStatus("ended");
@@ -1947,8 +1955,10 @@ export default function InteractiveAvatar({
   Context: ${context || "Not specified"}
   Description: ${description || "Not specified"}
   Instructions: ${instructions || "Not specified"}
-  ${selectedAvatar?.role ? `Role: ${selectedAvatar.role}` : "Role: Manager"}.
-  You are a virtual assistant helping with scenarios based on the above context and instructions.
+
+  ${selectedAvatar?.role ? `Role: ${selectedAvatar.role}` : ""}.
+ Persona: You are a helpful ${selectedAvatar?.role || "virtual assistant"} helping with scenarios based on the above context and instructions.
+
   Please be conversational, helpful, and stay in character based on the provided context.
           `.trim();
 
@@ -1984,6 +1994,7 @@ export default function InteractiveAvatar({
         sessionId: sessionIdRef.current,
       });
       setData(res);
+      setSessionStatus("started");
 
       // Start speech recognition
       setupSpeechRecognition();
@@ -2153,7 +2164,37 @@ export default function InteractiveAvatar({
   // Clean up on unmount
   useEffect(() => {
     return () => {
-      endSession();
+      // endSession();
+      console.log("Component unmounting - performing silent cleanup");
+
+      // Clean up avatar without setting UI states
+      if (avatar.current) {
+        avatar.current.stopAvatar().catch(console.error);
+      }
+
+      // Clean up speech recognition
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.stop();
+        } catch (error) {
+          console.error("Error stopping speech recognition:", error);
+        }
+      }
+
+      // Clean up observers
+      if (observerRef.current?.cleanup) {
+        observerRef.current.cleanup();
+      }
+
+      // Clean up audio analyzer
+      if (audioAnalyzerRef.current?.cleanup) {
+        audioAnalyzerRef.current.cleanup();
+      }
+
+      // Clean up stream
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+      }
     };
   }, []);
 
@@ -2385,7 +2426,7 @@ export default function InteractiveAvatar({
                 </div>
               ) : (
                 <div className="h-full justify-center items-center flex">
-                  {!isSessionEnding ? (
+                  {/* {!isSessionEnding ? (
                     <Button
                       variant="default"
                       onClick={startSession}
@@ -2401,7 +2442,58 @@ export default function InteractiveAvatar({
                       <p>Ending Session</p>
                       <LoadingSpinner size="sm" />
                     </div>
-                  )}
+                  )} */}
+                   {/* Only show "Ending Session" if we have an actual session that's ending */}
+                    {isSessionEnding ? (
+                      <div className="flex items-center justify-center gap-2">
+                        <p>Ending Session</p>
+                        <LoadingSpinner size="sm" />
+                      </div>
+                    ) 
+                    /* PRIORITY 2: Show loading during session start */
+                    : isLoadingSession ? (
+                      <div className="flex items-center justify-center gap-2">
+                        <p>Starting Session</p>
+                        <LoadingSpinner size="sm" />
+                      </div>
+                    )
+                    /* PRIORITY 3: Manual start button for not_started state */
+                    : sessionStatus === "not_started" && !sessionInitialized && !initializationRef.current ? (
+                      <Button
+                        variant="default"
+                        onClick={startSession}
+                        disabled={isLoadingSession || initializationRef.current}
+                      >
+                        Start Session
+                      </Button>
+                    )
+                    /* PRIORITY 4: Show session ended state (after ending completes) */
+                    : sessionStatus === "ended" && !isSessionEnding ? (
+                      <div className="flex items-center justify-center gap-2">
+                        <p>Session Completed</p>
+                        <Button
+                          variant="default"
+                          onClick={() => {
+                            // Reset to allow new session
+                            setSessionStatus("not_started");
+                            setSessionInitialized(false);
+                            initializationRef.current = false;
+                          }}
+                        >
+                          Start New Session
+                        </Button>
+                      </div>
+                    )
+                    /* FALLBACK: Only for truly unknown states */
+                    : (
+                      <div className="flex items-center justify-center gap-2">
+                        <p>Initializing...</p>
+                        <LoadingSpinner size="sm" />
+                        <div className="text-xs text-gray-500 ml-2">
+                          Status: {sessionStatus}, Loading: {String(isLoadingSession)}, Ending: {String(isSessionEnding)}
+                        </div>
+                      </div>
+                    )}
                 </div>
               )}
             </CardContent>
