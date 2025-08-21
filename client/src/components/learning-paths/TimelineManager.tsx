@@ -44,11 +44,14 @@ export function TimelineManager({
     timeline?.endDate ? parseISO(timeline.endDate) : undefined
   );
 
-  const currentTimeline: Timeline = timeline || {
+  // Create a timeline with safe defaults
+  const currentTimeline: Timeline = {
     flexibleSchedule: true,
+    ...timeline,
     paceSettings: {
       type: "self_paced",
       deadlinesEnforced: false,
+      ...timeline?.paceSettings,
     },
   };
 
