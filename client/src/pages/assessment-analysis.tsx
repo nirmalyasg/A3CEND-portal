@@ -1242,7 +1242,7 @@ export default function AssessmentAnalysisPage() {
                                 </div>
                               </div>
                               <div className="flex gap-2 ml-4">
-                                {assessment.report_url ? (
+                                {assessment.report_url && assessment.report_type === 's3' ? (
                                   <Button
                                     onClick={() => window.open(assessment.report_url, '_blank')}
                                     size="sm"
@@ -1251,18 +1251,27 @@ export default function AssessmentAnalysisPage() {
                                     <FileText className="h-4 w-4" />
                                     View Report
                                   </Button>
+                                ) : assessment.report_url && assessment.report_type === 'inline' ? (
+                                  <Button
+                                    onClick={() => window.open(assessment.report_url, '_blank')}
+                                    size="sm"
+                                    className="flex items-center gap-2"
+                                  >
+                                    <FileSearch className="h-4 w-4" />
+                                    View Results
+                                  </Button>
                                 ) : assessment.status === 'completed' ? (
                                   <Button
                                     onClick={() => {
-                                      // Navigate to inline report view for completed assessments without stored report URL
-                                      window.open(`/reports/inline-view/${assessment.assignment_id || assessment.id}`, '_blank');
+                                      // Generate real-time report for completed assessments
+                                      window.open(`/reports/inline-view/${assessment.assignment_id}`, '_blank');
                                     }}
                                     size="sm"
                                     variant="outline"
                                     className="flex items-center gap-2"
                                   >
                                     <FileSearch className="h-4 w-4" />
-                                    View Results
+                                    Generate Report
                                   </Button>
                                 ) : (
                                   <Button
