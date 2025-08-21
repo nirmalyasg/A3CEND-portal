@@ -60,6 +60,7 @@ import CoachingProfilePage from "@/pages/coaching-profile";
 import LearningPathsPage from "@/pages/learning-paths-page";
 import { CreateLearningPath } from "@/pages/learning-paths/CreateLearningPath";
 import LearningPathDetails from "@/pages/learning-paths/LearningPathDetails";
+import PersonalizedLearningPathDetails from "@/pages/personalized-learning-paths/PersonalizedLearningPathDetails";
 import EditLearningPathPage from "@/pages/learning-paths/edit";
 import LearningPathComponentDetails from "@/pages/LearningPathComponentDetails";
 import SkillsPage from "@/pages/skills-page";
@@ -541,6 +542,14 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             {withRouteParams(LearningPathDetails)()}
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/personalized-learning-paths/:id"
+        element={
+          <ProtectedRoute>
+            {withRouteParams(PersonalizedLearningPathDetails)()}
           </ProtectedRoute>
         }
       />

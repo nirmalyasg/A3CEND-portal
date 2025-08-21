@@ -1947,7 +1947,7 @@ export default function InteractiveAvatar({
   Context: ${context || "Not specified"}
   Description: ${description || "Not specified"}
   Instructions: ${instructions || "Not specified"}
-  ${selectedAvatar?.role ? `Role: ${selectedAvatar.role}` : "Role: Manager"}
+  ${selectedAvatar?.role ? `Role: ${selectedAvatar.role}` : "Role: Manager"}.
   You are a virtual assistant helping with scenarios based on the above context and instructions.
   Please be conversational, helpful, and stay in character based on the provided context.
           `.trim();

@@ -1,12 +1,11 @@
 import { Router, Request, Response } from "express";
 import { storage } from "../storage";
-import { eq, inArray, and } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import {
   LearningPath,
   hrmsProfiles,
   employeeCohorts,
   learningPaths,
-  personalizedLearningPaths,
   insertLearningPathComponentProgressSchema,
 } from "@shared/schema";
 import { db } from "../db";
@@ -94,18 +93,15 @@ router.get("/components/:userId", async (req, res) => {
   }
 });
 
-// Get a specific learning path by ID with all related data (supports both regular and personalized learning paths)
+// Get a specific learning path by ID with all related data
 router.get("/:id", async (req, res) => {
   try {
     const pathId = parseInt(req.params.id);
     console.log(`Fetching learning path with ID: ${pathId}`);
 
-    // First try to get regular learning path
-    let path = await storage.getLearningPath(pathId);
-    let isPersonalized = false;
-
+    const path = await storage.getLearningPath(pathId);
     console.log(
-      `Regular learning path found:`,
+      `Learning path found:`,
       path
         ? {
             id: path.id,
@@ -115,113 +111,18 @@ router.get("/:id", async (req, res) => {
         : "Not found",
     );
 
-    // If not found in regular learning paths, check personalized learning paths
-    if (!path && req.user?.id) {
-      console.log(`Checking personalized learning paths for ID: ${pathId}`);
-      const personalizedPath = await db.select()
-        .from(personalizedLearningPaths)
-        .where(
-          and(
-            eq(personalizedLearningPaths.id, pathId),
-            eq(personalizedLearningPaths.userId, req.user.id)
-          )
-        )
-        .limit(1);
-
-      if (personalizedPath.length > 0) {
-        console.log(`Found personalized learning path:`, {
-          id: personalizedPath[0].id,
-          title: personalizedPath[0].title,
-        });
-        
-        // Convert personalized learning path to regular format
-        path = {
-          id: personalizedPath[0].id,
-          title: personalizedPath[0].title,
-          description: personalizedPath[0].description,
-          status: personalizedPath[0].status || "active",
-          estimatedDuration: personalizedPath[0].pathData?.totalDuration || 0,
-          components: personalizedPath[0].pathData || { sequence: [] },
-          objectives: [],
-          skillIds: [],
-          aiInsights: personalizedPath[0].aiInsights,
-          progress: personalizedPath[0].progress || 0,
-          generatedBy: personalizedPath[0].generatedBy,
-          createdAt: personalizedPath[0].createdAt,
-          updatedAt: personalizedPath[0].updatedAt,
-        };
-        isPersonalized = true;
-      }
-    }
-
     if (!path) {
       return res.status(404).json({ message: "Learning path not found" });
     }
 
     // Get all related data in parallel
-    console.log(`Fetching components and assignments for path ${pathId} (personalized: ${isPersonalized})`);
-    
-    let components, assignments;
-    
-    // Check if this is an AI-generated regular learning path (has components.sequence)
-    const hasAIGeneratedComponents = path.components && path.components.sequence && Array.isArray(path.components.sequence);
-    console.log(`Path has AI-generated components: ${hasAIGeneratedComponents}`);
-    
-    if (isPersonalized || hasAIGeneratedComponents) {
-      // For personalized learning paths OR regular paths with AI-generated content
-      const sequence = isPersonalized ? 
-        (path.components?.sequence || []) : 
-        (path.components?.sequence || []);
-        
-      console.log(`Processing sequence with ${sequence.length} components`);
-      
-      components = {
-        courses: [],
-        webinars: [],
-        assessments: [],
-        coachingTopics: []
-      };
-      
-      // Extract component details from the sequence
-      sequence.forEach((component, index) => {
-        console.log(`Processing component ${index + 1}: ${component.type} - ${component.componentTitle}`);
-        const detail = {
-          id: component.componentId,
-          title: component.componentTitle,
-          description: component.description,
-          estimatedDuration: component.estimatedDuration,
-          difficulty: component.difficulty,
-          reasoning: component.reasoning,
-          skills: component.skills
-        };
-        
-        if (component.type === 'course') {
-          components.courses.push(detail);
-        } else if (component.type === 'webinar') {
-          components.webinars.push(detail);
-        } else if (component.type === 'assessment') {
-          components.assessments.push(detail);
-        } else if (component.type === 'coaching_topic' || component.type === 'coaching_session') {
-          components.coachingTopics.push(detail);
-        } else if (component.type === 'practice') {
-          // Handle practice scenarios as separate component type or add to existing category
-          components.coachingTopics.push({
-            ...detail,
-            type: 'practice'
-          });
-        }
-      });
-      
-      assignments = null; // AI-generated paths don't have traditional assignments
-    } else {
-      // For regular learning paths, use existing logic
-      [components, assignments] = await Promise.all([
-        storage.getLearningPathComponents(pathId),
-        req.user?.isAdmin
-          ? storage.getLearningPathAssignments(parseInt(req.params.id))
-          : Promise.resolve(null),
-      ]);
-    }
+    console.log(`Fetching components and assignments for path ${pathId}`);
+    const [components, assignments] = await Promise.all([
+      storage.getLearningPathComponents(pathId),
+      req.user?.isAdmin
+        ? storage.getLearningPathAssignments(parseInt(req.params.id))
+        : Promise.resolve(null),
+    ]);
 
     console.log(`Components found:`, {
       courses: components.courses.length,

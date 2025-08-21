@@ -1734,29 +1734,41 @@ Select 8-12 total components that create a comprehensive learning journey with m
 
       // Check if user already has an AI-generated learning path
       const existingPath = await db.select()
-        .from(learningPaths)
+        .from(personalizedLearningPaths)
         .where(and(
-          eq(learningPaths.createdBy, finalUserId),
-          sql`${learningPaths.title} LIKE '%AI-Generated%'`
+          eq(personalizedLearningPaths.userId, finalUserId),
+          eq(personalizedLearningPaths.generatedBy, "ai")
         ))
         .limit(1);
 
       const learningPathData = {
-        title: `AI-Enhanced Journey for ${userProfile[0]?.displayName || 'You'} (AI-Generated)`,
-        description: "Latest AI-generated learning path based on your updated profile, assessments, and development goals",
-        objectives: ["Personalized skill development", "AI-guided learning progression"],
-        estimatedDuration: totalDuration,
-        difficulty: "intermediate" as const,
-        status: "active" as const,
-        components: {
+        title: `AI-Personalized Journey for ${userProfile[0]?.displayName || 'You'}`,
+        description: "AI-generated learning path based on your profile, completed assessments, and development goals",
+        generatedBy: "ai" as const,
+        basedOnProfile: true,
+        basedOnGoals: userDevelopmentGoals.length > 0,
+        pathData: {
           sequence: learningSequence,
           totalDuration,
           difficultyProgression: "beginner-to-advanced",
           personalizedFor: userProfile[0]?.displayName || finalUserId.toString(),
           generatedDate: new Date().toISOString()
         },
-        skillIds: [],
-        createdBy: finalUserId,
+        aiInsights: aiInsights || {
+          strengths: userProfile[0]?.skills || ["Analytical thinking", "Problem solving"],
+          improvementAreas: userDevelopmentGoals.length > 0 ? 
+            userDevelopmentGoals.map(goal => goal.title).slice(0, 3) :
+            ["Communication", "Leadership", "Technical skills"],
+          recommendedFocus: learningSequence.map(comp => comp.componentTitle).slice(0, 2),
+          learningTips: [
+            "Complete components in sequence for best results",
+            "Take notes during webinars for future reference", 
+            "Practice learned skills in real situations"
+          ],
+          estimatedCompletion: `${Math.ceil(totalDuration / 60 / 5)} weeks at 5 hours per week`
+        },
+        status: "active" as const,
+        progress: 0,
         updatedAt: new Date()
       };
 
@@ -1764,30 +1776,19 @@ Select 8-12 total components that create a comprehensive learning journey with m
       if (existingPath.length > 0) {
         // Update existing learning path
         console.log(`[Learning Path Generation] Updating existing AI-generated path (ID: ${existingPath[0].id}) with ${learningSequence.length} components`);
-        newPath = await db.update(learningPaths)
+        newPath = await db.update(personalizedLearningPaths)
           .set(learningPathData)
-          .where(eq(learningPaths.id, existingPath[0].id))
+          .where(eq(personalizedLearningPaths.id, existingPath[0].id))
           .returning();
       } else {
         // Create new learning path
         console.log(`[Learning Path Generation] Creating new AI-generated path with ${learningSequence.length} components`);
-        newPath = await db.insert(learningPaths)
-          .values(learningPathData)
-          .returning();
-      }
-
-      // Assign the learning path to the user
-      if (newPath.length > 0) {
-        await db.insert(learningPathAssignments)
+        newPath = await db.insert(personalizedLearningPaths)
           .values({
-            learningPathId: newPath[0].id,
             userId: finalUserId,
-            assignedBy: finalUserId,
-            assignedAt: new Date()
+            ...learningPathData
           })
-          .onConflictDoNothing();
-        
-        console.log(`[Learning Path Generation] Assigned path ID ${newPath[0].id} to user ${finalUserId}`);
+          .returning();
       }
 
       // Handle learning recommendations - delete existing and create new ones for this user
@@ -1814,11 +1815,11 @@ Select 8-12 total components that create a comprehensive learning journey with m
       res.json({ 
         success: true, 
         data: newPath[0],
-        message: `Generated AI learning path with ${learningSequence.length} components`
+        message: `Generated personalized learning path with ${learningSequence.length} components`
       });
     } catch (error) {
       console.error("[Generate Learning Path] Error creating path:", error);
-      res.status(500).json({ success: false, message: "Failed to generate AI learning path" });
+      res.status(500).json({ success: false, message: "Failed to generate personalized learning path" });
     }
   });
 

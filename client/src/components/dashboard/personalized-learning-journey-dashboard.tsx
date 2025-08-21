@@ -200,18 +200,13 @@ export function PersonalizedLearningJourneyDashboard() {
 
   const developmentPlans = developmentPlansResponse?.success ? developmentPlansResponse.data : [];
 
-  // Fetch assigned learning paths to get the correct path to navigate to
-  const { data: assignedPathsResponse, isLoading: assignedPathsLoading } = useQuery<{ success: boolean; data: any[] }>({
-    queryKey: [`/api/learning-paths/assigned/${user?.id}`],
+  // Fetch personalized learning paths
+  const { data: personalizedPathsResponse, isLoading: pathsLoading } = useQuery<{ success: boolean; data: PersonalizedLearningPath[] }>({
+    queryKey: ["/api/personalized-learning-paths"],
     enabled: !!user?.id,
   });
 
-  const assignedPaths = assignedPathsResponse?.success ? assignedPathsResponse.data : [];
-
-  // Fetch AI-generated learning paths from assigned paths
-  const personalizedPaths = assignedPaths.filter(path => 
-    path.title?.includes('AI-Generated') || path.title?.includes('AI-Enhanced')
-  );
+  const personalizedPaths = personalizedPathsResponse?.success ? personalizedPathsResponse.data : [];
 
   // Fetch AI recommendations
   const { data: recommendationsResponse, isLoading: recommendationsLoading } = useQuery<{ success: boolean; data: LearningRecommendation[] }>({
@@ -220,6 +215,14 @@ export function PersonalizedLearningJourneyDashboard() {
   });
 
   const recommendations = recommendationsResponse?.success ? recommendationsResponse.data : [];
+
+  // Fetch assigned learning paths to get the correct path to navigate to
+  const { data: assignedPathsResponse, isLoading: assignedPathsLoading } = useQuery<{ success: boolean; data: any[] }>({
+    queryKey: [`/api/learning-paths/assigned/${user?.id}`],
+    enabled: !!user?.id,
+  });
+
+  const assignedPaths = assignedPathsResponse?.success ? assignedPathsResponse.data : [];
 
   // State for AI insights and learning path generation
   const [isGeneratingInsights, setIsGeneratingInsights] = useState(false);
@@ -246,28 +249,16 @@ export function PersonalizedLearningJourneyDashboard() {
   // Generate AI Learning Path mutation
   const generateLearningPathMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest("/api/generate-learning-path", {
+      const response = await apiRequest("/api/generate-personalized-learning-path", {
         method: "POST",
         body: JSON.stringify({ userId: user?.id }),
       });
       return response;
     },
     onSuccess: () => {
-      // Invalidate assigned learning paths cache
-      queryClient.invalidateQueries({ queryKey: [`/api/learning-paths/assigned/${user?.id}`] });
+      queryClient.invalidateQueries({ queryKey: ["/api/personalized-learning-paths"] });
       queryClient.invalidateQueries({ queryKey: ["/api/learning-recommendations"] });
       setShowInsightsPreview(false); // Hide insights after generating path
-      toast({
-        title: "Learning Path Generated",
-        description: "Your AI learning path has been created successfully.",
-      });
-    },
-    onError: () => {
-      toast({
-        title: "Generation Failed",
-        description: "Failed to generate learning path. Please try again.",
-        variant: "destructive",
-      });
     },
   });
 
@@ -293,7 +284,7 @@ export function PersonalizedLearningJourneyDashboard() {
   } = getStepCompletion(profile, assessments, developmentPlans);
   const overallProgress = [step1Complete, step2Complete, step3Complete].filter(Boolean).length * 33.33;
 
-  const isLoading = profileLoading || assessmentsLoading || plansLoading || assignedPathsLoading;
+  const isLoading = profileLoading || assessmentsLoading || plansLoading || pathsLoading || assignedPathsLoading;
 
   if (isLoading) {
     return (
@@ -761,7 +752,7 @@ const PersonalizedPathCard = ({ path, assignedPaths }: { path: PersonalizedLearn
           <div className="flex-1">
             <CardTitle 
               className="text-lg hover:text-primary cursor-pointer transition-colors"
-              onClick={() => navigate(`/learning-paths/${path.id}`)}
+              onClick={() => navigate(`/personalized-learning-paths/${path.id}`)}
             >
               {path.title}
             </CardTitle>
@@ -774,7 +765,7 @@ const PersonalizedPathCard = ({ path, assignedPaths }: { path: PersonalizedLearn
             <Button 
               variant="outline" 
               size="sm"
-              onClick={() => navigate(`/learning-paths/${path.id}`)}
+              onClick={() => navigate(`/personalized-learning-paths/${path.id}`)}
             >
               View Details
             </Button>
@@ -887,8 +878,14 @@ const PersonalizedPathCard = ({ path, assignedPaths }: { path: PersonalizedLearn
         <Button 
           className="flex-1"
           onClick={() => {
-            // Navigate to the learning path details page
-            navigate(`/learning-paths/${path.id}`);
+            // Navigate to the user's assigned learning path dynamically
+            if (assignedPaths && assignedPaths.length > 0) {
+              // Use the first assigned learning path ID
+              navigate(`/learning-paths/${assignedPaths[0].id}`);
+            } else {
+              // Fallback: navigate to learning paths list if no assigned paths
+              navigate("/learning-paths");
+            }
           }}
         >
           <PlayCircle className="w-4 h-4 mr-2" />
