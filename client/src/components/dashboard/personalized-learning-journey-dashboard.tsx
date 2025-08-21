@@ -200,34 +200,29 @@ export function PersonalizedLearningJourneyDashboard() {
 
   const developmentPlans = developmentPlansResponse?.success ? developmentPlansResponse.data : [];
 
-  // Fetch personalized learning paths (AI-generated ones)
-  const { data: personalizedPathsResponse, isLoading: pathsLoading } = useQuery({
-    queryKey: ["/api/personalized-learning-paths"],
+  // Fetch assigned learning paths (including AI-generated ones)
+  const { data: assignedPathsResponse, isLoading: pathsLoading } = useQuery({
+    queryKey: [`/api/learning-paths/assigned/${user?.id}`],
     enabled: !!user?.id,
   });
 
-  // State for filtering paths
-  const [showOnlySaved, setShowOnlySaved] = useState(true);
-  const [showOnlyLatest, setShowOnlyLatest] = useState(true);
-
-  // Process personalized paths with filtering
+  // Filter to get only AI-generated learning paths from assigned paths
   const personalizedPaths = useMemo(() => {
-    if (!personalizedPathsResponse?.success || !personalizedPathsResponse?.data) return [];
+    if (!assignedPathsResponse) return [];
     
-    let paths = personalizedPathsResponse.data;
-    
-    // Filter by saved status (active status means saved)
-    if (showOnlySaved) {
-      paths = paths.filter((path: any) => path.status === "active");
-    }
-    
-    // Show only the latest path if enabled
-    if (showOnlyLatest && paths.length > 0) {
-      paths = [paths[0]]; // Since paths are already ordered by createdAt desc from the backend
-    }
+    // Handle cases where assignedPathsResponse is not an array
+    const pathsArray = Array.isArray(assignedPathsResponse) 
+      ? assignedPathsResponse 
+      : assignedPathsResponse?.data && Array.isArray(assignedPathsResponse.data)
+        ? assignedPathsResponse.data
+        : [];
         
-    return paths;
-  }, [personalizedPathsResponse, showOnlySaved, showOnlyLatest]);
+    return pathsArray.filter((path: any) => 
+      path.title?.includes("AI-Generated") || 
+      path.description?.includes("AI-generated") ||
+      path.components?.generatedByAI
+    );
+  }, [assignedPathsResponse]);
 
   // Fetch AI recommendations
   const { data: recommendationsResponse, isLoading: recommendationsLoading } = useQuery<{ success: boolean; data: LearningRecommendation[] }>({
@@ -237,36 +232,17 @@ export function PersonalizedLearningJourneyDashboard() {
 
   const recommendations = recommendationsResponse?.success ? recommendationsResponse.data : [];
 
-  // Save/Remove mutations for personalized learning paths
-  const savePathMutation = useMutation({
-    mutationFn: async (pathId: number) => {
-      const response = await apiRequest(`/api/personalized-learning-paths/${pathId}/save`, {
-        method: "PATCH",
-      });
-      return response;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/personalized-learning-paths"] });
-    },
-    onError: (error) => {
-      console.error("Error saving learning path:", error);
-    },
-  });
-
-  const removePathMutation = useMutation({
-    mutationFn: async (pathId: number) => {
-      const response = await apiRequest(`/api/personalized-learning-paths/${pathId}/remove`, {
-        method: "PATCH",
-      });
-      return response;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/personalized-learning-paths"] });
-    },
-    onError: (error) => {
-      console.error("Error removing learning path:", error);
-    },
-  });
+  // Use the assigned paths we already fetched above, ensure it's an array
+  const assignedPaths = useMemo(() => {
+    if (!assignedPathsResponse) return [];
+    
+    // Handle cases where assignedPathsResponse is not an array
+    return Array.isArray(assignedPathsResponse) 
+      ? assignedPathsResponse 
+      : assignedPathsResponse?.data && Array.isArray(assignedPathsResponse.data)
+        ? assignedPathsResponse.data
+        : [];
+  }, [assignedPathsResponse]);
 
   // State for AI insights and learning path generation
   const [isGeneratingInsights, setIsGeneratingInsights] = useState(false);
@@ -300,7 +276,7 @@ export function PersonalizedLearningJourneyDashboard() {
       return response;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/personalized-learning-paths"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/learning-paths/assigned/${user?.id}`] });
       queryClient.invalidateQueries({ queryKey: ["/api/learning-recommendations"] });
       setShowInsightsPreview(false); // Hide insights after generating path
     },
@@ -642,44 +618,10 @@ export function PersonalizedLearningJourneyDashboard() {
                   </Button>
                 </div>
               </div>
-
-              {/* Filter Controls */}
-              <div className="flex items-center gap-4 p-3 bg-gray-50 rounded-lg">
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="checkbox"
-                    id="showOnlySaved"
-                    checked={showOnlySaved}
-                    onChange={(e) => setShowOnlySaved(e.target.checked)}
-                    className="rounded"
-                  />
-                  <label htmlFor="showOnlySaved" className="text-sm">Show only saved paths</label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="checkbox"
-                    id="showOnlyLatest"
-                    checked={showOnlyLatest}
-                    onChange={(e) => setShowOnlyLatest(e.target.checked)}
-                    className="rounded"
-                  />
-                  <label htmlFor="showOnlyLatest" className="text-sm">Show only latest</label>
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  {personalizedPathsResponse?.data ? `${personalizedPathsResponse.data.length} total paths` : 'No paths'}
-                </div>
-              </div>
               
               <div className="grid gap-4">
                 {personalizedPaths.map((path) => (
-                  <PersonalizedPathCard 
-                    key={path.id} 
-                    path={path} 
-                    onSave={() => savePathMutation.mutate(path.id)}
-                    onRemove={() => removePathMutation.mutate(path.id)}
-                    isSaving={savePathMutation.isPending}
-                    isRemoving={removePathMutation.isPending}
-                  />
+                  <PersonalizedPathCard key={path.id} path={path} assignedPaths={assignedPaths} />
                 ))}
               </div>
             </div>
@@ -819,15 +761,7 @@ const StepCard = ({
 };
 
 // Personalized Path Card Component
-interface PersonalizedPathCardProps {
-  path: PersonalizedLearningPath;
-  onSave: () => void;
-  onRemove: () => void;
-  isSaving: boolean;
-  isRemoving: boolean;
-}
-
-const PersonalizedPathCard = ({ path, onSave, onRemove, isSaving, isRemoving }: PersonalizedPathCardProps) => {
+const PersonalizedPathCard = ({ path, assignedPaths }: { path: PersonalizedLearningPath; assignedPaths: any[] }) => {
   const navigate = useNavigate();
   const [showAllComponents, setShowAllComponents] = useState(false);
   
@@ -848,25 +782,6 @@ const PersonalizedPathCard = ({ path, onSave, onRemove, isSaving, isRemoving }: 
             <Badge variant={path.status === "active" ? "default" : "secondary"}>
               {path.status}
             </Badge>
-            {path.status === "active" ? (
-              <Button 
-                variant="outline" 
-                size="sm"
-                onClick={onRemove}
-                disabled={isRemoving}
-              >
-                {isRemoving ? "Removing..." : "Remove"}
-              </Button>
-            ) : (
-              <Button 
-                variant="outline" 
-                size="sm"
-                onClick={onSave}
-                disabled={isSaving}
-              >
-                {isSaving ? "Saving..." : "Save"}
-              </Button>
-            )}
             <Button 
               variant="outline" 
               size="sm"
