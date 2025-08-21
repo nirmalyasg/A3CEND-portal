@@ -676,148 +676,65 @@ export default function LearningPathDetails() {
                         return (
                           <Card 
                             key={`${component.type}-${component.componentId}-${index}`}
-                            className={`p-6 border-2 hover:shadow-lg transition-all duration-200 cursor-pointer ${
+                            className={`p-4 border-2 hover:shadow-md transition-all duration-200 ${
                               status === 'completed' 
-                                ? 'bg-green-50 border-green-300 hover:bg-green-100' 
+                                ? 'bg-green-50 border-green-300' 
                                 : status === 'in_progress' 
-                                ? 'bg-yellow-50 border-yellow-300 hover:bg-yellow-100' 
-                                : 'bg-white border-gray-200 hover:border-primary/40 hover:bg-gray-50'
+                                ? 'bg-yellow-50 border-yellow-300' 
+                                : 'bg-white border-gray-200 hover:border-primary'
                             }`}
                           >
-                            {/* Header with icon and status */}
-                            <div className="flex items-center justify-between mb-4">
-                              <div className="flex items-center gap-3">
-                                <div className="w-12 h-12 bg-white rounded-lg shadow-sm border flex items-center justify-center">
-                                  {getComponentIcon(component.type)}
-                                </div>
-                                <div className="font-bold text-lg text-gray-900">
-                                  #{index + 1}
+                            {/* Header */}
+                            <div className="flex items-center gap-3 mb-3">
+                              <div className="w-10 h-10 bg-white rounded-lg shadow-sm border flex items-center justify-center">
+                                {getComponentIcon(component.type)}
+                              </div>
+                              <div className="flex-grow">
+                                <h3 className="font-semibold text-gray-900 text-sm line-clamp-1">
+                                  {title}
+                                </h3>
+                                <div className="flex items-center gap-2 mt-1">
+                                  <Badge variant="outline" className="text-xs capitalize">
+                                    {component.type.replace('_', ' ')}
+                                  </Badge>
+                                  <span className="text-xs text-gray-500">
+                                    {component.estimatedDuration || 60}min
+                                  </span>
+                                  {component.requiredForCompletion && (
+                                    <span className="text-xs text-red-600 font-medium">Required</span>
+                                  )}
                                 </div>
                               </div>
-                              <div className={`w-4 h-4 rounded-full ${
+                              <div className={`w-3 h-3 rounded-full ${
                                 status === 'completed' ? 'bg-green-500' : 
                                 status === 'in_progress' ? 'bg-yellow-500' : 'bg-gray-300'
                               }`}></div>
                             </div>
 
-                            {/* Title and type */}
-                            <div className="mb-4">
-                              <h3 className="text-lg font-semibold text-gray-900 mb-2 line-clamp-2">
-                                {title}
-                              </h3>
-                              <div className="flex items-center gap-2 mb-2">
-                                <Badge variant="outline" className={`capitalize text-xs ${
-                                  component.type === 'course' ? 'bg-blue-50 text-blue-700 border-blue-200' :
-                                  component.type === 'webinar' ? 'bg-purple-50 text-purple-700 border-purple-200' :
-                                  component.type === 'assessment' ? 'bg-orange-50 text-orange-700 border-orange-200' :
-                                  component.type === 'practice' ? 'bg-green-50 text-green-700 border-green-200' :
-                                  component.type === 'coaching_session' ? 'bg-pink-50 text-pink-700 border-pink-200' :
-                                  'bg-gray-50 text-gray-700 border-gray-200'
-                                }`}>
-                                  {component.type.replace('_', ' ')}
-                                </Badge>
-                                <div className="flex items-center gap-1 text-xs text-gray-600">
-                                  <Clock className="h-3 w-3" />
-                                  {component.estimatedDuration || 60} min
-                                </div>
-                              </div>
-                            </div>
-
-                            {/* Description */}
-                            {details?.description && (
-                              <p className="text-sm text-gray-600 mb-4 line-clamp-2">
-                                {details.description}
-                              </p>
-                            )}
-
-                            {/* AI reasoning if available */}
-                            {component.reasoning && (
-                              <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
-                                <div className="flex items-start gap-2">
-                                  <Brain className="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" />
-                                  <div>
-                                    <p className="text-xs font-medium text-blue-800 mb-1">AI Recommendation</p>
-                                    <p className="text-xs text-blue-700 line-clamp-2">{component.reasoning}</p>
-                                  </div>
-                                </div>
-                              </div>
-                            )}
-
-                            {/* Footer with actions */}
-                            <div className="flex items-center justify-between pt-4 border-t">
-                              <div className="flex items-center gap-2">
-                                {component.requiredForCompletion && (
-                                  <Badge variant="secondary" className="text-xs bg-red-100 text-red-800">
-                                    Required
-                                  </Badge>
-                                )}
-                                <Badge variant="secondary" className={`text-xs ${
-                                  status === 'completed' ? 'bg-green-100 text-green-800' :
-                                  status === 'in_progress' ? 'bg-yellow-100 text-yellow-800' :
-                                  'bg-gray-100 text-gray-800'
-                                }`}>
-                                  {status === 'completed' ? 'Completed' : 
-                                   status === 'in_progress' ? 'In Progress' : 'Not Started'}
-                                </Badge>
-                              </div>
-                              
-                              <Button
-                                size="sm"
-                                variant={status === 'completed' ? 'secondary' : 'default'}
-                                onClick={() => linkPath && navigate(linkPath)}
-                              >
-                                {status === 'completed' ? (
-                                  <>
-                                    <CheckCircle2 className="h-3 w-3 mr-1" />
-                                    View
-                                  </>
-                                ) : (
-                                  <>
-                                    <ExternalLink className="h-3 w-3 mr-1" />
-                                    {status === 'in_progress' ? 'Continue' : 'Start'}
-                                  </>
-                                )}
-                              </Button>
-                            </div>
-
-                            {/* Progress controls */}
-                            {user?.id && (
-                              <div className="flex items-center gap-1 mt-3 pt-3 border-t">
-                                <Button
-                                  variant={status === 'not_started' ? 'default' : 'ghost'}
-                                  size="sm"
-                                  className="text-xs px-2 py-1"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleUpdateProgress(e, component.type, component.componentId, 'not_started');
-                                  }}
-                                >
-                                  Not Started
-                                </Button>
-                                <Button
-                                  variant={status === 'in_progress' ? 'default' : 'ghost'}
-                                  size="sm"
-                                  className="text-xs px-2 py-1"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleUpdateProgress(e, component.type, component.componentId, 'in_progress');
-                                  }}
-                                >
-                                  In Progress
-                                </Button>
-                                <Button
-                                  variant={status === 'completed' ? 'default' : 'ghost'}
-                                  size="sm"
-                                  className="text-xs px-2 py-1"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleUpdateProgress(e, component.type, component.componentId, 'completed');
-                                  }}
-                                >
-                                  Complete
-                                </Button>
-                              </div>
-                            )}
+                            {/* Action Button */}
+                            <Button
+                              className="w-full"
+                              size="sm"
+                              variant={status === 'completed' ? 'outline' : 'default'}
+                              onClick={() => linkPath && navigate(linkPath)}
+                            >
+                              {status === 'completed' ? (
+                                <>
+                                  <CheckCircle2 className="h-4 w-4 mr-2" />
+                                  Completed
+                                </>
+                              ) : status === 'in_progress' ? (
+                                <>
+                                  <Circle className="h-4 w-4 mr-2" />
+                                  Continue
+                                </>
+                              ) : (
+                                <>
+                                  <ExternalLink className="h-4 w-4 mr-2" />
+                                  Start
+                                </>
+                              )}
+                            </Button>
                           </Card>
                         );
                       })}
