@@ -2444,54 +2444,34 @@ export default function InteractiveAvatar({
                     </div>
                   )} */}
                    {/* Only show "Ending Session" if we have an actual session that's ending */}
-                    {isSessionEnding ? (
+                    {sessionStatus === "ended" && isSessionEnding ? (
                       <div className="flex items-center justify-center gap-2">
                         <p>Ending Session</p>
                         <LoadingSpinner size="sm" />
                       </div>
-                    ) 
-                    /* PRIORITY 2: Show loading during session start */
-                    : isLoadingSession ? (
-                      <div className="flex items-center justify-center gap-2">
-                        <p>Starting Session</p>
-                        <LoadingSpinner size="sm" />
-                      </div>
-                    )
-                    /* PRIORITY 3: Manual start button for not_started state */
-                    : sessionStatus === "not_started" && !sessionInitialized && !initializationRef.current ? (
+                    ) : sessionStatus === "not_started" && !sessionInitialized ? (
+                      /* Manual start button - only show if auto-init hasn't started */
                       <Button
                         variant="default"
                         onClick={startSession}
                         disabled={isLoadingSession || initializationRef.current}
                       >
-                        Start Session
+                        {isLoadingSession || initializationRef.current ? "Starting Session" : "Start Session"}
+                        {(isLoadingSession || initializationRef.current) && (
+                          <LoadingSpinner size="sm" className="ml-2" />
+                        )}
                       </Button>
-                    )
-                    /* PRIORITY 4: Show session ended state (after ending completes) */
-                    : sessionStatus === "ended" && !isSessionEnding ? (
+                    ) : sessionStatus === "not_started" && isLoadingSession ? (
+                      /* Show loading during auto-initialization */
                       <div className="flex items-center justify-center gap-2">
-                        <p>Session Completed</p>
-                        <Button
-                          variant="default"
-                          onClick={() => {
-                            // Reset to allow new session
-                            setSessionStatus("not_started");
-                            setSessionInitialized(false);
-                            initializationRef.current = false;
-                          }}
-                        >
-                          Start New Session
-                        </Button>
+                        <p>Starting Session</p>
+                        <LoadingSpinner size="sm" />
                       </div>
-                    )
-                    /* FALLBACK: Only for truly unknown states */
-                    : (
+                    ) : (
+                      /* Fallback for other states */
                       <div className="flex items-center justify-center gap-2">
                         <p>Initializing...</p>
                         <LoadingSpinner size="sm" />
-                        <div className="text-xs text-gray-500 ml-2">
-                          Status: {sessionStatus}, Loading: {String(isLoadingSession)}, Ending: {String(isSessionEnding)}
-                        </div>
                       </div>
                     )}
                 </div>

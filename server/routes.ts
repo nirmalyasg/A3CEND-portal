@@ -28,6 +28,8 @@ import {
   learnerProfiles,
   personalizedLearningPaths,
   learningRecommendations,
+  learningPaths,
+  learningPathAssignments,
   assessments,
   courses,
 } from "@shared/schema";
@@ -1732,43 +1734,34 @@ Select 8-12 total components that create a comprehensive learning journey with m
         }
       }
 
-      // Check if user already has an AI-generated learning path
+      // Check if user already has an AI-generated learning path in regular learning paths
       const existingPath = await db.select()
-        .from(personalizedLearningPaths)
+        .from(learningPaths)
         .where(and(
-          eq(personalizedLearningPaths.userId, finalUserId),
-          eq(personalizedLearningPaths.generatedBy, "ai")
+          eq(learningPaths.createdBy, finalUserId),
+          sql`${learningPaths.description} LIKE '%AI-generated%'`
         ))
         .limit(1);
 
       const learningPathData = {
-        title: `AI-Personalized Journey for ${userProfile[0]?.displayName || 'You'}`,
-        description: "AI-generated learning path based on your profile, completed assessments, and development goals",
-        generatedBy: "ai" as const,
-        basedOnProfile: true,
-        basedOnGoals: userDevelopmentGoals.length > 0,
-        pathData: {
+        title: `AI-Enhanced Journey for ${userProfile[0]?.displayName || 'You'} (AI-Generated)`,
+        description: "Latest AI-generated learning path based on your updated profile, assessments, and development goals",
+        estimatedDuration: totalDuration,
+        difficulty: "intermediate",
+        status: "published" as const,
+        createdBy: finalUserId, // The user who requested the AI generation
+        components: {
           sequence: learningSequence,
           totalDuration,
           difficultyProgression: "beginner-to-advanced",
           personalizedFor: userProfile[0]?.displayName || finalUserId.toString(),
-          generatedDate: new Date().toISOString()
+          generatedDate: new Date().toISOString(),
+          generatedByAI: true
         },
-        aiInsights: aiInsights || {
-          strengths: userProfile[0]?.skills || ["Analytical thinking", "Problem solving"],
-          improvementAreas: userDevelopmentGoals.length > 0 ? 
-            userDevelopmentGoals.map(goal => goal.title).slice(0, 3) :
-            ["Communication", "Leadership", "Technical skills"],
-          recommendedFocus: learningSequence.map(comp => comp.componentTitle).slice(0, 2),
-          learningTips: [
-            "Complete components in sequence for best results",
-            "Take notes during webinars for future reference", 
-            "Practice learned skills in real situations"
-          ],
-          estimatedCompletion: `${Math.ceil(totalDuration / 60 / 5)} weeks at 5 hours per week`
-        },
-        status: "active" as const,
-        progress: 0,
+        objectives: userDevelopmentGoals.length > 0 ? 
+          userDevelopmentGoals.map(goal => goal.title).slice(0, 5) :
+          ["Improve communication skills", "Develop leadership abilities", "Enhance technical expertise"],
+        createdAt: new Date(),
         updatedAt: new Date()
       };
 
@@ -1776,19 +1769,44 @@ Select 8-12 total components that create a comprehensive learning journey with m
       if (existingPath.length > 0) {
         // Update existing learning path
         console.log(`[Learning Path Generation] Updating existing AI-generated path (ID: ${existingPath[0].id}) with ${learningSequence.length} components`);
-        newPath = await db.update(personalizedLearningPaths)
+        newPath = await db.update(learningPaths)
           .set(learningPathData)
-          .where(eq(personalizedLearningPaths.id, existingPath[0].id))
+          .where(eq(learningPaths.id, existingPath[0].id))
           .returning();
       } else {
         // Create new learning path
         console.log(`[Learning Path Generation] Creating new AI-generated path with ${learningSequence.length} components`);
-        newPath = await db.insert(personalizedLearningPaths)
-          .values({
-            userId: finalUserId,
-            ...learningPathData
-          })
+        newPath = await db.insert(learningPaths)
+          .values(learningPathData)
           .returning();
+      }
+
+      // Assign the learning path to the user so it appears in their learning paths
+      if (newPath && newPath[0]) {
+        const pathId = newPath[0].id;
+        try {
+          // Check if assignment already exists
+          const existingAssignment = await db.select()
+            .from(learningPathAssignments)
+            .where(and(
+              eq(learningPathAssignments.userId, finalUserId),
+              eq(learningPathAssignments.pathId, pathId)
+            ))
+            .limit(1);
+
+          if (existingAssignment.length === 0) {
+            await db.insert(learningPathAssignments).values({
+              userId: finalUserId,
+              pathId: pathId,
+              assignedBy: finalUserId, // Self-assigned via AI
+              assignedAt: new Date(),
+              status: "active"
+            });
+            console.log(`[Learning Path Generation] Assigned AI-generated path ${pathId} to user ${finalUserId}`);
+          }
+        } catch (error) {
+          console.log(`[Learning Path Generation] Error assigning learning path (assignments table may not exist):`, error);
+        }
       }
 
       // Handle learning recommendations - delete existing and create new ones for this user
