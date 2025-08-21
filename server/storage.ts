@@ -4415,7 +4415,8 @@ GROUP BY u.id
           assignedToUser: true,
           assignedByUser: true,
           respondents: true,
-          report: true,
+          // Temporarily remove report relation due to schema join issue
+          // report: true,
         },
       });
 
@@ -4489,7 +4490,8 @@ GROUP BY u.id
           assessment: true,
           assignedToUser: true,
           assignedByUser: true,
-          report: true,
+          // Temporarily remove report relation due to schema join issue
+          // report: true,
         },
         orderBy: desc(assessmentAssignments.createdAt),
       });
