@@ -466,7 +466,7 @@ export default function InteractiveAvatar({
 
       // Clean the transcript without updating state (just get cleaned version)
       const cleanedTranscript =  cleanExistingTranscript(currentTranscript);
- 
+
       if (cleanedTranscript.length === 0) {
         console.log("Empty transcript, nothing to save");
         return null;
@@ -1945,7 +1945,8 @@ export default function InteractiveAvatar({
   Context: ${context || "Not specified"}
   Description: ${description || "Not specified"}
   Instructions: ${instructions || "Not specified"}
-
+  Persona: You are a helpful virtual assistant.
+  Role: Manager.
   You are a virtual assistant helping with scenarios based on the above context and instructions.
   Please be conversational, helpful, and stay in character based on the provided context.
           `.trim();
