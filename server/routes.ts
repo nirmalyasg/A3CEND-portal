@@ -1734,20 +1734,21 @@ Select 8-12 total components that create a comprehensive learning journey with m
         }
       }
 
-      // Check if user already has an AI-generated learning path in regular learning paths
-      const existingPath = await db.select()
-        .from(learningPaths)
-        .where(and(
-          eq(learningPaths.createdBy, finalUserId),
-          sql`${learningPaths.description} LIKE '%AI-generated%'`
-        ))
-        .limit(1);
+      // Always create a new AI-generated learning path with timestamp
+      const timestamp = new Date();
+      const formattedDate = timestamp.toLocaleString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true
+      });
 
       const learningPathData = {
-        title: `AI-Enhanced Journey for ${userProfile[0]?.displayName || 'You'} (AI-Generated)`,
-        description: "Latest AI-generated learning path based on your updated profile, assessments, and development goals",
+        title: `AI-Enhanced Journey for ${userProfile[0]?.displayName || 'You'} (${formattedDate})`,
+        description: `AI-generated learning path created on ${formattedDate} based on your updated profile, assessments, and development goals`,
         estimatedDuration: totalDuration,
-        difficulty: "intermediate",
+        difficulty: "intermediate" as const,
         status: "published" as const,
         createdBy: finalUserId, // The user who requested the AI generation
         components: {
@@ -1755,55 +1756,34 @@ Select 8-12 total components that create a comprehensive learning journey with m
           totalDuration,
           difficultyProgression: "beginner-to-advanced",
           personalizedFor: userProfile[0]?.displayName || finalUserId.toString(),
-          generatedDate: new Date().toISOString(),
+          generatedDate: timestamp.toISOString(),
           generatedByAI: true
         },
         objectives: userDevelopmentGoals.length > 0 ? 
           userDevelopmentGoals.map(goal => goal.title).slice(0, 5) :
           ["Improve communication skills", "Develop leadership abilities", "Enhance technical expertise"],
-        createdAt: new Date(),
-        updatedAt: new Date()
+        createdAt: timestamp,
+        updatedAt: timestamp
       };
 
-      let newPath;
-      if (existingPath.length > 0) {
-        // Update existing learning path
-        console.log(`[Learning Path Generation] Updating existing AI-generated path (ID: ${existingPath[0].id}) with ${learningSequence.length} components`);
-        newPath = await db.update(learningPaths)
-          .set(learningPathData)
-          .where(eq(learningPaths.id, existingPath[0].id))
-          .returning();
-      } else {
-        // Create new learning path
-        console.log(`[Learning Path Generation] Creating new AI-generated path with ${learningSequence.length} components`);
-        newPath = await db.insert(learningPaths)
-          .values(learningPathData)
-          .returning();
-      }
+      // Always create new learning path (never update existing)
+      console.log(`[Learning Path Generation] Creating new AI-generated path with ${learningSequence.length} components`);
+      const newPath = await db.insert(learningPaths)
+        .values(learningPathData)
+        .returning();
 
-      // Assign the learning path to the user so it appears in their learning paths
+      // Assign the new learning path to the user so it appears in their learning paths
       if (newPath && newPath[0]) {
         const pathId = newPath[0].id;
         try {
-          // Check if assignment already exists
-          const existingAssignment = await db.select()
-            .from(learningPathAssignments)
-            .where(and(
-              eq(learningPathAssignments.userId, finalUserId),
-              eq(learningPathAssignments.pathId, pathId)
-            ))
-            .limit(1);
-
-          if (existingAssignment.length === 0) {
-            await db.insert(learningPathAssignments).values({
-              userId: finalUserId,
-              pathId: pathId,
-              assignedBy: finalUserId, // Self-assigned via AI
-              assignedAt: new Date(),
-              status: "active"
-            });
-            console.log(`[Learning Path Generation] Assigned AI-generated path ${pathId} to user ${finalUserId}`);
-          }
+          await db.insert(learningPathAssignments).values({
+            userId: finalUserId,
+            pathId: pathId,
+            assignedBy: finalUserId, // Self-assigned via AI
+            assignedAt: timestamp,
+            status: "active"
+          });
+          console.log(`[Learning Path Generation] Assigned new AI-generated path ${pathId} to user ${finalUserId}`);
         } catch (error) {
           console.log(`[Learning Path Generation] Error assigning learning path (assignments table may not exist):`, error);
         }

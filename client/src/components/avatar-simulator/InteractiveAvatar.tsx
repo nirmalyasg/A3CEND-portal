@@ -2470,8 +2470,7 @@ export default function InteractiveAvatar({
                     ) : (
                       /* Fallback for other states */
                       <div className="flex items-center justify-center gap-2">
-                        <p>Initializing...</p>
-                        <LoadingSpinner size="sm" />
+                         <LoadingSpinner size="sm" />
                       </div>
                     )}
                 </div>

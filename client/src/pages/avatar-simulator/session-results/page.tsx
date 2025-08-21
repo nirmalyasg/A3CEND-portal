@@ -6,12 +6,12 @@ import { Badge } from "@/components/ui/badge";
 import { ArrowLeft } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import DashboardLayout from "@/components/layout/dashboard-layout";
-
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 export default function SessionResultsPage() {
   return (
-    <DashboardLayout>
+    <ModernDashboardLayout>
       <SessionAnalysisResults />
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }
 
