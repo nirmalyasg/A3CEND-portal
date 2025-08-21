@@ -24,13 +24,13 @@ import {
 } from "../../../lib/avatarRoleplayAgentConfigs/roleplay";
 import { chatPlatformName } from "../../../lib/avatarRoleplayAgentConfigs/roleplay";
 // import { getNextResponseFromSupervisor } from "./supervisorAgent";
-
+// import {avatarData} from "../avatar-simulator/practice/avatar-select/page"
 import useAudioDownload from "@/hooks/useAudioDownload";
 import { useHandleSessionHistory } from "@/hooks/useHandleSessionHistory";
 import { SCENARIOS } from "./roleplay-scenarios-page";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { useAuth } from "@/hooks/use-auth";
-
+// console.log('avatarData',avatarData)
 function AvatarRoleplayPracticePage() {
   return (
     <TranscriptProvider>
