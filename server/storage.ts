@@ -8818,6 +8818,7 @@ Format your response as a structured JSON with the following fields:
       if (componentsByType["practice_scenario"]?.length > 0) {
         try {
           const scenarioIds = componentsByType["practice_scenario"];
+          console.log("Fetching practice scenarios for IDs:", scenarioIds);
           const placeholders = scenarioIds.map((_, index) => `$${index + 1}`).join(',');
           const query = `
             SELECT 
@@ -8831,12 +8832,17 @@ Format your response as a structured JSON with the following fields:
             WHERE scenarios.id IN (${placeholders})
             ORDER BY scenarios.name
           `;
+          console.log("Practice scenarios query:", query);
+          console.log("Query parameters:", scenarioIds);
           const result = await pool.query(query, scenarioIds);
           practiceScenarios = result.rows;
+          console.log("Practice scenarios found:", practiceScenarios.length, practiceScenarios);
         } catch (error) {
           console.log("Error fetching practice scenarios:", error);
           practiceScenarios = [];
         }
+      } else {
+        console.log("No practice_scenario components found in componentsByType:", componentsByType);
       }
 
       console.log("Retrieved learning path components:", {
