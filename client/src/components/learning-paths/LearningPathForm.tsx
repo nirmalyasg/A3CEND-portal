@@ -5,7 +5,10 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MultiSelect } from "@/components/ui/multi-select";
-import { ComponentSequenceBuilder } from "@/components/learning-paths/ComponentSequenceBuilder";
+import { EnhancedComponentSequenceBuilder } from "@/components/learning-paths/EnhancedComponentSequenceBuilder";
+import { PhasesManager } from "@/components/learning-paths/PhasesManager";
+import { TimelineManager } from "@/components/learning-paths/TimelineManager";
+import { MilestonesManager } from "@/components/learning-paths/MilestonesManager";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
@@ -85,10 +88,13 @@ export function LearningPathForm({ form, onSubmit, isPending, isEditing = false 
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
         <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="basic">Basic Information</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-6">
+            <TabsTrigger value="basic">Basic Info</TabsTrigger>
+            <TabsTrigger value="phases">Phases</TabsTrigger>
+            <TabsTrigger value="timeline">Timeline</TabsTrigger>
+            <TabsTrigger value="components">Components</TabsTrigger>
+            <TabsTrigger value="milestones">Milestones</TabsTrigger>
             <TabsTrigger value="skills">Skills</TabsTrigger>
-            <TabsTrigger value="components">Learning Path Components</TabsTrigger>
           </TabsList>
 
           <TabsContent value="basic">
@@ -255,27 +261,80 @@ export function LearningPathForm({ form, onSubmit, isPending, isEditing = false 
             </Card>
           </TabsContent>
 
+          <TabsContent value="phases">
+            <Card>
+              <CardHeader>
+                <CardTitle>Learning Plan Phases</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <PhasesManager
+                  phases={form.watch("phases") || []}
+                  onPhasesChange={(phases) => form.setValue("phases", phases)}
+                  disabled={isPending}
+                />
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="timeline">
+            <Card>
+              <CardHeader>
+                <CardTitle>Timeline & Scheduling</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <TimelineManager
+                  timeline={form.watch("timeline")}
+                  onTimelineChange={(timeline) => form.setValue("timeline", timeline)}
+                  estimatedDuration={
+                    (form.watch("phases") || []).reduce((sum: number, phase: any) => sum + phase.estimatedDuration, 0)
+                  }
+                  disabled={isPending}
+                />
+              </CardContent>
+            </Card>
+          </TabsContent>
+
           <TabsContent value="components">
             <Card>
               <CardHeader>
-                <CardTitle>Learning Path Components</CardTitle>
+                <CardTitle>Learning Components</CardTitle>
               </CardHeader>
               <CardContent>
-                <ComponentSequenceBuilder
-                  courses={courses || []}
-                  webinars={webinars || []}
-                  assessments={assessments || []}
-                  coachCohorts={coachCohorts || []}
+                <EnhancedComponentSequenceBuilder
+                  components={form.watch("components") || { sequence: [] }}
+                  onComponentsChange={(components) => form.setValue("components", components)}
+                  availableComponents={{
+                    courses,
+                    webinars,
+                    assessments,
+                    coachCohorts
+                  }}
+                  phases={(form.watch("phases") || []).map((phase: any) => ({
+                    id: phase.id,
+                    title: phase.title
+                  }))}
+                  disabled={isPending}
                 />
-                <div className="flex justify-between mt-6">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => handleTabChange("skills")}
-                  >
-                    Back
-                  </Button>
-                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="milestones">
+            <Card>
+              <CardHeader>
+                <CardTitle>Achievement Milestones</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <MilestonesManager
+                  milestones={form.watch("milestones") || []}
+                  onMilestonesChange={(milestones) => form.setValue("milestones", milestones)}
+                  components={(form.watch("components")?.sequence || []).map((comp: any) => ({
+                    type: comp.type,
+                    componentId: comp.componentId,
+                    componentTitle: comp.componentTitle,
+                  }))}
+                  disabled={isPending}
+                />
               </CardContent>
             </Card>
           </TabsContent>

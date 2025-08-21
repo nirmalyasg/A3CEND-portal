@@ -341,12 +341,73 @@ export const learningPaths = pgTable("learning_paths", {
       componentTitle: string;
       requiredForCompletion: boolean;
       estimatedDuration: number;
+      // Enhanced component properties for plan-like behavior
+      phase?: string;
+      prerequisites?: number[]; // Component IDs that must be completed first
+      scheduledStartDate?: string; // ISO date string
+      scheduledEndDate?: string; // ISO date string
+      order: number; // Explicit ordering within phase
     }[];
   }>(),
+  // Enhanced plan-specific structure
+  phases: jsonb("phases").$type<{
+    id: string;
+    title: string;
+    description: string;
+    order: number;
+    estimatedDuration: number; // in days
+    color?: string; // hex color for visualization
+    goals: string[];
+  }[]>().default([]),
+  milestones: jsonb("milestones").$type<{
+    id: string;
+    title: string;
+    description: string;
+    targetDate?: string; // ISO date string
+    componentIds: number[]; // Components that trigger this milestone
+    celebrationMessage?: string;
+    rewards?: string[];
+  }[]>().default([]),
+  timeline: jsonb("timeline").$type<{
+    startDate?: string; // ISO date string
+    endDate?: string; // ISO date string
+    estimatedWeeks?: number;
+    flexibleSchedule: boolean;
+    paceSettings: {
+      type: "self_paced" | "instructor_led" | "hybrid";
+      hoursPerWeek?: number;
+      deadlinesEnforced: boolean;
+    };
+  }>(),
+  prerequisites: jsonb("prerequisites").$type<{
+    learningPaths?: number[]; // Other learning paths that should be completed first
+    skills?: number[]; // Skills that should be possessed
+    assessmentScores?: { assessmentId: number; minimumScore: number }[];
+    customRequirements?: string[];
+  }>().default({
+    learningPaths: [],
+    skills: [],
+    assessmentScores: [],
+    customRequirements: []
+  }),
+  adaptiveSettings: jsonb("adaptive_settings").$type<{
+    enabled: boolean;
+    branchingRules?: {
+      condition: string; // e.g., "assessment_score < 80"
+      action: "repeat" | "additional_content" | "skip" | "alternate_path";
+      targetComponentIds: number[];
+    }[];
+    personalizationLevel: "none" | "basic" | "advanced";
+  }>().default({ enabled: false, personalizationLevel: "none" }),
   completionCriteria: jsonb("completion_criteria").$type<{
     minimumScore: number;
     mandatoryComponents: number[];
     timeLimit?: number;
+    phaseCompletionRequired: boolean;
+    milestoneRequirements?: {
+      milestoneId: string;
+      required: boolean;
+    }[];
   }>(),
   estimatedDuration: integer("estimated_duration"),
   status: text("status").notNull().default("draft"),
@@ -3515,11 +3576,94 @@ export const insertLearningPathSchema = createInsertSchema(
           componentTitle: z.string(),
           requiredForCompletion: z.boolean(),
           estimatedDuration: z.number(),
+          // Enhanced component validation
+          phase: z.string().optional(),
+          prerequisites: z.array(z.number()).optional(),
+          scheduledStartDate: z.string().optional(),
+          scheduledEndDate: z.string().optional(),
+          order: z.number(),
         }),
       ),
     })
     .optional()
     .nullable(),
+  // Enhanced plan-specific validation
+  phases: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string().min(1, "Phase title is required"),
+      description: z.string(),
+      order: z.number(),
+      estimatedDuration: z.number().min(1, "Phase duration must be at least 1 day"),
+      color: z.string().optional(),
+      goals: z.array(z.string()),
+    })
+  ).optional().default([]),
+  milestones: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string().min(1, "Milestone title is required"),
+      description: z.string(),
+      targetDate: z.string().optional(),
+      componentIds: z.array(z.number()),
+      celebrationMessage: z.string().optional(),
+      rewards: z.array(z.string()).optional(),
+    })
+  ).optional().default([]),
+  timeline: z
+    .object({
+      startDate: z.string().optional(),
+      endDate: z.string().optional(),
+      estimatedWeeks: z.number().optional(),
+      flexibleSchedule: z.boolean(),
+      paceSettings: z.object({
+        type: z.enum(["self_paced", "instructor_led", "hybrid"]),
+        hoursPerWeek: z.number().optional(),
+        deadlinesEnforced: z.boolean(),
+      }),
+    })
+    .optional(),
+  prerequisites: z
+    .object({
+      learningPaths: z.array(z.number()).optional().default([]),
+      skills: z.array(z.number()).optional().default([]),
+      assessmentScores: z.array(
+        z.object({
+          assessmentId: z.number(),
+          minimumScore: z.number(),
+        })
+      ).optional().default([]),
+      customRequirements: z.array(z.string()).optional().default([]),
+    })
+    .optional(),
+  adaptiveSettings: z
+    .object({
+      enabled: z.boolean(),
+      branchingRules: z.array(
+        z.object({
+          condition: z.string(),
+          action: z.enum(["repeat", "additional_content", "skip", "alternate_path"]),
+          targetComponentIds: z.array(z.number()),
+        })
+      ).optional(),
+      personalizationLevel: z.enum(["none", "basic", "advanced"]),
+    })
+    .optional()
+    .default({ enabled: false, personalizationLevel: "none" }),
+  completionCriteria: z
+    .object({
+      minimumScore: z.number(),
+      mandatoryComponents: z.array(z.number()),
+      timeLimit: z.number().optional(),
+      phaseCompletionRequired: z.boolean().optional().default(false),
+      milestoneRequirements: z.array(
+        z.object({
+          milestoneId: z.string(),
+          required: z.boolean(),
+        })
+      ).optional(),
+    })
+    .optional(),
   status: z.enum(["draft", "published", "archived"]).default("draft"),
 });
 
