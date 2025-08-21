@@ -4415,8 +4415,7 @@ GROUP BY u.id
           assignedToUser: true,
           assignedByUser: true,
           respondents: true,
-          // Temporarily remove report relation due to schema join issue
-          // report: true,
+          report: true,
         },
       });
 
