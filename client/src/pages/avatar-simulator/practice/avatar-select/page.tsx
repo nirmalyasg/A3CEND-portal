@@ -63,13 +63,7 @@ export default function AvatarSelectPage() {
       );
     }
   };
-  if (isLoading) {
-    return (
-      <div className="flex justify-center items-center">
-        <Spinner />
-      </div>
-    );
-  }
+  
   console.log('avatars',avatars);
 
   return (
@@ -131,7 +125,7 @@ export default function AvatarSelectPage() {
                   tabIndex={0}
                 >
                   <div className="aspect-[3/4] relative bg-gradient-to-br from-gray-50 to-gray-100">
-                    <img src={avatar.image_url} alt={avatar.name} className="w-full h-full object-cover" />
+                    <img src={avatar.imageUrl} alt={avatar.name} className="w-full h-full object-cover" />
                     {selectedAvatar === avatar.id && (
                       <div className="absolute top-4 right-4 w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
                         <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">

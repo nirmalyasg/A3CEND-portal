@@ -596,13 +596,29 @@ router.get("/check-assessment-document/:assessmentId?", async (req, res) => {
       req.user.id,
     );
     
+    // DEBUG: Log which filtering step was taken
+    console.log("=== DEBUGGING DOCUMENT MATCHING ===");
+    console.log(`Total assessment documents: ${allUserDocuments.filter(doc => doc.documentType === "assessment").length}`);
+    console.log(`Documents after filtering: ${assessmentDocuments.length}`);
+    
     // Debug: Log all user assessment documents to see what exists
     console.log("Debug - All user assessment documents:", allUserDocuments.filter(doc => doc.documentType === "assessment").map(doc => ({
       id: doc.id,
       title: doc.title,
+      assessmentAssignmentId: doc.assessmentAssignmentId,
       metadata: doc.metadata,
-      url: doc.url
+      createdAt: doc.createdAt
     })));
+    
+    // Debug: Log filtered documents
+    console.log("Debug - Filtered assessment documents:", assessmentDocuments.map(doc => ({
+      id: doc.id,
+      title: doc.title,
+      assessmentAssignmentId: doc.assessmentAssignmentId,
+      metadata: doc.metadata,
+      createdAt: doc.createdAt
+    })));
+    console.log("=== END DEBUGGING ===");
 
     if (assessmentDocuments.length === 0) {
       return res.json({
