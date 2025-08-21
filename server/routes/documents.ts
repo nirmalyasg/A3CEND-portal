@@ -536,8 +536,13 @@ router.get("/check-assessment-document/:assessmentId?", async (req, res) => {
     const assessmentId = req.params.assessmentId
       ? parseInt(req.params.assessmentId)
       : undefined;
+    // Also check for assignment ID in query params (for context-aware document lookup)
+    const assignmentId = req.query.assignmentId 
+      ? parseInt(req.query.assignmentId.toString())
+      : undefined;
+      
     console.log(
-      `Checking assessment document status for user: ${req.user.id}, assessmentId: ${assessmentId || "not specified"}`,
+      `Checking assessment document status for user: ${req.user.id}, assessmentId: ${assessmentId || "not specified"}, assignmentId: ${assignmentId || "not specified"}`,
     );
 
     // Get user's documents of type 'assessment'
@@ -546,50 +551,43 @@ router.get("/check-assessment-document/:assessmentId?", async (req, res) => {
       (doc) => doc.documentType === "assessment",
     );
 
-    // If assessmentId is provided, filter documents by title or metadata that may contain assessment info
-    if (assessmentId) {
-      // Get assessment details to match with document title
+    // PRIORITY 1: If assignmentId is provided, find documents uploaded for that specific assignment
+    if (assignmentId) {
+      const assignmentSpecificDocs = assessmentDocuments.filter((doc) => 
+        doc.assessmentAssignmentId === assignmentId
+      );
+      
+      if (assignmentSpecificDocs.length > 0) {
+        console.log(`Found ${assignmentSpecificDocs.length} documents uploaded for assignment ${assignmentId}`);
+        assessmentDocuments = assignmentSpecificDocs;
+      } else {
+        console.log(`No documents found for assignment ${assignmentId}, checking by assessment ID`);
+      }
+    }
+
+    // PRIORITY 2: If assessmentId is provided and we haven't found assignment-specific docs, 
+    // try to find the assignment and match by assignment ID
+    if (assessmentId && assessmentDocuments.length === allUserDocuments.filter(doc => doc.documentType === "assessment").length) {
+      // Find assignments for this assessment and this user
       try {
-        const assessment = await storage.getAssessment(assessmentId);
-        if (assessment) {
-          console.log(`Found assessment: ${assessment.title}`);
-
-          // Look for documents that match this assessment by checking title or metadata
-          assessmentDocuments = assessmentDocuments.filter((doc) => {
-            // More flexible title matching - check both directions and handle common variations
-            const docTitle = doc.title?.toLowerCase() || '';
-            const assessmentTitle = assessment.title?.toLowerCase() || '';
-            
-            const titleMatch = 
-              // Exact substring match (either direction)
-              docTitle.includes(assessmentTitle) ||
-              assessmentTitle.includes(docTitle) ||
-              // Handle "16Personalities" variations
-              (assessmentTitle.includes('16personalities') && docTitle.includes('16personalities')) ||
-              (assessmentTitle.includes('personality') && docTitle.includes('personality')) ||
-              // Handle common assessment terms
-              (assessmentTitle.includes('working genius') && docTitle.includes('working genius')) ||
-              (assessmentTitle.includes('assessment') && docTitle.includes('assessment'));
-
-            // Check if document metadata contains assessment ID
-            const metadataMatch =
-              doc.metadata &&
-              (doc.metadata.assessmentId === assessmentId ||
-                doc.metadata.assessmentTitle === assessment.title);
-
-            return titleMatch || metadataMatch;
-          });
-
-          console.log(
-            `Found ${assessmentDocuments.length} documents matching assessment ID ${assessmentId}`,
+        const assignments = await storage.getAssessmentAssignmentByAssessmentIdAndUserId(assessmentId, req.user.id);
+        
+        if (assignments && assignments.length > 0) {
+          // Look for documents uploaded for any of these assignments
+          const assignmentIds = assignments.map(a => a.id);
+          console.log(`Found ${assignments.length} assignments for assessment ${assessmentId}: ${assignmentIds}`);
+          
+          const assignmentBasedDocs = assessmentDocuments.filter((doc) =>
+            assignmentIds.includes(doc.assessmentAssignmentId || -1)
           );
+          
+          if (assignmentBasedDocs.length > 0) {
+            console.log(`Found ${assignmentBasedDocs.length} documents for assignments of assessment ${assessmentId}`);
+            assessmentDocuments = assignmentBasedDocs;
+          }
         }
       } catch (err) {
-        console.error(
-          `Error getting assessment details for ID ${assessmentId}:`,
-          err,
-        );
-        // Continue with all assessment documents if we can't get specific assessment details
+        console.error(`Error finding assignments for assessment ${assessmentId}:`, err);
       }
     }
 

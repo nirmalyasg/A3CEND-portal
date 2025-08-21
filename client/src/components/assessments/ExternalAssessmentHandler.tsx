@@ -50,11 +50,14 @@ export default function ExternalAssessmentHandler({
   const [isDocumentPartCompleted, setIsDocumentPartCompleted] = useState(false);
   const navigate = useNavigate();
   
-  // Fetch document data for external assessments with specific assessment ID
+  // Fetch document data for external assessments with specific assessment ID and assignment context
   const { data: documentResponse, isLoading: isLoadingDocument, refetch: refetchDocuments } = useQuery<AssessmentDocumentResponse>({
-    queryKey: ['/api/documents/check-assessment-document', assessmentId],
+    queryKey: ['/api/documents/check-assessment-document', assessmentId, assignmentId],
     queryFn: async () => {
-      const response = await fetch(`/api/documents/check-assessment-document/${assessmentId}`);
+      const url = assignmentId 
+        ? `/api/documents/check-assessment-document/${assessmentId}?assignmentId=${assignmentId}`
+        : `/api/documents/check-assessment-document/${assessmentId}`;
+      const response = await fetch(url);
       if (!response.ok) {
         throw new Error('Failed to fetch document status');
       }
