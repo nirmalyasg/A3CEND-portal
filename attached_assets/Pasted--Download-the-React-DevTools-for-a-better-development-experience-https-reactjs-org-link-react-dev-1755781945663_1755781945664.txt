@@ -1,0 +1,789 @@
+ Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+ avatarData Array(3)
+ Fetching /api/user
+ Successfully fetched JSON from /api/user
+ Report response: undefined
+ Report response: undefined
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ Fetching /api/assessments-360/assignments/131
+ Fetching /api/assessments-360/assignments/131/self-assessment
+ Successfully fetched JSON from /api/assessments-360/assignments/131
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ Fetching /api/assessments-360/assignments/131/assessment
+ Successfully fetched JSON from /api/assessments-360/assignments/131/self-assessment
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ Successfully fetched JSON from /api/assessments-360/assignments/131/assessment
+ Fetching /api/assessments-360/assignments/131/assessment
+ Fetching /api/assessments-360/assignments/131/self-assessment
+ Setting up initial questions form
+ Processing existing response data: Object
+ Found submitted assessment with timestamp: 2025-08-18T15:26:01.364Z
+ Found answers in responseData.answers: 8
+ Have questions, preparing to fill form with existing data
+ Found existing answer for question ID 1: Object
+ Found existing answer for question ID 2: Object
+ Found existing answer for question ID 3: Object
+ Found existing answer for question ID 4: Object
+ Found existing answer for question ID 5: Object
+ Found existing answer for question ID 6: Object
+ Found existing answer for question ID 7: Object
+ Found existing answer for question ID 8: Object
+ Updating form with 8 formatted responses
+ Setting up initial questions form
+ Processing existing response data: Object
+ Found submitted assessment with timestamp: 2025-08-18T15:26:01.364Z
+ Found answers in responseData.answers: 8
+ Have questions, preparing to fill form with existing data
+ Found existing answer for question ID 1: Object
+ Found existing answer for question ID 2: Object
+ Found existing answer for question ID 3: Object
+ Found existing answer for question ID 4: Object
+ Found existing answer for question ID 5: Object
+ Found existing answer for question ID 6: Object
+ Found existing answer for question ID 7: Object
+ Found existing answer for question ID 8: Object
+ Updating form with 8 formatted responses
+ Successfully fetched JSON from /api/assessments-360/assignments/131/assessment
+ Successfully fetched JSON from /api/assessments-360/assignments/131/self-assessment
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ Fetching /api/assessment-reports/realtime/131
+ Successfully fetched JSON from /api/assessment-reports/realtime/131
+ Report response: Object
+ Assessment completion status: Object
+ Object
+ Report response: Object
+ Assessment completion status: Object
+ Object
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ [Report Debug] Full report data keys: Array(5)
+ [Report Debug] Report summary: Object
+ [Report Debug] Report categoryScores: Array(1)
+ [Report Debug] Report questionDetails count: 8
+ [Report Debug] Original question count: 8
+ [Report Debug] Consolidated question count: 8
+ [Report Debug] Current question data: Object
+ [Report Debug] First question details: Object
+ [Report Debug] Getting question text. Current question: Object
+ [Report Debug] Using question property: A peer challenges your idea in a team meeting. You:
+ [Report Debug] Processing question data for chart. Current question: Object
+ [Report Debug] Using averageRating as fallback for all categories: 0
+ [Report Debug] Final ratings calculation: Object
+ Object
+ [Report Debug] Full report data keys: Array(5)
+ [Report Debug] Report summary: Object
+ [Report Debug] Report categoryScores: Array(1)
+ [Report Debug] Report questionDetails count: 8
+ [Report Debug] Original question count: 8
+ [Report Debug] Consolidated question count: 8
+ [Report Debug] Current question data: Object
+ [Report Debug] First question details: Object
+ [Report Debug] Getting question text. Current question: Object
+ [Report Debug] Using question property: A peer challenges your idea in a team meeting. You:
+ [Report Debug] Processing question data for chart. Current question: Object
+ [Report Debug] Using averageRating as fallback for all categories: 0
+ [Report Debug] Final ratings calculation: Object
+ Object
+ [Report] Found assignment ID from URL: 131
+ [Report] Fetching question text for assessmentID: 11, questionID: 1
+ [Report] Found assignment ID from URL: 131
+ [Report] Fetching question text for assessmentID: 11, questionID: 1
+ [Report Debug] Full report data keys: Array(5)
+ [Report Debug] Report summary: Object
+ [Report Debug] Report categoryScores: Array(1)
+ [Report Debug] Report questionDetails count: 8
+ [Report Debug] Original question count: 8
+ [Report Debug] Consolidated question count: 8
+ [Report Debug] Current question data: Object
+ [Report Debug] First question details: Object
+ [Report Debug] Getting question text. Current question: Object
+ [Report Debug] Using question property: A peer challenges your idea in a team meeting. You:
+ [Report Debug] Processing question data for chart. Current question: Object
+ [Report Debug] Using averageRating as fallback for all categories: 0
+ [Report Debug] Final ratings calculation: Object
+ Object
+ [Report Debug] Full report data keys: Array(5)
+ [Report Debug] Report summary: Object
+ [Report Debug] Report categoryScores: Array(1)
+ [Report Debug] Report questionDetails count: 8
+ [Report Debug] Original question count: 8
+ [Report Debug] Consolidated question count: 8
+ [Report Debug] Current question data: Object
+ [Report Debug] First question details: Object
+ [Report Debug] Getting question text. Current question: Object
+ [Report Debug] Using question property: A peer challenges your idea in a team meeting. You:
+ [Report Debug] Processing question data for chart. Current question: Object
+ [Report Debug] Using averageRating as fallback for all categories: 0
+ [Report Debug] Final ratings calculation: Object
+ Object
+ [Report] API response: Object
+ [Report] Successfully fetched question text: I take ownership of my responsibilities and follow through on commitments.
+ [Report Debug] Full report data keys: Array(5)
+ [Report Debug] Report summary: Object
+ [Report Debug] Report categoryScores: Array(1)
+ [Report Debug] Report questionDetails count: 8
+ [Report Debug] Original question count: 8
+ [Report Debug] Consolidated question count: 8
+ [Report Debug] Current question data: Object
+ [Report Debug] First question details: Object
+ [Report Debug] Getting question text. Current question: Object
+ [Report Debug] Using fetched question text: I take ownership of my responsibilities and follow through on commitments.
+ [Report Debug] Processing question data for chart. Current question: Object
+ [Report Debug] Using averageRating as fallback for all categories: 0
+ [Report Debug] Final ratings calculation: Object
+ Object
+ [Report Debug] Full report data keys: Array(5)
+ [Report Debug] Report summary: Object
+ [Report Debug] Report categoryScores: Array(1)
+ [Report Debug] Report questionDetails count: 8
+ [Report Debug] Original question count: 8
+ [Report Debug] Consolidated question count: 8
+ [Report Debug] Current question data: Object
+ [Report Debug] First question details: Object
+ [Report Debug] Getting question text. Current question: Object
+ [Report Debug] Using fetched question text: I take ownership of my responsibilities and follow through on commitments.
+ [Report Debug] Processing question data for chart. Current question: Object
+ [Report Debug] Using averageRating as fallback for all categories: 0
+ [Report Debug] Final ratings calculation: Object
+ Object
+ [Report] API response: Object
+ [Report] Successfully fetched question text: I take ownership of my responsibilities and follow through on commitments.
+ currentSection Object Object
+ currentSection Object Object
+ Fetching /api/assessments-360/user/assignments
+ Fetching /api/assessment-assignments
+ Fetching /api/learning-paths/components/21
+ Object
+ Object
+ Object
+ Object
+ currentSection Object Object
+ currentSection Object Object
+ Non-JSON response from /api/assessment-assignments (text/html; charset=utf-8): <!DOCTYPE html>
+<html lang="en">
+  <head>
+    <style data-vite-theme="" data-inject-first="">:root {
+      --background: 0 0% 100%;
+--foreground: 20 14.3% 4.1%;
+--muted: 60 4.8% 95.9%;
+--muted-foregro...
+(anonymous) @ /src/lib/queryClient.ts:63
+ Error in query function for /api/assessment-assignments: 
+(anonymous) @ /src/lib/queryClient.ts:69
+ Successfully fetched JSON from /api/assessments-360/user/assignments
+ Successfully fetched JSON from /api/learning-paths/components/21
+ Navigating to external assessment: 59
+ Report response: undefined
+ Report response: undefined
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ Fetching /api/assessments-360/assignments/59
+ Fetching /api/assessments-360/assignments/59/self-assessment
+ Successfully fetched JSON from /api/assessments-360/assignments/59
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ [ExternalAssessmentHandler] Fetching metadata for assignment 59
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ Successfully fetched JSON from /api/assessments-360/assignments/59/self-assessment
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ [ExternalAssessmentHandler] Successfully fetched metadata for 59: Object
+ Loading metadata for assessment 15, assignment 59: Object
+ 59
+ 59
+ currentSection undefined Object
+ currentSection undefined Object
+ Object
+ Object
+ Fetching /api/documents
+ Object
+ Object
+ currentSection undefined Object
+ currentSection undefined Object
+ Successfully fetched JSON from /api/documents
+ 59
+ Current analysis results state: Object
+ 59
+ Current analysis results state: Object
+ currentSection undefined Object
+ currentSection undefined Object
+ Object
+ Object
+ currentSection Object Object
+ currentSection Object Object
+ Object
+ currentSection Object Object
+ currentSection Object Object
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ [ExternalAssessmentHandler] Fetching metadata for assignment 59
+ Loading metadata for assessment 15, assignment 59: Object
+ Fetching /api/assessments-360/assignments/59
+ Fetching /api/assessments-360/assignments/59/self-assessment
+ Loading metadata for assessment 15, assignment 59: Object
+ Successfully fetched JSON from /api/assessments-360/assignments/59
+ [ExternalAssessmentHandler] Successfully fetched metadata for 59: Object
+ Successfully fetched JSON from /api/assessments-360/assignments/59/self-assessment
+ currentSection Object Object
+ currentSection Object Object
+ Fetching /api/assessments-360/user/assignments
+ Fetching /api/assessment-assignments
+ Fetching /api/learning-paths/components/21
+ Object
+ Object
+ Object
+ Object
+ currentSection Object Object
+ currentSection Object Object
+ Non-JSON response from /api/assessment-assignments (text/html; charset=utf-8): <!DOCTYPE html>
+<html lang="en">
+  <head>
+    <style data-vite-theme="" data-inject-first="">:root {
+      --background: 0 0% 100%;
+--foreground: 20 14.3% 4.1%;
+--muted: 60 4.8% 95.9%;
+--muted-foregro...
+(anonymous) @ /src/lib/queryClient.ts:63
+ Error in query function for /api/assessment-assignments: 
+(anonymous) @ /src/lib/queryClient.ts:69
+ Successfully fetched JSON from /api/assessments-360/user/assignments
+ Successfully fetched JSON from /api/learning-paths/components/21
+ Report response: undefined
+ Report response: undefined
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ Fetching /api/assessments-360/assignments/6
+ Fetching /api/assessments-360/assignments/6/self-assessment
+ Successfully fetched JSON from /api/assessments-360/assignments/6
+ Successfully fetched JSON from /api/assessments-360/assignments/6/self-assessment
+ Report response: undefined
+ Report response: undefined
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ Fetching /api/assessments-360/assignments/6/assessment
+ Successfully fetched JSON from /api/assessments-360/assignments/6/assessment
+ Fetching /api/assessments-360/assignments/6/assessment
+ Fetching /api/assessments-360/assignments/6/self-assessment
+ Setting up initial questions form
+ Processing existing response data: Object
+ Found submitted assessment with timestamp: 2025-03-26T06:12:15.880Z
+ Found answers in responseData.answers: 50
+ Have questions, preparing to fill form with existing data
+ Found existing answer for question ID 1: Object
+ Found existing answer for question ID 2: Object
+ Found existing answer for question ID 3: Object
+ Found existing answer for question ID 4: Object
+ Found existing answer for question ID 5: Object
+ Found existing answer for question ID 6: Object
+ Found existing answer for question ID 7: Object
+ Found existing answer for question ID 8: Object
+ Found existing answer for question ID 9: Object
+ Found existing answer for question ID 10: Object
+ Found existing answer for question ID 11: Object
+ Found existing answer for question ID 12: Object
+ Found existing answer for question ID 13: Object
+ Found existing answer for question ID 14: Object
+ Found existing answer for question ID 15: Object
+ Found existing answer for question ID 16: Object
+ Found existing answer for question ID 17: Object
+ Found existing answer for question ID 18: Object
+ Found existing answer for question ID 19: Object
+ Found existing answer for question ID 20: Object
+ Found existing answer for question ID 21: Object
+ Found existing answer for question ID 22: Object
+ Found existing answer for question ID 23: Object
+ Found existing answer for question ID 24: Object
+ Found existing answer for question ID 25: Object
+ Found existing answer for question ID 26: Object
+ Found existing answer for question ID 27: Object
+ Found existing answer for question ID 28: Object
+ Found existing answer for question ID 29: Object
+ Found existing answer for question ID 30: Object
+ Found existing answer for question ID 31: Object
+ Found existing answer for question ID 32: Object
+ Found existing answer for question ID 33: Object
+ Found existing answer for question ID 34: Object
+ Found existing answer for question ID 35: Object
+ Found existing answer for question ID 36: Object
+ Found existing answer for question ID 37: Object
+ Found existing answer for question ID 38: Object
+ Found existing answer for question ID 39: Object
+ Found existing answer for question ID 40: Object
+ Found existing answer for question ID 41: Object
+ Found existing answer for question ID 42: Object
+ Found existing answer for question ID 43: Object
+ Found existing answer for question ID 44: Object
+ Found existing answer for question ID 45: Object
+ Found existing answer for question ID 46: Object
+ Found existing answer for question ID 47: Object
+ Found existing answer for question ID 48: Object
+ Found existing answer for question ID 49: Object
+ Found existing answer for question ID 50: Object
+ Updating form with 50 formatted responses
+ Setting up initial questions form
+ Processing existing response data: Object
+ Found submitted assessment with timestamp: 2025-03-26T06:12:15.880Z
+ Found answers in responseData.answers: 50
+ Have questions, preparing to fill form with existing data
+ Found existing answer for question ID 1: Object
+ Found existing answer for question ID 2: Object
+ Found existing answer for question ID 3: Object
+ Found existing answer for question ID 4: Object
+ Found existing answer for question ID 5: Object
+ Found existing answer for question ID 6: Object
+ Found existing answer for question ID 7: Object
+ Found existing answer for question ID 8: Object
+ Found existing answer for question ID 9: Object
+ Found existing answer for question ID 10: Object
+ Found existing answer for question ID 11: Object
+ Found existing answer for question ID 12: Object
+ Found existing answer for question ID 13: Object
+ Found existing answer for question ID 14: Object
+ Found existing answer for question ID 15: Object
+ Found existing answer for question ID 16: Object
+ Found existing answer for question ID 17: Object
+ Found existing answer for question ID 18: Object
+ Found existing answer for question ID 19: Object
+ Found existing answer for question ID 20: Object
+ Found existing answer for question ID 21: Object
+ Found existing answer for question ID 22: Object
+ Found existing answer for question ID 23: Object
+ Found existing answer for question ID 24: Object
+ Found existing answer for question ID 25: Object
+ Found existing answer for question ID 26: Object
+ Found existing answer for question ID 27: Object
+ Found existing answer for question ID 28: Object
+ Found existing answer for question ID 29: Object
+ Found existing answer for question ID 30: Object
+ Found existing answer for question ID 31: Object
+ Found existing answer for question ID 32: Object
+ Found existing answer for question ID 33: Object
+ Found existing answer for question ID 34: Object
+ Found existing answer for question ID 35: Object
+ Found existing answer for question ID 36: Object
+ Found existing answer for question ID 37: Object
+ Found existing answer for question ID 38: Object
+ Found existing answer for question ID 39: Object
+ Found existing answer for question ID 40: Object
+ Found existing answer for question ID 41: Object
+ Found existing answer for question ID 42: Object
+ Found existing answer for question ID 43: Object
+ Found existing answer for question ID 44: Object
+ Found existing answer for question ID 45: Object
+ Found existing answer for question ID 46: Object
+ Found existing answer for question ID 47: Object
+ Found existing answer for question ID 48: Object
+ Found existing answer for question ID 49: Object
+ Found existing answer for question ID 50: Object
+ Updating form with 50 formatted responses
+ Successfully fetched JSON from /api/assessments-360/assignments/6/assessment
+ Successfully fetched JSON from /api/assessments-360/assignments/6/self-assessment
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ Fetching respondents for assignment ID: 6
+ /api/assessments-360/assignments/6 method GET
+ Respondents data: Array(5)
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ Fetching /api/assessments-360/assignments/6/assessment
+ Fetching /api/assessments-360/assignments/6/self-assessment
+ Setting up initial questions form
+ Processing existing response data: Object
+ Found submitted assessment with timestamp: 2025-03-26T06:12:15.880Z
+ Found answers in responseData.answers: 50
+ Have questions, preparing to fill form with existing data
+ Found existing answer for question ID 1: Object
+ Found existing answer for question ID 2: Object
+ Found existing answer for question ID 3: Object
+ Found existing answer for question ID 4: Object
+ Found existing answer for question ID 5: Object
+ Found existing answer for question ID 6: Object
+ Found existing answer for question ID 7: Object
+ Found existing answer for question ID 8: Object
+ Found existing answer for question ID 9: Object
+ Found existing answer for question ID 10: Object
+ Found existing answer for question ID 11: Object
+ Found existing answer for question ID 12: Object
+ Found existing answer for question ID 13: Object
+ Found existing answer for question ID 14: Object
+ Found existing answer for question ID 15: Object
+ Found existing answer for question ID 16: Object
+ Found existing answer for question ID 17: Object
+ Found existing answer for question ID 18: Object
+ Found existing answer for question ID 19: Object
+ Found existing answer for question ID 20: Object
+ Found existing answer for question ID 21: Object
+ Found existing answer for question ID 22: Object
+ Found existing answer for question ID 23: Object
+ Found existing answer for question ID 24: Object
+ Found existing answer for question ID 25: Object
+ Found existing answer for question ID 26: Object
+ Found existing answer for question ID 27: Object
+ Found existing answer for question ID 28: Object
+ Found existing answer for question ID 29: Object
+ Found existing answer for question ID 30: Object
+ Found existing answer for question ID 31: Object
+ Found existing answer for question ID 32: Object
+ Found existing answer for question ID 33: Object
+ Found existing answer for question ID 34: Object
+ Found existing answer for question ID 35: Object
+ Found existing answer for question ID 36: Object
+ Found existing answer for question ID 37: Object
+ Found existing answer for question ID 38: Object
+ Found existing answer for question ID 39: Object
+ Found existing answer for question ID 40: Object
+ Found existing answer for question ID 41: Object
+ Found existing answer for question ID 42: Object
+ Found existing answer for question ID 43: Object
+ Found existing answer for question ID 44: Object
+ Found existing answer for question ID 45: Object
+ Found existing answer for question ID 46: Object
+ Found existing answer for question ID 47: Object
+ Found existing answer for question ID 48: Object
+ Found existing answer for question ID 49: Object
+ Found existing answer for question ID 50: Object
+ Updating form with 50 formatted responses
+ Setting up initial questions form
+ Processing existing response data: Object
+ Found submitted assessment with timestamp: 2025-03-26T06:12:15.880Z
+ Found answers in responseData.answers: 50
+ Have questions, preparing to fill form with existing data
+ Found existing answer for question ID 1: Object
+ Found existing answer for question ID 2: Object
+ Found existing answer for question ID 3: Object
+ Found existing answer for question ID 4: Object
+ Found existing answer for question ID 5: Object
+ Found existing answer for question ID 6: Object
+ Found existing answer for question ID 7: Object
+ Found existing answer for question ID 8: Object
+ Found existing answer for question ID 9: Object
+ Found existing answer for question ID 10: Object
+ Found existing answer for question ID 11: Object
+ Found existing answer for question ID 12: Object
+ Found existing answer for question ID 13: Object
+ Found existing answer for question ID 14: Object
+ Found existing answer for question ID 15: Object
+ Found existing answer for question ID 16: Object
+ Found existing answer for question ID 17: Object
+ Found existing answer for question ID 18: Object
+ Found existing answer for question ID 19: Object
+ Found existing answer for question ID 20: Object
+ Found existing answer for question ID 21: Object
+ Found existing answer for question ID 22: Object
+ Found existing answer for question ID 23: Object
+ Found existing answer for question ID 24: Object
+ Found existing answer for question ID 25: Object
+ Found existing answer for question ID 26: Object
+ Found existing answer for question ID 27: Object
+ Found existing answer for question ID 28: Object
+ Found existing answer for question ID 29: Object
+ Found existing answer for question ID 30: Object
+ Found existing answer for question ID 31: Object
+ Found existing answer for question ID 32: Object
+ Found existing answer for question ID 33: Object
+ Found existing answer for question ID 34: Object
+ Found existing answer for question ID 35: Object
+ Found existing answer for question ID 36: Object
+ Found existing answer for question ID 37: Object
+ Found existing answer for question ID 38: Object
+ Found existing answer for question ID 39: Object
+ Found existing answer for question ID 40: Object
+ Found existing answer for question ID 41: Object
+ Found existing answer for question ID 42: Object
+ Found existing answer for question ID 43: Object
+ Found existing answer for question ID 44: Object
+ Found existing answer for question ID 45: Object
+ Found existing answer for question ID 46: Object
+ Found existing answer for question ID 47: Object
+ Found existing answer for question ID 48: Object
+ Found existing answer for question ID 49: Object
+ Found existing answer for question ID 50: Object
+ Updating form with 50 formatted responses
+ Successfully fetched JSON from /api/assessments-360/assignments/6/assessment
+ Successfully fetched JSON from /api/assessments-360/assignments/6/self-assessment
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ Fetching respondents for assignment ID: 6
+ /api/assessments-360/assignments/6 method GET
+ Respondents data: Array(5)
+ /api/assessments-360/assignments/6/report?share=true method POST
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ Fetching /api/assessments-360/assignments/6
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ Successfully fetched JSON from /api/assessments-360/assignments/6
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ Fetching /api/assessments-360/assignments/6/assessment
+ Fetching /api/assessments-360/assignments/6/self-assessment
+ Setting up initial questions form
+ Processing existing response data: Object
+ Found submitted assessment with timestamp: 2025-03-26T06:12:15.880Z
+ Found answers in responseData.answers: 50
+ Have questions, preparing to fill form with existing data
+ Found existing answer for question ID 1: Object
+ Found existing answer for question ID 2: Object
+ Found existing answer for question ID 3: Object
+ Found existing answer for question ID 4: Object
+ Found existing answer for question ID 5: Object
+ Found existing answer for question ID 6: Object
+ Found existing answer for question ID 7: Object
+ Found existing answer for question ID 8: Object
+ Found existing answer for question ID 9: Object
+ Found existing answer for question ID 10: Object
+ Found existing answer for question ID 11: Object
+ Found existing answer for question ID 12: Object
+ Found existing answer for question ID 13: Object
+ Found existing answer for question ID 14: Object
+ Found existing answer for question ID 15: Object
+ Found existing answer for question ID 16: Object
+ Found existing answer for question ID 17: Object
+ Found existing answer for question ID 18: Object
+ Found existing answer for question ID 19: Object
+ Found existing answer for question ID 20: Object
+ Found existing answer for question ID 21: Object
+ Found existing answer for question ID 22: Object
+ Found existing answer for question ID 23: Object
+ Found existing answer for question ID 24: Object
+ Found existing answer for question ID 25: Object
+ Found existing answer for question ID 26: Object
+ Found existing answer for question ID 27: Object
+ Found existing answer for question ID 28: Object
+ Found existing answer for question ID 29: Object
+ Found existing answer for question ID 30: Object
+ Found existing answer for question ID 31: Object
+ Found existing answer for question ID 32: Object
+ Found existing answer for question ID 33: Object
+ Found existing answer for question ID 34: Object
+ Found existing answer for question ID 35: Object
+ Found existing answer for question ID 36: Object
+ Found existing answer for question ID 37: Object
+ Found existing answer for question ID 38: Object
+ Found existing answer for question ID 39: Object
+ Found existing answer for question ID 40: Object
+ Found existing answer for question ID 41: Object
+ Found existing answer for question ID 42: Object
+ Found existing answer for question ID 43: Object
+ Found existing answer for question ID 44: Object
+ Found existing answer for question ID 45: Object
+ Found existing answer for question ID 46: Object
+ Found existing answer for question ID 47: Object
+ Found existing answer for question ID 48: Object
+ Found existing answer for question ID 49: Object
+ Found existing answer for question ID 50: Object
+ Updating form with 50 formatted responses
+ Setting up initial questions form
+ Processing existing response data: Object
+ Found submitted assessment with timestamp: 2025-03-26T06:12:15.880Z
+ Found answers in responseData.answers: 50
+ Have questions, preparing to fill form with existing data
+ Found existing answer for question ID 1: Object
+ Found existing answer for question ID 2: Object
+ Found existing answer for question ID 3: Object
+ Found existing answer for question ID 4: Object
+ Found existing answer for question ID 5: Object
+ Found existing answer for question ID 6: Object
+ Found existing answer for question ID 7: Object
+ Found existing answer for question ID 8: Object
+ Found existing answer for question ID 9: Object
+ Found existing answer for question ID 10: Object
+ Found existing answer for question ID 11: Object
+ Found existing answer for question ID 12: Object
+ Found existing answer for question ID 13: Object
+ Found existing answer for question ID 14: Object
+ Found existing answer for question ID 15: Object
+ Found existing answer for question ID 16: Object
+ Found existing answer for question ID 17: Object
+ Found existing answer for question ID 18: Object
+ Found existing answer for question ID 19: Object
+ Found existing answer for question ID 20: Object
+ Found existing answer for question ID 21: Object
+ Found existing answer for question ID 22: Object
+ Found existing answer for question ID 23: Object
+ Found existing answer for question ID 24: Object
+ Found existing answer for question ID 25: Object
+ Found existing answer for question ID 26: Object
+ Found existing answer for question ID 27: Object
+ Found existing answer for question ID 28: Object
+ Found existing answer for question ID 29: Object
+ Found existing answer for question ID 30: Object
+ Found existing answer for question ID 31: Object
+ Found existing answer for question ID 32: Object
+ Found existing answer for question ID 33: Object
+ Found existing answer for question ID 34: Object
+ Found existing answer for question ID 35: Object
+ Found existing answer for question ID 36: Object
+ Found existing answer for question ID 37: Object
+ Found existing answer for question ID 38: Object
+ Found existing answer for question ID 39: Object
+ Found existing answer for question ID 40: Object
+ Found existing answer for question ID 41: Object
+ Found existing answer for question ID 42: Object
+ Found existing answer for question ID 43: Object
+ Found existing answer for question ID 44: Object
+ Found existing answer for question ID 45: Object
+ Found existing answer for question ID 46: Object
+ Found existing answer for question ID 47: Object
+ Found existing answer for question ID 48: Object
+ Found existing answer for question ID 49: Object
+ Found existing answer for question ID 50: Object
+ Updating form with 50 formatted responses
+ Successfully fetched JSON from /api/assessments-360/assignments/6/self-assessment
+ Successfully fetched JSON from /api/assessments-360/assignments/6/assessment
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ Fetching respondents for assignment ID: 6
+ /api/assessments-360/assignments/6 method GET
+ Respondents data: Array(5)
+ Fetching /api/user
+ Successfully fetched JSON from /api/user
+ /api/assessments-360/assignments/6/report?share=true method POST
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ Fetching /api/assessments-360/assignments/6
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ Successfully fetched JSON from /api/assessments-360/assignments/6
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ Report response: undefined
+ Assessment completion status: Object
+ Object
+ navSections for user: learner Array(6)
+ navSections for user: learner Array(6)
+ /api/assessments-360/assignments/6/report?share=true method POST
+ Report response: undefined
+ Assessment completion status: {totalItems: 6, selfAssessmentCompleted: true, hasSelfAssessmentResponse: true, completedRespondents: 1, completedItems: 2, …}
+ {reportResponse: undefined}
+ Report response: undefined
+ Assessment completion status: {totalItems: 6, selfAssessmentCompleted: true, hasSelfAssessmentResponse: true, completedRespondents: 1, completedItems: 2, …}
+ {reportResponse: undefined}
+ navSections for user: learner (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+ navSections for user: learner (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+ Fetching /api/assessments-360/assignments/6
+ Report response: undefined
+ Assessment completion status: {totalItems: 6, selfAssessmentCompleted: true, hasSelfAssessmentResponse: true, completedRespondents: 1, completedItems: 2, …}
+ {reportResponse: undefined}
+ Report response: undefined
+ Assessment completion status: {totalItems: 6, selfAssessmentCompleted: true, hasSelfAssessmentResponse: true, completedRespondents: 1, completedItems: 2, …}
+ {reportResponse: undefined}
+ navSections for user: learner (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+ navSections for user: learner (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+ Successfully fetched JSON from /api/assessments-360/assignments/6

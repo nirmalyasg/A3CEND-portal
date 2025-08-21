@@ -698,7 +698,7 @@ export default function AssessmentAssignmentPage() {
                       {assignment.respondents.length} responded (
                       {completionPercentage}%)
                     </div>
-                    {completedRespondents.length > 0 && (
+                    {(completedRespondents.length > 0 || selfAssessmentCompleted) && (
                       <Button
                         variant="outline"
                         onClick={handleGenerateReport}
