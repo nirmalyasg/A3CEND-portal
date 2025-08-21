@@ -45,18 +45,18 @@ export function MultiSelect({
 
   // Filter out options that are already selected
   const availableOptions = options.filter(
-    (option) => !selected.some((item) => item.value === option.value)
+    (option) => !(selected || []).some((item) => item.value === option.value)
   )
 
   const handleUnselect = (option: Option) => {
-    onChange(selected.filter((item) => item.value !== option.value))
+    onChange((selected || []).filter((item) => item.value !== option.value))
   }
   
   const handleSelect = (option: Option) => {
     // Check if the option is already selected
-    if (!selected.some((item) => item.value === option.value)) {
+    if (!(selected || []).some((item) => item.value === option.value)) {
       // Add the option if it's not already selected
-      onChange([...selected, option]);
+      onChange([...(selected || []), option]);
     }
   }
   
@@ -77,15 +77,15 @@ export function MultiSelect({
           aria-expanded={open}
           className={cn(
             "w-full justify-between hover:bg-background/50",
-            selected.length > 0 ? "h-full" : "h-10",
+            (selected || []).length > 0 ? "h-full" : "h-10",
             className
           )}
           onClick={() => setOpen(!open)}
           type="button" // Explicitly set button type to avoid form submission
         >
           <div className="flex flex-wrap gap-1">
-            {selected.length > 0 ? (
-              selected.map((option) => (
+            {(selected || []).length > 0 ? (
+              (selected || []).map((option) => (
                 <Badge
                   key={option.value}
                   variant="secondary"
