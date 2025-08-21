@@ -749,6 +749,63 @@ router.patch("/progress/:progressId", async (req, res) => {
   }
 });
 
+// Customize a learning path (learners can modify their assigned paths)
+router.post("/:id/customize", async (req, res) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
+
+    const pathId = parseInt(req.params.id);
+    const { components, customNotes } = req.body;
+
+    console.log(`Customizing learning path ${pathId} for user ${req.user.id}`);
+
+    // First verify the user has access to this learning path
+    const assignedPaths = await storage.getAssignedLearningPaths(req.user.id);
+    const userPath = assignedPaths.find((path: any) => path.id === pathId);
+
+    if (!userPath) {
+      return res.status(403).json({ 
+        message: "You don't have permission to customize this learning path" 
+      });
+    }
+
+    // Create a customized version of the path
+    const customizedPathData = {
+      ...userPath.pathData,
+      sequence: components.map((comp: any, index: number) => ({
+        ...comp,
+        order: index,
+        customized: true
+      })),
+      customizedAt: new Date().toISOString(),
+      customNotes: customNotes || null
+    };
+
+    // For now, we'll update the existing path data
+    // In a full implementation, you might want to create a separate customizations table
+    const updatedPath = await storage.updateLearningPath(pathId, {
+      pathData: customizedPathData,
+      status: "customized"
+    });
+
+    console.log(`Learning path ${pathId} customized successfully`);
+
+    return res.json({
+      success: true,
+      data: updatedPath,
+      message: "Learning path customized successfully"
+    });
+  } catch (error) {
+    console.error("Error customizing learning path:", error);
+    return res.status(500).json({
+      message: "Failed to customize learning path",
+      error: error instanceof Error ? error.message : "Unknown error",
+    });
+  }
+});
+
 // Delete a learning path by ID
 router.delete("/:id", async (req, res) => {
   try {

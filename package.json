@@ -20,6 +20,7 @@
     "@aws-sdk/lib-storage": "^3.485.0",
     "@aws-sdk/s3-request-presigner": "^3.744.0",
     "@azure/identity": "^4.8.0",
+    "@hello-pangea/dnd": "^18.0.1",
     "@heygen/streaming-avatar": "^2.0.16",
     "@hookform/resolvers": "^3.9.1",
     "@huggingface/inference": "^3.3.5",

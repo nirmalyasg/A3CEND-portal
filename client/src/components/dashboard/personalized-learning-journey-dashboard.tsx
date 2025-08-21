@@ -897,8 +897,7 @@ const PersonalizedPathCard = ({ path, assignedPaths }: { path: PersonalizedLearn
         <Button 
           variant="outline"
           onClick={() => {
-            // TODO: Add path customization functionality
-            console.log("Customize path:", path.id);
+            navigate(`/learning-paths/${path.id}/customize`);
           }}
         >
           <User className="w-4 h-4 mr-2" />
