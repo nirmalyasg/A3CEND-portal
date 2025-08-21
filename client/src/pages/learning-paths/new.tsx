@@ -20,13 +20,46 @@ export default function NewLearningPathPage() {
       objectives: [],
       targetAudience: "",
       status: "draft",
-      components: {
-        sequence: []
+      skillIds: [],
+      phases: [],
+      timeline: {
+        startDate: null,
+        endDate: null,
+        flexiblePacing: true,
+        selfPaced: true,
+        estimatedDuration: 0,
+        schedulingPreferences: {
+          sessionsPerWeek: 2,
+          sessionDuration: 60,
+          preferredDays: [],
+          preferredTimes: []
+        }
       },
+      components: {
+        sequence: [],
+        adaptiveSettings: {
+          enableAdaptiveLearning: false,
+          adjustBasedOnPerformance: false,
+          recommendAlternativePaths: false
+        }
+      },
+      milestones: [],
       completionCriteria: {
         minimumScore: 80,
         mandatoryComponents: [],
         timeLimit: 30
+      },
+      prerequisites: {
+        requiredSkills: [],
+        minimumExperience: "none",
+        prerequisiteCourses: [],
+        certificationsRequired: []
+      },
+      adaptiveSettings: {
+        enableAdaptiveLearning: false,
+        adjustBasedOnPerformance: false,
+        personalizeContent: false,
+        trackEngagementPatterns: true
       }
     }
   });
