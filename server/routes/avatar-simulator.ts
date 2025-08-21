@@ -1455,7 +1455,7 @@ avatarSimulator.post("/pull-heygen-avatars", async (req, res) => {
       return res.status(400).json({ error: "No avatars returned" });
     }
 
-    const mappedAvatars = data.data.avatars.map((a: any) => ({
+    const mappedAvatars = data.data.avatars.filter((a: any) => !a.isPremium).map((a: any) => ({
       id: a.avatar_id,
       name: a.avatar_name || null,
       ethnicity: null,
