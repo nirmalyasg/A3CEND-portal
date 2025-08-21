@@ -61,11 +61,17 @@ router.get("/assessments/user", requireAuth, async (req: Request, res: Response)
         let reportType = 'none';
         
         try {
+          console.log(`Processing assessment: ${assessment.title}, type: ${assessment.type}, is_360: ${assessment.is_360_assessment}, status: ${assessment.status}`);
+          
           // For 360 assessments and platform assessments, use existing inline report endpoint
           if (assessment.is_360_assessment || assessment.type === '360-assessment' || assessment.type === '360-feedback') {
+            console.log(`Found 360 assessment: ${assessment.title}, assignment ID: ${assessment.assignment_id}`);
             if (assessment.status === 'completed') {
               reportUrl = `/reports/inline-view/${assessment.assignment_id}`;
               reportType = 'inline';
+              console.log(`Generated inline report URL for 360 assessment: ${reportUrl}`);
+            } else {
+              console.log(`360 assessment not completed, status: ${assessment.status}`);
             }
           }
           // For external assessments, look in document library for uploaded reports

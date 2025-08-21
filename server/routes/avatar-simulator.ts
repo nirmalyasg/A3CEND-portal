@@ -1462,6 +1462,8 @@ avatarSimulator.post("/pull-heygen-avatars", async (req, res) => {
         name: a.avatar_name,
         gender: a.gender,
         imageUrl: a.preview_image_url,
+        createdAt: new Date(),
+          updatedAt: new Date()
       }));
 
     if (mappedAvatars?.length === 0) {
