@@ -48,13 +48,16 @@ export function CreateLearningPath() {
         const generatedPath = data.data;
         setAiGeneratedData(generatedPath);
         
-        // Auto-populate form fields with AI-generated data
+        // Auto-populate form fields with comprehensive AI-generated data
         form.setValue("title", generatedPath.title || "AI-Enhanced Learning Journey");
         form.setValue("description", generatedPath.description || "AI-generated learning path based on your profile and goals");
         form.setValue("difficulty", generatedPath.difficulty || "intermediate");
+        form.setValue("status", "draft");
         
-        // Set AI-generated components if available
+        // Set AI-generated components with enhanced details
         if (generatedPath.pathData?.sequence) {
+          const totalDuration = generatedPath.pathData.sequence.reduce((sum: number, comp: any) => sum + (comp.estimatedDuration || 60), 0);
+          
           form.setValue("components", {
             sequence: generatedPath.pathData.sequence.map((comp: any) => ({
               type: comp.type,
@@ -65,7 +68,7 @@ export function CreateLearningPath() {
               requiredForCompletion: comp.requiredForCompletion || false,
               difficulty: comp.difficulty || "intermediate",
               skills: comp.skills || [],
-              reasoning: comp.reasoning || "",
+              reasoning: comp.reasoning || "AI-recommended based on your profile and goals",
               prerequisites: []
             })),
             adaptiveSettings: {
@@ -74,12 +77,68 @@ export function CreateLearningPath() {
               recommendAlternativePaths: true
             }
           });
+          
+          // Set AI-generated timeline based on components
+          const estimatedWeeks = Math.ceil(totalDuration / (60 * 5)); // Assuming 5 hours per week
+          form.setValue("timeline", {
+            startDate: new Date().toISOString().split('T')[0],
+            expectedEndDate: new Date(Date.now() + estimatedWeeks * 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+            flexibleScheduling: true,
+            paceSettings: {
+              recommendedPace: "moderate",
+              allowSelfPaced: true,
+              enforceSequencing: false,
+              adaptivePacing: true
+            },
+            milestones: generatedPath.pathData.sequence
+              .filter((comp: any) => comp.requiredForCompletion)
+              .map((comp: any, index: number) => ({
+                id: `milestone-${index + 1}`,
+                title: `Complete ${comp.componentTitle}`,
+                description: `Milestone for completing ${comp.type}`,
+                targetDate: new Date(Date.now() + (index + 1) * estimatedWeeks * 7 * 24 * 60 * 60 * 1000 / generatedPath.pathData.sequence.filter((c: any) => c.requiredForCompletion).length).toISOString().split('T')[0],
+                isRequired: true
+              }))
+          });
         }
         
-        // Set AI insights as additional metadata if available
+        // Extract and set skills from AI-generated components
+        const extractedSkills = generatedPath.pathData?.sequence
+          ?.flatMap((comp: any) => comp.skills || [])
+          .filter((skill: string, index: number, arr: string[]) => arr.indexOf(skill) === index) // Remove duplicates
+          .slice(0, 8) || []; // Limit to 8 skills
+        
+        if (extractedSkills.length > 0) {
+          form.setValue("targetSkills", extractedSkills);
+        }
+        
+        // Set AI insights and additional metadata
         if (generatedPath.aiInsights) {
           form.setValue("aiInsights", generatedPath.aiInsights);
         }
+        
+        // Set enhanced learning path metadata
+        form.setValue("prerequisites", {
+          requiredSkills: [],
+          minimumExperience: "none",
+          prerequisiteCourses: [],
+          certificationsRequired: []
+        });
+        
+        form.setValue("completionCriteria", {
+          minimumScore: 75,
+          mandatoryComponents: generatedPath.pathData?.sequence
+            ?.filter((comp: any) => comp.requiredForCompletion)
+            .map((comp: any) => comp.componentId.toString()) || [],
+          timeLimit: Math.ceil(generatedPath.pathData?.totalDuration / 60) || 30 // Convert to days
+        });
+        
+        form.setValue("adaptiveSettings", {
+          enableAdaptiveLearning: true,
+          adjustBasedOnPerformance: true,
+          personalizeContent: true,
+          trackEngagementPatterns: true
+        });
         
         // Switch to skills tab to continue customization
         setActiveTab("skills");
