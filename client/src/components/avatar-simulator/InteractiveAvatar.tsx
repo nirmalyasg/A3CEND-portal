@@ -25,6 +25,7 @@ import InteractiveAvatarTextInput from "./InteractiveAvatarTextInput";
 import { useRouter } from "wouter";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuth } from "@/hooks/use-auth";
+import {avatarData} from "../../pages/avatar-simulator/practice/avatar-select/page"
 // Enhanced function to generate a unique ID based on timestamp and random characters
 function generateUniqueId(prefix = "tr") {
   const timestamp = Date.now().toString(36); // Convert timestamp to base36
@@ -74,6 +75,7 @@ export default function InteractiveAvatar({
   const [isUserTalking, setIsUserTalking] = useState(false);
   const [isAvatarTalking, setIsAvatarTalking] = useState(false);
   const [transcriptId, setTranscriptId] = useState<string | null>(null);
+   const selectedAvatar = avatarData.find(a => a.id === initialAvatarId);
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
   // Transcript state
@@ -1945,8 +1947,7 @@ export default function InteractiveAvatar({
   Context: ${context || "Not specified"}
   Description: ${description || "Not specified"}
   Instructions: ${instructions || "Not specified"}
-  Persona: You are a helpful virtual assistant.
-  Role: Manager.
+  ${selectedAvatar?.role ? `Role: ${selectedAvatar.role}` : "Role: Manager"}.
   You are a virtual assistant helping with scenarios based on the above context and instructions.
   Please be conversational, helpful, and stay in character based on the provided context.
           `.trim();

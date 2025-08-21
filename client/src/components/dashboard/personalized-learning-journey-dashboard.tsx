@@ -749,13 +749,27 @@ const PersonalizedPathCard = ({ path, assignedPaths }: { path: PersonalizedLearn
     <Card className="hover:shadow-md transition-shadow">
       <CardHeader>
         <div className="flex items-start justify-between">
-          <div>
-            <CardTitle className="text-lg">{path.title}</CardTitle>
+          <div className="flex-1">
+            <CardTitle 
+              className="text-lg hover:text-primary cursor-pointer transition-colors"
+              onClick={() => navigate(`/personalized-learning-paths/${path.id}`)}
+            >
+              {path.title}
+            </CardTitle>
             <CardDescription>{path.description}</CardDescription>
           </div>
-          <Badge variant={path.status === "active" ? "default" : "secondary"}>
-            {path.status}
-          </Badge>
+          <div className="flex items-center gap-2">
+            <Badge variant={path.status === "active" ? "default" : "secondary"}>
+              {path.status}
+            </Badge>
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={() => navigate(`/personalized-learning-paths/${path.id}`)}
+            >
+              View Details
+            </Button>
+          </div>
         </div>
       </CardHeader>
       <CardContent>
