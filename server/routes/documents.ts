@@ -624,11 +624,45 @@ router.get("/check-assessment-document/:assessmentId?", async (req, res) => {
         latestAssessmentDocument.metadata.aiAnalysis)
     );
 
+    // Generate fresh URL if the document has a fileKey (for S3 documents)
+    let freshDocument = { ...latestAssessmentDocument };
+    if (latestAssessmentDocument.fileKey) {
+      try {
+        console.log(`Generating fresh URL for fileKey: ${latestAssessmentDocument.fileKey}`);
+        const { generateSignedUrl } = await import("../utils/s3");
+        const freshUrl = await generateSignedUrl(latestAssessmentDocument.fileKey, "application/pdf");
+        freshDocument.url = freshUrl;
+        console.log("Generated fresh URL successfully");
+      } catch (urlError) {
+        console.error("Error generating fresh URL, using stored URL:", urlError);
+        // Fall back to stored URL if fresh generation fails
+      }
+    } else if (latestAssessmentDocument.url) {
+      // Try to extract S3 key from URL if fileKey is missing
+      try {
+        const urlObj = new URL(latestAssessmentDocument.url);
+        // Extract key from S3 URL path (everything after the bucket name)
+        const pathParts = urlObj.pathname.split('/');
+        if (pathParts.length > 1) {
+          const s3Key = pathParts.slice(1).join('/').split('?')[0]; // Remove query params
+          console.log(`Extracted S3 key from URL: ${s3Key}`);
+          
+          const { generateSignedUrl } = await import("../utils/s3");
+          const freshUrl = await generateSignedUrl(s3Key, "application/pdf");
+          freshDocument.url = freshUrl;
+          console.log("Generated fresh URL from extracted key successfully");
+        }
+      } catch (urlError) {
+        console.error("Error extracting key and generating fresh URL, using stored URL:", urlError);
+        // Fall back to stored URL if fresh generation fails
+      }
+    }
+
     return res.json({
       success: true,
       hasAssessmentDocument: true,
       hasAnalyzedAssessment,
-      assessmentDocument: latestAssessmentDocument,
+      assessmentDocument: freshDocument,
     });
   } catch (error) {
     console.error("Error checking assessment document:", error);
