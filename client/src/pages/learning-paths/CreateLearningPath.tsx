@@ -326,11 +326,11 @@ export function CreateLearningPath() {
                                 value: skill.id.toString(),
                                 label: skill.name
                               })) || []}
-                              selected={field.value.map(id => ({
+                              selected={(field.value || []).map(id => ({
                                 value: id.toString(),
                                 label: skills?.find(skill => skill.id === id)?.name || id.toString()
                               }))}
-                              onChange={selected => field.onChange(selected.map(s => parseInt(s.value)))}
+                              onChange={selected => field.onChange((selected || []).map(s => parseInt(s.value)))}
                               placeholder="Select skills..."
                             />
                           </FormControl>

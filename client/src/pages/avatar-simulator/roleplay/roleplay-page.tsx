@@ -245,15 +245,13 @@ const AvatarRoleplayPractice = () => {
   const voiceMap: Record<string, string> = {
     male: "ballad",
     female: "sage",
-    femaile: "sage",
   };
 
   function getApiVoice(gender: string) {
     if (!gender) return "sage";
     return voiceMap[gender.toLowerCase()] || "sage";
   }
-  console.log(`getApiVoice("Female")`, getApiVoice("Female"));
-  function formExtraContext(
+   function formExtraContext(
     scenario: {
       name?: string;
       instructions?: string;
