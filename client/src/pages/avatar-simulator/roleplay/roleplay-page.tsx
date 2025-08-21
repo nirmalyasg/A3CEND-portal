@@ -24,13 +24,13 @@ import {
 } from "../../../lib/avatarRoleplayAgentConfigs/roleplay";
 import { chatPlatformName } from "../../../lib/avatarRoleplayAgentConfigs/roleplay";
 // import { getNextResponseFromSupervisor } from "./supervisorAgent";
-// import {avatarData} from "../practice/avatar-select/page"
+import {avatarData} from "../practice/avatar-select/page"
 import useAudioDownload from "@/hooks/useAudioDownload";
 import { useHandleSessionHistory } from "@/hooks/useHandleSessionHistory";
 import { SCENARIOS } from "./roleplay-scenarios-page";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { useAuth } from "@/hooks/use-auth";
-// console.log('avatarData',avatarData)
+console.log('avatarData',avatarData)
 function AvatarRoleplayPracticePage() {
   return (
     <TranscriptProvider>
@@ -237,19 +237,20 @@ const AvatarRoleplayPractice = () => {
 
     return data.client_secret.value;
   };
-  function getApiVoice(gendar: string) {
-    if(!gendar) return "sage";  
-    const genderLower = gendar.toLowerCase();
+  function getApiVoice(gender: string) {
+    if(!gender) return "sage";  
+    console.log('gender',gender)
+    const genderLower = gender.toLowerCase();
 
     if (genderLower.includes("male")) {
-      return "ballad"; // male
+      return "ballad";  
     }
 
     if (genderLower.includes("female")) {
-      return "sage"; // female
+      return "sage"; 
     }
 
-    return "sage"; // default
+    return "sage"; 
   }
  
   function formExtraContext(
@@ -260,10 +261,11 @@ const AvatarRoleplayPractice = () => {
       description?: string;
     },
     learnerName: string,
+    role?: string
   ) {
     const scenarioBlock = scenario
       ? [
-          scenario.instructions
+scenario.instructions
             ? `## Instructions\n${scenario.instructions}`
             : "",
           scenario.description ? `## Description\n${scenario.description}` : "",
@@ -274,8 +276,8 @@ const AvatarRoleplayPractice = () => {
       : "";
 
     const nameLine = learnerName ? `Learner: ${learnerName}` : "";
-
-    return [nameLine, scenarioBlock].filter(Boolean).join("\n\n");
+    const persona = role ? `Your Persona: ${role}` : ""
+    return [persona,nameLine, scenarioBlock].filter(Boolean).join("\n\n");
   }
   const waitUntilReady = async (delay = 1000) => {
     console.log(`Waiting for ${delay}ms...`);
@@ -314,16 +316,21 @@ const AvatarRoleplayPractice = () => {
       // const scenarioKey = searchParams.get("scenario") || "";
       // const scenario = SCENARIOS.find((s) => s.key === scenarioKey);
       // console.log("scenario", scenario, "scenarioKey", scenarioKey);
+      const selectedAvatar = avatarData?.find(a => a?.id === avatarId);
       const title = scenario?.name || "";
-      const notes = formExtraContext(scenario || {}, user?.displayName || "");
-      console.log({ isInitializing }, "notes scenario", notes);
+      const notes = formExtraContext(scenario || {}, user?.displayName || "",selectedAvatar?.role);
+      
       const historyContext = buildHistoryContext();
-      console.log('scenario',scenario)
-      const  voice=  getApiVoice(scenario.gender||'')
+      
+      console.log({ isInitializing }, "notes scenario", notes);
+      console.log('selectedAvatar',selectedAvatar)
+
+      const  voice=  getApiVoice(selectedAvatar?.gender||'')
+      console.log('voice',voice)
       const agentInstructions = historyContext
         ? `${notes}\n\n# Previous Conversation\n${historyContext}`
         : notes;
-      const role = scenario?.role
+      const role = selectedAvatar?.role
       const agent = createRealtimeAgent(title, agentInstructions,voice,role);
       // Ensure the selectedAgentName is first so that it becomes the root
       const reorderedAgents = [agent];
