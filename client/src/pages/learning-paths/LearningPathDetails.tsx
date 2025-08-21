@@ -653,7 +653,10 @@ export default function LearningPathDetails() {
                             linkPath = `/avatar/practice/avatar-select?scenarioId=${component.componentId}`;
                             break;
                           case 'coaching_session':
-                            linkPath = `/coaching-sessions/${component.componentId}`;
+                            // Navigate to coach profile instead of session directly
+                            const coachingSession = details as any;
+                            const coachId = coachingSession?.coachId || component.componentId;
+                            linkPath = `/coaching/profile/${coachId}`;
                             break;
                           default:
                             linkPath = "";
