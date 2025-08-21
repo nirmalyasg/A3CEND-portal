@@ -256,12 +256,13 @@ export function PersonalizedLearningJourneyDashboard() {
       return response;
     },
     onSuccess: () => {
-      // Invalidate all personalized learning path queries (both list and individual paths)
+      // Invalidate all learning path queries (both regular and personalized paths)
       queryClient.invalidateQueries({ 
         predicate: (query) => {
           return query.queryKey[0] && 
                  typeof query.queryKey[0] === 'string' && 
-                 query.queryKey[0].startsWith('/api/personalized-learning-paths');
+                 (query.queryKey[0].startsWith('/api/personalized-learning-paths') ||
+                  query.queryKey[0].startsWith('/api/learning-paths'));
         }
       });
       queryClient.invalidateQueries({ queryKey: ["/api/learning-recommendations"] });
@@ -759,7 +760,7 @@ const PersonalizedPathCard = ({ path, assignedPaths }: { path: PersonalizedLearn
           <div className="flex-1">
             <CardTitle 
               className="text-lg hover:text-primary cursor-pointer transition-colors"
-              onClick={() => navigate(`/personalized-learning-paths/${path.id}`)}
+              onClick={() => navigate(`/learning-paths/${path.id}`)}
             >
               {path.title}
             </CardTitle>
@@ -772,7 +773,7 @@ const PersonalizedPathCard = ({ path, assignedPaths }: { path: PersonalizedLearn
             <Button 
               variant="outline" 
               size="sm"
-              onClick={() => navigate(`/personalized-learning-paths/${path.id}`)}
+              onClick={() => navigate(`/learning-paths/${path.id}`)}
             >
               View Details
             </Button>
@@ -885,8 +886,8 @@ const PersonalizedPathCard = ({ path, assignedPaths }: { path: PersonalizedLearn
         <Button 
           className="flex-1"
           onClick={() => {
-            // Navigate to the personalized learning path details page
-            navigate(`/personalized-learning-paths/${path.id}`);
+            // Navigate to the learning path details page
+            navigate(`/learning-paths/${path.id}`);
           }}
         >
           <PlayCircle className="w-4 h-4 mr-2" />
