@@ -1824,10 +1824,87 @@ Select 8-12 total components that create a comprehensive learning journey with m
         console.log(`[Learning Path Generation] Created ${recommendations.length} learning recommendations`);
       }
 
+      // Create comprehensive structured learning path data for frontend
+      const pathTotalDuration = learningSequence.reduce((sum, comp) => sum + (comp.estimatedDuration || 60), 0);
+      const estimatedWeeks = Math.ceil(pathTotalDuration / (60 * 5)); // 5 hours per week
+      
+      // Extract unique skills from all components
+      const extractedSkills = learningSequence
+        .flatMap(comp => comp.skills || [])
+        .filter((skill, index, arr) => arr.indexOf(skill) === index)
+        .slice(0, 8);
+      
+      // Create milestones from required components
+      const requiredComponents = learningSequence.filter(comp => comp.requiredForCompletion);
+      const milestones = requiredComponents.map((comp, index) => ({
+        id: `milestone-${index + 1}`,
+        title: `Complete ${comp.componentTitle}`,
+        description: `Milestone for completing ${comp.type}`,
+        targetDate: new Date(Date.now() + (index + 1) * estimatedWeeks * 7 * 24 * 60 * 60 * 1000 / requiredComponents.length).toISOString().split('T')[0],
+        isRequired: true
+      }));
+
+      const comprehensivePathData = {
+        ...newPath[0],
+        pathData: {
+          sequence: learningSequence,
+          totalDuration: pathTotalDuration,
+          difficultyProgression: "Progresses from foundational concepts to advanced application"
+        },
+        timeline: {
+          estimatedWeeks: estimatedWeeks,
+          recommendedPace: "moderate",
+          flexibleScheduling: true,
+          milestones: milestones,
+          paceSettings: {
+            recommendedPace: "moderate",
+            allowSelfPaced: true,
+            enforceSequencing: false,
+            adaptivePacing: true
+          }
+        },
+        targetSkills: extractedSkills,
+        prerequisites: {
+          requiredSkills: [],
+          minimumExperience: "none",
+          prerequisiteCourses: [],
+          certificationsRequired: []
+        },
+        completionCriteria: {
+          minimumScore: 75,
+          mandatoryComponents: requiredComponents.map(comp => comp.componentId.toString()),
+          timeLimit: Math.ceil(pathTotalDuration / 60) || 30
+        },
+        adaptiveSettings: {
+          enableAdaptiveLearning: true,
+          adjustBasedOnPerformance: true,
+          personalizeContent: true,
+          trackEngagementPatterns: true
+        },
+        aiInsights: {
+          strengths: aiInsights?.keyStrengths || ["Analytical thinking", "Adaptability"],
+          improvementAreas: aiInsights?.developmentAreas || userDevelopmentGoals.map(g => g.title).slice(0, 3),
+          recommendedFocus: aiInsights?.recommendedFocusAreas || extractedSkills.slice(0, 3),
+          learningTips: [
+            "Focus on practical application of concepts",
+            "Engage actively in coaching sessions",
+            "Practice scenarios regularly to reinforce learning",
+            "Track your progress and adjust pace as needed"
+          ],
+          estimatedCompletion: `${estimatedWeeks} weeks with moderate pace`,
+          adaptiveSuggestions: [
+            "Complete assessments to unlock advanced content",
+            "Schedule coaching sessions aligned with your learning progress"
+          ]
+        }
+      };
+
+      console.log(`[Learning Path Generation] Enhanced response includes timeline, skills, and comprehensive planning`);
+
       res.json({ 
         success: true, 
-        data: newPath[0],
-        message: `Generated personalized learning path with ${learningSequence.length} components`
+        data: comprehensivePathData,
+        message: `Generated comprehensive personalized learning path with ${learningSequence.length} components, timeline, and structured planning`
       });
     } catch (error) {
       console.error("[Generate Learning Path] Error creating path:", error);
