@@ -318,6 +318,7 @@ const AvatarRoleplayPractice = () => {
       const notes = formExtraContext(scenario || {}, user?.displayName || "");
       console.log({ isInitializing }, "notes scenario", notes);
       const historyContext = buildHistoryContext();
+      console.log('scenario',scenario)
       const  voice=  getApiVoice(scenario.gender||'')
       const agentInstructions = historyContext
         ? `${notes}\n\n# Previous Conversation\n${historyContext}`

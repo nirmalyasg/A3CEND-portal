@@ -209,7 +209,15 @@ export function PersonalizedLearningJourneyDashboard() {
   // Filter to get only AI-generated learning paths from assigned paths
   const personalizedPaths = useMemo(() => {
     if (!assignedPathsResponse) return [];
-    return assignedPathsResponse.filter((path: any) => 
+    
+    // Handle cases where assignedPathsResponse is not an array
+    const pathsArray = Array.isArray(assignedPathsResponse) 
+      ? assignedPathsResponse 
+      : assignedPathsResponse?.data && Array.isArray(assignedPathsResponse.data)
+        ? assignedPathsResponse.data
+        : [];
+        
+    return pathsArray.filter((path: any) => 
       path.title?.includes("AI-Generated") || 
       path.description?.includes("AI-generated") ||
       path.components?.generatedByAI
@@ -224,8 +232,17 @@ export function PersonalizedLearningJourneyDashboard() {
 
   const recommendations = recommendationsResponse?.success ? recommendationsResponse.data : [];
 
-  // Use the assigned paths we already fetched above
-  const assignedPaths = assignedPathsResponse;
+  // Use the assigned paths we already fetched above, ensure it's an array
+  const assignedPaths = useMemo(() => {
+    if (!assignedPathsResponse) return [];
+    
+    // Handle cases where assignedPathsResponse is not an array
+    return Array.isArray(assignedPathsResponse) 
+      ? assignedPathsResponse 
+      : assignedPathsResponse?.data && Array.isArray(assignedPathsResponse.data)
+        ? assignedPathsResponse.data
+        : [];
+  }, [assignedPathsResponse]);
 
   // State for AI insights and learning path generation
   const [isGeneratingInsights, setIsGeneratingInsights] = useState(false);
