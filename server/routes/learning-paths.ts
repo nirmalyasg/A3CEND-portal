@@ -163,9 +163,18 @@ router.get("/:id", async (req, res) => {
     
     let components, assignments;
     
-    if (isPersonalized) {
-      // For personalized learning paths, create component details from pathData
-      const sequence = path.components?.sequence || [];
+    // Check if this is an AI-generated regular learning path (has components.sequence)
+    const hasAIGeneratedComponents = path.components && path.components.sequence && Array.isArray(path.components.sequence);
+    console.log(`Path has AI-generated components: ${hasAIGeneratedComponents}`);
+    
+    if (isPersonalized || hasAIGeneratedComponents) {
+      // For personalized learning paths OR regular paths with AI-generated content
+      const sequence = isPersonalized ? 
+        (path.components?.sequence || []) : 
+        (path.components?.sequence || []);
+        
+      console.log(`Processing sequence with ${sequence.length} components`);
+      
       components = {
         courses: [],
         webinars: [],
@@ -174,7 +183,8 @@ router.get("/:id", async (req, res) => {
       };
       
       // Extract component details from the sequence
-      sequence.forEach(component => {
+      sequence.forEach((component, index) => {
+        console.log(`Processing component ${index + 1}: ${component.type} - ${component.componentTitle}`);
         const detail = {
           id: component.componentId,
           title: component.componentTitle,
@@ -193,10 +203,16 @@ router.get("/:id", async (req, res) => {
           components.assessments.push(detail);
         } else if (component.type === 'coaching_topic' || component.type === 'coaching_session') {
           components.coachingTopics.push(detail);
+        } else if (component.type === 'practice') {
+          // Handle practice scenarios as separate component type or add to existing category
+          components.coachingTopics.push({
+            ...detail,
+            type: 'practice'
+          });
         }
       });
       
-      assignments = null; // Personalized paths don't have traditional assignments
+      assignments = null; // AI-generated paths don't have traditional assignments
     } else {
       // For regular learning paths, use existing logic
       [components, assignments] = await Promise.all([
