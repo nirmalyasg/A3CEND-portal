@@ -878,14 +878,8 @@ const PersonalizedPathCard = ({ path, assignedPaths }: { path: PersonalizedLearn
         <Button 
           className="flex-1"
           onClick={() => {
-            // Navigate to the user's assigned learning path dynamically
-            if (assignedPaths && assignedPaths.length > 0) {
-              // Use the first assigned learning path ID
-              navigate(`/learning-paths/${assignedPaths[0].id}`);
-            } else {
-              // Fallback: navigate to learning paths list if no assigned paths
-              navigate("/learning-paths");
-            }
+            // Navigate to the personalized learning path details page
+            navigate(`/personalized-learning-paths/${path.id}`);
           }}
         >
           <PlayCircle className="w-4 h-4 mr-2" />
