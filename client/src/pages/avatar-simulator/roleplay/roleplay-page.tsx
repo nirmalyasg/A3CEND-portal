@@ -237,15 +237,15 @@ const AvatarRoleplayPractice = () => {
 
     return data.client_secret.value;
   };
-  function getApiVoice(avatarId: string) {
-    if(!avatarId) return "sage";  
-    const nameLower = avatarId.toLowerCase();
+  function getApiVoice(gendar: string) {
+    if(!gendar) return "sage";  
+    const genderLower = gendar.toLowerCase();
 
-    if (nameLower.includes("dexter")) {
+    if (genderLower.includes("male")) {
       return "ballad"; // male
     }
 
-    if (nameLower.includes("elenora") || nameLower.includes("june")) {
+    if (genderLower.includes("female")) {
       return "sage"; // female
     }
 
@@ -318,12 +318,12 @@ const AvatarRoleplayPractice = () => {
       const notes = formExtraContext(scenario || {}, user?.displayName || "");
       console.log({ isInitializing }, "notes scenario", notes);
       const historyContext = buildHistoryContext();
-      const  voice=  getApiVoice(avatarId||'')
+      const  voice=  getApiVoice(scenario.gender||'')
       const agentInstructions = historyContext
         ? `${notes}\n\n# Previous Conversation\n${historyContext}`
         : notes;
       const role = scenario?.role
-      const agent = createRealtimeAgent(title, agentInstructions,voice);
+      const agent = createRealtimeAgent(title, agentInstructions,voice,role);
       // Ensure the selectedAgentName is first so that it becomes the root
       const reorderedAgents = [agent];
 
