@@ -14,7 +14,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
-import { ComponentSequenceBuilder } from "@/components/learning-paths/ComponentSequenceBuilder";
+import { EnhancedComponentSequenceBuilder } from "@/components/learning-paths/EnhancedComponentSequenceBuilder";
+import { PhasesManager } from "@/components/learning-paths/PhasesManager";
+import { TimelineManager } from "@/components/learning-paths/TimelineManager";
+import { MilestonesManager } from "@/components/learning-paths/MilestonesManager";
+import { MultiSelect } from "@/components/ui/multi-select";
 import { useState } from "react";
 
 type FormData = z.infer<typeof insertLearningPathSchema>;
@@ -32,13 +36,46 @@ export function CreateLearningPath() {
       objectives: [],
       targetAudience: "",
       status: "draft",
-      components: {
-        sequence: []
+      skillIds: [],
+      phases: [],
+      timeline: {
+        startDate: null,
+        endDate: null,
+        flexiblePacing: true,
+        selfPaced: true,
+        estimatedDuration: 0,
+        schedulingPreferences: {
+          sessionsPerWeek: 2,
+          sessionDuration: 60,
+          preferredDays: [],
+          preferredTimes: []
+        }
       },
+      components: {
+        sequence: [],
+        adaptiveSettings: {
+          enableAdaptiveLearning: false,
+          adjustBasedOnPerformance: false,
+          recommendAlternativePaths: false
+        }
+      },
+      milestones: [],
       completionCriteria: {
         minimumScore: 70,
         mandatoryComponents: [],
         timeLimit: 30
+      },
+      prerequisites: {
+        requiredSkills: [],
+        minimumExperience: "none",
+        prerequisiteCourses: [],
+        certificationsRequired: []
+      },
+      adaptiveSettings: {
+        enableAdaptiveLearning: false,
+        adjustBasedOnPerformance: false,
+        personalizeContent: false,
+        trackEngagementPatterns: true
       }
     }
   });
@@ -65,9 +102,14 @@ export function CreateLearningPath() {
     queryKey: ["/api/coach-cohorts"],
   });
 
+  // Fetch skills for skill mapping
+  const { data: skills } = useQuery<any[]>({
+    queryKey: ["/api/skills"],
+  });
+
   const validateBasicInfo = () => {
-    const basicFields = ['title', 'description', 'objectives', 'targetAudience'] as const;
-    const result = basicFields.every(field => !form.formState.errors[field as keyof typeof form.formState.errors]);
+    const basicFields = ['title', 'description', 'targetAudience'] as const;
+    const result = basicFields.every(field => !form.formState.errors[field]);
     if (!result) {
       form.trigger(basicFields);
     }
@@ -146,15 +188,19 @@ export function CreateLearningPath() {
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
             <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="basic">Basic Information</TabsTrigger>
-                <TabsTrigger value="components">Learning Path Components</TabsTrigger>
+              <TabsList className="grid w-full grid-cols-6">
+                <TabsTrigger value="basic">Basic Info</TabsTrigger>
+                <TabsTrigger value="phases">Phases</TabsTrigger>
+                <TabsTrigger value="timeline">Timeline</TabsTrigger>
+                <TabsTrigger value="components">Components</TabsTrigger>
+                <TabsTrigger value="milestones">Milestones</TabsTrigger>
+                <TabsTrigger value="skills">Skills</TabsTrigger>
               </TabsList>
 
               <TabsContent value="basic">
                 <Card>
                   <CardHeader>
-                    <CardTitle>Basic Information</CardTitle>
+                    <CardTitle>Create Learning Path</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <FormField
@@ -213,21 +259,36 @@ export function CreateLearningPath() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Target Audience</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="Specify who this learning path is intended for" 
+                              {...field} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="status"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Status</FormLabel>
                           <Select
                             onValueChange={field.onChange}
                             value={field.value}
                           >
                             <FormControl>
                               <SelectTrigger>
-                                <SelectValue placeholder="Select target audience" />
+                                <SelectValue placeholder="Select status" />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              {employeeCohorts?.map((cohort: any) => (
-                                <SelectItem key={cohort.id} value={cohort.name}>
-                                  {cohort.name}
-                                </SelectItem>
-                              ))}
+                              <SelectItem value="draft">Draft</SelectItem>
+                              <SelectItem value="published">Published</SelectItem>
+                              <SelectItem value="archived">Archived</SelectItem>
                             </SelectContent>
                           </Select>
                           <FormMessage />
@@ -235,7 +296,119 @@ export function CreateLearningPath() {
                       )}
                     />
 
-                    <div className="flex justify-end">
+                    <div className="flex justify-end mt-6">
+                      <Button
+                        type="button"
+                        onClick={() => handleTabChange("skills")}
+                      >
+                        Next: Map Skills
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              <TabsContent value="skills">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Map Skills to Learning Path</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="skillIds"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Skills covered by this learning path</FormLabel>
+                          <FormControl>
+                            <MultiSelect
+                              options={skills?.map(skill => ({
+                                value: skill.id.toString(),
+                                label: skill.name
+                              })) || []}
+                              selected={field.value.map(id => ({
+                                value: id.toString(),
+                                label: skills?.find(skill => skill.id === id)?.name || id.toString()
+                              }))}
+                              onChange={selected => field.onChange(selected.map(s => parseInt(s.value)))}
+                              placeholder="Select skills..."
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <div className="flex justify-between mt-6">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => handleTabChange("basic")}
+                      >
+                        Back
+                      </Button>
+                      <Button
+                        type="button"
+                        onClick={() => handleTabChange("phases")}
+                      >
+                        Next: Create Phases
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              <TabsContent value="phases">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Learning Plan Phases</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <PhasesManager
+                      phases={form.watch("phases") || []}
+                      onPhasesChange={(phases) => form.setValue("phases", phases)}
+                      disabled={false}
+                    />
+                    <div className="flex justify-between mt-6">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => handleTabChange("skills")}
+                      >
+                        Back
+                      </Button>
+                      <Button
+                        type="button"
+                        onClick={() => handleTabChange("timeline")}
+                      >
+                        Next: Set Timeline
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              <TabsContent value="timeline">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Timeline & Scheduling</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <TimelineManager
+                      timeline={form.watch("timeline")}
+                      onTimelineChange={(timeline) => form.setValue("timeline", timeline)}
+                      estimatedDuration={
+                        (form.watch("phases") || []).reduce((sum: number, phase: any) => sum + phase.estimatedDuration, 0)
+                      }
+                      disabled={false}
+                    />
+                    <div className="flex justify-between mt-6">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => handleTabChange("phases")}
+                      >
+                        Back
+                      </Button>
                       <Button
                         type="button"
                         onClick={() => handleTabChange("components")}
@@ -250,15 +423,68 @@ export function CreateLearningPath() {
               <TabsContent value="components">
                 <Card>
                   <CardHeader>
-                    <CardTitle>Learning Path Components</CardTitle>
+                    <CardTitle>Learning Components</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <ComponentSequenceBuilder
-                      courses={courses || []}
-                      webinars={webinars || []}
-                      assessments={assessments || []}
-                      coachCohorts={coachCohorts || []}
+                    <EnhancedComponentSequenceBuilder
+                      components={form.watch("components") || { sequence: [] }}
+                      onComponentsChange={(components) => form.setValue("components", components)}
+                      availableComponents={{
+                        courses,
+                        webinars,
+                        assessments,
+                        coachCohorts
+                      }}
+                      phases={(form.watch("phases") || []).map((phase: any) => ({
+                        id: phase.id,
+                        title: phase.title
+                      }))}
+                      disabled={false}
                     />
+                    <div className="flex justify-between mt-6">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => handleTabChange("timeline")}
+                      >
+                        Back
+                      </Button>
+                      <Button
+                        type="button"
+                        onClick={() => handleTabChange("milestones")}
+                      >
+                        Next: Set Milestones
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              <TabsContent value="milestones">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Achievement Milestones</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <MilestonesManager
+                      milestones={form.watch("milestones") || []}
+                      onMilestonesChange={(milestones) => form.setValue("milestones", milestones)}
+                      components={(form.watch("components")?.sequence || []).map((comp: any) => ({
+                        type: comp.type,
+                        componentId: comp.componentId,
+                        componentTitle: comp.componentTitle,
+                      }))}
+                      disabled={false}
+                    />
+                    <div className="flex justify-between mt-6">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => handleTabChange("components")}
+                      >
+                        Back
+                      </Button>
+                    </div>
                   </CardContent>
                 </Card>
               </TabsContent>

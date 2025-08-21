@@ -1,5 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
-import { useSearchParams, useLocation, useNavigate,Link } from "react-router-dom";
+import {
+  useSearchParams,
+  useLocation,
+  useNavigate,
+  Link,
+} from "react-router-dom";
 import { v4 as uuidv4 } from "uuid";
 
 // UI components
@@ -24,13 +29,13 @@ import {
 } from "../../../lib/avatarRoleplayAgentConfigs/roleplay";
 import { chatPlatformName } from "../../../lib/avatarRoleplayAgentConfigs/roleplay";
 // import { getNextResponseFromSupervisor } from "./supervisorAgent";
-import {avatarData} from "../practice/avatar-select/page"
+import { avatarData } from "../practice/avatar-select/page";
 import useAudioDownload from "@/hooks/useAudioDownload";
 import { useHandleSessionHistory } from "@/hooks/useHandleSessionHistory";
 import { SCENARIOS } from "./roleplay-scenarios-page";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { useAuth } from "@/hooks/use-auth";
-console.log('avatarData',avatarData)
+console.log("avatarData", avatarData);
 function AvatarRoleplayPracticePage() {
   return (
     <TranscriptProvider>
@@ -49,7 +54,7 @@ const AvatarRoleplayPractice = () => {
   const navigate = useNavigate();
   const [scenario, setScenario] = useState(null);
   const [error, setError] = useState("");
-  
+
   // ---------------------------------------------------------------------
   // Codec selector – lets you toggle between wide-band Opus (48 kHz)
   // and narrow-band PCMU/PCMA (8 kHz) to hear what the agent sounds like on
@@ -238,21 +243,21 @@ const AvatarRoleplayPractice = () => {
     return data.client_secret.value;
   };
   function getApiVoice(gender: string) {
-    if(!gender) return "sage";  
-    console.log('gender',gender)
+    if (!gender) return "sage";
+    console.log("gender", gender);
     const genderLower = gender.toLowerCase();
 
     if (genderLower.includes("male")) {
-      return "ballad";  
+      return "ballad";
     }
 
     if (genderLower.includes("female")) {
-      return "sage"; 
+      return "sage";
     }
 
-    return "sage"; 
+    return "sage";
   }
- 
+  console.log(`getApiVoice("Female")`, getApiVoice("Female"));
   function formExtraContext(
     scenario: {
       name?: string;
@@ -261,11 +266,11 @@ const AvatarRoleplayPractice = () => {
       description?: string;
     },
     learnerName: string,
-    role?: string
+    role?: string,
   ) {
     const scenarioBlock = scenario
       ? [
-scenario.instructions
+          scenario.instructions
             ? `## Instructions\n${scenario.instructions}`
             : "",
           scenario.description ? `## Description\n${scenario.description}` : "",
@@ -276,8 +281,8 @@ scenario.instructions
       : "";
 
     const nameLine = learnerName ? `Learner: ${learnerName}` : "";
-    const persona = role ? `Your Persona: ${role}` : ""
-    return [persona,nameLine, scenarioBlock].filter(Boolean).join("\n\n");
+    const persona = role ? `Your Persona: ${role}` : "";
+    return [persona, nameLine, scenarioBlock].filter(Boolean).join("\n\n");
   }
   const waitUntilReady = async (delay = 1000) => {
     console.log(`Waiting for ${delay}ms...`);
@@ -316,22 +321,26 @@ scenario.instructions
       // const scenarioKey = searchParams.get("scenario") || "";
       // const scenario = SCENARIOS.find((s) => s.key === scenarioKey);
       // console.log("scenario", scenario, "scenarioKey", scenarioKey);
-      const selectedAvatar = avatarData?.find(a => a?.id === avatarId);
+      const selectedAvatar = avatarData?.find((a) => a?.id === avatarId);
       const title = scenario?.name || "";
-      const notes = formExtraContext(scenario || {}, user?.displayName || "",selectedAvatar?.role);
-      
-      const historyContext = buildHistoryContext();
-      
-      console.log({ isInitializing }, "notes scenario", notes);
-      console.log('selectedAvatar',selectedAvatar)
+      const notes = formExtraContext(
+        scenario || {},
+        user?.displayName || "",
+        selectedAvatar?.role,
+      );
 
-      const  voice=  getApiVoice(selectedAvatar?.gender||'')
-      console.log('voice',voice)
+      const historyContext = buildHistoryContext();
+
+      console.log({ isInitializing }, "notes scenario", notes);
+      console.log("selectedAvatar", selectedAvatar);
+
+      const voice = getApiVoice(selectedAvatar?.gender || "");
+      console.log("voice", voice);
       const agentInstructions = historyContext
         ? `${notes}\n\n# Previous Conversation\n${historyContext}`
         : notes;
-      const role = selectedAvatar?.role
-      const agent = createRealtimeAgent(title, agentInstructions,voice,role);
+      const role = selectedAvatar?.role;
+      const agent = createRealtimeAgent(title, agentInstructions, voice, role);
       // Ensure the selectedAgentName is first so that it becomes the root
       const reorderedAgents = [agent];
 
@@ -579,14 +588,14 @@ scenario.instructions
   }
   return (
     <ModernDashboardLayout>
-        <div>
-          <Link
-            to={`/avatar/practice/pre-session${location.search}`}
-            className="inline-flex items-center text-blue-600 hover:text-blue-700 mb-4 font-medium"
-          >
-            ← Back Pre Session
-          </Link>
-        </div>
+      <div>
+        <Link
+          to={`/avatar/practice/pre-session${location.search}`}
+          className="inline-flex items-center text-blue-600 hover:text-blue-700 mb-4 font-medium"
+        >
+          ← Back Pre Session
+        </Link>
+      </div>
       <div className="text-base flex flex-col h-[80vh] bg-gray-100 text-gray-800 relative">
         <div className="p-5 text-lg font-semibold flex justify-between items-center">
           <div
@@ -609,7 +618,7 @@ scenario.instructions
             canSend={sessionStatus === "CONNECTED"}
           />
         </div>
-        
+
         <BottomToolbar
           sessionStatus={sessionStatus}
           onToggleConnection={onToggleConnection}
