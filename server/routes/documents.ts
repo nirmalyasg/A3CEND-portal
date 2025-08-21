@@ -577,6 +577,14 @@ router.get("/check-assessment-document/:assessmentId?", async (req, res) => {
       `Found ${assessmentDocuments.length} assessment documents for user:`,
       req.user.id,
     );
+    
+    // Debug: Log all user assessment documents to see what exists
+    console.log("Debug - All user assessment documents:", allUserDocuments.filter(doc => doc.documentType === "assessment").map(doc => ({
+      id: doc.id,
+      title: doc.title,
+      metadata: doc.metadata,
+      url: doc.url
+    })));
 
     if (assessmentDocuments.length === 0) {
       return res.json({
