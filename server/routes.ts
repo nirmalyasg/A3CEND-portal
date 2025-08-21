@@ -30,6 +30,7 @@ import {
   learningRecommendations,
   learningPaths,
   learningPathAssignments,
+  hrmsProfiles,
   assessments,
   courses,
 } from "@shared/schema";
@@ -1747,23 +1748,27 @@ Select 8-12 total components that create a comprehensive learning journey with m
       const learningPathData = {
         title: `AI-Enhanced Journey for ${userProfile[0]?.displayName || 'You'} (${formattedDate})`,
         description: `AI-generated learning path created on ${formattedDate} based on your updated profile, assessments, and development goals`,
-        estimatedDuration: totalDuration,
-        difficulty: "intermediate" as const,
-        status: "published" as const,
-        createdBy: finalUserId, // The user who requested the AI generation
-        components: {
-          sequence: learningSequence,
-          totalDuration,
-          difficultyProgression: "beginner-to-advanced",
-          personalizedFor: userProfile[0]?.displayName || finalUserId.toString(),
-          generatedDate: timestamp.toISOString(),
-          generatedByAI: true
-        },
+        targetAudience: `Personalized for ${userProfile[0]?.displayName || 'learner'} based on AI analysis`,
+        skillIds: [], // Will be populated based on components
         objectives: userDevelopmentGoals.length > 0 ? 
           userDevelopmentGoals.map(goal => goal.title).slice(0, 5) :
           ["Improve communication skills", "Develop leadership abilities", "Enhance technical expertise"],
-        createdAt: timestamp,
-        updatedAt: timestamp
+        components: {
+          sequence: learningSequence.map(item => ({
+            type: item.type as "course" | "webinar" | "assessment" | "coaching_cohort",
+            componentId: item.componentId,
+            componentTitle: item.componentTitle,
+            requiredForCompletion: item.requiredForCompletion,
+            estimatedDuration: item.estimatedDuration
+          }))
+        },
+        completionCriteria: {
+          minimumScore: 70,
+          mandatoryComponents: learningSequence
+            .filter(item => item.requiredForCompletion)
+            .map(item => item.componentId),
+          timeLimit: totalDuration * 60 // Convert to minutes
+        }
       };
 
       // Always create new learning path (never update existing)
@@ -1776,16 +1781,25 @@ Select 8-12 total components that create a comprehensive learning journey with m
       if (newPath && newPath[0]) {
         const pathId = newPath[0].id;
         try {
-          await db.insert(learningPathAssignments).values({
-            userId: finalUserId,
-            pathId: pathId,
-            assignedBy: finalUserId, // Self-assigned via AI
-            assignedAt: timestamp,
-            status: "active"
-          });
-          console.log(`[Learning Path Generation] Assigned new AI-generated path ${pathId} to user ${finalUserId}`);
+          // Get user's employee ID from HRMS profiles
+          const hrmsProfile = await db.select()
+            .from(hrmsProfiles)
+            .where(eq(hrmsProfiles.userId, finalUserId))
+            .limit(1);
+          
+          if (hrmsProfile.length > 0) {
+            await db.insert(learningPathAssignments).values({
+              learningPathId: pathId,
+              employeeId: hrmsProfile[0].employeeId,
+              assignedAt: timestamp,
+              status: "in_progress"
+            });
+            console.log(`[Learning Path Generation] Assigned new AI-generated path ${pathId} to user ${finalUserId} with employee ID ${hrmsProfile[0].employeeId}`);
+          } else {
+            console.log(`[Learning Path Generation] No HRMS profile found for user ${finalUserId}, skipping assignment`);
+          }
         } catch (error) {
-          console.log(`[Learning Path Generation] Error assigning learning path (assignments table may not exist):`, error);
+          console.log(`[Learning Path Generation] Error assigning learning path:`, error);
         }
       }
 
