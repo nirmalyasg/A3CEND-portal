@@ -1732,21 +1732,19 @@ Select 8-12 total components that create a comprehensive learning journey with m
         }
       }
 
-      // Delete any existing AI-generated personalized learning paths for this user first
-      await db.delete(personalizedLearningPaths)
+      // Check if user already has an AI-generated learning path
+      const existingPath = await db.select()
+        .from(personalizedLearningPaths)
         .where(and(
           eq(personalizedLearningPaths.userId, finalUserId),
           eq(personalizedLearningPaths.generatedBy, "ai")
-        ));
+        ))
+        .limit(1);
 
-      console.log(`[Learning Path Generation] Removed existing AI-generated paths, creating new path with ${learningSequence.length} components`);
-
-      // Create personalized learning path with real data
-      const newPath = await db.insert(personalizedLearningPaths).values({
-        userId: finalUserId,
+      const learningPathData = {
         title: `AI-Personalized Journey for ${userProfile[0]?.displayName || 'You'}`,
         description: "AI-generated learning path based on your profile, completed assessments, and development goals",
-        generatedBy: "ai",
+        generatedBy: "ai" as const,
         basedOnProfile: true,
         basedOnGoals: userDevelopmentGoals.length > 0,
         pathData: {
@@ -1769,11 +1767,34 @@ Select 8-12 total components that create a comprehensive learning journey with m
           ],
           estimatedCompletion: `${Math.ceil(totalDuration / 60 / 5)} weeks at 5 hours per week`
         },
-        status: "active",
-        progress: 0
-      }).returning();
+        status: "active" as const,
+        progress: 0,
+        updatedAt: new Date()
+      };
 
-      // Also create learning recommendations
+      let newPath;
+      if (existingPath.length > 0) {
+        // Update existing learning path
+        console.log(`[Learning Path Generation] Updating existing AI-generated path (ID: ${existingPath[0].id}) with ${learningSequence.length} components`);
+        newPath = await db.update(personalizedLearningPaths)
+          .set(learningPathData)
+          .where(eq(personalizedLearningPaths.id, existingPath[0].id))
+          .returning();
+      } else {
+        // Create new learning path
+        console.log(`[Learning Path Generation] Creating new AI-generated path with ${learningSequence.length} components`);
+        newPath = await db.insert(personalizedLearningPaths)
+          .values({
+            userId: finalUserId,
+            ...learningPathData
+          })
+          .returning();
+      }
+
+      // Handle learning recommendations - delete existing and create new ones for this user
+      await db.delete(learningRecommendations)
+        .where(eq(learningRecommendations.userId, finalUserId));
+
       const recommendations = learningSequence.map((component, index) => ({
         userId: finalUserId,
         type: component.type as "course" | "webinar" | "assessment",
@@ -1788,6 +1809,7 @@ Select 8-12 total components that create a comprehensive learning journey with m
 
       if (recommendations.length > 0) {
         await db.insert(learningRecommendations).values(recommendations);
+        console.log(`[Learning Path Generation] Created ${recommendations.length} learning recommendations`);
       }
 
       res.json({ 
