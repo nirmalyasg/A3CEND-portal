@@ -1242,20 +1242,20 @@ export default function AssessmentAnalysisPage() {
                                 </div>
                               </div>
                               <div className="flex gap-2 ml-4">
-                                {assessment.reportUrl ? (
+                                {assessment.report_url ? (
                                   <Button
-                                    onClick={() => window.open(assessment.reportUrl, '_blank')}
+                                    onClick={() => window.open(assessment.report_url, '_blank')}
                                     size="sm"
                                     className="flex items-center gap-2"
                                   >
                                     <FileText className="h-4 w-4" />
                                     View Report
                                   </Button>
-                                ) : assessment.results ? (
+                                ) : assessment.status === 'completed' ? (
                                   <Button
                                     onClick={() => {
-                                      // Navigate to assessment results page if available
-                                      window.open(`/assessment-report/${assessment.id}`, '_blank');
+                                      // Navigate to inline report view for completed assessments without stored report URL
+                                      window.open(`/reports/inline-view/${assessment.assignment_id || assessment.id}`, '_blank');
                                     }}
                                     size="sm"
                                     variant="outline"
@@ -1272,13 +1272,13 @@ export default function AssessmentAnalysisPage() {
                                     className="flex items-center gap-2"
                                   >
                                     <AlertCircle className="h-4 w-4" />
-                                    No Report Available
+                                    Assessment Pending
                                   </Button>
                                 )}
                                 <Button
                                   onClick={() => {
-                                    // Navigate to retake assessment
-                                    window.open(`/assessments/${assessment.id}`, '_blank');
+                                    // Navigate to retake assessment using assessment_id
+                                    window.open(`/assessments/${assessment.assessment_id || assessment.id}`, '_blank');
                                   }}
                                   size="sm"
                                   variant="outline"

@@ -32,11 +32,13 @@ router.get("/assessments/user", requireAuth, async (req: Request, res: Response)
     
     console.log(`Fetching assessments for user: ${userId}`);
     
-    // Get assessments from assessment_assignments table
+    // Get assessments from assessment_assignments table with report URLs
     const result = await db.execute(
-      sql`SELECT a.*, aa.status, aa.created_at as assigned_at, aa.completed_at
+      sql`SELECT a.*, aa.id as assignment_id, aa.status, aa.created_at as assigned_at, aa.completed_at,
+                 ar.report_url, ar.generated_at as report_generated_at
           FROM assessments a
           JOIN assessment_assignments aa ON a.id = aa.assessment_id
+          LEFT JOIN assessment_reports ar ON aa.id = ar.assessment_assignment_id
           WHERE aa.assigned_to_user_id = ${userId}
           ORDER BY aa.created_at DESC`
     );

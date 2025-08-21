@@ -1455,22 +1455,34 @@ avatarSimulator.post("/pull-heygen-avatars", async (req, res) => {
       return res.status(400).json({ error: "No avatars returned" });
     }
 
-    const mappedAvatars = data.data.avatars.filter((a: any) => !a.isPremium).map((a: any) => ({
-      id: a.avatar_id,
-      name: a.avatar_name || null,
-      ethnicity: null,
-      gender: a.gender || null,
-      role: null,
-      image_url: a.preview_image_url,
-      created_at: new Date(),
-      updated_at: new Date(),
-    }));
+    const mappedAvatars = data.data.avatars
+        .filter(
+          (a: any) => !a.premium && a.previewImageUrl !== null
+        )
+        .map((a: any) => ({
+          avatarId: a.avatarId,
+          avatarName: a.avatarName,
+          gender: a.gender,
+          race: a.race,
+          language: a.language,
+          previewImageUrl: a.previewImageUrl,
+        }));
 
-    for (const avatar of mappedAvatars) {
-      await db.insert(avatars).values(avatar).onConflictDoNothing(); // prevent duplicate PK errors
-    }
+      if (mappedAvatars?.length === 0) {
+        return res.json({ message: "No avatars to insert" });
+      }
 
-    res.json({ success: true, count: mappedAvatars.length });
+    const result = await db
+      .insert(avatars)
+      .values(mappedAvatars)
+      .onConflictDoNothing();
+
+    // depending on driver, result may contain rowCount
+    return res.json({
+      message: "Insert complete",
+      count: mappedAvatars.length,
+      inserted: result?.rowCount ?? mappedAvatars.length,
+    });
   } catch (err: any) {
     console.error(err);
     res.status(500).json({ error: err.message || "Server error" });
