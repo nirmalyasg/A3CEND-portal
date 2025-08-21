@@ -71,3 +71,20 @@ export const useAvatars = ({
     refetch,
   };
 };
+export const useAvatarById = (id?: string) => {
+  return useQuery({
+    queryKey: ["avatar", id],
+    queryFn: async () => {
+      if (!id) throw new Error("Avatar ID is required");
+
+      const res = await fetch(`/api/avatar/${id}`);
+      if (!res.ok) throw new Error(`Failed to fetch avatar: ${res.statusText}`);
+
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error || "Unknown error");
+
+      return data.data?.[0]; // the avatar object
+    },
+    enabled: !!id, 
+    });
+};

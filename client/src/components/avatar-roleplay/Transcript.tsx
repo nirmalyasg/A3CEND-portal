@@ -14,6 +14,11 @@ export interface TranscriptProps {
   onSendMessage: () => void;
   canSend: boolean;
   downloadRecording: () => void;
+  avatar?: {
+    id: string;
+    name: string;
+    imageUrl: string;
+  }
 }
 
 function Transcript({
@@ -22,6 +27,7 @@ function Transcript({
   onSendMessage,
   canSend,
   downloadRecording,
+  avatar={}
 }: TranscriptProps) {
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
@@ -146,10 +152,10 @@ function Transcript({
                   <div key={itemId} className={containerClasses}>
                     <div className="flex items-start gap-2 max-w-lg">
                        
-                      {!isUser && avatarImageUrl && (
+                      {!isUser && avatar?.imageUrl && (
                         <img
-                          src={avatarImageUrl}
-                          alt={selectedAvatar?.name || "avatar"}
+                          src={avatar?.imageUrl}
+                          alt={avatar?.name || "avatar"}
                           className="w-10 h-10 rounded-full object-cover"
                         />
                       )}

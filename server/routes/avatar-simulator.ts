@@ -1,6 +1,7 @@
 import { Router } from "express";
 import fs from "fs";
 import path from "path";
+import {getGender} from "gender-detection-from-name";
 
 import express from "express";
 import { fileUploadMiddleware } from "server";
@@ -1438,12 +1439,15 @@ avatarSimulator.get("/session", async (req, res) => {
 avatarSimulator.post("/pull-heygen-avatars", async (req, res) => {
   try {
     // 1️⃣ Fetch avatars from Heygen
-    const response = await fetch("https://api.heygen.com/v2/avatars", {
-      headers: {
-        accept: "application/json",
-        "x-api-key": process.env.HEYGEN_API_KEY,
-      },
-    });
+    const response = await fetch(
+      "https://api.heygen.com/v1/streaming/avatar.list",
+      {
+        headers: {
+          accept: "application/json",
+          "x-api-key": process.env.HEYGEN_API_KEY,
+        },
+      }
+    );
 
     if (!response.ok) {
       const text = await response.text();
@@ -1452,17 +1456,31 @@ avatarSimulator.post("/pull-heygen-avatars", async (req, res) => {
 
     const data = await response.json();
 
-    if (!data?.data?.avatars) {
+    if (!data?.data) {
       return res.status(400).json({ error: "No avatars returned" });
     }
+    function getGenderFromFullName(fullName: string) {
+      if (!fullName) {
+        return "unknown";
+      }
 
-    const mappedAvatars = data.data.avatars
-      .filter((a: any) => !a.premium && a.preview_image_url !== null)
+      const parts = fullName.trim().split(/\s+/);
+
+      // Always use the first word as the name
+      const firstName = parts[0];
+
+      return getGender(firstName);
+    }
+    const mappedAvatars = data.data
+      .filter(
+        (a: any) =>
+          a.is_public && a.status === "ACTIVE" && a.normal_preview !== null
+      )
       .map((a: any) => ({
         id: a.avatar_id,
-        name: a.avatar_name,
-        gender: a.gender,
-        imageUrl: a.preview_image_url,
+        name: a.pose_name,
+        gender: getGenderFromFullName(a.pose_name),
+        imageUrl: a.normal_preview,
         createdAt: new Date(),
         updatedAt: new Date(),
       }));
@@ -1482,8 +1500,8 @@ avatarSimulator.post("/pull-heygen-avatars", async (req, res) => {
     return res.json({
       message: "Insert complete",
       count: mappedAvatars.length,
-      inserted: result?.length ?? mappedAvatars.length,
-      heygenCount: data?.data?.avatars?.length,
+      inserted: result?.length,
+      heygenCount: data?.data?.length,
     });
   } catch (err: any) {
     console.error(err);
@@ -1522,6 +1540,32 @@ avatarSimulator.get("/list", async (req, res) => {
     });
   } catch (error: any) {
     console.error("Error fetching avatars:", error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+avatarSimulator.get("/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!id) {
+      return res.status(400).json({ success: false, error: "Avatar ID is required" });
+    }
+
+    const avatar = await db
+      .select()
+      .from(avatars)
+      .where(eq(avatars.id, id))
+
+    if (!avatar) {
+      return res.status(404).json({ success: false, error: "Avatar not found" });
+    }
+
+    res.json({
+      success: true,
+      data: avatar,
+    });
+  } catch (error: any) {
+    console.error("Error fetching avatar by ID:", error);
     res.status(500).json({ success: false, error: error.message });
   }
 });

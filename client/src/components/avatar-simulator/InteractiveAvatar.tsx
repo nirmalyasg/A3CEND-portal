@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectItem } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import { useAvatarById } from "@/hooks/use-avatars";
 import { Separator } from "@/components/ui/separator";
 import { Loader2 } from "lucide-react";
 import { Label } from "@/components/ui/label";
@@ -25,7 +26,8 @@ import InteractiveAvatarTextInput from "./InteractiveAvatarTextInput";
 import { useRouter } from "wouter";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuth } from "@/hooks/use-auth";
-import {avatarData} from "../../pages/avatar-simulator/practice/avatar-select/page"
+
+// import {avatarData} from "../../pages/avatar-simulator/practice/avatar-select/page"
 // Enhanced function to generate a unique ID based on timestamp and random characters
 function generateUniqueId(prefix = "tr") {
   const timestamp = Date.now().toString(36); // Convert timestamp to base36
@@ -75,7 +77,7 @@ export default function InteractiveAvatar({
   const [isUserTalking, setIsUserTalking] = useState(false);
   const [isAvatarTalking, setIsAvatarTalking] = useState(false);
   const [transcriptId, setTranscriptId] = useState<string | null>(null);
-   const selectedAvatar = avatarData.find(a => a.id === initialAvatarId);
+  
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
   // Transcript state
@@ -98,7 +100,8 @@ export default function InteractiveAvatar({
   const observerRef = useRef<MutationObserver | null>(null);
   const audioAnalyzerRef = useRef<any>(null);
   const sessionStartTimeRef = useRef<number | null>(null); // Track session start time
-
+   const { data: selectedAvatar, isLoading } = useAvatarById(initialAvatarId);
+   // const selectedAvatar = avatarData.find(a => a.id === initialAvatarId);
   // Log function
   const logDebug = (message: string) => {
     console.log(message);
@@ -2330,7 +2333,7 @@ export default function InteractiveAvatar({
     transcriptRef.current = transcript;
   }, [transcript]);
 
-  console.log({isSessionEnding})
+  console.log('selectedAvatar',selectedAvatar)
   return (
     <div className="w-full h-screen bg-gray-50">
       <div className="flex flex-row gap-4 h-[calc(100vh-2rem)] max-w-[1800px] p-4">

@@ -221,7 +221,7 @@ export default function AvatarSelectPage() {
               <Button
                 color="primary"
                 size="lg"
-                onClick={() => console.log("Continue to setup", selectedAvatar)}
+                onClick={continueToPreSession}
                 className="px-8 py-4 text-lg font-semibold min-w-[200px]"
               >
                 Continue to Setup →

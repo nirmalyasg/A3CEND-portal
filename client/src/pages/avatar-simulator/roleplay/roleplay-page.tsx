@@ -19,6 +19,7 @@ import type { RealtimeAgent } from "@openai/agents/realtime";
 import { useTranscript } from "../../../contexts/TranscriptContext";
 import { useEvent } from "../../../contexts/EventContext";
 import { useRealtimeSession } from "@/hooks/useRealtimeSession";
+import { useAvatarById } from "@/hooks/use-avatars";
 import { createModerationGuardrail } from "../../../lib/avatarRoleplayAgentConfigs/guardrails";
 import { TranscriptProvider } from "../../../contexts/TranscriptContext";
 import { EventProvider } from "../../../contexts/EventContext";
@@ -29,13 +30,12 @@ import {
 } from "../../../lib/avatarRoleplayAgentConfigs/roleplay";
 import { chatPlatformName } from "../../../lib/avatarRoleplayAgentConfigs/roleplay";
 // import { getNextResponseFromSupervisor } from "./supervisorAgent";
-import { avatarData } from "../practice/avatar-select/page";
+// import { avatarData } from "../practice/avatar-select/page";
 import useAudioDownload from "@/hooks/useAudioDownload";
 import { useHandleSessionHistory } from "@/hooks/useHandleSessionHistory";
 import { SCENARIOS } from "./roleplay-scenarios-page";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { useAuth } from "@/hooks/use-auth";
-console.log("avatarData", avatarData);
 function AvatarRoleplayPracticePage() {
   return (
     <TranscriptProvider>
@@ -54,7 +54,8 @@ const AvatarRoleplayPractice = () => {
   const navigate = useNavigate();
   const [scenario, setScenario] = useState(null);
   const [error, setError] = useState("");
-
+  const avatarId = searchParams.get("avatarId");
+  const { data: avatarData, isLoading } = useAvatarById(avatarId);
   // ---------------------------------------------------------------------
   // Codec selector – lets you toggle between wide-band Opus (48 kHz)
   // and narrow-band PCMU/PCMA (8 kHz) to hear what the agent sounds like on
@@ -93,7 +94,6 @@ const AvatarRoleplayPractice = () => {
     return el;
   }, []);
   const scenarioId = searchParams.get("scenarioId");
-  const avatarId = searchParams.get("avatarId");
 
   useEffect(() => {
     const fetchScenario = async () => {
@@ -251,7 +251,7 @@ const AvatarRoleplayPractice = () => {
     if (!gender) return "sage";
     return voiceMap[gender.toLowerCase()] || "sage";
   }
-   function formExtraContext(
+  function formExtraContext(
     scenario: {
       name?: string;
       instructions?: string;
@@ -299,6 +299,7 @@ const AvatarRoleplayPractice = () => {
       .join("\n");
   };
 
+  console.log("avatar Data", avatarData);
   const connectToRealtime = async () => {
     if (sessionStatus !== "DISCONNECTED") return;
     setSessionStatus("CONNECTING");
@@ -314,7 +315,8 @@ const AvatarRoleplayPractice = () => {
       // const scenarioKey = searchParams.get("scenario") || "";
       // const scenario = SCENARIOS.find((s) => s.key === scenarioKey);
       // console.log("scenario", scenario, "scenarioKey", scenarioKey);
-      const selectedAvatar = avatarData?.find((a) => a?.id === avatarId);
+      // const selectedAvatar = avatarData?.find((a) => a?.id === avatarId);
+      const selectedAvatar = avatarData;
       const title = scenario?.name || "";
       const notes = formExtraContext(
         scenario || {},
@@ -565,7 +567,7 @@ const AvatarRoleplayPractice = () => {
       }
     };
   }, [location.pathname]);
-  if (isInitializing) {
+  if (isInitializing || isLoading) {
     return (
       <ModernDashboardLayout>
         <div className="min-h-screen bg-white flex items-center justify-center">
@@ -609,6 +611,7 @@ const AvatarRoleplayPractice = () => {
             onSendMessage={handleSendTextMessage}
             downloadRecording={downloadRecording}
             canSend={sessionStatus === "CONNECTED"}
+            avatar={avatarData}
           />
         </div>
 
