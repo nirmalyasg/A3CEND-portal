@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -45,6 +45,15 @@ import {
   Download,
   AlertTriangle,
   CheckCircle,
+  Home,
+  User,
+  Target,
+  Brain,
+  BookOpen,
+  Award,
+  Video,
+  Calendar,
+  BrainCircuit,
 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -107,6 +116,110 @@ type Respondent = {
   status: "invited" | "reminded" | "in_progress" | "completed" | "expired";
   lastReminderSent: Date | null;
   completedAt: Date | null;
+};
+
+// Create learner navigation sections
+const createLearnerNavSections = () => {
+  return [
+    {
+      id: "dashboard",
+      label: "Dashboard",
+      icon: Home,
+      description: "Your personal workspace",
+      items: [
+        {
+          to: "/",
+          label: "My Dashboard",
+          icon: Home,
+          description: "Your personalized homepage",
+        },
+        {
+          to: "/user-profile",
+          label: "My Profile",
+          icon: User,
+          description: "Manage your profile information",
+        },
+        {
+          to: "/development-plan",
+          label: "Development Plan",
+          icon: Target,
+          description: "Track your growth objectives",
+        },
+        {
+          to: "/simple-ai-coach",
+          label: "AI Insights",
+          icon: BrainCircuit,
+          description: "Get personalized AI insights and nudges",
+        },
+      ],
+    },
+    {
+      id: "learning",
+      label: "Learning",
+      icon: BookOpen,
+      description: "Access courses and learning content",
+      items: [
+        {
+          to: "/courses",
+          label: "Courses",
+          icon: BookOpen,
+          description: "Browse and take courses",
+        },
+        {
+          to: "/learning-paths",
+          label: "Learning Paths",
+          icon: Target,
+          description: "Follow structured learning journeys",
+        },
+        {
+          to: "/webinars",
+          label: "Webinars",
+          icon: Video,
+          description: "Join live and recorded sessions",
+        },
+      ],
+    },
+    {
+      id: "assessments",
+      label: "Assessments",
+      icon: Award,
+      description: "Complete assessments and view reports",
+      items: [
+        {
+          to: "/assessments",
+          label: "All Assessments",
+          icon: Award,
+          description: "View available assessments",
+        },
+        {
+          to: "/assessment-assignments-list",
+          label: "My Assignments", 
+          icon: FileText,
+          description: "View assigned assessments",
+        },
+      ],
+    },
+    {
+      id: "coaching",
+      label: "Coaching",
+      icon: Brain,
+      description: "Connect with coaches and track sessions",
+      items: [
+        {
+          to: "/coaching",
+          label: "Find Coaches",
+          icon: Brain,
+          description: "Browse available coaches",
+        },
+        {
+          to: "/coaching-sessions",
+          label: "My Sessions",
+          icon: Calendar,
+          description: "View coaching sessions",
+        },
+      ],
+    },
+  ];
 };
 
 export default function AssessmentAssignmentPage() {
@@ -395,19 +508,21 @@ export default function AssessmentAssignmentPage() {
   // Loading state for assignment details query
   const isLoading = loadingAssignmentDetails;
 
+  const learnerNavSections = createLearnerNavSections();
+
   if (isLoading) {
     return (
-      <DashboardLayout initialActiveSection="assessments">
+      <ModernDashboardLayout navSections={learnerNavSections} initialActiveSection="assessments">
         <div className="flex justify-center items-center min-h-[50vh]">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
   if (!assignment) {
     return (
-      <DashboardLayout initialActiveSection="assessments">
+      <ModernDashboardLayout navSections={learnerNavSections} initialActiveSection="assessments">
         <div className="p-6">
           <Button
             variant="ghost"
@@ -423,7 +538,7 @@ export default function AssessmentAssignmentPage() {
             </p>
           </div>
         </div>
-      </DashboardLayout>
+      </ModernDashboardLayout>
     );
   }
 
@@ -460,10 +575,8 @@ export default function AssessmentAssignmentPage() {
     completionPercentage,
   });
 
-  console.log({reportResponse})
-
   return (
-    <DashboardLayout initialActiveSection="assessments">
+    <ModernDashboardLayout navSections={learnerNavSections} initialActiveSection="assessments">
       <div className="p-6">
         <div className="flex justify-between items-center mb-6">
           <Button
@@ -843,6 +956,6 @@ export default function AssessmentAssignmentPage() {
           </Tabs>
         </div>
       </div>
-    </DashboardLayout>
+    </ModernDashboardLayout>
   );
 }

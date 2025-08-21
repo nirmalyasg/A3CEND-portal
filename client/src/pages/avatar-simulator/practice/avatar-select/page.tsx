@@ -7,7 +7,14 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAvatars } from "@/hooks/use-avatars";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
 export const avatarData = [
   {
     id: "Dexter_Lawyer_Sitting_public",
@@ -46,6 +53,7 @@ export default function AvatarSelectPage() {
   const {
     avatarData: avatars,
     isLoading,
+    isError,
     page,
     totalPages,
     setPage,
@@ -63,8 +71,8 @@ export default function AvatarSelectPage() {
       );
     }
   };
-  
-  console.log('avatars',avatars);
+
+  console.log("avatars", avatars);
 
   return (
     <ModernDashboardLayout>
@@ -82,7 +90,8 @@ export default function AvatarSelectPage() {
               Choose Your Practice Partner
             </h1>
             <p className="text-lg text-gray-600">
-              Select an avatar to practice with. Each has a unique personality and communication style.
+              Select an avatar to practice with. Each has a unique personality
+              and communication style.
             </p>
           </div>
 
@@ -91,7 +100,10 @@ export default function AvatarSelectPage() {
             <Select
               value={filters.gender || "all"}
               onValueChange={(val) =>
-                setFilters({ ...filters, gender: val === "all" ? undefined : val })
+                setFilters({
+                  ...filters,
+                  gender: val === "all" ? undefined : val,
+                })
               }
             >
               <SelectTrigger className="w-40">
@@ -103,14 +115,19 @@ export default function AvatarSelectPage() {
                 <SelectItem value="female">Female</SelectItem>
               </SelectContent>
             </Select>
-
-          
           </div>
 
           {/* Avatar Grid */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
             {isLoading ? (
-              <p>Loading avatars...</p>
+              <div className="col-span-3 flex justify-center items-center py-6 text-gray-500">
+                <span className="mr-2">Loading avatars...</span>
+                <LoadingSpinner />
+              </div>
+            ) : isError ? (
+              <p className="text-center col-span-3 text-red-500">
+                Failed to load avatars. Please try again.
+              </p>
             ) : (
               avatars?.map((avatar) => (
                 <Card
@@ -125,10 +142,18 @@ export default function AvatarSelectPage() {
                   tabIndex={0}
                 >
                   <div className="aspect-[3/4] relative bg-gradient-to-br from-gray-50 to-gray-100">
-                    <img src={avatar.imageUrl} alt={avatar.name} className="w-full h-full object-cover" />
+                    <img
+                      src={avatar.imageUrl}
+                      alt={avatar.name}
+                      className="w-full h-full object-cover"
+                    />
                     {selectedAvatar === avatar.id && (
                       <div className="absolute top-4 right-4 w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
-                        <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
+                        <svg
+                          className="w-5 h-5 text-white"
+                          fill="currentColor"
+                          viewBox="0 0 20 20"
+                        >
                           <path
                             fillRule="evenodd"
                             d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
@@ -140,7 +165,9 @@ export default function AvatarSelectPage() {
                   </div>
 
                   <div className="p-6">
-                    <h3 className="text-xl font-semibold text-gray-900 mb-2">{avatar.name}</h3>
+                    <h3 className="text-xl font-semibold text-gray-900 mb-2">
+                      {avatar.name}
+                    </h3>
                     <div className="space-y-2">
                       <div className="flex items-center gap-2 text-sm text-gray-600">
                         <span className="w-2 h-2 bg-blue-400 rounded-full"></span>
@@ -156,7 +183,9 @@ export default function AvatarSelectPage() {
 
                     {selectedAvatar === avatar.id && (
                       <div className="mt-4 px-3 py-2 bg-blue-100 rounded-lg">
-                        <p className="text-sm font-medium text-blue-800">✓ Selected</p>
+                        <p className="text-sm font-medium text-blue-800">
+                          ✓ Selected
+                        </p>
                       </div>
                     )}
                   </div>
@@ -174,7 +203,9 @@ export default function AvatarSelectPage() {
             >
               Prev
             </Button>
-            <span className="px-4 py-2">Page {page} of {totalPages}</span>
+            <span className="px-4 py-2">
+              Page {page} of {totalPages}
+            </span>
             <Button
               onClick={() => setPage(page + 1)}
               disabled={page === totalPages}
@@ -196,7 +227,12 @@ export default function AvatarSelectPage() {
                 Continue to Setup →
               </Button>
             ) : (
-              <Button color="primary" size="lg" disabled className="px-8 py-4 text-lg font-semibold min-w-[200px] opacity-50">
+              <Button
+                color="primary"
+                size="lg"
+                disabled
+                className="px-8 py-4 text-lg font-semibold min-w-[200px] opacity-50"
+              >
                 Continue to Setup
               </Button>
             )}
