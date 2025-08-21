@@ -28,6 +28,9 @@ export default function LearningPathDetails() {
   const params = useParams<{ id: string }>();
   const navigate = useNavigate();
   const pathId = params?.id ? parseInt(params.id) : null;
+  
+  // Check if this is a personalized learning path route
+  const isPersonalizedRoute = window.location.pathname.includes('/personalized-learning-paths/');
 
   const isCoach = user?.userType === "coach";
   const isCoachingCompany = user?.userType === "coaching_company";
@@ -155,7 +158,9 @@ export default function LearningPathDetails() {
   const navSections = isCoachingCompany ? createCoachingCompanyNav() : undefined;
 
   const { data: pathData, isLoading } = useQuery({
-    queryKey: [`/api/learning-paths/${pathId}`],
+    queryKey: isPersonalizedRoute ? 
+      [`/api/personalized-learning-paths/${pathId}`] : 
+      [`/api/learning-paths/${pathId}`],
     enabled: !!pathId && !isNaN(pathId),
   });
   
