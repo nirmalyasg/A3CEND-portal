@@ -1,0 +1,38 @@
+chunk-RPCDYKBN.js?v=8ffa1d60:21551 Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+roleplay-page.tsx:38 avatarData (3) [{…}, {…}, {…}]
+queryClient.ts:92 Fetching /api/user
+queryClient.ts:112 Successfully fetched JSON from /api/user
+assessment-analysis.tsx:164 undefined
+assessment-analysis.tsx:164 undefined
+modern-dashboard-layout.tsx:991 currentSection undefined {activeSection: 'development'}
+modern-dashboard-layout.tsx:991 currentSection undefined {activeSection: 'development'}
+modern-dashboard-layout.tsx:979 {newActiveSection: 'assessments'}
+modern-dashboard-layout.tsx:985 {initialActiveSection: 'development'}
+queryClient.ts:92 Fetching /api/documents
+queryClient.ts:92 Fetching /api/assessments/user
+modern-dashboard-layout.tsx:979 {newActiveSection: 'assessments'}
+modern-dashboard-layout.tsx:985 {initialActiveSection: 'development'}
+modern-dashboard-layout.tsx:991 currentSection undefined {activeSection: 'development'}
+modern-dashboard-layout.tsx:991 currentSection undefined {activeSection: 'development'}
+queryClient.ts:112 Successfully fetched JSON from /api/documents
+assessment-analysis.tsx:164 undefined
+assessment-analysis.tsx:1434 Current analysis results state: {analysisResults: null, isAnalysisResultsSet: false, hasSummary: false, hasStrengths: false, hasDevelopmentAreas: false}
+assessment-analysis.tsx:164 undefined
+assessment-analysis.tsx:1434 Current analysis results state: {analysisResults: null, isAnalysisResultsSet: false, hasSummary: false, hasStrengths: false, hasDevelopmentAreas: false}
+modern-dashboard-layout.tsx:991 currentSection undefined {activeSection: 'development'}
+modern-dashboard-layout.tsx:991 currentSection undefined {activeSection: 'development'}
+modern-dashboard-layout.tsx:979 {newActiveSection: 'assessments'}
+modern-dashboard-layout.tsx:985 {initialActiveSection: undefined}
+modern-dashboard-layout.tsx:991 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(2)} {activeSection: 'assessments'}
+modern-dashboard-layout.tsx:991 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(2)} {activeSection: 'assessments'}
+modern-dashboard-layout.tsx:979 {newActiveSection: 'assessments'}
+queryClient.ts:112 Successfully fetched JSON from /api/assessments/user
+modern-dashboard-layout.tsx:991 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(2)} {activeSection: 'assessments'}
+modern-dashboard-layout.tsx:991 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(2)} {activeSection: 'assessments'}
+assessment-analysis.tsx:164 undefined
+assessment-analysis.tsx:1434 Current analysis results state: {analysisResults: null, isAnalysisResultsSet: false, hasSummary: false, hasStrengths: false, hasDevelopmentAreas: false}
+assessment-analysis.tsx:164 undefined
+assessment-analysis.tsx:1434 Current analysis results state: {analysisResults: null, isAnalysisResultsSet: false, hasSummary: false, hasStrengths: false, hasDevelopmentAreas: false}
+modern-dashboard-layout.tsx:991 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(2)} {activeSection: 'assessments'}
+modern-dashboard-layout.tsx:991 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(2)} {activeSection: 'assessments'}
+modern-dashboard-layout.tsx:979 {newActiveSection: 'assessments'}

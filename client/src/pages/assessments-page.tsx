@@ -813,7 +813,7 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                             )
                           ) {
                             navigate(
-                              `/assessment-assignments/${assignment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
+                              `/assessments/${assignment.assessment?.id || assignment.assessmentId}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
                             );
                           }
                         }}
@@ -901,7 +901,7 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                             )
                           ) {
                             navigate(
-                              `/assessment-assignments/${assignment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
+                              `/assessments/${assignment.assessment?.id || assignment.assessmentId}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
                             );
                           }
                         }}

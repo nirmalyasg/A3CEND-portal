@@ -39,7 +39,7 @@ export default function AssessmentButton({ assignment }: AssessmentButtonProps) 
   const handleExternalClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     console.log("Navigating to external assessment:", assignment.id);
-    navigate(`/assessment-assignments/${assignment.id}`);
+    navigate(`/assessments/${assignment.assessment?.id || assignment.assessmentId}`);
   };
   
   const isCompleted = assignment.status === "completed";
@@ -47,7 +47,7 @@ export default function AssessmentButton({ assignment }: AssessmentButtonProps) 
   // For non-external assessments, we still use the original handleClick logic
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
-    navigate(`/assessment-assignments/${assignment.id}`);
+    navigate(`/assessments/${assignment.assessment?.id || assignment.assessmentId}`);
   };
   
   return (

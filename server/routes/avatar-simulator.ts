@@ -1463,7 +1463,7 @@ avatarSimulator.post("/pull-heygen-avatars", async (req, res) => {
         gender: a.gender,
         imageUrl: a.preview_image_url,
         createdAt: new Date(),
-          updatedAt: new Date()
+        updatedAt: new Date(),
       }));
 
     if (mappedAvatars?.length === 0) {
@@ -1482,7 +1482,7 @@ avatarSimulator.post("/pull-heygen-avatars", async (req, res) => {
       message: "Insert complete",
       count: mappedAvatars.length,
       inserted: result?.length ?? mappedAvatars.length,
-      heygenCount:data?.data?.avatars?.length
+      heygenCount: data?.data?.avatars?.length,
     });
   } catch (err: any) {
     console.error(err);
