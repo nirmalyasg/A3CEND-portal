@@ -246,9 +246,14 @@ router.get("/", async (req, res) => {
       });
     }
     const documents = await storage.getUserDocuments(req.user.id);
+    
+    // Refresh expired S3 URLs for all user documents
+    const { refreshDocumentUrls } = await import("../utils/document-url-refresher");
+    const documentsWithFreshUrls = await refreshDocumentUrls(documents);
+    
     res.json({
       success: true,
-      data: documents
+      data: documentsWithFreshUrls
     });
   } catch (error) {
     console.error("Error fetching documents:", error);

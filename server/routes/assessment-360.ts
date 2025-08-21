@@ -787,8 +787,16 @@ assessment360Router.get(
         `[Download Report] Success! URL (first 30 chars): ${downloadResult.url.substring(0, 30)}...`,
       );
 
-      // Return consistent format with url in data object
-      res.json({ success: true, data: { url: downloadResult.url } });
+      // Refresh URL before returning
+      const { refreshDocumentUrl } = await import("../utils/document-url-refresher");
+      const freshUrl = await refreshDocumentUrl({ 
+        id: assignment.id, 
+        url: downloadResult.url, 
+        fileKey: null 
+      });
+      
+      // Return consistent format with fresh url in data object
+      res.json({ success: true, data: { url: freshUrl.url } });
     } catch (error) {
       console.error("Error downloading assessment report:", error);
       res.status(500).json({
@@ -1575,7 +1583,15 @@ assessment360Router.get(
         });
       }
 
-      res.json({ success: true, data: { url: downloadResult.url } });
+      // Refresh URL before returning
+      const { refreshDocumentUrl } = await import("../utils/document-url-refresher");
+      const freshUrl = await refreshDocumentUrl({ 
+        id: assignment.id, 
+        url: downloadResult.url, 
+        fileKey: null 
+      });
+      
+      res.json({ success: true, data: { url: freshUrl.url } });
     } catch (error) {
       console.error("Error downloading assessment report:", error);
       res.status(500).json({

@@ -95,14 +95,16 @@ export default function AvatarSelectPage() {
           {/* Filters */}
           <div className="flex gap-4 mb-6">
             <Select
-              value={filters.gender || ""}
-              onValueChange={(val) => setFilters({ ...filters, gender: val })}
+              value={filters.gender || "all"}
+              onValueChange={(val) =>
+                setFilters({ ...filters, gender: val === "all" ? undefined : val })
+              }
             >
               <SelectTrigger className="w-40">
                 <SelectValue placeholder="Filter by Gender" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All</SelectItem>
+                <SelectItem value="all">All</SelectItem>
                 <SelectItem value="male">Male</SelectItem>
                 <SelectItem value="female">Female</SelectItem>
               </SelectContent>
