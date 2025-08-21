@@ -545,11 +545,20 @@ router.get("/check-assessment-document/:assessmentId?", async (req, res) => {
 
           // Look for documents that match this assessment by checking title or metadata
           assessmentDocuments = assessmentDocuments.filter((doc) => {
-            // Check if document title contains assessment title (case insensitive)
-            const titleMatch =
-              doc.title &&
-              assessment.title &&
-              doc.title.toLowerCase().includes(assessment.title.toLowerCase());
+            // More flexible title matching - check both directions and handle common variations
+            const docTitle = doc.title?.toLowerCase() || '';
+            const assessmentTitle = assessment.title?.toLowerCase() || '';
+            
+            const titleMatch = 
+              // Exact substring match (either direction)
+              docTitle.includes(assessmentTitle) ||
+              assessmentTitle.includes(docTitle) ||
+              // Handle "16Personalities" variations
+              (assessmentTitle.includes('16personalities') && docTitle.includes('16personalities')) ||
+              (assessmentTitle.includes('personality') && docTitle.includes('personality')) ||
+              // Handle common assessment terms
+              (assessmentTitle.includes('working genius') && docTitle.includes('working genius')) ||
+              (assessmentTitle.includes('assessment') && docTitle.includes('assessment'));
 
             // Check if document metadata contains assessment ID
             const metadataMatch =

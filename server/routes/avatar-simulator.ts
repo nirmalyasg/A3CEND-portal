@@ -1501,7 +1501,7 @@ avatarSimulator.get("/list", async (req, res) => {
     if (gender) filters.push(eq(avatars.gender, gender));
     if (role) filters.push(eq(avatars.role, role));
 
-    // ✅ Get total count of avatars
+    // Get total count of avatars
     const totalCount = await db.$count(avatars, filters.length ? filters : undefined);
 
     // Fetch paginated data
