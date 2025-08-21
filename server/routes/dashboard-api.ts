@@ -32,19 +32,9 @@ router.get("/assessments/user", requireAuth, async (req: Request, res: Response)
     
     console.log(`Fetching assessments for user: ${userId}`);
     
-    // Get assessments from assessment_assignments table with type information
+    // Get assessments from assessment_assignments table
     const result = await db.execute(
-      sql`SELECT 
-            a.id,
-            a.title,
-            a.description,
-            a.type,
-            a.is_360_assessment,
-            a.external_link,
-            aa.id as assignment_id, 
-            aa.status, 
-            aa.created_at as assigned_at, 
-            aa.completed_at
+      sql`SELECT a.*, aa.status, aa.created_at as assigned_at, aa.completed_at
           FROM assessments a
           JOIN assessment_assignments aa ON a.id = aa.assessment_id
           WHERE aa.assigned_to_user_id = ${userId}
@@ -53,72 +43,9 @@ router.get("/assessments/user", requireAuth, async (req: Request, res: Response)
     
     console.log(`Found ${result.rows?.length || 0} assessment assignments for user ${userId}`);
     
-    // Get report URLs for completed assessments using existing components
-    const assessments = result.rows || [];
-    const assessmentsWithReports = await Promise.all(
-      assessments.map(async (assessment: any) => {
-        let reportUrl = null;
-        let reportType = 'none';
-        
-        try {
-          // For 360 assessments and platform assessments, use existing inline report endpoint
-          if (assessment.is_360_assessment || assessment.type === '360-assessment' || assessment.type === '360-feedback') {
-            if (assessment.status === 'completed') {
-              reportUrl = `/reports/inline-view/${assessment.assignment_id}`;
-              reportType = 'inline';
-            }
-          }
-          // For external assessments, look in document library for uploaded reports
-          else if (assessment.type === 'external') {
-            console.log(`Looking for external assessment report for: ${assessment.title}`);
-            
-            // Query user_documents table for matching assessment documents
-            const documentResult = await db.execute(
-              sql`SELECT d.file_key, d.s3_url, d.title, d.metadata
-                  FROM user_documents d
-                  JOIN assessment_assignments aa ON aa.assigned_to_user_id = d.user_id
-                  WHERE aa.id = ${assessment.assignment_id}
-                    AND d.document_type = 'assessment'
-                    AND (d.title ILIKE ${'%' + assessment.title.substring(0, 20) + '%'} 
-                         OR d.metadata->>'assessmentId' = ${assessment.id.toString()})
-                  ORDER BY d.created_at DESC
-                  LIMIT 1`
-            );
-            
-            const document = documentResult.rows?.[0];
-            if (document && document.s3_url) {
-              reportUrl = document.s3_url;
-              reportType = 's3';
-              console.log(`Found external report for ${assessment.title}: ${reportUrl}`);
-            }
-          }
-          // For other assessment types, use inline report if completed
-          else if (assessment.status === 'completed') {
-            reportUrl = `/reports/inline-view/${assessment.assignment_id}`;
-            reportType = 'inline';
-          }
-          
-          return {
-            ...assessment,
-            report_url: reportUrl,
-            report_type: reportType,
-            report_generated_at: null
-          };
-        } catch (error) {
-          console.log(`Error processing report for assignment ${assessment.assignment_id}:`, error);
-          return {
-            ...assessment,
-            report_url: null,
-            report_type: 'none',
-            report_generated_at: null
-          };
-        }
-      })
-    );
-    
     return res.status(200).json({
       success: true,
-      data: assessmentsWithReports
+      data: result.rows || []
     });
   } catch (error) {
     console.error("Error fetching assessments:", error);

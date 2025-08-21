@@ -3230,9 +3230,9 @@ export const avatars = pgTable("avatars", {
   ethnicity: varchar("ethnicity"),          
   gender: varchar("gender"),                
   role: varchar("role"),                         
-  imageUrl: text("image_url"),           
-  createdAt: timestamp("created_at").defaultNow(), 
-  updatedAt: timestamp("updated_at").defaultNow(),  
+  image_url: text("image_url"),           
+  created_at: timestamp("created_at").defaultNow(), 
+  updated_at: timestamp("updated_at").defaultNow(),  
 });
 // =====================
 // Relations for Enhanced Learner Features

@@ -38,7 +38,6 @@ import {
   ExternalLink,
   Trash2,
   Share,
-  Calendar,
 } from "lucide-react";
 import {
   Tooltip,
@@ -111,7 +110,7 @@ export default function AssessmentAnalysisPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
   const descriptionInputRef = useRef<HTMLTextAreaElement>(null);
-  const [activeTab, setActiveTab] = useState<string>("completed");
+  const [activeTab, setActiveTab] = useState<string>("upload");
 
   // Parse URL query parameters for assessment info
   const getQueryParams = () => {
@@ -173,22 +172,8 @@ export default function AssessmentAnalysisPage() {
     staleTime: 0, // Ensure the data is always considered stale to force refetch
   });
 
-  // Query to fetch completed assessments
-  const {
-    data: assessmentsResponse,
-    isLoading: isLoadingAssessments,
-    refetch: refetchAssessments,
-  } = useQuery<{ success: boolean; data: any[] }>({
-    queryKey: ["/api/assessments/user"],
-    staleTime: 0,
-  });
-
   // Extract the actual documents from the response
   const documents = documentsResponse?.success ? documentsResponse.data : [];
-
-  // Extract completed assessments from the response
-  const assessments = assessmentsResponse?.success ? assessmentsResponse.data : [];
-  const completedAssessments = assessments.filter(assessment => assessment.status === "completed");
 
   // State to track new insights for highlighting
   const [newInsightId, setNewInsightId] = useState<number | null>(null);
@@ -1159,8 +1144,7 @@ export default function AssessmentAnalysisPage() {
             onValueChange={setActiveTab}
             className="w-full"
           >
-            <TabsList className="grid grid-cols-4 w-full max-w-2xl mb-4">
-              <TabsTrigger value="completed">Completed Assessments</TabsTrigger>
+            <TabsList className="grid grid-cols-3 w-full max-w-md mb-4">
               <TabsTrigger value="upload">Upload & Analyze</TabsTrigger>
               <TabsTrigger
                 value="insights"
@@ -1173,139 +1157,6 @@ export default function AssessmentAnalysisPage() {
               </TabsTrigger>
               <TabsTrigger value="library">Report Library</TabsTrigger>
             </TabsList>
-
-            <TabsContent value="completed" className="space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Your Completed Assessments</CardTitle>
-                  <CardDescription>
-                    View and access reports from your completed assessments
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {isLoadingAssessments ? (
-                    <div className="space-y-4">
-                      {[1, 2, 3].map((i) => (
-                        <Card key={i} className="animate-pulse">
-                          <CardContent className="pt-6">
-                            <div className="space-y-2">
-                              <div className="h-4 bg-gray-300 rounded w-3/4"></div>
-                              <div className="h-3 bg-gray-300 rounded w-1/2"></div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      ))}
-                    </div>
-                  ) : completedAssessments.length === 0 ? (
-                    <div className="text-center py-8">
-                      <CheckCircle className="h-12 w-12 mx-auto text-muted-foreground opacity-25 mb-4" />
-                      <h3 className="font-medium text-lg mb-2">
-                        No Completed Assessments
-                      </h3>
-                      <p className="text-muted-foreground mb-4">
-                        Complete an assessment to see your results and reports here.
-                      </p>
-                      <Button onClick={() => window.open('/assessments', '_blank')}>
-                        Take an Assessment
-                      </Button>
-                    </div>
-                  ) : (
-                    <div className="space-y-4">
-                      {completedAssessments.map((assessment) => (
-                        <Card key={assessment.id} className="hover:shadow-md transition-shadow">
-                          <CardContent className="pt-6">
-                            <div className="flex justify-between items-start">
-                              <div className="flex-1">
-                                <h3 className="font-semibold text-lg mb-2">
-                                  {assessment.title}
-                                </h3>
-                                <div className="space-y-1 text-sm text-muted-foreground">
-                                  <div className="flex items-center gap-2">
-                                    <CheckCircle className="h-4 w-4 text-green-600" />
-                                    <span>Status: Completed</span>
-                                  </div>
-                                  <div className="flex items-center gap-2">
-                                    <Award className="h-4 w-4" />
-                                    <span>Type: {assessment.type || 'Assessment'}</span>
-                                  </div>
-                                  {assessment.completedAt && (
-                                    <div className="flex items-center gap-2">
-                                      <Calendar className="h-4 w-4" />
-                                      <span>
-                                        Completed: {new Date(assessment.completedAt).toLocaleDateString()}
-                                      </span>
-                                    </div>
-                                  )}
-                                  {assessment.description && (
-                                    <p className="mt-2 text-sm">{assessment.description}</p>
-                                  )}
-                                </div>
-                              </div>
-                              <div className="flex gap-2 ml-4">
-                                {assessment.report_url && assessment.report_type === 's3' ? (
-                                  <Button
-                                    onClick={() => window.open(assessment.report_url, '_blank')}
-                                    size="sm"
-                                    className="flex items-center gap-2"
-                                  >
-                                    <FileText className="h-4 w-4" />
-                                    View Report
-                                  </Button>
-                                ) : assessment.report_url && assessment.report_type === 'inline' ? (
-                                  <Button
-                                    onClick={() => window.open(assessment.report_url, '_blank')}
-                                    size="sm"
-                                    className="flex items-center gap-2"
-                                  >
-                                    <FileSearch className="h-4 w-4" />
-                                    View Results
-                                  </Button>
-                                ) : assessment.status === 'completed' ? (
-                                  <Button
-                                    onClick={() => {
-                                      // Generate real-time report for completed assessments
-                                      window.open(`/reports/inline-view/${assessment.assignment_id}`, '_blank');
-                                    }}
-                                    size="sm"
-                                    variant="outline"
-                                    className="flex items-center gap-2"
-                                  >
-                                    <FileSearch className="h-4 w-4" />
-                                    Generate Report
-                                  </Button>
-                                ) : (
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    disabled
-                                    className="flex items-center gap-2"
-                                  >
-                                    <AlertCircle className="h-4 w-4" />
-                                    Assessment Pending
-                                  </Button>
-                                )}
-                                <Button
-                                  onClick={() => {
-                                    // Navigate to retake assessment using assessment_id
-                                    window.open(`/assessments/${assessment.assessment_id || assessment.id}`, '_blank');
-                                  }}
-                                  size="sm"
-                                  variant="outline"
-                                  className="flex items-center gap-2"
-                                >
-                                  <Target className="h-4 w-4" />
-                                  Retake
-                                </Button>
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      ))}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </TabsContent>
 
             <TabsContent value="upload" className="space-y-6">
               <Card className="bg-blue-50/50 border-blue-100">

@@ -35,7 +35,7 @@ export default function AssessmentButton({ assignment }: AssessmentButtonProps) 
      // Also consider assessments with external links as external
      hasExternalLink);
 
-  // Handle external assessment click - navigates to assessment assignment page
+  // Handle external assessment click - navigates to assessment detail page
   const handleExternalClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     console.log("Navigating to external assessment:", assignment.id);
