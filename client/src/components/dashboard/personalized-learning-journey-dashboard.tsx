@@ -200,6 +200,14 @@ export function PersonalizedLearningJourneyDashboard() {
 
   const developmentPlans = developmentPlansResponse?.success ? developmentPlansResponse.data : [];
 
+  // Fetch assigned learning paths to get the correct path to navigate to
+  const { data: assignedPathsResponse, isLoading: assignedPathsLoading } = useQuery<{ success: boolean; data: any[] }>({
+    queryKey: [`/api/learning-paths/assigned/${user?.id}`],
+    enabled: !!user?.id,
+  });
+
+  const assignedPaths = assignedPathsResponse?.success ? assignedPathsResponse.data : [];
+
   // Fetch AI-generated learning paths from assigned paths
   const personalizedPaths = assignedPaths.filter(path => 
     path.title?.includes('AI-Generated') || path.title?.includes('AI-Enhanced')
@@ -212,14 +220,6 @@ export function PersonalizedLearningJourneyDashboard() {
   });
 
   const recommendations = recommendationsResponse?.success ? recommendationsResponse.data : [];
-
-  // Fetch assigned learning paths to get the correct path to navigate to
-  const { data: assignedPathsResponse, isLoading: assignedPathsLoading } = useQuery<{ success: boolean; data: any[] }>({
-    queryKey: [`/api/learning-paths/assigned/${user?.id}`],
-    enabled: !!user?.id,
-  });
-
-  const assignedPaths = assignedPathsResponse?.success ? assignedPathsResponse.data : [];
 
   // State for AI insights and learning path generation
   const [isGeneratingInsights, setIsGeneratingInsights] = useState(false);
