@@ -256,7 +256,14 @@ export function PersonalizedLearningJourneyDashboard() {
       return response;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/personalized-learning-paths"] });
+      // Invalidate all personalized learning path queries (both list and individual paths)
+      queryClient.invalidateQueries({ 
+        predicate: (query) => {
+          return query.queryKey[0] && 
+                 typeof query.queryKey[0] === 'string' && 
+                 query.queryKey[0].startsWith('/api/personalized-learning-paths');
+        }
+      });
       queryClient.invalidateQueries({ queryKey: ["/api/learning-recommendations"] });
       setShowInsightsPreview(false); // Hide insights after generating path
     },
