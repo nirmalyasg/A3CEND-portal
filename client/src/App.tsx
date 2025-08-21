@@ -545,14 +545,6 @@ function AppRoutes() {
         }
       />
       <Route
-        path="/personalized-learning-paths/:id"
-        element={
-          <ProtectedRoute>
-            {withRouteParams(LearningPathDetails)()}
-          </ProtectedRoute>
-        }
-      />
-      <Route
         path="/learning-path/component/:pathId/:componentIndex"
         element={
           <ProtectedRoute>
