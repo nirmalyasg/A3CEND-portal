@@ -242,20 +242,15 @@ const AvatarRoleplayPractice = () => {
 
     return data.client_secret.value;
   };
+  const voiceMap: Record<string, string> = {
+    male: "ballad",
+    female: "sage",
+    femaile: "sage",
+  };
+
   function getApiVoice(gender: string) {
     if (!gender) return "sage";
-    console.log("gender", gender);
-    const genderLower = gender.toLowerCase();
-
-    if (genderLower.includes("male")) {
-      return "ballad";
-    }
-
-    if (genderLower.includes("female")) {
-      return "sage";
-    }
-
-    return "sage";
+    return voiceMap[gender.toLowerCase()] || "sage";
   }
   console.log(`getApiVoice("Female")`, getApiVoice("Female"));
   function formExtraContext(

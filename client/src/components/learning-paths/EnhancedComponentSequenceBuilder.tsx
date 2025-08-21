@@ -275,29 +275,54 @@ export function EnhancedComponentSequenceBuilder({
   };
 
   const renderAddComponentSection = (phaseId?: string) => {
+    // Safely extract arrays from availableComponents, handling different response formats
+    const courses = Array.isArray(availableComponents.courses) 
+      ? availableComponents.courses 
+      : availableComponents.courses?.data && Array.isArray(availableComponents.courses.data)
+        ? availableComponents.courses.data
+        : [];
+        
+    const webinars = Array.isArray(availableComponents.webinars)
+      ? availableComponents.webinars
+      : availableComponents.webinars?.data && Array.isArray(availableComponents.webinars.data)
+        ? availableComponents.webinars.data
+        : [];
+        
+    const assessments = Array.isArray(availableComponents.assessments)
+      ? availableComponents.assessments
+      : availableComponents.assessments?.data && Array.isArray(availableComponents.assessments.data)
+        ? availableComponents.assessments.data
+        : [];
+        
+    const coachCohorts = Array.isArray(availableComponents.coachCohorts)
+      ? availableComponents.coachCohorts
+      : availableComponents.coachCohorts?.data && Array.isArray(availableComponents.coachCohorts.data)
+        ? availableComponents.coachCohorts.data
+        : [];
+    
     const allComponents = [
-      ...(availableComponents.courses || []).map(c => ({
+      ...courses.map(c => ({
         type: "course" as const,
         id: c.id,
         title: c.title,
         duration: c.estimatedDuration || 60,
       })),
-      ...(availableComponents.webinars || []).map(w => ({
+      ...webinars.map(w => ({
         type: "webinar" as const,
         id: w.id,
         title: w.title,
         duration: w.duration || 90,
       })),
-      ...(availableComponents.assessments || []).map(a => ({
+      ...assessments.map(a => ({
         type: "assessment" as const,
         id: a.id,
         title: a.title,
         duration: a.duration || 30,
       })),
-      ...(availableComponents.coachCohorts || []).map(cc => ({
+      ...coachCohorts.map(cc => ({
         type: "coaching_cohort" as const,
         id: cc.id,
-        title: cc.name,
+        title: cc.name || cc.title,
         duration: cc.suggestedDuration || 60,
       }))
     ];
