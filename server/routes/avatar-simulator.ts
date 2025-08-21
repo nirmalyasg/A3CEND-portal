@@ -11,6 +11,7 @@ import dotenv from "dotenv";
 import { v4 as uuidv4 } from "uuid";
 import { s3Client } from "server/utils/s3";
 import { ListObjectsV2Command, PutObjectCommand } from "@aws-sdk/client-s3";
+import { avatars } from "../../shared/schema";
 export const avatarSimulator = Router();
 
 dotenv.config();
@@ -1412,16 +1413,19 @@ avatarSimulator.post("/responses", async (req, res) => {
 });
 avatarSimulator.get("/session", async (req, res) => {
   try {
-    const response = await fetch("https://api.openai.com/v1/realtime/sessions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
-        "Content-Type": "application/json",
+    const response = await fetch(
+      "https://api.openai.com/v1/realtime/sessions",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "gpt-4o-realtime-preview-2025-06-03",
+        }),
       },
-      body: JSON.stringify({
-        model: "gpt-4o-realtime-preview-2025-06-03",
-      }),
-    });
+    );
 
     const data = await response.json();
     res.json(data);
@@ -1430,7 +1434,48 @@ avatarSimulator.get("/session", async (req, res) => {
     res.status(500).json({ error: "Internal Server Error" });
   }
 });
+avatarSimulator.post("/pull-heygen-avatars", async (req, res) => {
+  try {
+    // 1️⃣ Fetch avatars from Heygen
+    const response = await fetch("https://api.heygen.com/v2/avatars", {
+      headers: {
+        accept: "application/json",
+        "x-api-key": process.env.HEYGEN_API_KEY,
+      },
+    });
 
+    if (!response.ok) {
+      const text = await response.text();
+      return res.status(response.status).json({ error: text });
+    }
+
+    const data = await response.json();
+
+    if (!data?.data?.avatars) {
+      return res.status(400).json({ error: "No avatars returned" });
+    }
+
+    const mappedAvatars = data.data.avatars.map((a: any) => ({
+      id: a.avatar_id,
+      name: a.avatar_name || null,
+      ethnicity: null,
+      gender: a.gender || null,
+      role: null,
+      image_url: a.preview_image_url,
+      created_at: new Date(),
+      updated_at: new Date(),
+    }));
+
+    for (const avatar of mappedAvatars) {
+      await db.insert(avatars).values(avatar).onConflictDoNothing(); // prevent duplicate PK errors
+    }
+
+    res.json({ success: true, count: mappedAvatars.length });
+  } catch (err: any) {
+    console.error(err);
+    res.status(500).json({ error: err.message || "Server error" });
+  }
+});
 export async function getTranscript(transcriptId: string) {
   if (!transcriptId) {
     throw new Error("transcriptId is required");

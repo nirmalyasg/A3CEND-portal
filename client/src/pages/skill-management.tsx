@@ -8,7 +8,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { useState } from "react";
+import { useState,useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -91,7 +91,39 @@ function SkillManagementPage() {
   const { data: departments } = useQuery<Department[]>({
     queryKey: ['/api/skill-framework/departments'],
   });
+  const [avatars, setAvatars] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
+  // useEffect(() => {
+  //   const fetchAvatars = async () => {
+  //     try {
+  //       const response = await fetch(
+  //         "/api/avatar/pull-heygen-avatars",
+  //         {
+  //           method: "POST",
+  //           headers: {
+  //             "Content-Type": "application/json",
+  //           },
+  //           body: JSON.stringify({}),  
+  //         }
+  //       );
+
+  //       if (!response.ok) {
+  //         throw new Error(`HTTP error! status: ${response.status}`);
+  //       }
+
+  //       const data = await response.json();
+  //       setAvatars(data);
+  //     } catch (err) {
+  //       setError(err.message);
+  //     } finally {
+  //       setLoading(false);
+  //     }
+  //   };
+
+  //   fetchAvatars();
+  // }, []);
   const selectedDepartmentId = assignmentForm.watch('departmentId');
 
   const { data: departmentRoles, isLoading: loadingRoles } = useQuery<Role[]>({

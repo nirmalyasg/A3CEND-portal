@@ -10,7 +10,7 @@ import {
   unique,
   on,
   json,
-  uniqueIndex,
+  uniqueIndex,varchar
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { relations } from "drizzle-orm";
@@ -3224,6 +3224,16 @@ export const onboardingProgress = pgTable("onboarding_progress", {
   updatedAt: timestamp("updated_at"),
 });
 
+export const avatars = pgTable("avatars", {
+  id: varchar("id").primaryKey(),              // Avatar ID from Heygen
+  name: varchar("name"),                       
+  ethnicity: varchar("ethnicity"),          
+  gender: varchar("gender"),                
+  role: varchar("role"),                         
+  image_url: text("image_url"),           
+  created_at: timestamp("created_at").defaultNow(), 
+  updated_at: timestamp("updated_at").defaultNow(),  
+});
 // =====================
 // Relations for Enhanced Learner Features
 // =====================

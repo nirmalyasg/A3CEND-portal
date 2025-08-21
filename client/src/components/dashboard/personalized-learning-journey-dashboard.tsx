@@ -206,7 +206,7 @@ export function PersonalizedLearningJourneyDashboard() {
     enabled: !!user?.id,
   });
 
-  // Filter to get only AI-generated learning paths from assigned paths
+  // Get only the latest AI-generated learning path from assigned paths
   const personalizedPaths = useMemo(() => {
     if (!assignedPathsResponse) return [];
     
@@ -217,11 +217,20 @@ export function PersonalizedLearningJourneyDashboard() {
         ? assignedPathsResponse.data
         : [];
         
-    return pathsArray.filter((path: any) => 
+    const aiPaths = pathsArray.filter((path: any) => 
       path.title?.includes("AI-Generated") || 
       path.description?.includes("AI-generated") ||
       path.components?.generatedByAI
     );
+    
+    // Sort by creation time/ID and return only the latest one
+    const sortedPaths = aiPaths.sort((a: any, b: any) => {
+      // Assuming higher ID means more recent, or we can use createdAt if available
+      return (b.id || 0) - (a.id || 0);
+    });
+    
+    // Return only the latest path as an array for consistent interface
+    return sortedPaths.length > 0 ? [sortedPaths[0]] : [];
   }, [assignedPathsResponse]);
 
   // Fetch AI recommendations
@@ -596,7 +605,7 @@ export function PersonalizedLearningJourneyDashboard() {
           {personalizedPaths.length > 0 ? (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-lg font-semibold">Your AI-Generated Learning Paths</h3>
+                <h3 className="text-lg font-semibold">Your Latest AI-Generated Learning Path</h3>
                 <div className="flex gap-2">
                   <Button
                     variant="outline"
