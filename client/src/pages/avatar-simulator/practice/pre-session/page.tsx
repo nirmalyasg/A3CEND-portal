@@ -119,7 +119,7 @@ export default function PreSessionPage() {
           {/* Simplified Header */}
           <div className="mb-8">
             <Link
-              to="/avatar/practice/avatar-select"
+              to={`/avatar/practice/avatar-select${window.location.search}`}
               className="inline-flex items-center text-blue-600 hover:text-blue-700 mb-4 font-medium"
             >
               ← Back to Avatar Selection
@@ -265,7 +265,6 @@ export default function PreSessionPage() {
                 Your practice session will start immediately. Take your time and
                 remember there's no wrong answer.
               </p>
-
 
               <div className="flex flex-col items-center space-y-4">
                 <Select defaultValue={selection} onValueChange={setSelection}>

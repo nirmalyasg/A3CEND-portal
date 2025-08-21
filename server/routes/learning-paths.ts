@@ -129,6 +129,8 @@ router.get("/:id", async (req, res) => {
       webinars: components.webinars.length,
       assessments: components.assessments.length,
       coachingTopics: components.coachingTopics.length,
+      practiceScenarios: components.practiceScenarios?.length || 0,
+      coachingSessions: components.coachingSessions?.length || 0,
     });
 
     console.log(

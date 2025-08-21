@@ -8738,6 +8738,8 @@ Format your response as a structured JSON with the following fields:
     assessments: Assessment[];
     webinars: Webinar[];
     coachingTopics: CoachingTopic[];
+    practiceScenarios: any[];
+    coachingSessions: any[];
   }> {
     try {
       // Get the learning path first to access its components
@@ -8752,6 +8754,8 @@ Format your response as a structured JSON with the following fields:
           assessments: [],
           webinars: [],
           coachingTopics: [],
+          practiceScenarios: [],
+          coachingSessions: [],
         };
       }
 
@@ -8767,12 +8771,13 @@ Format your response as a structured JSON with the following fields:
         {},
       );
 
-      // Fetch all component details in parallel
+      // Fetch standard components in parallel
       const [
         coursesResult,
         assessmentsResult,
         webinarsResult,
         coachingTopicsResult,
+        coachingSessionsResult,
       ] = await Promise.all([
         componentsByType["course"]?.length > 0
           ? db
@@ -8800,13 +8805,47 @@ Format your response as a structured JSON with the following fields:
                 inArray(coachingTopics.id, componentsByType["coaching_cohort"]),
               )
           : Promise.resolve([]),
+        componentsByType["coaching_session"]?.length > 0
+          ? db
+              .select()
+              .from(coachingSessions)
+              .where(inArray(coachingSessions.id, componentsByType["coaching_session"]))
+          : Promise.resolve([]),
       ]);
+
+      // Fetch practice scenarios using SQL query (since they're not in Drizzle schema)
+      let practiceScenarios: any[] = [];
+      if (componentsByType["practice_scenario"]?.length > 0) {
+        try {
+          const scenarioIds = componentsByType["practice_scenario"];
+          const placeholders = scenarioIds.map((_, index) => `$${index + 1}`).join(',');
+          const query = `
+            SELECT 
+              scenarios.id, 
+              scenarios.name as title, 
+              scenarios.description, 
+              scenarios.difficulty,
+              skills.name as skill_name
+            FROM scenarios
+            LEFT JOIN skills ON scenarios.skill_id = skills.id
+            WHERE scenarios.id IN (${placeholders})
+            ORDER BY scenarios.name
+          `;
+          const result = await pool.query(query, scenarioIds);
+          practiceScenarios = result.rows;
+        } catch (error) {
+          console.log("Error fetching practice scenarios:", error);
+          practiceScenarios = [];
+        }
+      }
 
       console.log("Retrieved learning path components:", {
         courses: coursesResult.length,
         assessments: assessmentsResult.length,
         webinars: webinarsResult.length,
         coachingTopics: coachingTopicsResult.length,
+        practiceScenarios: practiceScenarios.length,
+        coachingSessions: coachingSessionsResult.length,
       });
 
       return {
@@ -8814,6 +8853,8 @@ Format your response as a structured JSON with the following fields:
         assessments: assessmentsResult,
         webinars: webinarsResult,
         coachingTopics: coachingTopicsResult,
+        practiceScenarios: practiceScenarios,
+        coachingSessions: coachingSessionsResult,
       };
     } catch (error) {
       console.error("Error in getLearningPathComponents:", error);

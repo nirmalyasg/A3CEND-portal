@@ -255,6 +255,12 @@ export default function LearningPathDetails() {
       case 'coaching_cohort':
         result = path.componentDetails.coachingTopics?.find(c => c.id === component.componentId);
         break;
+      case 'practice_scenario':
+        result = path.componentDetails.practiceScenarios?.find(ps => ps.id === component.componentId);
+        break;
+      case 'coaching_session':
+        result = path.componentDetails.coachingSessions?.find(cs => cs.id === component.componentId);
+        break;
     }
     
     console.log(`Found component details:`, result ? 'Yes' : 'No');
