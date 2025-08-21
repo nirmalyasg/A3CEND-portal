@@ -12,6 +12,7 @@ import { v4 as uuidv4 } from "uuid";
 import { s3Client } from "server/utils/s3";
 import { ListObjectsV2Command, PutObjectCommand } from "@aws-sdk/client-s3";
 import { avatars } from "../../shared/schema";
+import { eq } from "drizzle-orm";
 export const avatarSimulator = Router();
 
 dotenv.config();
@@ -1489,37 +1490,41 @@ avatarSimulator.post("/pull-heygen-avatars", async (req, res) => {
     res.status(500).json({ error: err.message || "Server error" });
   }
 });
-
 avatarSimulator.get("/list", async (req, res) => {
   try {
     const page = parseInt(req.query.page as string) || 1;
-      const limit = parseInt(req.query.limit as string) || 10;
-      const offset = (page - 1) * limit;
+    const limit = parseInt(req.query.limit as string) || 10;
+    const { gender, role } = req.query;
+    const offset = (page - 1) * limit;
+    const filters: any[] = [];
+    
+    if (gender) filters.push(eq(avatars.gender, gender));
+    if (role) filters.push(eq(avatars.role, role));
 
-       const totalCountResult = await db.select().from(avatars).count();
-      const totalCount = totalCountResult[0]?.count ?? 0;
+    // ✅ Get total count of avatars
+    const totalCount = await db.$count(avatars, filters.length ? filters : undefined);
 
-      // Fetch paginated data
-      const paginatedAvatars = await db
-        .select()
-        .from(avatars)
-        .limit(limit)
-        .offset(offset);
+    // Fetch paginated data
+    const paginatedAvatars = await db
+      .select()
+      .from(avatars).where(filters.length ? filters : undefined)
+      .limit(limit)
+      .offset(offset);
 
-      res.json({
-        success: true,
-        page,
-        limit,
-        total: totalCount,
-        totalPages: Math.ceil(totalCount / limit),
-        data: paginatedAvatars,
-      });
+    res.json({
+      gender,
+      success: true,
+      page,
+      limit,
+      total: totalCount,
+      totalPages: Math.ceil(totalCount / limit),
+      data: paginatedAvatars,
+    });
   } catch (error: any) {
     console.error("Error fetching avatars:", error);
     res.status(500).json({ success: false, error: error.message });
   }
 });
-
 export async function getTranscript(transcriptId: string) {
   if (!transcriptId) {
     throw new Error("transcriptId is required");
