@@ -29,7 +29,7 @@ import { useAuth } from "@/hooks/use-auth";
 
 // import {avatarData} from "../../pages/avatar-simulator/practice/avatar-select/page"
 // Enhanced function to generate a unique ID based on timestamp and random characters
-function generateUniqueId(prefix = "tr") {
+export function generateUniqueId(prefix = "tr") {
   const timestamp = Date.now().toString(36); // Convert timestamp to base36
   const randomStr = Math.random().toString(36).substring(2, 8); // 6 random chars
   return `${prefix}_${timestamp}_${randomStr}`;
@@ -38,9 +38,13 @@ function generateUniqueId(prefix = "tr") {
 interface InteractiveAvatarProps {
   initialAvatarId: string;
   initialKnowledgeId: string;
-  context?: string;
-  instructions?: string;
-  description?: string;
+  
+  scenario?: {
+    context?: string;
+    instructions?: string;
+    description?: string;
+    avatarRole?: string;
+  };
 }
 
 interface TranscriptLine {
@@ -52,9 +56,8 @@ const defaultSessionId = `unknown-${crypto.randomUUID().replaceAll("-", "")}`;
 export default function InteractiveAvatar({
   initialAvatarId,
   initialKnowledgeId,
-  context,
-  instructions,
-  description,
+ 
+  scenario
 }: InteractiveAvatarProps) {
   const [isLoadingSession, setIsLoadingSession] = useState(false);
   const [isLoadingRepeat, setIsLoadingRepeat] = useState(false);
@@ -77,7 +80,7 @@ export default function InteractiveAvatar({
   const [isUserTalking, setIsUserTalking] = useState(false);
   const [isAvatarTalking, setIsAvatarTalking] = useState(false);
   const [transcriptId, setTranscriptId] = useState<string | null>(null);
-  
+
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
   // Transcript state
@@ -100,8 +103,8 @@ export default function InteractiveAvatar({
   const observerRef = useRef<MutationObserver | null>(null);
   const audioAnalyzerRef = useRef<any>(null);
   const sessionStartTimeRef = useRef<number | null>(null); // Track session start time
-   const { data: selectedAvatar, isLoading } = useAvatarById(initialAvatarId);
-   // const selectedAvatar = avatarData.find(a => a.id === initialAvatarId);
+  const { data: selectedAvatar, isLoading } = useAvatarById(initialAvatarId);
+  // const selectedAvatar = avatarData.find(a => a.id === initialAvatarId);
   // Log function
   const logDebug = (message: string) => {
     console.log(message);
@@ -181,14 +184,13 @@ export default function InteractiveAvatar({
   };
 
   const endSession = async () => {
-    console.log({sessionStatus,isSessionEnding})
-   
+    console.log({ sessionStatus, isSessionEnding });
 
-      // Prevent multiple concurrent ends
-      if (isSessionEnding) {
-        console.log("Session already ending");
-        return;
-      }
+    // Prevent multiple concurrent ends
+    if (isSessionEnding) {
+      console.log("Session already ending");
+      return;
+    }
     try {
       setUploadStatus("Ending session and saving transcript...");
       setSessionStatus("ended");
@@ -444,7 +446,9 @@ export default function InteractiveAvatar({
           );
           console.log("Created backup in localStorage");
         } catch (e) {
-          console.log(`Error creating localStorage backup: ${(e as Error).message}`);
+          console.log(
+            `Error creating localStorage backup: ${(e as Error).message}`,
+          );
         }
       }
 
@@ -478,7 +482,7 @@ export default function InteractiveAvatar({
       console.log(`Current transcript length: ${currentTranscript.length}`);
 
       // Clean the transcript without updating state (just get cleaned version)
-      const cleanedTranscript =  cleanExistingTranscript(currentTranscript);
+      const cleanedTranscript = cleanExistingTranscript(currentTranscript);
 
       if (cleanedTranscript.length === 0) {
         console.log("Empty transcript, nothing to save");
@@ -509,9 +513,9 @@ export default function InteractiveAvatar({
         sessionId: sessionId,
         avatarId: avatarId,
         knowledgeId: knowledgeId,
-        context: context || "",
-        instructions: instructions || "",
-        description: description || "",
+        context: scenario?.context || "",
+        instructions: scenario?.instructions || "",
+        description: scenario?.description || "",
         scenario: "",
         skill: "",
         messages: cleanedTranscript.map((msg) => ({
@@ -600,8 +604,8 @@ export default function InteractiveAvatar({
                 body: JSON.stringify({
                   transcript: {
                     messages: cleanedTranscript,
-                    context: context,
-                    instructions: instructions,
+                    context: scenario?.context,
+                    instructions: scenario?.instructions,
                     scenario: "",
                     skill: "",
                   },
@@ -1941,26 +1945,28 @@ export default function InteractiveAvatar({
       });
 
       // IMPORTANT: Log the full context and instructions for debugging
-      if (context) {
-        console.log(`Using context: ${context}`);
+      if (scenario?.context) {
+        console.log(`Using context: ${scenario?.context}`);
       }
-      if (instructions) {
-        console.log(`Using instructions: ${instructions}`);
+      if (scenario?.instructions) {
+        console.log(`Using instructions: ${scenario?.instructions}`);
       }
-      if (description) {
-        console.log(`Using description: ${description}`);
+      if (scenario?.description) {
+        console.log(`Using description: ${scenario?.description}`);
       }
 
+      const persona = searchParams.get("persona");
+      const tone = searchParams.get("tone");
       // Construct knowledge base from context and instructions
       let knowledgeBase = "";
-      if (context || instructions || description) {
+      if (scenario?.context || scenario?.instructions || scenario?.description) {
         knowledgeBase = `
-  Context: ${context || "Not specified"}
-  Description: ${description || "Not specified"}
-  Instructions: ${instructions || "Not specified"}
-
-  ${selectedAvatar?.role ? `Role: ${selectedAvatar.role}` : ""}.
- Persona: You are a helpful ${selectedAvatar?.role || "virtual assistant"} helping with scenarios based on the above context and instructions.
+  Context: ${scenario?.context || "Not specified"}
+  Description: ${scenario?.description || "Not specified"}
+  Instructions: ${scenario?.instructions || "Not specified"}
+  ${scenario?.avatarRole ? `Role: ${scenario.avatarRole}` : ""}.
+  ${persona? `Persona: ${persona}` : "Helpful virtual assistant"}
+  ${tone? `Tone: ${tone}` : "Neutral"}
 
   Please be conversational, helpful, and stay in character based on the provided context.
           `.trim();
@@ -2014,7 +2020,7 @@ export default function InteractiveAvatar({
       // Add contextual welcome message based on the scenario
       setTimeout(() => {
         if (transcript.length === 0) {
-          if (context && context.includes("Emily")) {
+          if (scenario?.context && scenario?.context.includes("Emily")) {
             addToTranscript(
               "Avatar",
               "Hello! I understand we need to discuss Emily's behavior in meetings. I'm here to help you work through this situation.",
@@ -2067,8 +2073,8 @@ export default function InteractiveAvatar({
             avatarId: avatarId,
             knowledgeId: knowledgeId,
             userInput: userInput,
-            context: context || "",
-            instructions: instructions || "",
+            context: scenario?.context || "",
+            instructions: scenario?.instructions || "",
           }),
         });
 
@@ -2196,7 +2202,7 @@ export default function InteractiveAvatar({
 
       // Clean up stream
       if (stream) {
-        stream.getTracks().forEach(track => track.stop());
+        stream.getTracks().forEach((track) => track.stop());
       }
     };
   }, []);
@@ -2333,7 +2339,7 @@ export default function InteractiveAvatar({
     transcriptRef.current = transcript;
   }, [transcript]);
 
-  console.log('selectedAvatar',selectedAvatar)
+  console.log("selectedAvatar", selectedAvatar);
   return (
     <div className="w-full h-screen bg-gray-50">
       <div className="flex flex-row gap-4 h-[calc(100vh-2rem)] max-w-[1800px] p-4">
@@ -2446,36 +2452,38 @@ export default function InteractiveAvatar({
                       <LoadingSpinner size="sm" />
                     </div>
                   )} */}
-                   {/* Only show "Ending Session" if we have an actual session that's ending */}
-                    {sessionStatus === "ended" && isSessionEnding ? (
-                      <div className="flex items-center justify-center gap-2">
-                        <p>Ending Session</p>
-                        <LoadingSpinner size="sm" />
-                      </div>
-                    ) : sessionStatus === "not_started" && !sessionInitialized ? (
-                      /* Manual start button - only show if auto-init hasn't started */
-                      <Button
-                        variant="default"
-                        onClick={startSession}
-                        disabled={isLoadingSession || initializationRef.current}
-                      >
-                        {isLoadingSession || initializationRef.current ? "Starting Session" : "Start Session"}
-                        {(isLoadingSession || initializationRef.current) && (
-                          <LoadingSpinner size="sm" className="ml-2" />
-                        )}
-                      </Button>
-                    ) : sessionStatus === "not_started" && isLoadingSession ? (
-                      /* Show loading during auto-initialization */
-                      <div className="flex items-center justify-center gap-2">
-                        <p>Starting Session</p>
-                        <LoadingSpinner size="sm" />
-                      </div>
-                    ) : (
-                      /* Fallback for other states */
-                      <div className="flex items-center justify-center gap-2">
-                         <LoadingSpinner size="sm" />
-                      </div>
-                    )}
+                  {/* Only show "Ending Session" if we have an actual session that's ending */}
+                  {sessionStatus === "ended" && isSessionEnding ? (
+                    <div className="flex items-center justify-center gap-2">
+                      <p>Ending Session</p>
+                      <LoadingSpinner size="sm" />
+                    </div>
+                  ) : sessionStatus === "not_started" && !sessionInitialized ? (
+                    /* Manual start button - only show if auto-init hasn't started */
+                    <Button
+                      variant="default"
+                      onClick={startSession}
+                      disabled={isLoadingSession || initializationRef.current}
+                    >
+                      {isLoadingSession || initializationRef.current
+                        ? "Starting Session"
+                        : "Start Session"}
+                      {(isLoadingSession || initializationRef.current) && (
+                        <LoadingSpinner size="sm" className="ml-2" />
+                      )}
+                    </Button>
+                  ) : sessionStatus === "not_started" && isLoadingSession ? (
+                    /* Show loading during auto-initialization */
+                    <div className="flex items-center justify-center gap-2">
+                      <p>Starting Session</p>
+                      <LoadingSpinner size="sm" />
+                    </div>
+                  ) : (
+                    /* Fallback for other states */
+                    <div className="flex items-center justify-center gap-2">
+                      <LoadingSpinner size="sm" />
+                    </div>
+                  )}
                 </div>
               )}
             </CardContent>

@@ -68,6 +68,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { DataTable } from "@/components/ui/data-table";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
 interface EmployeeProfile {
   id: number;
@@ -128,6 +129,33 @@ export default function EmployeeManagementPage() {
       console.error("Delete user error:", error);
       toast({
         title: "Failed to delete user",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+  const updateUserMutation = useMutation({
+    mutationFn: async ({
+      id,
+      body,
+    }: {
+      id: string;
+      body: Record<string, any>;
+    }) => {
+      console.log(`updating `, { id, body });
+      return await apiRequest(`/api/users/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(body),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/employees"] });
+      toast({ title: "User deleted successfully" });
+    },
+    onError: (error: Error) => {
+      console.error("Update user error:", error);
+      toast({
+        title: "Failed to update user",
         description: error.message,
         variant: "destructive",
       });
@@ -278,6 +306,7 @@ export default function EmployeeManagementPage() {
       accessorKey: "department",
       header: "Department",
     },
+
     {
       accessorKey: "skills",
       header: "Skills",
@@ -311,6 +340,39 @@ export default function EmployeeManagementPage() {
           <Badge variant={rating >= 4 ? "default" : "secondary"}>
             {rating.toFixed(1)}
           </Badge>
+        );
+      },
+    },
+    {
+      accessorKey: "user.isAIAvatarEnabled",
+      header: "AI Avatar",
+      cell: ({ row }: { row: any }) => {
+        const isAIAvatarEnabled = row.original?.user?.isAIAvatarEnabled;
+
+        return (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              console.log({
+                isAIAvatarEnabled,
+              });
+              updateUserMutation.mutate({
+                id: row.original.userId,
+                body: {
+                  isAIAvatarEnabled: !isAIAvatarEnabled,
+                },
+              });
+            }}
+            disabled={updateUserMutation.isPending}
+            title="Update avatar status"
+            
+          >
+            {isAIAvatarEnabled ? "Disable" : "Enable"}
+            {/* {updateUserMutation.isPending && (
+              <LoadingSpinner className="ml-2" />
+            )} */}
+          </Button>
         );
       },
     },
@@ -366,7 +428,7 @@ export default function EmployeeManagementPage() {
   ];
 
   const handleRowClick = (row: any) => {
-    navigate(`/admin/employees/${row.original.id}`);
+    // navigate(`/admin/employees/${row.original.id}`);
   };
 
   const onSubmit = async (data: UpdateCohortInput) => {
@@ -393,7 +455,7 @@ export default function EmployeeManagementPage() {
         <Card>
           <CardHeader>
             <div className="flex justify-between items-center">
-              <div>
+              <div className="space-y-2">
                 <CardTitle>Employee Management</CardTitle>
                 <CardDescription>
                   View, filter, and manage employee profiles, skills, and

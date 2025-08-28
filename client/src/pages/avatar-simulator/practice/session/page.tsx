@@ -4,8 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import InteractiveAvatar from '@/components/avatar-simulator/InteractiveAvatar';
 import ModernDashboardLayout from '@/components/layout/modern-dashboard-layout';
+import { useAuth } from "@/hooks/use-auth";
 
 export default function SessionPage() {
+  const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const [scenario, setScenario] = useState(null);
@@ -20,6 +22,10 @@ export default function SessionPage() {
   const avatarId = searchParams.get('avatarId');
 
   useEffect(() => {
+    if (user&&!user.isAIAvatarEnabled) {
+      navigate('/dashboard');
+      return;
+    }
     const fetchScenario = async () => {
       try {
         setIsInitializing(true);
@@ -48,7 +54,7 @@ export default function SessionPage() {
     } else {
       setIsInitializing(false);
     }
-  }, [scenarioId]);
+  }, [scenarioId,user]);
 
   useEffect(() => {
     const fetchTranscriptId = async () => {
@@ -198,9 +204,8 @@ export default function SessionPage() {
                 initialAvatarId={avatarId}
                 initialKnowledgeId={scenarioId}
                 transcriptId={transcriptId}
-                context={scenario?.context || ''}
-                description={scenario?.description || ''}
-                instructions={scenario?.instructions || ''}
+              
+                scenario={scenario}
               />
             </div>
           )}

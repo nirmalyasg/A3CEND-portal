@@ -95,5 +95,44 @@ router.delete("/email/:email", requireAuth, requireAdmin, async (req: Request, r
     });
   }
 });
+router.put("/:id", requireAuth, requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const id = req.params.id;
+    const body = req.body;
+    console.log('[User Update]',JSON.stringify(body, null, 2))
+    // Get the user to be deleted
+    const user = await storage.updateUser(id,body);
+    
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found"
+      });
+    }
+    
+    const userId = user.id;
+    
+    console.log(`[User Update] Admin ${req.user?.username} attempting to update user (ID: ${userId})`);
+     
+    if (user) {
+      console.log(`[User Update] Successfully updated user (ID: ${userId})`);
+      return res.json({
+        success: true,
+        message: `User has been updated successfully`
+      });
+    } else {
+      return res.status(500).json({
+        success: false,
+        message: "Failed to update user due to database constraints"
+      });
+    }
+  } catch (error) {
+    console.error("[User Update] Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "An error occurred while deleting the user"
+    });
+  }
+});
 
-export const userDeleteRouter = router;
+export const userMutationRouter = router;

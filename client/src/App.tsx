@@ -133,7 +133,7 @@ import AiAssistantPage from "@/pages/ai-assistant-page";
 import SimpleAICoachPage from "@/pages/simple-ai-coach";
 import DevelopmentPlanDetailsPage from "@/pages/development-plan-page-details";
 import ModernDashboardTest from "@/pages/modern-dashboard-test";
-import AdminPage from "@/pages/avatar-simulator/admin/page";
+import AdminAvatarScenarioPage from "@/pages/avatar-simulator/admin/scenarios-page";
 import PracticePage from "@/pages/avatar-simulator/practice/page";
 import AvatarSelectPage from "@/pages/avatar-simulator/practice/avatar-select/page";
 import PreSessionPage from "@/pages/avatar-simulator/practice/pre-session/page";
@@ -1144,10 +1144,10 @@ function AppRoutes() {
       />
 
       <Route
-        path="/avatar/admin"
+        path="/admin/avatar/scenarios"
         element={
           <ProtectedRoute>
-            <AdminPage />
+            <AdminAvatarScenarioPage />
           </ProtectedRoute>
         }
       />

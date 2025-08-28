@@ -13,7 +13,7 @@ import {
   Network,
   Home,
   User,
-  Building2
+  Building2,BrainCircuit,Images
 } from 'lucide-react';
 
 // Define NavSection interface
@@ -132,6 +132,16 @@ export const getAdminNavigationSections = (): NavSection[] => {
         { to: "/coaching/admin", label: "Coaches", icon: Headphones },
       ],
       to: "/admin/employees",
+    },
+    {
+      id: "avatar",
+      label: "AI Avatar",
+      icon: BrainCircuit,
+      items: [
+         { to: "/admin/avatar/scenarios", label: "Scenarios", icon: Images },
+
+      ],
+      to: "/admin/avatar/scenarios",
     },
     {
       id: "configuration",

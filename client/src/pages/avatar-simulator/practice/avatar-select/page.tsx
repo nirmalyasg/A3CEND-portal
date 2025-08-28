@@ -77,7 +77,7 @@ export default function AvatarSelectPage() {
   return (
     <ModernDashboardLayout>
       <div className="min-h-screen bg-white">
-        <div className="container mx-auto px-6 py-8 max-w-6xl">
+        <div className="container mx-auto px-6 py-8 max-w-7xl">
           {/* Header */}
           <div className="mb-8">
             <Link
@@ -97,25 +97,53 @@ export default function AvatarSelectPage() {
 
           {/* Filters */}
           <div className="flex gap-4 mb-6">
-            <Select
-              value={filters.gender || "all"}
-              onValueChange={(val) =>
-                setFilters({
-                  ...filters,
-                  gender: val === "all" ? undefined : val,
-                })
-              }
-            >
-              <SelectTrigger className="w-40">
-                <SelectValue placeholder="Filter by Gender" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All</SelectItem>
-                <SelectItem value="male">Male</SelectItem>
-                <SelectItem value="female">Female</SelectItem>
-              </SelectContent>
-            </Select>
+            {/* Gender Filter */}
+            <div className="flex flex-col">
+              <label className="text-sm font-medium text-gray-700 mb-1">Gender</label>
+              <Select
+                value={filters.gender || "all"}
+                onValueChange={(val) =>
+                  setFilters({
+                    ...filters,
+                    gender: val === "all" ? undefined : val,
+                  })
+                }
+              >
+                <SelectTrigger className="w-40">
+                  <SelectValue placeholder="Select Gender" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All</SelectItem>
+                  <SelectItem value="male">Male</SelectItem>
+                  <SelectItem value="female">Female</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Look Filter */}
+            <div className="flex flex-col">
+              <label className="text-sm font-medium text-gray-700 mb-1">Look</label>
+              <Select
+                value={filters.look || "Professional Look"}
+                onValueChange={(val) =>
+                  setFilters({
+                    ...filters,
+                    look: val === "all" ? undefined : val,
+                  })
+                }
+              >
+                <SelectTrigger className="w-40">
+                  <SelectValue placeholder="Select Look" />
+                </SelectTrigger>
+                <SelectContent>
+                  {/* <SelectItem value="all">All</SelectItem> */}
+                  <SelectItem value="Professional Look">Professional Look</SelectItem>
+                  <SelectItem value="Professional Look 2">Professional Look 2</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
+
 
           {/* Avatar Grid */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
@@ -145,7 +173,7 @@ export default function AvatarSelectPage() {
                     <img
                       src={avatar.imageUrl}
                       alt={avatar.name}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover aspect-[3/4]"
                     />
                     {selectedAvatar === avatar.id && (
                       <div className="absolute top-4 right-4 w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
@@ -166,18 +194,18 @@ export default function AvatarSelectPage() {
 
                   <div className="p-6">
                     <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                      {avatar.name}
+                    {avatar?.name?.split(' ').length > 1 ? avatar?.name?.split(' ')[0] : avatar?.name}
                     </h3>
                     <div className="space-y-2">
-                      <div className="flex items-center gap-2 text-sm text-gray-600">
+                      {avatar.role&&   <div className="flex items-center gap-2 text-sm text-gray-600">
                         <span className="w-2 h-2 bg-blue-400 rounded-full"></span>
                         <span>{avatar.role}</span>
-                      </div>
+                      </div>}
                       <div className="flex items-center gap-2 text-sm text-gray-600">
-                        <span className="w-2 h-2 bg-green-400 rounded-full"></span>
-                        <span>
-                          {avatar.gender} • {avatar.ethnicity}
-                        </span>
+                        {/* <span className="w-2 h-2 bg-green-400 rounded-full capitalize"></span>
+                        <span className="capitalize">
+                          {avatar.gender}  
+                        </span> */}
                       </div>
                     </div>
 

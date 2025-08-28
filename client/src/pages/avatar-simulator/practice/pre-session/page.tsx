@@ -21,7 +21,25 @@ interface Scenario {
   context: string;
   difficulty: string;
 }
-
+const personas = [
+  "Supportive but firm",
+  "Skeptical but open-minded",
+  "Stressed but professional",
+  "Cautious yet collaborative",
+  "Confident and assertive",
+  "Empathetic and patient",
+  "Direct but respectful",
+  "Curious and open-minded",
+  "Detail-oriented and analytical",
+  "Calm under pressure"
+]
+const tones = [
+  "Supportive",
+  "Challenging",
+  "Analytical",
+  "Urgent",
+  "Diplomatic"
+]
 export default function PreSessionPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -32,7 +50,12 @@ export default function PreSessionPage() {
   const [selection, setSelection] = useState<string>(
     "/avatar/practice/session",
   );
-
+  const [selectedPersona, setSelectedPersona] = useState<string | null>(
+    searchParams.get("persona") || null
+  );
+  const [selectedTone, setSelectedTone] = useState<string | null>(
+    searchParams.get("tone") || null
+  );
   useEffect(() => {
     const fetchScenario = async () => {
       try {
@@ -57,7 +80,7 @@ export default function PreSessionPage() {
 
   const startSession = () => {
     navigate(
-      `${selection}?scenarioId=${scenarioId}&avatarId=${avatarId}&autostart=true`,
+      `${selection}?scenarioId=${scenarioId}&avatarId=${avatarId}&tone=${selectedTone}&persona=${selectedPersona}&autostart=true`,
     );
   };
 
@@ -267,6 +290,35 @@ export default function PreSessionPage() {
               </p>
 
               <div className="flex flex-col items-center space-y-4">
+                <div>
+                   <Select value={selectedTone || ""} onValueChange={setSelectedTone}>
+                    <SelectTrigger className="w-48">
+                      <SelectValue placeholder="Choose a tone" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {tones.map((t) => (
+                        <SelectItem key={t} value={t}>
+                          {t}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div><div>
+                  {/* <label className="block mb-1 font-medium">Persona</label> */}
+                  <Select value={selectedPersona || ""} onValueChange={setSelectedPersona}>
+                    <SelectTrigger className="w-64">
+                      <SelectValue placeholder="Choose a persona" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {personas.map((p) => (
+                        <SelectItem key={p} value={p}>
+                          {p}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+               
                 <Select defaultValue={selection} onValueChange={setSelection}>
                   <SelectTrigger className="w-[250px]">
                     <SelectValue placeholder="Choose a mode" />

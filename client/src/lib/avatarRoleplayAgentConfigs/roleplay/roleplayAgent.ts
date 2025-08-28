@@ -117,64 +117,64 @@ async function handleToolCalls(
 // Note: Commented out tool export since the tool function is not available
 // export const getNextResponseFromRoleplay = tool({
 //   name: "getNextResponseFromRoleplay",
-  description:
-    "Determines the next response whenever the agent faces a non-trivial decision, produced by a highly intelligent supervisor agent. Returns a message describing what to do next.",
-  parameters: {
-    type: "object",
-    properties: {
-      relevantContextFromLastUserMessage: {
-        type: "string",
-        description:
-          "Key information from the user described in their most recent message. This is critical to provide as the supervisor agent with full context as the last message might not be available. Okay to omit if the user message didn't add any new information.",
-      },
-    },
-    required: ["relevantContextFromLastUserMessage"],
-    additionalProperties: false,
-  },
-  execute: async (input, details) => {
-    const { relevantContextFromLastUserMessage } = input as {
-      relevantContextFromLastUserMessage: string;
-    };
+//   description:
+//     "Determines the next response whenever the agent faces a non-trivial decision, produced by a highly intelligent supervisor agent. Returns a message describing what to do next.",
+//   parameters: {
+//     type: "object",
+//     properties: {
+//       relevantContextFromLastUserMessage: {
+//         type: "string",
+//         description:
+//           "Key information from the user described in their most recent message. This is critical to provide as the supervisor agent with full context as the last message might not be available. Okay to omit if the user message didn't add any new information.",
+//       },
+//     },
+//     required: ["relevantContextFromLastUserMessage"],
+//     additionalProperties: false,
+//   },
+//   execute: async (input, details) => {
+//     const { relevantContextFromLastUserMessage } = input as {
+//       relevantContextFromLastUserMessage: string;
+//     };
 
-    const addBreadcrumb = (details?.context as any)?.addTranscriptBreadcrumb as
-      | ((title: string, data?: any) => void)
-      | undefined;
+//     const addBreadcrumb = (details?.context as any)?.addTranscriptBreadcrumb as
+//       | ((title: string, data?: any) => void)
+//       | undefined;
 
-    const history: any[] = (details?.context as any)?.history ?? [];
-    const filteredLogs = history.filter((log) => log.type === "message");
+//     const history: any[] = (details?.context as any)?.history ?? [];
+//     const filteredLogs = history.filter((log) => log.type === "message");
 
-    const body: any = {
-      model: "gpt-4.1",
-      input: [
-        {
-          type: "message",
-          role: "system",
-          content: roleplayAgentInstructions,
-        },
-        {
-          type: "message",
-          role: "user",
-          content: `==== Conversation History ====
-          ${JSON.stringify(filteredLogs, null, 2)}
+//     const body: any = {
+//       model: "gpt-4.1",
+//       input: [
+//         {
+//           type: "message",
+//           role: "system",
+//           content: roleplayAgentInstructions,
+//         },
+//         {
+//           type: "message",
+//           role: "user",
+//           content: `==== Conversation History ====
+//           ${JSON.stringify(filteredLogs, null, 2)}
           
-          ==== Relevant Context From Last User Message ===
-          ${relevantContextFromLastUserMessage}
-          `,
-        },
-      ],
-      tools: roleplayAgentTools,
-    };
+//           ==== Relevant Context From Last User Message ===
+//           ${relevantContextFromLastUserMessage}
+//           `,
+//         },
+//       ],
+//       tools: roleplayAgentTools,
+//     };
 
-    const response = await fetchResponsesMessage(body);
-    if (response.error) {
-      return { error: "Something went wrong." };
-    }
+//     const response = await fetchResponsesMessage(body);
+//     if (response.error) {
+//       return { error: "Something went wrong." };
+//     }
 
-    const finalText = await handleToolCalls(body, response, addBreadcrumb);
-    if ((finalText as any)?.error) {
-      return { error: "Something went wrong." };
-    }
+//     const finalText = await handleToolCalls(body, response, addBreadcrumb);
+//     if ((finalText as any)?.error) {
+//       return { error: "Something went wrong." };
+//     }
 
-    return { nextResponse: finalText as string };
+//     return { nextResponse: finalText as string };
 //   },
 // });

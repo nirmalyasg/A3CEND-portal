@@ -10,10 +10,10 @@ import {
   unique,
   on,
   json,
-  uniqueIndex,varchar
+  uniqueIndex,varchar,pgGenerated,real
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
-import { relations } from "drizzle-orm";
+import { relations,sql } from "drizzle-orm";
 import { z } from "zod";
 
 // =====================
@@ -96,6 +96,7 @@ export const users = pgTable("users", {
     difficultyPreference?: "beginner" | "intermediate" | "advanced" | "adaptive";
   }>(),
   isAdmin: boolean("is_admin").notNull().default(false),
+  isAIAvatarEnabled: boolean("is_ai_avatar_enabled").default(true),
   isActive: boolean("is_active").notNull().default(true),
   resetToken: text("reset_token"),
   resetTokenExpiry: timestamp("reset_token_expiry"),
@@ -1442,6 +1443,75 @@ export const noteTemplates = pgTable("note_templates", {
   updatedAt: timestamp("updated_at"),
 });
 
+
+export const aiSessionAnalysis = pgTable("ai_session_analysis", {
+  id: serial("id")
+    .primaryKey(),
+  sessionId: integer("session_id")
+    .references(() => roleplaySession.id)
+    .notNull(),
+  sessionType: text("session_type").default('audio_roleplay').notNull(),//audio_roleplay or streaming_avatar
+  // Talk Time
+  userTalkTime: real("user_talk_time").notNull(),
+  otherTalkTime: real("other_talk_time").notNull(),
+  userTalkPercentage: real("user_talk_percentage").notNull(),
+
+  // Word Choice
+  fillerWords: jsonb("filler_words").notNull(),
+  weakWords: jsonb("weak_words").notNull(),
+  sentenceOpeners: jsonb("sentence_openers").notNull(),
+
+  // Listening
+  activeListening: boolean("active_listening").notNull(),
+  engagementLevel: integer("engagement_level").notNull(),
+  questionsAsked: integer("questions_asked").notNull(),
+  acknowledgments: integer("acknowledgments").notNull(),
+  interruptions: integer("interruptions").notNull(),
+
+  // Delivery
+  averagePacing: real("average_pacing").notNull(),
+  pacingVariation: jsonb("pacing_variation").notNull(),
+  tone: text("tone").notNull(),
+  pauseCount: integer("pause_count").notNull(),
+  averagePauseLength: real("average_pause_length").notNull(),
+
+  // Feedback
+  strengths: jsonb("strengths").notNull(),
+  growthAreas: jsonb("growth_areas").notNull(),
+  followUpQuestions: jsonb("follow_up_questions").notNull(),
+  summary: text("summary").notNull(),
+  pronunciationIssues: jsonb("pronunciation_issues").notNull(),
+  pronunciationSuggestions: jsonb("pronunciation_suggestions").notNull(),
+
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  
+})
+
+
+export const roleplaySession = pgTable("roleplay_session", {
+  id: serial("id").primaryKey(),
+
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade", onUpdate: "cascade" }),
+
+  avatarId: varchar("avatar_id")
+    .notNull()
+    .references(() => avatars.id), // default NO ACTION if you don’t specify
+
+  knowledgeId: varchar("knowledge_id"),
+  transcriptId: varchar("transcript_id"),
+
+  startTime: timestamp("start_time").defaultNow().notNull(),
+  endTime: timestamp("end_time").defaultNow(),
+  duration: integer("duration"),
+
+  audioUrl: varchar("audio_url"),
+
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
 // Meeting transcripts from any source (Teams, Jitsi, etc.)
 export const meetingTranscripts = pgTable("meeting_transcripts", {
   id: serial("id").primaryKey(),
@@ -3223,10 +3293,22 @@ export const onboardingProgress = pgTable("onboarding_progress", {
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
 });
-
+export const scenarios = pgTable("scenarios", {
+  id: serial("id").primaryKey(),
+  skillId: integer("skill_id")
+    .references(() => skills.id), // FK to skills
+  name: varchar("name").notNull(),
+  description: text("description"),
+  context: text("context"),
+  instructions: text("instructions"),
+  avatarName: varchar("avatar_name"),
+  avatarRole: varchar("avatar_role"),
+  difficulty: text("difficulty"),
+});
 export const avatars = pgTable("avatars", {
   id: varchar("id").primaryKey(),              // Avatar ID from Heygen
   name: varchar("name"),                       
+  look: varchar("look"),                       
   ethnicity: varchar("ethnicity"),          
   gender: varchar("gender"),                
   role: varchar("role"),                         
@@ -5096,3 +5178,8 @@ export type AiAssistantSettings = typeof aiAssistantSettings.$inferSelect;
 export type InsertAiAssistantSettings = z.infer<typeof insertAiAssistantSettingsSchema>;
 
 
+//auto update updated_at column
+// CREATE TRIGGER set_table_name_updated_at
+// BEFORE UPDATE ON users
+// FOR EACH ROW
+// EXECUTE FUNCTION public.update_updated_at_column();

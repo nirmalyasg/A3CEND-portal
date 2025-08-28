@@ -95,7 +95,7 @@ import { courseDeleteRouter } from "./routes/course-delete"; // Course deletion 
 import { webinarDeleteRouter } from "./routes/webinar-delete"; // Webinar deletion router
 import { assessmentDeleteRouter } from "./routes/assessment-delete"; // Assessment deletion router
 import { coachDeleteRouter } from "./routes/coach-delete"; // Coach deletion router
-import { userDeleteRouter } from "./routes/user-delete"; // User deletion router
+import { userMutationRouter } from "./routes/user-mutation"; // User deletion router
 import testRoutes from "./routes/test-routes"; // Test routes for calendar functionality
 import { testCalendarRouter } from "./routes/test-calendar-routes"; // Test calendar routes
 
@@ -2198,7 +2198,7 @@ Select 8-12 total components that create a comprehensive learning journey with m
   app.use("/api/webinars", webinarDeleteRouter);
   app.use("/api/assessments", assessmentDeleteRouter);
   app.use("/api/coaches", coachDeleteRouter);
-  app.use("/api/users", userDeleteRouter);
+  app.use("/api/users", userMutationRouter);
 
   // Mount test routes for calendar functionality
   app.use("/api/test-calendar", testRoutes);

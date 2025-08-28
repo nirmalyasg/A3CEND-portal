@@ -96,6 +96,10 @@ const AvatarRoleplayPractice = () => {
   const scenarioId = searchParams.get("scenarioId");
 
   useEffect(() => {
+    if (user && !user?.isAIAvatarEnabled) {
+      navigate("/dashboard");
+      return;
+    }
     const fetchScenario = async () => {
       try {
         setIsInitializing(true);
@@ -131,7 +135,7 @@ const AvatarRoleplayPractice = () => {
     } else {
       setIsInitializing(false);
     }
-  }, [scenarioId]);
+  }, [scenarioId, user]);
   // Attach SDK audio element once it exists (after first render in browser)
   useEffect(() => {
     if (sdkAudioElement && !audioElementRef.current) {
@@ -252,30 +256,28 @@ const AvatarRoleplayPractice = () => {
     return voiceMap[gender.toLowerCase()] || "sage";
   }
   function formExtraContext(
+    learnerName: string,
     scenario: {
       name?: string;
       instructions?: string;
       context?: string;
       description?: string;
+      avatarRole?: string;
     },
-    learnerName: string,
-    role?: string,
   ) {
-    const scenarioBlock = scenario
-      ? [
-          scenario.instructions
-            ? `## Instructions\n${scenario.instructions}`
-            : "",
-          scenario.description ? `## Description\n${scenario.description}` : "",
-          scenario.context ? `## Context\n${scenario.context}` : "",
-        ]
-          .filter(Boolean)
-          .join("\n\n")
-      : "";
+    const persona = searchParams.get("persona") || "";
+    const tone = searchParams.get("tone") || "";
 
-    const nameLine = learnerName ? `Learner: ${learnerName}` : "";
-    const persona = role ? `Your Persona: ${role}` : "";
-    return [persona, nameLine, scenarioBlock].filter(Boolean).join("\n\n");
+    return `
+    ${learnerName ? `Learner Name: ${learnerName}` : ""}
+    ${persona ? `Your Persona: ${persona}` : ""}
+    ${tone ? `Tone: ${tone}` : ""}
+    ${scenario?.avatarRole ? `Your Role: ${scenario.avatarRole}` : ""}
+    ${scenario?.name ? `## Scenario: ${scenario.name}` : ""}
+    ${scenario?.instructions ? `## Instructions\n${scenario.instructions}` : ""}
+    ${scenario?.description ? `## Description\n${scenario.description}` : ""}
+    ${scenario?.context ? `## Context\n${scenario.context}` : ""}
+      `.trim();
   }
   const waitUntilReady = async (delay = 1000) => {
     console.log(`Waiting for ${delay}ms...`);
@@ -318,11 +320,7 @@ const AvatarRoleplayPractice = () => {
       // const selectedAvatar = avatarData?.find((a) => a?.id === avatarId);
       const selectedAvatar = avatarData;
       const title = scenario?.name || "";
-      const notes = formExtraContext(
-        scenario || {},
-        user?.displayName || "",
-        selectedAvatar?.role,
-      );
+      const notes = formExtraContext(user?.displayName || "", scenario || {});
 
       const historyContext = buildHistoryContext();
 
@@ -340,13 +338,13 @@ const AvatarRoleplayPractice = () => {
       const reorderedAgents = [agent];
 
       const companyName = chatPlatformName;
-      const guardrail = createModerationGuardrail(companyName);
+      // const guardrail = createModerationGuardrail(companyName);
 
       await connect({
         getEphemeralKey: async () => EPHEMERAL_KEY,
         initialAgents: reorderedAgents,
         audioElement: sdkAudioElement,
-        outputGuardrails: [guardrail],
+        // outputGuardrails: [guardrail],
         // extraContext: {
         //   addTranscriptBreadcrumb,
         // },
@@ -595,8 +593,7 @@ const AvatarRoleplayPractice = () => {
         <div className="p-5 text-lg font-semibold flex justify-between items-center">
           <div
             className="flex items-center cursor-pointer"
-            onClick={() => window.location.reload()}
-          >
+           >
             <div></div>
             <div>
               AI <span className="text-gray-500">Roleplay</span>
@@ -604,18 +601,21 @@ const AvatarRoleplayPractice = () => {
           </div>
         </div>
 
-        <div className="flex flex-1 gap-2 px-2 overflow-hidden relative">
-          <Transcript
-            userText={userText}
+        <>
+          {/* userText={userText}
             setUserText={setUserText}
             onSendMessage={handleSendTextMessage}
             downloadRecording={downloadRecording}
-            canSend={sessionStatus === "CONNECTED"}
+            canSend={sessionStatus === "CONNECTED"} */}
+          <Transcript
             avatar={avatarData}
+            sessionStatus={sessionStatus}
+            onToggleConnection={onToggleConnection}
+            scenario={scenario}
           />
-        </div>
+        </>
 
-        <BottomToolbar
+        {/* <BottomToolbar
           sessionStatus={sessionStatus}
           onToggleConnection={onToggleConnection}
           isPTTActive={isPTTActive}
@@ -629,7 +629,7 @@ const AvatarRoleplayPractice = () => {
           setIsAudioPlaybackEnabled={setIsAudioPlaybackEnabled}
           codec={urlCodec}
           onCodecChange={handleCodecChange}
-        />
+        /> */}
       </div>
     </ModernDashboardLayout>
   );

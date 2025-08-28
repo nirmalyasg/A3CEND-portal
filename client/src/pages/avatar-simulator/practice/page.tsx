@@ -7,8 +7,16 @@ import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
+import { useQuery } from "@tanstack/react-query";
 import img from "/images/scenarios/default-scenario.png";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 // Updated image fetching logic using direct naming
 const getScenarioImage = (scenarioName: string): string => {
   const imageMap: { [key: string]: string } = {
@@ -45,7 +53,18 @@ export default function PracticePage() {
   const [selectedSkill, setSelectedSkill] = useState<string | null>(null);
   const [searchParams] = useSearchParams();
   const skillFilter = searchParams.get("skill");
+  const [selectedRole, setSelectedRole] = useState("");
+  const { data: roles = [], isLoading: rolesLoading } = useQuery({
+    queryKey: ["/api/avatar/avatar-roles"],
+    queryFn: async () => {
+      const res = await fetch("/api/avatar/avatar-roles");
+      if (!res.ok) throw new Error("Failed to fetch roles");
+      const json = await res.json();
+      return json?.data as string[];
+    },
+  });
 
+  console.log({selectedRole})
   useEffect(() => {
     let mounted = true;
     let controller = new AbortController();
@@ -53,13 +72,14 @@ export default function PracticePage() {
     const fetchData = async () => {
       try {
         setIsLoading(true);
+        const params = new URLSearchParams();
+        selectedSkill && params.append("skillId", selectedSkill.toString());
+        selectedRole && params.append("role", selectedRole.toString());
+        
         const [scenariosResponse, skillsResponse] = await Promise.all([
-          fetch(
-            `/api/avatar/get-scenarios${selectedSkill ? `?skillId=${selectedSkill}` : ""}`,
-            {
-              signal: controller.signal,
-            },
-          ),
+          fetch(`/api/avatar/get-scenarios?${params.toString() || ""}`, {
+            signal: controller.signal,
+          }),
           fetch("/api/avatar/get-skills", {
             signal: controller.signal,
           }),
@@ -102,7 +122,7 @@ export default function PracticePage() {
     return () => {
       mounted = false;
     };
-  }, [selectedSkill]);
+  }, [selectedSkill,selectedRole]);
 
   // Initialize selected skill from URL parameter
   useEffect(() => {
@@ -116,14 +136,14 @@ export default function PracticePage() {
   const handleSkillFilter = (skillId: string | null) => {
     setSelectedSkill(skillId);
     if (skillId) {
-      window.history.pushState({}, '', `/avatar/practice?skill=${skillId}`);
+      window.history.pushState({}, "", `/avatar/practice?skill=${skillId}`);
     } else {
-      window.history.pushState({}, '', `/avatar/practice`);
+      window.history.pushState({}, "", `/avatar/practice`);
     }
   };
   return (
     <ModernDashboardLayout>
-      {isLoading ? (
+      {isLoading || rolesLoading ? (
         <div className="flex justify-center items-center h-screen">
           <LoadingSpinner />
         </div>
@@ -152,15 +172,16 @@ export default function PracticePage() {
               </div>
             </div>
 
-            {/* Skills Filter */}
-            <div className="mb-10">
+            {/* Filters: Skills + Roles */}
+            <div className="mb-10 flex flex-col gap-6 justify-center items-center">
+              {/* Skills Filter */}
               <div className="flex flex-wrap gap-3 justify-center">
                 <button
                   onClick={() => handleSkillFilter(null)}
                   className={`px-6 py-3 rounded-full text-sm font-medium transition-all duration-200 ${
                     !selectedSkill
-                      ? 'bg-blue-600 text-white shadow-lg'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      ? "bg-blue-600 text-white shadow-lg"
+                      : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                   }`}
                 >
                   All Categories
@@ -171,8 +192,8 @@ export default function PracticePage() {
                     onClick={() => handleSkillFilter(skill.id)}
                     className={`px-6 py-3 rounded-full text-sm font-medium transition-all duration-200 ${
                       selectedSkill === skill.id
-                        ? 'bg-blue-600 text-white shadow-lg'
-                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                        ? "bg-blue-600 text-white shadow-lg"
+                        : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                     }`}
                   >
                     {skill.icon && <span className="mr-2">{skill.icon}</span>}
@@ -185,8 +206,33 @@ export default function PracticePage() {
                   </button>
                 ))}
               </div>
-            </div>
 
+              {/* Role Select */}
+              <div className="flex flex-col">
+<label className="text-sm font-semibold text-gray-700 mb-1 ">Select Role</label><Select
+                value={selectedRole}
+                onValueChange={(v) => {
+                  if (v === "all") {
+                    setSelectedRole(undefined);
+                  } else {
+                    setSelectedRole(v);
+                  }
+                }}
+              >
+                <SelectTrigger className="w-64">
+                  <SelectValue placeholder="Filter by role" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Roles</SelectItem>
+                  {roles.map((role) => (
+                    <SelectItem key={role} value={role}>
+                      {role}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            </div>
             {/* Scenarios Section */}
             <div>
               {filteredScenarios.length > 0 && (
@@ -194,23 +240,40 @@ export default function PracticePage() {
                   <h2 className="text-2xl font-semibold text-gray-900 mb-2">
                     {selectedSkill && currentSkill
                       ? `${currentSkill.name} Scenarios`
-                      : 'Available Scenarios'}
+                      : "Available Scenarios"}
                   </h2>
                   <p className="text-gray-500">
-                    {filteredScenarios.length} scenario{filteredScenarios.length !== 1 ? 's' : ''} ready for practice
+                    {filteredScenarios.length} scenario
+                    {filteredScenarios.length !== 1 ? "s" : ""} ready for
+                    practice
                   </p>
                 </div>
               )}
-              
+
               {filteredScenarios.length === 0 ? (
                 <div className="text-center py-20">
                   <div className="w-32 h-32 mx-auto mb-8 bg-gradient-to-br from-gray-100 to-gray-200 rounded-2xl flex items-center justify-center">
-                    <svg className="w-16 h-16 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                    <svg
+                      className="w-16 h-16 text-gray-400"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={1.5}
+                        d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
+                      />
                     </svg>
                   </div>
-                  <h3 className="text-2xl font-semibold text-gray-900 mb-4">No scenarios available</h3>
-                  <p className="text-gray-500 mb-6">Try selecting a different category or check back later for new scenarios.</p>
+                  <h3 className="text-2xl font-semibold text-gray-900 mb-4">
+                    No scenarios available
+                  </h3>
+                  <p className="text-gray-500 mb-6">
+                    Try selecting a different category or check back later for
+                    new scenarios.
+                  </p>
                   {selectedSkill && (
                     <button
                       onClick={() => handleSkillFilter(null)}
@@ -224,19 +287,24 @@ export default function PracticePage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-7xl mx-auto">
                   {filteredScenarios.map((scenario, index) => {
                     const icons = [
-                      { icon: '💬', bg: 'from-blue-500 to-cyan-500' },
-                      { icon: '🎯', bg: 'from-purple-500 to-pink-500' },
-                      { icon: '⚡', bg: 'from-green-500 to-teal-500' },
-                      { icon: '🚀', bg: 'from-orange-500 to-red-500' },
-                      { icon: '✨', bg: 'from-indigo-500 to-purple-500' },
-                      { icon: '🔥', bg: 'from-pink-500 to-rose-500' }
+                      { icon: "💬", bg: "from-blue-500 to-cyan-500" },
+                      { icon: "🎯", bg: "from-purple-500 to-pink-500" },
+                      { icon: "⚡", bg: "from-green-500 to-teal-500" },
+                      { icon: "🚀", bg: "from-orange-500 to-red-500" },
+                      { icon: "✨", bg: "from-indigo-500 to-purple-500" },
+                      { icon: "🔥", bg: "from-pink-500 to-rose-500" },
                     ];
                     const iconData = icons[index % icons.length];
-                    
+
                     return (
-                      <Card key={scenario.id} className="group hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 border-0 overflow-hidden bg-white">
+                      <Card
+                        key={scenario.id}
+                        className="group hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 border-0 overflow-hidden bg-white"
+                      >
                         {/* Icon Header */}
-                        <div className={`h-24 bg-gradient-to-r ${iconData.bg} relative flex items-center justify-center`}>
+                        <div
+                          className={`h-24 bg-gradient-to-r ${iconData.bg} relative flex items-center justify-center`}
+                        >
                           <div className="text-4xl">{iconData.icon}</div>
                           <div className="absolute top-4 right-4">
                             <Badge className="bg-white/20 text-white border-white/30 font-medium backdrop-blur-sm">
@@ -244,7 +312,7 @@ export default function PracticePage() {
                             </Badge>
                           </div>
                         </div>
-                        
+
                         {/* Content */}
                         <div className="p-6">
                           <h3 className="text-xl font-bold text-gray-900 mb-3 leading-tight">
@@ -253,18 +321,26 @@ export default function PracticePage() {
                           <p className="text-gray-600 mb-6 leading-relaxed line-clamp-3">
                             {scenario.description}
                           </p>
-                          
+
                           {/* Action Button */}
                           <Link
                             to={`/avatar/practice/avatar-select?scenarioId=${scenario.id}`}
                             className="block"
                           >
-                            <Button 
-                              className="w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-semibold py-3 px-6 rounded-xl transition-all duration-200 group-hover:shadow-lg"
-                            >
+                            <Button className="w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-semibold py-3 px-6 rounded-xl transition-all duration-200 group-hover:shadow-lg">
                               Start Practice
-                              <svg className="w-5 h-5 ml-2 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                              <svg
+                                className="w-5 h-5 ml-2 transition-transform group-hover:translate-x-1"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={2}
+                                  d="M13 7l5 5m0 0l-5 5m5-5H6"
+                                />
                               </svg>
                             </Button>
                           </Link>

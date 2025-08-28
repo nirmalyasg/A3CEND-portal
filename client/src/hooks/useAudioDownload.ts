@@ -164,7 +164,6 @@
 
 // export default useAudioDownload;
 
-
 import { useRef, useState } from "react";
 import { convertWebMBlobToWav } from "../lib/audioUtils";
 
@@ -215,7 +214,7 @@ function useAudioDownload() {
     } catch (err) {
       console.error(
         "Error connecting remote stream to the audio context:",
-        err
+        err,
       );
     }
 
@@ -226,7 +225,7 @@ function useAudioDownload() {
     } catch (err) {
       console.error(
         "Error connecting microphone stream to the audio context:",
-        err
+        err,
       );
     }
 
@@ -268,7 +267,7 @@ function useAudioDownload() {
 
     // Stop all tracks in the microphone stream
     if (micStreamRef.current) {
-      micStreamRef.current.getTracks().forEach(track => {
+      micStreamRef.current.getTracks().forEach((track) => {
         track.stop();
         console.log("Stopped mic track:", track.kind);
       });
@@ -277,7 +276,7 @@ function useAudioDownload() {
 
     // Stop all tracks in the combined stream
     if (combinedStreamRef.current) {
-      combinedStreamRef.current.getTracks().forEach(track => {
+      combinedStreamRef.current.getTracks().forEach((track) => {
         track.stop();
         console.log("Stopped combined track:", track.kind);
       });
@@ -286,8 +285,8 @@ function useAudioDownload() {
 
     // Close the AudioContext
     if (audioContextRef.current) {
-      if (audioContextRef.current.state !== 'closed') {
-        audioContextRef.current.close().catch(err => {
+      if (audioContextRef.current.state !== "closed") {
+        audioContextRef.current.close().catch((err) => {
           console.error("Error closing AudioContext:", err);
         });
       }
@@ -325,15 +324,28 @@ function useAudioDownload() {
    * If the recorder is still active, we request its latest data before downloading.
    */
   const downloadRecording = async () => {
-    // If recording is still active, request the latest chunk.
-    if (
-      mediaRecorderRef.current &&
-      mediaRecorderRef.current.state === "recording"
-    ) {
-      // Request the current data.
-      mediaRecorderRef.current.requestData();
-      // Allow a short delay for ondataavailable to fire.
-      await new Promise((resolve) => setTimeout(resolve, 100));
+    if (!mediaRecorderRef.current && recordedChunksRef.current.length === 0) {
+      console.warn("No recorded chunks found to download.");
+      return;
+    }
+
+    // If recording is still ongoing, request final chunk
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
+      await new Promise<void>((resolve) => {
+        const recorder = mediaRecorderRef.current!;
+
+        // ondataavailable will fire after requestData
+        const onData = (event: BlobEvent) => {
+          if (event.data && event.data.size > 0) {
+            recordedChunksRef.current.push(event.data);
+          }
+          recorder.removeEventListener("dataavailable", onData);
+          resolve();
+        };
+
+        recorder.addEventListener("dataavailable", onData);
+        recorder.requestData();
+      });
     }
 
     if (recordedChunksRef.current.length === 0) {
@@ -341,20 +353,16 @@ function useAudioDownload() {
       return;
     }
 
-    // Combine the recorded chunks into a single WebM blob.
-    const webmBlob = new Blob(recordedChunksRef.current, {
-      type: "audio/webm",
-    });
+    // Combine all recorded chunks into a single Blob
+    const webmBlob = new Blob(recordedChunksRef.current, { type: "audio/webm" });
 
     try {
-      // Convert the WebM blob into a WAV blob.
+      // Optional: convert to WAV if needed
       const wavBlob = await convertWebMBlobToWav(webmBlob);
-      const url = URL.createObjectURL(wavBlob);
 
-      // Generate a formatted datetime string (replace characters not allowed in filenames).
+      const url = URL.createObjectURL(wavBlob);
       const now = new Date().toISOString().replace(/[:.]/g, "-");
 
-      // Create an invisible anchor element and trigger the download.
       const a = document.createElement("a");
       a.style.display = "none";
       a.href = url;
@@ -363,12 +371,57 @@ function useAudioDownload() {
       a.click();
       document.body.removeChild(a);
 
-      // Clean up the blob URL after a short delay.
       setTimeout(() => URL.revokeObjectURL(url), 100);
     } catch (err) {
       console.error("Error converting recording to WAV:", err);
     }
   };
+
+  // const downloadRecording = async () => {
+  //   // If recording is still active, request the latest chunk.
+  //   if (
+  //     mediaRecorderRef.current &&
+  //     mediaRecorderRef.current.state === "recording"
+  //   ) {
+  //     // Request the current data.
+  //     mediaRecorderRef.current.requestData();
+  //     // Allow a short delay for ondataavailable to fire.
+  //     await new Promise((resolve) => setTimeout(resolve, 100));
+  //   }
+
+  //   if (recordedChunksRef.current.length === 0) {
+  //     console.warn("No recorded chunks found to download.");
+  //     return;
+  //   }
+
+  //   // Combine the recorded chunks into a single WebM blob.
+  //   const webmBlob = new Blob(recordedChunksRef.current, {
+  //     type: "audio/webm",
+  //   });
+
+  //   try {
+  //     // Convert the WebM blob into a WAV blob.
+  //     const wavBlob = await convertWebMBlobToWav(webmBlob);
+  //     const url = URL.createObjectURL(wavBlob);
+
+  //     // Generate a formatted datetime string (replace characters not allowed in filenames).
+  //     const now = new Date().toISOString().replace(/[:.]/g, "-");
+
+  //     // Create an invisible anchor element and trigger the download.
+  //     const a = document.createElement("a");
+  //     a.style.display = "none";
+  //     a.href = url;
+  //     a.download = `ai_roleplay_${now}.wav`;
+  //     document.body.appendChild(a);
+  //     a.click();
+  //     document.body.removeChild(a);
+
+  //     // Clean up the blob URL after a short delay.
+  //     setTimeout(() => URL.revokeObjectURL(url), 100);
+  //   } catch (err) {
+  //     console.error("Error converting recording to WAV:", err);
+  //   }
+  // };
 
   /**
    * Generates a blob URL to use in an <audio> player.
@@ -396,7 +449,10 @@ function useAudioDownload() {
       console.error("Error creating playback URL:", err);
     }
   };
-
+  const generateBlob = () => {
+    if (recordedChunksRef.current.length === 0) return null;
+    return new Blob(recordedChunksRef.current, { type: "audio/webm" });
+  };
   /**
    * Reset recorded chunks (useful when starting a new recording)
    */
@@ -413,8 +469,9 @@ function useAudioDownload() {
     stopRecording,
     downloadRecording,
     generatePlaybackUrl,
+    generateBlob,
     resetRecording,
-    cleanup, // Export cleanup for external use
+    cleanup,
     audioUrl,
   };
 }

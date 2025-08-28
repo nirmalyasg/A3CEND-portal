@@ -1,5 +1,5 @@
 import { ReactNode, useState, useEffect } from "react";
-import { useAuth } from "../../hooks/use-auth";
+import { useAuth } from "@/hooks/use-auth";
 import { isFeatureLive } from "@/lib/utils";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import Logo from "@/components/ui/logo";
@@ -111,6 +111,7 @@ const PrimaryNavigation = ({
   onToggleCollapse: () => void;
 }) => {
   const { user, logout } = useAuth();
+  console.log('user modern dashboard',navSections)
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -152,7 +153,13 @@ const PrimaryNavigation = ({
       {/* Navigation sections */}
       <ScrollArea className="flex-1 px-2 py-4">
         <div className="space-y-2">
-          {navSections.map((section) => (
+          {navSections.filter((section) => {
+              // skip "avatar" section if feature disabled
+              if (section.id === "avatar" && !user?.isAIAvatarEnabled) {
+                return false;
+              }
+              return true;
+            }).map((section) => (
             <button
               key={section.id}
               onClick={() => {
@@ -216,7 +223,7 @@ const PrimaryNavigation = ({
       </ScrollArea>
 
       {/* Spacer to push content up */}
-      <div className="flex-1" />
+      {/* <div className="flex-1" /> */}
     </div>
   );
 };
@@ -402,6 +409,7 @@ const MobileNavigation = ({
 }) => {
   const location = useLocation();
   const currentSection = navSections.find((s) => s.id === activeSection);
+  const { user, logout } = useAuth();
 
   const isActiveItem = (item: NavItem) => {
     // Check if the item has an explicit active property (for tab-based navigation)
@@ -457,7 +465,13 @@ const MobileNavigation = ({
       {/* Navigation */}
       <ScrollArea className="flex-1 p-4">
         <div className="space-y-6">
-          {navSections.map((section) => (
+          {navSections.filter((section) => {
+              // skip "avatar" section if feature disabled
+              if (section.id === "avatar" && !user?.isAIAvatarEnabled) {
+                return false;
+              }
+              return true;
+            }).map((section) => (
             <div key={section.id} className="space-y-3">
               <button
                 onClick={() => onSectionChange(section.id)}
@@ -899,6 +913,12 @@ export default function ModernDashboardLayout({
         return "dashboard";
       }
       if (
+        pathname.startsWith("/admin/avatar") ||
+        pathname === "/admin/avatar"
+      ) {
+        return "avatar";
+      }
+      if (
         pathname.startsWith("/courses") ||
         pathname.startsWith("/webinars") ||
         pathname.startsWith("/learning-paths")
@@ -988,8 +1008,7 @@ export default function ModernDashboardLayout({
     }
   }, [initialActiveSection]);
    const currentSection = navSections.find((s) => s.id === activeSection);
-  console.log("currentSection", currentSection, { activeSection });
-  return (
+   return (
     <div className="min-h-screen bg-slate-50 flex">
       {/* Mobile Navigation */}
       <Sheet open={isMobileNavOpen} onOpenChange={setIsMobileNavOpen}>

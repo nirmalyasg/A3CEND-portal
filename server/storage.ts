@@ -169,7 +169,7 @@ import {
   InsertAiAssistantSettings,
 } from "@shared/schema";
 import { db } from "./db";
-import { and, eq, gt, not, or, inArray, sql, desc, isNull } from "drizzle-orm";
+import { getTableColumns,and, eq, gt, not, or, inArray, sql, desc, isNull } from "drizzle-orm";
 import connectPg from "connect-pg-simple";
 import { pool } from "./db";
 import session from "express-session";
@@ -9539,8 +9539,11 @@ Format your response as a structured JSON with the following fields:
     try {
       console.log("Fetching all HRMS profiles...");
       const profiles = await db
-        .select()
-        .from(hrmsProfiles)
+        .select({
+          ...getTableColumns(hrmsProfiles),
+          user: users
+        })
+        .from(hrmsProfiles).leftJoin(users, eq(users.id, hrmsProfiles.userId))
         .orderBy(hrmsProfiles.lastName, hrmsProfiles.firstName);
 
       console.log(`Found ${profiles.length} HRMS profiles`);
