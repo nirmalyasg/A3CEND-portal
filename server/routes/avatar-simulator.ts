@@ -1709,11 +1709,7 @@ avatarSimulator.post("/session-analysis", async (req, res) => {
         sessionId: sessionId,
       })
     }
-    return res.json({
-      success:false,
-      sessionId: sessionId,
-      analysis: null,
-    })
+   
     const analysisResult = await generateSessionAnalysis(transcript)
     console.log("Analysis result:", JSON.stringify(analysisResult, null, 2))
     // const [session] = await db
