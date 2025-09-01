@@ -354,11 +354,23 @@ export default function AssessmentDetailsPage() {
       assessment?.learningPathIds?.includes(path.id),
     ) || [];
 
-  // Debug assessment questions
+  // Debug assessment questions - handle both array and JSON object formats
   React.useEffect(() => {
     if (assessment?.questions) {
-      console.log(`Assessment has ${assessment.questions.length} questions`);
-      console.log("First few questions:", assessment.questions.slice(0, 3));
+      // Handle micro assessment questions (JSON object with nested questions array)
+      if (assessment.questions.questions && Array.isArray(assessment.questions.questions)) {
+        console.log(`Assessment has ${assessment.questions.questions.length} questions`);
+        console.log("First few questions:", assessment.questions.questions.slice(0, 3));
+      }
+      // Handle regular assessment questions (direct array)
+      else if (Array.isArray(assessment.questions)) {
+        console.log(`Assessment has ${assessment.questions.length} questions`);
+        console.log("First few questions:", assessment.questions.slice(0, 3));
+      }
+      else {
+        console.log("Questions format:", typeof assessment.questions);
+        console.log("Questions data:", assessment.questions);
+      }
     }
   }, [assessment]);
 
@@ -1105,23 +1117,31 @@ export default function AssessmentDetailsPage() {
                     )}
                   </div>
 
-                  {assessment.questions && assessment.questions.length > 0 ? (
-                    <div className="border rounded-md overflow-hidden">
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead>Competency</TableHead>
-                            <TableHead>Question (Self)</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {Array.isArray(assessment.questions) &&
-                            (showAllQuestions
-                              ? assessment.questions.map(
+                  {(() => {
+                    // Get questions array based on format (micro assessment vs regular)
+                    const questionsArray = assessment.questions?.questions && Array.isArray(assessment.questions.questions) 
+                      ? assessment.questions.questions 
+                      : Array.isArray(assessment.questions) 
+                        ? assessment.questions 
+                        : [];
+                    
+                    return questionsArray.length > 0 ? (
+                      <div className="border rounded-md overflow-hidden">
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Competency</TableHead>
+                              <TableHead>Question (Self)</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {(showAllQuestions
+                              ? questionsArray.map(
                                   (
                                     question: {
                                       category?: string;
-                                      question: string;
+                                      question?: string;
+                                      text?: string;
                                     },
                                     index: number,
                                   ) => (
@@ -1129,15 +1149,16 @@ export default function AssessmentDetailsPage() {
                                       <TableCell className="font-medium">
                                         {question.category || "Uncategorized"}
                                       </TableCell>
-                                      <TableCell>{question.question}</TableCell>
+                                      <TableCell>{question.question || question.text}</TableCell>
                                     </TableRow>
                                   ),
                                 )
-                              : assessment.questions.slice(0, 5).map(
+                              : questionsArray.slice(0, 5).map(
                                   (
                                     question: {
                                       category?: string;
-                                      question: string;
+                                      question?: string;
+                                      text?: string;
                                     },
                                     index: number,
                                   ) => (
@@ -1145,18 +1166,18 @@ export default function AssessmentDetailsPage() {
                                       <TableCell className="font-medium">
                                         {question.category || "Uncategorized"}
                                       </TableCell>
-                                      <TableCell>{question.question}</TableCell>
+                                      <TableCell>{question.question || question.text}</TableCell>
                                     </TableRow>
                                   ),
                                 ))}
                         </TableBody>
                       </Table>
-                      {assessment.questions.length > 5 && (
+                      {questionsArray.length > 5 && (
                         <div className="py-2 px-4 bg-muted text-center flex justify-center items-center space-x-2">
                           <span className="text-sm">
                             {showAllQuestions
-                              ? `Showing all ${assessment.questions.length} questions`
-                              : `Showing 5 of ${assessment.questions.length} questions`}
+                              ? `Showing all ${questionsArray.length} questions`
+                              : `Showing 5 of ${questionsArray.length} questions`}
                           </span>
                           <Button
                             variant="outline"
@@ -1182,7 +1203,8 @@ export default function AssessmentDetailsPage() {
                         </p>
                       )}
                     </div>
-                  )}
+                  );
+                  })()}
                 </div>
               </div>
             </CardContent>
