@@ -300,7 +300,7 @@ function Transcript({
 
       const startTime = transcriptItems[0]?.createdAtMs;
       const endTime = transcriptItems[transcriptItems.length - 1]?.createdAtMs;
-      const duration = Math.floor((endTime - startTime) / 1000);
+      const duration = Math.ceil((endTime - startTime) / 1000);
       const transcriptId = generateUniqueId("tr");
 
       const res = await fetch("/api/avatar/save-roleplay-session", {
