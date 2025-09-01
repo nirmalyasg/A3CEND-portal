@@ -129,6 +129,8 @@ import AdminAssessmentsAssignments from "@/pages/admin-assessment-assignments";
 import AdminMicroAssessmentFrameworks from "@/pages/admin-micro-assessment-frameworks";
 import AdminMicroAssessmentTemplates from "@/pages/admin-micro-assessment-templates";
 import AdminMicroAssessmentConfigs from "@/pages/admin-micro-assessment-configs";
+import MicroAssessmentTake from "@/pages/micro-assessment-take";
+import MicroAssessmentResults from "@/pages/micro-assessment-results";
 import EngagementSetupFlow from "@/pages/EngagementSetupFlow";
 import ChrysleysAssessmentStatus from "@/pages/chryselys-assessment-status";
 import Admin360AssessmentStatus from "@/pages/admin-360-assessment-status";
@@ -950,6 +952,22 @@ function AppRoutes() {
             <AdminProtectedRoute>
               <AdminMicroAssessmentConfigs />
             </AdminProtectedRoute>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/micro-assessment/take/:id"
+        element={
+          <ProtectedRoute>
+            <MicroAssessmentTake />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/micro-assessment/results/:assessmentId"
+        element={
+          <ProtectedRoute>
+            <MicroAssessmentResults />
           </ProtectedRoute>
         }
       />

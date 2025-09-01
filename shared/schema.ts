@@ -3763,6 +3763,7 @@ export const insertAssessmentSchema = createInsertSchema(assessments).extend({
     "360-assessment",
     "360-feedback",
     "external",
+    "micro-assessment",
   ]),
   skillIds: z.array(z.number()),
   questions: z.array(

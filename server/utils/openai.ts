@@ -1368,3 +1368,74 @@ export async function analyzeCourseContentRelevance(
     };
   }
 }
+
+/**
+ * Generate OpenAI analysis for micro assessments using custom prompt templates
+ */
+export async function generateOpenAIAnalysis(promptTemplate: string, analysisData: any): Promise<any> {
+  try {
+    // Replace template variables in the prompt
+    let finalPrompt = promptTemplate;
+    
+    // Replace common variables
+    if (analysisData.assessmentTitle) {
+      finalPrompt = finalPrompt.replace(/\{\{assessmentTitle\}\}/g, analysisData.assessmentTitle);
+    }
+    
+    if (analysisData.frameworks) {
+      const frameworksText = analysisData.frameworks.map((f: any) => 
+        `${f.name} (${f.category}): ${f.description}`
+      ).join('\n');
+      finalPrompt = finalPrompt.replace(/\{\{frameworks\}\}/g, frameworksText);
+    }
+    
+    if (analysisData.responses) {
+      const responsesText = analysisData.responses.map((r: any, index: number) => 
+        `Question ${index + 1}: ${r.response}${r.rating ? ` (Rating: ${r.rating})` : ''}`
+      ).join('\n');
+      finalPrompt = finalPrompt.replace(/\{\{responses\}\}/g, responsesText);
+    }
+    
+    // Replace any custom variables from promptVariables
+    if (analysisData.promptVariables) {
+      Object.entries(analysisData.promptVariables).forEach(([key, value]) => {
+        const regex = new RegExp(`\\{\\{${key}\\}\\}`, 'g');
+        finalPrompt = finalPrompt.replace(regex, String(value));
+      });
+    }
+
+    console.log("🎯 Generating micro assessment analysis with OpenAI...");
+    console.log("📝 Final prompt preview:", finalPrompt.substring(0, 200) + "...");
+
+    const completion = await openai.chat.completions.create({
+      model: "gpt-5", // the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
+      messages: [
+        {
+          role: "system",
+          content: "You are an expert psychological assessment analyst. Provide comprehensive, actionable insights based on the assessment responses and selected psychological frameworks. Format your response as structured text that can be easily parsed and displayed."
+        },
+        {
+          role: "user",
+          content: finalPrompt
+        }
+      ],
+      temperature: 0.7,
+      max_tokens: 2000,
+    });
+
+    const analysis = completion.choices[0]?.message?.content;
+    
+    if (!analysis) {
+      throw new Error("No analysis content received from OpenAI");
+    }
+
+    console.log("✅ OpenAI micro assessment analysis generated successfully");
+    console.log("📊 Analysis preview:", analysis.substring(0, 150) + "...");
+
+    return analysis;
+
+  } catch (error) {
+    console.error("❌ Error generating OpenAI analysis:", error);
+    throw new Error(`Failed to generate AI analysis: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}

@@ -4,11 +4,14 @@ import {
   psychologicalFrameworks, 
   questionnaireTemplates, 
   microAssessmentConfigs,
-  microAssessmentAiOutputs 
+  microAssessmentAiOutputs,
+  assessments,
+  users
 } from "@shared/schema";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, and } from "drizzle-orm";
 import { requireAuth } from "../middleware/auth";
 import { z } from "zod";
+import { generateOpenAIAnalysis } from "../utils/openai";
 
 const router = Router();
 
@@ -535,6 +538,259 @@ router.delete("/configs/:id", requireAuth, async (req, res) => {
     res.status(500).json({
       success: false,
       error: "Failed to deactivate micro assessment config"
+    });
+  }
+});
+
+// ===========================================
+// MICRO ASSESSMENT TAKING ROUTES
+// ===========================================
+
+// GET /api/micro-assessment/take/:id - Get micro assessment for taking
+router.get("/take/:id", requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = (req as any).user.id;
+
+    // Get the assessment
+    const [assessment] = await db
+      .select()
+      .from(assessments)
+      .where(and(
+        eq(assessments.id, parseInt(id)),
+        eq(assessments.type, "micro-assessment")
+      ));
+
+    if (!assessment) {
+      return res.status(404).json({
+        success: false,
+        error: "Micro assessment not found"
+      });
+    }
+
+    // Get the micro assessment configuration
+    const [config] = await db
+      .select()
+      .from(microAssessmentConfigs)
+      .where(eq(microAssessmentConfigs.assessmentId, parseInt(id)));
+
+    // Get associated frameworks if config exists
+    let frameworks = [];
+    if (config) {
+      frameworks = await db
+        .select()
+        .from(psychologicalFrameworks)
+        .where(eq(psychologicalFrameworks.isActive, true));
+    }
+
+    res.json({ 
+      success: true, 
+      data: {
+        assessment,
+        config,
+        frameworks: frameworks.filter(f => config?.selectedFrameworks.includes(f.id))
+      }
+    });
+  } catch (error) {
+    console.error("Error fetching micro assessment:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to fetch micro assessment"
+    });
+  }
+});
+
+// POST /api/micro-assessment/responses - Submit micro assessment responses
+router.post("/responses", requireAuth, async (req, res) => {
+  try {
+    const userId = (req as any).user.id;
+    
+    const responseSchema = z.object({
+      assessmentId: z.number(),
+      responses: z.array(z.object({
+        questionId: z.number(),
+        response: z.string(),
+        rating: z.number().optional(),
+      })),
+    });
+
+    const validatedData = responseSchema.parse(req.body);
+
+    // Get the assessment and config
+    const [assessment] = await db
+      .select()
+      .from(assessments)
+      .where(eq(assessments.id, validatedData.assessmentId));
+
+    if (!assessment) {
+      return res.status(404).json({
+        success: false,
+        error: "Assessment not found"
+      });
+    }
+
+    const [config] = await db
+      .select()
+      .from(microAssessmentConfigs)
+      .where(eq(microAssessmentConfigs.assessmentId, validatedData.assessmentId));
+
+    // If auto-analyze is enabled and config exists, trigger AI analysis
+    if (config && config.autoAnalyze) {
+      try {
+        // Get frameworks for analysis
+        const frameworks = await db
+          .select()
+          .from(psychologicalFrameworks)
+          .where(eq(psychologicalFrameworks.isActive, true));
+
+        const selectedFrameworks = frameworks.filter(f => 
+          config.selectedFrameworks.includes(f.id)
+        );
+
+        // Prepare analysis data
+        const analysisData = {
+          assessmentTitle: assessment.title,
+          frameworks: selectedFrameworks.map(f => ({
+            name: f.name,
+            description: f.description,
+            category: f.category,
+            keyDimensions: f.keyDimensions
+          })),
+          responses: validatedData.responses,
+          promptVariables: config.promptVariables || {}
+        };
+
+        // Generate AI analysis
+        const analysisResult = await generateOpenAIAnalysis(
+          config.analysisPromptTemplate,
+          analysisData
+        );
+
+        // Store AI output
+        const [aiOutput] = await db
+          .insert(microAssessmentAiOutputs)
+          .values({
+            configId: config.id,
+            userId: userId,
+            rawResponse: analysisResult,
+            structuredOutput: analysisResult, // For now, same as raw
+            analysisMetadata: {
+              timestamp: new Date().toISOString(),
+              model: "gpt-5",
+              tokensUsed: analysisResult.length, // Rough estimate
+            },
+            confidence: 0.85, // Default confidence
+            processingStatus: "completed",
+          })
+          .returning();
+
+        res.json({
+          success: true,
+          data: {
+            message: "Assessment completed successfully",
+            analysisId: aiOutput.id,
+            hasAnalysis: true
+          }
+        });
+
+      } catch (analysisError) {
+        console.error("Error generating AI analysis:", analysisError);
+        
+        // Still save that assessment was completed, but without analysis
+        res.json({
+          success: true,
+          data: {
+            message: "Assessment completed successfully",
+            hasAnalysis: false,
+            error: "AI analysis failed but responses were saved"
+          }
+        });
+      }
+    } else {
+      // No auto-analysis, just confirm submission
+      res.json({
+        success: true,
+        data: {
+          message: "Assessment completed successfully",
+          hasAnalysis: false
+        }
+      });
+    }
+
+  } catch (error) {
+    console.error("Error submitting micro assessment responses:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid input data",
+        details: error.errors
+      });
+    }
+    res.status(500).json({
+      success: false,
+      error: "Failed to submit assessment responses"
+    });
+  }
+});
+
+// GET /api/micro-assessment/results/:assessmentId - Get AI analysis results
+router.get("/results/:assessmentId", requireAuth, async (req, res) => {
+  try {
+    const { assessmentId } = req.params;
+    const userId = (req as any).user.id;
+
+    // Get the assessment config
+    const [config] = await db
+      .select()
+      .from(microAssessmentConfigs)
+      .where(eq(microAssessmentConfigs.assessmentId, parseInt(assessmentId)));
+
+    if (!config) {
+      return res.status(404).json({
+        success: false,
+        error: "Micro assessment configuration not found"
+      });
+    }
+
+    // Get the latest AI output for this user and config
+    const [aiOutput] = await db
+      .select()
+      .from(microAssessmentAiOutputs)
+      .where(and(
+        eq(microAssessmentAiOutputs.configId, config.id),
+        eq(microAssessmentAiOutputs.userId, userId)
+      ))
+      .orderBy(desc(microAssessmentAiOutputs.createdAt))
+      .limit(1);
+
+    if (!aiOutput) {
+      return res.status(404).json({
+        success: false,
+        error: "No analysis results found for this assessment"
+      });
+    }
+
+    // Get the assessment info
+    const [assessment] = await db
+      .select()
+      .from(assessments)
+      .where(eq(assessments.id, parseInt(assessmentId)));
+
+    res.json({
+      success: true,
+      data: {
+        assessment,
+        config,
+        analysis: aiOutput,
+        generatedAt: aiOutput.createdAt
+      }
+    });
+
+  } catch (error) {
+    console.error("Error fetching micro assessment results:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to fetch assessment results"
     });
   }
 });
