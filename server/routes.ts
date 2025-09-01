@@ -83,6 +83,7 @@ import coachLeadsRouter from "./routes/coach-leads"; // Coach-leads
 import coachRecommendationsRouter from "./routes/coach-recommendations"; // Coach-recommendations
 // Enhanced learner functionality integrated into existing routes
 import { personalizedLearningRouter } from "./routes/personalized-learning"; // AI-powered personalized learning recommendations
+import { microAssessmentRouter } from "./routes/micro-assessment"; // Micro assessment management routes
 import userPreferencesRouter from "./routes/user-preferences"; // User preferences management
 import dashboardApiRouter from "./routes/dashboard-api"; // Dashboard API routes for learner onboarding
 import adminDashboardMetricsRouter from "./routes/admin-dashboard-metrics"; // Admin dashboard metrics API
@@ -938,6 +939,9 @@ export function registerRoutes(app: Express): Server {
   
   // Register personalized learning recommendations
   app.use("/api/personalized-learning", personalizedLearningRouter);
+  
+  // Register micro assessment management routes
+  app.use("/api/micro-assessment", microAssessmentRouter);
 
   // Add missing API endpoints for frontend compatibility
   

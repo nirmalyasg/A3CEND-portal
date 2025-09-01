@@ -126,6 +126,9 @@ import TestCalendarPage from "@/pages/test-calendar-page";
 import AdminDashboard from "@/pages/admin/admin-dashboard";
 import AdminEngagementManagement from "@/pages/admin/engagement-management";
 import AdminAssessmentsAssignments from "@/pages/admin-assessment-assignments";
+import AdminMicroAssessmentFrameworks from "@/pages/admin-micro-assessment-frameworks";
+import AdminMicroAssessmentTemplates from "@/pages/admin-micro-assessment-templates";
+import AdminMicroAssessmentConfigs from "@/pages/admin-micro-assessment-configs";
 import EngagementSetupFlow from "@/pages/EngagementSetupFlow";
 import ChrysleysAssessmentStatus from "@/pages/chryselys-assessment-status";
 import Admin360AssessmentStatus from "@/pages/admin-360-assessment-status";
@@ -917,6 +920,36 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <AdminAssessmentsAssignments />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/micro-assessment/frameworks"
+        element={
+          <ProtectedRoute>
+            <AdminProtectedRoute>
+              <AdminMicroAssessmentFrameworks />
+            </AdminProtectedRoute>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/micro-assessment/templates"
+        element={
+          <ProtectedRoute>
+            <AdminProtectedRoute>
+              <AdminMicroAssessmentTemplates />
+            </AdminProtectedRoute>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/micro-assessment/configs"
+        element={
+          <ProtectedRoute>
+            <AdminProtectedRoute>
+              <AdminMicroAssessmentConfigs />
+            </AdminProtectedRoute>
           </ProtectedRoute>
         }
       />
