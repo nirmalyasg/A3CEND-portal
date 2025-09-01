@@ -431,7 +431,18 @@ export default function AssessmentDetailsPage() {
         type: assessment.type as (typeof ASSESSMENT_TYPES)[number],
         duration: assessment.duration !== null ? assessment.duration : 60,
         passingScore: assessment.passingScore,
-        questions: assessment.questions ? [...assessment.questions] : [], // Create a new array to avoid reference issues
+        questions: (() => {
+          // Handle micro assessment questions (JSON object with nested questions array)
+          if (assessment.questions?.questions && Array.isArray(assessment.questions.questions)) {
+            return [...assessment.questions.questions];
+          }
+          // Handle regular assessment questions (direct array)
+          else if (Array.isArray(assessment.questions)) {
+            return [...assessment.questions];
+          }
+          // Default empty array
+          return [];
+        })(),
         skillIds: assessment.skillIds ? [...assessment.skillIds] : [],
         learningPathIds: assessment.learningPathIds
           ? [...assessment.learningPathIds]
