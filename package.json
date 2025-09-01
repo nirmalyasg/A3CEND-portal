@@ -104,7 +104,7 @@
     "node-cron": "^4.0.5",
     "node-fetch": "^3.3.2",
     "nodemailer": "^6.10.0",
-    "openai": "^4.90.0",
+    "openai": "^4.104.0",
     "passport": "^0.7.0",
     "passport-local": "^1.0.0",
     "pdf-parse": "^1.1.1",

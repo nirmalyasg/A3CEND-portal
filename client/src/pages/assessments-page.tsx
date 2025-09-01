@@ -91,6 +91,7 @@ const ASSESSMENT_TYPES = [
   "360-assessment",
   "360-feedback",
   "external",
+  "micro-assessment",
 ] as const;
 
 // Helper to get status badge

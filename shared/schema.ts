@@ -327,6 +327,100 @@ export const assessments = pgTable("assessments", {
   externalLink: text("external_link"),
 });
 
+// Micro Assessment Tables
+export const psychologicalFrameworks = pgTable("psychological_frameworks", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  category: text("category").notNull(), // "resilience", "motivation", "stress", etc.
+  keyDimensions: text("key_dimensions").array().notNull().default([]), // ["hope", "efficacy", "resilience", "optimism"]
+  scoringGuidelines: jsonb("scoring_guidelines").$type<{
+    method: string;
+    criteria: string[];
+    weightings?: Record<string, number>;
+  }>(),
+  referenceSource: text("reference_source"), // academic source/citation
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+export const questionnaireTemplates = pgTable("questionnaire_templates", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  category: text("category").notNull(),
+  questionStructure: jsonb("question_structure").$type<{
+    questionTypes: string[];
+    scaleOptions: string[];
+    categories: string[];
+  }>(),
+  defaultFrameworks: integer("default_frameworks").array().notNull().default([]), // references to psychological_frameworks
+  sampleQuestions: jsonb("sample_questions").$type<{
+    id: number;
+    question: string;
+    type: string;
+    options?: string[];
+    category?: string;
+  }[]>(),
+  isSystemTemplate: boolean("is_system_template").notNull().default(false),
+  createdByUserId: integer("created_by_user_id").references(() => users.id),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+export const microAssessmentConfigs = pgTable("micro_assessment_configs", {
+  id: serial("id").primaryKey(),
+  assessmentId: integer("assessment_id").notNull().references(() => assessments.id),
+  title: text("title").notNull(),
+  selectedFrameworks: integer("selected_frameworks").array().notNull().default([]), // references to psychological_frameworks
+  promptVariables: jsonb("prompt_variables").$type<{
+    focusArea?: string;
+    context?: string;
+    analysisDepth?: string;
+    customVariables?: Record<string, string>;
+  }>(),
+  analysisPromptTemplate: text("analysis_prompt_template").notNull(),
+  expectedOutputSchema: jsonb("expected_output_schema").$type<{
+    required: string[];
+    properties: Record<string, any>;
+  }>(),
+  autoAnalyze: boolean("auto_analyze").notNull().default(true),
+  status: text("status").notNull().default("active"), // 'active', 'draft', 'archived'
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+export const microAssessmentAiOutputs = pgTable("micro_assessment_ai_outputs", {
+  id: serial("id").primaryKey(),
+  assessmentAssignmentId: integer("assessment_assignment_id").notNull().references(() => assessmentAssignments.id),
+  microAssessmentConfigId: integer("micro_assessment_config_id").notNull().references(() => microAssessmentConfigs.id),
+  frameworksUsed: integer("frameworks_used").array().notNull().default([]), // snapshot of frameworks applied
+  promptVariablesUsed: jsonb("prompt_variables_used").$type<Record<string, string>>(),
+  llmModel: text("llm_model").notNull().default("gpt-4"),
+  processingStatus: text("processing_status").notNull().default("pending"), // 'pending', 'processing', 'completed', 'failed'
+  analysisResult: jsonb("analysis_result").$type<{
+    overallProfile: string;
+    frameworkAnalysis: Record<string, any>;
+    scores: Record<string, number>;
+    interpretations: string[];
+  }>(),
+  insightsSummary: text("insights_summary"),
+  strengths: jsonb("strengths").$type<string[]>(),
+  growthAreas: jsonb("growth_areas").$type<string[]>(),
+  recommendations: jsonb("recommendations").$type<{
+    immediate: string[];
+    shortTerm: string[];
+    longTerm: string[];
+  }>(),
+  confidenceScore: real("confidence_score"), // AI confidence in analysis (0-1)
+  processingTimeMs: integer("processing_time_ms"),
+  errorMessage: text("error_message"), // if processing failed
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
 // Learning Paths and Progress
 export const learningPaths = pgTable("learning_paths", {
   id: serial("id").primaryKey(),
@@ -3008,6 +3102,10 @@ export type Course = typeof courses.$inferSelect;
 export type CourseModule = typeof courseModules.$inferSelect;
 export type CourseContent = typeof courseContent.$inferSelect;
 export type Assessment = typeof assessments.$inferSelect;
+export type PsychologicalFramework = typeof psychologicalFrameworks.$inferSelect;
+export type QuestionnaireTemplate = typeof questionnaireTemplates.$inferSelect;
+export type MicroAssessmentConfig = typeof microAssessmentConfigs.$inferSelect;
+export type MicroAssessmentAiOutput = typeof microAssessmentAiOutputs.$inferSelect;
 export type LearningPath = typeof learningPaths.$inferSelect;
 export type Webinar = typeof webinars.$inferSelect;
 export type CoachingTopic = typeof coachingTopics.$inferSelect;
@@ -3686,6 +3784,88 @@ export const insertAssessmentSchema = createInsertSchema(assessments).extend({
   is360Assessment: z.boolean().default(false),
   maxRespondents: z.number().default(5),
   responseDeadline: z.coerce.date().optional(),
+});
+
+// Micro Assessment Insert Schemas
+export const insertPsychologicalFrameworkSchema = createInsertSchema(psychologicalFrameworks).extend({
+  name: z.string().min(1, "Name is required"),
+  description: z.string().min(1, "Description is required"),
+  category: z.string().min(1, "Category is required"),
+  keyDimensions: z.array(z.string()).default([]),
+  scoringGuidelines: z.object({
+    method: z.string(),
+    criteria: z.array(z.string()),
+    weightings: z.record(z.number()).optional(),
+  }).optional(),
+  referenceSource: z.string().optional(),
+  isActive: z.boolean().default(true),
+});
+
+export const insertQuestionnaireTemplateSchema = createInsertSchema(questionnaireTemplates).extend({
+  name: z.string().min(1, "Name is required"),
+  description: z.string().min(1, "Description is required"),
+  category: z.string().min(1, "Category is required"),
+  questionStructure: z.object({
+    questionTypes: z.array(z.string()),
+    scaleOptions: z.array(z.string()),
+    categories: z.array(z.string()),
+  }).optional(),
+  defaultFrameworks: z.array(z.number()).default([]),
+  sampleQuestions: z.array(z.object({
+    id: z.number(),
+    question: z.string(),
+    type: z.string(),
+    options: z.array(z.string()).optional(),
+    category: z.string().optional(),
+  })).optional(),
+  isSystemTemplate: z.boolean().default(false),
+  createdByUserId: z.number().optional(),
+  isActive: z.boolean().default(true),
+});
+
+export const insertMicroAssessmentConfigSchema = createInsertSchema(microAssessmentConfigs).extend({
+  assessmentId: z.number(),
+  title: z.string().min(1, "Title is required"),
+  selectedFrameworks: z.array(z.number()).default([]),
+  promptVariables: z.object({
+    focusArea: z.string().optional(),
+    context: z.string().optional(),
+    analysisDepth: z.string().optional(),
+    customVariables: z.record(z.string()).optional(),
+  }).optional(),
+  analysisPromptTemplate: z.string().min(1, "Prompt template is required"),
+  expectedOutputSchema: z.object({
+    required: z.array(z.string()),
+    properties: z.record(z.any()),
+  }).optional(),
+  autoAnalyze: z.boolean().default(true),
+  status: z.enum(["active", "draft", "archived"]).default("active"),
+});
+
+export const insertMicroAssessmentAiOutputSchema = createInsertSchema(microAssessmentAiOutputs).extend({
+  assessmentAssignmentId: z.number(),
+  microAssessmentConfigId: z.number(),
+  frameworksUsed: z.array(z.number()).default([]),
+  promptVariablesUsed: z.record(z.string()).optional(),
+  llmModel: z.string().default("gpt-4"),
+  processingStatus: z.enum(["pending", "processing", "completed", "failed"]).default("pending"),
+  analysisResult: z.object({
+    overallProfile: z.string(),
+    frameworkAnalysis: z.record(z.any()),
+    scores: z.record(z.number()),
+    interpretations: z.array(z.string()),
+  }).optional(),
+  insightsSummary: z.string().optional(),
+  strengths: z.array(z.string()).optional(),
+  growthAreas: z.array(z.string()).optional(),
+  recommendations: z.object({
+    immediate: z.array(z.string()),
+    shortTerm: z.array(z.string()),
+    longTerm: z.array(z.string()),
+  }).optional(),
+  confidenceScore: z.number().optional(),
+  processingTimeMs: z.number().optional(),
+  errorMessage: z.string().optional(),
 });
 
 export const insertLearningPathSchema = createInsertSchema(
@@ -5213,6 +5393,12 @@ export type InsertAiWeeklySnapshot = z.infer<typeof insertAiWeeklySnapshotSchema
 
 export type AiAssistantSettings = typeof aiAssistantSettings.$inferSelect;
 export type InsertAiAssistantSettings = z.infer<typeof insertAiAssistantSettingsSchema>;
+
+// Micro Assessment Insert Types
+export type PsychologicalFrameworkInsert = z.infer<typeof insertPsychologicalFrameworkSchema>;
+export type QuestionnaireTemplateInsert = z.infer<typeof insertQuestionnaireTemplateSchema>;
+export type MicroAssessmentConfigInsert = z.infer<typeof insertMicroAssessmentConfigSchema>;
+export type MicroAssessmentAiOutputInsert = z.infer<typeof insertMicroAssessmentAiOutputSchema>;
 
 
 //auto update updated_at column

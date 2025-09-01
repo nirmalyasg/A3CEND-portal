@@ -1,0 +1,265 @@
+Below is a tight plan: what to reuse, what to add, and exactly how the data flows.
+
+1) Reuse what you already have
+
+You already cover:
+
+Assessment definitions & items → assessments.questions (JSONB)
+
+Assignment & 360 routing → assessment_assignments, assessment_respondents, assessment_responses
+
+Reports & storage → assessment_reports, user_documents
+
+Skills linkage → assessments.skill_ids, plus skills.assessment_criteria
+
+Analytics → analytics
+
+We’ll plug the generic AI analysis and simulation lab on top of these.
+
+2) Minimal new tables to support generic prompts & simulations
+A) Generic AI analysis config (drives the prompt variables)
+
+assessment_ai_configs — one row per assessment (or version) that feeds your generic LLM prompt.
+
+id (PK)
+
+assessment_id (FK → assessments.id)
+
+title (text) — display label for this config/version
+
+frameworks (jsonb) — e.g., ["PsyCap HERO", "JD-R", "Yerkes-Dodson"]
+
+dimensions (jsonb) — THIS is your variable block per assessment:
+
+[
+  {"id":"stress_response","label":"Response under pressure","descriptors":["overloaded","coping","adaptive","energized"]},
+  {"id":"recovery","label":"Energy renewal","descriptors":["weak","partial","deliberate","sustainable"]}
+]
+
+
+analysis_prompt_template (text) — your generic prompt with placeholders
+
+output_schema (jsonb) — expected JSON output keys you’ll accept/validate
+
+status (text) DEFAULT 'active'
+
+created_at, updated_at
+
+Why: This table gives you the CONFIG block you described (frameworks, dimensions, prompt). It lets non-devs update analysis logic without touching code or the core assessments table.
+
+B) Optional: normalized dimensions (if you want reporting rollups across assessments)
+
+assessment_dimensions — only if you want cross-assessment rollups by dimension.
+
+id (PK)
+
+assessment_id (FK)
+
+dimension_key (text) — e.g., "stress_response"
+
+label (text)
+
+descriptors (jsonb)
+
+weighting (numeric) NULL
+
+created_at, updated_at
+
+If you prefer to keep dimensions only inside assessment_ai_configs.dimensions, you can skip this table.
+
+C) AI outputs (per assignment run, not per question)
+
+assessment_ai_outputs — stores the AI’s analysis result for a batch of responses.
+
+id (PK)
+
+assessment_assignment_id (FK)
+
+assessment_ai_config_id (FK)
+
+llm_model (text) — traceability
+
+summary_profile (text)
+
+strengths (jsonb)
+
+growth_edges (jsonb)
+
+recommendations (jsonb)
+
+framework_links (jsonb)
+
+raw_output (jsonb) — the full AI JSON (optionally)
+
+status (text) DEFAULT 'completed'
+
+created_at, updated_at
+
+You can also mirror highlights into assessment_reports.content for the PDF; this table keeps the atomic AI artifact.
+
+D) Simulation (AI Practice Lab) library & runs
+
+simulation_scenarios — library of roleplays (re-usable across assessments).
+
+id (PK)
+
+skill_area (text) — e.g., “Thriving Under Pressure & Change”
+
+title (text)
+
+context_background (text)
+
+user_role (text)
+
+ai_avatar_role (jsonb)
+
+{"name":"Priya","role":"Senior stakeholder","emotional_state":"impatient","behavior_style":"pressing"}
+
+
+rubric_dimensions (jsonb)
+
+[
+  {"id":"empathy_ack","label":"Acknowledge emotions"},
+  {"id":"clarity_focus","label":"Clarity & prioritization"}
+]
+
+
+developer_instructions (text) — the scenario-specific system/dev prompt
+
+status (text) DEFAULT 'active'
+
+created_at, updated_at
+
+simulation_runs — one row per user-session in the lab.
+
+id (PK)
+
+assessment_assignment_id (FK) NULL — link if triggered post-assessment
+
+simulation_scenario_id (FK)
+
+user_id (FK)
+
+session_started_at, session_ended_at
+
+transcript (jsonb) — array of turns
+
+runtime_meta (jsonb) — emotion dial, interrupts, etc.
+
+status (text) DEFAULT 'completed'
+
+simulation_feedback — the FEEDBACK_BLOCK output.
+
+id (PK)
+
+simulation_run_id (FK)
+
+scores (jsonb) — [{"dimension":"empathy_ack","score":2}, ...]
+
+observations (jsonb)
+
+strengths (jsonb)
+
+growth_edges (jsonb)
+
+suggested_micro_actions (jsonb)
+
+recommended_scenario_replay (text)
+
+nudge_pack (jsonb)
+
+created_at
+
+nudges — optional central table if you want to schedule later.
+
+id (PK)
+
+user_id (FK)
+
+source_type (text) — 'simulation' | 'assessment'
+
+source_id (int)
+
+send_on (timestamp)
+
+message (text)
+
+status (text) DEFAULT 'scheduled'
+
+3) How the pieces plug together (end-to-end)
+
+Define/assign assessment → you already do this with assessments, assessment_assignments, assessment_respondents.
+
+Collect responses → stored in assessment_responses.
+
+Generate AI analysis
+
+Fetch variables from assessment_ai_configs for that assessment (frameworks, dimensions, prompt template).
+
+Collate the user’s responses (and, for 360, peer/manager responses) into the CONFIG block.
+
+Call LLM → store result in assessment_ai_outputs.
+
+(Optionally) embed into assessment_reports.content and export PDF → store in user_documents.
+
+Route into Practice Lab (optional but recommended)
+
+Based on the AI output (e.g., low “boundaries_assert”), select a simulation_scenarios row.
+
+Create simulation_runs → conduct roleplay → store transcript.
+
+Capture FEEDBACK_BLOCK → store in simulation_feedback.
+
+Create nudges (day 3, day 7) per FEEDBACK_BLOCK.
+
+Analytics & dashboards
+
+Aggregate from assessment_ai_outputs (profiles, strengths/gaps)
+
+Aggregate from simulation_feedback.scores by dimension → heatmaps
+
+Use existing analytics for completion, time, attempts, etc.
+
+4) Field mappings for your generic prompt variables
+
+CONFIG.assessment_title → assessments.title
+
+CONFIG.skill_area → derive from assessment_types.name or a new field in assessments (your type may already serve this)
+
+CONFIG.frameworks → assessment_ai_configs.frameworks
+
+CONFIG.dimensions → assessment_ai_configs.dimensions
+
+CONFIG.responses → composed from assessment_responses (group by assessment_assignment_id)
+
+Then pass the whole CONFIG + your generic prompt template from assessment_ai_configs.analysis_prompt_template to the LLM.
+
+5) Example: one assessment wired end-to-end
+
+assessments — “Thriving Under Pressure & Change (Lite)”
+
+assessment_ai_configs — frameworks: PsyCap, JD-R, Yerkes-Dodson; dimensions: stress_response, recovery, mindset, change_posture; template: your generic prompt.
+
+Assign to 120 employees via assessment_assignments → collect assessment_responses.
+
+Run batch analysis → 120 rows in assessment_ai_outputs.
+
+Auto-route low “boundaries_assert” users to Scenario A in simulation_scenarios.
+
+Each session creates a simulation_runs + simulation_feedback row.
+
+Schedule nudges from simulation_feedback.nudge_pack → nudges.
+
+6) Why this is lean and future-proof
+
+No breaking changes to your existing schema.
+
+AI configs & dimensions are data-driven in one place.
+
+Simulations are modular & reusable across assessments.
+
+Works for self-assessments and 360° with the same pipeline.
+
+Clean separation of assessment, analysis, practice, nudges, reporting.
+
+If you want, I can draft SQL DDL for the four new tables (assessment_ai_configs, assessment_ai_outputs, simulation_scenarios, simulation_runs, simulation_feedback, nudges) so your devs can drop them straight into a migration.
