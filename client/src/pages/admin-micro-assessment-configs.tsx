@@ -49,8 +49,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
-import { MultiSelect } from "@/components/ui/multi-select";
 import {
   Loader2,
   Plus,
@@ -58,8 +56,6 @@ import {
   Trash2,
   Settings,
   Brain,
-  Target,
-  Zap,
 } from "lucide-react";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
@@ -93,20 +89,17 @@ interface PsychologicalFramework {
   isActive: boolean;
 }
 
-// Form validation schema
+// Simplified form validation schema
 const configSchema = z.object({
   assessmentId: z.number().min(1, "Assessment is required"),
-  title: z.string().min(1, "Title is required"),
-  selectedFrameworks: z.array(z.number()).min(1, "At least one framework is required"),
+  title: z.string().min(1, "Configuration title is required"),
   promptVariables: z.string().optional(),
-  analysisPromptTemplate: z.string().min(1, "Analysis prompt template is required"),
   expectedOutputSchema: z.string().optional(),
-  autoAnalyze: z.boolean().default(true),
 });
 
 type ConfigFormData = z.infer<typeof configSchema>;
 
-// Default prompt template
+// Default prompt template (preset)
 const DEFAULT_PROMPT_TEMPLATE = `Analyze the following micro assessment responses using the selected psychological frameworks.
 
 Assessment Title: {{assessmentTitle}}
@@ -122,25 +115,26 @@ Please provide a comprehensive analysis that includes:
    - Key patterns and themes identified
 
 2. **Framework-Specific Analysis**
-   For each selected framework, provide:
-   - Scores/ratings where applicable
-   - Behavioral indicators
-   - Specific insights
+   For each selected framework, provide detailed analysis based on the responses
 
-3. **Strengths**
-   - Top 3-5 key strengths identified
-   - Supporting evidence from responses
+3. **Key Strengths**
+   - List specific strengths and positive attributes
+   - Evidence from responses supporting these strengths
 
-4. **Growth Areas**
-   - Areas for improvement
-   - Specific recommendations
+4. **Development Areas**
+   - Identify areas for growth and improvement
+   - Specific behaviors or skills to develop
 
 5. **Actionable Recommendations**
-   - Concrete next steps
-   - Development suggestions
-   - Resources or actions to consider
+   - Concrete steps for development
+   - Suggested activities or interventions
+   - Timeline and measurable goals
 
-Please format your response in clear, structured JSON that matches the expected output schema.`;
+6. **Framework Integration**
+   - How different frameworks complement each other
+   - Holistic view of the individual
+
+Provide the analysis in a clear, actionable format that can be easily understood by both the individual and their development team.`;
 
 function ConfigForm({ 
   config, 
@@ -162,11 +156,18 @@ function ConfigForm({
     defaultValues: {
       assessmentId: config?.assessmentId || 0,
       title: config?.title || "",
-      selectedFrameworks: config?.selectedFrameworks || [],
-      promptVariables: config?.promptVariables ? JSON.stringify(config.promptVariables, null, 2) : "",
-      analysisPromptTemplate: config?.analysisPromptTemplate || DEFAULT_PROMPT_TEMPLATE,
-      expectedOutputSchema: config?.expectedOutputSchema ? JSON.stringify(config.expectedOutputSchema, null, 2) : "",
-      autoAnalyze: config?.autoAnalyze ?? true,
+      promptVariables: config?.promptVariables ? JSON.stringify(config.promptVariables, null, 2) : `{
+  "analysis_depth": "comprehensive",
+  "confidence_threshold": 0.8,
+  "include_recommendations": true
+}`,
+      expectedOutputSchema: config?.expectedOutputSchema ? JSON.stringify(config.expectedOutputSchema, null, 2) : `{
+  "summary": "string",
+  "strengths": ["string"],
+  "development_areas": ["string"],
+  "recommendations": ["string"],
+  "confidence_score": "number"
+}`,
     },
   });
 
@@ -175,18 +176,18 @@ function ConfigForm({
       method: "POST",
       body: JSON.stringify(data),
     }),
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/micro-assessment/configs"] });
       toast({
         title: "Success",
-        description: "Micro assessment configuration created successfully",
+        description: "Configuration created successfully",
       });
       onSuccess();
     },
     onError: (error: any) => {
       toast({
         title: "Error",
-        description: error.message || "Failed to create configuration",
+        description: error.message || "An error occurred",
         variant: "destructive",
       });
     },
@@ -197,58 +198,75 @@ function ConfigForm({
       method: "PUT",
       body: JSON.stringify(data),
     }),
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/micro-assessment/configs"] });
       toast({
         title: "Success",
-        description: "Micro assessment configuration updated successfully",
+        description: "Configuration updated successfully",
       });
       onSuccess();
     },
     onError: (error: any) => {
       toast({
         title: "Error",
-        description: error.message || "Failed to update configuration",
+        description: error.message || "An error occurred",
         variant: "destructive",
       });
     },
   });
 
-  const onSubmit = (data: ConfigFormData) => {
-    const formattedData = {
-      ...data,
-      promptVariables: data.promptVariables ? JSON.parse(data.promptVariables) : null,
-      expectedOutputSchema: data.expectedOutputSchema ? JSON.parse(data.expectedOutputSchema) : null,
-    };
+  const onSubmit = (values: ConfigFormData) => {
+    try {
+      let promptVariables = {};
+      let expectedOutputSchema = {};
 
-    if (config) {
-      updateMutation.mutate(formattedData);
-    } else {
-      createMutation.mutate(formattedData);
+      if (values.promptVariables?.trim()) {
+        promptVariables = JSON.parse(values.promptVariables);
+      }
+      
+      if (values.expectedOutputSchema?.trim()) {
+        expectedOutputSchema = JSON.parse(values.expectedOutputSchema);
+      }
+
+      const submitData = {
+        assessmentId: values.assessmentId,
+        title: values.title,
+        selectedFrameworks: frameworks.filter(f => f.isActive).map(f => f.id), // Auto-select all active frameworks
+        promptVariables,
+        analysisPromptTemplate: DEFAULT_PROMPT_TEMPLATE, // Use preset template
+        expectedOutputSchema,
+        autoAnalyze: true, // Always enable auto-analyze
+      };
+
+      if (config) {
+        updateMutation.mutate(submitData);
+      } else {
+        createMutation.mutate(submitData);
+      }
+    } catch (error) {
+      toast({
+        title: "Invalid JSON",
+        description: "Please provide valid JSON format",
+        variant: "destructive",
+      });
     }
   };
 
-  const isLoading = createMutation.isPending || updateMutation.isPending;
-
-  // Available micro assessments
-  const microAssessments = assessments.filter(a => a.type === "micro-assessment");
-
-  // Framework options for MultiSelect
-  const frameworkOptions = frameworks.map(f => ({
-    value: f.id.toString(),
-    label: `${f.name} (${f.category})`,
-  }));
+  const microAssessments = assessments.filter(a => a.type === 'micro-assessment');
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <FormField
           control={form.control}
           name="assessmentId"
           render={({ field }) => (
             <FormItem>
               <FormLabel>Assessment</FormLabel>
-              <Select onValueChange={(value) => field.onChange(parseInt(value))} defaultValue={field.value.toString()}>
+              <Select 
+                onValueChange={(value) => field.onChange(parseInt(value))} 
+                value={field.value.toString()}
+              >
                 <FormControl>
                   <SelectTrigger>
                     <SelectValue placeholder="Select an assessment" />
@@ -274,49 +292,8 @@ function ConfigForm({
             <FormItem>
               <FormLabel>Configuration Title</FormLabel>
               <FormControl>
-                <Input {...field} placeholder="e.g., Leadership Assessment AI Analysis" />
+                <Input {...field} placeholder="e.g., Leadership Assessment Config, Personality Analysis Setup" />
               </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="selectedFrameworks"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Selected Frameworks</FormLabel>
-              <FormControl>
-                <MultiSelect
-                  options={frameworkOptions}
-                  value={field.value.map(id => id.toString())}
-                  onValueChange={(values) => field.onChange(values.map(v => parseInt(v)))}
-                  placeholder="Select psychological frameworks..."
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="analysisPromptTemplate"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Analysis Prompt Template</FormLabel>
-              <FormControl>
-                <Textarea 
-                  {...field} 
-                  placeholder="Enter the AI analysis prompt template..."
-                  rows={8}
-                  className="font-mono text-sm"
-                />
-              </FormControl>
-              <div className="text-sm text-gray-500">
-                Use variables like {`{{assessmentTitle}}`}, {`{{frameworks}}`}, {`{{responses}}`} in your template
-              </div>
               <FormMessage />
             </FormItem>
           )}
@@ -331,10 +308,14 @@ function ConfigForm({
               <FormControl>
                 <Textarea 
                   {...field} 
-                  placeholder={'{"customVariable": "value", "threshold": 0.8}'}
-                  rows={3}
+                  placeholder='{"customVariable": "value", "threshold": 0.8}'
+                  rows={4}
+                  className="font-mono text-sm"
                 />
               </FormControl>
+              <div className="text-sm text-gray-500">
+                Optional JSON object with custom variables for AI analysis
+              </div>
               <FormMessage />
             </FormItem>
           )}
@@ -349,43 +330,36 @@ function ConfigForm({
               <FormControl>
                 <Textarea 
                   {...field} 
-                  placeholder={'{"summary": "string", "strengths": ["string"], "growthAreas": ["string"], "recommendations": ["string"]}'}
+                  placeholder='{"summary": "string", "strengths": ["array"], "recommendations": ["array"]}'
                   rows={4}
+                  className="font-mono text-sm"
                 />
               </FormControl>
+              <div className="text-sm text-gray-500">
+                Optional JSON schema defining expected AI output structure
+              </div>
               <FormMessage />
             </FormItem>
           )}
         />
 
-        <FormField
-          control={form.control}
-          name="autoAnalyze"
-          render={({ field }) => (
-            <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-              <div className="space-y-0.5">
-                <FormLabel className="text-base">Auto Analyze</FormLabel>
-                <div className="text-sm text-muted-foreground">
-                  Automatically run AI analysis when assessment is completed
-                </div>
-              </div>
-              <FormControl>
-                <Switch
-                  checked={field.value}
-                  onCheckedChange={field.onChange}
-                />
-              </FormControl>
-            </FormItem>
-          )}
-        />
-
-        <div className="flex justify-end gap-2 pt-4">
+        <div className="flex justify-end space-x-2">
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" disabled={isLoading}>
-            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {config ? "Update Configuration" : "Create Configuration"}
+          <Button 
+            type="submit" 
+            disabled={createMutation.isPending || updateMutation.isPending}
+            className="bg-teal-600 hover:bg-teal-700"
+          >
+            {(createMutation.isPending || updateMutation.isPending) ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                {config ? "Updating..." : "Creating..."}
+              </>
+            ) : (
+              config ? "Update Configuration" : "Create Configuration"
+            )}
           </Button>
         </div>
       </form>
@@ -396,34 +370,32 @@ function ConfigForm({
 export default function AdminMicroAssessmentConfigs() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const [selectedConfig, setSelectedConfig] = useState<MicroAssessmentConfig | undefined>();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingConfig, setEditingConfig] = useState<MicroAssessmentConfig | undefined>();
 
-  // Fetch micro assessment configs
-  const { data: configsResponse, isLoading } = useQuery<{
+  // Fetch data
+  const { data: configsResponse, isLoading: configsLoading } = useQuery<{
     success: boolean;
     data: MicroAssessmentConfig[];
   }>({
     queryKey: ["/api/micro-assessment/configs"],
-    enabled: !!user?.isAdmin,
+    enabled: !!user,
   });
 
-  // Fetch assessments
   const { data: assessmentsResponse } = useQuery<{
     success: boolean;
     data: Assessment[];
   }>({
     queryKey: ["/api/assessments"],
-    enabled: !!user?.isAdmin,
+    enabled: !!user,
   });
 
-  // Fetch psychological frameworks
   const { data: frameworksResponse } = useQuery<{
     success: boolean;
     data: PsychologicalFramework[];
   }>({
     queryKey: ["/api/micro-assessment/frameworks"],
-    enabled: !!user?.isAdmin,
+    enabled: !!user,
   });
 
   const configs = configsResponse?.data || [];
@@ -432,72 +404,55 @@ export default function AdminMicroAssessmentConfigs() {
 
   // Delete mutation
   const deleteMutation = useMutation({
-    mutationFn: (id: number) => apiRequest(`/api/micro-assessment/configs/${id}`, {
-      method: "DELETE",
-    }),
+    mutationFn: (id: number) => 
+      apiRequest(`/api/micro-assessment/configs/${id}`, { method: "DELETE" }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/micro-assessment/configs"] });
       toast({
         title: "Success",
-        description: "Configuration deactivated successfully",
+        description: "Configuration deleted successfully",
       });
     },
     onError: (error: any) => {
       toast({
         title: "Error",
-        description: error.message || "Failed to deactivate configuration",
+        description: error.message || "Failed to delete configuration",
         variant: "destructive",
       });
     },
   });
 
-  const handleEdit = (config: MicroAssessmentConfig) => {
-    setEditingConfig(config);
-    setIsDialogOpen(true);
-  };
-
-  const handleCreate = () => {
-    setEditingConfig(undefined);
-    setIsDialogOpen(true);
-  };
-
   const handleFormSuccess = () => {
     setIsDialogOpen(false);
-    setEditingConfig(undefined);
+    setSelectedConfig(undefined);
   };
 
   const handleFormClose = () => {
     setIsDialogOpen(false);
-    setEditingConfig(undefined);
+    setSelectedConfig(undefined);
   };
 
-  // Helper to get assessment title
+  const handleEdit = (config: MicroAssessmentConfig) => {
+    setSelectedConfig(config);
+    setIsDialogOpen(true);
+  };
+
+  const handleDelete = (id: number) => {
+    if (confirm("Are you sure you want to delete this configuration?")) {
+      deleteMutation.mutate(id);
+    }
+  };
+
   const getAssessmentTitle = (assessmentId: number) => {
     const assessment = assessments.find(a => a.id === assessmentId);
     return assessment?.title || "Unknown Assessment";
   };
 
-  // Helper to get framework names
-  const getFrameworkNames = (frameworkIds: number[]) => {
-    return frameworkIds
-      .map(id => {
-        const framework = frameworks.find(f => f.id === id);
-        return framework?.name;
-      })
-      .filter(Boolean)
-      .join(", ");
-  };
-
-  if (!user?.isAdmin) {
+  if (configsLoading) {
     return (
       <ModernDashboardLayout>
-        <div className="p-8">
-          <div className="text-center">
-            <h1 className="text-2xl font-bold text-gray-900">Access Denied</h1>
-            <p className="mt-2 text-gray-600">
-              You need admin privileges to access this page.
-            </p>
-          </div>
+        <div className="flex justify-center items-center min-h-screen">
+          <LoadingSpinner size="lg" />
         </div>
       </ModernDashboardLayout>
     );
@@ -506,38 +461,46 @@ export default function AdminMicroAssessmentConfigs() {
   return (
     <ModernDashboardLayout>
       <div className="p-8">
-        <div className="mb-8">
-          <div className="flex items-center justify-between">
+        <div className="max-w-6xl mx-auto">
+          {/* Header */}
+          <div className="flex items-center justify-between mb-6">
             <div>
               <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-2">
                 <Settings className="h-8 w-8 text-teal-600" />
-                Micro Assessment Configurations
+                Assessment Configurations
               </h1>
-              <p className="mt-2 text-gray-600">
-                Configure AI analysis for micro assessments
+              <p className="text-gray-600 mt-2">
+                Configure AI analysis settings for micro assessments
               </p>
             </div>
+
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
-                <Button onClick={handleCreate} className="bg-teal-600 hover:bg-teal-700">
+                <Button 
+                  className="bg-teal-600 hover:bg-teal-700"
+                  onClick={() => {
+                    setSelectedConfig(undefined);
+                    setIsDialogOpen(true);
+                  }}
+                >
                   <Plus className="mr-2 h-4 w-4" />
                   Add Configuration
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+              <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>
-                    {editingConfig ? "Edit Configuration" : "Create New Configuration"}
+                    {selectedConfig ? "Edit Configuration" : "Add Configuration"}
                   </DialogTitle>
                   <DialogDescription>
-                    {editingConfig 
-                      ? "Update the micro assessment configuration details below."
-                      : "Add a new AI analysis configuration for micro assessments."
+                    {selectedConfig 
+                      ? "Update the micro assessment configuration" 
+                      : "Create a new micro assessment configuration with AI analysis settings"
                     }
                   </DialogDescription>
                 </DialogHeader>
-                <ConfigForm
-                  config={editingConfig}
+                <ConfigForm 
+                  config={selectedConfig}
                   assessments={assessments}
                   frameworks={frameworks}
                   onSuccess={handleFormSuccess}
@@ -546,181 +509,78 @@ export default function AdminMicroAssessmentConfigs() {
               </DialogContent>
             </Dialog>
           </div>
-        </div>
 
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+          {/* Configurations Table */}
           <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center">
-                <Settings className="h-8 w-8 text-teal-600" />
-                <div className="ml-4">
-                  <p className="text-sm font-medium text-gray-600">Total Configs</p>
-                  <p className="text-2xl font-bold text-gray-900">
-                    {configs.length}
+            <CardHeader>
+              <CardTitle>All Configurations</CardTitle>
+              <CardDescription>
+                Manage AI analysis configurations for micro assessments
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {configs.length === 0 ? (
+                <div className="text-center py-8">
+                  <Settings className="mx-auto h-12 w-12 text-gray-400" />
+                  <h3 className="mt-2 text-sm font-medium text-gray-900">No configurations</h3>
+                  <p className="mt-1 text-sm text-gray-500">
+                    Get started by creating your first assessment configuration.
                   </p>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center">
-                <Target className="h-8 w-8 text-green-600" />
-                <div className="ml-4">
-                  <p className="text-sm font-medium text-gray-600">Active</p>
-                  <p className="text-2xl font-bold text-gray-900">
-                    {configs.filter(c => c.status === "active").length}
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center">
-                <Zap className="h-8 w-8 text-blue-600" />
-                <div className="ml-4">
-                  <p className="text-sm font-medium text-gray-600">Auto Analyze</p>
-                  <p className="text-2xl font-bold text-gray-900">
-                    {configs.filter(c => c.autoAnalyze).length}
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center">
-                <Brain className="h-8 w-8 text-purple-600" />
-                <div className="ml-4">
-                  <p className="text-sm font-medium text-gray-600">Micro Assessments</p>
-                  <p className="text-2xl font-bold text-gray-900">
-                    {assessments.filter(a => a.type === "micro-assessment").length}
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Configurations Table */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Assessment Configurations</CardTitle>
-            <CardDescription>
-              Manage AI analysis configurations for micro assessments
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {isLoading ? (
-              <div className="flex justify-center py-8">
-                <LoadingSpinner />
-              </div>
-            ) : configs.length === 0 ? (
-              <div className="text-center py-8">
-                <Settings className="mx-auto h-12 w-12 text-gray-400" />
-                <h3 className="mt-2 text-sm font-medium text-gray-900">
-                  No configurations found
-                </h3>
-                <p className="mt-1 text-sm text-gray-500">
-                  Get started by creating a new micro assessment configuration.
-                </p>
-                <div className="mt-6">
-                  <Button onClick={handleCreate}>
-                    <Plus className="mr-2 h-4 w-4" />
-                    Add Configuration
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Assessment</TableHead>
-                    <TableHead>Configuration Title</TableHead>
-                    <TableHead>Frameworks</TableHead>
-                    <TableHead>Auto Analyze</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {configs.map((config) => (
-                    <TableRow key={config.id}>
-                      <TableCell>
-                        <div className="font-medium">
-                          {getAssessmentTitle(config.assessmentId)}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div>
-                          <div className="font-medium">{config.title}</div>
-                          <div className="text-sm text-gray-500">
-                            Created {new Date(config.createdAt).toLocaleDateString()}
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="text-sm">
-                          {config.selectedFrameworks.length > 0 ? (
-                            <div>
-                              <Badge variant="outline">
-                                {config.selectedFrameworks.length} frameworks
-                              </Badge>
-                              <div className="text-xs text-gray-500 mt-1">
-                                {getFrameworkNames(config.selectedFrameworks)}
-                              </div>
-                            </div>
-                          ) : (
-                            <span className="text-gray-500">None</span>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={config.autoAnalyze ? "default" : "secondary"}
-                        >
-                          {config.autoAnalyze ? "Yes" : "No"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={config.status === "active" ? "default" : "secondary"}
-                        >
-                          {config.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleEdit(config)}
-                          >
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => deleteMutation.mutate(config.id)}
-                            disabled={deleteMutation.isPending}
-                          >
-                            {deleteMutation.isPending ? (
-                              <Loader2 className="h-4 w-4 animate-spin" />
-                            ) : (
-                              <Trash2 className="h-4 w-4" />
-                            )}
-                          </Button>
-                        </div>
-                      </TableCell>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Configuration</TableHead>
+                      <TableHead>Assessment</TableHead>
+                      <TableHead>Frameworks</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Actions</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent>
-        </Card>
+                  </TableHeader>
+                  <TableBody>
+                    {configs.map((config) => (
+                      <TableRow key={config.id}>
+                        <TableCell className="font-medium">{config.title}</TableCell>
+                        <TableCell>{getAssessmentTitle(config.assessmentId)}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline">
+                            {config.selectedFrameworks.length} frameworks
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="default">
+                            <Brain className="mr-1 h-3 w-3" />
+                            AI Enabled
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex space-x-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleEdit(config)}
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleDelete(config.id)}
+                              disabled={deleteMutation.isPending}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </ModernDashboardLayout>
   );
