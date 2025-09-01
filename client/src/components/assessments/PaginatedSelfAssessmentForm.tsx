@@ -125,10 +125,26 @@ export default function PaginatedSelfAssessmentForm({ assessmentId, assignmentId
 
   // First, set up initial form with questions
   useEffect(() => {
-    if (assessmentData?.success && assessmentData?.data?.questions) {
+    if (assessmentData?.success && assessmentData?.data) {
       console.log("Setting up initial questions form");
+      
+      // Extract questions using the same logic as the questions variable
+      const extractedQuestions = (() => {
+        const data = assessmentData.data;
+        // Handle micro assessment questions (JSON object with nested questions array)
+        if (data.questions?.questions && Array.isArray(data.questions.questions)) {
+          return data.questions.questions;
+        }
+        // Handle regular assessment questions (direct array)
+        else if (Array.isArray(data.questions)) {
+          return data.questions;
+        }
+        // Default empty array
+        return [];
+      })();
+      
       // Initialize form with assessment questions
-      const initialResponses = assessmentData.data.questions.map((question: Question) => ({
+      const initialResponses = extractedQuestions.map((question: Question) => ({
         questionId: question.id,
         rating: "",
         comments: "",
@@ -419,7 +435,22 @@ export default function PaginatedSelfAssessmentForm({ assessmentId, assignmentId
     );
   }
 
-  const { questions = [], title = "Self Assessment" } = assessmentData.data;
+  // Handle both regular assessment questions (direct array) and micro assessment questions (JSON object with nested questions array)
+  const questions = (() => {
+    const data = assessmentData.data;
+    // Handle micro assessment questions (JSON object with nested questions array)
+    if (data.questions?.questions && Array.isArray(data.questions.questions)) {
+      return data.questions.questions;
+    }
+    // Handle regular assessment questions (direct array)
+    else if (Array.isArray(data.questions)) {
+      return data.questions;
+    }
+    // Default empty array
+    return [];
+  })();
+  
+  const { title = "Self Assessment" } = assessmentData.data;
   const totalQuestions = questions.length;
   const currentQuestion = questions[currentQuestionIndex] || { id: 0, question: "", competency: "", category: "" };
   
