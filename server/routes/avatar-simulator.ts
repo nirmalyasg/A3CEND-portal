@@ -1417,6 +1417,7 @@ avatarSimulator.post("/update-scenarios", async (req, res) => {
 avatarSimulator.get("/session-analysis/:id", async (req, res) => {
   try {
     const roleplaySessionId = req.params?.id;
+    const transcriptId = req.query?.transcript
     if (!roleplaySessionId) {
       return res.status(400).json({
         success: false,

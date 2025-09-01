@@ -123,154 +123,162 @@ interface WordChoiceTabProps {
 // }
 
  
- 
+ export function WordChoiceTab({ analytics }: WordChoiceTabProps) {
+   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
+     fillerWords: true,
+     sentenceOpeners: false,
+     weakWords: false,
+   })
 
-export function WordChoiceTab({ analytics }: WordChoiceTabProps) {
-  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
-    fillerWords: true,
-    weakWords: false,
-    sentenceOpeners: false,
-  })
+   const toggleSection = (section: string) => {
+     setExpandedSections((prev) => ({
+       ...prev,
+       [section]: !prev[section],
+     }))
+   }
 
-  const toggleSection = (section: string) => {
-    setExpandedSections((prev) => ({
-      ...prev,
-      [section]: !prev[section],
-    }))
-  }
+   return (
+     <div className="space-y-6">
+       {/* What went well */}
+       <div>
+         <div className="flex items-center space-x-2 mb-4">
+           <div className="w-2 h-2 bg-yellow-500 rounded-full"></div>
+           <h3 className="font-medium">What went well</h3>
+         </div>
 
-  const AccordionCard = ({
-    id,
-    title,
-    items,
-    showPercentage = false,
-    tip,
-    children,
-  }: {
-    id: string
-    title: string
-    items: any[]
-    showPercentage?: boolean
-    tip?: string
-    children?: React.ReactNode
-  }) => {
-    const totalPercentage = showPercentage
-      ? items.reduce((acc, word) => acc + (word.percentage || 0), 0)
-      : null
+         {/* Sentence Openers */}
+         <Card className="mb-4">
+           <CardHeader>
+             <div className="flex items-center justify-between">
+               <CardTitle className="text-base flex items-center space-x-2">
+                 <Button
+                   variant="ghost"
+                   size="sm"
+                   onClick={() => toggleSection("sentenceOpeners")}
+                   className="p-0 h-auto"
+                 >
+                   {expandedSections.sentenceOpeners ? (
+                     <ChevronDown className="w-4 h-4" />
+                   ) : (
+                     <ChevronRight className="w-4 h-4" />
+                   )}
+                 </Button>
+                 <span>Sentence Openers</span>
+               </CardTitle>
+               <span className="text-sm text-primary font-medium">
+                 {analytics.wordChoice.sentenceOpeners.length} opener(s)
+               </span>
+             </div>
+           </CardHeader>
+           {expandedSections.sentenceOpeners && (
+             <CardContent>
+               <div className="flex items-center justify-center space-x-8">
+                 {analytics.wordChoice.sentenceOpeners.map((opener, index) => (
+                   <div key={index} className="flex items-center space-x-2">
+                     <span className="font-medium">{opener.count}</span>
+                     <span className="text-muted-foreground">{opener.opener}</span>
+                   </div>
+                 ))}
+               </div>
+             </CardContent>
+           )}
+         </Card>
+       </div>
 
-    return (
-      <Card className="mb-4">
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-base flex items-center space-x-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => toggleSection(id)}
-                className="p-0 h-auto"
-              >
-                {expandedSections[id] ? (
-                  <ChevronDown className="w-4 h-4" />
-                ) : (
-                  <ChevronRight className="w-4 h-4" />
-                )}
-              </Button>
-              <span>
-                {title} ({items.length}
-                {showPercentage && ` – ${totalPercentage}%`})
-              </span>
-            </CardTitle>
-          </div>
-        </CardHeader>
+       {/* What could have gone better */}
+       <div>
+         <div className="flex items-center space-x-2 mb-4">
+           <div className="w-2 h-2 bg-yellow-500 rounded-full"></div>
+           <h3 className="font-medium">What could have gone better</h3>
+         </div>
 
-        {expandedSections[id] && (
-          <CardContent>
-            {tip && (
-              <p className="text-sm text-center text-muted-foreground mb-4">
-                {tip}
-              </p>
-            )}
-            {children}
-          </CardContent>
-        )}
-      </Card>
-    )
-  }
+         {/* Filler Words */}
+         <Card className="mb-4">
+           <CardHeader>
+             <div className="flex items-center justify-between">
+               <CardTitle className="text-base flex items-center space-x-2">
+                 <Button
+                   variant="ghost"
+                   size="sm"
+                   onClick={() => toggleSection("fillerWords")}
+                   className="p-0 h-auto"
+                 >
+                   {expandedSections.fillerWords ? (
+                     <ChevronDown className="w-4 h-4" />
+                   ) : (
+                     <ChevronRight className="w-4 h-4" />
+                   )}
+                 </Button>
+                 <span>Filler Words</span>
+               </CardTitle>
+               <span className="text-sm text-primary font-medium">
+                 {analytics.wordChoice.fillerWords.length} filler(s)
+               </span>
+             </div>
+           </CardHeader>
+           {expandedSections.fillerWords && (
+             <CardContent>
+               <div className="space-y-4">
+                 <p className="text-sm text-center text-muted-foreground">
+                   Try getting to 3% by pausing instead.
+                 </p>
+                 <div className="text-center">
+                   <Button variant="link" size="sm" className="text-primary">
+                     How to avoid filler words ↗
+                   </Button>
+                 </div>
 
-  return (
-    <div className="space-y-6">
-      {/* What went well */}
-      <div>
-        <div className="flex items-center space-x-2 mb-4">
-          <div className="w-2 h-2 bg-yellow-500 rounded-full"></div>
-          <h3 className="font-medium">What went well</h3>
-        </div>
+                 <div className="flex items-center justify-center space-x-8">
+                   {analytics.wordChoice.fillerWords.map((filler, index) => (
+                     <div key={index} className="flex items-center space-x-2">
+                       <span className="font-medium">{filler.count}</span>
+                       <span className="text-muted-foreground">{filler.word}</span>
+                     </div>
+                   ))}
+                 </div>
+               </div>
+             </CardContent>
+           )}
+         </Card>
 
-        {/* Sentence Openers */}
-        <AccordionCard
-          id="sentenceOpeners"
-          title="Sentence Openers"
-          items={analytics.wordChoice.sentenceOpeners}
-        >
-          <div className="space-y-2">
-            {analytics.wordChoice.sentenceOpeners.map((opener, index) => (
-              <div key={index} className="flex justify-between text-sm">
-                <span className="text-muted-foreground">{opener.opener}</span>
-                <span className="font-medium">{opener.count}</span>
-              </div>
-            ))}
-          </div>
-        </AccordionCard>
-      </div>
-
-      {/* What could have gone better */}
-      <div>
-        <div className="flex items-center space-x-2 mb-4">
-          <div className="w-2 h-2 bg-yellow-500 rounded-full"></div>
-          <h3 className="font-medium">What could have gone better</h3>
-        </div>
-
-        {/* Filler Words */}
-        <AccordionCard
-          id="fillerWords"
-          title="Filler Words"
-          items={analytics.wordChoice.fillerWords}
-          showPercentage
-          tip="Try getting to 3% by pausing instead."
-        >
-          <div className="text-center mb-4">
-            <Button variant="link" size="sm" className="text-primary">
-              How to avoid filler words ↗
-            </Button>
-          </div>
-          <div className="flex items-center justify-center space-x-8">
-            {analytics.wordChoice.fillerWords.map((filler, index) => (
-              <div key={index} className="flex items-center space-x-2">
-                <span className="font-medium">{filler.count}</span>
-                <span className="text-muted-foreground">{filler.word}</span>
-              </div>
-            ))}
-          </div>
-        </AccordionCard>
-
-        {/* Weak Words */}
-        <AccordionCard
-          id="weakWords"
-          title="Weak Words"
-          items={analytics.wordChoice.weakWords}
-          showPercentage
-        >
-          <div className="space-y-2">
-            {analytics.wordChoice.weakWords.map((weak, index) => (
-              <div key={index} className="flex justify-between text-sm">
-                <span className="text-muted-foreground">{weak.word}</span>
-                <span className="font-medium">{weak.count}</span>
-              </div>
-            ))}
-          </div>
-        </AccordionCard>
-      </div>
-    </div>
-  )
-}
-
+         {/* Weak Words */}
+         <Card className="mb-4">
+           <CardHeader>
+             <div className="flex items-center justify-between">
+               <CardTitle className="text-base flex items-center space-x-2">
+                 <Button
+                   variant="ghost"
+                   size="sm"
+                   onClick={() => toggleSection("weakWords")}
+                   className="p-0 h-auto"
+                 >
+                   {expandedSections.weakWords ? (
+                     <ChevronDown className="w-4 h-4" />
+                   ) : (
+                     <ChevronRight className="w-4 h-4" />
+                   )}
+                 </Button>
+                 <span>Weak Words</span>
+               </CardTitle>
+               <span className="text-sm text-primary font-medium">
+                 {analytics.wordChoice.weakWords.length} weak word(s)
+               </span>
+             </div>
+           </CardHeader>
+           {expandedSections.weakWords && (
+             <CardContent>
+               <div className="flex items-center justify-center space-x-8">
+                 {analytics.wordChoice.weakWords.map((weak, index) => (
+                   <div key={index} className="flex items-center space-x-2">
+                     <span className="font-medium">{weak.count}</span>
+                     <span className="text-muted-foreground">{weak.word}</span>
+                   </div>
+                 ))}
+               </div>
+             </CardContent>
+           )}
+         </Card>
+       </div>
+     </div>
+   )
+ }

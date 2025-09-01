@@ -372,7 +372,7 @@ function Transcript({
             console.log("Session analysed successfully");
             const data = await result.json();
             if (data.success) {
-              navigate(`/avatar/session-analysis?id=${sessionId}`);
+              navigate(`/avatar/session-analysis?sid=${sessionId}&tid=${transcriptId}`);
               return;
             }
           }

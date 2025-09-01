@@ -315,7 +315,7 @@ function ConfigForm({
                 />
               </FormControl>
               <div className="text-sm text-gray-500">
-                Use variables like {{assessmentTitle}}, {{frameworks}}, {{responses}} in your template
+                Use variables like {`{{assessmentTitle}}`}, {`{{frameworks}}`}, {`{{responses}}`} in your template
               </div>
               <FormMessage />
             </FormItem>

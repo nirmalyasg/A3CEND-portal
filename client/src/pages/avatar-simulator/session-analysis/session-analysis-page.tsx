@@ -17,13 +17,15 @@ export default function SessionAnalysisPage() {
     "dashboard",
   );
 
-  const sessionId = searchParams.get("id") || 10;
+  const sessionId = searchParams.get("sid") || 10;
+  const transcriptId = searchParams.get("tid") || null;
   const navigate = useNavigate();
 
   const { data, isLoading } = useQuery({
     queryKey: ["session-analysis", sessionId],
     queryFn: async () => {
-      const response = await fetch(`/api/avatar/session-analysis/${sessionId}`);
+      const response = await fetch(`/api/avatar/session-analysis/${sessionId}${transcriptId ? `?transcript=${transcriptId}` : ""}`
+);
       const data = await response.json();
       if (!response.ok) {
         throw new Error(data?.error || data?.message);

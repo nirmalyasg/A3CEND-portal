@@ -57,7 +57,7 @@ export function AnalyticsDashboard({ sessionData }: AnalyticsDashboardProps) {
             <Button
               onClick={handlePracticeAgain}
               variant="outline"
-              className="text-primary border-primary hover:bg-primary/5 bg-transparent"
+              className="text-primary border-primary hover:bg-gray-100 hover:text-primary"
             >
               <RefreshCw className="w-4 h-4 mr-2" />
               Practice Again
