@@ -51,7 +51,8 @@ import WebinarEnrollmentsList from "@/pages/webinar-enrollments-list";
 import AssessmentDetailsPage from "@/pages/assessment-details";
 import AssessmentAssignmentPage from "@/pages/assessment-assignment";
 import AvatarRoleplayPracticePage from "@/pages/avatar-simulator/roleplay/roleplay-page";
-import AvatarRoleplayScenariosPage from "@/pages/avatar-simulator/roleplay/roleplay-scenarios-page";
+import AvatarRoleplayScenariosPage from "@/pages/avatar-simulator/roleplay/roleplay-page";
+import SessionAnalysisPage from "@/pages/avatar-simulator/session-analysis/session-analysis-page";
 import AssessmentAssignmentsListPage from "@/pages/assessment-assignments-list";
 import ExternalAssessmentRedirect from "@/components/assessments/ExternalAssessmentRedirect";
 import AssessmentRespondPage from "@/pages/assessment-respond";
@@ -177,13 +178,13 @@ function DefaultRedirect() {
 
   // Redirect authenticated users to their appropriate dashboard
   switch (user.userType) {
-    case 'learner':
+    case "learner":
       return <Navigate to="/dashboard" replace />;
-    case 'coach':
+    case "coach":
       return <Navigate to="/coach-dashboard" replace />;
-    case 'admin':
+    case "admin":
       return <Navigate to="/admin" replace />;
-    case 'coaching_company':
+    case "coaching_company":
       return <Navigate to="/coaching-company/dashboard" replace />;
     default:
       return <Navigate to="/dashboard" replace />;
@@ -201,17 +202,17 @@ function AppRoutes() {
       <Route path="/public/pricing" element={<PricingPage />} />
       <Route path="/public/about" element={<AboutPage />} />
       <Route path="/public/contact" element={<ContactPage />} />
-      
+
       {/* Auth Routes */}
       <Route path="/auth" element={<AuthPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
-      
+
       {/* Enhanced learner features integrated into existing routes */}
-      
+
       {/* Default route - redirect based on auth status */}
       <Route path="/" element={<DefaultRedirect />} />
-      
+
       {/* Dashboard route for authenticated users */}
       <Route
         path="/dashboard"
@@ -239,7 +240,10 @@ function AppRoutes() {
         }
       />
       {/* Coaching Company Routes */}
-      <Route path="/coaching-company/register" element={<CoachingCompanyRegister />} />
+      <Route
+        path="/coaching-company/register"
+        element={<CoachingCompanyRegister />}
+      />
       <Route
         path="/coaching-company/dashboard"
         element={
@@ -1183,6 +1187,14 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <AvatarRoleplayScenariosPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/avatar/session-analysis"
+        element={
+          <ProtectedRoute>
+            <SessionAnalysisPage />
           </ProtectedRoute>
         }
       />

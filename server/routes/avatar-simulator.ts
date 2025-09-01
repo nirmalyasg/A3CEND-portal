@@ -14,7 +14,14 @@ import { s3Client } from "server/utils/s3";
 import { storage } from "../storage";
 
 import { ListObjectsV2Command, PutObjectCommand } from "@aws-sdk/client-s3";
-import { avatars, scenarios,roleplaySession,aiSessionAnalysis } from "../../shared/schema";
+import {
+  avatars,
+  scenarios,
+  roleplaySession,
+  aiSessionAnalysis,
+  transcriptMessages,
+  transcripts,
+} from "../../shared/schema";
 import { eq, sql, and, isNotNull } from "drizzle-orm";
 export const avatarSimulator = Router();
 import {
@@ -22,7 +29,7 @@ import {
   requireCoachOrLearner,
   requireCoach,
   requireCurrentUser,
-  requireAdmin
+  requireAdmin,
 } from "../middleware/auth";
 dotenv.config();
 
@@ -764,7 +771,7 @@ avatarSimulator.post("/generate-scenario-response", async (req, res) => {
 });
 function cleanObject<T extends Record<string, any>>(obj: T): Partial<T> {
   return Object.fromEntries(
-    Object.entries(obj).filter(([_, v]) => v !== undefined)
+    Object.entries(obj).filter(([_, v]) => v !== undefined),
   ) as Partial<T>;
 }
 
@@ -787,7 +794,9 @@ avatarSimulator.post("/scenario", async (req, res) => {
     res.json({ success: true, scenario: inserted });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ success: false, error: "Failed to create scenario" });
+    res
+      .status(500)
+      .json({ success: false, error: "Failed to create scenario" });
   }
 });
 
@@ -818,7 +827,9 @@ avatarSimulator.put("/scenario/:id", async (req, res) => {
     res.json({ success: true, scenario: updated });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ success: false, error: "Failed to update scenario" });
+    res
+      .status(500)
+      .json({ success: false, error: "Failed to update scenario" });
   }
 });
 avatarSimulator.post("/get-access-token", async (req, res) => {
@@ -1218,7 +1229,7 @@ avatarSimulator.post("/save-transcript", async (req, res) => {
         error: "Invalid data structure: sessionId and messages array required",
       });
     }
-    // [ { "itemId": "f56c0e42-c729-4616-b874-9f3d320e", "type": "MESSAGE", "role": "user", "title": "hi", "expanded": false, "timestamp": "17:08:41.846", "createdAtMs": 1755860921846, "status": "IN_PROGRESS", "isHidden": true }, { "itemId": "item_C7JvOCStWTV1Bhc1SUZol", "type": "MESSAGE", "role": "assistant", "title": "Hi, welcome to our Learning Platform. Today we’ll be focusing on convincing stakeholders. Shall we begin?", "expanded": false, "timestamp": "17:08:42.583", "createdAtMs": 1755860922583, "status": "DONE", "isHidden": false }]
+ 
     // Generate or use provided transcript ID
     const transcriptId = data.transcriptId || generateUniqueId();
     console.log("📝 Using transcript ID:", transcriptId);
@@ -1238,12 +1249,12 @@ avatarSimulator.post("/save-transcript", async (req, res) => {
         speaker: msg.speaker,
         text: msg.text,
         timestamp: msg.timestamp || new Date().toLocaleTimeString(),
-        createdAt: msg?.createdAt
+        createdAt: msg?.createdAt,
       })),
       userId: data.userId || req.user?.id || null,
       skillId: data.skillId || null,
       scenarioId: data.scenarioId || null,
-      sessionType: data?.sessionType
+      sessionType: data?.sessionType,
     };
 
     // Log message structure for first message (if exists)
@@ -1403,7 +1414,58 @@ avatarSimulator.post("/update-scenarios", async (req, res) => {
     });
   }
 });
-  avatarSimulator.post("/save-roleplay-session", async (req, res) => {
+avatarSimulator.get("/session-analysis/:id", async (req, res) => {
+  try {
+    const roleplaySessionId = req.params?.id;
+    if (!roleplaySessionId) {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid session ID",
+      });
+    }
+    const result = await db
+      .select({
+        session: roleplaySession,
+        transcript: transcriptMessages,
+        analysis: aiSessionAnalysis,
+      })
+      .from(roleplaySession)
+      .leftJoin(
+        transcriptMessages,
+        eq(roleplaySession.transcriptId, transcriptMessages.transcriptId),
+      )
+      .leftJoin(
+        aiSessionAnalysis,
+        eq(roleplaySession.id, aiSessionAnalysis.sessionId),
+      )
+      .where(eq(roleplaySession.id, roleplaySessionId));
+
+    console.log(
+      "✅ Session analysis fetched successfully",
+      JSON.stringify(result, null, 2),
+    );
+    if (!result?.length) {
+      return res.status(404).json({
+        success: true,
+
+        data: null,
+      });
+    }
+    res.json({
+      success: true,
+      data: result[0],
+    });
+  } catch (e) {
+    console.error("Error fetching session analysis:", e);
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch session analysis",
+      error,
+    });
+  }
+});
+
+avatarSimulator.post("/save-roleplay-session", async (req, res) => {
   try {
     const {
       userId,
@@ -1421,23 +1483,25 @@ avatarSimulator.post("/update-scenarios", async (req, res) => {
       .insert(roleplaySession)
       .values({
         userId,
-        avatarId:avatarId||null,
-        knowledgeId:knowledgeId||null,
+        avatarId: avatarId || null,
+        knowledgeId: knowledgeId || null,
         transcriptId,
         startTime: startTime ? new Date(startTime) : undefined,
         endTime: endTime ? new Date(endTime) : undefined,
         duration,
-        audioUrl:audioUrl||null,
+        audioUrl: audioUrl || null,
       })
-      .returning();  
+      .returning();
 
     res.json({
       success: true,
-      session: newSession
+      session: newSession,
     });
   } catch (error) {
     console.error("Error inserting roleplay session:", error);
-    res.status(500).json({success:false, message: "Failed to create session",error });
+    res
+      .status(500)
+      .json({ success: false, message: "Failed to create session", error });
   }
 });
 avatarSimulator.post(
@@ -1666,13 +1730,14 @@ avatarSimulator.get("/avatar-roles", async (req, res) => {
     console.log("hitting avatar roles");
     const rows = await db
       .selectDistinct({ role: scenarios.avatarRole })
-      .from(scenarios).where(isNotNull(scenarios.avatarRole));
+      .from(scenarios)
+      .where(isNotNull(scenarios.avatarRole));
 
     if (!rows?.length) {
       console.log("no avatar found", rows);
       return res.json({
         success: true,
-        data: 'no avatar found',
+        data: "no avatar found",
       });
     }
     const roles = rows.map((r) => r.role);
@@ -1690,28 +1755,39 @@ type TranscriptItem = {
   text: string;
   speaker: string;
   timestamp: string;
-  createdAt: number
-}
-avatarSimulator.post("/session-analysis", async (req, res) => {
+  createdAt: number;
+};
+avatarSimulator.post("/analyse-session", async (req, res) => {
   try {
-    const { transcript, sessionId,sessionType='audio_roleplay',audioUrl } =  req.body
+    const {
+      transcript,
+      sessionId,
+      sessionType = "audio_roleplay",
+      audioUrl,
+    } = req.body;
 
     if (!transcript || !Array.isArray(transcript)) {
-      return NextResponse.json({ error: "Invalid transcript data" }, { status: 400 })
+      return NextResponse.json(
+        { error: "Invalid transcript data" },
+        { status: 400 },
+      );
     }
 
-    const analysis = await db.select().from(aiSessionAnalysis).where(eq(aiSessionAnalysis.sessionId, sessionId))
-    if(analysis?.length){
-      console.log("Analysis already exists:", analysis[0])
+    const analysis = await db
+      .select()
+      .from(aiSessionAnalysis)
+      .where(eq(aiSessionAnalysis.sessionId, sessionId));
+    if (analysis?.length) {
+      console.log("Analysis already exists:", analysis[0]);
       return res.json({
-        success:true,
+        success: true,
         analysis: analysis[0],
         sessionId: sessionId,
-      })
+      });
     }
-   
-    const analysisResult = await generateSessionAnalysis(transcript)
-    console.log("Analysis result:", JSON.stringify(analysisResult, null, 2))
+
+    const analysisResult = await generateSessionAnalysis(transcript);
+    console.log("Analysis result:", JSON.stringify(analysisResult, null, 2));
     // const [session] = await db
     //   .insert(sessions)
     //   .values({
@@ -1736,44 +1812,50 @@ avatarSimulator.post("/session-analysis", async (req, res) => {
 
     // await db.insert(transcripts).values(transcriptData)
 
-  const [inserted]=  await db.insert(aiSessionAnalysis).values({
-      sessionId: sessionId,
-      sessionType: sessionType,
-      userTalkTime: analysisResult.talkTime.userTime,
-      otherTalkTime: analysisResult.talkTime.otherTime,
-      userTalkPercentage: analysisResult.talkTime.userPercentage,
-      fillerWords: analysisResult.wordChoice.fillerWords,
-      weakWords: analysisResult.wordChoice.weakWords,
-      sentenceOpeners: analysisResult.wordChoice.sentenceOpeners,
-      activeListening: analysisResult.listening.activeListening,
-      engagementLevel: analysisResult.listening.engagementLevel,
-      questionsAsked: analysisResult.listening.questionsAsked,
-      acknowledgments: analysisResult.listening.acknowledgments,
-      interruptions: analysisResult.listening.interruptions,
-      averagePacing: analysisResult.delivery.averagePacing,
-      pacingVariation: analysisResult.delivery.pacingVariation,
-      tone: analysisResult.delivery.tone,
-      pauseCount: analysisResult.delivery.pauseCount,
-      averagePauseLength: analysisResult.delivery.averagePauseLength,
-      strengths: analysisResult.feedback.strengths,
-      growthAreas: analysisResult.feedback.growthAreas,
-      followUpQuestions: analysisResult.feedback.followUpQuestions,
-      summary: analysisResult.feedback.summary,
-      pronunciationIssues: analysisResult.feedback.pronunciation.issues,
-      pronunciationSuggestions: analysisResult.feedback.pronunciation.suggestions,
-    }).return()
+    const [inserted] = await db
+      .insert(aiSessionAnalysis)
+      .values({
+        sessionId: sessionId,
+        sessionType: sessionType,
+        overallScore: analysisResult.overallScore,
+        userTalkTime: analysisResult.talkTime.userTime,
+        otherTalkTime: analysisResult.talkTime.otherTime,
+        userTalkPercentage: analysisResult.talkTime.userPercentage,
+        fillerWords: analysisResult.wordChoice.fillerWords,
+        weakWords: analysisResult.wordChoice.weakWords,
+        sentenceOpeners: analysisResult.wordChoice.sentenceOpeners,
+        activeListening: analysisResult.listening.activeListening,
+        engagementLevel: analysisResult.listening.engagementLevel,
+        questionsAsked: analysisResult.listening.questionsAsked,
+        acknowledgments: analysisResult.listening.acknowledgments,
+        interruptions: analysisResult.listening.interruptions,
+        averagePacing: analysisResult.delivery.averagePacing,
+        pacingVariation: analysisResult.delivery.pacingVariation,
+        tone: analysisResult.delivery.tone,
+        pauseCount: analysisResult.delivery.pauseCount,
+        averagePauseLength: analysisResult.delivery.averagePauseLength,
+        strengths: analysisResult.feedback.strengths,
+        growthAreas: analysisResult.feedback.growthAreas,
+        followUpQuestions: analysisResult.feedback.followUpQuestions,
+        summary: analysisResult.feedback.summary,
+        pronunciationIssues: analysisResult.feedback.pronunciation.issues,
+        pronunciationSuggestions:
+          analysisResult.feedback.pronunciation.suggestions,
+      })
+      .returning();
 
     return res.json({
-      success:false,
+      success: true,
       sessionId: sessionId,
-      analysis: analysisResult,
-      inserted
-    })
+      analysis: inserted,
+    });
   } catch (error) {
-    console.error("Analysis error:", error)
-    return res.status(500).json({success:false,error, message: "Failed to analyze transcript" })
+    console.error("Analysis error:", error);
+    return res
+      .status(500)
+      .json({ success: false, error, message: "Failed to analyze transcript" });
   }
-})
+});
 avatarSimulator.get("/:id", async (req, res) => {
   try {
     const { id } = req.params;
@@ -1802,86 +1884,104 @@ avatarSimulator.get("/:id", async (req, res) => {
   }
 });
 
-
 const SessionAnalysisSchema = {
   type: "object",
   additionalProperties: false,
-  required: ["overallScore","talkTime","wordChoice","listening","delivery","feedback"],
+  required: [
+    "overallScore",
+    "talkTime",
+    "wordChoice",
+    "listening",
+    "delivery",
+    "feedback",
+  ],
   properties: {
     overallScore: { type: "number" },
     talkTime: {
       type: "object",
       additionalProperties: false,
-      required: ["userTime","otherTime","userPercentage"],
+      required: ["userTime", "otherTime", "userPercentage"],
       properties: {
         userTime: { type: "number" },
         otherTime: { type: "number" },
-        userPercentage: { type: "number" }
-      }
+        userPercentage: { type: "number" },
+      },
     },
     wordChoice: {
       type: "object",
       additionalProperties: false,
-      required: ["fillerWords","weakWords","sentenceOpeners"],
+      required: ["fillerWords", "weakWords", "sentenceOpeners"],
       properties: {
         fillerWords: {
           type: "array",
           items: {
             type: "object",
             additionalProperties: false,
-            required: ["word","count","percentage","timestamps"],
+            required: ["word", "count", "percentage", "timestamps"],
             properties: {
               word: { type: "string" },
               count: { type: "number" },
               percentage: { type: "number" },
-              timestamps: { type: "array", items: { type: "number" } }
-            }
-          }
+              timestamps: { type: "array", items: { type: "number" } },
+            },
+          },
         },
         weakWords: {
           type: "array",
           items: {
             type: "object",
             additionalProperties: false,
-            required: ["word","count","percentage","timestamps"],
+            required: ["word", "count", "percentage", "timestamps"],
             properties: {
               word: { type: "string" },
               count: { type: "number" },
               percentage: { type: "number" },
-              timestamps: { type: "array", items: { type: "number" } }
-            }
-          }
+              timestamps: { type: "array", items: { type: "number" } },
+            },
+          },
         },
         sentenceOpeners: {
           type: "array",
           items: {
             type: "object",
             additionalProperties: false,
-            required: ["opener","count"],
+            required: ["opener", "count"],
             properties: {
               opener: { type: "string" },
-              count: { type: "number" }
-            }
-          }
-        }
-      }
+              count: { type: "number" },
+            },
+          },
+        },
+      },
     },
     listening: {
       type: "object",
       additionalProperties: false,
-      required: ["activeListening","engagementLevel","questionsAsked","acknowledgments","interruptions"],
+      required: [
+        "activeListening",
+        "engagementLevel",
+        "questionsAsked",
+        "acknowledgments",
+        "interruptions",
+      ],
       properties: {
         activeListening: { type: "boolean" },
         engagementLevel: { type: "number" },
         questionsAsked: { type: "number" },
         acknowledgments: { type: "number" },
-        interruptions: { type: "number" }
-      }
+        interruptions: { type: "number" },
+      },
     },
     delivery: {
       type: "object",
       additionalProperties: false,
-      required: ["averagePacing","pacingVariation","tone","pauseCount","averagePauseLength"],
+      required: [
+        "averagePacing",
+        "pacingVariation",
+        "tone",
+        "pauseCount",
+        "averagePauseLength",
+      ],
       properties: {
         averagePacing: { type: "number" },
         pacingVariation: {
@@ -1889,19 +1989,29 @@ const SessionAnalysisSchema = {
           items: {
             type: "object",
             additionalProperties: false,
-            required: ["timestamp","wpm"],
-            properties: { timestamp: { type: "number" }, wpm: { type: "number" } }
-          }
+            required: ["timestamp", "wpm"],
+            properties: {
+              timestamp: { type: "number" },
+              wpm: { type: "number" },
+            },
+          },
         },
-        tone: { enum: ["formal","conversational","enthusiastic","monotonous"] },
+        tone: { type: "array", items: { type: "string" } },
+
         pauseCount: { type: "number" },
-        averagePauseLength: { type: "number" }
-      }
+        averagePauseLength: { type: "number" },
+      },
     },
     feedback: {
       type: "object",
       additionalProperties: false,
-      required: ["strengths","growthAreas","followUpQuestions","summary","pronunciation"],
+      required: [
+        "strengths",
+        "growthAreas",
+        "followUpQuestions",
+        "summary",
+        "pronunciation",
+      ],
       properties: {
         strengths: { type: "array", items: { type: "string" } },
         growthAreas: { type: "array", items: { type: "string" } },
@@ -1910,57 +2020,57 @@ const SessionAnalysisSchema = {
         pronunciation: {
           type: "object",
           additionalProperties: false,
-          required: ["issues","suggestions"],
+          required: ["issues", "suggestions"],
           properties: {
             issues: { type: "array", items: { type: "string" } },
-            suggestions: { type: "array", items: { type: "string" } }
-          }
-        }
-      }
-    }
-  }
+            suggestions: { type: "array", items: { type: "string" } },
+          },
+        },
+      },
+    },
+  },
 };
 
 async function generateSessionAnalysis(transcript: TranscriptItem[]) {
-   const conversationText = transcript.map(i => `${i.speaker}: ${i.text}, ${i.timestamp}`).join("\n");
+  const conversationText = transcript
+    .map((i) => `${i.speaker}: ${i.text}, ${i.timestamp}`)
+    .join("\n");
 
-    const completion = await openai.chat.completions.create({
-      model: "gpt-4o",
-      temperature: 0,
-      response_format: {
-        type: "json_schema",
-        json_schema: {
-          name: "session_analysis",
-          strict: true,
-          schema: SessionAnalysisSchema
-        }
+  const completion = await openai.chat.completions.create({
+    model: "gpt-4o",
+    temperature: 0,
+    response_format: {
+      type: "json_schema",
+      json_schema: {
+        name: "session_analysis",
+        strict: true,
+        schema: SessionAnalysisSchema,
       },
-      messages: [
-        {
-          role: "system",
-          content:
-            "You are a formatter that outputs ONLY a single JSON object matching the provided JSON schema. No markdown, code fences, or extra text."
-        },
-        {
-          role: "user",
-          content:
-  `Analyze this conversation transcript and return the analysis as JSON only.
+    },
+    messages: [
+      {
+        role: "system",
+        content:
+          "You are a formatter that outputs ONLY a single JSON object matching the provided JSON schema. No markdown, code fences, or extra text.",
+      },
+      {
+        role: "user",
+        content: `Analyze this conversation transcript and return the analysis as JSON only.
 
   Transcript:
-  ${conversationText}`
-        }
-      ]
-    });
+  ${conversationText}`,
+      },
+    ],
+  });
 
-    const msg = completion.choices[0]?.message?.content?.trim();
-    if (!msg) throw new Error("No analysis generated");
-    
+  const msg = completion.choices[0]?.message?.content?.trim();
+  if (!msg) throw new Error("No analysis generated");
 
   try {
     return JSON.parse(msg);
-   } catch (parseError) {
-    console.error("Failed to parse OpenAI response:", analysisText)
-    throw new Error("Invalid analysis format")
+  } catch (parseError) {
+    console.error("Failed to parse OpenAI response:", analysisText);
+    throw new Error("Invalid analysis format");
   }
 }
 export async function getTranscript(transcriptId: string) {
@@ -2000,7 +2110,7 @@ async function saveTranscriptToDatabase(transcript: {
   skillId?: number;
   scenarioId?: number;
   duration: number | null;
-  sessionType?: 'streaming_avatar'|'audio_roleplay';
+  sessionType?: "streaming_avatar" | "audio_roleplay";
 }) {
   // const client = await pool.connect();
   try {
@@ -2044,7 +2154,7 @@ async function saveTranscriptToDatabase(transcript: {
           transcript.userId,
           transcript.skillId,
           transcript.scenarioId,
-          transcript.sessionType
+          transcript.sessionType,
         ],
       );
     } else {

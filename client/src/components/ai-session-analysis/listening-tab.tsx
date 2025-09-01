@@ -43,7 +43,7 @@ export function ListeningTab({ analytics }: ListeningTabProps) {
                 </Button>
                 <span>Talk Time</span>
               </CardTitle>
-              <span className="text-sm text-primary font-medium">0:13</span>
+              <span className="text-sm text-primary font-medium">{analytics.totalDuration}</span>
             </div>
           </CardHeader>
           {expandedSections.talkTime && (
@@ -58,7 +58,7 @@ export function ListeningTab({ analytics }: ListeningTabProps) {
         </Card>
 
         {/* Monologues */}
-        <Card>
+        {/* <Card>
           <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle className="text-base flex items-center space-x-2">
@@ -68,7 +68,7 @@ export function ListeningTab({ analytics }: ListeningTabProps) {
               <span className="text-sm text-primary font-medium">0</span>
             </div>
           </CardHeader>
-        </Card>
+        </Card> */}
       </div>
 
       {/* What could have gone better */}
@@ -83,10 +83,10 @@ export function ListeningTab({ analytics }: ListeningTabProps) {
           <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle className="text-base flex items-center space-x-2">
-                <ChevronRight className="w-4 h-4" />
+                {/* <ChevronRight className="w-4 h-4" /> */}
                 <span>Questions</span>
               </CardTitle>
-              <span className="text-sm text-primary font-medium">1</span>
+              <span className="text-sm text-primary font-medium">{analytics?.listening?.questionsAsked||null}</span>
             </div>
           </CardHeader>
         </Card>

@@ -329,6 +329,12 @@ function Transcript({
         });
         return;
       }
+      const transcript = transcriptItems.map((t) => ({
+        speaker: t.role,
+        timestamp: t.timestamp.substring(0, 8), //upto sec
+        createdAt: t.createdAtMs,
+        text: t.title,
+      }));
       const response = await fetch("/api/avatar/save-transcript", {
         method: "POST",
         headers: {
@@ -343,16 +349,34 @@ function Transcript({
           duration,
           context: scenario?.context,
           instructions: scenario?.instructions,
-          messages: transcriptItems.map((t) => ({
-            speaker: t.role,
-            timestamp: t.timestamp.substring(0, 8), //upto sec
-            createdAt: t.createdAtMs,
-            text: t.title,
-          })),
+          messages: transcript,
           sessionType: "audio_roleplay",
         }),
       });
+
       if (response.ok) {
+        try {
+          const result = await fetch("/api/avatar/analyse-session", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              sessionId,
+              transcriptId,
+              transcript,
+              sessionType: "audio_roleplay",
+            }),
+          });
+          if (result.ok) {
+            console.log("Session analysed successfully");
+            const data = await result.json();
+            if (data.success) {
+              navigate(`/avatar/session-analysis?id=${sessionId}`);
+              return;
+            }
+          }
+        } catch (e) {}
         console.log("Transcript saved successfully");
         navigate(`/avatar/session-results?id=${transcriptId}`);
       } else {

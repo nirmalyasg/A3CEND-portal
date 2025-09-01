@@ -1444,6 +1444,41 @@ export const noteTemplates = pgTable("note_templates", {
 });
 
 
+export const transcripts = pgTable("transcripts", {
+  id: varchar("id").primaryKey(),  
+  avatarId: varchar("avatar_id").notNull(),
+  knowledgeId: varchar("knowledge_id"),
+  context: text("context"),
+  instructions: text("instructions"),
+  scenario: text("scenario"),
+  skill: text("skill"),
+  duration: integer("duration"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, {
+      onUpdate: "cascade",
+      onDelete: "cascade",
+    }),
+  sessionId: varchar("session_id")
+    .notNull()
+    .references(() => roleplaySession.id, { onDelete: "cascade" }),
+  skillId: integer("skill_id"),
+  scenarioId: integer("scenario_id").references(() => scenarios.id, {
+    onDelete: "set null",
+  }),
+  sessionType: varchar("session_type").default("streaming_avatar"),
+});
+export const transcriptMessages = pgTable("transcript_messages", {
+  id: text("id").primaryKey(), 
+  transcriptId: text("transcript_id").references(() => transcripts.id)
+  .notNull(),
+  messages: jsonb("messages").notNull(), //{speaker:'User',text:'Hello',timestamp:'12:33:12'}[]}
+  createdAt: timestamp("created_at")
+    .defaultNow()
+    .notNull(),
+});
 export const aiSessionAnalysis = pgTable("ai_session_analysis", {
   id: serial("id")
     .primaryKey(),
@@ -1451,6 +1486,8 @@ export const aiSessionAnalysis = pgTable("ai_session_analysis", {
     .references(() => roleplaySession.id)
     .notNull(),
   sessionType: text("session_type").default('audio_roleplay').notNull(),//audio_roleplay or streaming_avatar
+  overallScore: integer("overall_score").notNull(),
+
   // Talk Time
   userTalkTime: real("user_talk_time").notNull(),
   otherTalkTime: real("other_talk_time").notNull(),
@@ -1471,7 +1508,7 @@ export const aiSessionAnalysis = pgTable("ai_session_analysis", {
   // Delivery
   averagePacing: real("average_pacing").notNull(),
   pacingVariation: jsonb("pacing_variation").notNull(),
-  tone: text("tone").notNull(),
+  tone: jsonb("tone").notNull(),
   pauseCount: integer("pause_count").notNull(),
   averagePauseLength: real("average_pause_length").notNull(),
 

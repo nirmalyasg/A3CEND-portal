@@ -6,7 +6,7 @@ import { useState } from "react"
 import type { SpeechAnalytics } from "./types"
 
 interface WordChoiceTabProps {
-  analytics: 
+  analytics: SpeechAnalytics
 }
 
 export function WordChoiceTab({ analytics }: WordChoiceTabProps) {
@@ -87,13 +87,13 @@ export function WordChoiceTab({ analytics }: WordChoiceTabProps) {
                     <div key={index} className="flex items-center space-x-2">
                       <span className="font-medium">{filler.count}</span>
                       <span className="text-muted-foreground">{filler.word}</span>
-                      <Button
+                      {/* <Button
                         variant="ghost"
                         size="sm"
                         className="w-8 h-8 p-0 rounded-full bg-primary text-primary-foreground"
                       >
                         <Play className="w-3 h-3" />
-                      </Button>
+                      </Button> */}
                     </div>
                   ))}
                 </div>

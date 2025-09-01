@@ -119,9 +119,10 @@ export function DeliveryTab({ analytics }: DeliveryTabProps) {
           <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle className="text-base flex items-center space-x-2">
-                <ChevronRight className="w-4 h-4" />
+                {/* <ChevronRight className="w-4 h-4" /> */}
                 <span>Pauses</span>
               </CardTitle>
+                <span className="text-sm text-sm text-primary font-medium">{analytics.delivery.pauseCount} times</span>
             </div>
           </CardHeader>
         </Card>
