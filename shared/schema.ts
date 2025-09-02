@@ -10,10 +10,13 @@ import {
   unique,
   on,
   json,
-  uniqueIndex,varchar,pgGenerated,real
+  uniqueIndex,
+  varchar,
+  pgGenerated,
+  real,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
-import { relations,sql } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import { z } from "zod";
 
 // =====================
@@ -93,7 +96,11 @@ export const users = pgTable("users", {
     careerGoals?: string[];
     learningTime?: "morning" | "afternoon" | "evening" | "flexible";
     contentFormat?: ("video" | "text" | "interactive" | "audio")[];
-    difficultyPreference?: "beginner" | "intermediate" | "advanced" | "adaptive";
+    difficultyPreference?:
+      | "beginner"
+      | "intermediate"
+      | "advanced"
+      | "adaptive";
   }>(),
   isAdmin: boolean("is_admin").notNull().default(false),
   isAIAvatarEnabled: boolean("is_ai_avatar_enabled").default(true),
@@ -355,14 +362,19 @@ export const questionnaireTemplates = pgTable("questionnaire_templates", {
     scaleOptions: string[];
     categories: string[];
   }>(),
-  defaultFrameworks: integer("default_frameworks").array().notNull().default([]), // references to psychological_frameworks
-  sampleQuestions: jsonb("sample_questions").$type<{
-    id: number;
-    question: string;
-    type: string;
-    options?: string[];
-    category?: string;
-  }[]>(),
+  defaultFrameworks: integer("default_frameworks")
+    .array()
+    .notNull()
+    .default([]), // references to psychological_frameworks
+  sampleQuestions: jsonb("sample_questions").$type<
+    {
+      id: number;
+      question: string;
+      type: string;
+      options?: string[];
+      category?: string;
+    }[]
+  >(),
   isSystemTemplate: boolean("is_system_template").notNull().default(false),
   createdByUserId: integer("created_by_user_id").references(() => users.id),
   isActive: boolean("is_active").notNull().default(true),
@@ -372,9 +384,14 @@ export const questionnaireTemplates = pgTable("questionnaire_templates", {
 
 export const microAssessmentConfigs = pgTable("micro_assessment_configs", {
   id: serial("id").primaryKey(),
-  assessmentId: integer("assessment_id").notNull().references(() => assessments.id),
+  assessmentId: integer("assessment_id")
+    .notNull()
+    .references(() => assessments.id),
   title: text("title").notNull(),
-  selectedFrameworks: integer("selected_frameworks").array().notNull().default([]), // references to psychological_frameworks
+  selectedFrameworks: integer("selected_frameworks")
+    .array()
+    .notNull()
+    .default([]), // references to psychological_frameworks
   promptVariables: jsonb("prompt_variables").$type<{
     focusArea?: string;
     context?: string;
@@ -394,10 +411,16 @@ export const microAssessmentConfigs = pgTable("micro_assessment_configs", {
 
 export const microAssessmentAiOutputs = pgTable("micro_assessment_ai_outputs", {
   id: serial("id").primaryKey(),
-  assessmentAssignmentId: integer("assessment_assignment_id").notNull().references(() => assessmentAssignments.id),
-  microAssessmentConfigId: integer("micro_assessment_config_id").notNull().references(() => microAssessmentConfigs.id),
+  assessmentAssignmentId: integer("assessment_assignment_id")
+    .notNull()
+    .references(() => assessmentAssignments.id),
+  microAssessmentConfigId: integer("micro_assessment_config_id")
+    .notNull()
+    .references(() => microAssessmentConfigs.id),
   frameworksUsed: integer("frameworks_used").array().notNull().default([]), // snapshot of frameworks applied
-  promptVariablesUsed: jsonb("prompt_variables_used").$type<Record<string, string>>(),
+  promptVariablesUsed: jsonb("prompt_variables_used").$type<
+    Record<string, string>
+  >(),
   llmModel: text("llm_model").notNull().default("gpt-4"),
   processingStatus: text("processing_status").notNull().default("pending"), // 'pending', 'processing', 'completed', 'failed'
   analysisResult: jsonb("analysis_result").$type<{
@@ -445,24 +468,32 @@ export const learningPaths = pgTable("learning_paths", {
     }[];
   }>(),
   // Enhanced plan-specific structure
-  phases: jsonb("phases").$type<{
-    id: string;
-    title: string;
-    description: string;
-    order: number;
-    estimatedDuration: number; // in days
-    color?: string; // hex color for visualization
-    goals: string[];
-  }[]>().default([]),
-  milestones: jsonb("milestones").$type<{
-    id: string;
-    title: string;
-    description: string;
-    targetDate?: string; // ISO date string
-    componentIds: number[]; // Components that trigger this milestone
-    celebrationMessage?: string;
-    rewards?: string[];
-  }[]>().default([]),
+  phases: jsonb("phases")
+    .$type<
+      {
+        id: string;
+        title: string;
+        description: string;
+        order: number;
+        estimatedDuration: number; // in days
+        color?: string; // hex color for visualization
+        goals: string[];
+      }[]
+    >()
+    .default([]),
+  milestones: jsonb("milestones")
+    .$type<
+      {
+        id: string;
+        title: string;
+        description: string;
+        targetDate?: string; // ISO date string
+        componentIds: number[]; // Components that trigger this milestone
+        celebrationMessage?: string;
+        rewards?: string[];
+      }[]
+    >()
+    .default([]),
   timeline: jsonb("timeline").$type<{
     startDate?: string; // ISO date string
     endDate?: string; // ISO date string
@@ -474,26 +505,30 @@ export const learningPaths = pgTable("learning_paths", {
       deadlinesEnforced: boolean;
     };
   }>(),
-  prerequisites: jsonb("prerequisites").$type<{
-    learningPaths?: number[]; // Other learning paths that should be completed first
-    skills?: number[]; // Skills that should be possessed
-    assessmentScores?: { assessmentId: number; minimumScore: number }[];
-    customRequirements?: string[];
-  }>().default({
-    learningPaths: [],
-    skills: [],
-    assessmentScores: [],
-    customRequirements: []
-  }),
-  adaptiveSettings: jsonb("adaptive_settings").$type<{
-    enabled: boolean;
-    branchingRules?: {
-      condition: string; // e.g., "assessment_score < 80"
-      action: "repeat" | "additional_content" | "skip" | "alternate_path";
-      targetComponentIds: number[];
-    }[];
-    personalizationLevel: "none" | "basic" | "advanced";
-  }>().default({ enabled: false, personalizationLevel: "none" }),
+  prerequisites: jsonb("prerequisites")
+    .$type<{
+      learningPaths?: number[]; // Other learning paths that should be completed first
+      skills?: number[]; // Skills that should be possessed
+      assessmentScores?: { assessmentId: number; minimumScore: number }[];
+      customRequirements?: string[];
+    }>()
+    .default({
+      learningPaths: [],
+      skills: [],
+      assessmentScores: [],
+      customRequirements: [],
+    }),
+  adaptiveSettings: jsonb("adaptive_settings")
+    .$type<{
+      enabled: boolean;
+      branchingRules?: {
+        condition: string; // e.g., "assessment_score < 80"
+        action: "repeat" | "additional_content" | "skip" | "alternate_path";
+        targetComponentIds: number[];
+      }[];
+      personalizationLevel: "none" | "basic" | "advanced";
+    }>()
+    .default({ enabled: false, personalizationLevel: "none" }),
   completionCriteria: jsonb("completion_criteria").$type<{
     minimumScore: number;
     mandatoryComponents: number[];
@@ -897,26 +932,29 @@ export const paymentGatewayAccounts = pgTable("payment_gateway_accounts", {
   coachId: integer("coach_id").references(() => coaches.id, {
     onDelete: "cascade",
   }),
-  coachingCompanyId: integer("coaching_company_id").references(() => coachingCompanies.id, {
-    onDelete: "cascade",
-  }),
+  coachingCompanyId: integer("coaching_company_id").references(
+    () => coachingCompanies.id,
+    {
+      onDelete: "cascade",
+    },
+  ),
   provider: text("provider").notNull().$type<"stripe" | "razorpay">(),
   accountStatus: text("account_status")
     .notNull()
     .default("pending")
     .$type<"pending" | "active" | "suspended" | "restricted">(),
-  
+
   // Stripe-specific fields
   stripeAccountId: text("stripe_account_id"), // Stripe Connect account ID
   stripePublishableKey: text("stripe_publishable_key"),
   stripeWebhookSecret: text("stripe_webhook_secret"),
-  
+
   // Razorpay-specific fields
   razorpayAccountId: text("razorpay_account_id"),
   razorpayKeyId: text("razorpay_key_id"),
   razorpayKeySecret: text("razorpay_key_secret"),
   razorpayWebhookSecret: text("razorpay_webhook_secret"),
-  
+
   // Account configuration
   configuration: jsonb("configuration").$type<{
     currency: string;
@@ -932,7 +970,7 @@ export const paymentGatewayAccounts = pgTable("payment_gateway_accounts", {
       fixedFee: number; // in cents
     };
   }>(),
-  
+
   // Account verification and compliance
   verification: jsonb("verification").$type<{
     status: "unverified" | "pending" | "verified" | "rejected";
@@ -942,7 +980,7 @@ export const paymentGatewayAccounts = pgTable("payment_gateway_accounts", {
     documentsProvided: string[];
     lastVerificationCheck: string;
   }>(),
-  
+
   // Business details for payment processing
   businessDetails: jsonb("business_details").$type<{
     legalEntityType: string;
@@ -960,7 +998,7 @@ export const paymentGatewayAccounts = pgTable("payment_gateway_accounts", {
     supportEmail: string;
     supportPhone?: string;
   }>(),
-  
+
   isActive: boolean("is_active").notNull().default(true),
   isPrimary: boolean("is_primary").notNull().default(false), // Primary payment method
   lastSyncAt: timestamp("last_sync_at"),
@@ -977,20 +1015,28 @@ export const paymentTransactions = pgTable("payment_transactions", {
   paymentGatewayAccountId: integer("payment_gateway_account_id")
     .notNull()
     .references(() => paymentGatewayAccounts.id),
-  
+
   // Transaction identifiers
   transactionId: text("transaction_id").notNull().unique(), // Gateway transaction ID
   paymentIntentId: text("payment_intent_id"), // Stripe Payment Intent or Razorpay Payment ID
   paymentMethodId: text("payment_method_id"), // Payment method used
-  
+
   // Transaction details
   amount: integer("amount").notNull(), // Amount in smallest currency unit (cents)
   currency: text("currency").notNull().default("USD"),
   status: text("status")
     .notNull()
     .default("pending")
-    .$type<"pending" | "processing" | "succeeded" | "failed" | "canceled" | "refunded" | "partially_refunded">(),
-  
+    .$type<
+      | "pending"
+      | "processing"
+      | "succeeded"
+      | "failed"
+      | "canceled"
+      | "refunded"
+      | "partially_refunded"
+    >(),
+
   // Payment method details
   paymentMethod: jsonb("payment_method").$type<{
     type: "card" | "bank_transfer" | "wallet" | "upi" | "netbanking";
@@ -1001,7 +1047,7 @@ export const paymentTransactions = pgTable("payment_transactions", {
       walletProvider?: string;
     };
   }>(),
-  
+
   // Customer information
   customerDetails: jsonb("customer_details").$type<{
     name: string;
@@ -1016,7 +1062,7 @@ export const paymentTransactions = pgTable("payment_transactions", {
       country: string;
     };
   }>(),
-  
+
   // Fees and settlements
   fees: jsonb("fees").$type<{
     platformFee: number;
@@ -1025,16 +1071,26 @@ export const paymentTransactions = pgTable("payment_transactions", {
     totalFees: number;
     netAmount: number; // Amount after all fees
   }>(),
-  
+
   // Transaction timeline
   createdAt: timestamp("created_at").defaultNow(),
   processedAt: timestamp("processed_at"),
   settledAt: timestamp("settled_at"),
-  
+
   // Failure and dispute information
   failureReason: text("failure_reason"),
-  disputeStatus: text("dispute_status").$type<"none" | "warning_needs_response" | "warning_under_review" | "warning_closed" | "needs_response" | "under_review" | "charge_refunded" | "won" | "lost">(),
-  
+  disputeStatus: text("dispute_status").$type<
+    | "none"
+    | "warning_needs_response"
+    | "warning_under_review"
+    | "warning_closed"
+    | "needs_response"
+    | "under_review"
+    | "charge_refunded"
+    | "won"
+    | "lost"
+  >(),
+
   // Metadata and notes
   metadata: jsonb("metadata").$type<{
     engagementId: number;
@@ -1044,7 +1100,7 @@ export const paymentTransactions = pgTable("payment_transactions", {
     description?: string;
     internalNotes?: string;
   }>(),
-  
+
   updatedAt: timestamp("updated_at"),
 });
 
@@ -1058,10 +1114,13 @@ export const paymentConfigurations = pgTable("payment_configurations", {
   coachId: integer("coach_id").references(() => coaches.id, {
     onDelete: "cascade",
   }),
-  coachingCompanyId: integer("coaching_company_id").references(() => coachingCompanies.id, {
-    onDelete: "cascade",
-  }),
-  
+  coachingCompanyId: integer("coaching_company_id").references(
+    () => coachingCompanies.id,
+    {
+      onDelete: "cascade",
+    },
+  ),
+
   // Payment terms and policies
   paymentTerms: jsonb("payment_terms").$type<{
     dueNetDays: number; // Payment due in X days
@@ -1074,7 +1133,7 @@ export const paymentConfigurations = pgTable("payment_configurations", {
       days: number; // discount if paid within X days
     };
   }>(),
-  
+
   // Accepted payment methods
   acceptedPaymentMethods: jsonb("accepted_payment_methods").$type<{
     cards: boolean;
@@ -1084,7 +1143,7 @@ export const paymentConfigurations = pgTable("payment_configurations", {
     netbanking: boolean; // For Razorpay
     payLater: boolean;
   }>(),
-  
+
   // Invoice and receipt settings
   invoiceSettings: jsonb("invoice_settings").$type<{
     autoSendInvoices: boolean;
@@ -1098,7 +1157,7 @@ export const paymentConfigurations = pgTable("payment_configurations", {
       companyName: string;
     };
   }>(),
-  
+
   // Automated workflows
   automation: jsonb("automation").$type<{
     autoCreateInvoices: boolean; // Auto-create invoices after sessions
@@ -1108,7 +1167,7 @@ export const paymentConfigurations = pgTable("payment_configurations", {
     notifyOnPaymentReceived: boolean;
     notifyOnPaymentFailed: boolean;
   }>(),
-  
+
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
@@ -1120,27 +1179,29 @@ export const paymentWebhookEvents = pgTable("payment_webhook_events", {
   paymentGatewayAccountId: integer("payment_gateway_account_id")
     .notNull()
     .references(() => paymentGatewayAccounts.id),
-  
+
   // Webhook details
   eventId: text("event_id").notNull(), // Gateway's event ID
   eventType: text("event_type").notNull(), // payment.succeeded, invoice.paid, etc.
   eventData: jsonb("event_data"), // Full webhook payload
-  
+
   // Processing status
   processed: boolean("processed").notNull().default(false),
   processedAt: timestamp("processed_at"),
-  
+
   // Related entities
-  transactionId: integer("transaction_id").references(() => paymentTransactions.id),
+  transactionId: integer("transaction_id").references(
+    () => paymentTransactions.id,
+  ),
   invoiceId: integer("invoice_id").references(() => engagementInvoices.id),
-  
+
   // Error handling
   processingErrors: jsonb("processing_errors").$type<{
     attempts: number;
     lastError?: string;
     nextRetryAt?: string;
   }>(),
-  
+
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -1441,7 +1502,7 @@ export const sessionNotes = pgTable("session_notes", {
   billableTime: integer("billable_time"), // Time spent on this note in minutes
   priority: text("priority").default("medium"), // 'low', 'medium', 'high', 'urgent'
   tags: text("tags").array().default([]), // Tags for better organization
-  
+
   // Template metadata fields
   templateId: integer("template_id").references(() => noteTemplates.id),
   templateData: jsonb("template_data").$type<{
@@ -1464,7 +1525,7 @@ export const sessionNotes = pgTable("session_notes", {
     templateType?: string;
     templateCategory?: string;
   }>(),
-  
+
   sessionStructure: jsonb("session_structure").$type<{
     // Stage 1: Feedback & Goals finalized
     feedback?: string;
@@ -1503,30 +1564,32 @@ export const noteTemplates = pgTable("note_templates", {
   description: text("description"),
   category: text("category").notNull(), // 'coaching_summary', 'feedback_report', 'action_plan', 'progress_review', 'custom'
   templateType: text("template_type").notNull(), // 'structured', 'freeform', 'checklist'
-  content: jsonb("content").$type<{
-    // For structured templates
-    sections?: {
-      id: string;
-      title: string;
-      placeholder: string;
-      required: boolean;
-      type: 'text' | 'textarea' | 'checkbox' | 'select' | 'date';
-      options?: string[]; // for select type
-    }[];
-    
-    // For freeform templates
-    freeformContent?: string;
-    
-    // For checklist templates
-    checklistItems?: {
-      id: string;
-      text: string;
-      checked: boolean;
-    }[];
-    
-    // Metadata
-    variables?: Record<string, any>; // Variables that can be replaced in template
-  }>().notNull(),
+  content: jsonb("content")
+    .$type<{
+      // For structured templates
+      sections?: {
+        id: string;
+        title: string;
+        placeholder: string;
+        required: boolean;
+        type: "text" | "textarea" | "checkbox" | "select" | "date";
+        options?: string[]; // for select type
+      }[];
+
+      // For freeform templates
+      freeformContent?: string;
+
+      // For checklist templates
+      checklistItems?: {
+        id: string;
+        text: string;
+        checked: boolean;
+      }[];
+
+      // Metadata
+      variables?: Record<string, any>; // Variables that can be replaced in template
+    }>()
+    .notNull(),
   isActive: boolean("is_active").default(true),
   isDefault: boolean("is_default").default(false), // Whether this is a default system template
   createdBy: integer("created_by").references(() => users.id),
@@ -1536,10 +1599,23 @@ export const noteTemplates = pgTable("note_templates", {
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
 });
-
-
+export const aiSessions = pgTable("ai_sessions", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  sessionType: text("session_type").notNull(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onUpdate: "cascade", onDelete: "cascade" }),
+  avatarId: varchar("avatar_id"),
+  knowledgeId: varchar("knowledge_id"),
+  startTime: timestamp("start_time").defaultNow().notNull(),
+  endTime: timestamp("end_time"),
+  duration: integer("duration"),
+audioUrl: text("audio_url"),
+  createdAt: timestamp("created_at", { withTimezone: false }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: false }).defaultNow().notNull(),
+});
 export const transcripts = pgTable("transcripts", {
-  id: varchar("id").primaryKey(),  
+  id: varchar("id").primaryKey(),
   avatarId: varchar("avatar_id").notNull(),
   knowledgeId: varchar("knowledge_id"),
   context: text("context"),
@@ -1558,6 +1634,8 @@ export const transcripts = pgTable("transcripts", {
   sessionId: varchar("session_id")
     .notNull()
     .references(() => roleplaySession.id, { onDelete: "cascade" }),
+  aiSessionId: uuid("ai_session_id")
+  .references(() => aiSessions.id, { onUpdate: "cascade", onDelete: "cascade" }),
   skillId: integer("skill_id"),
   scenarioId: integer("scenario_id").references(() => scenarios.id, {
     onDelete: "set null",
@@ -1565,21 +1643,19 @@ export const transcripts = pgTable("transcripts", {
   sessionType: varchar("session_type").default("streaming_avatar"),
 });
 export const transcriptMessages = pgTable("transcript_messages", {
-  id: text("id").primaryKey(), 
-  transcriptId: text("transcript_id").references(() => transcripts.id)
-  .notNull(),
-  messages: jsonb("messages").notNull(), //{speaker:'User',text:'Hello',timestamp:'12:33:12'}[]}
-  createdAt: timestamp("created_at")
-    .defaultNow()
+  id: text("id").primaryKey(),
+  transcriptId: text("transcript_id")
+    .references(() => transcripts.id)
     .notNull(),
+  messages: jsonb("messages").notNull(), //{speaker:'User',text:'Hello',timestamp:'12:33:12'}[]}
+  createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 export const aiSessionAnalysis = pgTable("ai_session_analysis", {
-  id: serial("id")
-    .primaryKey(),
+  id: serial("id").primaryKey(),
   sessionId: integer("session_id")
     .references(() => roleplaySession.id)
     .notNull(),
-  sessionType: text("session_type").default('audio_roleplay').notNull(),//audio_roleplay or streaming_avatar
+  sessionType: text("session_type").default("audio_roleplay").notNull(), //audio_roleplay or streaming_avatar
   overallScore: integer("overall_score").notNull(),
 
   // Talk Time
@@ -1616,9 +1692,7 @@ export const aiSessionAnalysis = pgTable("ai_session_analysis", {
 
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-  
-})
-
+});
 
 export const roleplaySession = pgTable("roleplay_session", {
   id: serial("id").primaryKey(),
@@ -1787,27 +1861,35 @@ export const coachLearnerAssignments = pgTable(
     };
   },
 );
-export const coachLearnerReports = pgTable("coach_learner_reports", {
-  id: serial("id").primaryKey(),
-  coachId: integer("coach_id")
-    .notNull()
-    .references(() => coaches.id, { onDelete: "cascade" }),
-  learnerId: integer("learner_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  reportId: integer("report_id").references(() => assessmentReports.id, {
-    onDelete: "cascade",
-  }),
-  documentId: integer("document_id").references(() => userDocuments.id, {
-    onDelete: "cascade",
-  }),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-},(table) => {
-                                            return {
-                                              uniqueCoachLearnerDoc: uniqueIndex('unique_coach_learner_document').on(table.coachId, table.learnerId, table.documentId)
-                                            };
-                                          });
+export const coachLearnerReports = pgTable(
+  "coach_learner_reports",
+  {
+    id: serial("id").primaryKey(),
+    coachId: integer("coach_id")
+      .notNull()
+      .references(() => coaches.id, { onDelete: "cascade" }),
+    learnerId: integer("learner_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    reportId: integer("report_id").references(() => assessmentReports.id, {
+      onDelete: "cascade",
+    }),
+    documentId: integer("document_id").references(() => userDocuments.id, {
+      onDelete: "cascade",
+    }),
+    createdAt: timestamp("created_at").defaultNow(),
+    updatedAt: timestamp("updated_at").defaultNow(),
+  },
+  (table) => {
+    return {
+      uniqueCoachLearnerDoc: uniqueIndex("unique_coach_learner_document").on(
+        table.coachId,
+        table.learnerId,
+        table.documentId,
+      ),
+    };
+  },
+);
 // Client Companies for engagement management
 export const clientCompanies = pgTable("client_companies", {
   id: serial("id").primaryKey(),
@@ -2522,8 +2604,7 @@ export const engagementNoteTemplates = pgTable("engagement_note_templates", {
   templateId: integer("template_id")
     .notNull()
     .references(() => noteTemplates.id),
-  assignedBy: integer("assigned_by")
-    .references(() => users.id),
+  assignedBy: integer("assigned_by").references(() => users.id),
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -2853,14 +2934,17 @@ export const coachesRelations = relations(coaches, ({ one, many }) => ({
 }));
 
 // Coaching Company Relations
-export const coachingCompaniesRelations = relations(coachingCompanies, ({ one, many }) => ({
-  user: one(users, {
-    fields: [coachingCompanies.userId],
-    references: [users.id],
+export const coachingCompaniesRelations = relations(
+  coachingCompanies,
+  ({ one, many }) => ({
+    user: one(users, {
+      fields: [coachingCompanies.userId],
+      references: [users.id],
+    }),
+    companyCoaches: many(companyCoaches),
+    coachInvites: many(companyCoachInvites),
   }),
-  companyCoaches: many(companyCoaches),
-  coachInvites: many(companyCoachInvites),
-}));
+);
 
 export const companyCoachesRelations = relations(companyCoaches, ({ one }) => ({
   company: one(coachingCompanies, {
@@ -2877,16 +2961,19 @@ export const companyCoachesRelations = relations(companyCoaches, ({ one }) => ({
   }),
 }));
 
-export const companyCoachInvitesRelations = relations(companyCoachInvites, ({ one }) => ({
-  company: one(coachingCompanies, {
-    fields: [companyCoachInvites.companyId],
-    references: [coachingCompanies.id],
+export const companyCoachInvitesRelations = relations(
+  companyCoachInvites,
+  ({ one }) => ({
+    company: one(coachingCompanies, {
+      fields: [companyCoachInvites.companyId],
+      references: [coachingCompanies.id],
+    }),
+    invitedBy: one(users, {
+      fields: [companyCoachInvites.invitedById],
+      references: [users.id],
+    }),
   }),
-  invitedBy: one(users, {
-    fields: [companyCoachInvites.invitedById],
-    references: [users.id],
-  }),
-}));
+);
 
 // Engagement Relations
 export const clientCompaniesRelations = relations(
@@ -3003,25 +3090,42 @@ export const paymentConfigurationsRelations = relations(
 );
 
 // Currency Preferences Table
-export const currencyPreferences = pgTable("currency_preferences", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id),
-  userType: text("user_type").$type<"coach" | "coaching_company" | "admin" | "learner">().notNull(),
-  preferredCurrency: text("preferred_currency").$type<"USD" | "EUR" | "GBP" | "INR" | "JPY" | "CAD" | "AUD" | "SGD">().notNull().default("USD"),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at"),
-}, (table) => {
-  return {
-    uniqueUserCurrency: uniqueIndex("unique_user_currency").on(table.userId, table.userType),
-  };
-});
+export const currencyPreferences = pgTable(
+  "currency_preferences",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id),
+    userType: text("user_type")
+      .$type<"coach" | "coaching_company" | "admin" | "learner">()
+      .notNull(),
+    preferredCurrency: text("preferred_currency")
+      .$type<"USD" | "EUR" | "GBP" | "INR" | "JPY" | "CAD" | "AUD" | "SGD">()
+      .notNull()
+      .default("USD"),
+    createdAt: timestamp("created_at").defaultNow(),
+    updatedAt: timestamp("updated_at"),
+  },
+  (table) => {
+    return {
+      uniqueUserCurrency: uniqueIndex("unique_user_currency").on(
+        table.userId,
+        table.userType,
+      ),
+    };
+  },
+);
 
-export const currencyPreferencesRelations = relations(currencyPreferences, ({ one }) => ({
-  user: one(users, {
-    fields: [currencyPreferences.userId],
-    references: [users.id],
+export const currencyPreferencesRelations = relations(
+  currencyPreferences,
+  ({ one }) => ({
+    user: one(users, {
+      fields: [currencyPreferences.userId],
+      references: [users.id],
+    }),
   }),
-}));
+);
 
 export const paymentWebhookEventsRelations = relations(
   paymentWebhookEvents,
@@ -3102,10 +3206,12 @@ export type Course = typeof courses.$inferSelect;
 export type CourseModule = typeof courseModules.$inferSelect;
 export type CourseContent = typeof courseContent.$inferSelect;
 export type Assessment = typeof assessments.$inferSelect;
-export type PsychologicalFramework = typeof psychologicalFrameworks.$inferSelect;
+export type PsychologicalFramework =
+  typeof psychologicalFrameworks.$inferSelect;
 export type QuestionnaireTemplate = typeof questionnaireTemplates.$inferSelect;
 export type MicroAssessmentConfig = typeof microAssessmentConfigs.$inferSelect;
-export type MicroAssessmentAiOutput = typeof microAssessmentAiOutputs.$inferSelect;
+export type MicroAssessmentAiOutput =
+  typeof microAssessmentAiOutputs.$inferSelect;
 export type LearningPath = typeof learningPaths.$inferSelect;
 export type Webinar = typeof webinars.$inferSelect;
 export type CoachingTopic = typeof coachingTopics.$inferSelect;
@@ -3176,13 +3282,22 @@ export type CurrencyPreference = typeof currencyPreferences.$inferSelect;
 // Enhanced Learner Profile Types
 export type LearnerProfile = typeof learnerProfiles.$inferSelect;
 export type LearnerProfileInsert = z.infer<typeof insertLearnerProfileSchema>;
-export type PersonalizedLearningPath = typeof personalizedLearningPaths.$inferSelect;
-export type PersonalizedLearningPathInsert = z.infer<typeof insertPersonalizedLearningPathSchema>;
-export type LearningRecommendation = typeof learningRecommendations.$inferSelect;
-export type LearningRecommendationInsert = z.infer<typeof insertLearningRecommendationSchema>;
-export type LearningJourneyAnalytics = typeof learningJourneyAnalytics.$inferSelect;
+export type PersonalizedLearningPath =
+  typeof personalizedLearningPaths.$inferSelect;
+export type PersonalizedLearningPathInsert = z.infer<
+  typeof insertPersonalizedLearningPathSchema
+>;
+export type LearningRecommendation =
+  typeof learningRecommendations.$inferSelect;
+export type LearningRecommendationInsert = z.infer<
+  typeof insertLearningRecommendationSchema
+>;
+export type LearningJourneyAnalytics =
+  typeof learningJourneyAnalytics.$inferSelect;
 export type OnboardingProgress = typeof onboardingProgress.$inferSelect;
-export type OnboardingProgressInsert = z.infer<typeof insertOnboardingProgressSchema>;
+export type OnboardingProgressInsert = z.infer<
+  typeof insertOnboardingProgressSchema
+>;
 
 // =====================
 // Enhanced Learner Profile and Personalized Learning
@@ -3195,98 +3310,118 @@ export const learnerProfiles = pgTable("learner_profiles", {
     .notNull()
     .references(() => users.id)
     .unique(),
-  
+
   // Basic Profile Information
-  careerStage: text("career_stage").$type<"entry_level" | "mid_level" | "senior_level" | "executive" | "career_change">(),
+  careerStage: text("career_stage").$type<
+    "entry_level" | "mid_level" | "senior_level" | "executive" | "career_change"
+  >(),
   currentRole: text("current_role"),
   industry: text("industry"),
   yearsOfExperience: integer("years_of_experience"),
-  
+
   // Learning Preferences
-  learningStyle: text("learning_style").$type<"visual" | "auditory" | "kinesthetic" | "reading_writing" | "mixed">(),
-  preferredPace: text("preferred_pace").$type<"self_paced" | "structured" | "intensive" | "mixed">(),
-  timeAvailability: text("time_availability").$type<"low" | "medium" | "high">(), // Hours per week
+  learningStyle: text("learning_style").$type<
+    "visual" | "auditory" | "kinesthetic" | "reading_writing" | "mixed"
+  >(),
+  preferredPace: text("preferred_pace").$type<
+    "self_paced" | "structured" | "intensive" | "mixed"
+  >(),
+  timeAvailability: text("time_availability").$type<
+    "low" | "medium" | "high"
+  >(), // Hours per week
   learningGoals: text("learning_goals").array().default([]),
-  
+
   // Professional Aspirations
   careerGoals: text("career_goals").array().default([]),
   targetRoles: text("target_roles").array().default([]),
   skillGaps: text("skill_gaps").array().default([]),
-  
+
   // Interests and Motivations
   interests: text("interests").array().default([]),
   motivations: text("motivations").array().default([]),
   challenges: text("challenges").array().default([]),
-  
+
   // Profile Completion Status
   isComplete: boolean("is_complete").default(false),
   completedSections: text("completed_sections").array().default([]),
-  
+
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
 });
 
 // Personalized Learning Paths
-export const personalizedLearningPaths = pgTable("personalized_learning_paths", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id")
-    .notNull()
-    .references(() => users.id),
-  
-  // AI-Generated Path Information
-  title: text("title").notNull(),
-  description: text("description").notNull(),
-  generatedBy: text("generated_by").default("ai"), // 'ai', 'admin', 'self'
-  
-  // Personalization Metadata
-  basedOnAssessment: integer("based_on_assessment").references(() => assessmentAssignments.id),
-  basedOnProfile: boolean("based_on_profile").default(true),
-  basedOnGoals: boolean("based_on_goals").default(true),
-  
-  // Path Structure
-  pathData: jsonb("path_data").$type<{
-    sequence: {
-      type: "course" | "webinar" | "assessment" | "coaching_topic" | "practice";
-      componentId: number;
-      componentTitle: string;
-      description: string;
-      requiredForCompletion: boolean;
-      estimatedDuration: number;
-      difficulty: string;
-      skills: string[];
-      reasoning: string; // AI explanation for why this was recommended
-    }[];
-    totalDuration: number;
-    difficultyProgression: string;
-    adaptiveRules: {
-      passThreshold: number;
-      skipConditions: string[];
-      retryConditions: string[];
-    };
-  }>(),
-  
-  // Progress and Status
-  status: text("status").$type<"draft" | "active" | "completed" | "paused" | "archived">().default("draft"),
-  progress: integer("progress").default(0), // Percentage completion
-  currentStep: integer("current_step").default(0),
-  
-  // Adaptation and Updates
-  lastAdaptation: timestamp("last_adaptation"),
-  adaptationReason: text("adaptation_reason"),
-  isAdaptive: boolean("is_adaptive").default(true),
-  
-  // Recommendations and Insights
-  aiInsights: jsonb("ai_insights").$type<{
-    strengths: string[];
-    improvementAreas: string[];
-    recommendedFocus: string[];
-    learningTips: string[];
-    estimatedCompletion: string;
-  }>(),
-  
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at"),
-});
+export const personalizedLearningPaths = pgTable(
+  "personalized_learning_paths",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id),
+
+    // AI-Generated Path Information
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    generatedBy: text("generated_by").default("ai"), // 'ai', 'admin', 'self'
+
+    // Personalization Metadata
+    basedOnAssessment: integer("based_on_assessment").references(
+      () => assessmentAssignments.id,
+    ),
+    basedOnProfile: boolean("based_on_profile").default(true),
+    basedOnGoals: boolean("based_on_goals").default(true),
+
+    // Path Structure
+    pathData: jsonb("path_data").$type<{
+      sequence: {
+        type:
+          | "course"
+          | "webinar"
+          | "assessment"
+          | "coaching_topic"
+          | "practice";
+        componentId: number;
+        componentTitle: string;
+        description: string;
+        requiredForCompletion: boolean;
+        estimatedDuration: number;
+        difficulty: string;
+        skills: string[];
+        reasoning: string; // AI explanation for why this was recommended
+      }[];
+      totalDuration: number;
+      difficultyProgression: string;
+      adaptiveRules: {
+        passThreshold: number;
+        skipConditions: string[];
+        retryConditions: string[];
+      };
+    }>(),
+
+    // Progress and Status
+    status: text("status")
+      .$type<"draft" | "active" | "completed" | "paused" | "archived">()
+      .default("draft"),
+    progress: integer("progress").default(0), // Percentage completion
+    currentStep: integer("current_step").default(0),
+
+    // Adaptation and Updates
+    lastAdaptation: timestamp("last_adaptation"),
+    adaptationReason: text("adaptation_reason"),
+    isAdaptive: boolean("is_adaptive").default(true),
+
+    // Recommendations and Insights
+    aiInsights: jsonb("ai_insights").$type<{
+      strengths: string[];
+      improvementAreas: string[];
+      recommendedFocus: string[];
+      learningTips: string[];
+      estimatedCompletion: string;
+    }>(),
+
+    createdAt: timestamp("created_at").defaultNow(),
+    updatedAt: timestamp("updated_at"),
+  },
+);
 
 // AI-Powered Learning Recommendations
 export const learningRecommendations = pgTable("learning_recommendations", {
@@ -3294,19 +3429,25 @@ export const learningRecommendations = pgTable("learning_recommendations", {
   userId: integer("user_id")
     .notNull()
     .references(() => users.id),
-  
+
   // Recommendation Details
-  type: text("type").$type<"content" | "skill" | "assessment" | "coaching" | "practice">().notNull(),
-  contentType: text("content_type").$type<"course" | "webinar" | "coaching_topic" | "assessment" | "article" | "video">(),
+  type: text("type")
+    .$type<"content" | "skill" | "assessment" | "coaching" | "practice">()
+    .notNull(),
+  contentType: text("content_type").$type<
+    "course" | "webinar" | "coaching_topic" | "assessment" | "article" | "video"
+  >(),
   contentId: integer("content_id"),
   title: text("title").notNull(),
   description: text("description"),
-  
+
   // AI Reasoning
   reasoning: text("reasoning").notNull(), // AI explanation for the recommendation
   confidence: integer("confidence"), // Confidence score 0-100
-  priority: text("priority").$type<"low" | "medium" | "high" | "urgent">().default("medium"),
-  
+  priority: text("priority")
+    .$type<"low" | "medium" | "high" | "urgent">()
+    .default("medium"),
+
   // Context and Triggers
   basedOn: jsonb("based_on").$type<{
     assessmentResults?: number[];
@@ -3318,23 +3459,27 @@ export const learningRecommendations = pgTable("learning_recommendations", {
     profileData?: string[];
     goals?: string[];
   }>(),
-  
+
   // Recommendation Metadata
   estimatedBenefit: text("estimated_benefit"),
   estimatedDuration: integer("estimated_duration"), // in minutes
-  difficulty: text("difficulty").$type<"beginner" | "intermediate" | "advanced">(),
+  difficulty: text("difficulty").$type<
+    "beginner" | "intermediate" | "advanced"
+  >(),
   skills: text("skills").array().default([]),
-  
+
   // Status and Interaction
-  status: text("status").$type<"pending" | "viewed" | "accepted" | "dismissed" | "completed">().default("pending"),
+  status: text("status")
+    .$type<"pending" | "viewed" | "accepted" | "dismissed" | "completed">()
+    .default("pending"),
   viewedAt: timestamp("viewed_at"),
   actionTakenAt: timestamp("action_taken_at"),
   feedback: text("feedback"), // User feedback on the recommendation
-  
+
   // Expiry and Refresh
   expiresAt: timestamp("expires_at"),
   isActive: boolean("is_active").default(true),
-  
+
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
 });
@@ -3345,29 +3490,31 @@ export const learningJourneyAnalytics = pgTable("learning_journey_analytics", {
   userId: integer("user_id")
     .notNull()
     .references(() => users.id),
-  
+
   // Journey Overview
   journeyStartDate: timestamp("journey_start_date"),
   totalLearningTime: integer("total_learning_time"), // in minutes
   activeLearningDays: integer("active_learning_days"),
-  
+
   // Progress Metrics
   completedCourses: integer("completed_courses").default(0),
   completedAssessments: integer("completed_assessments").default(0),
   attendedWebinars: integer("attended_webinars").default(0),
   coachingSessions: integer("coaching_sessions").default(0),
-  
+
   // Skill Development
   skillsAcquired: text("skills_acquired").array().default([]),
   skillsInProgress: text("skills_in_progress").array().default([]),
-  competencyScores: jsonb("competency_scores").$type<{
-    competency: string;
-    initialScore: number;
-    currentScore: number;
-    targetScore: number;
-    lastAssessed: string;
-  }[]>(),
-  
+  competencyScores: jsonb("competency_scores").$type<
+    {
+      competency: string;
+      initialScore: number;
+      currentScore: number;
+      targetScore: number;
+      lastAssessed: string;
+    }[]
+  >(),
+
   // Learning Patterns
   preferredLearningTimes: jsonb("preferred_learning_times").$type<{
     dayOfWeek: number[];
@@ -3375,17 +3522,17 @@ export const learningJourneyAnalytics = pgTable("learning_journey_analytics", {
   }>(),
   averageSessionDuration: integer("average_session_duration"),
   completionRate: integer("completion_rate"), // Percentage
-  
+
   // Engagement Metrics
   loginStreak: integer("login_streak").default(0),
   maxLoginStreak: integer("max_login_streak").default(0),
   lastActiveDate: timestamp("last_active_date"),
-  
+
   // Adaptive Learning Data
   adaptationsMade: integer("adaptations_made").default(0),
   lastAdaptationDate: timestamp("last_adaptation_date"),
   learningVelocity: integer("learning_velocity"), // Content completed per week
-  
+
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
 });
@@ -3397,41 +3544,42 @@ export const onboardingProgress = pgTable("onboarding_progress", {
     .notNull()
     .references(() => users.id)
     .unique(),
-  
+
   // Step Completion
   currentStep: integer("current_step").default(1),
   totalSteps: integer("total_steps").default(5),
-  
+
   // Step Details
-  stepProgress: jsonb("step_progress").$type<{
-    stepNumber: number;
-    stepName: string;
-    isCompleted: boolean;
-    completedAt?: string;
-    data?: Record<string, any>;
-  }[]>(),
-  
+  stepProgress: jsonb("step_progress").$type<
+    {
+      stepNumber: number;
+      stepName: string;
+      isCompleted: boolean;
+      completedAt?: string;
+      data?: Record<string, any>;
+    }[]
+  >(),
+
   // Onboarding Flow Configuration
   flowType: text("flow_type").default("learner"), // 'learner', 'coach', 'admin'
   isCustomFlow: boolean("is_custom_flow").default(false),
-  
+
   // Completion Status
   isCompleted: boolean("is_completed").default(false),
   completedAt: timestamp("completed_at"),
   skippedSteps: text("skipped_steps").array().default([]),
-  
+
   // Onboarding Insights
   timeToComplete: integer("time_to_complete"), // in minutes
   dropOffStep: integer("drop_off_step"), // Step where user stopped
   needsAssistance: boolean("needs_assistance").default(false),
-  
+
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
 });
 export const scenarios = pgTable("scenarios", {
   id: serial("id").primaryKey(),
-  skillId: integer("skill_id")
-    .references(() => skills.id), // FK to skills
+  skillId: integer("skill_id").references(() => skills.id), // FK to skills
   name: varchar("name").notNull(),
   description: text("description"),
   context: text("context"),
@@ -3441,26 +3589,29 @@ export const scenarios = pgTable("scenarios", {
   difficulty: text("difficulty"),
 });
 export const avatars = pgTable("avatars", {
-  id: varchar("id").primaryKey(),              // Avatar ID from Heygen
-  name: varchar("name"),                       
-  look: varchar("look"),                       
-  ethnicity: varchar("ethnicity"),          
-  gender: varchar("gender"),                
-  role: varchar("role"),                         
-  imageUrl: text("image_url"),           
-  createdAt: timestamp("created_at").defaultNow(), 
-  updatedAt: timestamp("updated_at").defaultNow(),  
+  id: varchar("id").primaryKey(), // Avatar ID from Heygen
+  name: varchar("name"),
+  look: varchar("look"),
+  ethnicity: varchar("ethnicity"),
+  gender: varchar("gender"),
+  role: varchar("role"),
+  imageUrl: text("image_url"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 // =====================
 // Relations for Enhanced Learner Features
 // =====================
 
-export const learnerProfilesRelations = relations(learnerProfiles, ({ one }) => ({
-  user: one(users, {
-    fields: [learnerProfiles.userId],
-    references: [users.id],
+export const learnerProfilesRelations = relations(
+  learnerProfiles,
+  ({ one }) => ({
+    user: one(users, {
+      fields: [learnerProfiles.userId],
+      references: [users.id],
+    }),
   }),
-}));
+);
 
 export const personalizedLearningPathsRelations = relations(
   personalizedLearningPaths,
@@ -3545,66 +3696,107 @@ export const usersRelationsUpdate = relations(users, ({ many, one }) => ({
 // Insert Schemas for Enhanced Features
 // =====================
 
-export const insertLearnerProfileSchema = createInsertSchema(learnerProfiles).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-}).extend({
-  careerStage: z.enum(["entry_level", "mid_level", "senior_level", "executive", "career_change"]).optional(),
-  learningStyle: z.enum(["visual", "auditory", "kinesthetic", "reading_writing", "mixed"]).optional(),
-  preferredPace: z.enum(["self_paced", "structured", "intensive", "mixed"]).optional(),
-  timeAvailability: z.enum(["low", "medium", "high"]).optional(),
-  learningGoals: z.array(z.string()).default([]),
-  careerGoals: z.array(z.string()).default([]),
-  targetRoles: z.array(z.string()).default([]),
-  skillGaps: z.array(z.string()).default([]),
-  interests: z.array(z.string()).default([]),
-  motivations: z.array(z.string()).default([]),
-  challenges: z.array(z.string()).default([]),
-  completedSections: z.array(z.string()).default([]),
-});
+export const insertLearnerProfileSchema = createInsertSchema(learnerProfiles)
+  .omit({
+    id: true,
+    createdAt: true,
+    updatedAt: true,
+  })
+  .extend({
+    careerStage: z
+      .enum([
+        "entry_level",
+        "mid_level",
+        "senior_level",
+        "executive",
+        "career_change",
+      ])
+      .optional(),
+    learningStyle: z
+      .enum(["visual", "auditory", "kinesthetic", "reading_writing", "mixed"])
+      .optional(),
+    preferredPace: z
+      .enum(["self_paced", "structured", "intensive", "mixed"])
+      .optional(),
+    timeAvailability: z.enum(["low", "medium", "high"]).optional(),
+    learningGoals: z.array(z.string()).default([]),
+    careerGoals: z.array(z.string()).default([]),
+    targetRoles: z.array(z.string()).default([]),
+    skillGaps: z.array(z.string()).default([]),
+    interests: z.array(z.string()).default([]),
+    motivations: z.array(z.string()).default([]),
+    challenges: z.array(z.string()).default([]),
+    completedSections: z.array(z.string()).default([]),
+  });
 
-export const insertPersonalizedLearningPathSchema = createInsertSchema(personalizedLearningPaths).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-}).extend({
-  title: z.string().min(1, "Title is required"),
-  description: z.string().min(1, "Description is required"),
-  generatedBy: z.enum(["ai", "admin", "self"]).default("ai"),
-  status: z.enum(["draft", "active", "completed", "paused", "archived"]).default("draft"),
-});
+export const insertPersonalizedLearningPathSchema = createInsertSchema(
+  personalizedLearningPaths,
+)
+  .omit({
+    id: true,
+    createdAt: true,
+    updatedAt: true,
+  })
+  .extend({
+    title: z.string().min(1, "Title is required"),
+    description: z.string().min(1, "Description is required"),
+    generatedBy: z.enum(["ai", "admin", "self"]).default("ai"),
+    status: z
+      .enum(["draft", "active", "completed", "paused", "archived"])
+      .default("draft"),
+  });
 
-export const insertLearningRecommendationSchema = createInsertSchema(learningRecommendations).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-}).extend({
-  type: z.enum(["content", "skill", "assessment", "coaching", "practice"]),
-  contentType: z.enum(["course", "webinar", "coaching_topic", "assessment", "article", "video"]).optional(),
-  title: z.string().min(1, "Title is required"),
-  reasoning: z.string().min(1, "Reasoning is required"),
-  priority: z.enum(["low", "medium", "high", "urgent"]).default("medium"),
-  difficulty: z.enum(["beginner", "intermediate", "advanced"]).optional(),
-  status: z.enum(["pending", "viewed", "accepted", "dismissed", "completed"]).default("pending"),
-  skills: z.array(z.string()).default([]),
-});
+export const insertLearningRecommendationSchema = createInsertSchema(
+  learningRecommendations,
+)
+  .omit({
+    id: true,
+    createdAt: true,
+    updatedAt: true,
+  })
+  .extend({
+    type: z.enum(["content", "skill", "assessment", "coaching", "practice"]),
+    contentType: z
+      .enum([
+        "course",
+        "webinar",
+        "coaching_topic",
+        "assessment",
+        "article",
+        "video",
+      ])
+      .optional(),
+    title: z.string().min(1, "Title is required"),
+    reasoning: z.string().min(1, "Reasoning is required"),
+    priority: z.enum(["low", "medium", "high", "urgent"]).default("medium"),
+    difficulty: z.enum(["beginner", "intermediate", "advanced"]).optional(),
+    status: z
+      .enum(["pending", "viewed", "accepted", "dismissed", "completed"])
+      .default("pending"),
+    skills: z.array(z.string()).default([]),
+  });
 
-export const insertOnboardingProgressSchema = createInsertSchema(onboardingProgress).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-}).extend({
-  flowType: z.enum(["learner", "coach", "admin"]).default("learner"),
-  skippedSteps: z.array(z.string()).default([]),
-});
+export const insertOnboardingProgressSchema = createInsertSchema(
+  onboardingProgress,
+)
+  .omit({
+    id: true,
+    createdAt: true,
+    updatedAt: true,
+  })
+  .extend({
+    flowType: z.enum(["learner", "coach", "admin"]).default("learner"),
+    skippedSteps: z.array(z.string()).default([]),
+  });
 
 // =====================
 // Insert Schemas
 // =====================
 
 export const insertUserSchema = createInsertSchema(users).extend({
-  userType: z.enum(["learner", "coach", "admin", "coaching_company"]).default("learner"),
+  userType: z
+    .enum(["learner", "coach", "admin", "coaching_company"])
+    .default("learner"),
   email: z.string().email("Please enter a valid email address"),
   passwordChangeRequired: z.boolean().default(true),
   // Add these fields for learner registration
@@ -3788,82 +3980,108 @@ export const insertAssessmentSchema = createInsertSchema(assessments).extend({
 });
 
 // Micro Assessment Insert Schemas
-export const insertPsychologicalFrameworkSchema = createInsertSchema(psychologicalFrameworks).extend({
+export const insertPsychologicalFrameworkSchema = createInsertSchema(
+  psychologicalFrameworks,
+).extend({
   name: z.string().min(1, "Name is required"),
   description: z.string().min(1, "Description is required"),
   category: z.string().min(1, "Category is required"),
   keyDimensions: z.array(z.string()).default([]),
-  scoringGuidelines: z.object({
-    method: z.string(),
-    criteria: z.array(z.string()),
-    weightings: z.record(z.number()).optional(),
-  }).optional(),
+  scoringGuidelines: z
+    .object({
+      method: z.string(),
+      criteria: z.array(z.string()),
+      weightings: z.record(z.number()).optional(),
+    })
+    .optional(),
   referenceSource: z.string().optional(),
   isActive: z.boolean().default(true),
 });
 
-export const insertQuestionnaireTemplateSchema = createInsertSchema(questionnaireTemplates).extend({
+export const insertQuestionnaireTemplateSchema = createInsertSchema(
+  questionnaireTemplates,
+).extend({
   name: z.string().min(1, "Name is required"),
   description: z.string().min(1, "Description is required"),
   category: z.string().min(1, "Category is required"),
-  questionStructure: z.object({
-    questionTypes: z.array(z.string()),
-    scaleOptions: z.array(z.string()),
-    categories: z.array(z.string()),
-  }).optional(),
+  questionStructure: z
+    .object({
+      questionTypes: z.array(z.string()),
+      scaleOptions: z.array(z.string()),
+      categories: z.array(z.string()),
+    })
+    .optional(),
   defaultFrameworks: z.array(z.number()).default([]),
-  sampleQuestions: z.array(z.object({
-    id: z.number(),
-    question: z.string(),
-    type: z.string(),
-    options: z.array(z.string()).optional(),
-    category: z.string().optional(),
-  })).optional(),
+  sampleQuestions: z
+    .array(
+      z.object({
+        id: z.number(),
+        question: z.string(),
+        type: z.string(),
+        options: z.array(z.string()).optional(),
+        category: z.string().optional(),
+      }),
+    )
+    .optional(),
   isSystemTemplate: z.boolean().default(false),
   createdByUserId: z.number().optional(),
   isActive: z.boolean().default(true),
 });
 
-export const insertMicroAssessmentConfigSchema = createInsertSchema(microAssessmentConfigs).extend({
+export const insertMicroAssessmentConfigSchema = createInsertSchema(
+  microAssessmentConfigs,
+).extend({
   assessmentId: z.number(),
   title: z.string().min(1, "Title is required"),
   selectedFrameworks: z.array(z.number()).default([]),
-  promptVariables: z.object({
-    focusArea: z.string().optional(),
-    context: z.string().optional(),
-    analysisDepth: z.string().optional(),
-    customVariables: z.record(z.string()).optional(),
-  }).optional(),
+  promptVariables: z
+    .object({
+      focusArea: z.string().optional(),
+      context: z.string().optional(),
+      analysisDepth: z.string().optional(),
+      customVariables: z.record(z.string()).optional(),
+    })
+    .optional(),
   analysisPromptTemplate: z.string().min(1, "Prompt template is required"),
-  expectedOutputSchema: z.object({
-    required: z.array(z.string()),
-    properties: z.record(z.any()),
-  }).optional(),
+  expectedOutputSchema: z
+    .object({
+      required: z.array(z.string()),
+      properties: z.record(z.any()),
+    })
+    .optional(),
   autoAnalyze: z.boolean().default(true),
   status: z.enum(["active", "draft", "archived"]).default("active"),
 });
 
-export const insertMicroAssessmentAiOutputSchema = createInsertSchema(microAssessmentAiOutputs).extend({
+export const insertMicroAssessmentAiOutputSchema = createInsertSchema(
+  microAssessmentAiOutputs,
+).extend({
   assessmentAssignmentId: z.number(),
   microAssessmentConfigId: z.number(),
   frameworksUsed: z.array(z.number()).default([]),
   promptVariablesUsed: z.record(z.string()).optional(),
   llmModel: z.string().default("gpt-4"),
-  processingStatus: z.enum(["pending", "processing", "completed", "failed"]).default("pending"),
-  analysisResult: z.object({
-    overallProfile: z.string(),
-    frameworkAnalysis: z.record(z.any()),
-    scores: z.record(z.number()),
-    interpretations: z.array(z.string()),
-  }).optional(),
+  processingStatus: z
+    .enum(["pending", "processing", "completed", "failed"])
+    .default("pending"),
+  analysisResult: z
+    .object({
+      overallProfile: z.string(),
+      frameworkAnalysis: z.record(z.any()),
+      scores: z.record(z.number()),
+      interpretations: z.array(z.string()),
+    })
+    .optional(),
   insightsSummary: z.string().optional(),
   strengths: z.array(z.string()).optional(),
   growthAreas: z.array(z.string()).optional(),
-  recommendations: z.object({
-    immediate: z.array(z.string()),
-    shortTerm: z.array(z.string()),
-    longTerm: z.array(z.string()),
-  }).optional(),
+  recommendations: z
+    .object({
+      immediate: z.array(z.string()),
+      shortTerm: z.array(z.string()),
+      longTerm: z.array(z.string()),
+    })
+    .optional(),
   confidenceScore: z.number().optional(),
   processingTimeMs: z.number().optional(),
   errorMessage: z.string().optional(),
@@ -3898,28 +4116,36 @@ export const insertLearningPathSchema = createInsertSchema(
     .optional()
     .nullable(),
   // Enhanced plan-specific validation
-  phases: z.array(
-    z.object({
-      id: z.string(),
-      title: z.string().min(1, "Phase title is required"),
-      description: z.string(),
-      order: z.number(),
-      estimatedDuration: z.number().min(1, "Phase duration must be at least 1 day"),
-      color: z.string().optional(),
-      goals: z.array(z.string()),
-    })
-  ).optional().default([]),
-  milestones: z.array(
-    z.object({
-      id: z.string(),
-      title: z.string().min(1, "Milestone title is required"),
-      description: z.string(),
-      targetDate: z.string().optional(),
-      componentIds: z.array(z.number()),
-      celebrationMessage: z.string().optional(),
-      rewards: z.array(z.string()).optional(),
-    })
-  ).optional().default([]),
+  phases: z
+    .array(
+      z.object({
+        id: z.string(),
+        title: z.string().min(1, "Phase title is required"),
+        description: z.string(),
+        order: z.number(),
+        estimatedDuration: z
+          .number()
+          .min(1, "Phase duration must be at least 1 day"),
+        color: z.string().optional(),
+        goals: z.array(z.string()),
+      }),
+    )
+    .optional()
+    .default([]),
+  milestones: z
+    .array(
+      z.object({
+        id: z.string(),
+        title: z.string().min(1, "Milestone title is required"),
+        description: z.string(),
+        targetDate: z.string().optional(),
+        componentIds: z.array(z.number()),
+        celebrationMessage: z.string().optional(),
+        rewards: z.array(z.string()).optional(),
+      }),
+    )
+    .optional()
+    .default([]),
   timeline: z
     .object({
       startDate: z.string().optional(),
@@ -3937,25 +4163,35 @@ export const insertLearningPathSchema = createInsertSchema(
     .object({
       learningPaths: z.array(z.number()).optional().default([]),
       skills: z.array(z.number()).optional().default([]),
-      assessmentScores: z.array(
-        z.object({
-          assessmentId: z.number(),
-          minimumScore: z.number(),
-        })
-      ).optional().default([]),
+      assessmentScores: z
+        .array(
+          z.object({
+            assessmentId: z.number(),
+            minimumScore: z.number(),
+          }),
+        )
+        .optional()
+        .default([]),
       customRequirements: z.array(z.string()).optional().default([]),
     })
     .optional(),
   adaptiveSettings: z
     .object({
       enabled: z.boolean(),
-      branchingRules: z.array(
-        z.object({
-          condition: z.string(),
-          action: z.enum(["repeat", "additional_content", "skip", "alternate_path"]),
-          targetComponentIds: z.array(z.number()),
-        })
-      ).optional(),
+      branchingRules: z
+        .array(
+          z.object({
+            condition: z.string(),
+            action: z.enum([
+              "repeat",
+              "additional_content",
+              "skip",
+              "alternate_path",
+            ]),
+            targetComponentIds: z.array(z.number()),
+          }),
+        )
+        .optional(),
       personalizationLevel: z.enum(["none", "basic", "advanced"]),
     })
     .optional()
@@ -3966,12 +4202,14 @@ export const insertLearningPathSchema = createInsertSchema(
       mandatoryComponents: z.array(z.number()),
       timeLimit: z.number().optional(),
       phaseCompletionRequired: z.boolean().optional().default(false),
-      milestoneRequirements: z.array(
-        z.object({
-          milestoneId: z.string(),
-          required: z.boolean(),
-        })
-      ).optional(),
+      milestoneRequirements: z
+        .array(
+          z.object({
+            milestoneId: z.string(),
+            required: z.boolean(),
+          }),
+        )
+        .optional(),
     })
     .optional(),
   status: z.enum(["draft", "published", "archived"]).default("draft"),
@@ -4079,46 +4317,58 @@ export const insertCoachSchema = createInsertSchema(coaches).extend({
   isActive: z.boolean().default(true),
 });
 
-export const insertCoachingCompanySchema = createInsertSchema(coachingCompanies).extend({
+export const insertCoachingCompanySchema = createInsertSchema(
+  coachingCompanies,
+).extend({
   userId: z.number(),
   companyName: z.string().min(1, "Company name is required"),
   email: z.string().email("Valid email is required"),
   description: z.string().optional(),
   website: z.string().url("Must be a valid URL").optional(),
   phoneNumber: z.string().optional(),
-  address: z.object({
-    street: z.string().min(1, "Street address is required"),
-    city: z.string().min(1, "City is required"),
-    state: z.string().min(1, "State is required"),
-    zipCode: z.string().min(1, "ZIP code is required"),
-    country: z.string().min(1, "Country is required"),
-  }).optional(),
-  businessDetails: z.object({
-    businessRegistrationNumber: z.string().optional(),
-    taxId: z.string().optional(),
-    industry: z.string().optional(),
-    companySize: z.string().optional(),
-    foundedYear: z.number().optional(),
-  }).optional(),
-  bankingDetails: z.object({
-    bankName: z.string().optional(),
-    accountNumber: z.string().optional(),
-    routingNumber: z.string().optional(),
-    accountType: z.string().optional(),
-  }).optional(),
+  address: z
+    .object({
+      street: z.string().min(1, "Street address is required"),
+      city: z.string().min(1, "City is required"),
+      state: z.string().min(1, "State is required"),
+      zipCode: z.string().min(1, "ZIP code is required"),
+      country: z.string().min(1, "Country is required"),
+    })
+    .optional(),
+  businessDetails: z
+    .object({
+      businessRegistrationNumber: z.string().optional(),
+      taxId: z.string().optional(),
+      industry: z.string().optional(),
+      companySize: z.string().optional(),
+      foundedYear: z.number().optional(),
+    })
+    .optional(),
+  bankingDetails: z
+    .object({
+      bankName: z.string().optional(),
+      accountNumber: z.string().optional(),
+      routingNumber: z.string().optional(),
+      accountType: z.string().optional(),
+    })
+    .optional(),
   profileImage: z.string().optional(),
   coverImage: z.string().optional(),
   isActive: z.boolean().default(true),
 });
 
-export const insertCompanyCoachSchema = createInsertSchema(companyCoaches).extend({
+export const insertCompanyCoachSchema = createInsertSchema(
+  companyCoaches,
+).extend({
   companyId: z.number(),
   coachId: z.number(),
   invitedById: z.number(),
   status: z.enum(["pending", "accepted", "rejected"]).default("pending"),
 });
 
-export const insertCompanyCoachInviteSchema = createInsertSchema(companyCoachInvites).extend({
+export const insertCompanyCoachInviteSchema = createInsertSchema(
+  companyCoachInvites,
+).extend({
   companyId: z.number(),
   email: z.string().email("Valid email is required"),
   name: z.string().min(1, "Name is required"),
@@ -4128,7 +4378,9 @@ export const insertCompanyCoachInviteSchema = createInsertSchema(companyCoachInv
   expiresAt: z.coerce.date(),
 });
 
-export const insertCurrencyPreferenceSchema = createInsertSchema(currencyPreferences).omit({
+export const insertCurrencyPreferenceSchema = createInsertSchema(
+  currencyPreferences,
+).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
@@ -4238,16 +4490,24 @@ export const insertSessionNoteSchema = createInsertSchema(sessionNotes).extend({
   templateId: z.number().optional(),
   templateData: z
     .object({
-      sections: z.array(z.object({
-        id: z.string(),
-        title: z.string(),
-        value: z.string(),
-      })).optional(),
-      checklistItems: z.array(z.object({
-        id: z.string(),
-        text: z.string(),
-        checked: z.boolean(),
-      })).optional(),
+      sections: z
+        .array(
+          z.object({
+            id: z.string(),
+            title: z.string(),
+            value: z.string(),
+          }),
+        )
+        .optional(),
+      checklistItems: z
+        .array(
+          z.object({
+            id: z.string(),
+            text: z.string(),
+            checked: z.boolean(),
+          }),
+        )
+        .optional(),
       freeformContent: z.string().optional(),
       templateTitle: z.string().optional(),
       templateType: z.string().optional(),
@@ -4257,26 +4517,42 @@ export const insertSessionNoteSchema = createInsertSchema(sessionNotes).extend({
 });
 
 // Note Templates schemas
-export const insertNoteTemplateSchema = createInsertSchema(noteTemplates).extend({
+export const insertNoteTemplateSchema = createInsertSchema(
+  noteTemplates,
+).extend({
   title: z.string().min(1, "Template title is required"),
   description: z.string().optional(),
-  category: z.enum(["coaching_summary", "feedback_report", "action_plan", "progress_review", "custom"]),
+  category: z.enum([
+    "coaching_summary",
+    "feedback_report",
+    "action_plan",
+    "progress_review",
+    "custom",
+  ]),
   templateType: z.enum(["structured", "freeform", "checklist"]),
   content: z.object({
-    sections: z.array(z.object({
-      id: z.string(),
-      title: z.string(),
-      placeholder: z.string(),
-      required: z.boolean(),
-      type: z.enum(["text", "textarea", "checkbox", "select", "date"]),
-      options: z.array(z.string()).optional(),
-    })).optional(),
+    sections: z
+      .array(
+        z.object({
+          id: z.string(),
+          title: z.string(),
+          placeholder: z.string(),
+          required: z.boolean(),
+          type: z.enum(["text", "textarea", "checkbox", "select", "date"]),
+          options: z.array(z.string()).optional(),
+        }),
+      )
+      .optional(),
     freeformContent: z.string().optional(),
-    checklistItems: z.array(z.object({
-      id: z.string(),
-      text: z.string(),
-      checked: z.boolean(),
-    })).optional(),
+    checklistItems: z
+      .array(
+        z.object({
+          id: z.string(),
+          text: z.string(),
+          checked: z.boolean(),
+        }),
+      )
+      .optional(),
     variables: z.record(z.any()).optional(),
   }),
   isActive: z.boolean().default(true),
@@ -4489,7 +4765,9 @@ export const insertEngagementCoachSchema = createInsertSchema(
 ).extend({
   engagementId: z.number(),
   coachId: z.number(),
-  role: z.enum(["lead_coach", "coach", "mentor", "consultant"]).default("coach"),
+  role: z
+    .enum(["lead_coach", "coach", "mentor", "consultant"])
+    .default("coach"),
   isLead: z.boolean().default(false),
   status: z.enum(["active", "inactive", "completed"]).default("active"),
   assignedAt: z.coerce.date().optional(),
@@ -4599,7 +4877,9 @@ export const insertPaymentGatewayAccountSchema = createInsertSchema(
   paymentGatewayAccounts,
 ).extend({
   provider: z.enum(["stripe", "razorpay"]),
-  accountStatus: z.enum(["pending", "active", "suspended", "restricted"]).default("pending"),
+  accountStatus: z
+    .enum(["pending", "active", "suspended", "restricted"])
+    .default("pending"),
   stripeAccountId: z.string().optional(),
   stripePublishableKey: z.string().optional(),
   stripeWebhookSecret: z.string().optional(),
@@ -4607,44 +4887,50 @@ export const insertPaymentGatewayAccountSchema = createInsertSchema(
   razorpayKeyId: z.string().optional(),
   razorpayKeySecret: z.string().optional(),
   razorpayWebhookSecret: z.string().optional(),
-  configuration: z.object({
-    currency: z.string(),
-    country: z.string(),
-    businessType: z.string(),
-    paymentMethods: z.array(z.string()),
-    webhookEvents: z.array(z.string()),
-    autoTransfer: z.boolean(),
-    transferSchedule: z.enum(["daily", "weekly", "monthly", "manual"]),
-    feeStructure: z.object({
-      platformFee: z.number(),
-      processingFee: z.number(),
-      fixedFee: z.number(),
-    }),
-  }).optional(),
-  verification: z.object({
-    status: z.enum(["unverified", "pending", "verified", "rejected"]),
-    requiresAction: z.boolean(),
-    verificationUrl: z.string().optional(),
-    documentsRequired: z.array(z.string()),
-    documentsProvided: z.array(z.string()),
-    lastVerificationCheck: z.string(),
-  }).optional(),
-  businessDetails: z.object({
-    legalEntityType: z.string(),
-    businessName: z.string(),
-    businessAddress: z.object({
-      line1: z.string(),
-      line2: z.string().optional(),
-      city: z.string(),
-      state: z.string(),
-      postalCode: z.string(),
+  configuration: z
+    .object({
+      currency: z.string(),
       country: z.string(),
-    }),
-    taxId: z.string().optional(),
-    website: z.string().optional(),
-    supportEmail: z.string().email(),
-    supportPhone: z.string().optional(),
-  }).optional(),
+      businessType: z.string(),
+      paymentMethods: z.array(z.string()),
+      webhookEvents: z.array(z.string()),
+      autoTransfer: z.boolean(),
+      transferSchedule: z.enum(["daily", "weekly", "monthly", "manual"]),
+      feeStructure: z.object({
+        platformFee: z.number(),
+        processingFee: z.number(),
+        fixedFee: z.number(),
+      }),
+    })
+    .optional(),
+  verification: z
+    .object({
+      status: z.enum(["unverified", "pending", "verified", "rejected"]),
+      requiresAction: z.boolean(),
+      verificationUrl: z.string().optional(),
+      documentsRequired: z.array(z.string()),
+      documentsProvided: z.array(z.string()),
+      lastVerificationCheck: z.string(),
+    })
+    .optional(),
+  businessDetails: z
+    .object({
+      legalEntityType: z.string(),
+      businessName: z.string(),
+      businessAddress: z.object({
+        line1: z.string(),
+        line2: z.string().optional(),
+        city: z.string(),
+        state: z.string(),
+        postalCode: z.string(),
+        country: z.string(),
+      }),
+      taxId: z.string().optional(),
+      website: z.string().optional(),
+      supportEmail: z.string().email(),
+      supportPhone: z.string().optional(),
+    })
+    .optional(),
   isPrimary: z.boolean().default(false),
 });
 
@@ -4658,96 +4944,116 @@ export const insertPaymentTransactionSchema = createInsertSchema(
   paymentMethodId: z.string().optional(),
   amount: z.number().min(0),
   currency: z.string().default("USD"),
-  status: z.enum([
-    "pending",
-    "processing", 
-    "succeeded",
-    "failed",
-    "canceled",
-    "refunded",
-    "partially_refunded"
-  ]).default("pending"),
-  paymentMethod: z.object({
-    type: z.enum(["card", "bank_transfer", "wallet", "upi", "netbanking"]),
-    details: z.object({
-      last4: z.string().optional(),
-      brand: z.string().optional(),
-      bankName: z.string().optional(),
-      walletProvider: z.string().optional(),
-    }),
-  }).optional(),
+  status: z
+    .enum([
+      "pending",
+      "processing",
+      "succeeded",
+      "failed",
+      "canceled",
+      "refunded",
+      "partially_refunded",
+    ])
+    .default("pending"),
+  paymentMethod: z
+    .object({
+      type: z.enum(["card", "bank_transfer", "wallet", "upi", "netbanking"]),
+      details: z.object({
+        last4: z.string().optional(),
+        brand: z.string().optional(),
+        bankName: z.string().optional(),
+        walletProvider: z.string().optional(),
+      }),
+    })
+    .optional(),
   customerDetails: z.object({
     name: z.string(),
     email: z.string().email(),
     phone: z.string().optional(),
-    address: z.object({
-      line1: z.string(),
-      line2: z.string().optional(),
-      city: z.string(),
-      state: z.string(),
-      postalCode: z.string(),
-      country: z.string(),
-    }).optional(),
+    address: z
+      .object({
+        line1: z.string(),
+        line2: z.string().optional(),
+        city: z.string(),
+        state: z.string(),
+        postalCode: z.string(),
+        country: z.string(),
+      })
+      .optional(),
   }),
-  fees: z.object({
-    platformFee: z.number(),
-    processingFee: z.number(),
-    gatewayFee: z.number(),
-    totalFees: z.number(),
-    netAmount: z.number(),
-  }).optional(),
-  metadata: z.object({
-    engagementId: z.number(),
-    coachId: z.number().optional(),
-    coachingCompanyId: z.number().optional(),
-    sessionIds: z.array(z.number()).optional(),
-    description: z.string().optional(),
-    internalNotes: z.string().optional(),
-  }).optional(),
+  fees: z
+    .object({
+      platformFee: z.number(),
+      processingFee: z.number(),
+      gatewayFee: z.number(),
+      totalFees: z.number(),
+      netAmount: z.number(),
+    })
+    .optional(),
+  metadata: z
+    .object({
+      engagementId: z.number(),
+      coachId: z.number().optional(),
+      coachingCompanyId: z.number().optional(),
+      sessionIds: z.array(z.number()).optional(),
+      description: z.string().optional(),
+      internalNotes: z.string().optional(),
+    })
+    .optional(),
 });
 
 export const insertPaymentConfigurationSchema = createInsertSchema(
   paymentConfigurations,
 ).extend({
-  paymentTerms: z.object({
-    dueNetDays: z.number(),
-    lateFeesEnabled: z.boolean(),
-    lateFeePercentage: z.number().optional(),
-    lateFeeGracePeriod: z.number().optional(),
-    discountForEarlyPayment: z.object({
-      enabled: z.boolean(),
-      percentage: z.number(),
-      days: z.number(),
-    }).optional(),
-  }).optional(),
-  acceptedPaymentMethods: z.object({
-    cards: z.boolean(),
-    bankTransfer: z.boolean(),
-    wallet: z.boolean(),
-    upi: z.boolean(),
-    netbanking: z.boolean(),
-    payLater: z.boolean(),
-  }).optional(),
-  invoiceSettings: z.object({
-    autoSendInvoices: z.boolean(),
-    sendReminders: z.boolean(),
-    reminderSchedule: z.array(z.number()),
-    ccEmails: z.array(z.string().email()),
-    customMessage: z.string().optional(),
-    branding: z.object({
-      logoUrl: z.string().optional(),
-      primaryColor: z.string().optional(),
-      companyName: z.string(),
-    }),
-  }).optional(),
-  automation: z.object({
-    autoCreateInvoices: z.boolean(),
-    autoSendPaymentLinks: z.boolean(),
-    autoMarkPaidWhenReceived: z.boolean(),
-    autoApplyLateFees: z.boolean(),
-    notifyOnPaymentReceived: z.boolean(),
-    notifyOnPaymentFailed: z.boolean(),
-  }).optional(),
+  paymentTerms: z
+    .object({
+      dueNetDays: z.number(),
+      lateFeesEnabled: z.boolean(),
+      lateFeePercentage: z.number().optional(),
+      lateFeeGracePeriod: z.number().optional(),
+      discountForEarlyPayment: z
+        .object({
+          enabled: z.boolean(),
+          percentage: z.number(),
+          days: z.number(),
+        })
+        .optional(),
+    })
+    .optional(),
+  acceptedPaymentMethods: z
+    .object({
+      cards: z.boolean(),
+      bankTransfer: z.boolean(),
+      wallet: z.boolean(),
+      upi: z.boolean(),
+      netbanking: z.boolean(),
+      payLater: z.boolean(),
+    })
+    .optional(),
+  invoiceSettings: z
+    .object({
+      autoSendInvoices: z.boolean(),
+      sendReminders: z.boolean(),
+      reminderSchedule: z.array(z.number()),
+      ccEmails: z.array(z.string().email()),
+      customMessage: z.string().optional(),
+      branding: z.object({
+        logoUrl: z.string().optional(),
+        primaryColor: z.string().optional(),
+        companyName: z.string(),
+      }),
+    })
+    .optional(),
+  automation: z
+    .object({
+      autoCreateInvoices: z.boolean(),
+      autoSendPaymentLinks: z.boolean(),
+      autoMarkPaidWhenReceived: z.boolean(),
+      autoApplyLateFees: z.boolean(),
+      notifyOnPaymentReceived: z.boolean(),
+      notifyOnPaymentFailed: z.boolean(),
+    })
+    .optional(),
 });
 
 export const insertPaymentWebhookEventSchema = createInsertSchema(
@@ -4758,11 +5064,13 @@ export const insertPaymentWebhookEventSchema = createInsertSchema(
   eventType: z.string(),
   eventData: z.any().optional(),
   processed: z.boolean().default(false),
-  processingErrors: z.object({
-    attempts: z.number(),
-    lastError: z.string().optional(),
-    nextRetryAt: z.string().optional(),
-  }).optional(),
+  processingErrors: z
+    .object({
+      attempts: z.number(),
+      lastError: z.string().optional(),
+      nextRetryAt: z.string().optional(),
+    })
+    .optional(),
 });
 
 export const insertCohortCoachSchema = z.object({
@@ -4788,34 +5096,55 @@ export type InsertEngagementInvoice = z.infer<
 >;
 
 // Payment Insert Types
-export type InsertPaymentGatewayAccount = z.infer<typeof insertPaymentGatewayAccountSchema>;
-export type InsertPaymentTransaction = z.infer<typeof insertPaymentTransactionSchema>;
-export type InsertPaymentConfiguration = z.infer<typeof insertPaymentConfigurationSchema>;
-export type InsertPaymentWebhookEvent = z.infer<typeof insertPaymentWebhookEventSchema>;
+export type InsertPaymentGatewayAccount = z.infer<
+  typeof insertPaymentGatewayAccountSchema
+>;
+export type InsertPaymentTransaction = z.infer<
+  typeof insertPaymentTransactionSchema
+>;
+export type InsertPaymentConfiguration = z.infer<
+  typeof insertPaymentConfigurationSchema
+>;
+export type InsertPaymentWebhookEvent = z.infer<
+  typeof insertPaymentWebhookEventSchema
+>;
 
 // Payment Base Schemas (for updates and validation)
-export const paymentGatewayAccountSchema = createInsertSchema(paymentGatewayAccounts);
+export const paymentGatewayAccountSchema = createInsertSchema(
+  paymentGatewayAccounts,
+);
 export const paymentTransactionSchema = createInsertSchema(paymentTransactions);
-export const paymentConfigurationSchema = createInsertSchema(paymentConfigurations);
-export const paymentWebhookEventSchema = createInsertSchema(paymentWebhookEvents);
+export const paymentConfigurationSchema = createInsertSchema(
+  paymentConfigurations,
+);
+export const paymentWebhookEventSchema =
+  createInsertSchema(paymentWebhookEvents);
 
 // Engagement Invitation Schema
-export const insertEngagementInvitationSchema = createInsertSchema(engagementInvitations).extend({
-  engagementId: z.number(),
-  email: z.string().email("Valid email is required"),
-  name: z.string().min(1, "Name is required"),
-  role: z.enum(["participant", "observer", "stakeholder"]).default("participant"),
-  message: z.string().optional(),
-}).omit({ 
-  id: true, 
-  status: true, 
-  invitationToken: true, 
-  acceptedAt: true, 
-  createdAt: true, 
-  updatedAt: true 
-});
+export const insertEngagementInvitationSchema = createInsertSchema(
+  engagementInvitations,
+)
+  .extend({
+    engagementId: z.number(),
+    email: z.string().email("Valid email is required"),
+    name: z.string().min(1, "Name is required"),
+    role: z
+      .enum(["participant", "observer", "stakeholder"])
+      .default("participant"),
+    message: z.string().optional(),
+  })
+  .omit({
+    id: true,
+    status: true,
+    invitationToken: true,
+    acceptedAt: true,
+    createdAt: true,
+    updatedAt: true,
+  });
 
-export type InsertEngagementInvitation = z.infer<typeof insertEngagementInvitationSchema>;
+export type InsertEngagementInvitation = z.infer<
+  typeof insertEngagementInvitationSchema
+>;
 
 export const insertHrmsProfileSchema = createInsertSchema(hrmsProfiles);
 export const insertTmsProfileSchema = createInsertSchema(tmsProfiles);
@@ -5125,21 +5454,31 @@ export const updateAssessmentReportSchema =
 // AI Session Summaries
 export const aiSessionSummaries = pgTable("ai_session_summaries", {
   id: serial("id").primaryKey(),
-  sessionId: integer("session_id").notNull().references(() => coachingSessions.id),
-  authorId: integer("author_id").notNull().references(() => users.id),
+  sessionId: integer("session_id")
+    .notNull()
+    .references(() => coachingSessions.id),
+  authorId: integer("author_id")
+    .notNull()
+    .references(() => users.id),
   summaryContent: text("summary_content").notNull(),
   keyHighlights: text("key_highlights").array().default([]),
-  actionItems: jsonb("action_items").$type<{
-    id: string;
-    description: string;
-    assignee: string;
-    dueDate?: string;
-    priority: "low" | "medium" | "high";
-    status: "pending" | "in_progress" | "completed";
-  }[]>().default([]),
+  actionItems: jsonb("action_items")
+    .$type<
+      {
+        id: string;
+        description: string;
+        assignee: string;
+        dueDate?: string;
+        priority: "low" | "medium" | "high";
+        status: "pending" | "in_progress" | "completed";
+      }[]
+    >()
+    .default([]),
   sentiment: text("sentiment").$type<"positive" | "neutral" | "negative">(),
   confidence: integer("confidence").default(0), // 0-100
-  processingStatus: text("processing_status").$type<"pending" | "processing" | "completed" | "failed">().default("pending"),
+  processingStatus: text("processing_status")
+    .$type<"pending" | "processing" | "completed" | "failed">()
+    .default("pending"),
   errorMessage: text("error_message"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
@@ -5148,12 +5487,22 @@ export const aiSessionSummaries = pgTable("ai_session_summaries", {
 // AI Reflective Questions
 export const aiReflectiveQuestions = pgTable("ai_reflective_questions", {
   id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id),
   questionText: text("question_text").notNull(),
-  questionType: text("question_type").$type<"assessment_gap" | "goal_reflection" | "skill_development" | "general">().default("general"),
+  questionType: text("question_type")
+    .$type<
+      "assessment_gap" | "goal_reflection" | "skill_development" | "general"
+    >()
+    .default("general"),
   relatedSkillId: integer("related_skill_id").references(() => skills.id),
-  relatedGoalId: integer("related_goal_id").references(() => developmentGoals.id),
-  assessmentAssignmentId: integer("assessment_assignment_id").references(() => assessmentAssignments.id),
+  relatedGoalId: integer("related_goal_id").references(
+    () => developmentGoals.id,
+  ),
+  assessmentAssignmentId: integer("assessment_assignment_id").references(
+    () => assessmentAssignments.id,
+  ),
   context: jsonb("context").$type<{
     assessmentGaps?: string[];
     competencyLevel?: string;
@@ -5162,7 +5511,9 @@ export const aiReflectiveQuestions = pgTable("ai_reflective_questions", {
   }>(),
   isApproved: boolean("is_approved").default(false),
   approvedBy: integer("approved_by").references(() => users.id),
-  status: text("status").$type<"draft" | "pending_approval" | "approved" | "sent" | "answered">().default("draft"),
+  status: text("status")
+    .$type<"draft" | "pending_approval" | "approved" | "sent" | "answered">()
+    .default("draft"),
   sentAt: timestamp("sent_at"),
   answeredAt: timestamp("answered_at"),
   userResponse: text("user_response"),
@@ -5173,16 +5524,36 @@ export const aiReflectiveQuestions = pgTable("ai_reflective_questions", {
 // AI Nudges and Reminders
 export const aiNudges = pgTable("ai_nudges", {
   id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id),
-  nudgeType: text("nudge_type").$type<"goal_reminder" | "action_item" | "motivation" | "session_prep" | "reflection">().notNull(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id),
+  nudgeType: text("nudge_type")
+    .$type<
+      | "goal_reminder"
+      | "action_item"
+      | "motivation"
+      | "session_prep"
+      | "reflection"
+    >()
+    .notNull(),
   title: text("title").notNull(),
   content: text("content").notNull(),
-  relatedGoalId: integer("related_goal_id").references(() => developmentGoals.id),
-  relatedSessionId: integer("related_session_id").references(() => coachingSessions.id),
-  priority: text("priority").$type<"low" | "medium" | "high">().default("medium"),
+  relatedGoalId: integer("related_goal_id").references(
+    () => developmentGoals.id,
+  ),
+  relatedSessionId: integer("related_session_id").references(
+    () => coachingSessions.id,
+  ),
+  priority: text("priority")
+    .$type<"low" | "medium" | "high">()
+    .default("medium"),
   scheduledFor: timestamp("scheduled_for"),
-  deliveryMethod: text("delivery_method").$type<"dashboard" | "email" | "both">().default("dashboard"),
-  status: text("status").$type<"scheduled" | "sent" | "seen" | "dismissed" | "failed">().default("scheduled"),
+  deliveryMethod: text("delivery_method")
+    .$type<"dashboard" | "email" | "both">()
+    .default("dashboard"),
+  status: text("status")
+    .$type<"scheduled" | "sent" | "seen" | "dismissed" | "failed">()
+    .default("scheduled"),
   metadata: jsonb("metadata").$type<{
     emailSent?: boolean;
     emailSentAt?: string;
@@ -5198,37 +5569,43 @@ export const aiNudges = pgTable("ai_nudges", {
 // AI Weekly Snapshots
 export const aiWeeklySnapshots = pgTable("ai_weekly_snapshots", {
   id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id),
   weekStartDate: timestamp("week_start_date").notNull(),
   weekEndDate: timestamp("week_end_date").notNull(),
-  snapshotData: jsonb("snapshot_data").$type<{
-    sessions: {
-      count: number;
-      totalDuration: number;
-      topics: string[];
-      completionRate: number;
-    };
-    goals: {
-      totalGoals: number;
-      activeGoals: number;
-      completedGoals: number;
-      averageProgress: number;
-    };
-    actionItems: {
-      total: number;
-      completed: number;
-      overdue: number;
-      completionRate: number;
-    };
-    engagement: {
-      score: number;
-      loginDays: number;
-      activeDays: number;
-    };
-    aiTip: string;
-    recommendations: string[];
-  }>().notNull(),
-  generationStatus: text("generation_status").$type<"pending" | "generating" | "completed" | "failed">().default("pending"),
+  snapshotData: jsonb("snapshot_data")
+    .$type<{
+      sessions: {
+        count: number;
+        totalDuration: number;
+        topics: string[];
+        completionRate: number;
+      };
+      goals: {
+        totalGoals: number;
+        activeGoals: number;
+        completedGoals: number;
+        averageProgress: number;
+      };
+      actionItems: {
+        total: number;
+        completed: number;
+        overdue: number;
+        completionRate: number;
+      };
+      engagement: {
+        score: number;
+        loginDays: number;
+        activeDays: number;
+      };
+      aiTip: string;
+      recommendations: string[];
+    }>()
+    .notNull(),
+  generationStatus: text("generation_status")
+    .$type<"pending" | "generating" | "completed" | "failed">()
+    .default("pending"),
   isShared: boolean("is_shared").default(false),
   sharedWith: integer("shared_with").array().default([]), // User IDs who can view this snapshot
   errorMessage: text("error_message"),
@@ -5239,100 +5616,117 @@ export const aiWeeklySnapshots = pgTable("ai_weekly_snapshots", {
 // AI Assistant Settings per user
 export const aiAssistantSettings = pgTable("ai_assistant_settings", {
   id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id).unique(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id)
+    .unique(),
   isEnabled: boolean("is_enabled").default(true),
-  nudgePreferences: jsonb("nudge_preferences").$type<{
-    goalReminders: boolean;
-    actionItemReminders: boolean;
-    motivationalMessages: boolean;
-    sessionPrep: boolean;
-    reflectionPrompts: boolean;
-    frequency: "daily" | "weekly" | "bi-weekly";
-    preferredTime: string; // HH:MM format
-    timezone: string;
-  }>().default({
-    goalReminders: true,
-    actionItemReminders: true,
-    motivationalMessages: true,
-    sessionPrep: true,
-    reflectionPrompts: true,
-    frequency: "weekly",
-    preferredTime: "09:00",
-    timezone: "UTC"
-  }),
-  summaryPreferences: jsonb("summary_preferences").$type<{
-    autoGenerate: boolean;
-    includeActionItems: boolean;
-    includeSentiment: boolean;
-    emailSummary: boolean;
-    summaryStyle: "brief" | "detailed" | "bullet_points";
-  }>().default({
-    autoGenerate: true,
-    includeActionItems: true,
-    includeSentiment: true,
-    emailSummary: false,
-    summaryStyle: "detailed"
-  }),
-  questionPreferences: jsonb("question_preferences").$type<{
-    autoGenerate: boolean;
-    requireApproval: boolean;
-    frequency: "after_session" | "weekly" | "bi-weekly";
-    questionTypes: string[];
-  }>().default({
-    autoGenerate: true,
-    requireApproval: true,
-    frequency: "weekly",
-    questionTypes: ["assessment_gap", "goal_reflection", "skill_development"]
-  }),
-  snapshotPreferences: jsonb("snapshot_preferences").$type<{
-    weeklySnapshots: boolean;
-    emailSnapshots: boolean;
-    shareWithCoach: boolean;
-    includeRecommendations: boolean;
-  }>().default({
-    weeklySnapshots: true,
-    emailSnapshots: false,
-    shareWithCoach: false,
-    includeRecommendations: true
-  }),
+  nudgePreferences: jsonb("nudge_preferences")
+    .$type<{
+      goalReminders: boolean;
+      actionItemReminders: boolean;
+      motivationalMessages: boolean;
+      sessionPrep: boolean;
+      reflectionPrompts: boolean;
+      frequency: "daily" | "weekly" | "bi-weekly";
+      preferredTime: string; // HH:MM format
+      timezone: string;
+    }>()
+    .default({
+      goalReminders: true,
+      actionItemReminders: true,
+      motivationalMessages: true,
+      sessionPrep: true,
+      reflectionPrompts: true,
+      frequency: "weekly",
+      preferredTime: "09:00",
+      timezone: "UTC",
+    }),
+  summaryPreferences: jsonb("summary_preferences")
+    .$type<{
+      autoGenerate: boolean;
+      includeActionItems: boolean;
+      includeSentiment: boolean;
+      emailSummary: boolean;
+      summaryStyle: "brief" | "detailed" | "bullet_points";
+    }>()
+    .default({
+      autoGenerate: true,
+      includeActionItems: true,
+      includeSentiment: true,
+      emailSummary: false,
+      summaryStyle: "detailed",
+    }),
+  questionPreferences: jsonb("question_preferences")
+    .$type<{
+      autoGenerate: boolean;
+      requireApproval: boolean;
+      frequency: "after_session" | "weekly" | "bi-weekly";
+      questionTypes: string[];
+    }>()
+    .default({
+      autoGenerate: true,
+      requireApproval: true,
+      frequency: "weekly",
+      questionTypes: ["assessment_gap", "goal_reflection", "skill_development"],
+    }),
+  snapshotPreferences: jsonb("snapshot_preferences")
+    .$type<{
+      weeklySnapshots: boolean;
+      emailSnapshots: boolean;
+      shareWithCoach: boolean;
+      includeRecommendations: boolean;
+    }>()
+    .default({
+      weeklySnapshots: true,
+      emailSnapshots: false,
+      shareWithCoach: false,
+      includeRecommendations: true,
+    }),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
 });
 
 // Relations for AI Assistant tables
-export const aiSessionSummariesRelations = relations(aiSessionSummaries, ({ one }) => ({
-  session: one(coachingSessions, {
-    fields: [aiSessionSummaries.sessionId],
-    references: [coachingSessions.id],
+export const aiSessionSummariesRelations = relations(
+  aiSessionSummaries,
+  ({ one }) => ({
+    session: one(coachingSessions, {
+      fields: [aiSessionSummaries.sessionId],
+      references: [coachingSessions.id],
+    }),
+    author: one(users, {
+      fields: [aiSessionSummaries.authorId],
+      references: [users.id],
+    }),
   }),
-  author: one(users, {
-    fields: [aiSessionSummaries.authorId],
-    references: [users.id],
-  }),
-}));
+);
 
-export const aiReflectiveQuestionsRelations = relations(aiReflectiveQuestions, ({ one }) => ({
-  user: one(users, {
-    fields: [aiReflectiveQuestions.userId],
-    references: [users.id],
+export const aiReflectiveQuestionsRelations = relations(
+  aiReflectiveQuestions,
+  ({ one }) => ({
+    user: one(users, {
+      fields: [aiReflectiveQuestions.userId],
+      references: [users.id],
+    }),
+    relatedSkill: one(skills, {
+      fields: [aiReflectiveQuestions.relatedSkillId],
+      references: [skills.id],
+    }),
+    relatedGoal: one(developmentGoals, {
+      fields: [aiReflectiveQuestions.relatedGoalId],
+      references: [developmentGoals.id],
+    }),
+    assessmentAssignment: one(assessmentAssignments, {
+      fields: [aiReflectiveQuestions.assessmentAssignmentId],
+      references: [assessmentAssignments.id],
+    }),
+    approvedByUser: one(users, {
+      fields: [aiReflectiveQuestions.approvedBy],
+      references: [users.id],
+    }),
   }),
-  relatedSkill: one(skills, {
-    fields: [aiReflectiveQuestions.relatedSkillId],
-    references: [skills.id],
-  }),
-  relatedGoal: one(developmentGoals, {
-    fields: [aiReflectiveQuestions.relatedGoalId],
-    references: [developmentGoals.id],
-  }),
-  assessmentAssignment: one(assessmentAssignments, {
-    fields: [aiReflectiveQuestions.assessmentAssignmentId],
-    references: [assessmentAssignments.id],
-  }),
-  approvedByUser: one(users, {
-    fields: [aiReflectiveQuestions.approvedBy],
-    references: [users.id],
-  }),
-}));
+);
 
 export const aiNudgesRelations = relations(aiNudges, ({ one }) => ({
   user: one(users, {
@@ -5349,58 +5743,88 @@ export const aiNudgesRelations = relations(aiNudges, ({ one }) => ({
   }),
 }));
 
-export const aiWeeklySnapshotsRelations = relations(aiWeeklySnapshots, ({ one }) => ({
-  user: one(users, {
-    fields: [aiWeeklySnapshots.userId],
-    references: [users.id],
+export const aiWeeklySnapshotsRelations = relations(
+  aiWeeklySnapshots,
+  ({ one }) => ({
+    user: one(users, {
+      fields: [aiWeeklySnapshots.userId],
+      references: [users.id],
+    }),
   }),
-}));
+);
 
-export const aiAssistantSettingsRelations = relations(aiAssistantSettings, ({ one }) => ({
-  user: one(users, {
-    fields: [aiAssistantSettings.userId],
-    references: [users.id],
+export const aiAssistantSettingsRelations = relations(
+  aiAssistantSettings,
+  ({ one }) => ({
+    user: one(users, {
+      fields: [aiAssistantSettings.userId],
+      references: [users.id],
+    }),
   }),
-}));
+);
 
 // Insert and update schemas for AI Assistant
-export const insertAiSessionSummarySchema = createInsertSchema(aiSessionSummaries);
-export const updateAiSessionSummarySchema = insertAiSessionSummarySchema.partial();
+export const insertAiSessionSummarySchema =
+  createInsertSchema(aiSessionSummaries);
+export const updateAiSessionSummarySchema =
+  insertAiSessionSummarySchema.partial();
 
-export const insertAiReflectiveQuestionSchema = createInsertSchema(aiReflectiveQuestions);
-export const updateAiReflectiveQuestionSchema = insertAiReflectiveQuestionSchema.partial();
+export const insertAiReflectiveQuestionSchema = createInsertSchema(
+  aiReflectiveQuestions,
+);
+export const updateAiReflectiveQuestionSchema =
+  insertAiReflectiveQuestionSchema.partial();
 
 export const insertAiNudgeSchema = createInsertSchema(aiNudges);
 export const updateAiNudgeSchema = insertAiNudgeSchema.partial();
 
-export const insertAiWeeklySnapshotSchema = createInsertSchema(aiWeeklySnapshots);
-export const updateAiWeeklySnapshotSchema = insertAiWeeklySnapshotSchema.partial();
+export const insertAiWeeklySnapshotSchema =
+  createInsertSchema(aiWeeklySnapshots);
+export const updateAiWeeklySnapshotSchema =
+  insertAiWeeklySnapshotSchema.partial();
 
-export const insertAiAssistantSettingsSchema = createInsertSchema(aiAssistantSettings);
-export const updateAiAssistantSettingsSchema = insertAiAssistantSettingsSchema.partial();
+export const insertAiAssistantSettingsSchema =
+  createInsertSchema(aiAssistantSettings);
+export const updateAiAssistantSettingsSchema =
+  insertAiAssistantSettingsSchema.partial();
 
 // Type exports for AI Assistant
 export type AiSessionSummary = typeof aiSessionSummaries.$inferSelect;
-export type InsertAiSessionSummary = z.infer<typeof insertAiSessionSummarySchema>;
+export type InsertAiSessionSummary = z.infer<
+  typeof insertAiSessionSummarySchema
+>;
 
 export type AiReflectiveQuestion = typeof aiReflectiveQuestions.$inferSelect;
-export type InsertAiReflectiveQuestion = z.infer<typeof insertAiReflectiveQuestionSchema>;
+export type InsertAiReflectiveQuestion = z.infer<
+  typeof insertAiReflectiveQuestionSchema
+>;
 
 export type AiNudge = typeof aiNudges.$inferSelect;
 export type InsertAiNudge = z.infer<typeof insertAiNudgeSchema>;
 
 export type AiWeeklySnapshot = typeof aiWeeklySnapshots.$inferSelect;
-export type InsertAiWeeklySnapshot = z.infer<typeof insertAiWeeklySnapshotSchema>;
+export type InsertAiWeeklySnapshot = z.infer<
+  typeof insertAiWeeklySnapshotSchema
+>;
 
 export type AiAssistantSettings = typeof aiAssistantSettings.$inferSelect;
-export type InsertAiAssistantSettings = z.infer<typeof insertAiAssistantSettingsSchema>;
+export type InsertAiAssistantSettings = z.infer<
+  typeof insertAiAssistantSettingsSchema
+>;
 
 // Micro Assessment Insert Types
-export type PsychologicalFrameworkInsert = z.infer<typeof insertPsychologicalFrameworkSchema>;
-export type QuestionnaireTemplateInsert = z.infer<typeof insertQuestionnaireTemplateSchema>;
-export type MicroAssessmentConfigInsert = z.infer<typeof insertMicroAssessmentConfigSchema>;
-export type MicroAssessmentAiOutputInsert = z.infer<typeof insertMicroAssessmentAiOutputSchema>;
-
+export type PsychologicalFrameworkInsert = z.infer<
+  typeof insertPsychologicalFrameworkSchema
+>;
+export type QuestionnaireTemplateInsert = z.infer<
+  typeof insertQuestionnaireTemplateSchema
+>;
+export type MicroAssessmentConfigInsert = z.infer<
+  typeof insertMicroAssessmentConfigSchema
+>;
+export type MicroAssessmentAiOutputInsert = z.infer<
+  typeof insertMicroAssessmentAiOutputSchema
+>;
 
 //auto update updated_at column
 // CREATE TRIGGER set_table_name_updated_at
