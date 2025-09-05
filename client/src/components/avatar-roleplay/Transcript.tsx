@@ -218,6 +218,8 @@ export interface TranscriptProps {
   sessionStatus: SessionStatus;
   onToggleConnection: () => void;
   scenario: Record<string, any>;
+  downloadRecording: () => void;
+  generateBlob: () => Promise<Blob | null>
 }
 
 function Transcript({
@@ -225,6 +227,8 @@ function Transcript({
   sessionStatus,
   onToggleConnection,
   scenario,
+  downloadRecording,
+  generateBlob
 }: TranscriptProps) {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -241,7 +245,7 @@ function Transcript({
   const isConnecting = sessionStatus === "CONNECTING";
   const getConnectionButtonLabel = () =>
     isConnected ? "Disconnect" : isConnecting ? "Connecting..." : "Connect";
-  const { downloadRecording, generateBlob } = useAudioDownload();
+  
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -260,8 +264,9 @@ function Transcript({
     try {
       const formData = new FormData();
       formData.append("file", recordingBlob, `ai_roleplay_${Date.now()}.wav`);
-
-      const response = await fetch("/api/upload-recording", {
+      formData.append("type", 'audio');
+       formData.append("avatarId", avatar?.id);
+       const response = await fetch("/api/avatar/upload-recording", {
         method: "POST",
         body: formData,
       });
@@ -329,7 +334,7 @@ function Transcript({
         });
         return;
       }
-      const transcript = transcriptItems.map((t) => ({
+      const transcript = transcriptItems.slice(1).map((t) => ({
         speaker: t.role,
         timestamp: t.timestamp.substring(0, 8), //upto sec
         createdAt: t.createdAtMs,
@@ -355,30 +360,33 @@ function Transcript({
       });
 
       if (response.ok) {
-        try {
-          const result = await fetch("/api/avatar/analyse-session", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              sessionId,
-              transcriptId,
-              transcript,
-              sessionType: "audio_roleplay",
-            }),
-          });
-          if (result.ok) {
-            console.log("Session analysed successfully");
-            const data = await result.json();
-            if (data.success) {
-              navigate(`/avatar/session-analysis?sid=${sessionId}&tid=${transcriptId}`);
-              return;
-            }
-          }
-        } catch (e) {}
+        // try {
+        //   const result = await fetch("/api/avatar/analyse-session", {
+        //     method: "POST",
+        //     headers: {
+        //       "Content-Type": "application/json",
+        //     },
+        //     body: JSON.stringify({
+        //       sessionId,
+        //       transcriptId,
+        //       transcript,
+        //       sessionType: "audio_roleplay",
+        //     }),
+        //   });
+        //   if (result.ok) {
+        //     const data = await result.json();
+        //     console.log("Session analysed successfully",data);
+        //     if (data.success) {
+        //       navigate(`/avatar/session-analysis?sid=${sessionId}&tid=${transcriptId}&type=audio_roleplay`);
+        //       return;
+        //     }
+        //   }
+        // } catch (e) {
+        //   console.log("Error analysing session", e);
+        // }
         console.log("Transcript saved successfully");
-        navigate(`/avatar/session-results?id=${transcriptId}`);
+        navigate(`/avatar/session-analysis?sid=${sessionId}&tid=${transcriptId}&type=audio_roleplay`);
+        // navigate(`/avatar/session-results?id=${transcriptId}`);
       } else {
         toast({
           title: "Failed to save session",
@@ -436,7 +444,9 @@ function Transcript({
           {/* Toolbar */}
           <div className="flex items-center justify-between px-6 py-3 sticky top-0 z-10 text-base border-b bg-white rounded-t-xl">
             <span className="font-semibold">Transcript</span>
+           
             <div className="flex gap-x-2">
+            
               <button
                 onClick={handleCopyTranscript}
                 className="w-24 text-sm px-3 py-1 rounded-md bg-gray-200 hover:bg-gray-300 flex items-center justify-center gap-x-1"

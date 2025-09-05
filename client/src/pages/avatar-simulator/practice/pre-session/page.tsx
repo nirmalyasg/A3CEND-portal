@@ -290,6 +290,13 @@ export default function PreSessionPage() {
               </p>
 
               <div className="flex flex-col items-center space-y-4">
+                <p className="my-2">
+                  {scenario.avatarRole && (
+                    <>
+                      Role: <span className="font-semibold">{scenario.avatarRole}</span>
+                    </>
+                  )}
+                </p>
                 <div>
                    <Select value={selectedTone || ""} onValueChange={setSelectedTone}>
                     <SelectTrigger className="w-48">

@@ -10,8 +10,9 @@ import { openai } from "server/utils/openai-client";
 import multer from "multer";
 import dotenv from "dotenv";
 import { v4 as uuidv4 } from "uuid";
-import { s3Client } from "server/utils/s3";
+import { s3Client, uploadFileToS3, uploadAudioFileToS3 } from "server/utils/s3";
 import { storage } from "../storage";
+import { requireAuth } from "../middleware/auth";
 
 import { ListObjectsV2Command, PutObjectCommand } from "@aws-sdk/client-s3";
 import {
@@ -31,10 +32,15 @@ import {
   requireCurrentUser,
   requireAdmin,
 } from "../middleware/auth";
+import { fileURLToPath } from "url";
 dotenv.config();
 
+// Recreate __dirname
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 // Set up disk storage with multer
-const storage = multer.diskStorage({
+const mutlterStorage = multer.diskStorage({
   destination: (req, file, cb) => {
     const uploadDir = path.join(__dirname, "../uploads");
     if (!fs.existsSync(uploadDir)) {
@@ -51,7 +57,8 @@ const storage = multer.diskStorage({
   },
 });
 
-const upload = multer({ storage });
+const upload = multer({ storage:mutlterStorage });
+avatarSimulator.use(requireAuth);
 avatarSimulator.get("/get-skills", async (req, res) => {
   try {
     const result = await pool.query(`
@@ -78,7 +85,6 @@ avatarSimulator.get("/get-skills", async (req, res) => {
     });
   }
 });
-
 avatarSimulator.post("/transcribe", upload.single("file"), async (req, res) => {
   try {
     const audioFile = req.file;
@@ -464,7 +470,7 @@ avatarSimulator.post("/capture-avatar-audio", async (req, res) => {
       throw new Error("Invalid audio data format: " + typeof audioData);
     }
 
-    const bucketName = process.env.S3_BUCKET_NAME || "your-recordings-bucket";
+    const bucketName = process.env.S3_BUCKET_NAME?.split("/")[0] || "a3cendkb";
     const filename = `recordings/${sessionId}/${speakerType}_${timestamp}_${uniqueId}.webm`;
 
     await s3Client.send(
@@ -908,7 +914,7 @@ avatarSimulator.get("/get-session-recordings", async (req, res) => {
     });
   }
 
-  const bucketName = process.env.AWS_S3_BUCKET_NAME;
+  const bucketName = process.env.S3_BUCKET_NAME?.split("/")[0] || "a3cendkb";
   if (!bucketName) {
     return res.status(500).json({
       success: false,
@@ -1229,7 +1235,7 @@ avatarSimulator.post("/save-transcript", async (req, res) => {
         error: "Invalid data structure: sessionId and messages array required",
       });
     }
- 
+
     // Generate or use provided transcript ID
     const transcriptId = data.transcriptId || generateUniqueId();
     console.log("📝 Using transcript ID:", transcriptId);
@@ -1414,10 +1420,134 @@ avatarSimulator.post("/update-scenarios", async (req, res) => {
     });
   }
 });
+
+avatarSimulator.post("/session-analysis", async (req, res) => {
+  try {
+    const {
+      transcriptId,
+      sessionId,
+      sessionType = "audio_roleplay",
+    } = req.body;
+
+    if (!transcriptId) {
+      return res.json({
+        success: false,
+        message: "No transcriptId provided, skipping session analysis.",
+      });
+    }
+
+    // 1. Fetch transcript meta
+    const [transcript] = await db
+      .select()
+      .from(transcripts)
+      .where(eq(transcripts.id, transcriptId));
+
+    if (!transcript) {
+      return res.status(404).json({
+        success: false,
+        message: "Transcript not found for given transcriptId",
+      });
+    }
+
+    // 2. Fetch transcript messages
+    const transcriptMessagesResults = await db
+      .select()
+      .from(transcriptMessages)
+      .where(eq(transcriptMessages.transcriptId, transcriptId));
+
+    if (!transcriptMessagesResults?.length) {
+      return res.status(404).json({
+        success: false,
+        message: "Transcript messages not found for given transcriptId",
+      });
+    }
+    const transcriptMessagesResult = transcriptMessagesResults[0];
+    console.log(
+      "Transcript messages:",
+      JSON.stringify(transcriptMessagesResult, null, 2),
+    );
+
+    // 3. Check if analysis already exists
+    const existingAnalysis = await db
+      .select()
+      .from(aiSessionAnalysis)
+      .where(eq(aiSessionAnalysis.transcriptId, transcriptId));
+
+    if (existingAnalysis?.length) {
+      console.log(
+        "Analysis already exists for transcriptId:",
+        JSON.stringify(existingAnalysis, null, 2),
+      );
+      return res.json({
+        success: true,
+        transcript: transcript,
+        transcriptMessage: transcriptMessagesResult,
+        analysis: existingAnalysis[0],
+      });
+    }
+
+    // 4. Generate new analysis
+    const analysisResult = await generateSessionAnalysis(
+      transcriptMessagesResult.messages,
+    );
+    console.log(
+      "New Analysis result:",
+      JSON.stringify(analysisResult, null, 2),
+    );
+
+    // 5. Insert new analysis
+    const [inserted] = await db
+      .insert(aiSessionAnalysis)
+      .values({
+        sessionId,
+        transcriptId,
+        sessionType: transcript.sessionType,
+        overallScore: analysisResult.overallScore,
+        userTalkTime: analysisResult.talkTime.userTime,
+        otherTalkTime: analysisResult.talkTime.otherTime,
+        userTalkPercentage: analysisResult.talkTime.userPercentage,
+        fillerWords: analysisResult.wordChoice.fillerWords,
+        weakWords: analysisResult.wordChoice.weakWords,
+        sentenceOpeners: analysisResult.wordChoice.sentenceOpeners,
+        activeListening: analysisResult.listening.activeListening,
+        engagementLevel: analysisResult.listening.engagementLevel,
+        questionsAsked: analysisResult.listening.questionsAsked,
+        acknowledgments: analysisResult.listening.acknowledgments,
+        interruptions: analysisResult.listening.interruptions,
+        averagePacing: analysisResult.delivery.averagePacing,
+        pacingVariation: analysisResult.delivery.pacingVariation,
+        tone: analysisResult.delivery.tone,
+        pauseCount: analysisResult.delivery.pauseCount,
+        averagePauseLength: analysisResult.delivery.averagePauseLength,
+        strengths: analysisResult.feedback.strengths,
+        growthAreas: analysisResult.feedback.growthAreas,
+        followUpQuestions: analysisResult.feedback.followUpQuestions,
+        summary: analysisResult.feedback.summary,
+        pronunciationIssues: analysisResult.feedback.pronunciation.issues,
+        pronunciationSuggestions:
+          analysisResult.feedback.pronunciation.suggestions,
+      })
+      .returning();
+
+    return res.json({
+      success: true,
+      transcript: transcript,
+      transcriptMessage: transcriptMessagesResult,
+      analysis: inserted,
+    });
+  } catch (error) {
+    console.error("Analysis error:", error);
+    return res.status(500).json({
+      success: false,
+      error,
+      message: "Failed to analyze transcript",
+    });
+  }
+});
 avatarSimulator.get("/session-analysis/:id", async (req, res) => {
   try {
     const roleplaySessionId = req.params?.id;
-    const transcriptId = req.query?.transcript
+    const transcriptId = req.query?.transcript;
     if (!roleplaySessionId) {
       return res.status(400).json({
         success: false,
@@ -1505,26 +1635,85 @@ avatarSimulator.post("/save-roleplay-session", async (req, res) => {
       .json({ success: false, message: "Failed to create session", error });
   }
 });
+// avatarSimulator.post(
+//   "/upload-recording",
+//   upload.single("file"),
+//   async (req, res) => {
+//     try {
+//       const accessKeyId = process.env.AWS_ACCESS_KEY_ID;
+//       const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY;
+//       const region = process.env.AWS_REGION || "us-east-1";
+//       const bucketName = process.env.S3_BUCKET_NAME?.split('/')[0]||'a3cendkb';
+//       if (!accessKeyId || !secretAccessKey || !bucketName) {
+//         console.error("Missing S3 credentials or bucket name");
+//         return res.status(500).json({
+//           success: false,
+//           error: "Missing S3 configuration",
+//         });
+//       }
+
+//       const file = req.file;
+//       const { type='audio', sessionId, avatarId, knowledgeId, timestamp } = req.body;
+//       const safeTimestamp = timestamp || new Date().toISOString();
+
+//       if (!file) {
+//         return res.status(400).json({
+//           success: false,
+//           error: "No file provided",
+//         });
+//       }
+
+//       const fileExtension = file.originalname.split(".").pop();
+//       const uniqueId = generateUniqueId();
+//       const fileName = `${type}/${safeTimestamp.slice(0, 10)}/${uniqueId}-${file.originalname}`;
+
+//       const uploadParams = {
+//         Bucket: bucketName,
+//         Key: fileName,
+//         Body: file.buffer,
+//         ContentType: file.mimetype,
+//         Metadata: {
+//           "session-id": sessionId || "unknown",
+//           "avatar-id": avatarId || "unknown",
+//           "knowledge-id": knowledgeId || "unknown",
+//           timestamp: safeTimestamp,
+//           type,
+//         },
+//       };
+
+//       await s3Client.send(new PutObjectCommand(uploadParams));
+
+//       const fileUrl = `https://${bucketName}.s3.${region}.amazonaws.com/${fileName}`;
+
+//       return res.status(200).json({
+//         success: true,
+//         fileUrl,
+//         fileName,
+//       });
+//     } catch (error: any) {
+//       console.error("Error uploading to S3:", error);
+//       return res.status(500).json({
+//         success: false,
+//         error: error.message || "Unknown error during upload",
+//       });
+//     }
+//   },
+// );
 avatarSimulator.post(
   "/upload-recording",
   upload.single("file"),
   async (req, res) => {
+    let tempFilePath = null;
+
     try {
-      const accessKeyId = process.env.AWS_ACCESS_KEY_ID;
-      const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY;
-      const region = process.env.AWS_REGION || "us-east-1";
-      const bucketName = process.env.S3_BUCKET_NAME;
-
-      if (!accessKeyId || !secretAccessKey || !bucketName) {
-        console.error("Missing S3 credentials or bucket name");
-        return res.status(500).json({
-          success: false,
-          error: "Missing S3 configuration",
-        });
-      }
-
       const file = req.file;
-      const { type, sessionId, avatarId, knowledgeId, timestamp } = req.body;
+      const {
+        type = "audio",
+        sessionId,
+        avatarId,
+        knowledgeId,
+        timestamp,
+      } = req.body;
       const safeTimestamp = timestamp || new Date().toISOString();
 
       if (!file) {
@@ -1534,42 +1723,74 @@ avatarSimulator.post(
         });
       }
 
-      const fileExtension = file.originalname.split(".").pop();
+      tempFilePath = file.path; // Store path for cleanup
+
+      // Read the file from disk instead of using file.buffer
+      const fileBuffer = fs.readFileSync(file.path);
+
+      // Log file info for debugging
+      console.log("File info:", {
+        originalname: file.originalname,
+        mimetype: file.mimetype,
+        size: file.size,
+        bufferSize: fileBuffer.length,
+        path: file.path,
+      });
+
+      if (fileBuffer.length === 0) {
+        return res.status(400).json({
+          success: false,
+          error: "Empty file provided",
+        });
+      }
+
       const uniqueId = generateUniqueId();
       const fileName = `${type}/${safeTimestamp.slice(0, 10)}/${uniqueId}-${file.originalname}`;
 
-      const uploadParams = {
-        Bucket: bucketName,
-        Key: fileName,
-        Body: file.buffer,
-        ContentType: file.mimetype,
-        Metadata: {
-          "session-id": sessionId || "unknown",
-          "avatar-id": avatarId || "unknown",
-          "knowledge-id": knowledgeId || "unknown",
-          timestamp: safeTimestamp,
-          type: type || "transcript",
-        },
-      };
+      // Upload using your utility function with the file buffer
+      // const uploaded = await uploadFileToS3(
+      //   fileBuffer,
+      //   fileName,
+      //   file.mimetype,
+      // );
+      const uploaded = await uploadAudioFileToS3(
+        fileBuffer,
+        fileName,
+        file.mimetype,
+      );
 
-      await s3Client.send(new PutObjectCommand(uploadParams));
-
-      const fileUrl = `https://${bucketName}.s3.${region}.amazonaws.com/${fileName}`;
+      if (!uploaded) {
+        return res.status(500).json({
+          success: false,
+          error: "Failed to upload file",
+        });
+      }
 
       return res.status(200).json({
         success: true,
-        fileUrl,
-        fileName,
+        fileUrl: uploaded.url,
+        fileName: uploaded.fileKey,
       });
-    } catch (error: any) {
+    } catch (error) {
       console.error("Error uploading to S3:", error);
       return res.status(500).json({
         success: false,
         error: error.message || "Unknown error during upload",
       });
+    } finally {
+      // Clean up the temporary file
+      if (tempFilePath && fs.existsSync(tempFilePath)) {
+        try {
+          fs.unlinkSync(tempFilePath);
+          console.log("Temporary file cleaned up:", tempFilePath);
+        } catch (cleanupError) {
+          console.error("Error cleaning up temporary file:", cleanupError);
+        }
+      }
     }
   },
 );
+
 avatarSimulator.post("/responses", async (req, res) => {
   const body = req.body;
 
@@ -1761,6 +1982,8 @@ type TranscriptItem = {
 avatarSimulator.post("/analyse-session", async (req, res) => {
   try {
     const {
+      transcriptId,
+
       transcript,
       sessionId,
       sessionType = "audio_roleplay",
@@ -1842,6 +2065,7 @@ avatarSimulator.post("/analyse-session", async (req, res) => {
         pronunciationIssues: analysisResult.feedback.pronunciation.issues,
         pronunciationSuggestions:
           analysisResult.feedback.pronunciation.suggestions,
+        transcriptId,
       })
       .returning();
 
@@ -1857,7 +2081,152 @@ avatarSimulator.post("/analyse-session", async (req, res) => {
       .json({ success: false, error, message: "Failed to analyze transcript" });
   }
 });
-avatarSimulator.get("/:id", async (req, res) => {
+avatarSimulator.get("/recommended-scenarios", async (req, res) => {
+  try {
+    const assignmentId = parseInt(req.query.assignmentId);
+    console.log(`[Assessment Report] Requested assignment ID: ${assignmentId}`);
+    if (isNaN(assignmentId)) {
+      console.log(
+        `[Assessment Report] Invalid assignment ID: ${req.query.assignmentId}`,
+      );
+      return res.status(400).json({
+        success: false,
+        message: "Invalid assignment ID",
+      });
+    }
+
+    console.log("storage", storage);
+    const assignment = await storage.getAssessmentAssignment(assignmentId);
+    if (!assignment) {
+      console.log(`[Assessment Report] Assignment not found: ${assignmentId}`);
+      return res.status(404).json({
+        success: false,
+        message: "Assessment assignment not found",
+      });
+    }
+
+    // const isAssignedUser = assignment.assignedToUserId === req.user?.id;
+    // const isAssignedBy = assignment.assignedByUserId === req.user?.id;
+    // if (!isAssignedUser && !isAssignedBy && !req.user?.isAdmin) {
+    //   console.log(
+    //     `[Assessment Report] Permission denied for user ${req.user?.id} to access assignment ${assignmentId}`,
+    //   );
+    //   return res.status(403).json({
+    //     success: false,
+    //     message: "You don't have permission to access this report",
+    //   });
+    // }
+
+    // console.log(
+    //   `[Assessment Report] Permission granted for user ${req.user?.id} to access assignment ${assignmentId}`,
+    // );
+
+    try {
+      const report = await storage.getAssessmentReport(assignmentId);
+      if (!report) {
+        console.log(
+          `[Assessment Report] No report data generated for assignment: ${assignmentId}`,
+        );
+        return res.status(404).json({
+          success: false,
+          message: "No report found",
+        });
+      }
+
+      const reportData = report?.reportData;
+
+      console.log("report data", JSON.stringify(reportData, null, 2));
+      // Fetch scenarios with enough info for AI to make decisions
+      const scenariosResult = await db.select().from(scenarios);
+
+      console.log("scenarios result", JSON.stringify(scenariosResult, null, 2));
+      if (!scenariosResult?.length) {
+        console.log("no scenarios found", scenariosResult);
+        return res.json({
+          success: true,
+          data: [],
+        });
+      }
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o",
+        temperature: 0,
+        response_format: {
+          type: "json_schema",
+          json_schema: {
+            name: "ScenarioSelection",
+            schema: {
+              title: "ScenarioSelection",
+              type: "object",
+              properties: {
+                selected_scenarios: {
+                  type: "array",
+                  items: { type: "integer" },
+                  minItems: 5,
+                  maxItems: 6,
+                  uniqueItems: true,
+                },
+              },
+              required: ["selected_scenarios"],
+            },
+          },
+        },
+        messages: [
+          {
+            role: "system",
+            content:
+              "You are a coach AI. Select 5–6 scenarios most relevant to the learner. Only return scenario IDs from the list provided.",
+          },
+          {
+            role: "user",
+            content: JSON.stringify({
+              reportData,
+              scenarios: scenariosResult.map((s) => ({
+                id: s.id,
+                name: s.name,
+                description: s.description,
+                difficulty: s.difficulty,
+                context:s.context,
+                avatarRole: s.avatarRole,
+                avatarName: s.avatarName
+              })),
+            }),
+          },
+        ],
+      });
+
+      console.log(
+        "completion.choices[0].message?.content",
+        completion.choices[0].message?.content,
+      );
+      const picked = JSON.parse(
+        completion.choices[0].message?.content?.trim() || "{}",
+      );
+      const pickedScenarios = scenariosResult.filter((s) =>
+        picked.selected_scenarios.includes(s.id),
+      );
+      console.log("pickedScenarios", JSON.stringify(pickedScenarios, null, 2));
+
+      return res.status(200).json({
+        success: true,
+        data: pickedScenarios,
+      });
+    } catch (e) {
+      console.log("error fetching recommended scenarios", e);
+      res.status(500).json({
+        success: false,
+        message: "Failed to get recommended scenarios",
+        error: e.message,
+      });
+    }
+  } catch (e) {
+    console.error("Unexpected error in /recommended-scenarios", e);
+    res
+      .status(500)
+      .json({ success: false, error: e, message: "Internal server error" });
+  }
+});
+avatarSimulator.get("/get-avatar/:id", async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -1884,6 +2253,7 @@ avatarSimulator.get("/:id", async (req, res) => {
     res.status(500).json({ success: false, error: error.message });
   }
 });
+
 
 const SessionAnalysisSchema = {
   type: "object",

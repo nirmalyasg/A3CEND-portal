@@ -32,12 +32,19 @@ export function TranscriptViewer({ transcript, currentTime = 0, onSeekToTime }: 
   const formatTimestamp = (timestamp: string) => {
     return timestamp 
   }
-
+  const skipPhrases = [
+    "● User speaking",
+      "● Avatar speaking",
+      "Listening to you...",
+      "Avatar speaking...",
+      "Voice chat",
+      "Ending session",
+      "Session ended",]
   return (
-    <Card className="h-96 overflow-hidden">
+    <Card className="max-h-[90vh] overflow-scroll ">
       <CardContent className="p-0">
         <div className="h-full overflow-y-auto">
-          {transcript.map((item) => (
+          {transcript?.filter((item) => !skipPhrases.some((phrase) => item?.text?.includes(phrase))).map((item) => (
               <div
                 key={item?.itemId}
                 className={`p-4 border-b border-border transition-colors ${
@@ -59,7 +66,7 @@ export function TranscriptViewer({ transcript, currentTime = 0, onSeekToTime }: 
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between mb-1">
-                      <span className="text-sm font-medium">{item.speaker === "user" ? "You" : "AI Coach"}</span>
+                      <span className="text-sm font-medium">{item.speaker === "user" ? "You" : "Assistant"}</span>
                       {/* <div className="flex items-center space-x-2">
                         <span className="text-xs text-muted-foreground">{formatTimestamp(item.timestamp)}</span>
                         <Button

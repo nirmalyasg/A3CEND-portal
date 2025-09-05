@@ -1,4 +1,4 @@
-import { S3Client, ListBucketsCommand, HeadObjectCommand, GetObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, ListBucketsCommand, HeadObjectCommand, GetObjectCommand, DeleteObjectCommand,PutObjectCommand } from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage";
 import { ListObjectsV2Command } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
@@ -393,7 +393,50 @@ export async function uploadFileToS3(
     return null;
   }
 }
+export async function uploadAudioFileToS3(
+  fileBuffer: Buffer,
+  fileKey: string,
+  contentType: string
+): Promise<{ fileKey: string; url: string } | null> {
+  try {
+    if (!fileBuffer || fileBuffer.length === 0) {
+      console.error('[S3] Attempted to upload empty file buffer');
+      throw new Error('Cannot upload empty file');
+    }
 
+    console.log(`[S3] Uploading audio file: ${fileKey}, size: ${fileBuffer.length} bytes`);
+
+    if (!BUCKET_NAME) {
+      console.warn('S3_BUCKET_NAME not configured');
+      return null;
+    }
+
+    // Always use simple PutObject for audio files to avoid multipart issues
+    const uploadParams = {
+      Bucket: BUCKET_NAME,
+      Key: fileKey,
+      Body: fileBuffer,
+      ContentType: contentType,
+      Metadata: {
+        uploadType: 'audio',
+        uploadTimestamp: Date.now().toString()
+      }
+    };
+
+    console.log('Uploading audio file using PutObject...');
+    const putCommand = new PutObjectCommand(uploadParams);
+    await s3Client.send(putCommand);
+
+    console.log('Audio file uploaded successfully:', fileKey);
+
+    const url = await generateSignedUrl(fileKey, contentType);
+    return { fileKey, url };
+
+  } catch (error) {
+    console.error('Error uploading audio file to S3:', error);
+    return null;
+  }
+}
 // Original document upload function (compatibility layer)
 export async function uploadFileToS3WithMeta(
   fileBuffer: Buffer,

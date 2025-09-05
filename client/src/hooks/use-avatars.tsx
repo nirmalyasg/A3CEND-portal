@@ -77,7 +77,7 @@ export const useAvatarById = (id?: string) => {
     queryFn: async () => {
       if (!id) throw new Error("Avatar ID is required");
 
-      const res = await fetch(`/api/avatar/${id}`);
+      const res = await fetch(`/api/avatar/get-avatar/${id}`);
       if (!res.ok) throw new Error(`Failed to fetch avatar: ${res.statusText}`);
 
       const data = await res.json();

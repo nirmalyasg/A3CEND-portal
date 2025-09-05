@@ -45,12 +45,12 @@ export function AnalyticsDashboard({ sessionData }: AnalyticsDashboardProps) {
                 </div>
                 <div>
                   <h1 className="text-lg font-semibold">Session complete</h1>
-                  {/* <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     Your score was:{" "}
                     <span className="font-medium">
                       {sessionData.analytics.overallScore}%
                     </span>
-                  </p> */}
+                  </p>
                 </div>
               </div>
             </div>
@@ -97,10 +97,11 @@ export function AnalyticsDashboard({ sessionData }: AnalyticsDashboardProps) {
                 >
                   <MessageSquare className="w-4 h-4" />
                   <span>
-                    Coaching (
+                    Coaching 
+                    {/* (
                     {sessionData.analytics.feedback.growthAreas.length +
                       sessionData.analytics.feedback.strengths.length}
-                    )
+                    ) */}
                   </span>
                 </TabsTrigger>
                 <TabsTrigger

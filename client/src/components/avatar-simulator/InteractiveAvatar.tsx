@@ -428,7 +428,8 @@ export default function InteractiveAvatar({
           localStorage.setItem("last_transcript_id", transcriptId);
 
           // Use router for navigation
-          navigate(`/avatar/session-results?id=${transcriptId}`);
+          // navigate(`/avatar/session-results?id=${transcriptId}`);
+          navigate(`/avatar/session-analysis?tid=${transcriptId}`);
           // Clear state
           setStream(undefined);
         } else {

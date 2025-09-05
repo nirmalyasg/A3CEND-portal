@@ -14,6 +14,7 @@ import BottomToolbar from "@/components/avatar-roleplay/BottomToolbar";
 // Types
 import { SessionStatus } from "../../../types/avatar-roleplay-types";
 import type { RealtimeAgent } from "@openai/agents/realtime";
+import { useReactMediaRecorder } from "react-media-recorder";
 
 // Context providers & hooks
 import { useTranscript } from "../../../contexts/TranscriptContext";
@@ -56,6 +57,26 @@ const AvatarRoleplayPractice = () => {
   const [error, setError] = useState("");
   const avatarId = searchParams.get("avatarId");
   const { data: avatarData, isLoading } = useAvatarById(avatarId);
+  // const { status, startRecording, stopRecording, mediaBlobUrl:audioUrl } =useReactMediaRecorder({ audio: true });
+  // const downloadRecording = async () => {
+  //   if (!mediaBlobUrl) return;
+
+  //   const response = await fetch(mediaBlobUrl);
+  //   const blob = await response.blob();
+
+  //   // Create a temporary link
+  //   const url = URL.createObjectURL(blob);
+  //   const a = document.createElement("a");
+  //   a.style.display = "none";
+  //   a.href = url;
+  //   a.download = "recording.mp3"; // change extension to .wav if needed
+  //   document.body.appendChild(a);
+  //   a.click();
+
+  //   // Cleanup
+  //   URL.revokeObjectURL(url);
+  //   document.body.removeChild(a);
+  // };
   // ---------------------------------------------------------------------
   // Codec selector – lets you toggle between wide-band Opus (48 kHz)
   // and narrow-band PCMU/PCMA (8 kHz) to hear what the agent sounds like on
@@ -175,6 +196,7 @@ const AvatarRoleplayPractice = () => {
     downloadRecording,
     generatePlaybackUrl,
     audioUrl,
+    generateBlob,
   } = useAudioDownload();
 
   console.log({ audioUrl });
@@ -255,6 +277,8 @@ const AvatarRoleplayPractice = () => {
     if (!gender) return "sage";
     return voiceMap[gender.toLowerCase()] || "sage";
   }
+  const persona = searchParams.get("persona") || "";
+  const tone = searchParams.get("tone") || "";
   function formExtraContext(
     learnerName: string,
     scenario: {
@@ -265,14 +289,11 @@ const AvatarRoleplayPractice = () => {
       avatarRole?: string;
     },
   ) {
-    const persona = searchParams.get("persona") || "";
-    const tone = searchParams.get("tone") || "";
-
+    // ${persona ? `Your Persona: ${persona}` : ""}
+    // ${tone ? `Tone: ${tone}` : ""}
+    // ${scenario?.avatarRole ? `Your Role: ${scenario.avatarRole}` : ""}
     return `
     ${learnerName ? `Learner Name: ${learnerName}` : ""}
-    ${persona ? `Your Persona: ${persona}` : ""}
-    ${tone ? `Tone: ${tone}` : ""}
-    ${scenario?.avatarRole ? `Your Role: ${scenario.avatarRole}` : ""}
     ${scenario?.name ? `## Scenario: ${scenario.name}` : ""}
     ${scenario?.instructions ? `## Instructions\n${scenario.instructions}` : ""}
     ${scenario?.description ? `## Description\n${scenario.description}` : ""}
@@ -332,8 +353,15 @@ const AvatarRoleplayPractice = () => {
       const agentInstructions = historyContext
         ? `${notes}\n\n# Previous Conversation\n${historyContext}`
         : notes;
-      const role = selectedAvatar?.role;
-      const agent = createRealtimeAgent(title, agentInstructions, voice, role);
+      const role = scenario.avatarRole;
+      const agent = createRealtimeAgent(
+        title,
+        agentInstructions,
+        voice,
+        role,
+        persona,
+        tone,
+      );
       // Ensure the selectedAgentName is first so that it becomes the root
       const reorderedAgents = [agent];
 
@@ -579,6 +607,7 @@ const AvatarRoleplayPractice = () => {
       </ModernDashboardLayout>
     );
   }
+  console.log(scenario);
   return (
     <ModernDashboardLayout>
       <div>
@@ -590,13 +619,33 @@ const AvatarRoleplayPractice = () => {
         </Link>
       </div>
       <div className="text-base flex flex-col h-[80vh] bg-gray-100 text-gray-800 relative">
+          <div className='pt-4 px-4'>
+            {scenario.name && <p className='font-semibold'>Scenario: <span className='font-normal'>
+              {scenario.name}
+            </span>
+            </p>}
+            {scenario.description && <p className='font-semibold'>Context: <span className='font-normal'>
+              {scenario.description}
+            </span> 
+            </p>}
+          </div>
         <div className="p-5 text-lg font-semibold flex justify-between items-center">
-          <div
-            className="flex items-center cursor-pointer"
-           >
-            <div></div>
+          <div className="flex items-center justify-between w-full gap-2">
             <div>
               AI <span className="text-gray-500">Roleplay</span>
+            </div>
+            <div>
+              <p className="my-2">
+                {" "}
+                {scenario.avatarRole && (
+                  <>
+                    {" "}
+                    <span className="font-semibold">
+                      {scenario.avatarRole}
+                    </span>{" "}
+                  </>
+                )}{" "}
+              </p>
             </div>
           </div>
         </div>
@@ -612,6 +661,8 @@ const AvatarRoleplayPractice = () => {
             sessionStatus={sessionStatus}
             onToggleConnection={onToggleConnection}
             scenario={scenario}
+            downloadRecording={downloadRecording}
+            generateBlob={generateBlob}
           />
         </>
 

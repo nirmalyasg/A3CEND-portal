@@ -125,7 +125,7 @@ interface WordChoiceTabProps {
  
  export function WordChoiceTab({ analytics }: WordChoiceTabProps) {
    const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
-     fillerWords: true,
+     fillerWords: false,
      sentenceOpeners: false,
      weakWords: false,
    })
@@ -154,7 +154,10 @@ interface WordChoiceTabProps {
                  <Button
                    variant="ghost"
                    size="sm"
-                   onClick={() => toggleSection("sentenceOpeners")}
+                   onClick={() =>{
+                      if(!analytics.wordChoice.sentenceOpeners.length)return
+
+                     toggleSection("sentenceOpeners")}}
                    className="p-0 h-auto"
                  >
                    {expandedSections.sentenceOpeners ? (
@@ -200,7 +203,9 @@ interface WordChoiceTabProps {
                  <Button
                    variant="ghost"
                    size="sm"
-                   onClick={() => toggleSection("fillerWords")}
+                   onClick={() => {
+                     if(!analytics.wordChoice.fillerWords.length)return
+                     toggleSection("fillerWords")}}
                    className="p-0 h-auto"
                  >
                    {expandedSections.fillerWords ? (
@@ -249,7 +254,10 @@ interface WordChoiceTabProps {
                  <Button
                    variant="ghost"
                    size="sm"
-                   onClick={() => toggleSection("weakWords")}
+                   onClick={() =>{
+                      if(!analytics.wordChoice.weakWords.length)return
+
+                     toggleSection("weakWords")}}
                    className="p-0 h-auto"
                  >
                    {expandedSections.weakWords ? (

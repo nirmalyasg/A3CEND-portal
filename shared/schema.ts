@@ -1655,7 +1655,9 @@ export const aiSessionAnalysis = pgTable("ai_session_analysis", {
   sessionId: integer("session_id")
     .references(() => roleplaySession.id)
     .notNull(),
-  sessionType: text("session_type").default("audio_roleplay").notNull(), //audio_roleplay or streaming_avatar
+  sessionType: text("session_type").default("audio_roleplay").notNull(), 
+    transcriptId: varchar("transcript_id").references(() => transcripts.id),
+  //audio_roleplay or streaming_avatar
   overallScore: integer("overall_score").notNull(),
 
   // Talk Time

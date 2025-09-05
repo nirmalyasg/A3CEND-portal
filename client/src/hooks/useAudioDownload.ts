@@ -449,10 +449,51 @@ function useAudioDownload() {
       console.error("Error creating playback URL:", err);
     }
   };
-  const generateBlob = () => {
-    if (recordedChunksRef.current.length === 0) return null;
-    return new Blob(recordedChunksRef.current, { type: "audio/webm" });
+  // const generateBlob = () => {
+  //   if (recordedChunksRef.current.length === 0) return null;
+  //   return new Blob(recordedChunksRef.current, { type: "audio/webm" });
+  const generateBlob = async (): Promise<Blob | null> => {
+    if (!mediaRecorderRef.current && recordedChunksRef.current.length === 0) {
+      console.warn("No recorded chunks found.");
+      return null;
+    }
+
+    // Flush final chunk if still recording
+    if (mediaRecorderRef.current?.state === "recording") {
+      await new Promise<void>((resolve) => {
+        const recorder = mediaRecorderRef.current!;
+
+        const onData = (event: BlobEvent) => {
+          if (event.data && event.data.size > 0) {
+            recordedChunksRef.current.push(event.data);
+          }
+          recorder.removeEventListener("dataavailable", onData);
+          resolve();
+        };
+
+        recorder.addEventListener("dataavailable", onData);
+        recorder.requestData();
+      });
+    }
+
+    if (recordedChunksRef.current.length === 0) {
+      console.warn("No recorded chunks found.");
+      return null;
+    }
+
+    // ✅ Create the blob (WebM by default)
+    const webmBlob = new Blob(recordedChunksRef.current, { type: "audio/webm" });
+
+    // If you want WAV, try conversion
+    try {
+      const wavBlob = await convertWebMBlobToWav(webmBlob);
+      return wavBlob;
+    } catch {
+      return webmBlob;
+    }
   };
+
+  // };
   /**
    * Reset recorded chunks (useful when starting a new recording)
    */

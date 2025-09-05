@@ -4,11 +4,12 @@ import { requireAuth } from "../middleware/auth";
 import {
   insertAssessmentReportSchema,
   updateAssessmentReportSchema,
+  scenarios,
 } from "@shared/schema";
-import {
-   sendReportSharedEmailToCoach,
-} from "../utils/email";
+import { sendReportSharedEmailToCoach } from "../utils/email";
 import { getBaseUrl } from "../utils/url-helper";
+import { openai } from "server/utils/openai-client";
+import { db, pool } from "server/db";
 export const assessmentReportRouter = Router();
 
 // Apply authentication middleware to all routes

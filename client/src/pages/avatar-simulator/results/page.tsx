@@ -348,7 +348,7 @@ export const SessionResults = ({
                             to={
                               user?.userType === "coach"
                                 ? `/coach-dashboard?tab=avatar&id=${session.id}`
-                                : `/avatar/session-results/?id=${session.id}`
+                                : `/avatar/session-analysis/?tid=${session.id}`
                             }
                             className="w-full"
                           >
