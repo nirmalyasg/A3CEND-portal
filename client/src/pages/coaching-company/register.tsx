@@ -584,9 +584,9 @@ export default function CoachingCompanyRegister() {
   // Show loading if user is authenticated and redirecting
   if (user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#04aac4]/5 to-white">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#fa6793]/5 to-white">
         <div className="text-center">
-          <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-[#04aac4]" />
+          <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-[#fa6793]" />
           <p className="text-gray-600">Redirecting to your dashboard...</p>
         </div>
       </div>
@@ -594,7 +594,7 @@ export default function CoachingCompanyRegister() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-gradient-to-br from-[#04aac4]/5 to-white">
+    <div className="min-h-screen flex flex-col md:flex-row bg-gradient-to-br from-[#fa6793]/5 to-white">
       {/* Left Section - Value Proposition */}
       <div className="md:w-1/2 p-10 flex flex-col justify-center bg-white">
         <div className="max-w-lg mx-auto">
@@ -606,8 +606,8 @@ export default function CoachingCompanyRegister() {
                 className="h-20 mb-6"
               />
             </div>
-            <h1 className="text-5xl font-bold text-[#028096] leading-tight mb-4">
-              <span className="block mt-2">Coaching Portal</span>
+            <h1 className="text-5xl font-bold text-[#fa6793] leading-tight mb-4">
+              <span className="block mt-2">COMPASS</span>
             </h1>
             <p className="text-xl text-gray-600 my-6">
               Join A3CEND as a coaching professional or company to transform
@@ -617,11 +617,11 @@ export default function CoachingCompanyRegister() {
 
           <div className="space-y-6">
             <div className="flex items-start gap-4">
-              <div className="bg-[#04aac4]/10 p-3 rounded-xl">
-                <Building className="h-6 w-6 text-[#04aac4]" />
+              <div className="bg-[#fa6793]/10 p-3 rounded-xl">
+                <Building className="h-6 w-6 text-[#fa6793]" />
               </div>
               <div>
-                <h3 className="text-lg font-semibold text-[#028096]">
+                <h3 className="text-lg font-semibold text-[#fa6793]">
                   Company Management
                 </h3>
                 <p className="text-gray-600 mt-1">
@@ -632,11 +632,11 @@ export default function CoachingCompanyRegister() {
             </div>
 
             <div className="flex items-start gap-4">
-              <div className="bg-[#fa6793]/10 p-3 rounded-xl">
-                <UserCheck className="h-6 w-6 text-[#fa6793]" />
+              <div className="bg-[#04aac4]/10 p-3 rounded-xl">
+                <UserCheck className="h-6 w-6 text-[#04aac4]" />
               </div>
               <div>
-                <h3 className="text-lg font-semibold text-[#028096]">
+                <h3 className="text-lg font-semibold text-[#fa6793]">
                   Professional Coaching
                 </h3>
                 <p className="text-gray-600 mt-1">
@@ -647,11 +647,11 @@ export default function CoachingCompanyRegister() {
             </div>
 
             <div className="flex items-start gap-4">
-              <div className="bg-[#04aac4]/10 p-3 rounded-xl">
-                <LineChart className="h-6 w-6 text-[#04aac4]" />
+              <div className="bg-[#fa6793]/10 p-3 rounded-xl">
+                <LineChart className="h-6 w-6 text-[#fa6793]" />
               </div>
               <div>
-                <h3 className="text-lg font-semibold text-[#028096]">
+                <h3 className="text-lg font-semibold text-[#fa6793]">
                   Analytics & Insights
                 </h3>
                 <p className="text-gray-600 mt-1">
@@ -662,11 +662,11 @@ export default function CoachingCompanyRegister() {
             </div>
 
             <div className="flex items-start gap-4">
-              <div className="bg-[#fa6793]/10 p-3 rounded-xl">
-                <Sparkles className="h-6 w-6 text-[#fa6793]" />
+              <div className="bg-[#04aac4]/10 p-3 rounded-xl">
+                <Sparkles className="h-6 w-6 text-[#04aac4]" />
               </div>
               <div>
-                <h3 className="text-lg font-semibold text-[#028096]">
+                <h3 className="text-lg font-semibold text-[#fa6793]">
                   AI-Powered Tools
                 </h3>
                 <p className="text-gray-600 mt-1">
@@ -690,13 +690,13 @@ export default function CoachingCompanyRegister() {
             backgroundPosition: "left center",
           }}
         />
-        <div className="absolute inset-0 bg-[#04aac4]/80" />
+        <div className="absolute inset-0 bg-[#fa6793]/80" />
 
         {/* Abstract background pattern overlay */}
         <div className="absolute inset-0 opacity-20">
-          <div className="absolute top-10 right-10 w-40 h-40 rounded-full bg-[#fa6793]/30" />
-          <div className="absolute bottom-20 left-20 w-60 h-60 rounded-full bg-[#fa6793]/20" />
-          <div className="absolute top-1/2 left-1/4 w-20 h-20 rounded-full bg-[#fa6793]/30" />
+          <div className="absolute top-10 right-10 w-40 h-40 rounded-full bg-[#04aac4]/30" />
+          <div className="absolute bottom-20 left-20 w-60 h-60 rounded-full bg-[#04aac4]/20" />
+          <div className="absolute top-1/2 left-1/4 w-20 h-20 rounded-full bg-[#04aac4]/30" />
         </div>
 
         <div className="relative z-10 w-full max-w-md">
