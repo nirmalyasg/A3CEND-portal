@@ -107,7 +107,7 @@ import TestAssessmentReportPage from "@/pages/test-assessment-report";
 import RealTimeAssessmentReportPage from "@/pages/realtime-assessment-report";
 import UserAssessmentTest from "@/pages/user-assessment-test";
 import PdfAnalysisDebug from "@/pages/pdf-analysis-debug";
-import AssessmentAnalysisPage from "@/pages/assessment-analysis";
+import AssessmentAnalysisRepositoryPage from "@/pages/assessment-analysis-repository";
 import TestDevPaths from "@/test-dev-paths";
 import CoachDashboard from "@/pages/coach-dashboard-updated";
 import ClientDetailsPage from "@/pages/client-details";
@@ -694,7 +694,7 @@ function AppRoutes() {
         path="/development/assessment-analysis"
         element={
           <ProtectedRoute>
-            <AssessmentAnalysisPage />
+            <AssessmentAnalysisRepositoryPage />
           </ProtectedRoute>
         }
       />
@@ -1153,7 +1153,7 @@ function AppRoutes() {
         path="/assessment-analysis"
         element={
           <ProtectedRoute>
-            <AssessmentAnalysisPage />
+            <AssessmentAnalysisRepositoryPage />
           </ProtectedRoute>
         }
       />
