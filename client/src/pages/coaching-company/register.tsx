@@ -678,8 +678,9 @@ export default function CoachingCompanyRegister() {
           className="absolute inset-0 bg-cover"
           style={{
             backgroundImage:
-              "url('https://lh3.googleusercontent.com/pw/AP1GczProK9DOoqb6q4G_xDL8DkCoLrVrpUD6PFoszWl29xYDVJE_bXtryD2OjjLaA3HiorrBElxpbI_EWt0Yc71anHVkxFoSs3Pt4JU_VvA5i42gHoHvQ11=w2400')",
-            backgroundPosition: "left center",
+              "url('/attached_assets/DeWatermark.ai_1730784304205_1758179097501.png')",
+            backgroundPosition: "center center",
+            backgroundSize: "cover",
           }}
         />
         <div className="absolute inset-0 bg-[#fa6793]/80" />
