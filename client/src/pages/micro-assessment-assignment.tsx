@@ -959,7 +959,7 @@ export default function MicroAssessmentAssignmentPage() {
                                         <div>
                                           <span className="font-medium">{scenario.name}</span>
                                           <p className="text-sm text-muted-foreground">
-                                            Scenario completed successfully
+                                            Practice session completed successfully
                                           </p>
                                         </div>
                                       </div>

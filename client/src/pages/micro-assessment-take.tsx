@@ -241,7 +241,7 @@ export default function MicroAssessmentTake() {
             </CardHeader>
             <CardContent>
               <p className="text-gray-600 mb-4">
-                The requested SkillPulse could not be found or you don't have permission to access it.
+                The requested SkillPulse Assessment could not be found or you don't have permission to access it.
               </p>
               <Button onClick={() => navigate("/assessments")}>
                 Back to Assessments
