@@ -7458,7 +7458,7 @@ Select 8-12 total components that create a comprehensive learning journey with m
 
       // 1. Get 360-degree assessment reports
       try {
-        const assessmentAssignments = await db.query.assessmentAssignments.findMany({
+        const assignments360 = await db.query.assessmentAssignments.findMany({
           where: eq(assessmentAssignments.assignedToUserId, userId),
           with: {
             assessment: true,
@@ -7467,7 +7467,7 @@ Select 8-12 total components that create a comprehensive learning journey with m
           orderBy: desc(assessmentAssignments.completedAt),
         });
 
-        for (const assignment of assessmentAssignments) {
+        for (const assignment of assignments360) {
           if (assignment.report) {
             allReports.push({
               id: `360-${assignment.id}`,
@@ -7510,14 +7510,14 @@ Select 8-12 total components that create a comprehensive learning journey with m
           }
         }
 
-        console.log(`[API] Found ${assessmentAssignments.length} 360-degree assessment assignments for user ${userId}`);
+        console.log(`[API] Found ${assignments360.length} 360-degree assessment assignments for user ${userId}`);
       } catch (error) {
         console.error(`[API] Error fetching 360-degree assessments:`, error);
       }
 
       // 2. Get micro assessment reports
       try {
-        const microAssessmentAssignments = await db.query.assessmentAssignments.findMany({
+        const assignmentsMicro = await db.query.assessmentAssignments.findMany({
           where: eq(assessmentAssignments.assignedToUserId, userId),
           with: {
             assessment: true,
@@ -7526,7 +7526,7 @@ Select 8-12 total components that create a comprehensive learning journey with m
         });
 
         // Filter for micro assessments and get their AI outputs
-        for (const assignment of microAssessmentAssignments) {
+        for (const assignment of assignmentsMicro) {
           if (assignment.assessment?.type === "micro-assessment" && assignment.status === "completed") {
             try {
               const aiOutput = await db.query.microAssessmentAiOutputs.findFirst({
@@ -7561,7 +7561,7 @@ Select 8-12 total components that create a comprehensive learning journey with m
           }
         }
 
-        console.log(`[API] Found ${microAssessmentAssignments.length} micro assessment assignments for user ${userId}`);
+        console.log(`[API] Found ${assignmentsMicro.length} micro assessment assignments for user ${userId}`);
       } catch (error) {
         console.error(`[API] Error fetching micro assessments:`, error);
       }
