@@ -93,7 +93,7 @@ export default function MicroAssessmentTake() {
   const [isCompleted, setIsCompleted] = useState(false);
   const [completedPages, setCompletedPages] = useState<boolean[]>([]);
 
-  // Fetch micro assessment data
+  // Fetch SkillPulse assessment data
   const { data: assessmentResponse, isLoading, error } = useQuery<{
     success: boolean;
     data: MicroAssessment;
