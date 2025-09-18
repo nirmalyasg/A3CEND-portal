@@ -29,7 +29,7 @@ export function CoachingCompanyProtectedRoute({ children }: CoachingCompanyProte
 
     // After a maximum number of retries, we'll redirect to the auth page
     if (authRetries > 10) {
-      return <Navigate to="/auth" replace state={{ from: location }}/>;
+      return <Navigate to="/coaching-company/register" replace state={{ from: location }}/>;
     }
 
     // Increment retry counter and force re-render after a short delay
@@ -53,7 +53,7 @@ export function CoachingCompanyProtectedRoute({ children }: CoachingCompanyProte
 
   // If no user is authenticated, redirect to auth page
   if (!authUser) {
-    return <Navigate to="/auth" replace state={{ from: location }} />;
+    return <Navigate to="/coaching-company/register"  replace state={{ from: location }} />;
   }
 
   // Check if user is a coaching company

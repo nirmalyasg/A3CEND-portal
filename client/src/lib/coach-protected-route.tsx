@@ -32,7 +32,7 @@ export function CoachProtectedRoute({ children }: CoachProtectedRouteProps) {
 
   // Redirect if not authenticated
   if (!user) {
-    navigate('/auth');
+    navigate('/coaching-company/register');
     return null;
   }
 

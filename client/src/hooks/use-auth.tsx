@@ -59,7 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     refetchOnWindowFocus: true,
     refetchOnMount: true,
   });
-   const loginMutation = useMutation({
+  const loginMutation = useMutation({
     mutationFn: async (credentials: LoginData) => {
       try {
         const response = await fetch("/api/login", {
@@ -87,17 +87,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       // Determine the target route based on user type and company assignment
       let targetRoute = "/";
-      
+
       if (loggedInUser.userType === "coach") {
         // Check if this coach is assigned to a company
         try {
           const response = await fetch("/api/coach/company-assignment", {
-            credentials: "include"
+            credentials: "include",
           });
-          
+
           if (response.ok) {
             const { isAssignedToCompany } = await response.json();
-            targetRoute = isAssignedToCompany ? "/company-coach-dashboard" : "/coach-dashboard";
+            targetRoute = isAssignedToCompany
+              ? "/company-coach-dashboard"
+              : "/coach-dashboard";
           } else {
             // Fallback to regular coach dashboard
             targetRoute = "/coach-dashboard";
@@ -152,8 +154,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       queryClient.setQueryData(["/api/user"], registeredUser);
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
 
-      if(registeredUser.userType === "coaching_company"){
-        return registeredUser
+      if (registeredUser.userType === "coaching_company") {
+        return registeredUser;
       }
       // Determine redirect path based on user type
       const redirectPath =
@@ -162,7 +164,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Store the target route in sessionStorage for the AuthPage to use
       sessionStorage.setItem("loginRedirectPath", redirectPath);
       // try {
-        
+
       //   if (
       //     window.location.pathname === "/auth" &&
       //     redirectTo &&
@@ -194,15 +196,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logoutMutation = useMutation({
     mutationFn: async () => {
       try {
-        console.log("Attempting to logout...");
+        console.log("Attempting to logout...",user,user.userType === "coaching_company" || user.userType === "coach");
         // Navigate to auth page first, then perform the server logout
         // This prevents the dashboard flicker issue
-        if(user.userType==='coaching_company'){
-          navigate("/coaching-company/auth");
-           
-        }else{
-          
-        navigate("/auth");
+        if (user.userType === "coaching_company" || user.userType === "coach") {
+          navigate("/coaching-company/register");
+        } else {
+          navigate("/auth");
         }
 
         const response = await fetch("/api/logout", {
