@@ -301,12 +301,26 @@ console.log("assessmentsResponse",assessmentsResponse)
       <div className="p-6 w-full min-w-0">
         <div className="flex justify-between items-center mb-6">
           <div>
-            <h1 className="text-2xl font-bold">SkillPulse</h1>
-            <p className="text-muted-foreground">
+            <div className="flex items-center gap-3 mb-2">
+              <div className="p-2 bg-gradient-to-br from-teal-500 to-blue-600 rounded-lg">
+                <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+              </div>
+              <h1 className="text-3xl font-bold bg-gradient-to-r from-teal-600 to-blue-600 bg-clip-text text-transparent">SkillPulse</h1>
+            </div>
+            <p className="text-muted-foreground text-lg">
               {isAllowed
-                ? "Create or manage learning assessments"
-                : "View and complete your assigned assessments"}
+                ? "Create and manage quick skill assessments with AI-powered insights"
+                : "Take quick skill assessments and get instant feedback on your growth areas"}
             </p>
+            {!isAllowed && (
+              <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                <p className="text-sm text-blue-700">
+                  <span className="font-medium">💡 How it works:</span> Complete your assigned SkillPulse assessments in 5-10 minutes each and receive personalized growth insights.
+                </p>
+              </div>
+            )}
           </div>
          
         </div>

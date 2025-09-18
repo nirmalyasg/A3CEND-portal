@@ -678,24 +678,50 @@ export default function MicroAssessmentAssignmentPage() {
       activeItem="micro-assessments"
     >
       <div className="p-6">
-        <div className="flex justify-between items-center mb-6">
-          <Button
-            variant="ghost"
-            onClick={() => navigate("/assessments?tab=assessments")}
-          >
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Assessments
-          </Button>
+        <div className="mb-6">
+          <nav className="flex items-center space-x-2 text-sm text-muted-foreground mb-4">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => navigate("/micro-assessments")}
+              className="p-0 h-auto font-normal text-teal-600 hover:text-teal-700"
+            >
+              SkillPulse
+            </Button>
+            <span>/</span>
+            <span className="text-gray-900 font-medium">Assessment Details</span>
+          </nav>
         </div>
 
         <div className="space-y-6">
-          <div>
-            <h1 className="text-3xl font-bold">
-              {assignment.assessment?.title || "360 Assessment"}
-            </h1>
-            <p className="text-muted-foreground mt-2">
-              {assignment.assessment?.description || "No description available"}
+          <div className="space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-gradient-to-br from-teal-500 to-blue-600 rounded-lg">
+                <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <h1 className="text-3xl font-bold">
+                {assignment.assessment?.title || "SkillPulse Assessment"}
+              </h1>
+            </div>
+            <p className="text-muted-foreground text-lg">
+              {assignment.assessment?.description || "Complete this quick skill assessment to receive personalized insights."}
             </p>
+            <div className="flex items-center gap-4 p-4 bg-gradient-to-r from-blue-50 to-teal-50 rounded-lg border">
+              <div className="flex items-center gap-2 text-teal-700">
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span className="font-medium">~{assignment.assessment?.duration || 10} minutes</span>
+              </div>
+              <div className="flex items-center gap-2 text-blue-700">
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                </svg>
+                <span className="font-medium">AI-Powered Insights</span>
+              </div>
+            </div>
           </div>
 
           <div
@@ -749,7 +775,15 @@ export default function MicroAssessmentAssignmentPage() {
           <Card className="w-full mx-auto">
             <CardHeader className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-lg">SkillPulse Flow</CardTitle>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <svg className="w-5 h-5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                  </svg>
+                  Your SkillPulse Journey
+                </CardTitle>
+                <p className="text-sm text-muted-foreground mt-2">
+                  Follow this simple 3-step process to get your personalized skill insights and growth recommendations
+                </p>
                 {/* <div className="flex items-center gap-3">
                   <div className="text-sm text-muted-foreground">Progress</div>
                   <div className="w-40">
@@ -964,7 +998,15 @@ export default function MicroAssessmentAssignmentPage() {
                           <div className="micro-assessment-section w-full border rounded-md p-4 mt-6 bg-background">
                             <div className="section-header flex items-center space-x-2 mb-4">
                               <BarChart3 className="h-5 w-5 text-green-500" />
-                              <h3 className="text-lg font-semibold">SkillPulse Reports</h3>
+                              <div className="flex items-center gap-2 mb-3">
+                                <svg className="w-5 h-5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                                </svg>
+                                <h3 className="text-lg font-semibold">SkillPulse Reports</h3>
+                              </div>
+                              <p className="text-sm text-muted-foreground mb-4">
+                                View detailed insights from your completed assessments
+                              </p>
                             </div>
 
                             <div className="space-y-3">

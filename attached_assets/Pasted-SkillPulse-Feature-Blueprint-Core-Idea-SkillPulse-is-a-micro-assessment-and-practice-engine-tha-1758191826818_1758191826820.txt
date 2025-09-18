@@ -1,0 +1,135 @@
+SkillPulse™ – Feature Blueprint
+Core Idea
+
+SkillPulse™ is a micro-assessment and practice engine that combines:
+
+A skill-based micro-assessment (e.g., resilience, adaptability, storytelling).
+
+AI-powered scenario practice (interactive role-plays, branching dialogues).
+
+A personalized consolidated report with insights, scores, and growth pathways.
+
+It’s meant to be lightweight, engaging, mobile-friendly, and provide instant, actionable insights.
+
+User Journey (UI/UX Flow)
+Step 1: Landing & Setup
+
+UI Elements:
+
+SkillPulse dashboard (list of available skills → “Resilience,” “Strategic Storytelling,” “Conflict Conversations,” etc.).
+
+Each skill tile shows:
+
+Estimated time (5–10 mins)
+
+of scenario questions
+
+Expected outcome (“Get your Resilience Score & Growth Roadmap”)
+
+UX Flow:
+
+User clicks on a skill tile → short intro screen (“You’re about to take a 7-min resilience check. Answer honestly, practice in scenarios, and get your Growth Report.”).
+
+Step 2: Micro-Assessment (Quick Check)
+
+UI Elements:
+
+Multiple-choice, situational judgment, or slider-based questions.
+
+Clean, card-based design → 1 question per screen.
+
+Progress bar at top (“Question 2 of 7”).
+
+UX Flow:
+
+User answers ~5–7 quick items (e.g., “When faced with ambiguity, I usually: [Rarely / Sometimes / Often / Always]”).
+
+On submit → instant transition to practice stage.
+
+Step 3: AI Scenario Practice
+
+UI Elements:
+
+Conversational interface (chat-style or avatar video).
+
+Scenario intro card (“You’re leading a team through a sudden project change. How would you respond?”).
+
+User responds by typing or selecting response options.
+
+AI avatar/assistant replies, nudges, or challenges back.
+
+Sidebar / pop-up gives “Live feedback tags” (e.g., “Good use of empathy,” “Consider reframing your message”).
+
+UX Flow:
+
+User completes 1–2 short scenarios (~3–5 exchanges each).
+
+At the end → summary pop-up (“Scenario Complete! Let’s see your results.”).
+
+Step 4: Consolidated Growth Report
+
+UI Elements:
+
+Branded report card UI (like a Fitbit/Strava dashboard).
+
+Sections:
+
+Skill Score (numerical + badge, e.g., “Resilience: 72/100 – Developing”)
+
+Strengths (based on assessment + scenario tags)
+
+Areas for Growth (e.g., “Flexibility under pressure, clarity in communication”)
+
+Next Steps (links to LEAP micro-learning, coaching, nudges).
+
+Practice Telemetry (trend graph if user retakes over time).
+
+UX Flow:
+
+User can download report as PDF or view online.
+
+“Recommended Journey” CTA → pushes them into relevant LEAP modules or coaching sign-up.
+
+Step 5: Engagement & Follow-Up
+
+UI Elements:
+
+Nudges inside LEAP: “Haven’t practiced your Resilience Pulse in 2 weeks. Ready for a check-in?”
+
+Progress tracking → gamified badges (“Resilience Explorer → Resilience Leader”).
+
+UX Flow:
+
+User gets periodic prompts to retake SkillPulse.
+
+Managers (with permission) see team dashboards → aggregated heatmaps of skills.
+
+Design Notes for Developer
+
+UI Style: Minimal, mobile-first, card-based → similar to Duolingo/Headspace.
+
+Interaction:
+
+Use chat/role-play UI for AI scenarios (like WhatsApp/Slack-style threads).
+
+Allow video-avatar overlay for premium users (HeyGen/DeepBrain integration).
+
+Analytics:
+
+Log assessment scores, scenario responses, AI feedback tags.
+
+Consolidate into a single JSON record → feeds into Growth Report.
+
+Export: Report auto-generates as branded PDF (download/email).
+
+Example Flow (Resilience SkillPulse™)
+
+Select Resilience → “7 min check”
+
+Answer 6 micro-assessment Qs
+
+Scenario 1: “Your team misses a deadline. Respond to them.” (chat with AI avatar)
+
+Scenario 2: “Your boss asks you to take on extra work. Respond under pressure.”
+
+Report: “Resilience: 72/100. Strengths: Empathy, persistence. Growth: Flexibility, delegation. Suggested Next Step: Micro-course ‘Leading Through Change’.”

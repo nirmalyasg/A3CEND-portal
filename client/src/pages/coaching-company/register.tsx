@@ -365,7 +365,10 @@ export default function CoachingCompanyRegister() {
     coachLogin: false,
     coachRegister: false,
   });
-  const [companyError, setCompanyError] = useState<{ login?: string; register?: string } | null>(null);
+  const [companyError, setCompanyError] = useState<{
+    login?: string;
+    register?: string;
+  } | null>(null);
   const { toast } = useToast();
 
   // Use the auth hook for coach functionality
@@ -495,7 +498,7 @@ export default function CoachingCompanyRegister() {
       });
 
       console.log("User response:", userResponse);
-      
+
       const userId = userResponse.id || userResponse.data?.id;
       if (!userId) {
         throw new Error("Failed to create user account");
@@ -584,6 +587,9 @@ export default function CoachingCompanyRegister() {
       </div>
     );
   }
+
+  console.log("loginMutation.error", loginMutation.error);
+  console.log("loginMutation.error message", loginMutation.error?.message);
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-gradient-to-br from-[#fa6793]/5 to-white">
@@ -677,8 +683,7 @@ export default function CoachingCompanyRegister() {
         <div
           className="absolute inset-0 bg-cover"
           style={{
-            backgroundImage:
-              "url('/coach-background-new.png')",
+            backgroundImage: "url('/coach-background-new.png')",
             backgroundPosition: "center center",
             backgroundSize: "cover",
           }}
@@ -1179,7 +1184,8 @@ export default function CoachingCompanyRegister() {
                             <Alert className="bg-red-500/20 border-red-500/50 text-white">
                               <AlertCircle className="h-4 w-4 text-white" />
                               <AlertDescription className="text-sm">
-                                Invalid username or password. Please try again.
+                                {loginMutation.error ||
+                                  "Invalid username or password. Please try again."}
                               </AlertDescription>
                             </Alert>
                           )}
