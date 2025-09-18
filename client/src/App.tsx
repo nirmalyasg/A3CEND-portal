@@ -727,9 +727,9 @@ function AppRoutes() {
       <Route
         path="/coach-dashboard"
         element={
-          <ProtectedRoute>
+          <CoachProtectedRoute>
             <CoachDashboard />
-          </ProtectedRoute>
+          </CoachProtectedRoute>
         }
       />
       <Route
