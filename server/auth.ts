@@ -355,6 +355,17 @@ export function setupAuth(app: Express) {
       if (!user) {
         return res.status(401).json({ message: info?.message || "Authentication failed" });
       }
+      const routePath = req.originalUrl; // e.g. "/api/login"
+
+      // If user hit this endpoint from `/auth` page
+      if ((user?.userType === "coach" || user?.userType === "coaching_company") && routePath.includes("/auth")) {
+        return res.status(403).json({ message: "Coaches cannot login from /auth" });
+      }
+
+      // If user hit this endpoint from `/coaching-company/register` page
+      if (user?.userType === "learner" && routePath.includes("/coaching-company/register")) {
+        return res.status(403).json({ message: "Learners cannot login from /coaching-company/register" });
+      }
       req.login(user, (err) => {
         if (err) return next(err);
         // Extract password and other sensitive data
