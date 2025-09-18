@@ -183,7 +183,7 @@ const createLearnerNavSections = () => {
       id: "assessments",
       label: "Assessments",
       icon: Award,
-      description: "Complete assessments and view reports",
+      description: "Complete assessments and view insights",
       items: [
         {
           to: "/assessments",
