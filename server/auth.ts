@@ -355,8 +355,8 @@ export function setupAuth(app: Express) {
       if (!user) {
         return res.status(401).json({ message: info?.message || "Authentication failed" });
       }
-      const routePath = req.originalUrl; // e.g. "/api/login"
-
+      const routePath = req.get("Referer") || "";
+      console.log('routepath',routePath)
       // If user hit this endpoint from `/auth` page
       if ((user?.userType === "coach" || user?.userType === "coaching_company") && routePath.includes("/auth")) {
         return res.status(403).json({ message: "Coaches cannot login from /auth" });
