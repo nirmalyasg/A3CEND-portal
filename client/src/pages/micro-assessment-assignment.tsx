@@ -254,8 +254,8 @@ export default function MicroAssessmentAssignmentPage() {
   const [completed, setCompleted] = useState<boolean[]>([false, false, false]);
 
   const stepTitles = [
-    { id: 0, title: "Take Assessment", icon: Play },
-    { id: 1, title: "Finish Scenarios", icon: FileText },
+    { id: 0, title: "Take SkillPulse Assessment", icon: Play },
+    { id: 1, title: "SkillPulse Practice", icon: FileText },
     { id: 2, title: "See Report", icon: BarChart2 },
   ];
 
@@ -931,11 +931,19 @@ export default function MicroAssessmentAssignmentPage() {
                   <TabsContent value="step-2" className="p-0">
                     {current === 2 && (
                         <div className="space-y-6 p-4">
-                          {/* Virtual Scenario Results */}
+                          {/* SkillPulse Practice Results */}
                           <div className="w-full border rounded-md p-4">
                             <div className="flex items-center space-x-2 mb-4">
                               <Video className="h-5 w-5 text-blue-500" />
-                              <h3 className="text-lg font-semibold">Virtual Scenario Results</h3>
+                              <div className="flex items-center gap-2 mb-3">
+                                <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                                </svg>
+                                <h3 className="text-lg font-semibold">SkillPulse Practice Results</h3>
+                              </div>
+                              <p className="text-sm text-muted-foreground mb-4">
+                                View results from your completed practice sessions
+                              </p>
                             </div>
 
                             <div className="space-y-3">
@@ -1269,13 +1277,11 @@ function RecommendedScenarios({ scenarios, isLoading, assignmentId }) {
                 <div className="text-center mb-8">
                   <h2 className="text-2xl font-semibold text-gray-900 mb-2">
                     {selectedSkill && currentSkill
-                      ? `${currentSkill.name} Scenarios`
-                      : "Available Scenarios"}
+                      ? `${currentSkill.name} SkillPulse Practice`
+                      : "SkillPulse Practice Sessions"}
                   </h2>
                   <p className="text-gray-500">
-                    {filteredScenarios.length} scenario
-                    {filteredScenarios.length !== 1 ? "s" : ""} ready for
-                    practice
+                    {filteredScenarios.length} practice session{filteredScenarios.length !== 1 ? "s" : ""} available
                   </p>
                 </div>
               )}
@@ -1298,11 +1304,11 @@ function RecommendedScenarios({ scenarios, isLoading, assignmentId }) {
                     </svg>
                   </div>
                   <h3 className="text-2xl font-semibold text-gray-900 mb-4">
-                    No scenarios available
+                    No practice sessions available
                   </h3>
                   <p className="text-gray-500 mb-6">
                     Try selecting a different category or check back later for
-                    new scenarios.
+                    new practice sessions.
                   </p>
                 </div>
               ) : (
