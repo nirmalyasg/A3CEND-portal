@@ -735,19 +735,19 @@ function AppRoutes() {
       <Route
         path="/coach-dashboard/invoices"
         element={
-          <ProtectedRoute>
+          <CoachProtectedRoute>
             <CoachDashboard />
-          </ProtectedRoute>
+          </CoachProtectedRoute>
         }
       />
       <Route
         path="/company-coach-dashboard"
         element={
-          <ProtectedRoute>
+          <>
             <CoachProtectedRoute>
               <CompanyCoachDashboard />
             </CoachProtectedRoute>
-          </ProtectedRoute>
+          </>
         }
       />
       {/* New Engagement Management Hub */}
@@ -813,51 +813,51 @@ function AppRoutes() {
       <Route
         path="/coach/engagement-setup"
         element={
-          <ProtectedRoute>
+          <>
             <CoachProtectedRoute>
               <EngagementSetupFlow />
             </CoachProtectedRoute>
-          </ProtectedRoute>
+          </>
         }
       />
       <Route
         path="/coach/engagements"
         element={
-          <ProtectedRoute>
+          <>
             <CoachProtectedRoute>
               <CoachEngagementsPage />
             </CoachProtectedRoute>
-          </ProtectedRoute>
+          </>
         }
       />
       <Route
         path="/coach/clients"
         element={
-          <ProtectedRoute>
+          <>
             <CoachProtectedRoute>
               <CoachClientsPage />
             </CoachProtectedRoute>
-          </ProtectedRoute>
+          </>
         }
       />
       <Route
         path="/coach/invoices"
         element={
-          <ProtectedRoute>
+          <>
             <CoachProtectedRoute>
               <CoachInvoicesPage />
             </CoachProtectedRoute>
-          </ProtectedRoute>
+          </>
         }
       />
       <Route
         path="/coach/payment-gateway"
         element={
-          <ProtectedRoute>
+          <>
             <CoachProtectedRoute>
               <ProfessionalPaymentGateway userType="coach" />
             </CoachProtectedRoute>
-          </ProtectedRoute>
+          </>
         }
       />
       <Route
