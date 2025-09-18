@@ -37,6 +37,9 @@ import {
   Share,
   Upload,
   Plus,
+  TrendingUp,
+  BarChart3,
+  Brain,
 } from "lucide-react";
 import {
   Tooltip,
@@ -71,7 +74,8 @@ type RecommendationItem = {
 };
 
 type Document = {
-  id: number;
+  id: string | number;
+  type?: "360_assessment" | "micro_assessment" | "external_document";
   title: string;
   documentType: string;
   url: string;
@@ -151,16 +155,57 @@ export default function AssessmentAnalysisRepositoryPage() {
 
   // Query to fetch all documents
   const {
-    data: documentsResponse,
+    data: reportsResponse,
     isLoading: isLoadingDocuments,
     refetch: refetchDocuments,
-  } = useQuery<{ success: boolean; data: Document[] }>({
-    queryKey: ["/api/documents"],
+  } = useQuery<{ success: boolean; data: Document[]; summary: any }>({
+    queryKey: ["/api/all-assessment-reports"],
     staleTime: 0, // Ensure the data is always considered stale to force refetch
   });
 
-  // Extract the actual documents from the response
-  const documents = documentsResponse?.success ? documentsResponse.data : [];
+  // Extract the actual reports from the response
+  const documents = reportsResponse?.success ? reportsResponse.data : [];
+  const reportsSummary = reportsResponse?.summary;
+
+  // Helper function to get appropriate icon for report type
+  const getReportIcon = (reportType?: string) => {
+    switch (reportType) {
+      case "360_assessment":
+        return <TrendingUp className="h-5 w-5 mr-3 text-blue-600" />;
+      case "micro_assessment":
+        return <Brain className="h-5 w-5 mr-3 text-purple-600" />;
+      case "external_document":
+        return <FileText className="h-5 w-5 mr-3 text-muted-foreground" />;
+      default:
+        return <FileText className="h-5 w-5 mr-3 text-muted-foreground" />;
+    }
+  };
+
+  // Helper function to get report type badge
+  const getReportTypeBadge = (reportType?: string) => {
+    switch (reportType) {
+      case "360_assessment":
+        return (
+          <Badge variant="outline" className="border-blue-600 text-blue-600">
+            360° Assessment
+          </Badge>
+        );
+      case "micro_assessment":
+        return (
+          <Badge variant="outline" className="border-purple-600 text-purple-600">
+            Micro Assessment
+          </Badge>
+        );
+      case "external_document":
+        return (
+          <Badge variant="outline" className="border-gray-500 text-gray-600">
+            External Report
+          </Badge>
+        );
+      default:
+        return null;
+    }
+  };
 
   // State to track new insights for highlighting
   const [newInsightId, setNewInsightId] = useState<number | null>(null);
@@ -984,13 +1029,14 @@ export default function AssessmentAnalysisRepositoryPage() {
                     data-testid={`card-document-${doc.id}`}
                   >
                     <div className="flex items-center flex-1">
-                      <FileText className="h-5 w-5 mr-3 text-muted-foreground" />
+                      {getReportIcon(doc.type)}
                       <div className="flex-1">
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-3 flex-wrap">
                           <div className="font-medium" data-testid={`text-title-${doc.id}`}>
                             {doc.title}
                           </div>
-                          {doc.metadata?.assessmentInsights && (
+                          {getReportTypeBadge(doc.type)}
+                          {doc.metadata?.isAnalyzed && (
                             <Badge className="flex items-center gap-1" variant="secondary">
                               <CheckCircle className="h-3 w-3" />
                               Analyzed

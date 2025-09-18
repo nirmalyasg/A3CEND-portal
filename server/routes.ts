@@ -32,6 +32,8 @@ import {
   learningPathAssignments,
   hrmsProfiles,
   assessments,
+  assessmentAssignments,
+  microAssessmentAiOutputs,
   courses,
 } from "@shared/schema";
 import { db, pool } from "./db";
@@ -7516,9 +7518,7 @@ Select 8-12 total components that create a comprehensive learning journey with m
       // 2. Get micro assessment reports
       try {
         const microAssessmentAssignments = await db.query.assessmentAssignments.findMany({
-          where: and(
-            eq(assessmentAssignments.assignedToUserId, userId),
-          ),
+          where: eq(assessmentAssignments.assignedToUserId, userId),
           with: {
             assessment: true,
           },
@@ -7568,7 +7568,7 @@ Select 8-12 total components that create a comprehensive learning journey with m
 
       // 3. Get external documents (existing functionality)
       try {
-        const documents = await storage.getDocumentsByUser(userId);
+        const documents = await storage.getUserDocuments(userId);
         const assessmentDocuments = documents.filter(doc => doc.documentType === "assessment");
 
         for (const doc of assessmentDocuments) {
