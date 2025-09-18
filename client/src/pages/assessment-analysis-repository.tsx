@@ -820,6 +820,58 @@ export default function AssessmentAnalysisRepositoryPage() {
     }
   };
 
+  // Handle 360-degree report viewing - generate PDF on-demand
+  const handleView360Report = async (assignmentId: number) => {
+    try {
+      toast({
+        title: "Generating Report",
+        description: "Please wait while we generate your 360-degree assessment report...",
+      });
+
+      // Generate the report via API call
+      const response = await apiRequest(`/api/assessments-360/assignments/${assignmentId}/report`, {
+        method: "POST",
+        body: JSON.stringify({}),
+      });
+
+      if (response.success && response.data.reportUrl) {
+        // Open the PDF in a new tab
+        const newWindow = window.open(response.data.reportUrl, "_blank");
+        
+        if (newWindow) {
+          newWindow.focus();
+        } else {
+          // Fallback for popup blockers - use iframe method
+          const iframe = document.createElement("iframe");
+          iframe.style.display = "none";
+          document.body.appendChild(iframe);
+          iframe.src = response.data.reportUrl;
+          
+          // Clean up iframe after loading
+          setTimeout(() => {
+            if (iframe && iframe.parentNode) {
+              iframe.parentNode.removeChild(iframe);
+            }
+          }, 5000);
+        }
+
+        toast({
+          title: "Report Generated",
+          description: "Your 360-degree assessment report has been opened in a new window.",
+        });
+      } else {
+        throw new Error(response.message || "Failed to generate report");
+      }
+    } catch (error: any) {
+      console.error("Error generating 360-degree report:", error);
+      toast({
+        title: "Report Generation Failed",
+        description: error.message || "There was a problem generating the report. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
   // Show loading state while documents are loading
   if (isLoadingDocuments) {
     return (
@@ -1111,16 +1163,15 @@ export default function AssessmentAnalysisRepositoryPage() {
                       )}
 
                       {/* Download/View PDF button - handle different report types */}
-                      {doc.url ? (
-                        <a
-                          href={doc.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                      {doc.type === "360_assessment" ? (
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          onClick={() => handleView360Report(doc.assignmentId)}
+                          data-testid={`button-view-360-${doc.id}`}
                         >
-                          <Button variant="ghost" size="sm" data-testid={`button-download-${doc.id}`}>
-                            <Download className="h-4 w-4" />
-                          </Button>
-                        </a>
+                          <Download className="h-4 w-4" />
+                        </Button>
                       ) : doc.type === "micro_assessment" && doc.metadata?.aiAnalysis ? (
                         <Button 
                           variant="ghost" 
@@ -1130,6 +1181,16 @@ export default function AssessmentAnalysisRepositoryPage() {
                         >
                           <FileText className="h-4 w-4" />
                         </Button>
+                      ) : doc.url ? (
+                        <a
+                          href={doc.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <Button variant="ghost" size="sm" data-testid={`button-download-${doc.id}`}>
+                            <Download className="h-4 w-4" />
+                          </Button>
+                        </a>
                       ) : (
                         <Button 
                           variant="ghost" 

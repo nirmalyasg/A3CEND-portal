@@ -7469,37 +7469,8 @@ Select 8-12 total components that create a comprehensive learning journey with m
 
         for (const assignment of assignments360) {
           if (assignment.report) {
-            // Generate proper PDF URL for 360-degree assessment reports
-            let pdfUrl = null;
-            console.log(`[API] Processing 360-degree assignment ${assignment.id}, reportUrl:`, assignment.report.reportUrl);
-            
-            if (assignment.report.reportUrl) {
-              try {
-                // If the reportUrl contains an S3 key, generate a proper signed URL
-                if (assignment.report.reportUrl.includes('Assessment Reports/') || assignment.report.reportUrl.includes('assessment-reports/')) {
-                  // Extract the key from the URL or use the full URL as key
-                  const urlParts = assignment.report.reportUrl.split('/');
-                  if (urlParts.length > 3) {
-                    // This looks like an S3 key, generate signed URL via the s3-reports endpoint
-                    pdfUrl = `/api/s3-reports/file/${encodeURIComponent(assignment.report.reportUrl)}`;
-                    console.log(`[API] Generated S3 signed URL for assignment ${assignment.id}:`, pdfUrl);
-                  } else {
-                    // This might be a direct URL, use it as is
-                    pdfUrl = assignment.report.reportUrl;
-                    console.log(`[API] Using direct URL for assignment ${assignment.id}:`, pdfUrl);
-                  }
-                } else {
-                  // For other URLs, use as is
-                  pdfUrl = assignment.report.reportUrl;
-                  console.log(`[API] Using original URL for assignment ${assignment.id}:`, pdfUrl);
-                }
-              } catch (error) {
-                console.warn(`[API] Error processing report URL for assignment ${assignment.id}:`, error);
-                pdfUrl = assignment.report.reportUrl;
-              }
-            } else {
-              console.log(`[API] No reportUrl found for 360-degree assignment ${assignment.id}`);
-            }
+            // For 360-degree assessments, we'll generate PDFs on-demand via frontend
+            let pdfUrl = null; // Always null for 360-degree assessments - PDFs generated on-demand
 
             allReports.push({
               id: `360-${assignment.id}`,
