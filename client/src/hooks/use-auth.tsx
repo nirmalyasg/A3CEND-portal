@@ -198,7 +198,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Navigate to auth page first, then perform the server logout
         // This prevents the dashboard flicker issue
         if(user.userType==='coaching_company'){
-          navigate("/auth");
+          navigate("/coaching-company/auth");
            
         }else{
           
