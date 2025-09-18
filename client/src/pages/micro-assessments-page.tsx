@@ -421,7 +421,7 @@ console.log("assessmentsResponse",assessmentsResponse)
                             {assignment.assessment?.description ||
                               "No description available"}
                           </CardDescription>
-                        </CardHeader>f
+                        </CardHeader>
                         <CardContent className="flex-1">
                           <div className="space-y-4">
                             <div className="flex flex-col gap-2">
