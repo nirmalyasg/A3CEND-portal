@@ -971,8 +971,8 @@ export default function MicroAssessmentAssignmentPage() {
                   <TabsContent value={`step-2`} className="p-0">
                     {current === 2 && (
                       <CardContent className="p-0">
-                        <>
-                          <div className="w-full border rounded-md p-4 mb-6">
+                        <div className="space-y-6">
+                          <div className="w-full border rounded-md p-4">
                             <div className="flex items-center space-x-2 mb-4">
                               <Video className="h-5 w-5 text-blue-500" />
                               <h3 className="text-lg font-semibold">
@@ -1070,7 +1070,7 @@ export default function MicroAssessmentAssignmentPage() {
                             </div>
                           </div>
 
-                          <div className="w-full border rounded-md p-4 mb-6">
+                          <div className="w-full border rounded-md p-4 mt-6">
                             <div className="flex items-center space-x-2 mb-4">
                               <BarChart3 className="h-5 w-5 text-green-500" />
                               <h3 className="text-lg font-semibold">
@@ -1251,7 +1251,7 @@ export default function MicroAssessmentAssignmentPage() {
                               )}
                             </div>
                           </div>
-                        </>
+                        </div>
                       </CardContent>
                     )}
                   </TabsContent>
