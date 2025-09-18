@@ -227,11 +227,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         );
         // Navigate to auth page first, then perform the server logout
         // This prevents the dashboard flicker issue
-        if (user.userType === "coaching_company" || user.userType === "coach") {
-          navigate("/coaching-company/register");
-        } else {
+        // if (user.userType === "coaching_company" || user.userType === "coach") {
+        //   navigate("/coaching-company/register");
+        // } else {
+        // }
           navigate("/auth");
-        }
 
         const response = await fetch("/api/logout", {
           method: "POST",

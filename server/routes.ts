@@ -7469,12 +7469,37 @@ Select 8-12 total components that create a comprehensive learning journey with m
 
         for (const assignment of assignments360) {
           if (assignment.report) {
+            // Generate proper PDF URL for 360-degree assessment reports
+            let pdfUrl = null;
+            if (assignment.report.reportUrl) {
+              try {
+                // If the reportUrl contains an S3 key, generate a proper signed URL
+                if (assignment.report.reportUrl.includes('Assessment Reports/') || assignment.report.reportUrl.includes('assessment-reports/')) {
+                  // Extract the key from the URL or use the full URL as key
+                  const urlParts = assignment.report.reportUrl.split('/');
+                  if (urlParts.length > 3) {
+                    // This looks like an S3 key, generate signed URL via the s3-reports endpoint
+                    pdfUrl = `/api/s3-reports/file/${encodeURIComponent(assignment.report.reportUrl)}`;
+                  } else {
+                    // This might be a direct URL, use it as is
+                    pdfUrl = assignment.report.reportUrl;
+                  }
+                } else {
+                  // For other URLs, use as is
+                  pdfUrl = assignment.report.reportUrl;
+                }
+              } catch (error) {
+                console.warn(`[API] Error processing report URL for assignment ${assignment.id}:`, error);
+                pdfUrl = assignment.report.reportUrl;
+              }
+            }
+
             allReports.push({
               id: `360-${assignment.id}`,
               type: "360_assessment",
               title: `${assignment.assessment?.title || 'Assessment'} Report`,
               createdAt: assignment.report.generatedAt || assignment.completedAt,
-              url: assignment.report.reportUrl,
+              url: pdfUrl,
               status: assignment.status,
               assignmentId: assignment.id,
               reportId: assignment.report.id,

@@ -157,7 +157,7 @@ import AvatarSimulatorDashboard from "@/pages/avatar-simulator/dashboard/page";
 import LearnerInvitedPage from "@/pages/learner-invited-page";
 import ViewCoachProfilePage from "@/pages/view-coach-profile";
 import { LearnerProtectedRoute } from "./lib/learner-protected-route";
-import { CoachProtectedRoute } from "./lib/coach-protected-route";
+import { CoachingProtectedRoute } from "./lib/coach-protected-route";
 import CoachingCompanyRegister from "@/pages/coaching-company/register";
 import CoachingCompanyDashboard from "@/pages/coaching-company/dashboard";
 import CoachInvitationAccept from "@/pages/coach-invitation-accept";
@@ -727,26 +727,26 @@ function AppRoutes() {
       <Route
         path="/coach-dashboard"
         element={
-          <CoachProtectedRoute>
+          <CoachingProtectedRoute>
             <CoachDashboard />
-          </CoachProtectedRoute>
+          </CoachingProtectedRoute>
         }
       />
       <Route
         path="/coach-dashboard/invoices"
         element={
-          <CoachProtectedRoute>
+          <CoachingProtectedRoute>
             <CoachDashboard />
-          </CoachProtectedRoute>
+          </CoachingProtectedRoute>
         }
       />
       <Route
         path="/company-coach-dashboard"
         element={
           <>
-            <CoachProtectedRoute>
+            <CoachingProtectedRoute>
               <CompanyCoachDashboard />
-            </CoachProtectedRoute>
+            </CoachingProtectedRoute>
           </>
         }
       />
@@ -814,9 +814,9 @@ function AppRoutes() {
         path="/coach/engagement-setup"
         element={
           <>
-            <CoachProtectedRoute>
+            <CoachingProtectedRoute>
               <EngagementSetupFlow />
-            </CoachProtectedRoute>
+            </CoachingProtectedRoute>
           </>
         }
       />
@@ -824,9 +824,9 @@ function AppRoutes() {
         path="/coach/engagements"
         element={
           <>
-            <CoachProtectedRoute>
+            <CoachingProtectedRoute>
               <CoachEngagementsPage />
-            </CoachProtectedRoute>
+            </CoachingProtectedRoute>
           </>
         }
       />
@@ -834,9 +834,9 @@ function AppRoutes() {
         path="/coach/clients"
         element={
           <>
-            <CoachProtectedRoute>
+            <CoachingProtectedRoute>
               <CoachClientsPage />
-            </CoachProtectedRoute>
+            </CoachingProtectedRoute>
           </>
         }
       />
@@ -844,9 +844,9 @@ function AppRoutes() {
         path="/coach/invoices"
         element={
           <>
-            <CoachProtectedRoute>
+            <CoachingProtectedRoute>
               <CoachInvoicesPage />
-            </CoachProtectedRoute>
+            </CoachingProtectedRoute>
           </>
         }
       />
@@ -854,9 +854,9 @@ function AppRoutes() {
         path="/coach/payment-gateway"
         element={
           <>
-            <CoachProtectedRoute>
+            <CoachingProtectedRoute>
               <ProfessionalPaymentGateway userType="coach" />
-            </CoachProtectedRoute>
+            </CoachingProtectedRoute>
           </>
         }
       />

@@ -22,7 +22,7 @@ const BUCKET_NAME = (process.env.S3_BUCKET_NAME || 'a3cendkb').split('/')[0];
 const BUCKET_PREFIX = 'Assessment Reports';
 
 // Apply authentication middleware to all routes
-// s3ReportsRouter.use(requireAuth);
+s3ReportsRouter.use(requireAuth);
 
 // List assessment reports for a user
 s3ReportsRouter.get("/:userId", async (req, res) => {

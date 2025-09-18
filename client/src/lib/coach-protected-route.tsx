@@ -1,53 +1,52 @@
 import { useAuth } from "@/hooks/use-auth";
-import { useLocation } from "wouter";
-import { useEffect } from "react";
+import { Loader2 } from "lucide-react";
+import { Navigate, useLocation } from "react-router-dom";
+import { useEffect, useState } from "react";
 
-interface CoachProtectedRouteProps {
+interface CoachingProtectedRouteProps {
   children: React.ReactNode;
 }
 
-export function CoachProtectedRoute({ children }: CoachProtectedRouteProps) {
-  const { user, loading } = useAuth();
-  const [, navigate] = useLocation();
+export function CoachingProtectedRoute({ children }: CoachingProtectedRouteProps) {
+  const [authRetries, setAuthRetries] = useState(0);
+  const location = useLocation();
 
-  useEffect(() => {
-    if (!loading && user) {
-      // Check if user is coach or admin
-      const isCoachOrAdmin = user.userType === 'coach' || user.isAdmin;
-      
-      if (!isCoachOrAdmin) {
-        navigate('/');
-      }
+  let authUser = null;
+  let authLoading = true;
+  let authContextError = false;
+
+  try {
+    const auth = useAuth();
+    authUser = auth.user;
+    authLoading = auth.isLoading;
+  } catch (error) {
+    console.log("Auth context not ready yet, waiting...");
+    authContextError = true;
+
+    if (authRetries > 10) {
+      console.log("No user authenticated, redirecting to coaching-company/register...", authRetries);
+      return <Navigate to="/coaching-company/register" replace state={{ from: location }} />;
     }
-  }, [user, loading, navigate]);
 
-  // Show loading while checking auth
-  if (loading) {
+    useEffect(() => {
+      const timer = setTimeout(() => {
+        setAuthRetries((prev) => prev + 1);
+      }, 200);
+      return () => clearTimeout(timer);
+    }, [authRetries]);
+  }
+console.log("authLoading",authLoading,"authContextError", authContextError)
+  if (authContextError || authLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+        <Loader2 className="h-8 w-8 animate-spin text-border" />
       </div>
     );
   }
 
-  // Redirect if not authenticated
-  if (!user) {
-    navigate('/coaching-company/register');
-    return null;
-  }
-
-  // Check if user is coach or admin
-  const isCoachOrAdmin = user.userType === 'coach' || user.isAdmin;
-  
-  if (!isCoachOrAdmin) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center">
-          <h2 className="text-xl font-semibold mb-2">Access Denied</h2>
-          <p className="text-gray-600">You need coach or admin permissions to access this page.</p>
-        </div>
-      </div>
-    );
+  if (!authUser) {
+    console.log("No user authenticated, redirecting to coaching-company/register...");
+    return <Navigate to="/coaching-company/register" replace state={{ from: location }} />;
   }
 
   return <>{children}</>;
