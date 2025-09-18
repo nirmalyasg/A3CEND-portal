@@ -781,12 +781,26 @@ export default function AssessmentAnalysisRepositoryPage() {
   };
 
   // View document insights handler
-  const viewDocumentInsights = (docId: number) => {
+  const viewDocumentInsights = (docId: string | number) => {
     const foundDoc = assessmentReports.find((doc) => doc.id === docId);
     
     if (foundDoc) {
+      let insights = null;
+      
       if (foundDoc.metadata?.assessmentInsights) {
-        setSelectedDocumentInsights(foundDoc.metadata.assessmentInsights);
+        insights = foundDoc.metadata.assessmentInsights;
+      } else if (foundDoc.type === "micro_assessment" && foundDoc.metadata?.aiAnalysis) {
+        // Create insights structure for micro assessments
+        insights = {
+          summary: foundDoc.metadata.aiAnalysis,
+          strengths: [],
+          developmentAreas: [],
+          recommendations: ["Review the AI analysis above", "Apply insights to your development plan"],
+        };
+      }
+      
+      if (insights) {
+        setSelectedDocumentInsights(insights);
         setSelectedDocumentTitle(foundDoc.title);
         setSelectedDocumentId(docId);
         setIsDialogOpen(true);
@@ -1096,16 +1110,37 @@ export default function AssessmentAnalysisRepositoryPage() {
                         </Button>
                       )}
 
-                      {/* Download/View PDF button */}
-                      <a
-                        href={doc.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        <Button variant="ghost" size="sm" data-testid={`button-download-${doc.id}`}>
-                          <Download className="h-4 w-4" />
+                      {/* Download/View PDF button - handle different report types */}
+                      {doc.url ? (
+                        <a
+                          href={doc.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <Button variant="ghost" size="sm" data-testid={`button-download-${doc.id}`}>
+                            <Download className="h-4 w-4" />
+                          </Button>
+                        </a>
+                      ) : doc.type === "micro_assessment" && doc.metadata?.aiAnalysis ? (
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          onClick={() => viewDocumentInsights(doc.id)}
+                          data-testid={`button-view-analysis-${doc.id}`}
+                        >
+                          <FileText className="h-4 w-4" />
                         </Button>
-                      </a>
+                      ) : (
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          disabled
+                          title="No report available"
+                          data-testid={`button-no-report-${doc.id}`}
+                        >
+                          <Download className="h-4 w-4 opacity-50" />
+                        </Button>
+                      )}
 
                       {/* Share button (learners only) */}
                       {!isCoach && (
