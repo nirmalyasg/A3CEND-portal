@@ -250,9 +250,7 @@ export default function MicroAssessmentAssignmentPage() {
   const params = useParams<{ id: string }>();
   const { user } = useAuth();
   const { toast } = useToast();
-  const [activeTab, setActiveTab] = useState("self-assessment");
   const [searchParams, setSearchParams] = useSearchParams();
-  const tab = searchParams.get("show") || "self-assessment";
   // Use assignment ID directly from URL
   const assignmentId = params.id ? parseInt(params.id) : NaN;
   const [current, setCurrent] = useState<number>(0);
@@ -310,7 +308,7 @@ export default function MicroAssessmentAssignmentPage() {
     enabled: !isNaN(assignmentId),
   });
 
-  // Query for report data when in report tab or when report is available
+  // Query for report data when in report step or when report is available
   const { data: reportResponse, isLoading: loadingReportDetails } = useQuery<{
     success: boolean;
     data: {
@@ -359,7 +357,7 @@ export default function MicroAssessmentAssignmentPage() {
     queryKey: [`/api/assessment-reports/realtime/${assignmentId}`],
     enabled:
       !isNaN(assignmentId) &&
-      (activeTab === "report" || !!assignmentResponse?.data?.report),
+      (current === 2 || !!assignmentResponse?.data?.report),
   });
   const assignment = assignmentResponse?.data;
   const {
@@ -410,7 +408,7 @@ export default function MicroAssessmentAssignmentPage() {
       if (isAllScenarioComplete) {
         markComplete(1);
         markComplete(2);
-        if (tab === "report") {
+        if (searchParams.get("show") === "report") {
           setCurrent(2);
         }
         return;
@@ -424,7 +422,7 @@ export default function MicroAssessmentAssignmentPage() {
         markComplete(1);
       }
     }
-  }, [scenarios, tab]);
+  }, [scenarios, searchParams]);
 
   useEffect(() => {
     if (assignment?.status === "completed") {
@@ -835,6 +833,7 @@ export default function MicroAssessmentAssignmentPage() {
                         className={`flex items-center justify-center gap-2 rounded-md transition-colors  
                           ${disabled ? " cursor-not-allowed " : " "}
                         `}
+                        data-testid={`tab-step-${idx}`}
                       >
                         <Icon className="h-4 w-4" />
                         <span className="text-sm">{s.title}</span>
@@ -973,10 +972,13 @@ export default function MicroAssessmentAssignmentPage() {
                     {current === 2 && (
                       <CardContent className="p-0">
                         <>
-                          <div className="w-full border rounded-md p-4 mb-4">
-                            <h3 className="text-lg font-semibold mb-2">
-                              Completed Scenarios
-                            </h3>
+                          <div className="w-full border rounded-md p-4 mb-6">
+                            <div className="flex items-center space-x-2 mb-4">
+                              <Video className="h-5 w-5 text-blue-500" />
+                              <h3 className="text-lg font-semibold">
+                                Virtual Scenario Results
+                              </h3>
+                            </div>
                             {/* <Accordion
                               type="single"
                               collapsible
@@ -1020,18 +1022,25 @@ export default function MicroAssessmentAssignmentPage() {
                                 scenario.isScenarioSessionCompleted ? (
                                   <div
                                     key={scenario.id}
-                                    className="flex items-center justify-between rounded-lg border p-3"
+                                    className="flex items-center justify-between rounded-lg border p-3 hover:bg-muted/50 transition-colors"
                                   >
-                                    <span className="font-medium">
-                                      {scenario.name}
-                                    </span>
-
-                                    <Dialog>
-                                      <DialogTrigger asChild>
-                                        <Button size="sm" variant="outline">
-                                          View Details
-                                        </Button>
-                                      </DialogTrigger>
+                                    <div className="flex items-center space-x-3">
+                                      <Play className="h-4 w-4 text-green-500" />
+                                      <div>
+                                        <span className="font-medium">{scenario.name}</span>
+                                        <p className="text-sm text-muted-foreground">
+                                          Scenario completed successfully
+                                        </p>
+                                      </div>
+                                    </div>
+                                    <div className="flex items-center space-x-2">
+                                      <Badge className="bg-green-500 text-white">Completed</Badge>
+                                      <Dialog>
+                                        <DialogTrigger asChild>
+                                          <Button size="sm" variant="outline" data-testid="button-view-scenario-details">
+                                            View Details
+                                          </Button>
+                                        </DialogTrigger>
                                       <DialogContent className="max-w-2xl max-h-[90vh] overflow-scroll">
                                         <DialogHeader>
                                           <DialogTitle>
@@ -1061,88 +1070,170 @@ export default function MicroAssessmentAssignmentPage() {
                             </div>
                           </div>
 
-                          {reportResponse?.success && reportResponse?.data ? (
-                            <>
-                              <Card className="mb-2">
-                                <CardHeader className="pb-2">
-                                  <div className="flex justify-between items-center">
+                          <div className="w-full border rounded-md p-4 mb-6">
+                            <div className="flex items-center space-x-2 mb-4">
+                              <BarChart3 className="h-5 w-5 text-green-500" />
+                              <h3 className="text-lg font-semibold">
+                                Micro Assessment Reports
+                              </h3>
+                            </div>
+                            <div className="space-y-3">
+                              {reportResponse?.success && reportResponse?.data ? (
+                                <div className="flex items-center justify-between rounded-lg border p-3 hover:bg-muted/50 transition-colors">
+                                  <div className="flex items-center space-x-3">
+                                    <BarChart3 className="h-5 w-5 text-blue-500" />
                                     <div>
-                                      <CardTitle>
-                                        Real-Time Assessment Report
-                                      </CardTitle>
-                                      <CardDescription>
-                                        Generated on{" "}
-                                        {format(
-                                          new Date(
-                                            reportResponse.data.generatedAt,
-                                          ),
-                                          "PPP",
-                                        )}
-                                      </CardDescription>
-                                    </div>
-                                    <div className="flex space-x-2">
-                                      <Button
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => {
-                                          console.log(
-                                            `Opening real-time report for assignment ID: ${assignmentId}`,
-                                          );
-                                          window.open(
-                                            `/assessments/realtime-report/${assignmentId}`,
-                                            "_blank",
-                                          );
-                                        }}
-                                      >
-                                        <FileText className="h-4 w-4 mr-2" />
-                                        View in Full Page
-                                      </Button>
-                                      <Badge>
-                                        {getStatusBadge("completed")}
-                                      </Badge>
+                                      <span className="font-medium">Real-Time Assessment Report</span>
+                                      <p className="text-sm text-muted-foreground">
+                                        Generated on {format(new Date(reportResponse.data.generatedAt), "PPP")}
+                                      </p>
                                     </div>
                                   </div>
-                                </CardHeader>
-                              </Card>
-
-                              <SimpleAssessmentReport
-                                report={reportResponse.data}
-                                onDownload={handleDownloadReport}
-                                isDownloading={downloadReportMutation.isPending}
-                              />
-                            </>
-                          ) : isAssessmentCompleted ? (
-                            <Card>
-                              <CardContent>
-                                <div className="text-center py-8">
-                                  <AlertTriangle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                                  <h3 className="text-lg font-medium">
-                                    No Report Available
-                                  </h3>
-                                  <p className="text-muted-foreground max-w-md mx-auto mt-2">
-                                    The assessment is complete, but a report
-                                    hasn't been generated yet.
-                                  </p>
-                                  <div className="flex flex-col space-y-3 items-center mt-4">
+                                  <div className="flex items-center space-x-2">
+                                    <Badge className="bg-green-500 text-white">Completed</Badge>
+                                    <Dialog>
+                                      <DialogTrigger asChild>
+                                        <Button size="sm" variant="outline" data-testid="button-view-report-details">
+                                          View Details
+                                        </Button>
+                                      </DialogTrigger>
+                                      <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden">
+                                        <DialogHeader>
+                                          <DialogTitle>Real-Time Assessment Report</DialogTitle>
+                                        </DialogHeader>
+                                        <div className="overflow-y-auto max-h-[calc(90vh-100px)]">
+                                          <div className="space-y-4">
+                                            <div className="flex justify-between items-center p-4 bg-muted rounded-lg">
+                                              <div>
+                                                <p className="text-sm text-muted-foreground">
+                                                  Generated on {format(new Date(reportResponse.data.generatedAt), "PPP")}
+                                                </p>
+                                              </div>
+                                              <div className="flex space-x-2">
+                                                <Button
+                                                  variant="outline"
+                                                  size="sm"
+                                                  onClick={() => {
+                                                    window.open(
+                                                      `/assessments/realtime-report/${assignmentId}`,
+                                                      "_blank",
+                                                    );
+                                                  }}
+                                                  data-testid="button-open-full-page"
+                                                >
+                                                  <FileText className="h-4 w-4 mr-2" />
+                                                  Open in Full Page
+                                                </Button>
+                                                <Button
+                                                  variant="outline"
+                                                  size="sm"
+                                                  onClick={handleDownloadReport}
+                                                  disabled={downloadReportMutation.isPending}
+                                                  data-testid="button-download-report"
+                                                >
+                                                  {downloadReportMutation.isPending ? (
+                                                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                                  ) : (
+                                                    <Download className="h-4 w-4 mr-2" />
+                                                  )}
+                                                  Download PDF
+                                                </Button>
+                                              </div>
+                                            </div>
+                                            <SimpleAssessmentReport
+                                              report={reportResponse.data}
+                                              onDownload={handleDownloadReport}
+                                              isDownloading={downloadReportMutation.isPending}
+                                            />
+                                          </div>
+                                        </div>
+                                      </DialogContent>
+                                    </Dialog>
+                                  </div>
+                                </div>
+                              ) : isAssessmentCompleted ? (
+                                <div className="flex items-center justify-between rounded-lg border p-3 hover:bg-muted/50 transition-colors">
+                                  <div className="flex items-center space-x-3">
+                                    <AlertTriangle className="h-5 w-5 text-yellow-500" />
+                                    <div>
+                                      <span className="font-medium">Report Generation Required</span>
+                                      <p className="text-sm text-muted-foreground">
+                                        Assessment completed - Generate report to view details
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center space-x-2">
+                                    <Badge variant="outline">Pending</Badge>
+                                    <Dialog>
+                                      <DialogTrigger asChild>
+                                        <Button size="sm" variant="outline" data-testid="button-generate-report">
+                                          Generate Report
+                                        </Button>
+                                      </DialogTrigger>
+                                      <DialogContent className="max-w-md">
+                                        <DialogHeader>
+                                          <DialogTitle>Generate Assessment Report</DialogTitle>
+                                        </DialogHeader>
+                                        <div className="space-y-4">
+                                          <p className="text-sm text-muted-foreground">
+                                            The assessment is complete, but a report hasn't been generated yet. 
+                                            Choose an option to generate your report.
+                                          </p>
+                                          <div className="flex flex-col space-y-2">
+                                            <Button
+                                              onClick={() => handleGenerateReport(true)}
+                                              disabled={generateReportMutation.isPending}
+                                              data-testid="button-generate-and-share"
+                                            >
+                                              {generateReportMutation.isPending && (
+                                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                              )}
+                                              <BarChart className="mr-2 h-4 w-4" />
+                                              Generate & Share Report
+                                            </Button>
+                                            <Button
+                                              variant="outline"
+                                              onClick={handleGenerateReport}
+                                              disabled={generateReportMutation.isPending}
+                                              data-testid="button-generate-private"
+                                            >
+                                              <BarChart className="mr-2 h-4 w-4" />
+                                              Generate Private Report
+                                            </Button>
+                                            <Button
+                                              variant="outline"
+                                              onClick={() =>
+                                                window.open(
+                                                  `/assessments/realtime-report/${assignmentId}`,
+                                                  "_blank",
+                                                )
+                                              }
+                                              data-testid="button-view-realtime"
+                                            >
+                                              <FileText className="h-4 w-4 mr-2" />
+                                              View Real-Time Report
+                                            </Button>
+                                          </div>
+                                        </div>
+                                      </DialogContent>
+                                    </Dialog>
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="flex items-center justify-between rounded-lg border p-3 hover:bg-muted/50 transition-colors">
+                                  <div className="flex items-center space-x-3">
+                                    <Clock className="h-5 w-5 text-blue-500" />
+                                    <div>
+                                      <span className="font-medium">Assessment In Progress</span>
+                                      <p className="text-sm text-muted-foreground">
+                                        Waiting for more respondents to complete
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center space-x-2">
+                                    <Badge variant="secondary">In Progress</Badge>
                                     <Button
-                                      onClick={() => handleGenerateReport(true)}
-                                      disabled={
-                                        generateReportMutation.isPending
-                                      }
-                                    >
-                                      <BarChart className="mr-2 h-4 w-4" />
-                                      Generate Report and Share
-                                    </Button>
-                                    <Button
-                                      onClick={handleGenerateReport}
-                                      disabled={
-                                        generateReportMutation.isPending
-                                      }
-                                    >
-                                      <BarChart className="mr-2 h-4 w-4" />
-                                      Generate Report
-                                    </Button>
-                                    <Button
+                                      size="sm"
                                       variant="outline"
                                       onClick={() =>
                                         window.open(
@@ -1150,45 +1241,16 @@ export default function MicroAssessmentAssignmentPage() {
                                           "_blank",
                                         )
                                       }
+                                      data-testid="button-view-progress"
                                     >
                                       <FileText className="h-4 w-4 mr-2" />
-                                      View Real-Time Report
+                                      View Progress
                                     </Button>
                                   </div>
                                 </div>
-                              </CardContent>
-                            </Card>
-                          ) : (
-                            <Card>
-                              <CardContent>
-                                <div className="text-center py-8">
-                                  <Clock className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                                  <h3 className="text-lg font-medium">
-                                    Assessment In Progress
-                                  </h3>
-                                  <p className="text-muted-foreground max-w-md mx-auto mt-2">
-                                    The assessment is still in progress. Reports
-                                    can be generated when more respondents
-                                    complete the assessment.
-                                  </p>
-                                  <div className="mt-4">
-                                    <Button
-                                      variant="outline"
-                                      onClick={() =>
-                                        window.open(
-                                          `/assessments/realtime-report/${assignmentId}`,
-                                          "_blank",
-                                        )
-                                      }
-                                    >
-                                      <FileText className="h-4 w-4 mr-2" />
-                                      View Real-Time Report
-                                    </Button>
-                                  </div>
-                                </div>
-                              </CardContent>
-                            </Card>
-                          )}
+                              )}
+                            </div>
+                          </div>
                         </>
                       </CardContent>
                     )}
