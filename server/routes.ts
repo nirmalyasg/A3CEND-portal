@@ -7471,6 +7471,8 @@ Select 8-12 total components that create a comprehensive learning journey with m
           if (assignment.report) {
             // Generate proper PDF URL for 360-degree assessment reports
             let pdfUrl = null;
+            console.log(`[API] Processing 360-degree assignment ${assignment.id}, reportUrl:`, assignment.report.reportUrl);
+            
             if (assignment.report.reportUrl) {
               try {
                 // If the reportUrl contains an S3 key, generate a proper signed URL
@@ -7480,18 +7482,23 @@ Select 8-12 total components that create a comprehensive learning journey with m
                   if (urlParts.length > 3) {
                     // This looks like an S3 key, generate signed URL via the s3-reports endpoint
                     pdfUrl = `/api/s3-reports/file/${encodeURIComponent(assignment.report.reportUrl)}`;
+                    console.log(`[API] Generated S3 signed URL for assignment ${assignment.id}:`, pdfUrl);
                   } else {
                     // This might be a direct URL, use it as is
                     pdfUrl = assignment.report.reportUrl;
+                    console.log(`[API] Using direct URL for assignment ${assignment.id}:`, pdfUrl);
                   }
                 } else {
                   // For other URLs, use as is
                   pdfUrl = assignment.report.reportUrl;
+                  console.log(`[API] Using original URL for assignment ${assignment.id}:`, pdfUrl);
                 }
               } catch (error) {
                 console.warn(`[API] Error processing report URL for assignment ${assignment.id}:`, error);
                 pdfUrl = assignment.report.reportUrl;
               }
+            } else {
+              console.log(`[API] No reportUrl found for 360-degree assignment ${assignment.id}`);
             }
 
             allReports.push({
