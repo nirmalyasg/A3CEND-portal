@@ -1070,11 +1070,11 @@ export default function MicroAssessmentAssignmentPage() {
                             </div>
                           </div>
 
-                          <div className="w-full border rounded-md p-4 mt-6">
-                            <div className="flex items-center space-x-2 mb-4">
+                          <div className="micro-assessment-section w-full border rounded-md p-4 mt-6 bg-background">
+                            <div className="section-header flex items-center space-x-2 mb-4">
                               <BarChart3 className="h-5 w-5 text-green-500" />
                               <h3 className="text-lg font-semibold">
-                                Micro Assessment Reports
+                                Micro Assessment Reports  
                               </h3>
                             </div>
                             <div className="space-y-3">
